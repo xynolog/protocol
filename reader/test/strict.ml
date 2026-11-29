@@ -63,6 +63,21 @@ let () =
             (refuses schema {|{"type":"string","properties":{}}|}
                "x.json: /properties: properties under type string: only object \
                 has properties");
+          Alcotest.test_case "the SDK's error stated false" `Quick
+            (refuses schema {|{"x-xynolog-sdkError":false}|}
+               "x.json: /x-xynolog-sdkError: x-xynolog-sdkError states true or \
+                is left out");
+          Alcotest.test_case "a stream of bytes" `Quick
+            (accepts schema
+               {|{"type":"string","format":"binary","x-xynolog-stream":true}|});
+          Alcotest.test_case "a stream under another type" `Quick
+            (refuses schema {|{"type":"object","x-xynolog-stream":true}|}
+               "x.json: /x-xynolog-stream: x-xynolog-stream under type object: \
+                only string has x-xynolog-stream");
+          Alcotest.test_case "a stream of no bytes" `Quick
+            (refuses schema {|{"type":"string","x-xynolog-stream":true}|}
+               "x.json: /x-xynolog-stream: x-xynolog-stream without format \
+                binary: only bytes are a stream");
           Alcotest.test_case "a nested place, escaped" `Quick
             (refuses schema {|{"properties":{"a/b~c":{"type":7}}}|}
                "x.json: /properties/a~1b~0c/type: expected a string, found an \
