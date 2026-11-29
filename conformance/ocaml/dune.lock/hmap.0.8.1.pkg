@@ -10,6 +10,7 @@
 
 (source
  (fetch
-  (url http://erratique.ch/software/hmap/releases/hmap-0.8.1.tbz)
+  (url
+   https://github.com/xynolog/opam-overlay/releases/download/archives/sha256-6a00db1b12b6f55e1b2419f206fdfbaa669e14b51c78f8ac3cffa0a58897be83.tbz)
   (checksum
    sha256=6a00db1b12b6f55e1b2419f206fdfbaa669e14b51c78f8ac3cffa0a58897be83)))

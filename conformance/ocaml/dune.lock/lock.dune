@@ -8,6 +8,8 @@
  (complete true)
  (used
   ((source
+    https://github.com/xynolog/opam-overlay.git#fd53be4bbce391d0b9ca3d1055f103b7bdd43461))
+  ((source
     https://github.com/ocaml-dune/opam-overlays.git#99fc2e18c45b4761ed5f6d282910c03c97e32bce))
   ((source
     https://github.com/ocaml/opam-repository.git#1e8ccc4347bd42cdf513d376cdad11075f385a8c))))

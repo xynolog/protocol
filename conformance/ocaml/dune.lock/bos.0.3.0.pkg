@@ -10,6 +10,7 @@
 
 (source
  (fetch
-  (url https://erratique.ch/software/bos/releases/bos-0.3.0.tbz)
+  (url
+   https://github.com/xynolog/opam-overlay/releases/download/archives/sha512-77416442448462fb316b9b64ec213038153e82c6de030d511838a15bb13b80700598c1bcfae1c90ef766d4f42c9bf5dcf231eeff23709558246d7946962858cc.tbz)
   (checksum
    sha512=77416442448462fb316b9b64ec213038153e82c6de030d511838a15bb13b80700598c1bcfae1c90ef766d4f42c9bf5dcf231eeff23709558246d7946962858cc)))

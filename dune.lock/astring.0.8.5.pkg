@@ -10,6 +10,7 @@
 
 (source
  (fetch
-  (url https://erratique.ch/software/astring/releases/astring-0.8.5.tbz)
+  (url
+   https://github.com/xynolog/opam-overlay/releases/download/archives/sha256-865692630c07c3ab87c66cdfc2734c0fdfc9c34a57f8e89ffec7c7d15e7a70fa.tbz)
   (checksum
    sha256=865692630c07c3ab87c66cdfc2734c0fdfc9c34a57f8e89ffec7c7d15e7a70fa)))
