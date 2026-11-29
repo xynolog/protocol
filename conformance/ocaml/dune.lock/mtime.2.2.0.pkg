@@ -10,6 +10,7 @@
 
 (source
  (fetch
-  (url https://erratique.ch/software/mtime/releases/mtime-2.2.0.tbz)
+  (url
+   https://github.com/xynolog/opam-overlay/releases/download/archives/sha512-c7d0ef764c3cc803b9c06216601057d5092b624ee313780df70f6a0a462f12671986af69c90e811038419cae4648c62acbef71398ceb8d0d3c9dcda6ff0fab80.tbz)
   (checksum
    sha512=c7d0ef764c3cc803b9c06216601057d5092b624ee313780df70f6a0a462f12671986af69c90e811038419cae4648c62acbef71398ceb8d0d3c9dcda6ff0fab80)))

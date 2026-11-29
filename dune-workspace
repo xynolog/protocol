@@ -3,9 +3,15 @@
  (name pinned)
  (url "git+https://github.com/ocaml/opam-repository.git#1e8ccc4347bd42cdf513d376cdad11075f385a8c"))
 (lock_dir
- (repositories pinned-overlay pinned)
+ (repositories xynolog-overlay pinned-overlay pinned)
  (constraints (ocamlfind (< 1.9.9~preview))))
 
 (repository
  (name pinned-overlay)
  (url "git+https://github.com/ocaml-dune/opam-overlays.git#99fc2e18c45b4761ed5f6d282910c03c97e32bce"))
+
+; xynolog's overlay serves the package versions whose archives live off GitHub
+; from GitHub, so it is listed first (build-tools/ocaml/opam-overlay.py).
+(repository
+ (name xynolog-overlay)
+ (url "git+https://github.com/xynolog/opam-overlay.git#fd53be4bbce391d0b9ca3d1055f103b7bdd43461"))

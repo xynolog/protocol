@@ -15,6 +15,7 @@
 
 (source
  (fetch
-  (url https://erratique.ch/software/fpath/releases/fpath-0.7.3.tbz)
+  (url
+   https://github.com/xynolog/opam-overlay/releases/download/archives/sha256-12b08ff192d037d9b6d69e9ca19d1d385184f20b3237c27231e437ac81ace70f.tbz)
   (checksum
    sha256=12b08ff192d037d9b6d69e9ca19d1d385184f20b3237c27231e437ac81ace70f)))

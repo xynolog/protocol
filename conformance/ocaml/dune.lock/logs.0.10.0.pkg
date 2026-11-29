@@ -26,6 +26,7 @@
 
 (source
  (fetch
-  (url https://erratique.ch/software/logs/releases/logs-0.10.0.tbz)
+  (url
+   https://github.com/xynolog/opam-overlay/releases/download/archives/sha512-122b7a77bd07aee1e0cb8e07e82b195a12528cf015e72fa0dd5afaae26ce04bad9b29f32a6d3bd3547fe522b8a036608785e8adb900e31580a0d555719bbb7e7.tbz)
   (checksum
    sha512=122b7a77bd07aee1e0cb8e07e82b195a12528cf015e72fa0dd5afaae26ce04bad9b29f32a6d3bd3547fe522b8a036608785e8adb900e31580a0d555719bbb7e7)))

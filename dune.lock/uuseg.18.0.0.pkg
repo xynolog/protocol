@@ -20,6 +20,7 @@
 
 (source
  (fetch
-  (url https://erratique.ch/software/uuseg/releases/uuseg-18.0.0.tbz)
+  (url
+   https://github.com/xynolog/opam-overlay/releases/download/archives/sha512-ff7f8d2548e6fe887813d98dae8240236d9881354200bdcf6c8186a958bf9d95ccdc2a19ae31f1dffdf266adaabdc444ba7727c1e50c8a3f1f339b99427f92f1.tbz)
   (checksum
    sha512=ff7f8d2548e6fe887813d98dae8240236d9881354200bdcf6c8186a958bf9d95ccdc2a19ae31f1dffdf266adaabdc444ba7727c1e50c8a3f1f339b99427f92f1)))

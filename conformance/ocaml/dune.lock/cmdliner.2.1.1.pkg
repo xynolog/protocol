@@ -27,6 +27,7 @@
 
 (source
  (fetch
-  (url https://erratique.ch/software/cmdliner/releases/cmdliner-2.1.1.tbz)
+  (url
+   https://github.com/xynolog/opam-overlay/releases/download/archives/sha512-cdc338ae2e56a72b7c75dae9564c57cca4e1fbfac454aabbf8303fcb612346284aede5984dfde7e8a7a496cc870bbd57ddf28cab3a38667279b31657f85c15dd.tbz)
   (checksum
    sha512=cdc338ae2e56a72b7c75dae9564c57cca4e1fbfac454aabbf8303fcb612346284aede5984dfde7e8a7a496cc870bbd57ddf28cab3a38667279b31657f85c15dd)))
