@@ -4,5 +4,6 @@
   "title": "ByteStream",
   "type": "string",
   "format": "binary",
+  "x-xynolog-stream": true,
   "description": "Bytes read once, in order, as they arrive, released by whoever holds them."
 }

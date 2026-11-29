@@ -65,6 +65,12 @@ type 'a layer = {
   type_parameter : string option;
       (** [x-xynolog-typeParameter]: a value of one of the types its client type
           is generic over, by its name. *)
+  sdk_error : unit option;
+      (** [x-xynolog-sdkError]: the SDK's own error, which each SDK states in
+          its own language and no schema states. *)
+  stream : unit option;
+      (** [x-xynolog-stream]: bytes read once, in order, as they arrive: each
+          SDK's own read-once stream, never held whole. *)
 }
 
 type t = Boolean_schema of bool | Schema of schema
@@ -110,6 +116,8 @@ let empty : schema =
     codes = None;
     type_parameters = None;
     type_parameter = None;
+    sdk_error = None;
+    stream = None;
   }
 
 (* The schemas [layer] holds, in the order its keywords are written here. A
@@ -155,6 +163,8 @@ let children
       codes = _;
       type_parameters = _;
       type_parameter = _;
+      sdk_error = _;
+      stream = _;
     } =
   let one = Option.to_list and each = Option.value ~default:[] in
   List.concat
@@ -315,6 +325,8 @@ let keywords
       codes;
       type_parameters;
       type_parameter;
+      sdk_error;
+      stream;
     } =
   let is name value = if Option.is_some value then [ name ] else [] in
   List.concat
@@ -356,6 +368,8 @@ let keywords
       is "x-xynolog-codes" codes;
       is "x-xynolog-typeParameters" type_parameters;
       is "x-xynolog-typeParameter" type_parameter;
+      is "x-xynolog-sdkError" sdk_error;
+      is "x-xynolog-stream" stream;
     ]
 
 let literal_json : literal -> Yojson.Safe.t = function
@@ -487,6 +501,11 @@ let only_under type_ owner keyword decoder cursor =
   | _ -> ());
   decoder cursor
 
+(* A keyword that states true or is left out. *)
+let stated keyword cursor =
+  if not (Decode.bool cursor) then
+    Decode.refuse cursor (keyword ^ " states true or is left out")
+
 let rec decode cursor =
   match Decode.kind cursor with
   | Decode.Bool -> Boolean_schema (Decode.bool cursor)
@@ -569,6 +588,20 @@ and schema cursor =
       let type_parameter =
         Decode.optional o "x-xynolog-typeParameter" Decode.non_empty_string
       in
+      let sdk_error =
+        Decode.optional o "x-xynolog-sdkError" (stated "x-xynolog-sdkError")
+      in
+      let stream =
+        Decode.optional o "x-xynolog-stream" (fun cursor ->
+            only_under type_ String "x-xynolog-stream"
+              (fun cursor ->
+                if format <> Some Binary then
+                  Decode.refuse cursor
+                    "x-xynolog-stream without format binary: only bytes are a \
+                     stream";
+                stated "x-xynolog-stream" cursor)
+              cursor)
+      in
       {
         schema;
         id;
@@ -607,5 +640,7 @@ and schema cursor =
         codes;
         type_parameters;
         type_parameter;
+        sdk_error;
+        stream;
       })
     cursor
