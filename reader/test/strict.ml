@@ -78,6 +78,12 @@ let () =
             (refuses schema {|{"type":"string","x-xynolog-stream":true}|}
                "x.json: /x-xynolog-stream: x-xynolog-stream without format \
                 binary: only bytes are a stream");
+          Alcotest.test_case "codes of one vocabulary, named alone" `Quick
+            (refuses schema {|{"type":"string","x-xynolog-codes":"busRequest"}|}
+               "x.json: /x-xynolog-codes: expected an array, found a string");
+          Alcotest.test_case "codes of no vocabulary" `Quick
+            (refuses schema {|{"type":"string","x-xynolog-codes":[]}|}
+               "x.json: /x-xynolog-codes: expected a non-empty array");
           Alcotest.test_case "a source of bytes" `Quick
             (accepts schema
                {|{"type":"string","format":"binary","x-xynolog-source":true}|});

@@ -1,8 +1,10 @@
 (* What errors/codes.json's vocabularies are named and read from agree with
    what states them elsewhere.
-   - A schema that says its string is a code ([x-xynolog-codes]) names a
-     vocabulary errors/codes.json states: one of its members that lists
-     codes.
+   - A schema that says its string is a code ([x-xynolog-codes]) names the
+     vocabularies it is a code of, each once: each a vocabulary
+     errors/codes.json states, one of its members that lists codes. The
+     vocabularies one schema names share no code, so a code it holds is a
+     code of one of them.
    - Each of a transport code's [limitRefusals] is a refusal the gateway
      makes: a row of gateway/messages.json with its status and code. *)
 
@@ -10,12 +12,29 @@ let table = "errors/codes.json"
 let messages = "gateway/messages.json"
 let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
 
+let codes_of = function
+  | `Assoc fields -> (
+      match List.assoc_opt "codes" fields with
+      | Some (`List codes) ->
+          List.filter_map
+            (function
+              | `Assoc row -> (
+                  match List.assoc_opt "code" row with
+                  | Some (`String code) -> Some code
+                  | _ -> None)
+              | _ -> None)
+            codes
+      | _ -> [])
+  | _ -> []
+
+(* Each vocabulary, by its name, with its codes. *)
 let vocabularies = function
   | `Assoc members ->
       List.filter_map
         (fun (name, value) ->
           match value with
-          | `Assoc fields when List.mem_assoc "codes" fields -> Some name
+          | `Assoc fields when List.mem_assoc "codes" fields ->
+              Some (name, codes_of value)
           | _ -> None)
         members
   | _ -> []
@@ -47,27 +66,74 @@ let vocabulary_names ~schema_files ~(read_json : string -> Yojson.Safe.t option)
       ]
   | Some codes ->
       let known = vocabularies codes in
+      let names = List.map fst known in
       List.concat_map
         (fun file ->
           match read_json file with
           | None -> []
           | Some json ->
-              List.filter_map
+              List.concat_map
                 (fun (pointer, value) ->
-                  match value with
-                  | `String group when List.mem group known -> None
-                  | stated ->
-                      Some
-                        {
-                          Decode.file;
-                          pointer;
-                          message =
-                            Printf.sprintf
-                              "x-xynolog-codes names %s, which is no \
-                               vocabulary of %s (%s)"
-                              (Yojson.Safe.to_string stated)
-                              table (String.concat ", " known);
-                        })
+                  let refuse message = { Decode.file; pointer; message } in
+                  let stated =
+                    match value with
+                    | `List items ->
+                        List.filter_map
+                          (function `String name -> Some name | _ -> None)
+                          items
+                    | _ -> []
+                  in
+                  let unknown =
+                    List.filter_map
+                      (fun name ->
+                        if List.mem_assoc name known then None
+                        else
+                          Some
+                            (refuse
+                               (Printf.sprintf
+                                  "x-xynolog-codes names %S, which is no \
+                                   vocabulary of %s (%s)"
+                                  name table (String.concat ", " names))))
+                      stated
+                  in
+                  let rec pairs = function
+                    | [] -> []
+                    | name :: rest ->
+                        List.map (fun other -> (name, other)) rest @ pairs rest
+                  in
+                  let twice =
+                    List.filter_map
+                      (fun (name, other) ->
+                        if name = other then
+                          Some
+                            (refuse
+                               (Printf.sprintf "x-xynolog-codes names %S twice"
+                                  name))
+                        else None)
+                      (pairs stated)
+                  in
+                  let shared =
+                    List.concat_map
+                      (fun (name, other) ->
+                        match
+                          (List.assoc_opt name known, List.assoc_opt other known)
+                        with
+                        | Some these, Some those when name <> other ->
+                            List.filter_map
+                              (fun code ->
+                                if List.mem code those then
+                                  Some
+                                    (refuse
+                                       (Printf.sprintf
+                                          "x-xynolog-codes names %S and %S, \
+                                           which share the code %S"
+                                          name other code))
+                                else None)
+                              these
+                        | _ -> [])
+                      (pairs stated)
+                  in
+                  unknown @ twice @ shared)
                 (named "" json))
         schema_files
 

@@ -56,9 +56,9 @@ type 'a layer = {
   not_ : 'a option;
   discriminator : discriminator option;
   defs : (string * 'a) list option;
-  codes : string option;
-      (** [x-xynolog-codes]: a string that is a code of the vocabulary of
-          errors/codes.json it names. *)
+  codes : string list option;
+      (** [x-xynolog-codes]: a string that is a code of one of the vocabularies
+          of errors/codes.json it names, a non-empty list. *)
   type_parameters : string list option;
       (** [x-xynolog-typeParameters]: the types a client type is generic over,
           which a reference to it gives as its [typeArguments]. *)
@@ -587,7 +587,8 @@ and schema cursor =
       let defs = Decode.optional o "$defs" (Decode.map decode) in
       let codes =
         Decode.optional o "x-xynolog-codes"
-          (only_under type_ String "x-xynolog-codes" Decode.non_empty_string)
+          (only_under type_ String "x-xynolog-codes"
+             (Decode.non_empty_list Decode.non_empty_string))
       in
       let type_parameters =
         Decode.optional o "x-xynolog-typeParameters"
