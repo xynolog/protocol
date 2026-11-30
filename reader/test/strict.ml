@@ -130,7 +130,8 @@ let () =
                {|{"$comment":"c","boot":{"statuses":[503]},
                   "job":{"statuses":[429],"statusFrom":500},
                   "transport":{"statuses":[503],"idempotentMethods":["GET"]},
-                  "refresh":{"statuses":[429],"statusFrom":500}}|}
+                  "refresh":{"statuses":[429],"statusFrom":500},
+                  "follow":{"codes":["bus.timeout"]}}|}
                {|x.json: /refresh: lacks the member "noResponse"|});
         ] );
     ]

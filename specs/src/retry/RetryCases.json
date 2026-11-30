@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/RetryCases.json",
-  "description": "retry/cases.json: whether a failed request is worth another attempt, by each of the four rules, and the wait a `Retry-After` header states.",
+  "description": "retry/cases.json: whether a failed request is worth another attempt, by each of the five rules, and the wait a `Retry-After` header states.",
   "allOf": [
     {
       "$ref": "https://xynolog.org/protocol/CaseTable.json"
@@ -131,6 +131,34 @@
             "required": [
               "why",
               "rule",
+              "retries"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "A job's follower's ask for the job's status, asked about the code the ask failed with.",
+            "properties": {
+              "why": {
+                "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
+              },
+              "rule": {
+                "type": "string",
+                "enum": [
+                  "follow"
+                ]
+              },
+              "code": {
+                "$ref": "https://xynolog.org/protocol/RequestFailureCode.json"
+              },
+              "retries": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "why",
+              "rule",
+              "code",
               "retries"
             ],
             "additionalProperties": false

@@ -647,6 +647,36 @@ let () =
         (update [ "refresh"; "noResponse" ] (fun _ -> `Bool false)))
     "retry/cases.json: /rules/36/retries: is true, and retry/rules.json's \
      refresh set says false";
+  refused specs ~why:"has a follow row its codes disagree with"
+    (fun copied ->
+      rewrite
+        (Filename.concat copied "retry/rules.json")
+        (update [ "follow"; "codes" ] (fun _ ->
+             `List
+               [
+                 `String "bus.peer-unavailable";
+                 `String "rate-limited";
+                 `String "unavailable";
+               ])))
+    "retry/cases.json: /rules/44/retries: is true, and retry/rules.json's \
+     follow set says false";
+  changed specs ~why:"retries at a follow code of no vocabulary it names"
+    "retry/rules.json" "follow/codes/0"
+    (fun _ -> `String "job.failed")
+    "/follow/codes/0: is job.failed, which is no code of \
+     client/types/RequestFailureCode.json's vocabularies (busRequest, \
+     transport)";
+  changed specs ~why:"names its follow codes out of order" "retry/rules.json"
+    "follow/codes"
+    (fun _ ->
+      `List
+        [
+          `String "unavailable";
+          `String "bus.timeout";
+          `String "bus.peer-unavailable";
+          `String "rate-limited";
+        ])
+    "/follow/codes: is not in the order errors/codes.json states its codes";
   changed specs ~why:"has a shape case read that its schema does not allow"
     "client/shape-cases.json" "cases/0/value"
     (fun _ -> `Assoc [])
