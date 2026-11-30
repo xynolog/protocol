@@ -12,6 +12,9 @@
     },
     "motivation": {
       "$ref": "https://xynolog.org/protocol/Motivation.json"
+    },
+    "anchorRect": {
+      "$ref": "https://xynolog.org/protocol/AnchorRect.json"
     }
   },
   "required": [
