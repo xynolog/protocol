@@ -113,7 +113,7 @@ when it has one, and absent otherwise.
 | `{"state": "open"}` | the transport's connection state changed |
 | `{"frame": {"channel": "...", "payload": {...}, "correlationId": "...", "scope": "..."}}` | a frame was delivered on a channel the driver listens to; `correlationId` and `scope` only when the frame has them |
 | `{"error": {"code": "...", "status": 401, "detail": "..."}}` | the error stream carried a failure |
-| `{"progress": {"upload": 7, "bytesUploaded": 4096, "totalBytes": 9000}}` | the `upload` with that `id` reported how much of it has been sent; an `upload-unsized` reports no `totalBytes` |
+| `{"progress": {"upload": 7, "bytesUploaded": 4096, "totalBytes": 9000}}` | the `upload` with that `id` reported how many of its source's bytes have been sent, never the body around them, and how many there are; an `upload-unsized` reports no `totalBytes` |
 
 A driver may report every state its transport passes through or only the
 latest: a case waits for a state to be reached and never counts the ones
