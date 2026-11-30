@@ -1,8 +1,8 @@
-(* client/timing.json's [override], held to what it names.
+(* client/timing.json's [member], held to what it names.
 
-   A row with [override] is one a caller may override, and the member says
-   where: [client] and [transport] are the client's record and the transport's;
-   [Owner.member] is
+   A row with [record] or [member] is one a caller may override, and it says
+   where: [record] names the client's record or the transport's; [member],
+   [Owner.member], is
    - a member of the client type Owner (client/types/Owner.json), which the
      type states, or
    - a parameter of a state unit (client/surface.json's [stateUnits]) or of a
@@ -20,12 +20,11 @@ let at = Decode.at_pointer
 let text = function Some (`String s) -> Some s | _ -> None
 let items = function Some (`List items) -> items | _ -> []
 
-(* The names of the rows of [table] that a caller may override, each with
-   where. *)
+(* The names of the rows of [table] that a caller may override. *)
 let overridable (table : Tables.Client_timing.t) =
   List.filter_map
     (fun (row : Tables.Client_timing.timing_item) ->
-      Option.map (fun place -> (row.name, place)) row.override)
+      if row.record = None && row.member = None then None else Some row.name)
     table.timing
 
 let refusals ~(read_json : string -> Yojson.Safe.t option) =
@@ -58,10 +57,10 @@ let refusals ~(read_json : string -> Yojson.Safe.t option) =
       let places = Hashtbl.create 32 in
       List.iteri
         (fun i row ->
-          let row_at = "/timing" / string_of_int i / "override" in
+          let row_at = "/timing" / string_of_int i / "member" in
           let name = Option.value ~default:"" (text (at "/name" row)) in
-          match text (at "/override" row) with
-          | None | Some ("client" | "transport") -> ()
+          match text (at "/member" row) with
+          | None -> ()
           | Some place -> (
               (match Hashtbl.find_opt places place with
               | Some other ->

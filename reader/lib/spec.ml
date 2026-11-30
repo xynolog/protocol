@@ -728,7 +728,7 @@ let load root =
     Control_rules.refusals ~ids ~read_json tables.control_methods
   in
   let retry_rules =
-    Retry_rules.refusals tables.retry_rules tables.retry_cases
+    Retry_rules.refusals ~read_json tables.retry_rules tables.retry_cases
   in
   let shape_rules = Shape_rules.refusals ~ids ~files ~schema_at ~read_json in
   let option_defaults = Option_defaults.refusals ~ids ~read_json ~schema_at in

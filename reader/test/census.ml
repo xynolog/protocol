@@ -647,6 +647,36 @@ let () =
         (update [ "refresh"; "noResponse" ] (fun _ -> `Bool false)))
     "retry/cases.json: /rules/36/retries: is true, and retry/rules.json's \
      refresh set says false";
+  refused specs ~why:"has a follow row its codes disagree with"
+    (fun copied ->
+      rewrite
+        (Filename.concat copied "retry/rules.json")
+        (update [ "follow"; "codes" ] (fun _ ->
+             `List
+               [
+                 `String "bus.peer-unavailable";
+                 `String "rate-limited";
+                 `String "unavailable";
+               ])))
+    "retry/cases.json: /rules/44/retries: is true, and retry/rules.json's \
+     follow set says false";
+  changed specs ~why:"retries at a follow code of no vocabulary it names"
+    "retry/rules.json" "follow/codes/0"
+    (fun _ -> `String "job.failed")
+    "/follow/codes/0: is job.failed, which is no code of \
+     client/types/RequestFailureCode.json's vocabularies (busRequest, \
+     transport)";
+  changed specs ~why:"names its follow codes out of order" "retry/rules.json"
+    "follow/codes"
+    (fun _ ->
+      `List
+        [
+          `String "unavailable";
+          `String "bus.timeout";
+          `String "bus.peer-unavailable";
+          `String "rate-limited";
+        ])
+    "/follow/codes: is not in the order errors/codes.json states its codes";
   changed specs ~why:"has a shape case read that its schema does not allow"
     "client/shape-cases.json" "cases/0/value"
     (fun _ -> `Assoc [])
@@ -1434,10 +1464,22 @@ let () =
      components/schemas/HttpEndpoint.json states 65535";
   changed specs ~why:"names a vocabulary errors/codes.json does not state"
     "control/ErrorData.json" "properties/code/x-xynolog-codes"
-    (fun _ -> `String "controls")
+    (fun _ -> `List [ `String "controls" ])
     "/properties/code: x-xynolog-codes names \"controls\", which is no \
      vocabulary of errors/codes.json (busRequest, transport, job, session, \
      signIn, kbIdentity, spanRefusal, control)";
+  changed specs ~why:"names a vocabulary twice"
+    "client/types/RequestFailureCode.json" "x-xynolog-codes"
+    (fun _ -> `List [ `String "transport"; `String "transport" ])
+    "/: x-xynolog-codes names \"transport\" twice";
+  refused specs ~why:"names two vocabularies that share a code"
+    (fun copied ->
+      rewrite
+        (Filename.concat copied "errors/codes.json")
+        (update [ "transport"; "codes"; "0"; "code" ] (fun _ ->
+             `String "bus.timeout")))
+    "client/types/RequestFailureCode.json: /: x-xynolog-codes names \
+     \"busRequest\" and \"transport\", which share the code \"bus.timeout\"";
   changed specs ~why:"tells an emission's states apart by a status of its own"
     "conformance/ConformanceDriverLine.json"
     "oneOf/10/properties/emission/properties/state/oneOf/2/properties/status/const"
@@ -1767,19 +1809,18 @@ let () =
     "/get/responses: GET /api/health: takes a credential, a parameter or a \
      body and declares no 4xx";
   changed specs ~why:"lets a client type's member be overridden that it lacks"
-    "client/timing.json" "timing/25/override"
+    "client/timing.json" "timing/25/member"
     (fun _ -> `String "JobPollOptions.nowhere")
-    "/timing/25/override: nowhere is no member of the client type \
-     JobPollOptions";
+    "/timing/25/member: nowhere is no member of the client type JobPollOptions";
   changed specs ~why:"lets an owner be overridden that surface.json lacks"
-    "client/timing.json" "timing/37/override"
+    "client/timing.json" "timing/37/member"
     (fun _ -> `String "nowhereUnit.delay")
-    "/timing/37/override: names nowhereUnit, which is no client type, state \
-     unit or function of client/surface.json";
+    "/timing/37/member: names nowhereUnit, which is no client type, state unit \
+     or function of client/surface.json";
   changed specs ~why:"lets two rows be overridden at one place"
-    "client/timing.json" "timing/26/override"
+    "client/timing.json" "timing/26/member"
     (fun _ -> `String "JobPollOptions.everyMs")
-    "/timing/26/override: jobPollTimeoutMs is overridden where jobPollMs is: \
+    "/timing/26/member: jobPollTimeoutMs is overridden where jobPollMs is: \
      JobPollOptions.everyMs";
   if !failures > 0 then exit 1;
   print_endline

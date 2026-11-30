@@ -78,6 +78,24 @@ let () =
             (refuses schema {|{"type":"string","x-xynolog-stream":true}|}
                "x.json: /x-xynolog-stream: x-xynolog-stream without format \
                 binary: only bytes are a stream");
+          Alcotest.test_case "codes of one vocabulary, named alone" `Quick
+            (refuses schema {|{"type":"string","x-xynolog-codes":"busRequest"}|}
+               "x.json: /x-xynolog-codes: expected an array, found a string");
+          Alcotest.test_case "codes of no vocabulary" `Quick
+            (refuses schema {|{"type":"string","x-xynolog-codes":[]}|}
+               "x.json: /x-xynolog-codes: expected a non-empty array");
+          Alcotest.test_case "a source of bytes" `Quick
+            (accepts schema
+               {|{"type":"string","format":"binary","x-xynolog-source":true}|});
+          Alcotest.test_case "a source of no bytes" `Quick
+            (refuses schema {|{"type":"string","x-xynolog-source":true}|}
+               "x.json: /x-xynolog-source: x-xynolog-source without format \
+                binary: only bytes are a source");
+          Alcotest.test_case "a source that is a stream" `Quick
+            (refuses schema
+               {|{"type":"string","format":"binary","x-xynolog-stream":true,"x-xynolog-source":true}|}
+               "x.json: /x-xynolog-source: x-xynolog-source beside \
+                x-xynolog-stream: bytes opened afresh are not bytes read once");
           Alcotest.test_case "a nested place, escaped" `Quick
             (refuses schema {|{"properties":{"a/b~c":{"type":7}}}|}
                "x.json: /properties/a~1b~0c/type: expected a string, found an \
@@ -112,7 +130,8 @@ let () =
                {|{"$comment":"c","boot":{"statuses":[503]},
                   "job":{"statuses":[429],"statusFrom":500},
                   "transport":{"statuses":[503],"idempotentMethods":["GET"]},
-                  "refresh":{"statuses":[429],"statusFrom":500}}|}
+                  "refresh":{"statuses":[429],"statusFrom":500},
+                  "follow":{"codes":["bus.timeout"]}}|}
                {|x.json: /refresh: lacks the member "noResponse"|});
         ] );
     ]

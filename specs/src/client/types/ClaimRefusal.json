@@ -11,7 +11,9 @@
         "string",
         "null"
       ],
-      "x-xynolog-codes": "busRequest",
+      "x-xynolog-codes": [
+        "busRequest"
+      ],
       "description": "The bus code the reply was read as, or null when the refusal was the worker's own: a reply its schema does not allow. Never a code the reply did not state, and never `bus.none-pending`."
     },
     "message": {

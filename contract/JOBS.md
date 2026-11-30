@@ -407,6 +407,15 @@ of a job it follows for `jobSilenceMs` asks for the job's status, and asks again
 `cancelled`, which no frame announces: a follower learns of a cancellation here and nowhere else.
 *Held by `sdk/live/job-across-drop`, `sdk/live/job-failed-unheard`, `sdk/live/job-cancelled`.*
 
+An ask for the job's status that fails is asked again at the next `jobStatusPollMs` when its code
+is one the `follow` rule names ([`specs/src/retry/rules.json`](../specs/src/retry/rules.json)): a
+reply that did not come in time, an answering service not yet connected, a limit, a gateway that
+could not be reached. Any other failure ends the follower with its code, a
+[`DelegationFailureCode`](../specs/src/client/types/DelegationFailureCode.json): asking again
+cannot mend it, and a follower that asked forever would never say so. A record deleted by
+retention is such a failure. The job is not cancelled: the follower is what ends.
+*Held by `specs/src/retry/cases.json`.*
+
 A follower reads its job's completion as its verb's, whichever way it learns of it: a
 `job:complete` frame states its `jobType`, and a status its `type`, with a `result` that must be
 that verb's. A completion that is another verb's is not this job's. The follower ends with an

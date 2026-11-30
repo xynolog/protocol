@@ -83,7 +83,9 @@ matches one of them, or with `none-pending`.
   *Held by `worker/handover`.*
 - **C9.** A reply to a claim that names no job id, no job type or no
   parameters is refused where it arrives, reported as a refusal, and never
-  run. The worker goes on claiming.
+  run. The worker goes on claiming. A reply that names all three, whose
+  parameters are not its job type's, names a job to settle:
+  [R3](#the-claimed-record).
   *Held by `worker/malformed-reply`.*
 - **C10.** A claim waits `jobClaimTimeoutMs`
   ([`timing.json`](../specs/src/client/timing.json)) for its answer. One
@@ -116,6 +118,28 @@ matches one of them, or with `none-pending`.
   dispatcher keeps of a checkpoint is
   [JOBS.md § Checkpoints](./JOBS.md#checkpoints).
   *Held by `worker/checkpoint-read`, `dispatcher/progress`.*
+- **R3.** A claimed job whose `params` are not its job type's is never run:
+  [`MarkJobParams`](../specs/src/components/schemas/MarkJobParams.json)
+  for `mark`,
+  [`GenerationJobParams`](../specs/src/components/schemas/GenerationJobParams.json)
+  for `yield`, with what the dispatcher adds read as
+  [`JobParams`](../specs/src/components/schemas/JobParams.json) states it
+  (`resourceId`, and a tagging job's `schema`). The worker hands it to no
+  one and emits no `job:start`. It settles the job at once with `job:fail`
+  ([L3](#the-lifecycle)): `failureClass` `deterministic`, no checkpoint,
+  `willRetry` as [L4](#the-lifecycle) states it, and as its `error` "the
+  params of a `<jobType>` job are not `<schema>`'s: " and then the first
+  fault, by its way within the params, in the words a frame's fault is said
+  in: "it has no `<member>`", "its `<member>` is malformed", or "it is
+  malformed" ([TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md),
+  client/surface.json's `faultOf`). Parameters that are wrong are wrong at
+  every attempt. A refusal, as [C9](#claiming)'s, would leave the job
+  running until the dispatcher's sweep failed it as held by a worker
+  presumed dead, which is retried; failing it settles it once and records
+  why. The worker then goes on claiming. Such a job reaches a worker only
+  around the gateway's and the dispatcher's checks of a `job:create`
+  ([JOBS.md § `job:create`](./JOBS.md#jobcreate)).
+  *Held by `worker/malformed-params`.*
 
 ## The lifecycle
 

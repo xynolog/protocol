@@ -256,9 +256,6 @@
       "BrowseExternalNavigateEvent": {
         "$ref": "https://xynolog.org/protocol/BrowseExternalNavigateEvent.json"
       },
-      "BrowseFilesResponse": {
-        "$ref": "https://xynolog.org/protocol/BrowseFilesResponse.json"
-      },
       "BrowseKbRequest": {
         "$ref": "https://xynolog.org/protocol/BrowseKbRequest.json"
       },

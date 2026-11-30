@@ -1,5 +1,5 @@
 {
-  "$comment": "AUTHORITY for when a registry of knowledge bases takes two endpoints for one place: the rule its sign-in looks up the entries at an address by, before the did the knowledge base reports decides which of them is signed in; and for the order a registry shows the resources open in a knowledge base in. Every SDK runs every case of both tables against its registry's own rule, and fails on a difference. A gateway is one place with another when the two have one origin, as specs/src/session/gateway-url-cases.json makes it: the same protocol, the same host once each is put in lowercase, and the same port. An entry at another origin is another place, though only the protocol differs: the session would talk to the entry's address, which the sign-in's read never proved. A knowledge base the host process has loaded is the place its id names. A gateway and a loaded knowledge base are never one place. READING A CASE. In `cases`, `one` and `other` are each a KbEndpoint (components/schemas/KbEndpoint.json), and `samePlace` whether a registry takes them for one place. In `openResourceOrder`, `open` is a list of open resources as a registry keeps them (specs/src/session/stored.json's `openResource`), and `shown` the ids of the same resources in the order a registry shows them: by place, and two in one place by when each was opened, first first.",
+  "$comment": "AUTHORITY for when a registry of knowledge bases takes two endpoints for one place: the rule its sign-in looks up the entries at an address by, before the did the knowledge base reports decides which of them is signed in; for the order a registry shows the resources open in a knowledge base in; and for what activating a knowledge base does. Every SDK runs every case of the three tables against its registry's own rule, and fails on a difference. A gateway is one place with another when the two have one origin, as specs/src/session/gateway-url-cases.json makes it: the same protocol, the same host once each is put in lowercase, and the same port. An entry at another origin is another place, though only the protocol differs: the session would talk to the entry's address, which the sign-in's read never proved. A knowledge base the host process has loaded is the place its id names. A gateway and a loaded knowledge base are never one place. READING A CASE. In `cases`, `one` and `other` are each a KbEndpoint (components/schemas/KbEndpoint.json), and `samePlace` whether a registry takes them for one place. In `openResourceOrder`, `open` is a list of open resources as a registry keeps them (specs/src/session/stored.json's `openResource`), and `shown` the ids of the same resources in the order a registry shows them: by place, and two in one place by when each was opened, first first. In `activations`, `registered` is the ids of the entries a registry holds and `active` the one it holds active, or null; `activates` is the id it is asked to activate; `refused` whether it refuses, with the SDK's own error naming the id; and `activeAfter` what it holds active after, and keeps under `activeKey`. A registry activates only a knowledge base it holds an entry of: an id is all it is given, and an entry is an address and a session, which only a sign-in brings. Asked for any other, it refuses, and changes nothing it holds or keeps.",
   "cases": [
     {
       "why": "the same protocol, host and port is one place",
@@ -199,6 +199,47 @@
         "d",
         "c"
       ]
+    }
+  ],
+  "activations": [
+    {
+      "why": "an id the registry holds is activated, and kept as the active one",
+      "registered": [
+        "kb-a",
+        "kb-b"
+      ],
+      "active": "kb-a",
+      "activates": "kb-b",
+      "refused": false,
+      "activeAfter": "kb-b"
+    },
+    {
+      "why": "an id the registry holds no entry of is refused, and the active knowledge base stays active",
+      "registered": [
+        "kb-a"
+      ],
+      "active": "kb-a",
+      "activates": "kb-gone",
+      "refused": true,
+      "activeAfter": "kb-a"
+    },
+    {
+      "why": "with none active, an id the registry holds no entry of is refused, and none is active after",
+      "registered": [
+        "kb-a"
+      ],
+      "active": null,
+      "activates": "kb-gone",
+      "refused": true,
+      "activeAfter": null
+    },
+    {
+      "why": "a registry that holds nothing refuses every id",
+      "registered": [],
+      "active": null,
+      "activates": "kb-a",
+      "refused": true,
+      "activeAfter": null
     }
   ]
 }

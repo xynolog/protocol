@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xynolog.org/protocol/DelegationFailureCode.json",
+  "title": "DelegationFailureCode",
+  "type": "string",
+  "x-xynolog-codes": [
+    "job",
+    "busRequest",
+    "transport"
+  ],
+  "description": "Why a delegated job's follower ended without its result: how the job ended (`job`, contract/JOBS.md § Following a job), or why a request of the follower failed (`busRequest`, `transport`). Each SDK's errors of those vocabularies carry it, as each states them."
+}

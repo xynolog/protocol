@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionRegistryCases.json",
-  "description": "session/registry-cases.json: whether two endpoints are one place, and the order a registry shows a knowledge base's open resources in.",
+  "description": "session/registry-cases.json: whether two endpoints are one place, the order a registry shows a knowledge base's open resources in, and what activating a knowledge base does.",
   "allOf": [
     {
       "$ref": "https://xynolog.org/protocol/CaseTable.json"
@@ -70,11 +70,68 @@
         ],
         "additionalProperties": false
       }
+    },
+    "activations": {
+      "type": "array",
+      "minItems": 1,
+      "description": "What activating a knowledge base does, by whether the registry holds an entry of it.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "why": {
+            "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
+          },
+          "registered": {
+            "type": "array",
+            "description": "The ids of the knowledge bases the registry holds, in its order.",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A knowledge base's id, as the registry keeps it."
+            }
+          },
+          "active": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "The active knowledge base's id, as the registry keeps it under `activeKey`, or null when none is active."
+          },
+          "activates": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A knowledge base's id, as the registry keeps it."
+          },
+          "refused": {
+            "type": "boolean",
+            "description": "Whether the activation is refused, with the SDK's own error, which names the id."
+          },
+          "activeAfter": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "The active knowledge base's id, as the registry keeps it under `activeKey`, or null when none is active."
+          }
+        },
+        "required": [
+          "why",
+          "registered",
+          "active",
+          "activates",
+          "refused",
+          "activeAfter"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
     "cases",
-    "openResourceOrder"
+    "openResourceOrder",
+    "activations"
   ],
   "additionalProperties": false
 }
