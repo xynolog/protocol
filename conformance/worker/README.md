@@ -155,6 +155,7 @@ that is quiet has told the suite nothing the case has not read.
 | `malformed-reply` | C9 |
 | `claim-timeout` | C10 |
 | `checkpoint-read` | R2 |
+| `malformed-params` | C9, R3 |
 | `lifecycle` | C1, L1, L2, L3, L5, L6, L7 |
 | `fail-will-retry`, `fail-final` | L4 |
 | `cancel` | X1, X2 |
