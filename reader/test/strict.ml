@@ -78,6 +78,18 @@ let () =
             (refuses schema {|{"type":"string","x-xynolog-stream":true}|}
                "x.json: /x-xynolog-stream: x-xynolog-stream without format \
                 binary: only bytes are a stream");
+          Alcotest.test_case "a source of bytes" `Quick
+            (accepts schema
+               {|{"type":"string","format":"binary","x-xynolog-source":true}|});
+          Alcotest.test_case "a source of no bytes" `Quick
+            (refuses schema {|{"type":"string","x-xynolog-source":true}|}
+               "x.json: /x-xynolog-source: x-xynolog-source without format \
+                binary: only bytes are a source");
+          Alcotest.test_case "a source that is a stream" `Quick
+            (refuses schema
+               {|{"type":"string","format":"binary","x-xynolog-stream":true,"x-xynolog-source":true}|}
+               "x.json: /x-xynolog-source: x-xynolog-source beside \
+                x-xynolog-stream: bytes opened afresh are not bytes read once");
           Alcotest.test_case "a nested place, escaped" `Quick
             (refuses schema {|{"properties":{"a/b~c":{"type":7}}}|}
                "x.json: /properties/a~1b~0c/type: expected a string, found an \

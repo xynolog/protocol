@@ -71,6 +71,10 @@ type 'a layer = {
   stream : unit option;
       (** [x-xynolog-stream]: bytes read once, in order, as they arrive: each
           SDK's own read-once stream, never held whole. *)
+  source : unit option;
+      (** [x-xynolog-source]: bytes opened afresh each time they are to be sent,
+          each opening read once from the first byte: each SDK's own source of
+          bytes, never held whole. *)
 }
 
 type t = Boolean_schema of bool | Schema of schema
@@ -118,6 +122,7 @@ let empty : schema =
     type_parameter = None;
     sdk_error = None;
     stream = None;
+    source = None;
   }
 
 (* The schemas [layer] holds, in the order its keywords are written here. A
@@ -165,6 +170,7 @@ let children
       type_parameter = _;
       sdk_error = _;
       stream = _;
+      source = _;
     } =
   let one = Option.to_list and each = Option.value ~default:[] in
   List.concat
@@ -327,6 +333,7 @@ let keywords
       type_parameter;
       sdk_error;
       stream;
+      source;
     } =
   let is name value = if Option.is_some value then [ name ] else [] in
   List.concat
@@ -370,6 +377,7 @@ let keywords
       is "x-xynolog-typeParameter" type_parameter;
       is "x-xynolog-sdkError" sdk_error;
       is "x-xynolog-stream" stream;
+      is "x-xynolog-source" source;
     ]
 
 let literal_json : literal -> Yojson.Safe.t = function
@@ -602,6 +610,21 @@ and schema cursor =
                 stated "x-xynolog-stream" cursor)
               cursor)
       in
+      let source =
+        Decode.optional o "x-xynolog-source" (fun cursor ->
+            only_under type_ String "x-xynolog-source"
+              (fun cursor ->
+                if format <> Some Binary then
+                  Decode.refuse cursor
+                    "x-xynolog-source without format binary: only bytes are a \
+                     source";
+                if stream <> None then
+                  Decode.refuse cursor
+                    "x-xynolog-source beside x-xynolog-stream: bytes opened \
+                     afresh are not bytes read once";
+                stated "x-xynolog-source" cursor)
+              cursor)
+      in
       {
         schema;
         id;
@@ -642,5 +665,6 @@ and schema cursor =
         type_parameter;
         sdk_error;
         stream;
+        source;
       })
     cursor
