@@ -1348,18 +1348,23 @@ let step run (step : Conformance.conformance_step) =
   | Progress { progress } ->
       let { operation = id; op; sent = arguments } = started run progress in
       let reports () = Driver.progress run.driver id in
-      (* An [upload] states its length, so every report says how many bytes
-         there are, and all of it is that many. An [upload-unsized] states
-         none, so no report says, and all of it is at least the bytes the case
-         gave it: what an SDK counts is the body it sends, which holds them
-         with the other fields. *)
+      (* What an SDK counts is its source's bytes, never the body around
+         them. An [upload] states its length, so every report says how many
+         bytes there are, the bytes the case gave it, and all of it is that
+         many. An [upload-unsized] states none, so no report says, and all of
+         it is those bytes too. *)
       let stated =
         match op with
         | "upload" -> true
         | "upload-unsized" -> false
         | other -> failf "%s is a %s, which reports no progress" progress other
       in
-      let total, all_sent =
+      let given =
+        match List.assoc_opt "bytes" arguments with
+        | Some (`String bytes) -> String.length (Base64.decode_exn bytes)
+        | _ -> failf "%s was given no bytes" progress
+      in
+      let total =
         if stated then (
           let total =
             driver_until run (progress ^ " to report its total") (fun () ->
@@ -1369,16 +1374,13 @@ let step run (step : Conformance.conformance_step) =
                     failf "%s states its length, and reported no total" progress
                 | [] -> None)
           in
-          if total <= 0 then
-            failf "%s reported a total of %d bytes" progress total;
-          (Some total, fun sent -> sent = total))
-        else
-          match List.assoc_opt "bytes" arguments with
-          | Some (`String bytes) ->
-              let given = String.length (Base64.decode_exn bytes) in
-              (None, fun sent -> sent >= given)
-          | _ -> failf "%s was given no bytes" progress
+          if total <> given then
+            failf "%s was given %d bytes, and reported a total of %d" progress
+              given total;
+          Some total)
+        else None
       in
+      let all_sent sent = sent = given in
       driver_until run (progress ^ " to report all of it sent") (fun () ->
           match List.rev (reports ()) with
           | (sent, _) :: _ when all_sent sent -> Some ()

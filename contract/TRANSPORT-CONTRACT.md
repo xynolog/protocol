@@ -550,20 +550,43 @@ Bytes do not ride the bus.
 - An upload carries its bytes unchanged, each field under its own name, and
   resolves with the id the gateway answers.
   *Held by `sdk/wire/content-upload`.*
-- An upload's bytes are a source the client opens afresh for each sending
-  of them ([`ByteSource`](../specs/src/client/types/ByteSource.json)), so
-  an upload sent again has all of its bytes to send. A source may state its
-  length or not; the upload carries the same bytes either way.
+- An upload's bytes are a source that gives the same bytes, from the first,
+  each time the upload is sent
+  ([`ByteSource`](../specs/src/client/types/ByteSource.json)), so an upload
+  sent again has all of its bytes to send. A source may state its length or
+  not; the upload carries the same bytes either way. Every client takes a
+  source in either of two kinds: produced, which its caller gives as a way
+  to open it, or held, a handle its host holds.
   *Held by `sdk/wire/upload-unsized-progress`, `sdk/wire/upload-unsized-unanswered`.*
+- **A source the client reads**, every produced one and a held one its
+  host's network stack does not send itself, it opens afresh for each
+  sending. What it opened it releases, whether the sending succeeds, fails
+  or is cancelled; a release that fails changes nothing of the upload, and
+  is reported on the error stream as `error`. A source that cannot be
+  opened or read, or that gives other than the length it states, fails the
+  upload as `error`, with the source's own error as its cause, and is
+  reported on the error stream. It is not sent again: the source failed,
+  not the network. On a host whose network stack sends only a handle it
+  reads itself, the client reads a produced source whole into one for each
+  sending, so there a produced source is no larger than memory holds.
+  *Held by `sdk/go/exchange_test.go`, `sdk/rust/http-transport/tests/upload.rs`, `sdk/csharp/sdk/tests/Xynolog.Tests/TransportTests.cs`, `sdk/ocaml/sdk/test/upload_behavior.ml`, `sdk/typescript/http-transport/src/transport/__tests__/http-content-transport.upload.test.ts`.*
+- **A held source its host's network stack sends itself**, as a browser's
+  does, the client neither opens nor reads nor releases: the stack reads it
+  and sends it with the rest of the body. Its length is its size. One the
+  stack cannot read fails as the network does, since the client cannot tell
+  the two apart: sent once more, then `unavailable`.
+  *Held by `sdk/typescript/http-transport/src/transport/__tests__/http-content-transport.xhr.test.ts`.*
 - An upload carries an `Idempotency-Key` header of the client's making: a
   new key for each upload, and the same on every sending of it, the one
   sent again with a renewed credential too
   ([`specs/src/paths/upload-resource.json`](../specs/src/paths/upload-resource.json)).
   *Held by `sdk/wire/upload-keyed`, `sdk/wire/upload-credential-renewed`.*
-- An upload reports its progress as it is sent: how much has gone and, when
-  its source states its length, how much there is, never less than it last
-  said, and all of it by the time it resolves. One whose source states no
-  length says nothing of how much there is
+- An upload reports its progress as it is sent: how many of its source's
+  bytes have gone, never the body around them, and, when its source states
+  its length, that length, never less than it last said, and all of it by
+  the time it resolves. One whose source states no length says nothing of
+  how much there is, and one whose source is empty reports that it began,
+  then that none of it has gone
   ([`UploadProgress`](../specs/src/client/types/UploadProgress.json)).
   *Held by `sdk/wire/upload-progress`, `sdk/wire/upload-unsized-progress`.*
 - An upload its caller cancels reports nothing more. Its connection is

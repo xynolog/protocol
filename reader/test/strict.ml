@@ -96,6 +96,14 @@ let () =
                {|{"type":"string","format":"binary","x-xynolog-stream":true,"x-xynolog-source":true}|}
                "x.json: /x-xynolog-source: x-xynolog-source beside \
                 x-xynolog-stream: bytes opened afresh are not bytes read once");
+          Alcotest.test_case "a source its host may hold" `Quick
+            (accepts schema
+               {|{"type":"string","format":"binary","x-xynolog-source":true,"x-xynolog-held":true}|});
+          Alcotest.test_case "bytes held that are no source" `Quick
+            (refuses schema
+               {|{"type":"string","format":"binary","x-xynolog-held":true}|}
+               "x.json: /x-xynolog-held: x-xynolog-held without \
+                x-xynolog-source: only a source of bytes is held by its host");
           Alcotest.test_case "a nested place, escaped" `Quick
             (refuses schema {|{"properties":{"a/b~c":{"type":7}}}|}
                "x.json: /properties/a~1b~0c/type: expected a string, found an \

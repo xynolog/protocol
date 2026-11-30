@@ -74,7 +74,11 @@ type 'a layer = {
   source : unit option;
       (** [x-xynolog-source]: bytes opened afresh each time they are to be sent,
           each opening read once from the first byte: each SDK's own source of
-          bytes, never held whole. *)
+          bytes, never kept whole in memory. *)
+  held : unit option;
+      (** [x-xynolog-held]: a source of bytes that every SDK takes held by the
+          host as well, as a handle, such as a file: sent by the host's own
+          network stack, unread by the SDK, where that stack sends one. *)
 }
 
 type t = Boolean_schema of bool | Schema of schema
@@ -123,6 +127,7 @@ let empty : schema =
     sdk_error = None;
     stream = None;
     source = None;
+    held = None;
   }
 
 (* The schemas [layer] holds, in the order its keywords are written here. A
@@ -171,6 +176,7 @@ let children
       sdk_error = _;
       stream = _;
       source = _;
+      held = _;
     } =
   let one = Option.to_list and each = Option.value ~default:[] in
   List.concat
@@ -334,6 +340,7 @@ let keywords
       sdk_error;
       stream;
       source;
+      held;
     } =
   let is name value = if Option.is_some value then [ name ] else [] in
   List.concat
@@ -378,6 +385,7 @@ let keywords
       is "x-xynolog-sdkError" sdk_error;
       is "x-xynolog-stream" stream;
       is "x-xynolog-source" source;
+      is "x-xynolog-held" held;
     ]
 
 let literal_json : literal -> Yojson.Safe.t = function
@@ -626,6 +634,14 @@ and schema cursor =
                 stated "x-xynolog-source" cursor)
               cursor)
       in
+      let held =
+        Decode.optional o "x-xynolog-held" (fun cursor ->
+            if source = None then
+              Decode.refuse cursor
+                "x-xynolog-held without x-xynolog-source: only a source of \
+                 bytes is held by its host";
+            stated "x-xynolog-held" cursor)
+      in
       {
         schema;
         id;
@@ -667,5 +683,6 @@ and schema cursor =
         sdk_error;
         stream;
         source;
+        held;
       })
     cursor
