@@ -17,7 +17,7 @@
      a driver's claimed line carries and no other, each value with no
      operator in it as that member's schema says.
    - each timing a case's open step overrides is a row of client/timing.json
-     with an override.
+     with a [record] or a [member].
 
    A harness reads the corpus with [load]; the reader's check holds it with
    [refusals]. *)
@@ -389,9 +389,7 @@ let refusals ~root (spec : Spec.t) =
   let operations = gateway_operations spec in
   let channels = channels spec.tables.bus_registry in
   let requests = requests spec.tables.bus_registry in
-  let overridable =
-    List.map fst (Timing_rules.overridable spec.tables.client_timing)
-  in
+  let overridable = Timing_rules.overridable spec.tables.client_timing in
   List.concat_map
     (fun directory ->
       let layer = layer_of directory in

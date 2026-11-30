@@ -31,10 +31,18 @@
               }
             ]
           },
-          "override": {
+          "record": {
             "type": "string",
-            "pattern": "^(client|transport|[A-Za-z][A-Za-z]*\\.[a-z][A-Za-z]*)$",
-            "description": "Where a caller may override it, when a caller may: `client` is the client's own timing record, `transport` the transport's; `Owner.member` is a member of the client type Owner (specs/src/client/types), or a parameter of a state unit or of a function client/surface.json lists. Absent, the timing is fixed: every client keeps it."
+            "enum": [
+              "client",
+              "transport"
+            ],
+            "description": "The record a caller may override it in: `client` is the client's own timing record, `transport` the transport's. A row states this or `member`, not both; with neither, the timing is fixed: every client keeps it."
+          },
+          "member": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z]*\\.[a-z][A-Za-z]*$",
+            "description": "Where a caller may override it otherwise, as `Owner.member`: a member of the client type Owner (specs/src/client/types), or a parameter of a state unit or of a function client/surface.json lists."
           },
           "docs": {
             "type": "string",
@@ -47,6 +55,12 @@
           "value",
           "docs"
         ],
+        "not": {
+          "required": [
+            "record",
+            "member"
+          ]
+        },
         "additionalProperties": false
       }
     }

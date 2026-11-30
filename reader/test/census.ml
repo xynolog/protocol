@@ -1767,19 +1767,18 @@ let () =
     "/get/responses: GET /api/health: takes a credential, a parameter or a \
      body and declares no 4xx";
   changed specs ~why:"lets a client type's member be overridden that it lacks"
-    "client/timing.json" "timing/25/override"
+    "client/timing.json" "timing/25/member"
     (fun _ -> `String "JobPollOptions.nowhere")
-    "/timing/25/override: nowhere is no member of the client type \
-     JobPollOptions";
+    "/timing/25/member: nowhere is no member of the client type JobPollOptions";
   changed specs ~why:"lets an owner be overridden that surface.json lacks"
-    "client/timing.json" "timing/37/override"
+    "client/timing.json" "timing/37/member"
     (fun _ -> `String "nowhereUnit.delay")
-    "/timing/37/override: names nowhereUnit, which is no client type, state \
-     unit or function of client/surface.json";
+    "/timing/37/member: names nowhereUnit, which is no client type, state unit \
+     or function of client/surface.json";
   changed specs ~why:"lets two rows be overridden at one place"
-    "client/timing.json" "timing/26/override"
+    "client/timing.json" "timing/26/member"
     (fun _ -> `String "JobPollOptions.everyMs")
-    "/timing/26/override: jobPollTimeoutMs is overridden where jobPollMs is: \
+    "/timing/26/member: jobPollTimeoutMs is overridden where jobPollMs is: \
      JobPollOptions.everyMs";
   if !failures > 0 then exit 1;
   print_endline
