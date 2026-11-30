@@ -279,7 +279,7 @@ Five operations, all logged at transport-contract choke points (not in the SDK's
 | `EMIT` | `HttpTransport.emit()`, gateway `/bus/emit` route |
 | `RECV` | HttpTransport SSE-side fan-in |
 | `SSE` | Gateway `Connection::deliver` in `gateway/src/routes/stream.rs` |
-| `PUT` | `HttpContentTransport.putBinary()`. The gateway writes none for an upload |
+| `PUT` | `HttpContentTransport.putBinary()`, with `sizeBytes` only when the upload's ByteSource states its length. The gateway writes none for an upload |
 | `GET` | `HttpContentTransport.getBinary()`, `getBinaryStream()`, `getResourceGraph()` and `getAnchoredText()`; and, for a read of bytes, the matching gateway route |
 
 The full capture API and per-test fixture are in **[../../images/e2e/docs/bus-logging.md](https://github.com/xynolog/images/tree/main/e2e/docs/bus-logging.md)**.
