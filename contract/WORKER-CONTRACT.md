@@ -283,14 +283,18 @@ A dispatcher that exports answers a claim in the trace of the claim
   arrived in. Where the language carries context from the code that hands a
   job over to the code handed it (TypeScript at the hand-over, Python inside
   `async with job`), the job's code also runs in it. In TypeScript what the
-  job states is the trace OpenTelemetry has active as the reply arrives: a
-  process that has set up no OpenTelemetry has no trace, and its held jobs
-  state none. In Rust, Python, Go and Kotlin it is what the reply's frame carried,
+  job states is the trace OpenTelemetry has active as the reply arrives: in a
+  process that has set up no OpenTelemetry none is active, so each job it
+  holds is one whose reply carried no trace. In Rust, Python, Go and Kotlin it is what the reply's frame carried,
   whatever the process has set up. A job whose reply carried no trace has a
   trace of its own all the same: the SDK begins a fresh one for it where it
   reads the reply, which the held job states, and every message the job
   sends is sent in it, those the SDK makes for it among them (R3's
   `job:fail`, a stop's). It is the trace of no claim, of no other job and of
   nothing the worker's code was doing, and a job never sends a message under
-  no trace.
+  no trace. So a held job always states a trace. The OpenTelemetry tracer the
+  process has installed begins that fresh trace, so the operator's sampler
+  sets its sampled flag. Where no tracer is installed the SDK writes it
+  unsampled, with trace-flags `00`: W3C trace context's sampled flag says the
+  caller may have recorded trace data, and with no tracer nothing records it.
   *Held by `worker/job-trace`, `worker/job-trace-traceless`.*
