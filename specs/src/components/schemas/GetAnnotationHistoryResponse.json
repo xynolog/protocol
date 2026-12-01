@@ -10,7 +10,9 @@
       }
     },
     "total": {
-      "type": "number"
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
     },
     "annotationId": {
       "$ref": "https://xynolog.org/protocol/AnnotationId.json"
