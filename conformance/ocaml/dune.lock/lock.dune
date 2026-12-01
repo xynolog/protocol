@@ -12,7 +12,7 @@
   ((source
     https://github.com/ocaml-dune/opam-overlays.git#99fc2e18c45b4761ed5f6d282910c03c97e32bce))
   ((source
-    https://github.com/ocaml/opam-repository.git#1e8ccc4347bd42cdf513d376cdad11075f385a8c))))
+    https://github.com/ocaml/opam-repository.git#5493d2f914df65033e3acf044f08b12a4570a17b))))
 
 (expanded_solver_variable_bindings
  (variable_values
