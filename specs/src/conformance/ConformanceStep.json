@@ -371,6 +371,7 @@
           "description": "On an `emit` alone: its payload is one a client turns away, and how (conformance/sdk/README.md, \"Backend directives\"). Every corpus walk reads it, and reads every other payload whole.",
           "oneOf": [
             {
+              "type": "string",
               "const": "refused",
               "description": "A client refuses the payload: it reads none of it."
             },
