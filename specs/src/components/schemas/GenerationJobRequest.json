@@ -38,7 +38,9 @@
       "description": "Sampling temperature forwarded to the model."
     },
     "maxTokens": {
-      "type": "number",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
       "description": "Output token budget forwarded to the model. Length never determines structure."
     },
     "outputMediaType": {

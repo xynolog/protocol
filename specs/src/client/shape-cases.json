@@ -280,6 +280,42 @@
       "refused": true,
       "member": "spec.engines",
       "reason": "lacks"
+    },
+    {
+      "why": "a page of resources counts what matches, where it begins and how many it holds, each a whole number: a page of none from the start is read",
+      "schema": "ListResourcesResponse",
+      "value": {
+        "resources": [],
+        "total": 0,
+        "offset": 0,
+        "limit": 50
+      }
+    },
+    {
+      "why": "a total is a count, and a count is no number with a fractional part: the total is malformed",
+      "schema": "ListResourcesResponse",
+      "value": {
+        "resources": [],
+        "total": 0.5,
+        "offset": 0,
+        "limit": 50
+      },
+      "refused": true,
+      "member": "total",
+      "reason": "malformed"
+    },
+    {
+      "why": "a page holds at least one resource: a limit of none is malformed",
+      "schema": "ListResourcesResponse",
+      "value": {
+        "resources": [],
+        "total": 0,
+        "offset": 0,
+        "limit": 0
+      },
+      "refused": true,
+      "member": "limit",
+      "reason": "malformed"
     }
   ]
 }
