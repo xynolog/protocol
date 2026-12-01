@@ -176,6 +176,7 @@
                 "accessTokenLifespan": {
                   "type": "integer",
                   "minimum": 1,
+                  "maximum": 9007199254740991,
                   "description": "How long a token the realm mints stays valid, in seconds: the window in which a disabled account can still act."
                 }
               },

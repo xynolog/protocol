@@ -35,6 +35,10 @@
             ],
             "description": "What reads it: the service's own code, or the OpenTelemetry SDK."
           },
+          "sdk": {
+            "type": "boolean",
+            "description": "Whether every Xynolog SDK reads it, in every process it runs in."
+          },
           "providedBy": {
             "type": "string",
             "enum": [
@@ -58,6 +62,7 @@
           "name",
           "services",
           "readBy",
+          "sdk",
           "providedBy",
           "required",
           "effect"

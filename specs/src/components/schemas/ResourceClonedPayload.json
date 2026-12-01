@@ -14,7 +14,8 @@
       "type": "string"
     },
     "contentByteSize": {
-      "type": "integer"
+      "type": "integer",
+      "maximum": 9007199254740991
     },
     "storageUri": {
       "type": "string",

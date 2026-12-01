@@ -63,16 +63,19 @@
         "digits": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "How many decimal digits a file's number is written in, with leading zeros."
         },
         "first": {
           "type": "integer",
           "minimum": 0,
+          "maximum": 9007199254740991,
           "description": "The first file's number. It is created, empty, with the stream's directory."
         },
         "maxEvents": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "The most events a file holds."
         }
       },

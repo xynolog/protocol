@@ -12,11 +12,13 @@
     "start": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "Offset into the resource's decoded text, exactly as decoded, in Unicode code points from its start: where the selected text starts."
     },
     "end": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "Offset into the resource's decoded text, exactly as decoded, in Unicode code points from its start: just past where the selected text ends."
     }
   },

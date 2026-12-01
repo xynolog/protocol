@@ -10,7 +10,8 @@
      parameters of, so that Owner is all the reader can hold it to.
    No two rows are overridden at the same place.
 
-   The conformance corpus's cases override no row without [override]
+   The conformance corpus's cases override no row without [record] or
+   [member], and a worker case none but its transport's and its claims'
    (Corpus). *)
 
 let file = "client/timing.json"
@@ -25,6 +26,18 @@ let overridable (table : Tables.Client_timing.t) =
   List.filter_map
     (fun (row : Tables.Client_timing.timing_item) ->
       if row.record = None && row.member = None then None else Some row.name)
+    table.timing
+
+(* The names of the rows of [table] that a worker case may override: those a
+   worker reads, its transport's and its claims' (ClaimOptions). *)
+let worker_overridable (table : Tables.Client_timing.t) =
+  List.filter_map
+    (fun (row : Tables.Client_timing.timing_item) ->
+      match (row.record, row.member) with
+      | Some Transport, _ -> Some row.name
+      | _, Some member when String.starts_with ~prefix:"ClaimOptions." member ->
+          Some row.name
+      | _ -> None)
     table.timing
 
 let refusals ~(read_json : string -> Yojson.Safe.t option) =

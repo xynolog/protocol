@@ -25,11 +25,13 @@
     "silentForMs": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "How long it has shown none, in milliseconds."
     },
     "thresholdMs": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "The `heldJobStallMs` it was held to, in milliseconds."
     }
   },

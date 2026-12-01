@@ -145,8 +145,11 @@ matches one of them, or with `none-pending`.
 
 - **L1.** `job:start` is emitted once, after the claim and before any other
   lifecycle message, with `resourceId`, `jobId`, `jobType` and `attempt`,
-  and `annotationId` when the job is anchored to one.
-  *Held by `worker/lifecycle`.*
+  and `annotationId` when the job is anchored to one: a `yield` job whose
+  context is focused on an annotation. Every lifecycle message the job sends
+  after it names that annotation too: its progress, the progress record it
+  carries, and its settling.
+  *Held by `worker/lifecycle`, `worker/anchored-job`.*
 - **L2.** While it works a worker may emit `job:report-progress` and
   `job:checkpoint`, any number of each. A progress report carries what
   `job:start` carried. A checkpoint carries `jobId`, the units finished, and
@@ -155,7 +158,7 @@ matches one of them, or with `none-pending`.
   ([JOBS.md § Checkpoints](./JOBS.md#checkpoints)), and it is what a later
   attempt counts the unit by. Each one emitted counts as activity
   ([Liveness](#liveness)).
-  *Held by `worker/lifecycle`, `worker/stall`.*
+  *Held by `worker/lifecycle`, `worker/stall`, `worker/anchored-job`.*
 - **L3.** A worker settles each job it claimed exactly once, with one of
   `job:complete`, `job:fail` or `job:cancel`.
   *Held by `worker/lifecycle`.*
@@ -283,5 +286,11 @@ A dispatcher that exports answers a claim in the trace of the claim
   job states is the trace OpenTelemetry has active as the reply arrives: a
   process that has set up no OpenTelemetry has no trace, and its held jobs
   state none. In Rust, Python, Go and Kotlin it is what the reply's frame carried,
-  whatever the process has set up.
-  *Held by `worker/job-trace`.*
+  whatever the process has set up. A job whose reply carried no trace has a
+  trace of its own all the same: the SDK begins a fresh one for it where it
+  reads the reply, which the held job states, and every message the job
+  sends is sent in it, those the SDK makes for it among them (R3's
+  `job:fail`, a stop's). It is the trace of no claim, of no other job and of
+  nothing the worker's code was doing, and a job never sends a message under
+  no trace.
+  *Held by `worker/job-trace`, `worker/job-trace-traceless`.*

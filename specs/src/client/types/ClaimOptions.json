@@ -12,21 +12,25 @@
     "jobClaimTimeoutMs": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "How long it waits for the answer to one claim, in milliseconds."
     },
     "heldJobStallMs": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "How long a held job may show no activity before it is called stalled, in milliseconds."
     },
     "heldJobStallCheckMs": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "How often it looks at how long a held job has shown no activity, in milliseconds."
     },
     "markCommitTimeoutMs": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "How long it waits for the record to acknowledge a commit of annotations, in milliseconds."
     }
   },

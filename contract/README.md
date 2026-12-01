@@ -65,28 +65,36 @@ The same holds one level up. **[`specs/src/client/surface.json`](../specs/src/cl
 
 ## Speaking the protocol
 
-The eight verbs are also the eight namespaces of a client in every SDK: `yield`, `mark`, `bind`, `frame`, `browse`, `match`, `gather` and `beckon`. The protocol's vocabulary and the typed surface are one to one, so there is no translation step between reading a verb's contract and writing code. In TypeScript:
+The eight verbs are also the eight namespaces of a client in every SDK: `yield`, `mark`, `bind`, `frame`, `browse`, `match`, `gather` and `beckon`. The protocol's vocabulary and the typed surface are one to one, so there is no translation step between reading a verb's contract and writing code. In Python, whose names are the surface's own (`sign_in_device` and `session_from_kept` are `signInDevice` and `sessionFromKept` in Python's spelling):
 
-```typescript
-import { MemorySignIn, XynologSession, httpKb } from '@xynolog/sdk';
+```python
+from xynolog.channels import BRIDGED_CHANNELS
+from xynolog.http import DeviceCode, session_from_kept, sign_in_device
+from xynolog.session import MemorySignIn
+from xynolog.timing import ClientTiming, TransportTiming
+from xynolog.types import BindBodyOperation, HttpEndpoint, KbTarget, LinkingJobParams, SpecificResource
 
-const kb = httpKb({ id: 'demo', label: 'Demo', host: 'localhost', port: 4000, protocol: 'http' });
-const kept = new MemorySignIn();
-await XynologSession.signInDevice({
-  kb,
-  kept,
-  onCode: ({ verificationUriComplete, verificationUri }) =>
-    console.error(`Approve at ${verificationUriComplete ?? verificationUri}`),
-});
-const opened = await XynologSession.fromKept({ kb, kept });
-const xynolog = opened.session.client;
+kb = KbTarget(id="demo", label="Demo", endpoint=HttpEndpoint(kind="http", host="localhost", port=4000, protocol="http"))
+kept = MemorySignIn()
 
-await xynolog.mark.delegate(resourceId, { motivation: 'linking', entityTypes: ['Person'] });  // write
-const { response: context } = await xynolog.gather.annotation(resourceId, annotationId);   // read
-const results = await xynolog.match.search(resourceId, annotationId, context);              // read
-await xynolog.bind.body(resourceId, annotationId, [                                          // write
-  { op: 'add', item: { type: 'SpecificResource', source: targetResourceId, purpose: 'linking' } },
-]);
+
+def show(code: DeviceCode) -> None:
+    print(f"Approve at {code.verification_uri_complete or code.verification_uri}")
+
+
+await sign_in_device(kb, kept, show, timing=TransportTiming())
+async with session_from_kept(
+    kb, kept=kept, channels=BRIDGED_CHANNELS, client_timing=ClientTiming(), transport_timing=TransportTiming()
+) as session:
+    xynolog = session.client
+    await xynolog.mark.delegate(resource_id, LinkingJobParams(motivation="linking", entity_types=["Person"]))  # write
+    context = (await xynolog.gather.annotation(resource_id, annotation_id)).response  # read
+    results = await xynolog.match.search(resource_id, annotation_id, context)  # read
+    await xynolog.bind.body(  # write
+        resource_id,
+        annotation_id,
+        [BindBodyOperation(op="add", item=SpecificResource(type="SpecificResource", source=target_resource_id, purpose="linking"))],
+    )
 ```
 
 Three surfaces speak these verbs:

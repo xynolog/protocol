@@ -186,6 +186,9 @@ type run = {
   handed_over : (string * string) Dynarray.t;
       (** In a worker case: each job the backend handed over, with the
           correlation id of the claim it answered. *)
+  handed_traceless : string Dynarray.t;
+      (** In a worker case: each job the backend handed over by [carry], in a
+          frame that carries no trace. *)
 }
 
 let problem run text = Dynarray.add_last run.problems text
@@ -958,7 +961,19 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
   | Carry -> (
       allowed [ "frame" ];
       match List.assoc_opt "frame" args with
-      | Some frame -> Client_proxy.carry run.proxy (json frame)
+      | Some frame -> (
+          Client_proxy.carry run.proxy (json frame);
+          match
+            ( string_member "channel" frame,
+              Option.bind
+                (Option.bind (member "payload" frame) (member "response"))
+                (member "metadata") )
+          with
+          | Some "job:claimed", Some metadata -> (
+              match string_member "id" metadata with
+              | Some job -> Dynarray.add_last run.handed_traceless job
+              | None -> ())
+          | _ -> ())
       | None -> failwith "backend carry needs frame")
   | Cut ->
       allowed [];
@@ -1493,7 +1508,7 @@ let step run (step : Conformance.conformance_step) =
           failf "the next failure on the error stream differs: %s (%s)"
             difference failure.detail
       | None -> ())
-  | Backend { backend = directive; with_ } ->
+  | Backend { backend = directive; with_; _ } ->
       backend run directive (resolved run with_)
   | Quiet { quiet } ->
       Run.sleep (float_of_int quiet /. 1000.0);
@@ -1676,6 +1691,78 @@ let traces run (otlp : Otlp.t) =
                  (Option.value ~default:"none" trace)))
         own)
     run.handed_over;
+  (* A job handed over in no trace has one of its own all the same: each
+     message the worker sent of it, in one trace, which is no claim's and no
+     other such job's, and the driver's spans for it in that trace. *)
+  let claim_traces = List.filter_map snd claims in
+  let fresh =
+    Dynarray.to_list run.handed_traceless
+    |> List.map (fun job ->
+        ( job,
+          List.filter_map
+            (fun (r : Client_proxy.request) ->
+              match r.json with
+              | Some body
+                when Option.bind (member "payload" body) (member "jobId")
+                     = Some (`String job) ->
+                  Some
+                    ( Option.value ~default:"a message"
+                        (string_member "channel" body),
+                      Option.bind (Client_proxy.header r "traceparent")
+                        (fun sent ->
+                          List.nth_opt (String.split_on_char '-' sent) 1) )
+              | _ -> None)
+            (emits run) ))
+  in
+  List.iter
+    (fun (job, sent) ->
+      List.iter
+        (fun (channel, trace) ->
+          if trace = None then
+            said
+              (Printf.sprintf
+                 "sent %s of %s, a job handed over in no trace, under no trace"
+                 channel job))
+        sent;
+      match List.sort_uniq compare (List.filter_map snd sent) with
+      | [] -> ()
+      | [ trace ] ->
+          (match List.find_index (fun claim -> claim = trace) claim_traces with
+          | Some index ->
+              said
+                (Printf.sprintf
+                   "sent the messages of %s, a job handed over in no trace, in \
+                    the trace of claim %d"
+                   job (index + 1))
+          | None -> ());
+          List.iter
+            (fun (other, others) ->
+              if
+                other <> job
+                && List.exists (fun (_, t) -> t = Some trace) others
+              then
+                said
+                  (Printf.sprintf
+                     "sent the messages of %s and of %s, two jobs handed over \
+                      in no trace, in one trace"
+                     job other))
+            fresh;
+          List.iter
+            (fun (span_job, span_trace, name) ->
+              if span_job = job && span_trace <> trace then
+                said
+                  (Printf.sprintf
+                     "ran %s in a %s span of the trace %s, not of the trace \
+                      its messages were sent in (%s)"
+                     job name span_trace trace))
+            spans
+      | _ ->
+          said
+            (Printf.sprintf
+               "sent the messages of %s, a job handed over in no trace, in \
+                more than one trace"
+               job))
+    fresh;
   Dynarray.to_list against
 
 (* Run [case] against the driver [command] starts, on [world]'s gateway.
@@ -1722,6 +1809,7 @@ let run_case world command (case : Corpus.case) layer =
       named = Hashtbl.create 8;
       listening = Dynarray.create ();
       handed_over = Dynarray.create ();
+      handed_traceless = Dynarray.create ();
     }
   in
   let bind name value = Bindings.bind run.bindings name value in

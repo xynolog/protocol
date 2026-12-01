@@ -172,7 +172,9 @@ and likewise `annotations`, `events`, `referencedBy`; `annotation` with
 `resource` and `annotation`; `resources` with optional `filters`;
 `matchedResources` with `search` and optional `filters`; `entityTypes`;
 `tagSchemas`; `engines`. Each is a query of specs/src/client/refresh.json, by
-its name there.
+its name there. An observer of `annotations` is given the query's whole
+`value`, a `GetAnnotationsResponse`, its `total` with its list, not the view
+of its annotations an application is shown, so that a case holds both.
 
 A job's follower is reported as an observer is: each event it is given is a
 `ready` state whose value is the event, its failure a `failed` state, and
@@ -202,11 +204,14 @@ Its `timing` overrides `busRequestTimeoutMs`, `invalidationWindowMs`,
 
 `open`'s `timing` overrides entries of
 [`specs/src/client/timing.json`](../../specs/src/client/timing.json) by
-name, so a case does not wait out a production delay. Only a row with an
-`override` there can be named: the reader refuses a case that names another.
-The wire cases override
+name, so a case does not wait out a production delay. Only a row with a
+`record` or a `member` there can be named: the reader refuses a case that
+names another. The wire cases override
 `reconnectMs`, `lazyRemoveMs`, `lingerMs` and `emitRetry`; a driver must honour
-all four, and answers `misuse` to a name it cannot override.
+all four, and answers `misuse` to a name it cannot override. A row a case does
+not override keeps the value the table states, and a case may count on it:
+`dedup-window` replays `seenEventIdsCount` events, 512, which a client
+remembers the ids of.
 
 A driver started with `OTEL_EXPORTER_OTLP_ENDPOINT` in its environment exports
 the SDK's telemetry there over OTLP/HTTP, and has exported all of it by the
@@ -340,6 +345,14 @@ no other.
 | `carry` | `frame` | the proxy writes a `bus-event` whose data is `frame` onto the stream the client opened last, between two of the gateway's events and with no `id`, and records it among the events that stream carried: a frame the gateway never sends, such as one BusFrame refuses or one whose payload is not its channel's. No wire case carries one, since a wire driver has no line for a refusal |
 | `cut` | | every connection the client has ends |
 | `down`, `up` | | the gateway is unreachable; it is back |
+
+An `emit` whose payload a client turns away says so beside `with`, as
+`turnedAway`: `"refused"`, a payload a client refuses, reading none of it;
+or `{"readWithout": ["code"]}`, one it reads without the members named (each
+by the names of the members it is within and its own, joined by dots), which
+hold no value it recognizes, as a failure's code no client knows. Every
+SDK's corpus walk reads the marker, and reads every payload it does not mark
+whole. The reader refuses the marker on any other directive.
 
 ## Cases built from a table
 

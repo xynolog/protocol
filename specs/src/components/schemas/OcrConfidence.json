@@ -10,10 +10,12 @@
     },
     "lowConfidenceWords": {
       "type": "integer",
+      "maximum": 9007199254740991,
       "description": "Words the engine was unsure of."
     },
     "totalWords": {
-      "type": "integer"
+      "type": "integer",
+      "maximum": 9007199254740991
     }
   },
   "required": [

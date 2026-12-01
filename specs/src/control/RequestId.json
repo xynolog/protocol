@@ -6,5 +6,6 @@
     "string",
     "integer"
   ],
+  "maximum": 9007199254740991,
   "description": "The request a notification is about: the JSON-RPC id its client gave it, as the client gave it."
 }

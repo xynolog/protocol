@@ -12,6 +12,7 @@
     },
     "count": {
       "type": "integer",
+      "maximum": 9007199254740991,
       "description": "How many annotations were created"
     },
     "motivation": {

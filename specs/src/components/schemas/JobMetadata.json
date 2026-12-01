@@ -21,11 +21,13 @@
     },
     "retryCount": {
       "type": "integer",
-      "minimum": 0
+      "minimum": 0,
+      "maximum": 9007199254740991
     },
     "maxRetries": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type."
     },
     "completedUnits": {

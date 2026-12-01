@@ -14,7 +14,8 @@
       "$ref": "https://xynolog.org/protocol/UserId.json"
     },
     "limit": {
-      "type": "integer"
+      "type": "integer",
+      "maximum": 9007199254740991
     }
   },
   "required": [

@@ -55,12 +55,14 @@
             "description": "For each resource, the sequence of the last event of its log the Weaver has taken.",
             "additionalProperties": {
               "type": "integer",
-              "minimum": 1
+              "minimum": 1,
+              "maximum": 9007199254740991
             }
           },
           "refused": {
             "type": "integer",
             "minimum": 1,
+            "maximum": 9007199254740991,
             "description": "How many events the graph could not take as recorded, where there are any."
           }
         },

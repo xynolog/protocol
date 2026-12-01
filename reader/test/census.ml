@@ -281,8 +281,11 @@ let () =
          @ [
              ( "schema",
                `Assoc
-                 [ ("type", `String "integer"); ("description", `String "x") ]
-             );
+                 [
+                   ("type", `String "integer");
+                   ("maximum", `Int 9007199254740991);
+                   ("description", `String "x");
+                 ] );
            ]))
     "/defaults/6/schema: states a schema, and surface.json states \
      match.search's";
@@ -700,6 +703,16 @@ let () =
     (fun _ -> `String "./MarkJobCreateCommand.json")
     "/discriminator/mapping/mark: maps mark to \
      \"./MarkJobCreateCommand.json\", which is no JSON Schema's $id";
+  changed specs ~why:"has an integer with no maximum"
+    "components/schemas/JobMetadata.json" "properties/retryCount"
+    (fun _ -> `Assoc [ ("type", `String "integer"); ("minimum", `Int 0) ])
+    "/properties/retryCount: is an integer with no maximum: every integer \
+     states one, 9007199254740991 at the most";
+  changed specs ~why:"has an integer bounded past 2^53 - 1"
+    "components/schemas/JobMetadata.json" "properties/retryCount/maximum"
+    (fun _ -> `Int 9007199254740992)
+    "/properties/retryCount: is an integer whose maximum is past \
+     9007199254740991, the largest every SDK's numbers hold exactly";
   refused specs ~why:"has a schema with a keyword the model does not know"
     (fun copied ->
       write
@@ -976,7 +989,11 @@ let () =
     "namespaces/7/methods/0/returns"
     (fun _ ->
       `Assoc
-        [ ("type", `String "integer"); ("description", `String "How many.") ])
+        [
+          ("type", `String "integer");
+          ("maximum", `Int 9007199254740991);
+          ("description", `String "How many.");
+        ])
     "/namespaces/7/methods/0/returns: is a value, and beckon.attention is a \
      count, whose shape says all it gives: it returns null";
   surface specs ~why:"has a stream return nothing"
@@ -1143,7 +1160,15 @@ let () =
           json
           |> update [ "properties" ]
                (members (fun m ->
-                    m @ [ ("found", `Assoc [ ("type", `String "integer") ]) ]))
+                    m
+                    @ [
+                        ( "found",
+                          `Assoc
+                            [
+                              ("type", `String "integer");
+                              ("maximum", `Int 9007199254740991);
+                            ] );
+                      ]))
           |> update [ "required" ] (function
             | `List r -> `List (r @ [ `String "found" ])
             | _ -> failwith "no required")))
@@ -1557,14 +1582,27 @@ let () =
   changed specs ~why:"gives DeviceCode a member UserAction does not carry"
     "client/types/DeviceCode.json" "properties"
     (members (fun m ->
-         m @ [ ("interval", `Assoc [ ("type", `String "integer") ]) ]))
+         m
+         @ [
+             ( "interval",
+               `Assoc
+                 [
+                   ("type", `String "integer");
+                   ("maximum", `Int 9007199254740991);
+                 ] );
+           ]))
     "/properties: DeviceCode's members \
      [\"userCode\",\"verificationUri\",\"verificationUriComplete\",\"expiresIn\",\"interval\"] \
      are not UserAction's less requestId \
      [\"verificationUri\",\"verificationUriComplete\",\"userCode\",\"expiresIn\"]";
   changed specs ~why:"types a DeviceCode member otherwise"
-    "client/types/DeviceCode.json" "properties/userCode/type"
-    (fun _ -> `String "integer")
+    "client/types/DeviceCode.json" "properties/userCode"
+    (members (fun m ->
+         List.map
+           (function
+             | "type", _ -> ("type", `String "integer") | member -> member)
+           m
+         @ [ ("maximum", `Int 9007199254740991) ]))
     "/properties/userCode: DeviceCode's userCode is \"integer\", and \
      UserAction's userCode is \"string\"";
   changed specs ~why:"has DeviceCode require less than UserAction"
@@ -1842,5 +1880,6 @@ let () =
      a malformed or ambiguous path, a path parameter undeclared or unnamed, a \
      parameter or an operationId twice, a response keyed by no status, an \
      operation without the 2xx or the 4xx it owes, a timing overridden where \
-     nothing is or where another is, or a protocol fact left to the code; and \
-     it reads each value as the type its schema states"
+     nothing is or where another is, an integer with no maximum or one past \
+     2^53 - 1, or a protocol fact left to the code; and it reads each value as \
+     the type its schema states"

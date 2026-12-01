@@ -12,11 +12,13 @@
         "claims": {
           "type": "integer",
           "minimum": 0,
+          "maximum": 9007199254740991,
           "description": "Number of request IDs currently held to route replies to their requesting app clients. Includes requests still waiting for a reply and recently answered requests still within the tracking window."
         },
         "capacity": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "The maximum number of IDs held in this Gateway's local tracking projection."
         }
       },
@@ -33,21 +35,25 @@
         "pending": {
           "type": "integer",
           "minimum": 0,
+          "maximum": 9007199254740991,
           "description": "Jobs currently waiting for a worker."
         },
         "running": {
           "type": "integer",
           "minimum": 0,
+          "maximum": 9007199254740991,
           "description": "Jobs currently claimed by workers."
         },
         "completed": {
           "type": "integer",
           "minimum": 0,
+          "maximum": 9007199254740991,
           "description": "Jobs completed since worker start."
         },
         "failed": {
           "type": "integer",
           "minimum": 0,
+          "maximum": 9007199254740991,
           "description": "Jobs finally failed since worker start."
         }
       },

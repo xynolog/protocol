@@ -47,7 +47,7 @@ let failure_codes corpus () =
   List.iter
     (fun (step : Case.conformance_step) ->
       match step with
-      | Backend { backend = Emit; with_ = Some w } -> (
+      | Backend { backend = Emit; with_ = Some w; _ } -> (
           match List.assoc_opt "payload" w with
           | Some (`Assoc _ as payload) -> (
               last := Some payload;
@@ -95,7 +95,7 @@ let timing name =
 
 let backend_with directive (step : Case.conformance_step) =
   match step with
-  | Backend { backend; with_ } when backend = directive -> Some with_
+  | Backend { backend; with_; _ } when backend = directive -> Some with_
   | _ -> None
 
 let emit_budget_spent corpus () =

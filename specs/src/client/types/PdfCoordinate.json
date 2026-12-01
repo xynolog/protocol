@@ -7,6 +7,7 @@
   "properties": {
     "page": {
       "type": "integer",
+      "maximum": 9007199254740991,
       "description": "The page the rectangle is on."
     },
     "x": {

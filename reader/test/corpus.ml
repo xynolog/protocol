@@ -190,6 +190,32 @@ let () =
     (at "wire"
    ^ ": /steps/0/with/timing/emitTimeoutMs: overrides emitTimeoutMs, which \
       client/timing.json does not let a caller override");
+  refused ~why:"marks a payload turned away on a directive that is no emit"
+    "wire"
+    {|{"about": "a", "source": "s", "steps": [{"backend": "listen", "with": {"channels": ["mark:added"]}, "turnedAway": "refused"}]}|}
+    (at "wire"
+   ^ ": /steps/0/turnedAway: marks a payload turned away on a directive that \
+      is no emit: only an emit hands a client a payload");
+  refused ~why:"overrides a timing a worker does not read" "worker"
+    {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "jobSilenceMs": 50}}}]}|}
+    (at "worker"
+   ^ ": /steps/0/with/timing/jobSilenceMs: overrides jobSilenceMs, which \
+      client/timing.json does not let a worker case override: only a row of \
+      the transport's record or a member of ClaimOptions");
+  (match
+     refusals ~root spec
+       [
+         ( "worker",
+           {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "jobClaimTimeoutMs": 50}}}]}|}
+         );
+       ]
+   with
+  | [] -> ()
+  | found ->
+      prerr_endline
+        "A worker case that overrides a timing a worker reads was refused:";
+      List.iter (Printf.eprintf "  %s\n") found;
+      incr failures);
   (match
      refusals ~root spec
        [
@@ -211,5 +237,6 @@ let () =
      to the spec, refusing an operation the gateway does not declare, a \
      channel or a request the registry does not have, a live case without its \
      tier or another with one, a step of another layer, a timing overridden \
-     that no caller may, and a claimed row that is not the record a driver's \
-     claimed line carries"
+     that no caller may or a worker case's that no worker reads, a payload \
+     turned away on a directive that is no emit, and a claimed row that is not \
+     the record a driver's claimed line carries"

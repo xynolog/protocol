@@ -5,7 +5,8 @@
   "description": "Emitted when the hover delay setting changes",
   "properties": {
     "hoverDelayMs": {
-      "type": "integer"
+      "type": "integer",
+      "maximum": 9007199254740991
     }
   },
   "required": [

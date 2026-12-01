@@ -6,6 +6,7 @@
   "properties": {
     "v": {
       "type": "integer",
+      "maximum": 9007199254740991,
       "enum": [
         3
       ],

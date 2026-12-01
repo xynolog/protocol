@@ -13,6 +13,7 @@
     "lastSequence": {
       "type": "integer",
       "minimum": 1,
+      "maximum": 9007199254740991,
       "description": "The sequence number of the last event applied. A graph read that follows a write waits for the graph projection to reach it."
     }
   },

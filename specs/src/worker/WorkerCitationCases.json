@@ -81,11 +81,13 @@
                     "start": {
                       "type": "integer",
                       "minimum": 0,
+                      "maximum": 9007199254740991,
                       "description": "Its start in the resolved text, in code points."
                     },
                     "end": {
                       "type": "integer",
                       "minimum": 0,
+                      "maximum": 9007199254740991,
                       "description": "Its end in the resolved text, in code points."
                     },
                     "exact": {

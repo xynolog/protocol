@@ -179,7 +179,8 @@ let held () =
                          ] );
                    ] );
              ]);
-      value = `List [ the_annotation ];
+      value =
+        `Assoc [ ("annotations", `List [ the_annotation ]); ("total", `Int 1) ];
     };
     {
       observer = "mark";
@@ -532,7 +533,11 @@ let built (row : Refresh.refresh_item) all queries =
       holding
   in
   let written =
-    [ ("annotations", `List [ updated ]); ("annotation", updated) ]
+    [
+      ( "annotations",
+        `Assoc [ ("annotations", `List [ updated ]); ("total", `Int 1) ] );
+      ("annotation", updated);
+    ]
   in
   let requests =
     Sdk_case.unique

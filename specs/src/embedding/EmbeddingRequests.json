@@ -16,11 +16,13 @@
           "textsPerRequest": {
             "type": "integer",
             "minimum": 1,
+            "maximum": 9007199254740991,
             "description": "How many texts one request carries, at most: a batch is cut into slices of this many, each one request, in the order of the texts."
           },
           "atOnce": {
             "type": "integer",
             "minimum": 1,
+            "maximum": 9007199254740991,
             "description": "How many requests are made of the provider at once, however many resources are being indexed."
           }
         },
@@ -34,6 +36,7 @@
     "requestSeconds": {
       "type": "integer",
       "minimum": 1,
+      "maximum": 9007199254740991,
       "description": "How long each request has, counted from when it is sent and not from when its batch began. Asking a busy provider again is within it."
     },
     "busy": {
@@ -57,7 +60,8 @@
           "description": "The wait before each asking again, in order.",
           "items": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 9007199254740991
           }
         }
       },
@@ -70,6 +74,7 @@
     "startAgain": {
       "type": "integer",
       "minimum": 1,
+      "maximum": 9007199254740991,
       "description": "How many times, at most, a starting service asks again a provider that answered 404, taken to be still fetching the model, or could not be reached, taken to be still starting: within the time the service has to start."
     }
   },

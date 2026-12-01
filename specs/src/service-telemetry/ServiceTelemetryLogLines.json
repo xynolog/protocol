@@ -111,6 +111,7 @@
               "characters": {
                 "type": "integer",
                 "minimum": 1,
+                "maximum": 9007199254740991,
                 "description": "How many characters of it are shown, from its first."
               }
             },
@@ -130,12 +131,18 @@
             "pattern": "^[A-Z]+$"
           },
           "description": "Each operation a line names."
+        },
+        "lingerNote": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What a LINGER line says after its channel."
         }
       },
       "required": [
         "line",
         "parts",
-        "ops"
+        "ops",
+        "lingerNote"
       ],
       "additionalProperties": false
     },

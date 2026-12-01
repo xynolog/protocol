@@ -9,11 +9,13 @@
     "everyMs": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "How long it waits between one ask and the next, in milliseconds."
     },
     "withinMs": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "How long it goes on asking, from its first ask, before it fails as timed out, in milliseconds."
     }
   }

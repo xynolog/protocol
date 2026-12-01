@@ -5,10 +5,12 @@
   "description": "Emitted when resources are reordered in the browse panel",
   "properties": {
     "oldIndex": {
-      "type": "integer"
+      "type": "integer",
+      "maximum": 9007199254740991
     },
     "newIndex": {
-      "type": "integer"
+      "type": "integer",
+      "maximum": 9007199254740991
     }
   },
   "required": [

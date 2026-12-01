@@ -272,7 +272,7 @@ Five implementations write the log. Each is switched on for a whole process, and
 | Go: a client of the Go SDK, the launcher's verbs among them ([`buslog.go`](https://github.com/xynolog/sdk/tree/main/go/buslog.go)) | `XYNOLOG_BUS_LOG` set to any value that is not empty | stderr |
 | Kotlin: a client of the Kotlin SDK, in Kotlin or Java ([`BusLog.kt`](https://github.com/xynolog/sdk/tree/main/kotlin/sdk/src/main/kotlin/xynolog/bus/BusLog.kt)) | `XYNOLOG_BUS_LOG` set to any value that is not empty | stdout |
 
-Five operations, all logged at transport-contract choke points (not in the SDK's namespace methods or the `ActorStateUnit` SSE machinery — those ride on the transport). The Rust, Python, Go and Kotlin transports log at the same points as the TypeScript one this table names:
+Six operations, all logged at transport-contract choke points (not in the SDK's namespace methods or the `ActorStateUnit` SSE machinery — those ride on the transport). The Rust, Python, Go and Kotlin transports log at the same points as the TypeScript one this table names:
 
 | Op | Site |
 |---|---|
@@ -281,6 +281,7 @@ Five operations, all logged at transport-contract choke points (not in the SDK's
 | `SSE` | Gateway `Connection::deliver` in `gateway/src/routes/stream.rs` |
 | `PUT` | `HttpContentTransport.putBinary()`, with `sizeBytes` only when the upload's ByteSource states its length. The gateway writes none for an upload |
 | `GET` | `HttpContentTransport.getBinary()`, `getBinaryStream()`, `getResourceGraph()` and `getAnchoredText()`; and, for a read of bytes, the matching gateway route |
+| `LINGER` | HttpTransport SSE-side fan-in, after a frame's `RECV`, when the connection it came on is one a handoff retired and is still read for `lingerMs` ([TRANSPORT-HTTP.md § Abort discipline](./TRANSPORT-HTTP.md#abort-discipline)): the channel, and `delivered on superseded connection` in place of the parts and the payload |
 
 The full capture API and per-test fixture are in **[../../images/e2e/docs/bus-logging.md](https://github.com/xynolog/images/tree/main/e2e/docs/bus-logging.md)**.
 

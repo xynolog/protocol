@@ -154,6 +154,7 @@
                             "times": {
                               "type": "integer",
                               "minimum": 1,
+                              "maximum": 9007199254740991,
                               "description": "How many times it is written."
                             }
                           },
@@ -171,6 +172,7 @@
               "maxTokens": {
                 "type": "integer",
                 "minimum": 1,
+                "maximum": 9007199254740991,
                 "description": "The token limit the prompt is sent with."
               },
               "temperature": {

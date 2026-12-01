@@ -36,6 +36,7 @@
               "candidates": {
                 "type": "integer",
                 "minimum": 1,
+                "maximum": 9007199254740991,
                 "description": "How many candidates the score prompt listed, numbered from 1."
               },
               "scores": {
@@ -47,6 +48,7 @@
                     "candidate": {
                       "type": "integer",
                       "minimum": 1,
+                      "maximum": 9007199254740991,
                       "description": "The candidate's number."
                     },
                     "score": {
