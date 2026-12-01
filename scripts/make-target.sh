@@ -28,6 +28,7 @@ reader() {
   bash "$ROOT/build-tools/ocaml/toolchain-image.sh" "$ROOT" "$ROOT/conformance/ocaml" >&2
   "$RUNTIME" run --rm \
     --volume "$ROOT:/source:ro" \
+    --volume "$ROOT/scripts/ocaml-toolchain.curlrc:/home/opam/.curlrc:ro" \
     --workdir /tmp \
     --memory 4g \
     xynolog-ocaml-toolchain bash -euc '

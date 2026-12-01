@@ -1,0 +1,13 @@
+# curl's configuration in the xynolog-ocaml-toolchain containers that build a
+# dune workspace's locked packages (scripts/make-target.sh mounts it as
+# the containers' ~/.curlrc). Dune fetches each archive its cache lacks with a
+# single curl run and takes any answer but a 200 as a failure. GitHub's
+# release downloads, which serve every locked archive, now and then answer a
+# status of their own, 618, and a 200 again moments later. So curl takes any
+# status but a success as an error, and retries it: eight times, waiting 1 s
+# and doubling, about four minutes in all. A failure that outlasts them fails
+# the build with curl's error.
+fail
+show-error
+retry = 8
+retry-all-errors

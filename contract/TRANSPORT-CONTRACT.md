@@ -564,14 +564,17 @@ Bytes do not ride the bus.
   host's network stack does not send itself, it opens afresh for each
   sending. What it opened it releases, whether the sending succeeds, fails
   or is cancelled; a release that fails changes nothing of the upload, and
-  is reported on the error stream as `error`. A source that cannot be
+  is reported on the error stream as `error`. A held one states one length
+  for the whole upload: the size it has when the upload begins, which
+  `started` reports. A sending that finds it another size has a source
+  that gives other than the length it states. A source that cannot be
   opened or read, or that gives other than the length it states, fails the
   upload as `error`, with the source's own error as its cause, and is
   reported on the error stream. It is not sent again: the source failed,
   not the network. On a host whose network stack sends only a handle it
   reads itself, the client reads a produced source whole into one for each
   sending, so there a produced source is no larger than memory holds.
-  *Held by `sdk/go/exchange_test.go`, `sdk/rust/http-transport/tests/upload.rs`, `sdk/csharp/sdk/tests/Xynolog.Tests/TransportTests.cs`, `sdk/ocaml/sdk/test/upload_behavior.ml`, `sdk/typescript/http-transport/src/transport/__tests__/http-content-transport.upload.test.ts`.*
+  *Held by `sdk/wire/upload-held-resized`, `sdk/go/exchange_test.go`, `sdk/rust/http-transport/tests/upload.rs`, `sdk/csharp/sdk/tests/Xynolog.Tests/TransportTests.cs`, `sdk/ocaml/sdk/test/upload_behavior.ml`, `sdk/typescript/http-transport/src/transport/__tests__/http-content-transport.upload.test.ts`.*
 - **A held source its host's network stack sends itself**, as a browser's
   does, the client neither opens nor reads nor releases: the stack reads it
   and sends it with the rest of the body. Its length is its size. One the
