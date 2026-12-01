@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xynolog.org/protocol/LibrarianPromptSuggestion.json",
+  "type": "object",
+  "properties": {
+    "suggestion": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "suggestion"
+  ],
+  "additionalProperties": false
+}
