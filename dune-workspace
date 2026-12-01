@@ -1,7 +1,7 @@
 (lang dune 3.24)
 (repository
  (name pinned)
- (url "git+https://github.com/ocaml/opam-repository.git#1e8ccc4347bd42cdf513d376cdad11075f385a8c"))
+ (url "git+https://github.com/ocaml/opam-repository.git#5493d2f914df65033e3acf044f08b12a4570a17b"))
 (lock_dir
  (repositories xynolog-overlay pinned-overlay pinned)
  (constraints (ocamlfind (< 1.9.9~preview))))
