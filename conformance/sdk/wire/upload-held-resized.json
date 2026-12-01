@@ -1,0 +1,21 @@
+{
+  "about": "a held file whose size changed after the upload's first sending, which went unanswered, fails the upload as error when it is to be sent again: one upload has one length, the size the file had when it began, so the client sends it no more and reports the failure on the error stream",
+  "source": "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own operations; specs/src/client/types/ByteSource.json; specs/src/client/types/UploadProgress.json; specs/src/paths/upload-resource.json",
+  "steps": [
+    {"backend": "hold", "with": {"wire": "POST /resources"}},
+    {"driver": "open", "with": {"channels": ["beckon:focus"], "timing": {"reconnectMs": 50, "lazyRemoveMs": 50}}},
+    {"wire": "POST /bus/subscribe", "status": 200, "body": {"clientId": {"$var": "clientId"}, "global": ["beckon:focus"], "scoped": [], "pendingReplies": []}},
+    {"state": "open"},
+
+    {"driver": "upload-held", "with": {"file": "resized", "name": "Resized", "format": "text/plain", "storageUri": "file://uploads/resized.txt", "bytes": "aGVsZCwgdGhlbiByZXNpemVkIHVuZGVyIGl0cyB1cGxvYWQ="}, "as": "sent"},
+    {"wire": "POST /resources", "at": "arrival", "headers": {"Idempotency-Key": {"$fresh": "key"}}},
+    {"driver": "resize-held", "with": {"file": "resized", "bytes": "aGVsZCwgdGhlbiByZXNpemVkIHVuZGVyIGl0cyB1cGxvYWQsIGFuZCBsb25nZXIgZm9yIGl0"}},
+
+    {"backend": "cut"},
+    {"wire": "POST /bus/subscribe", "status": 200, "body": {"clientId": {"$var": "clientId"}, "global": ["beckon:focus"], "scoped": [], "pendingReplies": []}},
+    {"state": "open"},
+    {"settles": "sent", "fails": {"code": "error"}},
+    {"error": {"code": "error"}},
+    {"quiet": 300}
+  ]
+}

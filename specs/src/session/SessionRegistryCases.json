@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionRegistryCases.json",
-  "description": "session/registry-cases.json: whether two endpoints are one place, the order a registry shows a knowledge base's open resources in, and what activating a knowledge base does.",
+  "description": "session/registry-cases.json: whether two endpoints are one place, the order a registry shows a knowledge base's open resources in, what activating a knowledge base does, and what signing out of one and removing one do.",
   "allOf": [
     {
       "$ref": "https://xynolog.org/protocol/CaseTable.json"
@@ -126,12 +126,108 @@
         ],
         "additionalProperties": false
       }
+    },
+    "forgets": {
+      "type": "array",
+      "minItems": 1,
+      "description": "What signing out of a knowledge base, and removing one, does, by whether the registry holds an entry of it and whether a sign-in is stored for it.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "why": {
+            "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "signOut",
+              "removal"
+            ],
+            "description": "The way it is forgotten: `signOut`, the registry signing out of it; `removal`, the registry removing it."
+          },
+          "registered": {
+            "type": "array",
+            "description": "The ids of the knowledge bases the registry holds, in its order.",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A knowledge base's id, as the registry keeps it."
+            }
+          },
+          "stored": {
+            "type": "array",
+            "description": "The ids a sign-in is stored for, each under `sessionKeyPrefix` and the id, in name order.",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A knowledge base's id, as the registry keeps it."
+            }
+          },
+          "active": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "The active knowledge base's id, as the registry keeps it under `activeKey`, or null when none is active."
+          },
+          "forgets": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A knowledge base's id, as the registry keeps it."
+          },
+          "refused": {
+            "type": "boolean",
+            "description": "Whether it is refused, with the SDK's own error, which names the id."
+          },
+          "registeredAfter": {
+            "type": "array",
+            "description": "The ids of the knowledge bases the registry holds after, in its order.",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A knowledge base's id, as the registry keeps it."
+            }
+          },
+          "storedAfter": {
+            "type": "array",
+            "description": "The ids a sign-in is stored for after, in name order.",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A knowledge base's id, as the registry keeps it."
+            }
+          },
+          "activeAfter": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "The active knowledge base's id, as the registry keeps it under `activeKey`, or null when none is active."
+          }
+        },
+        "required": [
+          "why",
+          "by",
+          "registered",
+          "stored",
+          "active",
+          "forgets",
+          "refused",
+          "registeredAfter",
+          "storedAfter",
+          "activeAfter"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
     "cases",
     "openResourceOrder",
-    "activations"
+    "activations",
+    "forgets"
   ],
   "additionalProperties": false
 }
