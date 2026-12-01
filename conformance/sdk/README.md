@@ -172,7 +172,9 @@ and likewise `annotations`, `events`, `referencedBy`; `annotation` with
 `resource` and `annotation`; `resources` with optional `filters`;
 `matchedResources` with `search` and optional `filters`; `entityTypes`;
 `tagSchemas`; `engines`. Each is a query of specs/src/client/refresh.json, by
-its name there.
+its name there. An observer of `annotations` is given the query's whole
+`value`, a `GetAnnotationsResponse`, its `total` with its list, not the view
+of its annotations an application is shown, so that a case holds both.
 
 A job's follower is reported as an observer is: each event it is given is a
 `ready` state whose value is the event, its failure a `failed` state, and

@@ -655,7 +655,9 @@ thing written to it.
 
 A **patch** writes part of a value. An event that carries one annotation
 writes it into its resource's annotation list: in place of the one with
-its id, or at the end. A fetch in flight for the list can carry what the
+its id, or at the end, where the list's `total` grows by one, so that the
+count stays the list's
+([`refresh.json`](../specs/src/client/refresh.json)). A fetch in flight for the list can carry what the
 patch does not, such as another annotation added, so a patch lets go of
 nothing. The question that separates the two: could the fetch in flight
 still add anything? After a whole write it cannot. After a patch it can.
