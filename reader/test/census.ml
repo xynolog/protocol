@@ -1599,7 +1599,8 @@ let () =
     "client/types/DeviceCode.json" "properties/userCode"
     (members (fun m ->
          List.map
-           (function "type", _ -> ("type", `String "integer") | member -> member)
+           (function
+             | "type", _ -> ("type", `String "integer") | member -> member)
            m
          @ [ ("maximum", `Int 9007199254740991) ]))
     "/properties/userCode: DeviceCode's userCode is \"integer\", and \
