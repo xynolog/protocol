@@ -320,6 +320,9 @@ So is every line the stream carried that names no reader (§ The transport).
   ([TRANSPORT-HTTP.md § An agent's sign-in](./TRANSPORT-HTTP.md#an-agents-sign-in)).
   A session's ask of who its token is, which `validate` makes, is a read
   and is sent once more ([`specs/src/session/cases.json`](../specs/src/session/cases.json), `startup`).
+  It is sent again only for want of an answer: the `transport` rule does not
+  apply to it, so an answer with any status, 503 among them, is never
+  followed by another ask ([`specs/src/retry/rules.json`](../specs/src/retry/rules.json)).
   *Held by `sdk/wire/read-unanswered`.*
 - **An upload that got no answer is sent once more**, after
   `requestRetryPauseMs`, with the key it was first sent with: one whose

@@ -27,8 +27,8 @@
     {"reaches": "mark", "state": {"status": "ready", "value": {"$var": "updated"}}},
     {"backend": "release"},
     {"fetch": "GET /resources/{id}/annotations", "params": {"id": {"$var": "r1"}}},
-    {"reaches": "marks", "state": {"status": "ready", "value": {"annotations": [{"$var": "updated"}, {"$var": "added"}], "total": 2}}},
+    {"reaches": "marks", "state": {"status": "ready", "value": [{"$var": "updated"}, {"$var": "added"}]}},
     {"quiet": 300},
-    {"holds": "marks", "state": {"status": "ready", "value": {"annotations": [{"$var": "updated"}, {"$var": "added"}], "total": 2}}}
+    {"holds": "marks", "state": {"status": "ready", "value": [{"$var": "updated"}, {"$var": "added"}]}}
   ]
 }
