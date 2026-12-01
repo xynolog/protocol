@@ -1,5 +1,5 @@
 {
-  "$comment": "AUTHORITY for when a registry of knowledge bases takes two endpoints for one place: the rule its sign-in looks up the entries at an address by, before the did the knowledge base reports decides which of them is signed in; for the order a registry shows the resources open in a knowledge base in; for what activating a knowledge base does; and for what signing out of one and removing one do. Every SDK runs every case of the four tables against its registry's own rule, and fails on a difference. A gateway is one place with another when the two have one origin, as specs/src/session/gateway-url-cases.json makes it: the same protocol, the same host once each is put in lowercase, and the same port. An entry at another origin is another place, though only the protocol differs: the session would talk to the entry's address, which the sign-in's read never proved. A knowledge base the host process has loaded is the place its id names. A gateway and a loaded knowledge base are never one place. READING A CASE. In `cases`, `one` and `other` are each a KbEndpoint (components/schemas/KbEndpoint.json), and `samePlace` whether a registry takes them for one place. In `openResourceOrder`, `open` is a list of open resources as a registry keeps them (specs/src/session/stored.json's `openResource`), and `shown` the ids of the same resources in the order a registry shows them: by place, and two in one place by when each was opened, first first. In `activations`, `registered` is the ids of the entries a registry holds and `active` the one it holds active, or null; `activates` is the id it is asked to activate; `refused` whether it refuses, with the SDK's own error naming the id; and `activeAfter` what it holds active after, and keeps under `activeKey`. A registry activates only a knowledge base it holds an entry of: an id is all it is given, and an entry is an address and a session, which only a sign-in brings. Asked for any other, it refuses, and changes nothing it holds or keeps. In `forgets`, `by` is how a knowledge base is forgotten: `signOut`, the registry signing out of it, or `removal`, the registry removing it. Before each row, storage holds an entry of each id of `registered` under `knowledgeBasesKey`, a sign-in stored for each id of `stored` under `sessionKeyPrefix` and the id, and `active` under `activeKey`, and the registry is made over it; `forgets` is the id it is asked to forget, `refused` whether it refuses, with the SDK's own error naming the id, and `registeredAfter`, `storedAfter` and `activeAfter` what it holds and keeps after. A registry forgets a knowledge base it holds an entry of, or one a sign-in is stored for though it holds no entry of it, as another context's removal or a write cut short can leave one: that sign-in is forgotten as any is, so no credential stays stored for want of an entry. A sign-out leaves the entry, and a removal takes it. Asked to forget an id it holds no entry of and no sign-in is stored for, it refuses, and changes nothing it holds or keeps: the id names nothing, so the call is its caller's mistake, as an activation of it is.",
+  "$comment": "AUTHORITY for when a registry of knowledge bases takes two endpoints for one place: the rule its sign-in looks up the entries at an address by, before the did the knowledge base reports decides which of them is signed in; for the order a registry shows the resources open in a knowledge base in; for what activating a knowledge base does; for what signing out of one and removing one do; and for what a registry does when another context writes what it keeps. Every SDK runs every case of the seven tables against its registry's own rule, and fails on a difference. A gateway is one place with another when the two have one origin, as specs/src/session/gateway-url-cases.json makes it: the same protocol, the same host once each is put in lowercase, and the same port. An entry at another origin is another place, though only the protocol differs: the session would talk to the entry's address, which the sign-in's read never proved. A knowledge base the host process has loaded is the place its id names. A gateway and a loaded knowledge base are never one place. READING A CASE. In `cases`, `one` and `other` are each a KbEndpoint (components/schemas/KbEndpoint.json), and `samePlace` whether a registry takes them for one place. In `openResourceOrder`, `open` is a list of open resources as a registry keeps them (specs/src/session/stored.json's `openResource`), and `shown` the ids of the same resources in the order a registry shows them: by place, and two in one place by when each was opened, first first. In `activations`, `registered` is the ids of the entries a registry holds and `active` the one it holds active, or null; `activates` is the id it is asked to activate; `refused` whether it refuses, with the SDK's own error naming the id; and `activeAfter` what it holds active after, and keeps under `activeKey`. A registry activates only a knowledge base it holds an entry of: an id is all it is given, and an entry is an address and a session, which only a sign-in brings. Asked for any other, it refuses, and changes nothing it holds or keeps. In `forgets`, `by` is how a knowledge base is forgotten: `signOut`, the registry signing out of it, or `removal`, the registry removing it. Before each row, storage holds an entry of each id of `registered` under `knowledgeBasesKey`, a sign-in stored for each id of `stored` under `sessionKeyPrefix` and the id, and `active` under `activeKey`, and the registry is made over it; `forgets` is the id it is asked to forget, `refused` whether it refuses, with the SDK's own error naming the id, and `registeredAfter`, `storedAfter` and `activeAfter` what it holds and keeps after. A registry forgets a knowledge base it holds an entry of, or one a sign-in is stored for though it holds no entry of it, as another context's removal or a write cut short can leave one: that sign-in is forgotten as any is, so no credential stays stored for want of an entry. A sign-out leaves the entry, and a removal takes it. Asked to forget an id it holds no entry of and no sign-in is stored for, it refuses, and changes nothing it holds or keeps: the id names nothing, so the call is its caller's mistake, as an activation of it is. WRITTEN ELSEWHERE. More than one context can write one storage (specs/src/client/surface.json's `storage`), and a registry hears each write another context makes through the storage's `subscribe`; where a storage has no `subscribe`, no other context writes and none of this arises. The active knowledge base is each registry's own: what another context keeps under `activeKey` is the one a registry made after it starts with, and a registry made before it keeps its own. Everything else it keeps is one for every context. In `writtenElsewhere`, before each row storage holds an entry of each id of `registered` under `knowledgeBasesKey`, a sign-in stored for each id of `stored`, and `active` under `activeKey`, and the registry is made over it, with its session of `active` open when a sign-in is stored for it. Another context then leaves `registeredThen`, `storedThen` and `activeThen` in storage, writing each key that changes, and writes anew the sign-in of each id of `rewritten`. Once the registry has done what it does in answer, `registeredAfter` is what it holds, `activeAfter` the one it holds active, and `sessionAfter` whether it holds a session of it. A registry holds the knowledge bases storage holds. When the one it holds active is gone, it activates the first left, or none, as its own removal of it does, and keeps that under `activeKey`. When the active one's sign-in is gone, its session ends and it stays active with none, as its own sign-out leaves it. When a sign-in is stored for the active one and it holds no session of it, it opens one over that sign-in. A sign-in written anew under the one its session holds leaves the session as it is: what its client keeps is specs/src/session/persisted-cases.json's `crossTab`. Another context's writes of the other knowledge bases' sign-ins, and of `activeKey`, change nothing it holds, and it writes nothing in answer to them. In `openWrittenElsewhere`, before each row storage holds `open` for kb-a under `openResourcesByKbKey`, and kb-a is registered, signed in to and active; another context then writes `written` under that key, or deletes it when `written` is null, and `shown` is the ids the registry then shows as open in kb-a, in the order `openResourceOrder` says. In `viewedWrittenElsewhere`, the same holds of `viewed`, the resource last viewed in kb-a, kept under `lastViewedResourceByKbKey`, and `viewedAfter`, the one the registry then holds as last viewed there, or null for none. What another context writes is what the registry then holds, as it would read it at its start; text that does not read as what the key keeps, and a deletion, leave what it holds as it is.",
   "cases": [
     {
       "why": "the same protocol, host and port is one place",
@@ -403,6 +403,334 @@
         "kb-a"
       ],
       "activeAfter": "kb-a"
+    }
+  ],
+  "writtenElsewhere": [
+    {
+      "why": "another context registers a knowledge base: the registry holds it, and its session goes on",
+      "registered": [
+        "kb-a",
+        "kb-b"
+      ],
+      "stored": [
+        "kb-a",
+        "kb-b"
+      ],
+      "active": "kb-a",
+      "registeredThen": [
+        "kb-a",
+        "kb-b",
+        "kb-c"
+      ],
+      "storedThen": [
+        "kb-a",
+        "kb-b",
+        "kb-c"
+      ],
+      "activeThen": "kb-a",
+      "rewritten": [],
+      "registeredAfter": [
+        "kb-a",
+        "kb-b",
+        "kb-c"
+      ],
+      "activeAfter": "kb-a",
+      "sessionAfter": true
+    },
+    {
+      "why": "another context removes a knowledge base not active here: the registry no longer holds it, and its session goes on",
+      "registered": [
+        "kb-a",
+        "kb-b"
+      ],
+      "stored": [
+        "kb-a",
+        "kb-b"
+      ],
+      "active": "kb-a",
+      "registeredThen": [
+        "kb-a"
+      ],
+      "storedThen": [
+        "kb-a"
+      ],
+      "activeThen": "kb-a",
+      "rewritten": [],
+      "registeredAfter": [
+        "kb-a"
+      ],
+      "activeAfter": "kb-a",
+      "sessionAfter": true
+    },
+    {
+      "why": "another context removes the one active here: the registry activates the first left, as its own removal does, and opens its session",
+      "registered": [
+        "kb-a",
+        "kb-b"
+      ],
+      "stored": [
+        "kb-a",
+        "kb-b"
+      ],
+      "active": "kb-a",
+      "registeredThen": [
+        "kb-b"
+      ],
+      "storedThen": [
+        "kb-b"
+      ],
+      "activeThen": "kb-b",
+      "rewritten": [],
+      "registeredAfter": [
+        "kb-b"
+      ],
+      "activeAfter": "kb-b",
+      "sessionAfter": true
+    },
+    {
+      "why": "another context removes the last knowledge base: none is active, and no session is held",
+      "registered": [
+        "kb-a"
+      ],
+      "stored": [
+        "kb-a"
+      ],
+      "active": "kb-a",
+      "registeredThen": [],
+      "storedThen": [],
+      "activeThen": null,
+      "rewritten": [],
+      "registeredAfter": [],
+      "activeAfter": null,
+      "sessionAfter": false
+    },
+    {
+      "why": "another context activates another knowledge base: the active one is each registry's own, and stays",
+      "registered": [
+        "kb-a",
+        "kb-b"
+      ],
+      "stored": [
+        "kb-a",
+        "kb-b"
+      ],
+      "active": "kb-a",
+      "registeredThen": [
+        "kb-a",
+        "kb-b"
+      ],
+      "storedThen": [
+        "kb-a",
+        "kb-b"
+      ],
+      "activeThen": "kb-b",
+      "rewritten": [],
+      "registeredAfter": [
+        "kb-a",
+        "kb-b"
+      ],
+      "activeAfter": "kb-a",
+      "sessionAfter": true
+    },
+    {
+      "why": "another context signs out of the one active here: its session ends, and it stays active with none, as its own sign-out leaves it",
+      "registered": [
+        "kb-a",
+        "kb-b"
+      ],
+      "stored": [
+        "kb-a",
+        "kb-b"
+      ],
+      "active": "kb-a",
+      "registeredThen": [
+        "kb-a",
+        "kb-b"
+      ],
+      "storedThen": [
+        "kb-b"
+      ],
+      "activeThen": "kb-a",
+      "rewritten": [],
+      "registeredAfter": [
+        "kb-a",
+        "kb-b"
+      ],
+      "activeAfter": "kb-a",
+      "sessionAfter": false
+    },
+    {
+      "why": "another context signs in to the one active here, which has no session: the registry opens one over that sign-in",
+      "registered": [
+        "kb-a",
+        "kb-b"
+      ],
+      "stored": [
+        "kb-b"
+      ],
+      "active": "kb-a",
+      "registeredThen": [
+        "kb-a",
+        "kb-b"
+      ],
+      "storedThen": [
+        "kb-a",
+        "kb-b"
+      ],
+      "activeThen": "kb-a",
+      "rewritten": [],
+      "registeredAfter": [
+        "kb-a",
+        "kb-b"
+      ],
+      "activeAfter": "kb-a",
+      "sessionAfter": true
+    },
+    {
+      "why": "another context writes anew the sign-in the active session holds: the session goes on",
+      "registered": [
+        "kb-a",
+        "kb-b"
+      ],
+      "stored": [
+        "kb-a",
+        "kb-b"
+      ],
+      "active": "kb-a",
+      "registeredThen": [
+        "kb-a",
+        "kb-b"
+      ],
+      "storedThen": [
+        "kb-a",
+        "kb-b"
+      ],
+      "activeThen": "kb-a",
+      "rewritten": [
+        "kb-a"
+      ],
+      "registeredAfter": [
+        "kb-a",
+        "kb-b"
+      ],
+      "activeAfter": "kb-a",
+      "sessionAfter": true
+    },
+    {
+      "why": "another context signs out of a knowledge base not active here: nothing the registry holds changes",
+      "registered": [
+        "kb-a",
+        "kb-b"
+      ],
+      "stored": [
+        "kb-a",
+        "kb-b"
+      ],
+      "active": "kb-a",
+      "registeredThen": [
+        "kb-a",
+        "kb-b"
+      ],
+      "storedThen": [
+        "kb-a"
+      ],
+      "activeThen": "kb-a",
+      "rewritten": [],
+      "registeredAfter": [
+        "kb-a",
+        "kb-b"
+      ],
+      "activeAfter": "kb-a",
+      "sessionAfter": true
+    }
+  ],
+  "openWrittenElsewhere": [
+    {
+      "why": "another context opens a resource: the registry shows it open",
+      "open": [
+        {
+          "id": "res-a",
+          "name": "Resource a",
+          "openedAt": 1000,
+          "order": 0
+        }
+      ],
+      "written": "{\"kb-a\":[{\"id\":\"res-a\",\"name\":\"Resource a\",\"openedAt\":1000,\"order\":0},{\"id\":\"res-b\",\"name\":\"Resource b\",\"openedAt\":2000,\"order\":1}]}",
+      "shown": [
+        "res-a",
+        "res-b"
+      ]
+    },
+    {
+      "why": "another context closes a resource: the registry no longer shows it",
+      "open": [
+        {
+          "id": "res-a",
+          "name": "Resource a",
+          "openedAt": 1000,
+          "order": 0
+        },
+        {
+          "id": "res-b",
+          "name": "Resource b",
+          "openedAt": 2000,
+          "order": 1
+        }
+      ],
+      "written": "{\"kb-a\":[{\"id\":\"res-a\",\"name\":\"Resource a\",\"openedAt\":1000,\"order\":0}]}",
+      "shown": [
+        "res-a"
+      ]
+    },
+    {
+      "why": "text that does not read as what the key keeps leaves what the registry shows as it is",
+      "open": [
+        {
+          "id": "res-a",
+          "name": "Resource a",
+          "openedAt": 1000,
+          "order": 0
+        }
+      ],
+      "written": "not json",
+      "shown": [
+        "res-a"
+      ]
+    },
+    {
+      "why": "another context deleting the key leaves what the registry shows as it is",
+      "open": [
+        {
+          "id": "res-a",
+          "name": "Resource a",
+          "openedAt": 1000,
+          "order": 0
+        }
+      ],
+      "written": null,
+      "shown": [
+        "res-a"
+      ]
+    }
+  ],
+  "viewedWrittenElsewhere": [
+    {
+      "why": "another context views a resource: the registry holds it as last viewed",
+      "viewed": "res-a",
+      "written": "{\"kb-a\":\"res-b\"}",
+      "viewedAfter": "res-b"
+    },
+    {
+      "why": "text that does not read as what the key keeps leaves what the registry holds as it is",
+      "viewed": "res-a",
+      "written": "[]",
+      "viewedAfter": "res-a"
+    },
+    {
+      "why": "another context deleting the key leaves what the registry holds as it is",
+      "viewed": "res-a",
+      "written": null,
+      "viewedAfter": "res-a"
     }
   ]
 }
