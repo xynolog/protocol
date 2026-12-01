@@ -1853,5 +1853,5 @@ let () =
      parameter or an operationId twice, a response keyed by no status, an \
      operation without the 2xx or the 4xx it owes, a timing overridden where \
      nothing is or where another is, an integer with no maximum or one past \
-     2^53 - 1, or a protocol fact left to the code; and \
-     it reads each value as the type its schema states"
+     2^53 - 1, or a protocol fact left to the code; and it reads each value as \
+     the type its schema states"

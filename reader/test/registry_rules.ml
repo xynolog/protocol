@@ -140,7 +140,8 @@ let append path item json =
    that composes CommandError with allOf, and one that does not. *)
 let read_json registry file =
   let command_error =
-    `Assoc [ ("$ref", `String "https://xynolog.org/protocol/CommandError.json") ]
+    `Assoc
+      [ ("$ref", `String "https://xynolog.org/protocol/CommandError.json") ]
   in
   match file with
   | "components/schemas/DemoFailed.json" ->
@@ -154,7 +155,8 @@ let read_json registry file =
                    `Assoc [ ("type", `String "object"); ("required", `List []) ];
                  ] );
            ])
-  | "components/schemas/DemoResult.json" -> Some (`Assoc [ ("type", `String "object") ])
+  | "components/schemas/DemoResult.json" ->
+      Some (`Assoc [ ("type", `String "object") ])
   | _ -> Some registry
 
 let refusals json =

@@ -35,8 +35,7 @@ let worker_overridable (table : Tables.Client_timing.t) =
     (fun (row : Tables.Client_timing.timing_item) ->
       match (row.record, row.member) with
       | Some Transport, _ -> Some row.name
-      | _, Some member when String.starts_with ~prefix:"ClaimOptions." member
-        ->
+      | _, Some member when String.starts_with ~prefix:"ClaimOptions." member ->
           Some row.name
       | _ -> None)
     table.timing

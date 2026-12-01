@@ -445,8 +445,8 @@ let failures ~read_json (reg : R.t) =
             message =
               Printf.sprintf
                 "%S, the failure of %s, carries %s, which neither is \
-                 CommandError nor composes it with allOf: a client reads \
-                 every failure as a CommandError"
+                 CommandError nor composes it with allOf: a client reads every \
+                 failure as a CommandError"
                 o.failure o.request carries;
           }
       in

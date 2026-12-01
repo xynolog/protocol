@@ -238,5 +238,5 @@ let () =
      channel or a request the registry does not have, a live case without its \
      tier or another with one, a step of another layer, a timing overridden \
      that no caller may or a worker case's that no worker reads, a payload \
-     turned away on a directive that is no emit, and a claimed row that is not the record a driver's \
-     claimed line carries"
+     turned away on a directive that is no emit, and a claimed row that is not \
+     the record a driver's claimed line carries"

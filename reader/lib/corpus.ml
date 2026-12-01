@@ -245,13 +245,13 @@ let held ~operations ~channels ~requests ~overridable ~layer ~claimed_as
                @ operation (at / "wire") "the operation" wire
            | Backend { backend; with_; turned_away } -> (
                (match (backend, turned_away) with
-               | Emit, _ | _, None -> []
-               | _, Some _ ->
-                   [
-                     refuse (at / "turnedAway")
-                       "marks a payload turned away on a directive that is no \
-                        emit: only an emit hands a client a payload";
-                   ])
+                 | Emit, _ | _, None -> []
+                 | _, Some _ ->
+                     [
+                       refuse (at / "turnedAway")
+                         "marks a payload turned away on a directive that is \
+                          no emit: only an emit hands a client a payload";
+                     ])
                @
                match backend with
                | Refuse | Unanswered | Answer_lost | Hold ->
@@ -436,7 +436,6 @@ let refusals ~root (spec : Spec.t) =
                     ~overridable:
                       (if layer = Worker then worker_overridable
                        else overridable)
-                    ~layer
-                    ~claimed_as case)
+                    ~layer ~claimed_as case)
             listed)
     Places.corpus
