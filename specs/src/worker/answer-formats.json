@@ -130,7 +130,8 @@
         "type": "object",
         "properties": {
           "count": {
-            "type": "integer"
+            "type": "integer",
+            "maximum": 9007199254740991
           }
         },
         "required": [

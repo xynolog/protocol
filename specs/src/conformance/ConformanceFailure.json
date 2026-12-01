@@ -10,6 +10,7 @@
     },
     "status": {
       "type": "integer",
+      "maximum": 9007199254740991,
       "description": "The HTTP status, when a server stated one."
     },
     "failureClass": {

@@ -10,6 +10,7 @@
      registry, and each channel a step listens on, sends on, records or
      reads a frame of is a channel of it;
    - a case of the live directory states its tier, and no other case does;
+   - only an emit marks its payload as one a client turns away;
    - each step is one of its directory's layer: a live case accounts for the
      wire with fetches and the stream's scopes, never a wire step, and alone
      observes and fetches; a worker case alone hears what a worker reports;
@@ -17,7 +18,8 @@
      a driver's claimed line carries and no other, each value with no
      operator in it as that member's schema says.
    - each timing a case's open step overrides is a row of client/timing.json
-     with a [record] or a [member].
+     with a [record] or a [member], and a worker case's a row of the
+     transport's record or a member of ClaimOptions.
 
    A harness reads the corpus with [load]; the reader's check holds it with
    [refusals]. *)
@@ -241,7 +243,16 @@ let held ~operations ~channels ~requests ~overridable ~layer ~claimed_as
                   ]
                 else [])
                @ operation (at / "wire") "the operation" wire
-           | Backend { backend; with_ } -> (
+           | Backend { backend; with_; turned_away } -> (
+               (match (backend, turned_away) with
+               | Emit, _ | _, None -> []
+               | _, Some _ ->
+                   [
+                     refuse (at / "turnedAway")
+                       "marks a payload turned away on a directive that is no \
+                        emit: only an emit hands a client a payload";
+                   ])
+               @
                match backend with
                | Refuse | Unanswered | Answer_lost | Hold ->
                    literal at with_ "wire" (fun pointer named ->
@@ -277,10 +288,18 @@ let held ~operations ~channels ~requests ~overridable ~layer ~claimed_as
                          Some
                            (refuse
                               (at / "with" / "timing" / name)
-                              (Printf.sprintf
-                                 "overrides %s, which client/timing.json does \
-                                  not let a caller override"
-                                 name)))
+                              (if layer = Worker then
+                                 Printf.sprintf
+                                   "overrides %s, which client/timing.json \
+                                    does not let a worker case override: only \
+                                    a row of the transport's record or a \
+                                    member of ClaimOptions"
+                                   name
+                               else
+                                 Printf.sprintf
+                                   "overrides %s, which client/timing.json \
+                                    does not let a caller override"
+                                   name)))
                      timing
                | _ -> [])
            | Frame { frame; _ } -> channel (at / "frame") frame
@@ -390,6 +409,9 @@ let refusals ~root (spec : Spec.t) =
   let channels = channels spec.tables.bus_registry in
   let requests = requests spec.tables.bus_registry in
   let overridable = Timing_rules.overridable spec.tables.client_timing in
+  let worker_overridable =
+    Timing_rules.worker_overridable spec.tables.client_timing
+  in
   List.concat_map
     (fun directory ->
       let layer = layer_of directory in
@@ -410,7 +432,11 @@ let refusals ~root (spec : Spec.t) =
               with
               | Error e -> e
               | Ok case ->
-                  held ~operations ~channels ~requests ~overridable ~layer
+                  held ~operations ~channels ~requests
+                    ~overridable:
+                      (if layer = Worker then worker_overridable
+                       else overridable)
+                    ~layer
                     ~claimed_as case)
             listed)
     Places.corpus

@@ -31,11 +31,13 @@
               "iat": {
                 "type": "integer",
                 "minimum": 0,
+                "maximum": 9007199254740991,
                 "description": "When the token was issued, in seconds."
               },
               "exp": {
                 "type": "integer",
                 "minimum": 0,
+                "maximum": 9007199254740991,
                 "description": "When it expires, in seconds."
               }
             },
@@ -49,6 +51,7 @@
           "now": {
             "type": "integer",
             "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "The time, in seconds."
           },
           "delay": {
@@ -57,6 +60,7 @@
               "null"
             ],
             "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "How long to wait before renewing, in seconds; null for no renewal."
           }
         },
@@ -87,6 +91,7 @@
               "integer",
               "null"
             ],
+            "maximum": 9007199254740991,
             "description": "Its `exp`, or null when none can be read."
           }
         },
@@ -146,11 +151,13 @@
           "asks": {
             "type": "integer",
             "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "How many times the gateway is asked."
           },
           "renewals": {
             "type": "integer",
             "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "How many times the issuer is asked to renew."
           },
           "ends": {
@@ -194,11 +201,13 @@
             "properties": {
               "asks": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "renewals": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "ends": {
                 "type": "string",
@@ -280,11 +289,13 @@
           "asks": {
             "type": "integer",
             "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "How many times the gateway is asked, from the refusal on."
           },
           "renewals": {
             "type": "integer",
             "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "How many times the issuer is asked to renew, from the refusal on."
           },
           "given": {
@@ -332,11 +343,13 @@
             "properties": {
               "asks": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "renewals": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "ends": {
                 "type": "string",

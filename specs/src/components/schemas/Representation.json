@@ -31,7 +31,8 @@
     "byteSize": {
       "description": "Size of the payload in bytes.",
       "type": "integer",
-      "minimum": 0
+      "minimum": 0,
+      "maximum": 9007199254740991
     },
     "checksum": {
       "description": "The SHA-256 of the bytes, as 64 lower-case hexadecimal digits with nothing before them. Whatever compares the checksums of two representations compares this text.",
@@ -48,11 +49,13 @@
     "width": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "Pixels (images/video)."
     },
     "height": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "Pixels (images/video)."
     },
     "duration": {

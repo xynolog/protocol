@@ -136,6 +136,27 @@ let append path item json =
   | `List items -> set path (`List (items @ [ item ])) json
   | _ -> invalid_arg ("not an array: " ^ String.concat "/" path)
 
+(* The components a registry here names, beside the registry itself: one
+   that composes CommandError with allOf, and one that does not. *)
+let read_json registry file =
+  let command_error =
+    `Assoc [ ("$ref", `String "https://xynolog.org/protocol/CommandError.json") ]
+  in
+  match file with
+  | "components/schemas/DemoFailed.json" ->
+      Some
+        (`Assoc
+           [
+             ( "allOf",
+               `List
+                 [
+                   command_error;
+                   `Assoc [ ("type", `String "object"); ("required", `List []) ];
+                 ] );
+           ])
+  | "components/schemas/DemoResult.json" -> Some (`Assoc [ ("type", `String "object") ])
+  | _ -> Some registry
+
 let refusals json =
   match
     Decode.run ~file:Registry_rules.file json Tables.Bus_registry.decode
@@ -143,7 +164,7 @@ let refusals json =
   | Error error -> [ Decode.error_to_string error ]
   | Ok (registry, _) ->
       List.map Decode.error_to_string
-        (Registry_rules.refusals ~read_json:(fun _ -> Some json) registry)
+        (Registry_rules.refusals ~read_json:(read_json json) registry)
 
 let refuses json expected () =
   let found = refusals json in
@@ -506,6 +527,27 @@ let text =
           broken");
   ]
 
+let failure schema =
+  set [ "channels"; "2" ] (carrying "demo:limits-failed" schema) base
+
+let failures =
+  [
+    case "a failure that composes CommandError with allOf"
+      (accepts (failure "DemoFailed"));
+    case "a failure that is no CommandError"
+      (refuses (failure "DemoResult")
+         "/operations/0/failure: \"demo:limits-failed\", the failure of \
+          demo:limits-requested, carries DemoResult, which neither is \
+          CommandError nor composes it with allOf: a client reads every \
+          failure as a CommandError");
+  ]
+
 let () =
   Alcotest.run "registry_rules"
-    [ ("axes", axes); ("payloads", payloads); ("trace", trace); ("text", text) ]
+    [
+      ("axes", axes);
+      ("payloads", payloads);
+      ("trace", trace);
+      ("text", text);
+      ("failures", failures);
+    ]

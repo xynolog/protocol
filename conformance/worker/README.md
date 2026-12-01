@@ -58,6 +58,12 @@ handed. So it fails a worker that:
   hand over;
 - runs a job outside the trace of the claim that handed it over.
 
+A job the backend hands over by `carry`, in a frame that carries no trace,
+has a trace of its own all the same (WORKER-CONTRACT T1). So it also fails a
+worker that sends a message of such a job under no trace, sends that job's
+messages in more than one trace, or in the trace of a claim or of another
+job, or runs the job in a span of another trace than its messages'.
+
 ## The backend
 
 The gateway is the real one, on each signal plane. **No dispatcher runs.**
@@ -120,12 +126,14 @@ does: it says nothing more, of a job it holds or of anything else. Only
 `close` stops the worker. A case that ends with a job held therefore ends
 with no `job:fail`, and a driver that failed one there would fail the case.
 
-`open`'s `timing` overrides `jobClaimTimeoutMs`, `heldJobStallMs`,
-`heldJobStallCheckMs` and `markCommitTimeoutMs` of
-[`specs/src/client/timing.json`](../../specs/src/client/timing.json)
-beside the transport's `reconnectMs`, `lazyRemoveMs` and `lingerMs`, so a
-case does not wait out ten seconds or fifteen minutes. Only a row with an
-`override` there can be named: the reader refuses a case that names another.
+`open`'s `timing` overrides rows of
+[`specs/src/client/timing.json`](../../specs/src/client/timing.json), so a
+case does not wait out ten seconds or fifteen minutes. A worker case may name
+only the rows a worker reads: a row of the transport's record (`record`
+`transport`, such as `reconnectMs`, `lazyRemoveMs` and `lingerMs`) and a
+member of `ClaimOptions` (`jobClaimTimeoutMs`, `heldJobStallMs`,
+`heldJobStallCheckMs` and `markCommitTimeoutMs`). The reader refuses a case
+that names another, and a driver applies every one a case names.
 
 ## Steps a worker case adds
 
@@ -157,6 +165,7 @@ that is quiet has told the suite nothing the case has not read.
 | `checkpoint-read` | R2 |
 | `malformed-params` | C9, R3 |
 | `lifecycle` | C1, L1, L2, L3, L5, L6, L7 |
+| `anchored-job` | L1, L2 |
 | `fail-will-retry`, `fail-final` | L4 |
 | `cancel` | X1, X2 |
 | `vitals` | V1 |
@@ -167,7 +176,7 @@ that is quiet has told the suite nothing the case has not read.
 | `commit-ack-lost` | A5, A6 |
 | `commit-probe-refused`, `commit-probe-unreachable` | A5, A6 |
 | `commit-refused` | A5, A6 |
-| `job-trace` | T1 |
+| `job-trace`, `job-trace-traceless` | T1 |
 
 Nothing holds the two to each other: that every case is named by a rule of
 the contract, and that a case's `source` names a section in which a rule is

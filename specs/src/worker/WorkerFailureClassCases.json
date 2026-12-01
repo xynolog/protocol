@@ -45,6 +45,7 @@
                     "oneOf": [
                       {
                         "type": "integer",
+                        "maximum": 9007199254740991,
                         "description": "The HTTP status the failure carries."
                       },
                       {
@@ -67,16 +68,19 @@
                       "found": {
                         "type": "integer",
                         "minimum": 0,
+                        "maximum": 9007199254740991,
                         "description": "The items the reply found."
                       },
                       "counted": {
                         "type": "integer",
                         "minimum": 0,
+                        "maximum": 9007199254740991,
                         "description": "The mentions the count call counted."
                       },
                       "pieceChars": {
                         "type": "integer",
                         "minimum": 0,
+                        "maximum": 9007199254740991,
                         "description": "The piece's length, in code points."
                       }
                     },

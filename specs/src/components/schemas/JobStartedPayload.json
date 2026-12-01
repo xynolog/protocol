@@ -15,7 +15,8 @@
       "description": "Annotation this job is attached to, when applicable"
     },
     "totalSteps": {
-      "type": "integer"
+      "type": "integer",
+      "maximum": 9007199254740991
     }
   },
   "required": [

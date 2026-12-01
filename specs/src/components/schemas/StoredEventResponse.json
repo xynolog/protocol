@@ -27,6 +27,7 @@
     },
     "version": {
       "type": "integer",
+      "maximum": 9007199254740991,
       "description": "Event schema version"
     },
     "payload": {

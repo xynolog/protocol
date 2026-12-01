@@ -20,6 +20,7 @@
           "maxRetries": {
             "type": "integer",
             "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "How many times a failed attempt of a job of this type may be retried: its record's `metadata.maxRetries`."
           }
         },

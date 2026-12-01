@@ -7,15 +7,18 @@
     "start": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "Offset into AnchoredText.text, in Unicode code points from its start, inclusive."
     },
     "end": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "Offset into AnchoredText.text, in Unicode code points from its start, exclusive."
     },
     "page": {
       "type": "integer",
+      "maximum": 9007199254740991,
       "description": "1-indexed page number."
     },
     "x": {

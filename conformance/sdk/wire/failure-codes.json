@@ -34,12 +34,12 @@
 
     {"driver": "request", "with": {"operation": "browse:resource-requested", "payload": {"resourceId": {"$var": "r1"}}, "timeoutMs": 10000}, "as": "asked6"},
     {"wire": "POST /bus/emit", "status": 202, "body": {"channel": "browse:resource-requested", "payload": {"resourceId": {"$var": "r1"}}, "correlationId": {"$var": "cid6"}, "clientId": {"$var": "clientId"}}},
-    {"backend": "emit", "with": {"channel": "browse:resource-failed", "correlationId": {"$var": "cid6"}, "payload": {"message": "a code from the future", "code": "not-invented-yet"}}},
+    {"backend": "emit", "with": {"channel": "browse:resource-failed", "correlationId": {"$var": "cid6"}, "payload": {"message": "a code from the future", "code": "not-invented-yet"}}, "turnedAway": {"readWithout": ["code"]}},
     {"settles": "asked6", "fails": {"code": "bus.rejected"}},
 
     {"driver": "request", "with": {"operation": "browse:resource-requested", "payload": {"resourceId": {"$var": "r1"}}, "timeoutMs": 10000}, "as": "asked7"},
     {"wire": "POST /bus/emit", "status": 202, "body": {"channel": "browse:resource-requested", "payload": {"resourceId": {"$var": "r1"}}, "correlationId": {"$var": "cid7"}, "clientId": {"$var": "clientId"}}},
-    {"backend": "emit", "with": {"channel": "browse:resource-failed", "correlationId": {"$var": "cid7"}, "payload": {"code": "not-found"}}},
+    {"backend": "emit", "with": {"channel": "browse:resource-failed", "correlationId": {"$var": "cid7"}, "payload": {"code": "not-found"}}, "turnedAway": "refused"},
     {"settles": "asked7", "fails": {"code": "error"}}
   ]
 }

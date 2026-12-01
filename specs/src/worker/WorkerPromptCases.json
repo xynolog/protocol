@@ -80,6 +80,7 @@
                         "contextLength": {
                           "type": "integer",
                           "minimum": 1,
+                          "maximum": 9007199254740991,
                           "description": "The context length `/api/show` reports for the model."
                         },
                         "options": {
@@ -88,11 +89,13 @@
                           "properties": {
                             "num_predict": {
                               "type": "integer",
-                              "minimum": 1
+                              "minimum": 1,
+                              "maximum": 9007199254740991
                             },
                             "num_ctx": {
                               "type": "integer",
-                              "minimum": 1
+                              "minimum": 1,
+                              "maximum": 9007199254740991
                             },
                             "temperature": {
                               "type": "number",
@@ -127,16 +130,19 @@
                         "maxInputTokens": {
                           "type": "integer",
                           "minimum": 1,
+                          "maximum": 9007199254740991,
                           "description": "The `max_input_tokens` the Models API reports for the model."
                         },
                         "maxOutputTokens": {
                           "type": "integer",
                           "minimum": 1,
+                          "maximum": 9007199254740991,
                           "description": "The `max_tokens` the Models API reports for the model."
                         },
                         "maxTokens": {
                           "type": "integer",
                           "minimum": 1,
+                          "maximum": 9007199254740991,
                           "description": "The request's `max_tokens`."
                         },
                         "stream": {

@@ -17,6 +17,7 @@
         "totalBytes": {
           "type": "integer",
           "minimum": 0,
+          "maximum": 9007199254740991,
           "description": "How many bytes the upload is: its ByteSource's length. Absent when the source states none."
         }
       },
@@ -38,11 +39,13 @@
         "bytesUploaded": {
           "type": "integer",
           "minimum": 0,
+          "maximum": 9007199254740991,
           "description": "How many bytes are sent so far."
         },
         "totalBytes": {
           "type": "integer",
           "minimum": 0,
+          "maximum": 9007199254740991,
           "description": "How many bytes the upload is: its ByteSource's length. Absent when the source states none."
         }
       },

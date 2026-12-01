@@ -70,6 +70,7 @@
     },
     "forwardPort": {
       "type": "integer",
+      "maximum": 9007199254740991,
       "description": "For a codespace root: the port on this machine its knowledge base is forwarded to, when one is recorded."
     },
     "forwarded": {

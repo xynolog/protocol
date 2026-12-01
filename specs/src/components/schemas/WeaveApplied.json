@@ -10,6 +10,7 @@
     },
     "sequenceNumber": {
       "type": "integer",
+      "maximum": 9007199254740991,
       "description": "The resource-stream sequence of the last applied event."
     }
   },

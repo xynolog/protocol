@@ -3,9 +3,10 @@
 
    Its lists: each channel is declared once and named only where declared;
    each crossing channel declares its kind and audience, and each emittable
-   one its effect, with no default for any; and each payload field the bus
+   one its effect, with no default for any; each payload field the bus
    writes, the trace's and the stamps', is a name that begins with [_] and a
-   letter.
+   letter; and each operation's failure carries a CommandError, or a
+   component that composes one with allOf.
 
    Its prose, which every SDK's generator lays out for its own language, so the
    registry states it in no language's shape: a text is one line of words,
@@ -415,5 +416,48 @@ let prose_refusals (reg : R.t) (json : Yojson.Safe.t) =
   in
   channels @ operations @ named @ holders
 
+(* Each operation's failure carries a CommandError: CommandError itself, or a
+   component that composes it with allOf, as a client reads every failure. *)
+let command_error = "https://xynolog.org/protocol/CommandError.json"
+
+let failures ~read_json (reg : R.t) =
+  let channel ch = List.find_opt (fun c -> name c = ch) reg.channels in
+  let composes schema =
+    match read_json ("components/schemas/" ^ schema ^ ".json") with
+    | Some (`Assoc members) -> (
+        match List.assoc_opt "allOf" members with
+        | Some (`List parts) ->
+            List.exists
+              (function
+                | `Assoc [ ("$ref", `String ref) ] -> ref = command_error
+                | _ -> false)
+              parts
+        | _ -> false)
+    | _ -> false
+  in
+  List.filter_map
+    (fun (i, (o : R.operations_item)) ->
+      let refused carries =
+        Some
+          {
+            Decode.file;
+            pointer = Printf.sprintf "/operations/%d/failure" i;
+            message =
+              Printf.sprintf
+                "%S, the failure of %s, carries %s, which neither is \
+                 CommandError nor composes it with allOf: a client reads \
+                 every failure as a CommandError"
+                o.failure o.request carries;
+          }
+      in
+      match channel o.failure with
+      | None -> None
+      | Some (Schema { schema; _ }) ->
+          if schema = "CommandError" || composes schema then None
+          else refused schema
+      | Some _ -> refused "no schema")
+    (indexed reg.operations)
+
 let refusals ~read_json (reg : R.t) =
-  lists reg @ Option.fold ~none:[] ~some:(prose_refusals reg) (read_json file)
+  lists reg @ failures ~read_json reg
+  @ Option.fold ~none:[] ~some:(prose_refusals reg) (read_json file)

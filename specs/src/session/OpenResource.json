@@ -16,11 +16,13 @@
     "openedAt": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "When the resource was opened, in milliseconds since the Unix epoch. Opening it again while it is open changes neither this nor its place."
     },
     "order": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "The resource's place among those open in the knowledge base. One opened is given the place after the last taken, so a place freed by closing one is not given twice; a move gives each its place in the new order, counted from 0."
     },
     "mediaType": {

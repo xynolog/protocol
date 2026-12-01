@@ -43,11 +43,13 @@
                           "before": {
                             "type": "integer",
                             "minimum": 0,
+                            "maximum": 9007199254740991,
                             "description": "How much text to take before the selection, in code points."
                           },
                           "after": {
                             "type": "integer",
                             "minimum": 0,
+                            "maximum": 9007199254740991,
                             "description": "How much text to take after the selection, in code points."
                           }
                         },
@@ -152,6 +154,7 @@
                       },
                       "window": {
                         "type": "integer",
+                        "maximum": 9007199254740991,
                         "description": "How much text to take on each side of the selection, one count, in code points."
                       },
                       "context": {

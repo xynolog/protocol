@@ -225,6 +225,57 @@ let mappings ids file (json : Yojson.Safe.t) =
   in
   walk "" json
 
+(* Where an integer, in [file], states no maximum, or one past the largest
+   integer every SDK's numbers hold exactly (2^53 - 1): Protocol bounds every
+   integer, so every SDK refuses the same values, and no decoder's own bound
+   decides. *)
+let largest_integer = 9007199254740991
+
+let bounded file (json : Yojson.Safe.t) =
+  let integer = function
+    | Some (`String "integer") -> true
+    | Some (`List kinds) -> List.mem (`String "integer") kinds
+    | _ -> false
+  in
+  let rec walk pointer (json : Yojson.Safe.t) =
+    match json with
+    | `Assoc members ->
+        (if integer (List.assoc_opt "type" members) then
+           match
+             ( List.assoc_opt "maximum" members,
+               List.assoc_opt "exclusiveMaximum" members )
+           with
+           | Some (`Int maximum), None when maximum <= largest_integer -> []
+           | None, Some (`Int maximum) when maximum <= largest_integer + 1 -> []
+           | None, None ->
+               [
+                 refusal file pointer
+                   (Printf.sprintf
+                      "is an integer with no maximum: every integer states \
+                       one, %d at the most"
+                      largest_integer);
+               ]
+           | _ ->
+               [
+                 refusal file pointer
+                   (Printf.sprintf
+                      "is an integer whose maximum is past %d, the largest \
+                       every SDK's numbers hold exactly"
+                      largest_integer);
+               ]
+         else [])
+        @ List.concat_map
+            (fun (key, value) -> walk (pointer ^ "/" ^ Decode.escape key) value)
+            members
+    | `List items ->
+        List.concat
+          (List.mapi
+             (fun i item -> walk (pointer ^ "/" ^ string_of_int i) item)
+             items)
+    | _ -> []
+  in
+  walk "" json
+
 let load root =
   let* ids = Places.ids root in
   let files = walk root "" in
@@ -454,7 +505,8 @@ let load root =
   let stated =
     Hashtbl.fold
       (fun file (kind, json) found ->
-        identity kind file json @ mappings ids file json @ found)
+        identity kind file json @ mappings ids file json @ bounded file json
+        @ found)
       decoded []
     |> List.sort compare
   in

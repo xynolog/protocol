@@ -54,6 +54,7 @@
                     "sequence": {
                       "type": "integer",
                       "minimum": 1,
+                      "maximum": 9007199254740991,
                       "description": "The event's place in its log, from 1."
                     }
                   },
@@ -79,6 +80,7 @@
                     "times": {
                       "type": "integer",
                       "minimum": 1,
+                      "maximum": 9007199254740991,
                       "description": "How many takings of it fail before one succeeds."
                     }
                   },
@@ -116,6 +118,7 @@
             "additionalProperties": {
               "type": "integer",
               "minimum": 1,
+              "maximum": 9007199254740991,
               "description": "The sequence of the last event taken of the log."
             }
           },

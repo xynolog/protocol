@@ -325,6 +325,7 @@
                                   },
                                   "minimum": {
                                     "type": "integer",
+                                    "maximum": 9007199254740991,
                                     "description": "The least an integer may be."
                                   },
                                   "format": {

@@ -318,6 +318,7 @@
                 "properties": {
                   "version": {
                     "type": "integer",
+                    "maximum": 9007199254740991,
                     "description": "The document's version, stored.json's `cacheDocument`'s."
                   },
                   "entries": {
@@ -397,6 +398,7 @@
                 "properties": {
                   "version": {
                     "type": "integer",
+                    "maximum": 9007199254740991,
                     "description": "The document's version, stored.json's `cacheDocument`'s."
                   },
                   "entries": {
@@ -476,6 +478,7 @@
                 "properties": {
                   "version": {
                     "type": "integer",
+                    "maximum": 9007199254740991,
                     "description": "The document's version, stored.json's `cacheDocument`'s."
                   },
                   "entries": {
@@ -557,6 +560,7 @@
                 "properties": {
                   "version": {
                     "type": "integer",
+                    "maximum": 9007199254740991,
                     "description": "The document's version, stored.json's `cacheDocument`'s."
                   },
                   "entries": {
@@ -640,6 +644,7 @@
                 "properties": {
                   "version": {
                     "type": "integer",
+                    "maximum": 9007199254740991,
                     "description": "The document's version, stored.json's `cacheDocument`'s."
                   },
                   "entries": {
@@ -730,6 +735,7 @@
                 "properties": {
                   "version": {
                     "type": "integer",
+                    "maximum": 9007199254740991,
                     "description": "The document's version, stored.json's `cacheDocument`'s."
                   },
                   "entries": {
@@ -809,6 +815,7 @@
                 "properties": {
                   "version": {
                     "type": "integer",
+                    "maximum": 9007199254740991,
                     "description": "The document's version, stored.json's `cacheDocument`'s."
                   },
                   "entries": {
@@ -888,6 +895,7 @@
                 "properties": {
                   "version": {
                     "type": "integer",
+                    "maximum": 9007199254740991,
                     "description": "The document's version, stored.json's `cacheDocument`'s."
                   },
                   "entries": {
@@ -969,6 +977,7 @@
                 "properties": {
                   "version": {
                     "type": "integer",
+                    "maximum": 9007199254740991,
                     "description": "The document's version, stored.json's `cacheDocument`'s."
                   },
                   "entries": {
@@ -1052,6 +1061,7 @@
                 "properties": {
                   "version": {
                     "type": "integer",
+                    "maximum": 9007199254740991,
                     "description": "The document's version, stored.json's `cacheDocument`'s."
                   },
                   "entries": {

@@ -17,16 +17,19 @@
     "stopped": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "How many resources' logs a failed taking has stopped until the next sweep."
     },
     "refused": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "How many events it refused as recorded since it started."
     },
     "streamDrops": {
       "type": "integer",
       "minimum": 0,
+      "maximum": 9007199254740991,
       "description": "How many times its stream has dropped since it started."
     }
   },

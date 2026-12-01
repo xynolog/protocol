@@ -54,36 +54,43 @@
         "tickMs": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "How often the queue re-announces pending jobs and sweeps for dead workers. The re-announcement is insurance against a lost wake-up, not dispatch."
         },
         "staleRunningMs": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "How long a running job may go without progress, a checkpoint or a claim before its worker is presumed dead."
         },
         "ackWaitMs": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "How long the broker waits, after this dispatcher stops renewing a job's lease, before redelivering its message."
         },
         "retentionMs": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "How long a concluded job is kept before it is deleted."
         },
         "retentionSweepMs": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "How often concluded jobs past `retentionMs` are deleted."
         },
         "progressWriteIntervalMs": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "The least time between two progress writes for one job; reports closer together than this are not written."
         },
         "bootDeadlineMs": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "How long the dispatcher waits at boot for the broker before it exits, so that a restart policy can retry."
         }
       },

@@ -318,6 +318,8 @@ So is every line the stream carried that names no reader (§ The transport).
   ([`specs/src/client/timing.json`](../specs/src/client/timing.json)), and
   nor is the naming request of an agent's sign-in
   ([TRANSPORT-HTTP.md § An agent's sign-in](./TRANSPORT-HTTP.md#an-agents-sign-in)).
+  A session's ask of who its token is, which `validate` makes, is a read
+  and is sent once more ([`specs/src/session/cases.json`](../specs/src/session/cases.json), `startup`).
   *Held by `sdk/wire/read-unanswered`.*
 - **An upload that got no answer is sent once more**, after
   `requestRetryPauseMs`, with the key it was first sent with: one whose

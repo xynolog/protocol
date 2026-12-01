@@ -22,7 +22,8 @@
       "type": "string"
     },
     "byteSize": {
-      "type": "integer"
+      "type": "integer",
+      "maximum": 9007199254740991
     },
     "format": {
       "$ref": "https://xynolog.org/protocol/ContentFormat.json"

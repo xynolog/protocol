@@ -700,6 +700,16 @@ let () =
     (fun _ -> `String "./MarkJobCreateCommand.json")
     "/discriminator/mapping/mark: maps mark to \
      \"./MarkJobCreateCommand.json\", which is no JSON Schema's $id";
+  changed specs ~why:"has an integer with no maximum"
+    "components/schemas/JobMetadata.json" "properties/retryCount"
+    (fun _ -> `Assoc [ ("type", `String "integer"); ("minimum", `Int 0) ])
+    "/properties/retryCount: is an integer with no maximum: every integer \
+     states one, 9007199254740991 at the most";
+  changed specs ~why:"has an integer bounded past 2^53 - 1"
+    "components/schemas/JobMetadata.json" "properties/retryCount/maximum"
+    (fun _ -> `Int 9007199254740992)
+    "/properties/retryCount: is an integer whose maximum is past \
+     9007199254740991, the largest every SDK's numbers hold exactly";
   refused specs ~why:"has a schema with a keyword the model does not know"
     (fun copied ->
       write
@@ -1842,5 +1852,6 @@ let () =
      a malformed or ambiguous path, a path parameter undeclared or unnamed, a \
      parameter or an operationId twice, a response keyed by no status, an \
      operation without the 2xx or the 4xx it owes, a timing overridden where \
-     nothing is or where another is, or a protocol fact left to the code; and \
+     nothing is or where another is, an integer with no maximum or one past \
+     2^53 - 1, or a protocol fact left to the code; and \
      it reads each value as the type its schema states"

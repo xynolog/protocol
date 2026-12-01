@@ -47,6 +47,7 @@
         "settleTimeoutMs": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "How long a gather around a resource waits for the Smelter's decision on it before answering without similar passages, in milliseconds."
         }
       },

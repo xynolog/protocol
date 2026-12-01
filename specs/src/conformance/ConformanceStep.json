@@ -148,6 +148,7 @@
         },
         "status": {
           "type": "integer",
+          "maximum": 9007199254740991,
           "description": "The status it was answered with."
         },
         "params": {
@@ -305,6 +306,7 @@
         "count": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "How many more."
         }
       },
@@ -364,6 +366,34 @@
             "$comment": "An argument's value, or a pattern that resolves to one (conformance/sdk/README.md, \"Values\"): JSON by nature."
           },
           "description": "The directive's arguments."
+        },
+        "turnedAway": {
+          "description": "On an `emit` alone: its payload is one a client turns away, and how (conformance/sdk/README.md, \"Backend directives\"). Every corpus walk reads it, and reads every other payload whole.",
+          "oneOf": [
+            {
+              "const": "refused",
+              "description": "A client refuses the payload: it reads none of it."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "readWithout": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$"
+                  },
+                  "description": "The members a client reads the payload without, each named by the names of the members it is within and its own joined by dots: what it holds there is no value it recognizes, which a reader leaves out."
+                }
+              },
+              "required": [
+                "readWithout"
+              ],
+              "additionalProperties": false
+            }
+          ]
         }
       },
       "required": [
@@ -379,6 +409,7 @@
         "quiet": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "How long, in milliseconds."
         }
       },

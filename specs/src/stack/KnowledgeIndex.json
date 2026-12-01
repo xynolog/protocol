@@ -226,11 +226,13 @@
                 "chunkSize": {
                   "type": "integer",
                   "minimum": 1,
+                  "maximum": 9007199254740991,
                   "description": "The size of a piece."
                 },
                 "overlap": {
                   "type": "integer",
                   "minimum": 0,
+                  "maximum": 9007199254740991,
                   "description": "How much of one piece the next repeats."
                 }
               },
@@ -273,6 +275,7 @@
                 "settleTimeoutMs": {
                   "type": "integer",
                   "minimum": 1,
+                  "maximum": 9007199254740991,
                   "description": "How long a gather waits for the Smelter to settle a resource, in milliseconds."
                 }
               },
@@ -319,6 +322,7 @@
             "pdfsAtOnce": {
               "type": "integer",
               "minimum": 1,
+              "maximum": 9007199254740991,
               "description": "How many PDFs it works on at once. A page of a scan held for OCR is large; one for each 2G of its memory is a reading of what fits."
             }
           },

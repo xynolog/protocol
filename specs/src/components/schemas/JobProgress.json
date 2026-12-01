@@ -40,22 +40,27 @@
     },
     "processed": {
       "type": "integer",
+      "maximum": 9007199254740991,
       "description": "Items completed so far, zero-based — the item in `current` is the one after these. Paired with `total`."
     },
     "total": {
       "type": "integer",
+      "maximum": 9007199254740991,
       "description": "Items this run will process in all."
     },
     "entitiesFound": {
       "type": "integer",
+      "maximum": 9007199254740991,
       "description": "Entities found so far (a linking job)"
     },
     "entitiesExpected": {
       "type": "integer",
+      "maximum": 9007199254740991,
       "description": "Cumulative mentions the count-verifier priced across the pieces accepted so far — the denominator for a real progress bar (found of ~expected). Approximate by nature (the count saturates on very large pieces) and monotonically growing within a run. ABSENT when the provider does not verify detection yield, or before any piece has been priced: no claim, never zero."
     },
     "entitiesEmitted": {
       "type": "integer",
+      "maximum": 9007199254740991,
       "description": "Annotations emitted so far (a linking job)"
     },
     "completedItems": {
@@ -70,10 +75,12 @@
           },
           "foundCount": {
             "type": "integer",
+            "maximum": 9007199254740991,
             "description": "Annotations found for it."
           },
           "persistedCount": {
             "type": "integer",
+            "maximum": 9007199254740991,
             "description": "Annotations actually persisted for it — post-dedupe and post-durability-acknowledgement, so it counts what the event log holds, not what the model proposed. Beside foundCount this is the per-unit yield the sizing work is judged by. Present on flows whose units persist as they complete (a linking job); the tagging flow reports the same fact as byCategory on its result, because its annotations are built after the per-category loop."
           },
           "underReported": {
@@ -82,14 +89,17 @@
             "properties": {
               "pieces": {
                 "type": "integer",
+                "maximum": 9007199254740991,
                 "description": "Floor-accepted pieces in this unit."
               },
               "found": {
                 "type": "integer",
+                "maximum": 9007199254740991,
                 "description": "Annotations extraction did find on those pieces — every span write-time-verified."
               },
               "counted": {
                 "type": "integer",
+                "maximum": 9007199254740991,
                 "description": "Mentions the count calls reported across those pieces (approximate by nature)."
               }
             },

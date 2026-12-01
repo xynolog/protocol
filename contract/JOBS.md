@@ -353,7 +353,9 @@ refuses it at its door.
 **Reply:** `job:cancel-ok` with `{ response: { cancelled } }`
 ([`JobCancelResult`](../specs/src/components/schemas/JobCancelResult.json)): whether the
 dispatcher acted on the job, which for a running one means accepted, not stopped. A store error is
-`job:cancel-failed` with the store's message and no code.
+`job:cancel-failed` with the store's message and no code, which a client rejects
+([`errors/codes.json`](../specs/src/errors/codes.json) `busRequest`).
+*Held by `sdk/wire/job-cancel-outcomes`, `sdk/live/job-stalled`.*
 
 ### `job:cancel`
 

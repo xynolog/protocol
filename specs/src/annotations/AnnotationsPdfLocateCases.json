@@ -29,11 +29,13 @@
               "start": {
                 "type": "integer",
                 "minimum": 0,
+                "maximum": 9007199254740991,
                 "description": "The offset the span starts at, in code points."
               },
               "end": {
                 "type": "integer",
                 "minimum": 0,
+                "maximum": 9007199254740991,
                 "description": "The offset just past it, in code points."
               }
             },

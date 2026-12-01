@@ -48,11 +48,13 @@
         "flushMs": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "The quiet period after the last change before pending changes are staged."
         },
         "maxWaitMs": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991,
           "description": "The longest a change waits to be staged while others keep arriving, measured from the oldest pending change."
         }
       },
