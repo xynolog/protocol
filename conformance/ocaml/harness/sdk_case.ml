@@ -1727,14 +1727,12 @@ let traces run (otlp : Otlp.t) =
       match List.sort_uniq compare (List.filter_map snd sent) with
       | [] -> ()
       | [ trace ] ->
-          (match
-             List.find_index (fun claim -> claim = trace) claim_traces
-           with
+          (match List.find_index (fun claim -> claim = trace) claim_traces with
           | Some index ->
               said
                 (Printf.sprintf
-                   "sent the messages of %s, a job handed over in no trace, \
-                    in the trace of claim %d"
+                   "sent the messages of %s, a job handed over in no trace, in \
+                    the trace of claim %d"
                    job (index + 1))
           | None -> ());
           List.iter
