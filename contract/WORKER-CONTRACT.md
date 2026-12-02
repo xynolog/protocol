@@ -303,4 +303,4 @@ A dispatcher that exports answers a claim in the trace of the claim
   with no parent, so the operator's sampler sets its sampled flag. Where no
   tracer is installed the SDK writes it unsampled, with trace-flags `00`: W3C trace context's sampled flag says the
   caller may have recorded trace data, and with no tracer nothing records it.
-  *Held by `worker/job-trace`, `worker/job-trace-traceless`.*
+  *Held by `worker/job-trace`, `worker/job-trace-traceless`, `worker/job-trace-untraced`, `worker/job-trace-dropped`.*

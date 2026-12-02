@@ -747,6 +747,18 @@ let message name : Tables.Gateway_messages.messages_item =
   | Some row -> row
   | None -> failwith ("gateway/messages.json states no message " ^ name)
 
+(* The span an SDK receives a frame on [channel] in
+   (sdk-telemetry/telemetry.json `bus.recv:{channel}`). *)
+let recv_span channel =
+  let row = "bus.recv:{channel}" in
+  if
+    not
+      (List.exists
+         (fun (r : Sdk_rows.spans_item) -> r.name = row)
+         (tables ()).sdk_telemetry_telemetry.spans)
+  then failwith ("sdk-telemetry/telemetry.json lists no span " ^ row);
+  fill_template row [ ("channel", channel) ]
+
 (* The error text of the message [name], its placeholders filled. *)
 let message_text ?(fill = []) name = fill_template (message name).error fill
 

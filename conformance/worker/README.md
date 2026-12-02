@@ -48,10 +48,10 @@ A case that states `telemetry` runs the worker exporting, as an SDK case does
 ([sdk/README.md § A case](../sdk/README.md#a-case)), and once the driver has
 exited holds what it exported to the rows of
 [`specs/src/sdk-telemetry/telemetry.json`](../../specs/src/sdk-telemetry/telemetry.json)
-for the bus, which is all a worker reaches. It also holds the worker to a
-trace of its own for each job, read from the trace each of its claims was
-sent under and from the spans its driver opened around the jobs it was
-handed. So it fails a worker that:
+for the bus, which is all a worker reaches. A `recorded` case also holds the
+worker to a trace of its own for each job, read from the trace each of its
+claims was sent under and from the spans its driver opened around the jobs it
+was handed. So it fails a worker that:
 
 - sends two claims in one trace, or a claim under no trace;
 - sends a claim in the trace of a span opened for a job that claim did not
@@ -59,10 +59,16 @@ handed. So it fails a worker that:
 - runs a job outside the trace of the claim that handed it over.
 
 A job the backend hands over by `carry`, in a frame that carries no trace,
-has a trace of its own all the same (WORKER-CONTRACT T1). So it also fails a
-worker that sends a message of such a job under no trace, sends that job's
-messages in more than one trace, or in the trace of a claim or of another
-job, or runs the job in a span of another trace than its messages'.
+has a trace of its own all the same (WORKER-CONTRACT T1), whatever tracer the
+worker runs with: unlike a frame delivered to a subscriber, which is in no
+trace when nothing records its `bus.recv` span. So every case fails a worker
+that sends a message of such a job under no trace, sends that job's messages
+in more than one trace, or in the trace of a claim or of another job, or
+sends one sampled where no tracer records the `bus.recv:job:claimed` span it
+read the job in (no `telemetry`, or `dropped`), or unsampled where one does
+(`recorded`). A `recorded` case also fails a worker whose fresh trace is not
+that of a `bus.recv:job:claimed` span it exported with no parent, or that
+runs the job in a span of another trace than its messages'.
 
 ## The backend
 
@@ -117,8 +123,10 @@ It writes, as they happen, beside the transport's `state` and `error` lines:
 `job:{jobType}`, carrying the job's id as `job.id`, opened where the job is
 handed to it and ended once it has settled the job. Everything it does for
 the job it does in that span. Started with `OTEL_EXPORTER_OTLP_ENDPOINT` in
-its environment, a driver exports its telemetry there over OTLP/HTTP, and has
-exported all of it by the time it exits.
+its environment, a driver installs a tracer and exports its telemetry there,
+as an SDK's driver does
+([sdk/README.md § The driver protocol](../sdk/README.md#the-driver-protocol)),
+its sampler dropping every span when `OTEL_TRACES_SAMPLER` is `always_off`.
 
 **The end of its input is not a stop.** When the suite is done with a driver
 it ends the driver's input, and the driver exits as a worker that is killed
@@ -176,7 +184,7 @@ that is quiet has told the suite nothing the case has not read.
 | `commit-ack-lost` | A5, A6 |
 | `commit-probe-refused`, `commit-probe-unreachable` | A5, A6 |
 | `commit-refused` | A5, A6 |
-| `job-trace`, `job-trace-traceless` | T1 |
+| `job-trace`, `job-trace-traceless`, `job-trace-untraced`, `job-trace-dropped` | T1 |
 
 Nothing holds the two to each other: that every case is named by a rule of
 the contract, and that a case's `source` names a section in which a rule is

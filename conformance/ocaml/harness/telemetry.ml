@@ -339,6 +339,23 @@ let outside_the_sdk_table ?transport otlp =
   uniq
     (held_to ~whole:false otlp (Protocol.sdk_telemetry ?transport ()) "an SDK")
 
+(* The same for an SDK whose tracer's sampler drops every span: every metric
+   row arrived, of its kind and carrying its attributes, and no span did. *)
+let dropped_by_the_sdk ?transport otlp =
+  let spans, metrics = Protocol.sdk_telemetry ?transport () in
+  uniq
+    (held_to ~whole:false otlp
+       ( List.map
+           (fun (row : Protocol.span_row) -> { row with span_expected = false })
+           spans,
+         metrics )
+       "an SDK"
+    @ List.map
+        (fun (span : Otlp.span) ->
+          Printf.sprintf
+            "a span %s, which a sampler that drops every span drops" span.name)
+        (Dynarray.to_list otlp.spans))
+
 (* ── Log lines (service-telemetry/log-lines.json) ───────────────────── *)
 
 (* What [template] holds before its [{placeholder}]. *)

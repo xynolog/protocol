@@ -154,8 +154,15 @@ type started = {
   sent : (string * Yojson.Safe.t) list;
 }
 
+(* A frame sent in no trace that a client whose tracer records delivered in
+   a trace: the context of the [bus.recv] span it must have exported. *)
+type owed = { what : string; channel : string; delivered_in : string }
+
 type run = {
   layer : Corpus.layer;
+  telemetry : Conformance.telemetry option;
+      (** The tracer the client runs with: none, one that records every span, or
+          one whose sampler drops every span. *)
   world : World.t;
   proxy : Client_proxy.t;
   driver : Driver.t;
@@ -189,6 +196,9 @@ type run = {
   handed_traceless : string Dynarray.t;
       (** In a worker case: each job the backend handed over by [carry], in a
           frame that carries no trace. *)
+  recv_traced : owed Dynarray.t;
+      (** Under a tracer that records: each frame sent in no trace, which must
+          have been delivered in its [bus.recv] span's context. *)
 }
 
 let problem run text = Dynarray.add_last run.problems text
@@ -318,6 +328,7 @@ let frame_json (f : Driver.frame) =
          Option.map (fun p -> ("payload", p)) f.payload;
          Option.map (fun c -> ("correlationId", `String c)) f.correlation_id;
          Option.map (fun s -> ("scope", `String s)) f.scope;
+         Option.map (fun t -> ("trace", t)) f.trace;
        ])
 
 let state_json : Driver.state -> Yojson.Safe.t = function
@@ -489,8 +500,11 @@ let nothing_unreported run ~when_ =
     ]
 
 (* The frames the gateway sent the client on [channel] since it began
-   listening: each event once, in the order it first came. *)
+   listening: each event once, in the order it first came, each with the
+   trace its payload's trace field carried (bus/registry.json `trace`), which
+   a receiver takes off before it delivers the payload. *)
 let carried run channel since =
+  let trace_field = (Protocol.tables ()).bus_registry.trace.field in
   let events =
     List.concat_map
       (fun (r : Client_proxy.request) -> Dynarray.to_list r.events)
@@ -515,11 +529,19 @@ let carried run channel since =
         | Some id when Hashtbl.mem seen id -> None
         | id ->
             Option.iter (fun id -> Hashtbl.replace seen id ()) id;
+            let payload, trace =
+              match member "payload" frame with
+              | Some (`Assoc members) ->
+                  ( Some (`Assoc (List.remove_assoc trace_field members)),
+                    List.assoc_opt trace_field members )
+              | payload -> (payload, None)
+            in
             Some
               {
-                Driver.payload = member "payload" frame;
+                Driver.payload;
                 correlation_id = string_member "correlationId" frame;
                 scope = string_member "scope" frame;
+                trace;
               })
     events
 
@@ -527,6 +549,126 @@ let same_frame (a : Driver.frame) (b : Driver.frame) =
   Bindings.same_option a.payload b.payload
   && a.correlation_id = b.correlation_id
   && a.scope = b.scope
+
+(* A traceparent's trace id, span id and whether its flags say sampled. *)
+let traceparent text =
+  match String.split_on_char '-' text with
+  | [ _version; trace_id; span_id; flags ] -> (
+      match int_of_string_opt ("0x" ^ flags) with
+      | Some bits -> Some (trace_id, span_id, bits land 1 = 1)
+      | None -> None)
+  | _ -> None
+
+(* The trace each frame on [channel] was delivered in, against the one it
+   was sent in (contract/EVENT-BUS.md § Trace context on a relayed frame), for
+   a client running with [telemetry]'s tracer. A frame sent in a trace is
+   delivered in that trace. One sent in no trace is received in a [bus.recv]
+   span with no parent: it is delivered in that span's context, sampled, when
+   the client's tracer records the span, and in no trace when no tracer is
+   installed or its sampler drops the span. What is wrong, and each frame
+   owed a [bus.recv] span, which can be read only once the client has
+   exported. *)
+let delivered_traces telemetry channel delivered sent =
+  let span = Protocol.recv_span channel in
+  let judged =
+    List.mapi
+      (fun index ((d : Driver.frame), (s : Driver.frame)) ->
+        let what = Printf.sprintf "frame %d on %s" (index + 1) channel in
+        let parent (f : Driver.frame) =
+          Option.map
+            (fun trace ->
+              match
+                Option.bind (string_member "traceparent" trace) (fun text ->
+                    Option.map (fun parts -> (text, parts)) (traceparent text))
+              with
+              | Some read -> Ok read
+              | None -> Error (json trace))
+            f.trace
+        in
+        match (parent s, parent d, telemetry) with
+        | _, Some (Error trace), _ ->
+            Error
+              (Printf.sprintf "%s was delivered in %s, no W3C traceparent" what
+                 trace)
+        | Some (Error trace), _, _ ->
+            Error
+              (Printf.sprintf "%s was sent in %s, no W3C traceparent" what trace)
+        | Some (Ok (sent_in, _)), None, _ ->
+            Error
+              (Printf.sprintf "%s, sent in the trace %s, was delivered in none"
+                 what sent_in)
+        | ( Some (Ok (sent_in, (sent_id, _, _))),
+            Some (Ok (delivered_in, (delivered_id, _, _))),
+            _ ) ->
+            if sent_id = delivered_id then Ok None
+            else
+              Error
+                (Printf.sprintf
+                   "%s, sent in the trace %s, was delivered in another, %s" what
+                   sent_in delivered_in)
+        | None, None, Some Conformance.Recorded ->
+            Error
+              (Printf.sprintf
+                 "%s, sent in no trace, was delivered in none, though the \
+                  tracer records the %s span it was received in"
+                 what span)
+        | ( None,
+            Some (Ok (delivered_in, (_, _, sampled))),
+            Some Conformance.Recorded ) ->
+            if sampled then Ok (Some { what; channel; delivered_in })
+            else
+              Error
+                (Printf.sprintf
+                   "%s, sent in no trace, was delivered in %s, unsampled, \
+                    though the tracer records the %s span it was received in"
+                   what delivered_in span)
+        | None, Some (Ok (delivered_in, _)), (None | Some Conformance.Dropped)
+          ->
+            Error
+              (Printf.sprintf
+                 "%s, sent in no trace, was delivered in %s, though no tracer \
+                  records the %s span it was received in"
+                 what delivered_in span)
+        | None, None, (None | Some Conformance.Dropped) -> Ok None)
+      (List.combine delivered sent)
+  in
+  ( List.filter_map (function Error e -> Some e | Ok _ -> None) judged,
+    List.filter_map (function Ok owed -> owed | Error _ -> None) judged )
+
+(* Whether [spans] hold the [bus.recv] span with no parent whose context a
+   frame sent in no trace was delivered in. *)
+let in_recv_span (spans : Otlp.span list) owed =
+  match traceparent owed.delivered_in with
+  | Some (trace_id, span_id, _) ->
+      let span = Protocol.recv_span owed.channel in
+      List.exists
+        (fun (s : Otlp.span) ->
+          s.name = span && s.parent_span_id = None && s.trace_id = trace_id
+          && s.span_id = span_id)
+        spans
+  | None -> false
+
+let traced run channel delivered sent =
+  match delivered_traces run.telemetry channel delivered sent with
+  | [], owed -> List.iter (Dynarray.add_last run.recv_traced) owed
+  | wrong, _ -> failf "%s" (String.concat "; " wrong)
+
+(* Under a tracer that records: each frame sent in no trace was delivered in
+   the context of a [bus.recv] span the client exported with no parent. *)
+let received_in_recv_spans run (otlp : Otlp.t) =
+  Dynarray.iter
+    (fun owed ->
+      Run.eventually
+        (Printf.sprintf
+           "a %s span with no parent, exported with the context %s that %s was \
+            delivered in"
+           (Protocol.recv_span owed.channel)
+           owed.delivered_in owed.what)
+        15.0
+        (fun () ->
+          if in_recv_span (Dynarray.to_list otlp.spans) owed then Some ()
+          else None))
+    run.recv_traced
 
 (* Wait for the client to have delivered what it was sent, so a frame still
    on its way is not read as one it lost. *)
@@ -568,6 +710,7 @@ let finish run =
           channel (List.length delivered) (List.length sent)
           (json (`List (List.map frame_json delivered)))
           (json (`List (List.map frame_json sent)));
+      traced run channel delivered sent;
       let expected =
         Option.value ~default:0 (Hashtbl.find_opt run.frame_cursor channel)
       in
@@ -963,13 +1106,16 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
       match List.assoc_opt "frame" args with
       | Some frame -> (
           Client_proxy.carry run.proxy (json frame);
+          let payload = member "payload" frame in
           match
             ( string_member "channel" frame,
               Option.bind
-                (Option.bind (member "payload" frame) (member "response"))
-                (member "metadata") )
+                (Option.bind payload (member "response"))
+                (member "metadata"),
+              Option.bind payload
+                (member (Protocol.tables ()).bus_registry.trace.field) )
           with
-          | Some "job:claimed", Some metadata -> (
+          | Some "job:claimed", Some metadata, None -> (
               match string_member "id" metadata with
               | Some job -> Dynarray.add_last run.handed_traceless job
               | None -> ())
@@ -1589,32 +1735,44 @@ let step run (step : Conformance.conformance_step) =
         stalled
   | Scopes { scopes = expected } -> scopes run expected
 
-(* What a worker that exported did against WORKER-CONTRACT T1, read from the
-   trace each of its claims was sent under and from the spans it exported
-   that carry a job.id: those its driver, standing in for a worker's code,
-   opened around each job it was handed. *)
-let traces run (otlp : Otlp.t) =
+(* What a worker did against WORKER-CONTRACT T1, read from the trace each
+   message it sent was sent in and, where its tracer records, from the spans
+   it exported: those that carry a job.id, which its driver, standing in for
+   a worker's code, opened around each job it was handed, and the span it
+   read each reply in. A job handed over in no trace has a trace of its own
+   whatever tracer the worker runs with; the rest is held where the tracer
+   records. *)
+let traces run (otlp : Otlp.t option) =
   let against = Dynarray.create () in
   let said text = Dynarray.add_last against text in
+  let recorded =
+    match (run.telemetry, otlp) with
+    | Some Conformance.Recorded, Some otlp -> Some otlp
+    | _ -> None
+  in
+  let sent_in (r : Client_proxy.request) =
+    Option.bind (Client_proxy.header r "traceparent") traceparent
+  in
+  let trace_of r = Option.map (fun (trace, _, _) -> trace) (sent_in r) in
   let claims =
     List.filter_map
       (fun (r : Client_proxy.request) ->
         match r.json with
         | Some body when string_member "channel" body = Some "job:claim" ->
-            Some
-              ( member "correlationId" body,
-                Option.bind (Client_proxy.header r "traceparent") (fun sent ->
-                    List.nth_opt (String.split_on_char '-' sent) 1) )
+            Some (member "correlationId" body, trace_of r)
         | _ -> None)
       (emits run)
   in
   let spans =
-    List.filter_map
-      (fun (span : Otlp.span) ->
-        match List.assoc_opt "job.id" span.attributes with
-        | Some (Otlp.Text job) -> Some (job, span.trace_id, span.name)
-        | _ -> None)
-      (Dynarray.to_list otlp.spans)
+    match recorded with
+    | None -> []
+    | Some otlp ->
+        List.filter_map
+          (fun (span : Otlp.span) ->
+            match List.assoc_opt "job.id" span.attributes with
+            | Some (Otlp.Text job) -> Some (job, span.trace_id, span.name)
+            | _ -> None)
+          (Dynarray.to_list otlp.spans)
   in
   let handed correlation =
     Option.map fst
@@ -1622,79 +1780,84 @@ let traces run (otlp : Otlp.t) =
          (fun (_, c) -> Some (`String c) = correlation)
          run.handed_over)
   in
-  List.iteri
-    (fun index (correlation, trace) ->
-      let nth = Printf.sprintf "claim %d" (index + 1) in
-      match trace with
-      | None -> said ("sent " ^ nth ^ " under no trace")
-      | Some trace ->
-          (match
-             List.find_index (fun (_, other) -> other = Some trace) claims
-           with
-          | Some earlier when earlier < index ->
-              said
-                (Printf.sprintf "sent %s in the trace of claim %d" nth
-                   (earlier + 1))
-          | _ -> ());
-          let job = handed correlation in
-          List.iter
-            (fun (span_job, span_trace, name) ->
-              if Some span_job <> job && span_trace = trace then
+  if recorded <> None then (
+    List.iteri
+      (fun index (correlation, trace) ->
+        let nth = Printf.sprintf "claim %d" (index + 1) in
+        match trace with
+        | None -> said ("sent " ^ nth ^ " under no trace")
+        | Some trace ->
+            (match
+               List.find_index (fun (_, other) -> other = Some trace) claims
+             with
+            | Some earlier when earlier < index ->
                 said
-                  (Printf.sprintf
-                     "sent %s in the trace of its %s span for %s, a job that \
-                      claim did not hand over"
-                     nth name span_job))
-            spans)
-    claims;
-  (* A span is exported once it has ended, and a driver ends a job's when it
-     has settled the job. *)
-  let settled =
-    List.filter_map
-      (fun (r : Client_proxy.request) ->
-        match r.json with
-        | Some body
-          when List.mem
-                 (Option.value ~default:"" (string_member "channel" body))
-                 [ "job:complete"; "job:fail"; "job:cancel" ] ->
-            Option.bind (member "payload" body) (member "jobId")
-        | _ -> None)
-      (emits run)
-  in
-  Dynarray.iter
-    (fun (job, correlation) ->
-      let trace =
-        match
-          List.find_opt (fun (c, _) -> c = Some (`String correlation)) claims
-        with
-        | Some (_, trace) -> trace
-        | None ->
-            failf
-              "the backend handed %s over in answer to no claim the worker sent"
-              job
-      in
-      let own = List.filter (fun (j, _, _) -> j = job) spans in
-      if own = [] && List.mem (`String job) settled then
-        said
-          (Printf.sprintf
-             "exported no span carrying job.id %s: a driver runs each job it \
-              is handed in a span that carries it"
-             job);
-      List.iter
-        (fun (_, span_trace, name) ->
-          if Some span_trace <> trace then
-            said
-              (Printf.sprintf
-                 "ran %s in a %s span of the trace %s, not of the trace of the \
-                  claim that handed it over (%s)"
-                 job name span_trace
-                 (Option.value ~default:"none" trace)))
-        own)
-    run.handed_over;
+                  (Printf.sprintf "sent %s in the trace of claim %d" nth
+                     (earlier + 1))
+            | _ -> ());
+            let job = handed correlation in
+            List.iter
+              (fun (span_job, span_trace, name) ->
+                if Some span_job <> job && span_trace = trace then
+                  said
+                    (Printf.sprintf
+                       "sent %s in the trace of its %s span for %s, a job that \
+                        claim did not hand over"
+                       nth name span_job))
+              spans)
+      claims;
+    (* A span is exported once it has ended, and a driver ends a job's when
+       it has settled the job. *)
+    let settled =
+      List.filter_map
+        (fun (r : Client_proxy.request) ->
+          match r.json with
+          | Some body
+            when List.mem
+                   (Option.value ~default:"" (string_member "channel" body))
+                   [ "job:complete"; "job:fail"; "job:cancel" ] ->
+              Option.bind (member "payload" body) (member "jobId")
+          | _ -> None)
+        (emits run)
+    in
+    Dynarray.iter
+      (fun (job, correlation) ->
+        let trace =
+          match
+            List.find_opt (fun (c, _) -> c = Some (`String correlation)) claims
+          with
+          | Some (_, trace) -> trace
+          | None ->
+              failf
+                "the backend handed %s over in answer to no claim the worker \
+                 sent"
+                job
+        in
+        let own = List.filter (fun (j, _, _) -> j = job) spans in
+        if own = [] && List.mem (`String job) settled then
+          said
+            (Printf.sprintf
+               "exported no span carrying job.id %s: a driver runs each job it \
+                is handed in a span that carries it"
+               job);
+        List.iter
+          (fun (_, span_trace, name) ->
+            if Some span_trace <> trace then
+              said
+                (Printf.sprintf
+                   "ran %s in a %s span of the trace %s, not of the trace of \
+                    the claim that handed it over (%s)"
+                   job name span_trace
+                   (Option.value ~default:"none" trace)))
+          own)
+      run.handed_over);
   (* A job handed over in no trace has one of its own all the same: each
      message the worker sent of it, in one trace, which is no claim's and no
-     other such job's, and the driver's spans for it in that trace. *)
+     other such job's. Its tracer begins it as the span it read the reply in,
+     with no parent, so it is sampled where the tracer records that span and
+     unsampled where none does; and the driver's spans for it are in it. *)
   let claim_traces = List.filter_map snd claims in
+  let claimed_span = Protocol.recv_span "job:claimed" in
   let fresh =
     Dynarray.to_list run.handed_traceless
     |> List.map (fun job ->
@@ -1708,9 +1871,7 @@ let traces run (otlp : Otlp.t) =
                   Some
                     ( Option.value ~default:"a message"
                         (string_member "channel" body),
-                      Option.bind (Client_proxy.header r "traceparent")
-                        (fun sent ->
-                          List.nth_opt (String.split_on_char '-' sent) 1) )
+                      sent_in r )
               | _ -> None)
             (emits run) ))
   in
@@ -1718,13 +1879,33 @@ let traces run (otlp : Otlp.t) =
     (fun (job, sent) ->
       List.iter
         (fun (channel, trace) ->
-          if trace = None then
-            said
-              (Printf.sprintf
-                 "sent %s of %s, a job handed over in no trace, under no trace"
-                 channel job))
+          match trace with
+          | None ->
+              said
+                (Printf.sprintf
+                   "sent %s of %s, a job handed over in no trace, under no \
+                    trace"
+                   channel job)
+          | Some (_, _, sampled) ->
+              if recorded <> None && not sampled then
+                said
+                  (Printf.sprintf
+                     "sent %s of %s, a job handed over in no trace, unsampled, \
+                      though the tracer records the %s span it read the job in"
+                     channel job claimed_span)
+              else if recorded = None && sampled then
+                said
+                  (Printf.sprintf
+                     "sent %s of %s, a job handed over in no trace, sampled, \
+                      though no tracer records the %s span it read the job in"
+                     channel job claimed_span))
         sent;
-      match List.sort_uniq compare (List.filter_map snd sent) with
+      let traces =
+        List.filter_map
+          (fun (_, trace) -> Option.map (fun (id, _, _) -> id) trace)
+          sent
+      in
+      match List.sort_uniq compare traces with
       | [] -> ()
       | [ trace ] ->
           (match List.find_index (fun claim -> claim = trace) claim_traces with
@@ -1739,7 +1920,10 @@ let traces run (otlp : Otlp.t) =
             (fun (other, others) ->
               if
                 other <> job
-                && List.exists (fun (_, t) -> t = Some trace) others
+                && List.exists
+                     (fun (_, t) ->
+                       Option.map (fun (id, _, _) -> id) t = Some trace)
+                     others
               then
                 said
                   (Printf.sprintf
@@ -1747,6 +1931,23 @@ let traces run (otlp : Otlp.t) =
                       in no trace, in one trace"
                      job other))
             fresh;
+          Option.iter
+            (fun (otlp : Otlp.t) ->
+              if
+                not
+                  (Dynarray.exists
+                     (fun (s : Otlp.span) ->
+                       s.name = claimed_span && s.parent_span_id = None
+                       && s.trace_id = trace)
+                     otlp.spans)
+              then
+                said
+                  (Printf.sprintf
+                     "sent the messages of %s, a job handed over in no trace, \
+                      in the trace %s, which no %s span it exported with no \
+                      parent begins"
+                     job trace claimed_span))
+            recorded;
           List.iter
             (fun (span_job, span_trace, name) ->
               if span_job = job && span_trace <> trace then
@@ -1769,16 +1970,20 @@ let traces run (otlp : Otlp.t) =
    Fails on the first thing a conforming client would not have done. *)
 let run_case world command (case : Corpus.case) layer =
   let proxy = Client_proxy.start (World.origin world) in
-  let otlp =
-    if case.case.telemetry = Some true then Some (Otlp.start ()) else None
-  in
+  let otlp = Option.map (fun _ -> Otlp.start ()) case.case.telemetry in
   let driver =
-    match otlp with
-    | Some otlp ->
+    match (case.case.telemetry, otlp) with
+    | Some telemetry, Some otlp ->
         Driver.start
-          ~env:[ ("OTEL_EXPORTER_OTLP_ENDPOINT", otlp.endpoint) ]
+          ~env:
+            (("OTEL_EXPORTER_OTLP_ENDPOINT", otlp.endpoint)
+            ::
+            (match telemetry with
+            | Conformance.Recorded -> []
+            | Conformance.Dropped -> [ ("OTEL_TRACES_SAMPLER", "always_off") ])
+            )
           command
-    | None -> Driver.start command
+    | _ -> Driver.start command
   in
   let subject = "client-" ^ Fresh.uuid () in
   let participant_roles = [ Protocol.service_role () ] in
@@ -1789,6 +1994,7 @@ let run_case world command (case : Corpus.case) layer =
   let run =
     {
       layer;
+      telemetry = case.case.telemetry;
       world;
       proxy;
       driver;
@@ -1810,6 +2016,7 @@ let run_case world command (case : Corpus.case) layer =
       listening = Dynarray.create ();
       handed_over = Dynarray.create ();
       handed_traceless = Dynarray.create ();
+      recv_traced = Dynarray.create ();
     }
   in
   let bind name value = Bindings.bind run.bindings name value in
@@ -1882,21 +2089,26 @@ let run_case world command (case : Corpus.case) layer =
         at := List.length steps + 1;
         (* A worker reaches the bus and nothing else, so it is held to the
            bus's rows. *)
+        let transport : Protocol.Sdk_rows.transport option =
+          if layer = Worker then Some Bus else None
+        in
         (match
-           Telemetry.outside_the_sdk_table
-             ?transport:(if layer = Worker then Some Bus else None)
-             otlp
+           match case.case.telemetry with
+           | Some Conformance.Dropped ->
+               Telemetry.dropped_by_the_sdk ?transport otlp
+           | Some Conformance.Recorded | None ->
+               Telemetry.outside_the_sdk_table ?transport otlp
          with
         | [] -> ()
         | outside -> failf "the client exported %s" (String.concat "; " outside));
-        match if layer = Worker then traces run otlp else [] with
-        | [] -> ()
-        | against ->
-            failf
-              "each job a worker runs has a trace of its own, and this worker \
-               %s"
-              (String.concat "; " against))
-      otlp
+        received_in_recv_spans run otlp)
+      otlp;
+    match if layer = Worker then traces run otlp else [] with
+    | [] -> ()
+    | against ->
+        failf
+          "each job a worker runs has a trace of its own, and this worker %s"
+          (String.concat "; " against)
   with
   | () -> ()
   | exception Failure why ->
