@@ -275,7 +275,7 @@ Every SDK writes the log, and so does the gateway, through the Rust SDK's. Each 
 | Haskell | [`BusLog.hs`](https://github.com/xynolog/sdk/tree/main/haskell/sdk/internal/Xynolog/Internal/BusLog.hs) |
 | OCaml | [`bus_log.ml`](https://github.com/xynolog/sdk/tree/main/ocaml/sdk/lib/bus_log.ml) |
 
-Six operations, all logged at transport-contract choke points (not in the SDK's namespace methods or the `ActorStateUnit` SSE machinery — those ride on the transport). The Rust, Python, Go and Kotlin transports log at the same points as the TypeScript one this table names:
+Six operations, all logged at transport-contract choke points (not in the SDK's namespace methods or the `ActorStateUnit` SSE machinery — those ride on the transport). Every SDK's transport logs at the same points as the TypeScript one this table names:
 
 | Op | Site |
 |---|---|
