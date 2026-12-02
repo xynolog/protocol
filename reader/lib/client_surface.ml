@@ -367,23 +367,27 @@ let gives_refusals ~read_json surface =
       | _ -> []
     in
     let taking =
-      let decided parameter =
-        Option.bind (field "schema" parameter) (field "decided") <> None
+      let decided held =
+        Option.bind (field "schema" held) (field "decided") <> None
       in
+      let form = Option.bind gives (text "form") in
       if
         field "takes" member <> None
         && not
-             (Option.bind gives (text "form") = Some "function"
-             && List.exists decided
-                  (items
-                     (Option.bind
-                        (Option.bind gives (field "signature"))
-                        (field "parameters"))))
+             (form = Some "function"
+              && List.exists decided
+                   (items
+                      (Option.bind
+                         (Option.bind gives (field "signature"))
+                         (field "parameters")))
+             || form = Some "value"
+                && Option.fold ~none:false ~some:decided gives)
       then
         [
           refusal at
-            "is no function one of whose parameters is decided in its takes, \
-             and the member takes what a verb takes";
+            "is neither a function one of whose parameters is decided in its \
+             takes nor a value decided in them, and the member takes what a \
+             verb takes";
         ]
       else []
     in
@@ -663,7 +667,8 @@ let within_function surface pointer =
   | _ -> None
 
 (* How a [{"decided": …}] is not decided. It is what a function takes or
-   returns. Decided by a member beside the function, in [takes]: the member
+   returns, or what a value holds. Decided by a member beside the function or
+   the value, in [takes]: the member
    holds an enum's value, and the function's [takes] states each of the
    enum's values once, in its order. Decided by another parameter of the
    function, in bus/registry.json: in [channels] the parameter names a
@@ -688,7 +693,11 @@ let decided_refusals ~ids ~read_json surface =
               ( siblings,
                 member,
                 member_at,
-                "signature" :: (("parameters" | "returns") :: _ as rest) ) -> (
+                ( "signature" :: (("parameters" | "returns") :: _ as rest)
+                | ([ "schema" ] as rest) ) )
+            when rest <> [ "schema" ]
+                 || Option.bind (field "gives" member) (text "form")
+                    = Some "value" -> (
               let member_name =
                 Option.value ~default:"" (text "member" member)
               in
@@ -813,7 +822,8 @@ let decided_refusals ~ids ~read_json surface =
           | _ ->
               [
                 refusal pointer
-                  "is decided, and only what a function takes or returns is";
+                  "is decided, and only what a function takes or returns, or \
+                   what a value holds, is";
               ])
       | _ -> [])
     (objects "" surface)

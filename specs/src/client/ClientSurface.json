@@ -418,7 +418,7 @@
                                           "request",
                                           "result"
                                         ],
-                                        "description": "The table that names the schema: `takes`, the function's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries."
+                                        "description": "The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries."
                                       }
                                     },
                                     "required": [
@@ -659,7 +659,7 @@
                 "takes": {
                   "type": "object",
                   "minProperties": 1,
-                  "description": "Each verb whose job the member settles, with the schema of what it takes.",
+                  "description": "Each verb whose job the member is of, with the schema of what it takes or gives.",
                   "additionalProperties": {
                     "$ref": "https://xynolog.org/protocol/BusRegistry.json#/properties/channels/items/oneOf/0/properties/schema"
                   }
