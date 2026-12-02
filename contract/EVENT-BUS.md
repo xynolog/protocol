@@ -257,20 +257,23 @@ With the bus log switched on, every cross-transport event prints one grep-friend
 [bus GET] content trace=8f3ca4ed {resourceId}
 ```
 
-A line is the operation, the channel (`content` for an upload or a read of content), and then `scope=` (the resource a frame is about), `cid=` (the first eight characters of the correlation id) and `trace=` (the first eight of the active trace's id), each written only where there is one. The payload is the last thing on it. [`service-telemetry/log-lines.json`](../specs/src/service-telemetry/log-lines.json) states the line's form.
+A line is the operation, the channel (`content` for an upload or a read of content), and then `scope=` (the resource a frame is about), `cid=` (the first eight characters of the correlation id) and `trace=` (the first eight of the id of the trace the frame or request travels in), each written only where there is one. What is sent (an emit, an upload, a read) travels in the trace named by the `traceparent` it is sent with; a frame received travels in the trace it is delivered in (§ Trace context on a relayed frame), so a received frame that carried none, whose span no tracer records, has no `trace=`. The payload is the last thing on it. [`service-telemetry/log-lines.json`](../specs/src/service-telemetry/log-lines.json) states the line's form.
 
 **No line holds a credential.** Every bus log writes the value of a member whose whole name is one a credential goes by as `[withheld]`, wherever in a payload the member is and whatever its value is. The names are a short list, the `names` of [`specs/src/bus/log-cases.json`](../specs/src/bus/log-cases.json). One is `token`, which is what the bus's own payloads name the one credential they declare: the token a resource is cloned by (`yield:clone-resource-requested`, `yield:clone-create`, and the `response` of `yield:clone-token-generated`). The rest are the names a credential has elsewhere (`password`, `apiKey`, `refreshToken` and `authorization` among them): some payloads take any member, and a credential put in one is withheld under such a name too. A name is matched whole and in the same case, so a member whose name only contains one (`maxTokens`, `apiKeyEnv`) is written as it is, and so is everything else. That table is the rule, and each implementation's tests run it.
 
-Five implementations write the log. Each is switched on for a whole process, and each writes to its own place:
+Every SDK writes the log, and so does the gateway, through the Rust SDK's. Each is switched on for a whole process by `XYNOLOG_BUS_LOG` set to any value that is not empty, and writes to stderr, so that what a process writes to stdout (a service's own log, a program's output) stays its own. TypeScript in a browser, which has no stderr, is switched on by `window.__XYNOLOG_BUS_LOG__ = true` and writes to the console with `console.debug`.
 
-| Implementation | Switched on by | Written to |
-|---|---|---|
-| TypeScript, in Node ([`bus-log.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/bus-log.ts)) | `XYNOLOG_BUS_LOG` set to any value that is not empty | stdout, with `console.debug` |
-| TypeScript, in a browser | `window.__XYNOLOG_BUS_LOG__ = true` | the console, with `console.debug` |
-| Rust: the gateway, and a client of the Rust SDK ([`bus_log.rs`](https://github.com/xynolog/sdk/tree/main/rust/sdk/src/bus_log.rs)) | `XYNOLOG_BUS_LOG` set to any value that is not empty | stderr |
-| Python: a client of the Python SDK, the Worker among them ([`_bus_log.py`](https://github.com/xynolog/sdk/tree/main/python/sdk/src/xynolog/_bus_log.py)) | `XYNOLOG_BUS_LOG` set to any value that is not empty | stdout |
-| Go: a client of the Go SDK, the launcher's verbs among them ([`buslog.go`](https://github.com/xynolog/sdk/tree/main/go/buslog.go)) | `XYNOLOG_BUS_LOG` set to any value that is not empty | stderr |
-| Kotlin: a client of the Kotlin SDK, in Kotlin or Java ([`BusLog.kt`](https://github.com/xynolog/sdk/tree/main/kotlin/sdk/src/main/kotlin/xynolog/bus/BusLog.kt)) | `XYNOLOG_BUS_LOG` set to any value that is not empty | stdout |
+| Implementation | Its log |
+|---|---|
+| TypeScript | [`bus-log.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/bus-log.ts) |
+| Rust: the gateway, and a client of the Rust SDK | [`bus_log.rs`](https://github.com/xynolog/sdk/tree/main/rust/sdk/src/bus_log.rs) |
+| Python: a client of the Python SDK, the Worker among them | [`_bus_log.py`](https://github.com/xynolog/sdk/tree/main/python/sdk/src/xynolog/_bus_log.py) |
+| Go: a client of the Go SDK, the launcher's verbs among them | [`buslog.go`](https://github.com/xynolog/sdk/tree/main/go/buslog.go) |
+| Kotlin: a client of the Kotlin SDK, in Kotlin or Java | [`BusLog.kt`](https://github.com/xynolog/sdk/tree/main/kotlin/sdk/src/main/kotlin/xynolog/bus/BusLog.kt) |
+| C# | [`BusLog.cs`](https://github.com/xynolog/sdk/tree/main/csharp/sdk/src/Xynolog/Http/BusLog.cs) |
+| Swift | [`BusLog.swift`](https://github.com/xynolog/sdk/tree/main/swift/sdk/Sources/Xynolog/HTTP/BusLog.swift) |
+| Haskell | [`BusLog.hs`](https://github.com/xynolog/sdk/tree/main/haskell/sdk/internal/Xynolog/Internal/BusLog.hs) |
+| OCaml | [`bus_log.ml`](https://github.com/xynolog/sdk/tree/main/ocaml/sdk/lib/bus_log.ml) |
 
 Six operations, all logged at transport-contract choke points (not in the SDK's namespace methods or the `ActorStateUnit` SSE machinery — those ride on the transport). The Rust, Python, Go and Kotlin transports log at the same points as the TypeScript one this table names:
 
