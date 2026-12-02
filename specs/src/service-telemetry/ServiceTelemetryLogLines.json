@@ -128,7 +128,14 @@
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "pattern": "^[A-Z]+$"
+            "enum": [
+              "EMIT",
+              "RECV",
+              "SSE",
+              "PUT",
+              "GET",
+              "LINGER"
+            ]
           },
           "description": "Each operation a line names."
         },

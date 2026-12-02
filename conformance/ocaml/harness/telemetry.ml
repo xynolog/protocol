@@ -351,8 +351,15 @@ let before placeholder template =
    starts with. *)
 let bus_line op channel =
   let bus = (Protocol.tables ()).service_telemetry_log_lines.bus in
-  if not (List.mem op bus.ops) then
-    failwith ("service-telemetry/log-lines.json lists no bus op " ^ op);
+  if
+    not
+      (List.exists
+         (fun named ->
+           Xynolog_protocol.Tables.Service_telemetry_log_lines.ops_item_value
+             named
+           = op)
+         bus.ops)
+  then failwith ("service-telemetry/log-lines.json lists no bus op " ^ op);
   Protocol.fill_template bus.line [ ("op", op); ("channel", channel) ]
 
 let bus_line_start () =
