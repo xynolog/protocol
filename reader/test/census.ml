@@ -333,15 +333,29 @@ let () =
      what HeldJobRecord's jobId is";
   surface specs
     ~why:"has a member that takes what a verb takes state what it takes"
-    "worker/1/members/17/gives"
+    "worker/1/members/18/gives"
     (fun _ ->
       `Assoc
         [
           ("form", `String "function");
           ("signature", `Assoc [ ("parameters", `List []); ("returns", `Null) ]);
         ])
-    "/worker/1/members/17/gives: is no function one of whose parameters is \
-     decided in its takes, and the member takes what a verb takes";
+    "/worker/1/members/18/gives: is neither a function one of whose parameters \
+     is decided in its takes nor a value decided in them, and the member takes \
+     what a verb takes";
+  surface specs
+    ~why:"has a value that takes what a verb takes hold what is not decided"
+    "worker/1/members/8/gives/schema"
+    (fun _ ->
+      `Assoc [ ("$ref", `String "https://xynolog.org/protocol/JobParams.json") ])
+    "/worker/1/members/8/gives: is neither a function one of whose parameters \
+     is decided in its takes nor a value decided in them, and the member takes \
+     what a verb takes";
+  surface specs ~why:"has a value's takes miss a value of what decides it"
+    "worker/1/members/8/takes"
+    (fun _ -> `Assoc [ ("mark", `String "MarkJobParams") ])
+    "/worker/1/members/8/takes: states [\"mark\"], not, each once and in \
+     order, the values of jobType, [\"mark\",\"yield\"]";
   surface specs ~why:"names a type parameter its unit does not declare"
     "stateUnits/8/members/1/gives/signature/returns/typeParameter"
     (fun _ -> `String "W")
@@ -364,9 +378,9 @@ let () =
     "/stateUnits/8/typeParameters: declares [\"V\",\"K\"]: a cache declares K, \
      what a query is keyed by, and V, what it holds, in that order";
   surface specs ~why:"names a type parameter outside a state unit"
-    "worker/1/members/15/gives/signature/parameters/0/schema"
+    "worker/1/members/16/gives/signature/parameters/0/schema"
     (fun _ -> `Assoc [ ("typeParameter", `String "V") ])
-    "/worker/1/members/15/gives/signature/parameters/0/schema: names the type \
+    "/worker/1/members/16/gives/signature/parameters/0/schema: names the type \
      parameter V, and only a state unit's members name one, which their unit \
      declares";
   surface specs ~why:"gives a generic client type other type arguments"
@@ -375,19 +389,19 @@ let () =
     "/stateUnits/6/members/1/gives/schema: gives SearchState the type \
      arguments [\"S\"], and it is generic over [\"R\"]";
   surface specs ~why:"has a schema decided by no member beside it"
-    "worker/1/members/17/gives/signature/parameters/0/schema/decided/by/member"
+    "worker/1/members/18/gives/signature/parameters/0/schema/decided/by/member"
     (fun _ -> `String "verb")
-    "/worker/1/members/17/gives/signature/parameters/0/schema/decided/by/member: \
+    "/worker/1/members/18/gives/signature/parameters/0/schema/decided/by/member: \
      names verb, which is no member beside it";
   surface specs ~why:"has a schema decided by a member that holds no enum's"
-    "worker/1/members/17/gives/signature/parameters/0/schema/decided/by/member"
+    "worker/1/members/18/gives/signature/parameters/0/schema/decided/by/member"
     (fun _ -> `String "attempt")
-    "/worker/1/members/17/gives/signature/parameters/0/schema/decided/by/member: \
+    "/worker/1/members/18/gives/signature/parameters/0/schema/decided/by/member: \
      names attempt, which holds no enum's value";
   surface specs ~why:"has takes miss a value of what decides it"
-    "worker/1/members/17/takes"
+    "worker/1/members/18/takes"
     (fun _ -> `Assoc [ ("mark", `String "MarkJobResult") ])
-    "/worker/1/members/17/takes: states [\"mark\"], not, each once and in \
+    "/worker/1/members/18/takes: states [\"mark\"], not, each once and in \
      order, the values of jobType, [\"mark\",\"yield\"]";
   surface specs ~why:"has a schema decided outside what a function takes"
     "namespaces/0/methods/0/parameters/0/schema"
@@ -402,7 +416,7 @@ let () =
               ] );
         ])
     "/namespaces/0/methods/0/parameters/0/schema: is decided, and only what a \
-     function takes or returns is";
+     function takes or returns, or what a value holds, is";
   surface specs ~why:"has a schema decided by no other parameter"
     "wire/members/0/gives/signature/parameters/1/schema/decided/by/parameter"
     (fun _ -> `String "kind")
@@ -420,9 +434,9 @@ let () =
     "/wire/members/0/gives/signature/parameters/1/schema/decided/in: is takes, \
      and a parameter decides only in channels, request or result";
   surface specs ~why:"has a member beside a function decide in channels"
-    "worker/1/members/17/gives/signature/parameters/0/schema/decided/in"
+    "worker/1/members/18/gives/signature/parameters/0/schema/decided/in"
     (fun _ -> `String "channels")
-    "/worker/1/members/17/gives/signature/parameters/0/schema/decided/in: is \
+    "/worker/1/members/18/gives/signature/parameters/0/schema/decided/in: is \
      channels, and a member beside the function decides only in takes";
   surface specs
     ~why:"has a stream give a refused frame as other than a FrameRefusal"

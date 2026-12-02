@@ -138,7 +138,11 @@ matches one of them, or with `none-pending`.
   presumed dead, which is retried; failing it settles it once and records
   why. The worker then goes on claiming. Such a job reaches a worker only
   around the gateway's and the dispatcher's checks of a `job:create`
-  ([JOBS.md § `job:create`](./JOBS.md#jobcreate)).
+  ([JOBS.md § `job:create`](./JOBS.md#jobcreate)). A job the worker does
+  hand out gives its params as it read them, that schema and without what
+  the dispatcher adds: the held job's `description`
+  ([client/surface.json](../specs/src/client/surface.json)'s `heldJob`).
+  Whoever holds it reads them there, and does not read `params` again.
   *Held by `worker/malformed-params`.*
 
 ## The lifecycle
