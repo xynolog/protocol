@@ -1,7 +1,7 @@
 {
   "about": "each job a worker runs has a trace of its own: no two of its claims are in one trace, none is in the trace of a job it did not hand over, and a job is run in the trace of the claim that handed it over",
   "source": "contract/WORKER-CONTRACT.md § Traces",
-  "telemetry": true,
+  "telemetry": "recorded",
   "steps": [
     {"let": {"accepts": [{"jobType": "mark", "params": {"motivation": "highlighting"}}]}},
     {"let": {"job1": {"status": "running", "metadata": {"id": "job-1", "type": "mark", "userId": {"$var": "client"}, "created": "2026-01-01T00:00:00.000Z", "retryCount": 0, "maxRetries": 3}, "params": {"resourceId": {"$var": "r1"}, "motivation": "highlighting"}, "startedAt": "2026-01-01T00:00:01.000Z", "progress": {}}}},

@@ -41,6 +41,14 @@ that:
   the gateway sent it there, once each, in order, unchanged. The proxy reads
   every stream as the gateway wrote it, so what a driver says it delivered is
   held to what it was sent, not believed;
+- delivers a frame in another trace than the one
+  [`contract/EVENT-BUS.md` § Trace context on a relayed frame](../../contract/EVENT-BUS.md)
+  gives it. A frame sent in a trace (its payload's trace field,
+  `bus/registry.json` `trace`) is delivered in that trace. A frame sent in
+  no trace is delivered in none, where the client runs with no tracer or
+  with one whose sampler drops every span (`telemetry`, below); where its
+  tracer records every span, it is delivered sampled, in the context of the
+  `bus.recv:{channel}` span with no parent that the client exported;
 - reports a failure with no code, or with one
   [`specs/src/errors/codes.json`](../../specs/src/errors/codes.json) does
   not list;
@@ -111,7 +119,7 @@ when it has one, and absent otherwise.
 | Line | Meaning |
 |---|---|
 | `{"state": "open"}` | the transport's connection state changed |
-| `{"frame": {"channel": "...", "payload": {...}, "correlationId": "...", "scope": "..."}}` | a frame was delivered on a channel the driver listens to; `correlationId` and `scope` only when the frame has them |
+| `{"frame": {"channel": "...", "payload": {...}, "correlationId": "...", "scope": "...", "trace": {"traceparent": "..."}}}` | a frame was delivered on a channel the driver listens to; `correlationId` and `scope` only when the frame has them, and `trace` only when it was delivered in one: [`Delivered`](../../specs/src/client/types/Delivered.json)'s `trace` |
 | `{"error": {"code": "...", "status": 401, "detail": "..."}}` | the error stream carried a failure |
 | `{"progress": {"upload": 7, "bytesUploaded": 4096, "totalBytes": 9000}}` | the `upload` with that `id` reported how many of its source's bytes have been sent, never the body around them, and how many there are; an `upload-unsized` reports no `totalBytes` |
 
@@ -214,9 +222,13 @@ not override keeps the value the table states, and a case may count on it:
 `dedup-window` replays `seenEventIdsCount` events, 512, which a client
 remembers the ids of.
 
-A driver started with `OTEL_EXPORTER_OTLP_ENDPOINT` in its environment exports
-the SDK's telemetry there over OTLP/HTTP, and has exported all of it by the
-time it exits.
+A driver started with `OTEL_EXPORTER_OTLP_ENDPOINT` in its environment
+installs an OpenTelemetry tracer and exports the SDK's telemetry there over
+OTLP/HTTP, and has exported all of it by the time it exits. Its tracer's
+sampler records every span, or, with `OTEL_TRACES_SAMPLER` set to
+`always_off` beside the endpoint, drops every span; it is OpenTelemetry's
+variable, which a driver reads itself where its OpenTelemetry SDK does not.
+A driver started with neither installs no tracer.
 
 ## A case
 
@@ -228,19 +240,24 @@ format and runs them with this runner, adding four steps of its own.
   "about": "what the case holds a client to, in a sentence",
   "source": "where the protocol or the spec states it",
   "planes": ["in-process"],
-  "telemetry": true,
+  "telemetry": "recorded",
   "steps": [ ... ]
 }
 ```
 
 `planes` is given only when the case holds on one signal plane; absent, it
 runs on both.
-`telemetry` runs the client exporting to a receiver, and once the driver has
-exited holds what it exported to
+`telemetry` runs the client exporting to a receiver, with a tracer installed;
+absent, the client runs with none. `recorded`: its tracer records every
+span, and once the driver has exited the suite holds what it exported to
 [`specs/src/sdk-telemetry/telemetry.json`](../../specs/src/sdk-telemetry/telemetry.json):
 every row arrived, of its kind, with every attribute not marked `only`, and
 whatever arrived under a row's name carries only that row's attributes. What
 no row names is the driver's process, not the SDK, and is not judged.
+`dropped`: its tracer's sampler drops every span, and the suite holds that
+every metric row arrived, as `recorded` does, and no span did. A case's
+`telemetry` also says which trace each frame the client delivers must be in
+(§ What every case holds a client to).
 [`specs/src/conformance/ConformanceCase.json`](../../specs/src/conformance/ConformanceCase.json)
 is the format, and its steps are
 [`ConformanceStep.json`](../../specs/src/conformance/ConformanceStep.json)'s.
@@ -343,7 +360,7 @@ no other.
 | `hold` | `wire` | the proxy keeps such requests waiting |
 | `release` | | held requests go through |
 | `rechunk` | `bytes` | streams reach the client this many bytes at a time |
-| `carry` | `frame` | the proxy writes a `bus-event` whose data is `frame` onto the stream the client opened last, between two of the gateway's events and with no `id`, and records it among the events that stream carried: a frame the gateway never sends, such as one BusFrame refuses or one whose payload is not its channel's. No wire case carries one, since a wire driver has no line for a refusal |
+| `carry` | `frame` | the proxy writes a `bus-event` whose data is `frame` onto the stream the client opened last, between two of the gateway's events and with no `id`, and records it among the events that stream carried: a frame the gateway never sends, such as one BusFrame refuses or one whose payload is not its channel's, or one the gateway sends only when it exports, whose payload's trace field carries the trace it was sent in. No wire case carries a frame a client refuses, since a wire driver has no line for a refusal |
 | `cut` | | every connection the client has ends |
 | `down`, `up` | | the gateway is unreachable; it is back |
 

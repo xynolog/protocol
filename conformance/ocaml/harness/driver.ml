@@ -13,11 +13,13 @@ module Line = Xynolog_protocol.Tables.Conformance_driver_line
 
 type failure = Line.conformance_failure
 
-(* A frame the SDK delivered to its caller. *)
+(* A frame the SDK delivered to its caller, with the trace it was delivered
+   in. *)
 type frame = {
   payload : Yojson.Safe.t option;
   correlation_id : string option;
   scope : string option;
+  trace : Yojson.Safe.t option;
 }
 
 (* A state a live query's observer was in. *)
@@ -99,9 +101,14 @@ let take t line =
           | Unsupported { id; _ } -> settle t id Unsupported line
           | Misuse { id; misuse } -> settle t id (Misuse misuse) line
           | State { state } -> Dynarray.add_last t.states state
-          | Frame { frame = { channel; payload; correlation_id; scope } } ->
+          | Frame { frame = { channel; payload; correlation_id; scope; _ } } ->
               Dynarray.add_last (entry t.frames channel)
-                { payload; correlation_id; scope }
+                {
+                  payload;
+                  correlation_id;
+                  scope;
+                  trace = Decode.at_pointer "/frame/trace" json;
+                }
           | Error_stream { error } -> Dynarray.add_last t.failures error
           | Progress { progress = { upload; bytes_uploaded; total_bytes } } ->
               Dynarray.add_last (entry t.progress upload)

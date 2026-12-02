@@ -23,6 +23,7 @@ type span = {
   resource : resource;
   attributes : (string * value) list;
   trace_id : string;
+  span_id : string;
   parent_span_id : string option;
 }
 
@@ -93,6 +94,7 @@ let spans_of_protobuf body =
                 resource;
                 attributes = of_key_values s.attributes;
                 trace_id = hex s.trace_id;
+                span_id = hex s.span_id;
                 parent_span_id =
                   (if Bytes.length s.parent_span_id = 0 then None
                    else Some (hex s.parent_span_id));
@@ -216,6 +218,7 @@ let spans_of_json body =
                 resource;
                 attributes = json_attributes (list s [ "attributes" ]);
                 trace_id = Option.value ~default:"" (text s [ "traceId" ]);
+                span_id = Option.value ~default:"" (text s [ "spanId" ]);
                 parent_span_id =
                   (match text s [ "parentSpanId" ] with
                   | Some "" | None -> None

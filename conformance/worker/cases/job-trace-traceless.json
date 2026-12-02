@@ -1,7 +1,7 @@
 {
   "about": "a job whose reply carried no trace has a trace of its own all the same: every message it sends, the job:fail the SDK makes for params that are not its job type's among them, is sent in one trace, which is no claim's and no other job's",
   "source": "contract/WORKER-CONTRACT.md § Traces",
-  "telemetry": true,
+  "telemetry": "recorded",
   "steps": [
     {"let": {"accepts": [{"jobType": "mark", "params": {"motivation": "highlighting"}}, {"jobType": "yield"}]}},
     {"let": {"untitled": {"status": "running", "metadata": {"id": "job-1", "type": "yield", "userId": {"$var": "client"}, "created": "2026-01-01T00:00:00.000Z", "retryCount": 0, "maxRetries": 3}, "params": {"resourceId": {"$var": "r1"}, "storageUri": "file://generated/one.md", "context": {"focus": {"kind": "resource", "resource": {"@context": "https://schema.org/", "@id": {"$var": "r1"}, "name": "one", "representations": []}}, "graph": {"nodes": [], "edges": []}, "metadata": {}}}, "startedAt": "2026-01-01T00:00:01.000Z", "progress": {}}}},

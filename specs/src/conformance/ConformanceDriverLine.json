@@ -167,6 +167,10 @@
             "scope": {
               "$ref": "https://xynolog.org/protocol/ResourceId.json",
               "description": "The frame's scope, when it has one."
+            },
+            "trace": {
+              "$ref": "https://xynolog.org/protocol/TraceCarrier.json",
+              "description": "The trace the frame was delivered in (Delivered.json `trace`), when it was delivered in one: absent when its subscriber was handed none."
             }
           },
           "required": [
