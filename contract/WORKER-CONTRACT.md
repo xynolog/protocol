@@ -293,8 +293,10 @@ A dispatcher that exports answers a claim in the trace of the claim
   `job:fail`, a stop's). It is the trace of no claim, of no other job and of
   nothing the worker's code was doing, and a job never sends a message under
   no trace. So a held job always states a trace. The OpenTelemetry tracer the
-  process has installed begins that fresh trace, so the operator's sampler
-  sets its sampled flag. Where no tracer is installed the SDK writes it
-  unsampled, with trace-flags `00`: W3C trace context's sampled flag says the
+  process has installed begins that fresh trace as the span the SDK reads
+  the reply in (`bus.recv:job:claimed`,
+  [`specs/src/sdk-telemetry/telemetry.json`](../specs/src/sdk-telemetry/telemetry.json)),
+  with no parent, so the operator's sampler sets its sampled flag. Where no
+  tracer is installed the SDK writes it unsampled, with trace-flags `00`: W3C trace context's sampled flag says the
   caller may have recorded trace data, and with no tracer nothing records it.
   *Held by `worker/job-trace`, `worker/job-trace-traceless`.*
