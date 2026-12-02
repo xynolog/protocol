@@ -69,6 +69,16 @@ a frame: " and then its first fault, in the words a request's refusal says
 it in.
 *Held by `specs/src/bus/frame-cases.json`, `sdk/python/sdk/tests/test_http_transport.py`, `sdk/rust/http-transport/tests/stream.rs`, `sdk/go/stream_test.go`, `sdk/kotlin/sdk/src/test/kotlin/xynolog/http/StreamTest.kt`, `sdk/swift/sdk/Tests/XynologTests/FrameCasesTests.swift`, `sdk/csharp/sdk/tests/Xynolog.Tests/FrameCasesTests.cs`, `sdk/typescript/http-transport/src/transport/__tests__/actor-state-unit.test.ts`.*
 
+A payload's `number` member is read as the IEEE 754 double nearest its
+text, and written as ECMA-262's Number::toString writes that double, as
+RFC 8785 writes a number (§ 3.2.2.3): a whole number below 10^21 in
+magnitude as its digits (`3`, not `3.0`), a number of at least 10^-6 and
+below 10^21 in magnitude as a decimal with no trailing zero (`0.5`), any
+other with an exponent (`1e+21`, `1e-7`), each in the fewest digits that
+read back as its double, and negative zero as `0`. So every implementation
+writes the same number as the same text, whatever text it was read as.
+*Held by `specs/src/json/number-cases.json`.*
+
 The **registry** ([`specs/src/bus/registry.json`](../specs/src/bus/registry.json))
 is the authority for channels. It classifies each on independent axes:
 whether it is half of an operation (a request, its result, its failure);
