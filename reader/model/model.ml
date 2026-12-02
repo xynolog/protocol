@@ -233,8 +233,15 @@ struct
     else if List.mem s keywords then Some (s ^ "_")
     else Some s
 
+  (* A value all in capitals is one word: [EMIT] is [Emit], not [E_m_i_t]. *)
   let constructor text =
-    match snake text with
+    let capitals =
+      String.exists (function 'A' .. 'Z' -> true | _ -> false) text
+      && String.for_all
+           (function 'A' .. 'Z' | '0' .. '9' -> true | _ -> false)
+           text
+    in
+    match if capitals then String.lowercase_ascii text else snake text with
     | "" -> None
     | s -> (
         match s.[0] with
