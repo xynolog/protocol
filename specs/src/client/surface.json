@@ -2830,8 +2830,7 @@
             "form": "value",
             "schema": {
               "$ref": "https://xynolog.org/protocol/TraceCarrier.json"
-            },
-            "absent": true
+            }
           }
         },
         {
