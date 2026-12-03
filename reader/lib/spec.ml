@@ -770,6 +770,7 @@ let load root =
   let archivist_rules = Archivist_rules.refusals ~ids ~read_json in
   let smelter_rules = Smelter_rules.refusals ~read_json in
   let telemetry_rules = Telemetry_rules.refusals ~read_json in
+  let logged_rules = Logged_rules.refusals ~read_json in
   let worker_rules = Worker_rules.refusals ~read_json in
   let librarian_rules = Librarian_rules.refusals ~ids ~read_json in
   let graph_rules = Graph_rules.refusals ~read_json in
@@ -929,7 +930,7 @@ let load root =
     @ archivist_rules @ smelter_rules @ identifiers_rules @ client_types_rules
     @ protocol_rules @ control_rules @ retry_rules @ worker_rules
     @ librarian_rules @ graph_rules @ shape_rules @ codes_rules
-    @ telemetry_rules @ option_defaults @ timing_rules
+    @ telemetry_rules @ logged_rules @ option_defaults @ timing_rules
   in
   match (schemas, census) with
   | Ok schemas, [] ->

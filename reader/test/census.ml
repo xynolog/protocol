@@ -1259,6 +1259,12 @@ let () =
     (fun _ -> `String "job:create")
     "/refusals/0/operation: job:create is no operation the registry says the \
      Smelter answers";
+  changed specs ~why:"has the worker log a message every service logs"
+    "worker/messages.json" "logged/0/message"
+    (fun _ -> `String "Knowledge base confirmed")
+    "/logged/0/message: \"Knowledge base confirmed\" is \
+     service-telemetry/messages.json's, which every service it names logs from \
+     there";
   changed specs ~why:"has the Smelter apply a channel the registry lacks"
     "smelter/applied.json" "events/0"
     (fun _ -> `String "yield:forged")
@@ -1929,10 +1935,11 @@ let () =
      type that disagrees with what restates it, a control schema named by \
      other than its $id, a retry row its rule's sets disagree with, a channel \
      a service follows or applies that the registry lacks or records otherwise \
-     than its table says, a shape case its schema disagrees with, a server URL \
-     its variables disagree with, a malformed or ambiguous path, a path \
-     parameter undeclared or unnamed, a parameter or an operationId twice, a \
-     response keyed by no status, an operation without the 2xx or the 4xx it \
-     owes, a timing overridden where nothing is or where another is, an \
-     integer with no maximum or one past 2^53 - 1, or a protocol fact left to \
-     the code; and it reads each value as the type its schema states"
+     than its table says, a service's own row of a message every service logs, \
+     a shape case its schema disagrees with, a server URL its variables \
+     disagree with, a malformed or ambiguous path, a path parameter undeclared \
+     or unnamed, a parameter or an operationId twice, a response keyed by no \
+     status, an operation without the 2xx or the 4xx it owes, a timing \
+     overridden where nothing is or where another is, an integer with no \
+     maximum or one past 2^53 - 1, or a protocol fact left to the code; and it \
+     reads each value as the type its schema states"

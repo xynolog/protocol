@@ -998,6 +998,11 @@ opens its health port.
   having reached neither the graph database nor the vector index. Told to
   stop while it asks, it exits with status 0.
   *Held by `images/shared/python/service/tests/test_knowledge_base.py`, `librarian/tests/test_service.py`, for the stream it asks on, the order and its being told to stop while it asks, and `librarian/boot`.*
+- **A knowledge base that answers with the domain its document names is
+  confirmed, and it says so in its log,** as
+  [`service-telemetry/messages.json`](../specs/src/service-telemetry/messages.json)
+  states `confirmed`: with that domain, and the DID the knowledge base names
+  its agent by. *Held by no case.*
 - **It gives up when the graph database or the vector index does not answer
   within sixty seconds,** says which, and exits with a status other than 0.
   *Held by `images/shared/python/service/tests/test_connect.py`.*
