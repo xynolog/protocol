@@ -147,8 +147,7 @@
           "description": "When it is read: on arrival, once answered (the default), or once its stream has caught up."
         },
         "status": {
-          "type": "integer",
-          "maximum": 9007199254740991,
+          "$ref": "https://xynolog.org/protocol/HttpStatus.json",
           "description": "The status it was answered with."
         },
         "params": {

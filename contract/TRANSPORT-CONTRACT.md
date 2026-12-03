@@ -35,8 +35,8 @@ A frame carries what `BusFrame` names and nothing more. A reader holds
 every frame it is given to `BusFrame` before it delivers it, through the
 table a payload is held to (§ Identity), and refuses one with a fault: one
 that is no JSON, lacks its `channel` or its `payload`, holds a member of a
-kind `BusFrame` does not allow, or carries a member `BusFrame` does not
-name. A refused frame is not delivered, and the stream goes on to the
+kind `BusFrame` does not allow, carries a member `BusFrame` does not
+name, or holds a number no double holds (below). A refused frame is not delivered, and the stream goes on to the
 frames after it. Its first fault
 ([`Fault`](../specs/src/client/types/Fault.json)) is named by its way
 from the frame: a
@@ -86,8 +86,15 @@ every implementation writes the same number as the same text, whatever
 text it was read as and whether or not it reads it. A NaN or an infinity
 has no JSON text (RFC 8785 § 3.2.2.3): a payload holding one is refused
 by the call that would write it, in the caller's own call, and nothing is
-sent or published; it is never written as `null`.
-*Held by `specs/src/json/number-cases.json`.*
+sent or published; it is never written as `null`. A received text that
+IEEE 754's rounding takes past the greatest finite double, to an infinity
+(`1e400`, `-1e400`, an integer of 400 digits), is read as no number,
+wherever a frame holds it and whether or not its channel's schema names
+its member: the frame is refused for it, `malformed` at the member that
+holds it, before any typed read, and its refusal carries no payload,
+since no SDK can give that payload as it came. The greatest finite double
+(`1.7976931348623157e308`) is a number.
+*Held by `specs/src/json/number-cases.json`, `specs/src/bus/frame-cases.json`.*
 
 The **registry** ([`specs/src/bus/registry.json`](../specs/src/bus/registry.json))
 is the authority for channels. It classifies each on independent axes:

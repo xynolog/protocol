@@ -325,11 +325,13 @@
                                   },
                                   "minimum": {
                                     "type": "integer",
+                                    "minimum": -9007199254740991,
                                     "maximum": 9007199254740991,
                                     "description": "The least an integer may be."
                                   },
                                   "maximum": {
                                     "type": "integer",
+                                    "minimum": -9007199254740991,
                                     "maximum": 9007199254740991,
                                     "description": "The most an integer may be."
                                   },
@@ -442,6 +444,10 @@
                           "absent": {
                             "type": "boolean",
                             "description": "Whether a caller may give null, for nothing: apart from `required`, which says whether it may be left out. Left out, it is false."
+                          },
+                          "refused": {
+                            "$ref": "#/properties/namespaces/items/properties/methods/items/properties/parameters/items/oneOf/0/properties/schema/oneOf/0",
+                            "$comment": "What a caller may give in its place: the refusal a stream gives in place of a frame, as a stream's `refused` states it. Left out, it takes nothing else."
                           }
                         },
                         "required": [

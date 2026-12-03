@@ -6,9 +6,11 @@ let specs = "specs/src"
 
 (* [json] as JavaScript's [JSON.stringify(json, null, 2)] spells what
    [JSON.parse] read: an object's keys like an array index first, in
-   ascending order, then the others as written. Or why it cannot say: a
-   number beyond what an integer or a plain decimal spells alike in both, and
-   a key written twice. *)
+   ascending order, then the others as written; a number of at least 10^21
+   or below 10^-6 in magnitude with an exponent, as ECMA-262's
+   Number::toString does. Or why it cannot say: a number between that
+   neither an integer nor a plain decimal spells alike in both, and a key
+   written twice. *)
 let canonical (json : Yojson.Safe.t) =
   let out = Buffer.create 65536 in
   let string s =
@@ -49,12 +51,23 @@ let canonical (json : Yojson.Safe.t) =
       if float_of_string spelled = f || p = 17 then spelled else shortest (p + 1)
     in
     let spelled = shortest 1 in
-    if
-      String.contains spelled 'e'
-      || String.contains spelled 'n'
-      || String.contains spelled 'i'
-    then Error (Printf.sprintf "the number %s" spelled)
-    else Ok spelled
+    if String.contains spelled 'n' || String.contains spelled 'i' then
+      Error (Printf.sprintf "the number %s" spelled)
+    else if not (String.contains spelled 'e') then Ok spelled
+    else if Float.abs f >= 1e21 || Float.abs f < 1e-6 then
+      (* The fewest digits, one before the point, then [e], the sign and the
+         power with no leading zero. *)
+      let rec fewest p =
+        let spelled = Printf.sprintf "%.*e" p f in
+        if float_of_string spelled = f || p = 16 then spelled else fewest (p + 1)
+      in
+      match String.split_on_char 'e' (fewest 0) with
+      | [ digits; power ] ->
+          Ok
+            (Printf.sprintf "%se%c%d" digits power.[0]
+               (int_of_string (String.sub power 1 (String.length power - 1))))
+      | _ -> Error (Printf.sprintf "the number %s" spelled)
+    else Error (Printf.sprintf "the number %s" spelled)
   in
   let rec value depth (json : Yojson.Safe.t) =
     let indent d = Buffer.add_string out (String.make (2 * d) ' ') in

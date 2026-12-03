@@ -91,7 +91,7 @@
           },
           {
             "title": "LineRefused",
-            "description": "A line that is no JSON, which is refused.",
+            "description": "A line that is refused as it is written: one that is no JSON, or one that holds a number no double holds.",
             "type": "object",
             "properties": {
               "why": {
@@ -99,7 +99,7 @@
               },
               "data": {
                 "type": "string",
-                "description": "A `data` line that is no JSON."
+                "description": "A `data` line that is no JSON, or that holds a number no double holds, as it is written."
               },
               "refused": {
                 "type": "boolean",
@@ -115,6 +115,9 @@
               },
               "told": {
                 "$ref": "#/properties/cases/items/oneOf/1/properties/told"
+              },
+              "correlationId": {
+                "$ref": "#/properties/cases/items/oneOf/1/properties/correlationId"
               },
               "request": {
                 "$ref": "#/properties/cases/items/oneOf/1/properties/request"

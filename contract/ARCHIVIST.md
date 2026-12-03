@@ -382,7 +382,7 @@ derivation binds one generator to the executor`.
 
 **`mark:create-request`** carries the parts of an annotation, and the Archivist assembles it: a new
 id, `created` and `modified` at the time of assembly, and the request's motivation, target and body.
-The target's resource must have content that can be annotated: `"<media type>" cannot be annotated`.
+The target's resource must have content that can be annotated: `"<media type>" cannot be annotated`. A target whose resource the Archivist holds no view of, or whose view holds no representation, names no media type: it fails with `code` `not-found` and message `Resource not found`.
 The reply follows the append.
 
 **`mark:commit`** records a batch. An annotation whose id the resource's view already holds is

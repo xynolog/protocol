@@ -39,6 +39,7 @@
     },
     "forwardPort": {
       "type": "integer",
+      "minimum": 1,
       "maximum": 9007199254740991,
       "description": "The port on this machine its knowledge base is forwarded to, when one is recorded."
     },

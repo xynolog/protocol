@@ -35,7 +35,31 @@ written. An account need not have an address, so a token that names none is
 kept without one. A writer that renews a sign-in keeps both as they were.
 
 A reader keeps what it does not understand: a member that is not a sign-in,
-written by a later release, is written back as it was.
+written by a later release, is written back in the store's layout, each
+number in it as [`json/number-cases.json`](../json/number-cases.json) writes
+it.
+
+## Its text
+
+Every writer writes the document as the same text, whichever program wrote it
+last:
+
+- each object's members sorted by key at every depth, a sign-in's and those
+  of a member that is not a sign-in among them, by UTF-16 code unit, as RFC
+  8785 (the JSON Canonicalization Scheme) sorts them in its section 3.2.3;
+- each string escaped as RFC 8785 escapes one in its section 3.2.2.2: `"`,
+  `\` and the characters below U+0020, and nothing else;
+- each number as [the number rule](../json/number-cases.json) writes it, which
+  is RFC 8785's;
+- each member written `"key": value`, an empty object `{}` and an empty array
+  `[]`, two spaces of indentation at each depth, and one newline at the end.
+
+That is RFC 8785's text, indented so that a person who opens the file can read
+it. A file that is not the document is never written over: one that is not
+JSON, not an object, or holds a number past the greatest double, for which RFC
+8785 writes no text. The sign-ins it may hold are not a writer's to discard.
+[`cases.json`](cases.json)'s `layout` states the text written for each
+document, and each SDK that writes the store runs it.
 
 ## Where it is
 

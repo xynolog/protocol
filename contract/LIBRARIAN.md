@@ -159,8 +159,10 @@ anchored text from the gateway's `GET /resources/{id}/anchored-text`.
   *Held by `librarian/tests/test_librarian.py`, `librarian/search` and `librarian/gather`.*
 - **A request whose payload is not what its channel carries is logged, and is
   answered on its failure channel where it has a correlation id and states
-  what that failure names.** The failure says which members were refused,
-  and nothing of what they held.
+  what that failure names.** The failure says the request's first fault, as
+  the wire's `answer` says it
+  ([EVENT-BUS.md](./EVENT-BUS.md#correlation-requestresponse-over-a-fan-out-bus)),
+  and nothing of what the faulty member held.
   *Held by `librarian/tests/test_librarian.py`.*
 - **It follows the signals
   [`followed.json`](../specs/src/librarian/followed.json) lists,** by which

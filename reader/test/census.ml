@@ -283,6 +283,7 @@ let () =
                `Assoc
                  [
                    ("type", `String "integer");
+                   ("minimum", `Int 0);
                    ("maximum", `Int 9007199254740991);
                    ("description", `String "x");
                  ] );
@@ -753,6 +754,17 @@ let () =
     (fun _ -> `Int 9007199254740992)
     "/properties/retryCount: is an integer whose maximum is past \
      9007199254740991, the largest every SDK's numbers hold exactly";
+  changed specs ~why:"has an integer with no minimum"
+    "components/schemas/JobMetadata.json" "properties/retryCount"
+    (fun _ ->
+      `Assoc [ ("type", `String "integer"); ("maximum", `Int 9007199254740991) ])
+    "/properties/retryCount: is an integer with no minimum: every integer \
+     states one, -9007199254740991 at the least";
+  changed specs ~why:"has an integer bounded below -(2^53 - 1)"
+    "components/schemas/JobMetadata.json" "properties/retryCount/minimum"
+    (fun _ -> `Int (-9007199254740992))
+    "/properties/retryCount: is an integer whose minimum is below \
+     -9007199254740991, the least every SDK's numbers hold exactly";
   refused specs ~why:"has a schema with a keyword the model does not know"
     (fun copied ->
       write
@@ -1047,6 +1059,7 @@ let () =
       `Assoc
         [
           ("type", `String "integer");
+          ("minimum", `Int 0);
           ("maximum", `Int 9007199254740991);
           ("description", `String "How many.");
         ])
@@ -1222,6 +1235,7 @@ let () =
                           `Assoc
                             [
                               ("type", `String "integer");
+                              ("minimum", `Int 0);
                               ("maximum", `Int 9007199254740991);
                             ] );
                       ]))
@@ -1688,6 +1702,7 @@ let () =
                `Assoc
                  [
                    ("type", `String "integer");
+                   ("minimum", `Int 0);
                    ("maximum", `Int 9007199254740991);
                  ] );
            ]))
@@ -1702,7 +1717,7 @@ let () =
            (function
              | "type", _ -> ("type", `String "integer") | member -> member)
            m
-         @ [ ("maximum", `Int 9007199254740991) ]))
+         @ [ ("minimum", `Int 0); ("maximum", `Int 9007199254740991) ]))
     "/properties/userCode: DeviceCode's userCode is \"integer\", and \
      UserAction's userCode is \"string\"";
   changed specs ~why:"has DeviceCode require less than UserAction"

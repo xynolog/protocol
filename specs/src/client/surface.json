@@ -4089,7 +4089,7 @@
     }
   ],
   "wire": {
-    "docs": "The typed bus over a client's transport, which a client hands out as `wire`: what it emits goes over the wire, and what it reads is what the wire delivers. A read gives each frame with its envelope, who emitted it and the trace its reader's work continues (client/types/Delivered.json `trace`). A channel of a resource's scope is read for one resource, and the read holds that resource's scope while it is read. The client's own in-process signals are on its own bus, never here. It hands out no transport: a client's transport is the client's `transport`, and only there.",
+    "docs": "The typed bus over a client's transport, which a client hands out as `wire`: what it emits goes over the wire, and what it reads is what the wire delivers. A read gives each frame with its envelope, who emitted it and the trace its reader's work continues (client/types/Delivered.json `trace`). A channel of a resource's scope is read for one resource, and the read holds that resource's scope while it is read. The client's own in-process signals are on its own bus, never here. It answers a request of an operation for a service that holds that operation (`answer`, as bus/answer-cases.json states): on its result channel or its failure channel, under the request's correlation id. It hands out no transport: a client's transport is the client's `transport`, and only there.",
     "made": {
       "ocaml": "Bus",
       "haskell": "Bus",
@@ -4266,6 +4266,69 @@
                 "in": "result"
               }
             }
+          }
+        }
+      },
+      {
+        "member": "answer",
+        "gives": {
+          "form": "function",
+          "signature": {
+            "parameters": [
+              {
+                "parameter": "operation",
+                "schema": {
+                  "$ref": "https://xynolog.org/protocol/OperationName.json"
+                },
+                "required": true
+              },
+              {
+                "parameter": "asked",
+                "schema": {
+                  "$ref": "https://xynolog.org/protocol/Delivered.json",
+                  "typeArguments": {
+                    "P": {
+                      "decided": {
+                        "by": {
+                          "parameter": "operation"
+                        },
+                        "in": "request"
+                      }
+                    }
+                  }
+                },
+                "refused": {
+                  "$ref": "https://xynolog.org/protocol/FrameRefusal.json"
+                },
+                "required": true
+              },
+              {
+                "parameter": "handle",
+                "calls": {
+                  "$ref": "https://xynolog.org/protocol/Delivered.json",
+                  "typeArguments": {
+                    "P": {
+                      "decided": {
+                        "by": {
+                          "parameter": "operation"
+                        },
+                        "in": "request"
+                      }
+                    }
+                  }
+                },
+                "returns": {
+                  "decided": {
+                    "by": {
+                      "parameter": "operation"
+                    },
+                    "in": "result"
+                  }
+                },
+                "required": true
+              }
+            ],
+            "returns": null
           }
         }
       }
