@@ -6,6 +6,7 @@
   "properties": {
     "v": {
       "type": "integer",
+      "minimum": 1,
       "maximum": 9007199254740991,
       "enum": [
         3
@@ -29,6 +30,7 @@
         "properties": {
           "p": {
             "type": "integer",
+            "minimum": 1,
             "maximum": 9007199254740991,
             "description": "The page, counted from 1."
           },
@@ -79,6 +81,7 @@
       "type": "array",
       "items": {
         "type": "integer",
+        "minimum": 1,
         "maximum": 9007199254740991
       },
       "description": "1-indexed pages this extraction could not read — present only for partially covered documents (class C)."

@@ -44,8 +44,7 @@
                   "status": {
                     "oneOf": [
                       {
-                        "type": "integer",
-                        "maximum": 9007199254740991,
+                        "$ref": "https://xynolog.org/protocol/HttpStatus.json",
                         "description": "The HTTP status the failure carries."
                       },
                       {

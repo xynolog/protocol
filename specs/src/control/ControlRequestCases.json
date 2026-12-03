@@ -69,6 +69,7 @@
                     "properties": {
                       "code": {
                         "type": "integer",
+                        "minimum": -9007199254740991,
                         "maximum": 9007199254740991,
                         "description": "The JSON-RPC error code."
                       },

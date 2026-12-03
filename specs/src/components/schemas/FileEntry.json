@@ -27,6 +27,7 @@
     },
     "size": {
       "type": "integer",
+      "minimum": 0,
       "maximum": 9007199254740991,
       "description": "File size in bytes"
     },
@@ -52,6 +53,7 @@
     },
     "annotationCount": {
       "type": "integer",
+      "minimum": 0,
       "maximum": 9007199254740991,
       "description": "Number of annotations on this resource (only when tracked is true)"
     },

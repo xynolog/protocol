@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SignInStoreCases.json",
-  "description": "sign-in-store/cases.json: where the launcher's state home is, and what a renewal of a kept sign-in writes and gives.",
+  "description": "sign-in-store/cases.json: where the launcher's state home is, what a renewal of a kept sign-in writes and gives, and the text the store is written as.",
   "allOf": [
     {
       "$ref": "https://xynolog.org/protocol/CaseTable.json"
@@ -190,11 +190,42 @@
         ],
         "additionalProperties": false
       }
+    },
+    "layout": {
+      "description": "The text the store is written as: what a writer that forgets the stack `local:gone` writes for each document it reads.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "why": {
+            "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
+          },
+          "read": {
+            "type": "string",
+            "description": "The text tokens.json holds when the row begins."
+          },
+          "written": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The text tokens.json then holds, byte for byte, or null when the writer refuses the change and the file is still `read`."
+          }
+        },
+        "required": [
+          "why",
+          "read",
+          "written"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
     "cases",
-    "renewals"
+    "renewals",
+    "layout"
   ],
   "additionalProperties": false
 }
