@@ -41,8 +41,9 @@ frames after it. Its first fault
 ([`Fault`](../specs/src/client/types/Fault.json)) is named by its way
 from the frame: a
 member of the frame (`correlationId`, `payload`, or one `BusFrame` does not
-name), or, for a fault a typed read finds in its payload, `payload.` and
-the way within it (§ Identity). One whose `channel` is a text of at least
+name), or, for a fault within its payload (one a typed read finds, or a
+number no double holds, below), `payload.` and the way within it
+(§ Identity). One whose `channel` is a text of at least
 one character, and that carries no `scope` or one that is a resource's
 id (a scope that holds null is carried, and is no resource's id), names
 its readers, and they are told of it as they are of a payload that is
@@ -50,7 +51,8 @@ not its channel's: its frame refusal
 ([`FrameRefusal`](../specs/src/client/types/FrameRefusal.json)) is
 given in its place, on the transport's frames and on every typed read of
 its channel in its scope, naming its channel, the way to its fault and why,
-with its payload as it came, its scope, and its `correlationId` whenever
+with its payload as it came (none for a frame refused for a number no
+double holds, below), its scope, and its `correlationId` whenever
 that can be read: when the frame carries one `BusFrame` allows. A request
 awaiting the reply that correlation id names is told of the refusal at
 once (§ Identity). Every SDK's transport gives it
@@ -91,7 +93,8 @@ IEEE 754's rounding takes past the greatest finite double, to an infinity
 (`1e400`, `-1e400`, an integer of 400 digits), is read as no number,
 wherever a frame holds it and whether or not its channel's schema names
 its member: the frame is refused for it, `malformed` at the member that
-holds it, before any typed read, and its refusal carries no payload,
+holds it, before any typed read, after any fault of the frame's own
+members and at the first such number the line holds, and its refusal carries no payload,
 since no SDK can give that payload as it came. The greatest finite double
 (`1.7976931348623157e308`) is a number.
 *Held by `specs/src/json/number-cases.json`, `specs/src/bus/frame-cases.json`.*
