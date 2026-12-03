@@ -10,6 +10,12 @@
 
 let case name test = Alcotest.test_case name `Quick test
 
+(* The vocabularies the tests' schemas name: [failure] states two codes, and
+   no other is stated. *)
+let codes = function
+  | "failure" -> Some [ "failure.lost"; "failure.late" ]
+  | _ -> None
+
 (* The ways [value] is not what x.json's root says, x.json being [document],
    each as the pointer into the value and why. *)
 let refusals document value =
@@ -29,7 +35,7 @@ let refusals document value =
           if pointer = "" then message else pointer ^ ": " ^ message)
         (Validate.errors
            (Result.get_ok (Decode.ids []))
-           schemas schema
+           ~codes schemas schema
            (Yojson.Safe.from_string value)
            "")
 
@@ -64,9 +70,26 @@ let refusing =
      "not":{"properties":{"b":{"type":"integer"}},"required":["b"]},
      "unevaluatedProperties":false}|}
 
+let coded = {|{"type":"string","x-xynolog-codes":["failure"]}|}
+let unstated = {|{"type":"string","x-xynolog-codes":["missing"]}|}
+
 let () =
   Alcotest.run "validate"
     [
+      ( "x-xynolog-codes",
+        [
+          case "admits a code of a vocabulary it names"
+            (holds coded {|"failure.late"|} []);
+          case "refuses a text that is no code of them"
+            (holds coded {|"other.lost"|}
+               [ {|is "other.lost", which is no code of failure|} ]);
+          case "refuses what a vocabulary errors/codes.json lacks holds"
+            (holds unstated {|"failure.lost"|}
+               [
+                 "is held to the codes of missing, which errors/codes.json \
+                  states no vocabulary of";
+               ]);
+        ] );
       ( "integers",
         [
           case "one past the platform's int is an integer"

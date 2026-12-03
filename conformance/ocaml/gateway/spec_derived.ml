@@ -51,7 +51,7 @@ let required_headers (op : Openapi.operation) =
                  "the spec requires a header %s that no probe fills" p.name);
           Some ("idempotency-key", Fresh.uuid ())
       | _ -> None)
-    (Option.value ~default:[] op.parameters)
+    (Protocol.parameters op)
 
 (* A request with a JSON body that is [text], as it is. *)
 let with_json ?token ?(headers = []) origin meth path text =

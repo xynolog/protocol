@@ -6,6 +6,14 @@
     "tags": [
       "System"
     ],
+    "parameters": [
+      {
+        "$ref": "../components/parameters/Traceparent.json"
+      },
+      {
+        "$ref": "../components/parameters/Tracestate.json"
+      }
+    ],
     "responses": {
       "200": {
         "description": "Health status of the API",

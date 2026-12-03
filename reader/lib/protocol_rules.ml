@@ -16,7 +16,10 @@
    - an operationId is an operation's alone in its document;
    - every response is keyed by an HTTP status, from 100 to 599;
    - every operation declares a 2xx, and one that takes a credential, a
-     parameter or a body a 4xx;
+     parameter of its own or a body a 4xx: a parameter it takes by reference
+     is one its document shares among its operations, public ones too, as
+     the trace context, which a gateway that cannot read it ignores (W3C
+     Trace Context § 3.2);
    - every security scheme is described, and every one an operation names is
      defined;
    - a protected operation declares a 401 that carries WWW-Authenticate
@@ -495,12 +498,20 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
                           let located =
                             List.filter_map
                               (fun parameter ->
-                                match
-                                  ( text (member "name" parameter),
-                                    text (member "in" parameter) )
-                                with
-                                | Some name, Some in_ -> Some (name, in_)
-                                | _ -> None)
+                                match deref file parameter with
+                                | Some (_, parameter) -> (
+                                    match
+                                      ( text (member "name" parameter),
+                                        text (member "in" parameter) )
+                                    with
+                                    | Some name, Some in_ -> Some (name, in_)
+                                    | _ -> None)
+                                | None -> None)
+                              parameters
+                          in
+                          let own =
+                            List.filter
+                              (fun parameter -> member "$ref" parameter = None)
                               parameters
                           in
                           let template = path_parameters path in
@@ -568,13 +579,13 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
                             refuse file (at / "responses") "%s: declares no 2xx"
                               where;
                           if
-                            ((not is_public) || parameters <> []
+                            ((not is_public) || own <> []
                             || Option.is_some request_body)
                             && not (status_class 4)
                           then
                             refuse file (at / "responses")
-                              "%s: takes a credential, a parameter or a body \
-                               and declares no 4xx"
+                              "%s: takes a credential, a parameter of its own \
+                               or a body and declares no 4xx"
                               where;
                           if not (has "500") then
                             refuse file (at / "responses") "%s: declares no 500"

@@ -2,90 +2,20 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/Root.json",
   "title": "Root",
-  "type": "object",
-  "description": "One knowledge base this machine knows: a registered or running local clone, or a codespace stack recorded here. Registration, the directory, the stack and the forward are separate facts, each stated as it is.",
-  "properties": {
-    "placement": {
-      "$ref": "https://xynolog.org/protocol/KbPlacement.json"
+  "description": "One knowledge base this machine knows: a registered or running local clone, or a codespace stack recorded here. Registration, the directory, the stack and the forward are separate facts, each stated as it is. Told apart by `placement`, a KbPlacement: a local root names its clone's path, and a codespace root its repository and codespace.",
+  "oneOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/LocalRoot.json"
     },
-    "path": {
-      "type": "string",
-      "description": "For a local root: the clone's path."
-    },
-    "present": {
-      "type": "boolean",
-      "description": "For a local root: whether the directory exists. A registered root whose directory is gone is kept, and says so."
-    },
-    "current": {
-      "type": "string",
-      "description": "For a local root: how the control server's own directory selects it, when it does — standing in it (cwd), or XYNOLOG_ROOT.",
-      "enum": [
-        "cwd",
-        "xynolog-root"
-      ]
-    },
-    "registered": {
-      "type": "boolean",
-      "description": "Whether the registry (roots.json) records it."
-    },
-    "running": {
-      "type": "boolean",
-      "description": "Whether a stack of it is recorded on this machine."
-    },
-    "lastUsed": {
-      "type": "string",
-      "description": "When a command last used it, in RFC 3339, as the registry records it."
-    },
-    "did": {
-      "$ref": "https://xynolog.org/protocol/DiscoveredKB.json#/properties/did"
-    },
-    "siteName": {
-      "$ref": "https://xynolog.org/protocol/DiscoveredKB.json#/properties/siteName"
-    },
-    "identityError": {
-      "type": "string",
-      "description": "Why its identity could not be read from its clone, when it could not."
-    },
-    "config": {
-      "type": "string",
-      "description": "The Inference document a start of it runs, as the registry records it."
-    },
-    "configs": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "description": "For a present local root: the Inference documents its clone has, as start --config names them."
-    },
-    "repo": {
-      "$ref": "https://xynolog.org/protocol/DiscoveredKB.json#/properties/repo"
-    },
-    "codespace": {
-      "type": "string",
-      "description": "For a codespace root: the codespace's name."
-    },
-    "codespaceState": {
-      "type": "string",
-      "description": "For a codespace root: GitHub's word for the codespace's state (Available, Shutdown), when gh answered."
-    },
-    "forwardPort": {
-      "type": "integer",
-      "maximum": 9007199254740991,
-      "description": "For a codespace root: the port on this machine its knowledge base is forwarded to, when one is recorded."
-    },
-    "forwarded": {
-      "type": "boolean",
-      "description": "For a codespace root: whether the recorded forward is alive."
-    },
-    "reachable": {
-      "type": "boolean",
-      "description": "For a codespace root: whether its knowledge base answers through the forward."
+    {
+      "$ref": "https://xynolog.org/protocol/CodespaceRoot.json"
     }
-  },
-  "required": [
-    "placement",
-    "registered",
-    "running"
   ],
-  "additionalProperties": false
+  "discriminator": {
+    "propertyName": "placement",
+    "mapping": {
+      "local": "https://xynolog.org/protocol/LocalRoot.json",
+      "codespace": "https://xynolog.org/protocol/CodespaceRoot.json"
+    }
+  }
 }

@@ -355,7 +355,7 @@ let validated (spec : Spec.t) (schema_at, schema) file json =
   match
     List.map
       (fun (pointer, message) -> refusal file pointer message)
-      (Validate.errors spec.ids schema_at schema json "")
+      (Validate.errors spec.ids ~codes:spec.codes schema_at schema json "")
   with
   | _ :: _ as invalid -> Error invalid
   | [] -> decoded file json
@@ -400,8 +400,8 @@ let refusals ~root (spec : Spec.t) =
                   | Some stated ->
                       List.map
                         (fun (pointer, message) -> refuse pointer message)
-                        (Validate.errors spec.ids (fst schema) stated value
-                           (at / member))))
+                        (Validate.errors spec.ids ~codes:spec.codes (fst schema)
+                           stated value (at / member))))
             row
     | _ -> [ refuse at (Printf.sprintf "is no object: it is a %s" record) ]
   in

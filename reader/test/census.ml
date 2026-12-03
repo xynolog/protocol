@@ -559,6 +559,27 @@ let () =
      [browser,dispatcher,gateway,librarian,smelter,weaver,worker], where \
      service-telemetry/ServiceTelemetryTelemetry.json names \
      [archivist,dispatcher,gateway,librarian,smelter,weaver,worker]";
+  changed specs ~why:"states one service group twice"
+    "control/service-groups.json" "groups/1/group"
+    (fun _ -> `String "record")
+    "/groups: names the groups \
+     [record,record,issuer,knowledge-workers,providers,telemetry], where \
+     ServiceGroup names \
+     [record,index,issuer,knowledge-workers,providers,telemetry]";
+  changed specs ~why:"puts a role in two groups" "control/service-groups.json"
+    "groups/0/roles/0"
+    (fun _ -> `String "worker")
+    "/groups: names the roles \
+     [worker,archivist,dispatcher,messaging,librarian,smelter,weaver,graph,vectors,identity,identity-store,browser,worker,inference,embedding,collector,traces,metrics], \
+     where ServiceRole names \
+     [gateway,archivist,dispatcher,messaging,librarian,smelter,weaver,graph,vectors,identity,identity-store,browser,worker,inference,embedding,collector,traces,metrics]";
+  changed specs ~why:"has a run run a service that is no role"
+    "control/RunService.json" "enum/0"
+    (fun _ -> `String "forward")
+    "/enum: names \
+     [forward,dispatcher,gateway,librarian,smelter,weaver,worker], which are \
+     not some of control/ServiceRole.json's \
+     [gateway,archivist,dispatcher,messaging,librarian,smelter,weaver,graph,vectors,identity,identity-store,browser,worker,inference,embedding,collector,traces,metrics]";
   changed specs ~why:"has a local stack generated for a provider none names"
     "control/RootsInitParams.json" "properties/inference/enum/1"
     (fun _ -> `String "bedrock")
@@ -703,6 +724,11 @@ let () =
     "client/shape-cases.json" "cases/2/value"
     (fun _ -> `Assoc [ ("external", `String "db.example.org:5432") ])
     "/cases/2: is refused, and Runner allows its value, by Protocol's validator";
+  changed specs ~why:"has a shape case read a code of another vocabulary"
+    "client/shape-cases.json" "cases/27/value/code"
+    (fun _ -> `String "bus.timeout")
+    "/cases/27: is read, and ErrorData does not allow its value, by Protocol's \
+     validator";
   changed specs ~why:"has a shape case name no schema file"
     "client/shape-cases.json" "cases/0/schema"
     (fun _ -> `String "Nowhere")
@@ -867,6 +893,22 @@ let () =
      https://xynolog.org/protocol/DispatcherHealth.json, \
      dispatcher/DispatcherHealth.json, outside components/schemas: what a \
      gateway route uses is a component schema";
+  refused specs ~why:"has a gateway operation that takes no trace context"
+    (fun copied ->
+      rewrite
+        (Filename.concat copied "paths/get-health.json")
+        (update [ "get"; "parameters" ] (function
+          | `List (taken :: _) -> `List [ taken ]
+          | _ -> failwith "no parameters")))
+    "paths/get-health.json: /: getHealth does not take \
+     components/parameters/Tracestate.json, which the gateway's document \
+     lists, and each of its operations takes";
+  refused specs ~why:"has a gateway operation take a parameter Protocol lacks"
+    (fun copied ->
+      Sys.remove
+        (Filename.concat copied "components/parameters/Tracestate.json"))
+    "openapi.json: /components/parameters/Tracestate/$ref: names \
+     components/parameters/Tracestate.json, which Protocol does not have";
   refused specs ~why:"has a component schema that refers into a service's area"
     (fun copied ->
       write
@@ -1891,19 +1933,18 @@ let () =
   changed specs ~why:"declares no 2xx" "paths/get-status.json" "get/responses"
     (members (List.remove_assoc "200"))
     "/get/responses: GET /api/status: declares no 2xx";
-  changed specs ~why:"takes a parameter and declares no 4xx"
-    "paths/get-health.json" "get"
-    (members (fun operation ->
-         operation
-         @ [
-             ( "parameters",
-               Yojson.Safe.from_string
-                 {|[{"name":"verbose","in":"query","required":false,
-                     "description":"d","schema":{"type":"boolean"}}]|}
-             );
-           ]))
-    "/get/responses: GET /api/health: takes a credential, a parameter or a \
-     body and declares no 4xx";
+  changed specs ~why:"takes a parameter of its own and declares no 4xx"
+    "paths/get-health.json" "get/parameters"
+    (function
+      | `List shared ->
+          `List
+            (Yojson.Safe.from_string
+               {|{"name":"verbose","in":"query","required":false,
+                  "description":"d","schema":{"type":"boolean"}}|}
+            :: shared)
+      | _ -> failwith "getHealth's parameters are a list")
+    "/get/responses: GET /api/health: takes a credential, a parameter of its \
+     own or a body and declares no 4xx";
   changed specs ~why:"lets a client type's member be overridden that it lacks"
     "client/timing.json" "timing/25/member"
     (fun _ -> `String "JobPollOptions.nowhere")

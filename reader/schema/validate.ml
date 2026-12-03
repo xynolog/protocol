@@ -2,7 +2,9 @@
    the keywords Schema knows: a [$ref] holds the value to what it names, and
    to the keywords beside it. [format]
    and [discriminator] are annotations: the type and the [oneOf] decide. A
-   [pattern] is matched as ECMA-262 does it ([Pattern]).
+   [pattern] is matched as ECMA-262 does it ([Pattern]). An
+   [x-xynolog-codes] holds a string to the codes of the vocabularies of
+   errors/codes.json it names ([codes]): one that is none of them is refused.
 
    [unevaluatedProperties] holds the members no other keyword of its schema
    evaluated: [properties] and [additionalProperties] beside it, and, through
@@ -14,6 +16,11 @@ type place = { file : string; pointer : string }
 
 (* The schema at a place, which the caller reads from its files. *)
 type schemas = place -> Schema.t option
+
+(* The codes of the vocabulary of errors/codes.json of a name, which the
+   caller reads from its files, or none when errors/codes.json states no
+   vocabulary of that name. *)
+type codes = string -> string list option
 
 (* A string's length in code points, as JSON Schema counts it. *)
 let code_points text =
@@ -59,12 +66,13 @@ let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
 (* The ways [value], at [path] within its file, is not what [schema] says,
    each as the pointer into the value and why. A [$ref] is resolved through
    [ids], from the file it is written in, which it carries. *)
-let rec errors ids (schemas : schemas) (schema : Schema.t) value path =
-  fst (evaluate ids schemas schema value path)
+let rec errors ids ~(codes : codes) (schemas : schemas) (schema : Schema.t)
+    value path =
+  fst (evaluate ids ~codes schemas schema value path)
 
 (* [errors], and the members of [value], when it is an object, that [schema]
    evaluated. *)
-and evaluate ids schemas (schema : Schema.t) value path =
+and evaluate ids ~codes schemas (schema : Schema.t) value path =
   match schema with
   | Boolean_schema true -> ([], [])
   | Boolean_schema false -> ([ (path, "is admitted by no schema") ], [])
@@ -75,7 +83,7 @@ and evaluate ids schemas (schema : Schema.t) value path =
         | Some r -> (
             let file, pointer = Decode.resolve ids r in
             match schemas { file; pointer } with
-            | Some target -> evaluate ids schemas target value path
+            | Some target -> evaluate ids ~codes schemas target value path
             | None ->
                 ( [
                     ( path,
@@ -84,7 +92,7 @@ and evaluate ids schemas (schema : Schema.t) value path =
                   ],
                   [] ))
       in
-      let own, by_layer = layer ids schemas s value path in
+      let own, by_layer = layer ids ~codes schemas s value path in
       let evaluated = by_name @ by_layer in
       let rest, by_rest =
         match (s.unevaluated_properties, value) with
@@ -100,14 +108,14 @@ and evaluate ids schemas (schema : Schema.t) value path =
                   match unevaluated with
                   | Boolean_schema false ->
                       [ (at, "is a member the schema does not state") ]
-                  | values -> errors ids schemas values member at)
+                  | values -> errors ids ~codes schemas values member at)
                 left,
               List.map fst left )
         | _ -> ([], [])
       in
       (named @ own @ rest, evaluated @ by_rest)
 
-and layer ids schemas (s : Schema.schema) value path =
+and layer ids ~codes schemas (s : Schema.schema) value path =
   let found = ref [] in
   let evaluated = ref [] in
   let say message = found := (path, message) :: !found in
@@ -158,7 +166,31 @@ and layer ids schemas (s : Schema.schema) value path =
         Option.iter
           (fun p ->
             if not (Pattern.matches p text) then say ("does not match " ^ p))
-          s.pattern
+          s.pattern;
+        Option.iter
+          (fun names ->
+            let stated =
+              List.filter_map
+                (fun name -> Option.map (fun c -> (name, c)) (codes name))
+                names
+            in
+            List.iter
+              (fun name ->
+                if not (List.mem_assoc name stated) then
+                  say
+                    (Printf.sprintf
+                       "is held to the codes of %s, which errors/codes.json \
+                        states no vocabulary of"
+                       name))
+              names;
+            if
+              List.length stated = List.length names
+              && not (List.exists (fun (_, c) -> List.mem text c) stated)
+            then
+              say
+                (Printf.sprintf "is %s, which is no code of %s" (show value)
+                   (String.concat " or " names)))
+          s.codes
     | _ -> ());
     (match number value with
     | Some n ->
@@ -192,7 +224,8 @@ and layer ids schemas (s : Schema.schema) value path =
             List.iteri
               (fun i item ->
                 add
-                  (errors ids schemas item_schema item (path / string_of_int i)))
+                  (errors ids ~codes schemas item_schema item
+                     (path / string_of_int i)))
               items)
           s.items
     | _ -> ());
@@ -220,12 +253,12 @@ and layer ids schemas (s : Schema.schema) value path =
                 add
                   (List.map
                      (fun (_, message) -> (at, "is a name that " ^ message))
-                     (errors ids schemas names (`String name) at)))
+                     (errors ids ~codes schemas names (`String name) at)))
               s.property_names;
             match List.assoc_opt name properties with
             | Some property ->
                 saw [ name ];
-                add (errors ids schemas property member at)
+                add (errors ids ~codes schemas property member at)
             | None -> (
                 match s.additional_properties with
                 | Some (Boolean_schema false) ->
@@ -233,14 +266,14 @@ and layer ids schemas (s : Schema.schema) value path =
                     add [ (at, "is a member the schema does not state") ]
                 | Some (Schema _ as values) ->
                     saw [ name ];
-                    add (errors ids schemas values member at)
+                    add (errors ids ~codes schemas values member at)
                 | Some (Boolean_schema true) -> saw [ name ]
                 | None -> ()))
           members
     | _ -> ());
   List.iter
     (fun part ->
-      let wrong, names = evaluate ids schemas part value path in
+      let wrong, names = evaluate ids ~codes schemas part value path in
       add wrong;
       saw names)
     (Option.value ~default:[] s.all_of);
@@ -248,7 +281,7 @@ and layer ids schemas (s : Schema.schema) value path =
   let fitting members =
     List.filter_map
       (fun member ->
-        match evaluate ids schemas member value path with
+        match evaluate ids ~codes schemas member value path with
         | [], names -> Some names
         | _ -> None)
       members
@@ -271,7 +304,7 @@ and layer ids schemas (s : Schema.schema) value path =
     s.one_of;
   Option.iter
     (fun refused ->
-      if errors ids schemas refused value path = [] then
+      if errors ids ~codes schemas refused value path = [] then
         say "is what the not refuses")
     s.not_;
   (List.rev !found, !evaluated)

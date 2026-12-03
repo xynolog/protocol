@@ -12,6 +12,7 @@ let stem file = Filename.remove_extension (Filename.basename file)
 
 let refusals ~ids ~files ~schema_at
     ~(read_json : string -> Yojson.Safe.t option) =
+  let codes = Codes_rules.codes ~read_json in
   let found = ref [] in
   let refuse pointer fmt =
     Printf.ksprintf
@@ -39,7 +40,7 @@ let refusals ~ids ~files ~schema_at
               match schema_named name with
               | [ (_, schema) ] ->
                   let allowed =
-                    Validate.errors ids schema_at schema value "" = []
+                    Validate.errors ids ~codes schema_at schema value "" = []
                   in
                   let refused = at "/refused" case = Some (`Bool true) in
                   if allowed && refused then

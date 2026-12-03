@@ -91,7 +91,8 @@ let schema_of reference =
 let refusals schema value =
   List.map
     (fun (pointer, why) -> (if pointer = "" then "/" else pointer) ^ " " ^ why)
-    (Validate.errors (spec ()).ids schema_at schema value "")
+    (Validate.errors (spec ()).ids ~codes:(spec ()).codes schema_at schema value
+       "")
 
 (* A service's own schema (Places.service_schemas): its configuration
    document, its health, by its name. *)
@@ -168,6 +169,17 @@ let response which meth path status : Openapi.response option =
       List.assoc_opt
         (fst (Decode.resolve (spec ()).ids reference))
         (spec ()).responses
+
+(* An operation's parameters: its own, and those it takes by reference. *)
+let parameters (operation : Openapi.operation) =
+  List.map
+    (function
+      | Openapi.Inline parameter -> parameter
+      | Openapi.Ref reference ->
+          List.assoc
+            (fst (Decode.resolve (spec ()).ids reference))
+            (spec ()).parameters)
+    (Option.value ~default:[] operation.parameters)
 
 (* One of an operation's x-xynolog-limits that is a count. *)
 let limit which meth path key =

@@ -9,8 +9,8 @@
       "$ref": "https://xynolog.org/protocol/RequestId.json"
     },
     "service": {
-      "type": "string",
-      "description": "The role whose container wrote the line, as xynolog status names it."
+      "$ref": "https://xynolog.org/protocol/ServiceRole.json",
+      "description": "The role whose container wrote the line."
     },
     "stream": {
       "$ref": "https://xynolog.org/protocol/OutputStream.json",

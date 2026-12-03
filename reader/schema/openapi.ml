@@ -1,5 +1,5 @@
 (* OpenAPI 3.1 as Protocol writes it: its two documents, their path items and
-   their shared responses, with only the objects and members Protocol uses. *)
+   their shared parameters and responses, with only the objects and members Protocol uses. *)
 
 (* OpenAPI's Reference Object, in the places one stands for what it names: an
    object with "$ref" is a reference and nothing else. *)
@@ -98,7 +98,7 @@ type operation = {
   description : string;
   tags : string list option;
   security : security_requirement list;
-  parameters : parameter list option;
+  parameters : parameter or_ref list option;
   request_body : request_body option;
   responses : (string * response or_ref) list;
   limits : limits option;
@@ -115,7 +115,9 @@ let operation =
       let security =
         Decode.required o "security" (Decode.list security_requirement)
       in
-      let parameters = Decode.optional o "parameters" (Decode.list parameter) in
+      let parameters =
+        Decode.optional o "parameters" (Decode.list (or_ref parameter))
+      in
       let request_body = Decode.optional o "requestBody" request_body in
       let responses =
         Decode.required o "responses" (Decode.map (or_ref response))
@@ -225,6 +227,7 @@ let security_scheme =
 
 type components = {
   security_schemes : (string * security_scheme) list;
+  parameters : (string * Decode.reference) list option;
   responses : (string * Decode.reference) list option;
   schemas : (string * Decode.reference) list;
 }
@@ -234,11 +237,14 @@ let components =
       let security_schemes =
         Decode.required o "securitySchemes" (Decode.map security_scheme)
       in
+      let parameters =
+        Decode.optional o "parameters" (Decode.map reference_only)
+      in
       let responses =
         Decode.optional o "responses" (Decode.map reference_only)
       in
       let schemas = Decode.required o "schemas" (Decode.map reference_only) in
-      { security_schemes; responses; schemas })
+      { security_schemes; parameters; responses; schemas })
 
 type document = {
   info : info;
