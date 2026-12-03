@@ -726,9 +726,9 @@ let () =
     (fun _ -> `Assoc [ ("external", `String "db.example.org:5432") ])
     "/cases/2: is refused, and Runner allows its value, by Protocol's validator";
   changed specs ~why:"has a shape case read a code of another vocabulary"
-    "client/shape-cases.json" "cases/27/value/code"
+    "client/shape-cases.json" "cases/29/value/code"
     (fun _ -> `String "bus.timeout")
-    "/cases/27: is read, and ErrorData does not allow its value, by Protocol's \
+    "/cases/29: is read, and ErrorData does not allow its value, by Protocol's \
      validator";
   changed specs ~why:"has a shape case name no schema file"
     "client/shape-cases.json" "cases/0/schema"
