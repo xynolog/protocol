@@ -134,6 +134,21 @@ let unannotatable w =
         [ ("type", format) ]
         reply
 
+(* A target the Archivist holds no view of names no media type: it is refused
+   as a resource not found, not as content that cannot be annotated. *)
+let unheld_target (w : A.t) =
+  let grace = A.person w "grace" in
+  let channel = "mark:create-request" in
+  let id = String.make 32 'c' in
+  let answer =
+    A.request grace channel
+      (`Assoc [ ("resourceId", str id); ("request", highlight id "PK" 0) ])
+  in
+  Check.that "it is refused" (not answer.ok);
+  Check.equal "the refusal"
+    (refusal_body ~channel "resource-not-found" [])
+    answer.payload
+
 let read_back w =
   let id = resource w "Read back" in
   let grace = A.person w "grace" in
@@ -472,6 +487,8 @@ let tests implementations =
     [
       case "is assembled, recorded and attributed to whoever asked" assembled;
       case "is refused on content that cannot be annotated" unannotatable;
+      case "is refused on a resource the knowledge base does not hold"
+        unheld_target;
       case
         "reads back alone, with its resource, and among its resource's \
          annotations"
