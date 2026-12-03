@@ -83,7 +83,10 @@ that holds a JSON number as a double does not hold exactly, and it is
 written as the double nearest it (`9007199254740993` as
 `9007199254740992`), by an implementation that holds it exactly too. So
 every implementation writes the same number as the same text, whatever
-text it was read as and whether or not it reads it.
+text it was read as and whether or not it reads it. A NaN or an infinity
+has no JSON text (RFC 8785 § 3.2.2.3): a payload holding one is refused
+by the call that would write it, in the caller's own call, and nothing is
+sent or published; it is never written as `null`.
 *Held by `specs/src/json/number-cases.json`.*
 
 The **registry** ([`specs/src/bus/registry.json`](../specs/src/bus/registry.json))
