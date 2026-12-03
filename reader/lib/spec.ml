@@ -765,6 +765,7 @@ let load root =
   in
   let offset_units = Offset_units.refusals ~root ~read_json files in
   let registry_rules = Registry_rules.refusals ~read_json tables.bus_registry in
+  let followed_rules = Followed_rules.refusals ~read_json tables.bus_registry in
   let jobs_rules = Jobs_rules.refusals ~ids ~read_json in
   let archivist_rules = Archivist_rules.refusals ~ids ~read_json in
   let smelter_rules = Smelter_rules.refusals ~read_json in
@@ -924,11 +925,11 @@ let load root =
     census @ stray_case_tables @ orphan_schemas @ path_item_names
     @ component_files @ kebab_files @ listed_names @ shared_responses
     @ empty_services @ validation @ public_api @ client_surface @ reply_bounds
-    @ offset_units @ registry_rules @ jobs_rules @ archivist_rules
-    @ smelter_rules @ identifiers_rules @ client_types_rules @ protocol_rules
-    @ control_rules @ retry_rules @ worker_rules @ librarian_rules @ graph_rules
-    @ shape_rules @ codes_rules @ telemetry_rules @ option_defaults
-    @ timing_rules
+    @ offset_units @ registry_rules @ followed_rules @ jobs_rules
+    @ archivist_rules @ smelter_rules @ identifiers_rules @ client_types_rules
+    @ protocol_rules @ control_rules @ retry_rules @ worker_rules
+    @ librarian_rules @ graph_rules @ shape_rules @ codes_rules
+    @ telemetry_rules @ option_defaults @ timing_rules
   in
   match (schemas, census) with
   | Ok schemas, [] ->

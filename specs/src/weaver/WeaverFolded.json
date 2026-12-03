@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xynolog.org/protocol/WeaverFolded.json",
+  "description": "weaver/folded.json: the events of the record a Weaver's fold applies.",
+  "type": "object",
+  "properties": {
+    "$comment": {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Each event the Weaver's fold applies.",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z]+:[a-z]+(-[a-z]+)*$",
+        "description": "A recorded event of bus/registry.json, by its channel's name."
+      }
+    }
+  },
+  "required": [
+    "$comment",
+    "events"
+  ],
+  "additionalProperties": false
+}

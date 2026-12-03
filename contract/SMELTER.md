@@ -108,10 +108,8 @@ Archivist.
   `__system__`: the knowledge base's own events change nothing either store
   is made of. Its cursors are kept in the file its document names.
   *Held by `smelter/tests/test_smelter.py` and `smelter/index`.*
-- **Eleven events of the record do something:** `yield:created`,
-  `yield:cloned`, `yield:updated`, `yield:representation-added`,
-  `mark:archived`, `mark:unarchived`, `mark:added`, `mark:body-updated`,
-  `mark:removed`, `mark:entity-tag-added` and `mark:entity-tag-removed`
+- **The events of the record that do something are those
+  [`applied.json`](../specs/src/smelter/applied.json) lists**
   ([What each event does](#what-each-event-does)). Every other event is taken
   as nothing. *Held by `smelter/tests/test_census.py` and `smelter/tests/test_smelter.py`.*
 - **A resource no cursor names when it starts is started by a reconcile**
@@ -699,7 +697,8 @@ every resource had a cursor at its start.
   The sweep at the reopening takes it from the record.
   *Held by `smelter/tests/test_smelter.py` and `smelter/boot`.*
 - **`eventsProcessed` is the number of events it has applied since it
-  started:** events of the eleven kinds that do something, and not refused.
+  started:** events of the kinds that do something
+  ([`applied.json`](../specs/src/smelter/applied.json)), and not refused.
   An event taken as nothing is not counted.
   *Held by `smelter/tests/test_smelter.py`, and by `smelter/boot` for a Smelter that was delivered nothing.*
 - **The work of reconcile and of a rebuild is not counted among the events
