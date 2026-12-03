@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xynolog.org/protocol/BusAnswerCases.json",
+  "description": "bus/answer-cases.json: what a service's answer to one request of an operation sends, for the frame its transport carried and what its handler does.",
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ],
+  "type": "object",
+  "properties": {
+    "$comment": true,
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "why": {
+            "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
+          },
+          "operation": {
+            "$ref": "https://xynolog.org/protocol/OperationName.json"
+          },
+          "frame": {
+            "$ref": "https://xynolog.org/protocol/BusFrame.json",
+            "description": "What the transport carried on the operation's request channel, which the runner reads as that channel's (`heard`) and answers."
+          },
+          "handled": {
+            "description": "What the handler does when it is handed the request. Left out, it is never handed it.",
+            "oneOf": [
+              {
+                "title": "Answers",
+                "type": "object",
+                "properties": {
+                  "answers": {
+                    "$comment": "What it answers with: the operation's result, JSON as it is given."
+                  }
+                },
+                "required": [
+                  "answers"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "title": "Fails",
+                "type": "object",
+                "properties": {
+                  "fails": {
+                    "$ref": "https://xynolog.org/protocol/CommandError.json",
+                    "description": "The CommandError it fails with."
+                  }
+                },
+                "required": [
+                  "fails"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "title": "Raises",
+                "type": "object",
+                "properties": {
+                  "raises": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The message of an error of its language's own, which is no CommandError, that it fails with."
+                  }
+                },
+                "required": [
+                  "raises"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "sends": {
+            "description": "The frame the answer sends: its channel, its payload and the request's correlation id, and no scope; or null when it sends nothing.",
+            "anyOf": [
+              {
+                "$ref": "https://xynolog.org/protocol/BusFrame.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "why",
+          "operation",
+          "frame",
+          "sends"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "cases"
+  ],
+  "additionalProperties": false
+}

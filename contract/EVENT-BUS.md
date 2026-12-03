@@ -176,6 +176,16 @@ Two declarations make this work, and together they rule out a whole bug class (a
 
   A reply may also state what it answers for beside `response`, by stating a property of its request again: `gather:complete` carries the `annotationId` its request did. [`REPLY_NAMES`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/bus-operations.ts), generated beside `BUS_OPERATIONS`, lists those properties for every operation. Each list is what the reply's schema requires, without `response`; the generator refuses one the request's schema does not state.
 
+The handler's side is the wire's `answer` ([client/surface.json](../specs/src/client/surface.json) `wire`), which every SDK gives under one name. A service reads its operation's requests with `client.wire.frames(request)`, or with `heard` when it reads several channels as one stream, and hands each, with the operation and a handler, to `answer(operation, asked, handle)`:
+
+- **A request is handled in the trace it was delivered in** (`Delivered`'s `trace`), so the spans of its handling join the asker's trace.
+- **What the handler answers with goes on the operation's result channel. A `CommandError` it fails with goes on the failure channel as it is,** and an error of its language's own, which is no `CommandError`, goes there as a `CommandError` with that error's message and nothing else of it.
+- **A failure states again what its schema requires beyond `CommandError`'s, as the request states it:** `browse:directory-failed` the request's `path`, `match:search-failed` its `referenceId`, `gather:failed` its `annotationId`. Each is a member the request's schema requires.
+- **A refusal in place of a request is never handled. It is answered on the failure channel** with `a frame on <channel> is not that channel's: ` and its first fault, as a typed reader says one (`specs/src/bus/frame-cases.json`), beside what the failure names as the refused payload states it. This happens only when the refusal carries a correlation id and the refused payload states each member the failure names as the failure allows it. Otherwise nobody can be told, and it is not answered.
+- **What is sent carries the request's correlation id,** and none when the request carried none. When the send fails, `answer` fails with its error, a refusal's answer included, and the service decides what to do with it.
+
+*Held by [`specs/src/bus/answer-cases.json`](../specs/src/bus/answer-cases.json), which each SDK's tests run.*
+
 ## Trace context on a relayed frame
 
 Distributed traces ride on a relayed frame's payload, in the field the bus registry names: `trace` in [`specs/src/bus/registry.json`](../specs/src/bus/registry.json) states the field and what it carries, and the gateway and every SDK are generated from it. It carries a [`TraceCarrier`](../specs/src/client/types/TraceCarrier.json), the W3C `traceparent` and, when the trace has one, `tracestate`, so spans started by handlers become children of the originating span.
