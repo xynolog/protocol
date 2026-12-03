@@ -49,6 +49,23 @@ let () =
                "{\n  \"b\": null,\n  \"4294967295\": null,\n  \"01\": null\n}\n");
           case "a key written twice"
             (unspelled (`Assoc [ ("a", `Null); ("a", `Null) ]));
-          case "a number in an exponent" (unspelled (`Float 1e21));
+          case "a number of 10^21 or more, or below 10^-6, with an exponent"
+            (spelled
+               (`List
+                  [
+                    `Float 1e21;
+                    `Float 1.7976931348623157e308;
+                    `Float (-1.5e300);
+                    `Float 1e-7;
+                  ])
+               "[\n\
+               \  1e+21,\n\
+               \  1.7976931348623157e+308,\n\
+               \  -1.5e+300,\n\
+               \  1e-7\n\
+                ]\n");
+          case
+            "a number %g spells with an exponent that JSON.stringify does not"
+            (unspelled (`Float 1e20));
         ] );
     ]
