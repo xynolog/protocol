@@ -264,6 +264,7 @@
                       "oneOf": [
                         {
                           "type": "integer",
+                          "minimum": 1,
                           "maximum": 9007199254740991,
                           "description": "Milliseconds."
                         },
@@ -281,6 +282,7 @@
                             },
                             "plusMs": {
                               "type": "integer",
+                              "minimum": -9007199254740991,
                               "maximum": 9007199254740991,
                               "description": "The milliseconds added to it, after `times`."
                             }

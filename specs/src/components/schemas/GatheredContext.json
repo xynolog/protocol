@@ -175,6 +175,7 @@
           "description": "Global frequency counts for entity types (for IDF-like weighting). A KB-wide statistic, not a neighborhood property — kept here rather than on the graph.",
           "additionalProperties": {
             "type": "integer",
+            "minimum": 0,
             "maximum": 9007199254740991
           }
         }

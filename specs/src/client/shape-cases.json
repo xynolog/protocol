@@ -170,6 +170,19 @@
       "reason": "malformed"
     },
     {
+      "why": "a request id is an integer as low as every SDK holds exactly: -(2^53 - 1), its schema's least, is read",
+      "schema": "RequestId",
+      "value": -9007199254740991
+    },
+    {
+      "why": "a request id below -(2^53 - 1) is below its schema's least, and no SDK that holds a number as a double holds it exactly: it is malformed",
+      "schema": "RequestId",
+      "value": -9007199254740993,
+      "refused": true,
+      "member": "",
+      "reason": "malformed"
+    },
+    {
       "why": "an inference document names each provider it reaches by a provider's name",
       "schema": "Inference",
       "value": {

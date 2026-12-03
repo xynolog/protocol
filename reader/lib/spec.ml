@@ -225,11 +225,12 @@ let mappings ids file (json : Yojson.Safe.t) =
   in
   walk "" json
 
-(* Where an integer, in [file], states no maximum, or one past the largest
-   integer every SDK's numbers hold exactly (2^53 - 1): Protocol bounds every
-   integer, so every SDK refuses the same values, and no decoder's own bound
-   decides. *)
+(* Where an integer, in [file], states no maximum or no minimum, or one past
+   the largest integer every SDK's numbers hold exactly (2^53 - 1) or below
+   the least (-(2^53 - 1)): Protocol bounds every integer on both sides, so
+   every SDK refuses the same values, and no decoder's own bound decides. *)
 let largest_integer = 9007199254740991
+let least_integer = -largest_integer
 
 let bounded file (json : Yojson.Safe.t) =
   let integer = function
@@ -264,6 +265,30 @@ let bounded file (json : Yojson.Safe.t) =
                       largest_integer);
                ]
          else [])
+        @ (if integer (List.assoc_opt "type" members) then
+             match
+               ( List.assoc_opt "minimum" members,
+                 List.assoc_opt "exclusiveMinimum" members )
+             with
+             | Some (`Int minimum), None when minimum >= least_integer -> []
+             | None, Some (`Int minimum) when minimum >= least_integer - 1 -> []
+             | None, None ->
+                 [
+                   refusal file pointer
+                     (Printf.sprintf
+                        "is an integer with no minimum: every integer states \
+                         one, %d at the least"
+                        least_integer);
+                 ]
+             | _ ->
+                 [
+                   refusal file pointer
+                     (Printf.sprintf
+                        "is an integer whose minimum is below %d, the least \
+                         every SDK's numbers hold exactly"
+                        least_integer);
+                 ]
+           else [])
         @ List.concat_map
             (fun (key, value) -> walk (pointer ^ "/" ^ Decode.escape key) value)
             members

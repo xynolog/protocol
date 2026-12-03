@@ -6,6 +6,7 @@
   "properties": {
     "sequenceNumber": {
       "type": "integer",
+      "minimum": 1,
       "maximum": 9007199254740991,
       "description": "Monotonic position in the event log (ordering authority)"
     }
