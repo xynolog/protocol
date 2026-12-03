@@ -737,11 +737,41 @@ let () =
     "client/shape-cases.json" "cases/2/value"
     (fun _ -> `Assoc [ ("external", `String "db.example.org:5432") ])
     "/cases/2: is refused, and Runner allows its value, by Protocol's validator";
-  changed specs ~why:"has a shape case read a code of another vocabulary"
-    "client/shape-cases.json" "cases/29/value/code"
-    (fun _ -> `String "bus.timeout")
-    "/cases/29: is read, and ErrorData does not allow its value, by Protocol's \
-     validator";
+  (let read_code =
+     match
+       Yojson.Safe.from_file (Filename.concat specs "client/shape-cases.json")
+     with
+     | `Assoc table -> (
+         match List.assoc "cases" table with
+         | `List cases ->
+             List.find_index
+               (fun case ->
+                 match case with
+                 | `Assoc members ->
+                     List.assoc_opt "schema" members
+                     = Some (`String "ErrorData")
+                     && List.assoc_opt "refused" members = None
+                     && List.assoc_opt "value" members
+                        = Some
+                            (Yojson.Safe.from_string
+                               {|{"code":"control.invalid-params","retryable":false}|})
+                 | _ -> false)
+               cases
+         | _ -> None)
+     | _ -> None
+   in
+   match read_code with
+   | Some i ->
+       changed specs ~why:"has a shape case read a code of another vocabulary"
+         "client/shape-cases.json"
+         (Printf.sprintf "cases/%d/value/code" i)
+         (fun _ -> `String "bus.timeout")
+         (Printf.sprintf
+            "/cases/%d: is read, and ErrorData does not allow its value, by \
+             Protocol's validator"
+            i)
+   | None ->
+       failwith "client/shape-cases.json reads no ErrorData of a control code");
   changed specs ~why:"has a shape case name no schema file"
     "client/shape-cases.json" "cases/0/schema"
     (fun _ -> `String "Nowhere")
