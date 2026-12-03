@@ -1259,6 +1259,38 @@ let () =
     (fun _ -> `String "job:create")
     "/refusals/0/operation: job:create is no operation the registry says the \
      Smelter answers";
+  changed specs ~why:"has the worker log a message every service logs"
+    "worker/messages.json" "logged/0/message"
+    (fun _ -> `String "Knowledge base confirmed")
+    "/logged/0/message: \"Knowledge base confirmed\" is \
+     service-telemetry/messages.json's, which every service it names logs from \
+     there";
+  changed specs ~why:"has the Smelter apply a channel the registry lacks"
+    "smelter/applied.json" "events/0"
+    (fun _ -> `String "yield:forged")
+    "/events/0: yield:forged is no channel bus/registry.json declares";
+  changed specs ~why:"has the Weaver fold a channel the registry lacks"
+    "weaver/folded.json" "events/0"
+    (fun _ -> `String "yield:forged")
+    "/events/0: yield:forged is no channel bus/registry.json declares";
+  changed specs ~why:"has the Librarian follow a channel the registry lacks"
+    "librarian/followed.json" "signals/0"
+    (fun _ -> `String "weave:forged")
+    "/signals/0: weave:forged is no channel bus/registry.json declares";
+  changed specs ~why:"has the Smelter apply an event that is not recorded"
+    "smelter/applied.json" "events/0"
+    (fun _ -> `String "smelt:settled")
+    "/events/0: smelt:settled is no recorded event: bus/registry.json's \
+     channel carries no stored event";
+  changed specs ~why:"has the Weaver fold an event that is not recorded"
+    "weaver/folded.json" "events/0"
+    (fun _ -> `String "weave:applied")
+    "/events/0: weave:applied is no recorded event: bus/registry.json's \
+     channel carries no stored event";
+  changed specs ~why:"has the Librarian follow a recorded event"
+    "librarian/followed.json" "signals/0"
+    (fun _ -> `String "mark:added")
+    "/signals/0: mark:added is a recorded event, and a Librarian follows none";
   changed specs ~why:"states an answer format for no motivation"
     "worker/answer-formats.json" "formats/5/name"
     (fun _ -> `String "counting")
@@ -1901,11 +1933,13 @@ let () =
      disagrees with itself, an Archivist stated short, a graph schema that \
      names what neither it nor the codec holds, an id nothing checks, a client \
      type that disagrees with what restates it, a control schema named by \
-     other than its $id, a retry row its rule's sets disagree with, a shape \
-     case its schema disagrees with, a server URL its variables disagree with, \
-     a malformed or ambiguous path, a path parameter undeclared or unnamed, a \
-     parameter or an operationId twice, a response keyed by no status, an \
-     operation without the 2xx or the 4xx it owes, a timing overridden where \
-     nothing is or where another is, an integer with no maximum or one past \
-     2^53 - 1, or a protocol fact left to the code; and it reads each value as \
-     the type its schema states"
+     other than its $id, a retry row its rule's sets disagree with, a channel \
+     a service follows or applies that the registry lacks or records otherwise \
+     than its table says, a service's own row of a message every service logs, \
+     a shape case its schema disagrees with, a server URL its variables \
+     disagree with, a malformed or ambiguous path, a path parameter undeclared \
+     or unnamed, a parameter or an operationId twice, a response keyed by no \
+     status, an operation without the 2xx or the 4xx it owes, a timing \
+     overridden where nothing is or where another is, an integer with no \
+     maximum or one past 2^53 - 1, or a protocol fact left to the code; and it \
+     reads each value as the type its schema states"

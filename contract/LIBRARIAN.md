@@ -162,17 +162,18 @@ anchored text from the gateway's `GET /resources/{id}/anchored-text`.
   what that failure names.** The failure says which members were refused,
   and nothing of what they held.
   *Held by `librarian/tests/test_librarian.py`.*
-- **It follows two signals:** `weave:applied`, by which it knows how far the
-  Weaver has applied a resource's events, and `smelt:settled`, by which it
-  knows what the Smelter decided of a resource's bytes
+- **It follows the signals
+  [`followed.json`](../specs/src/librarian/followed.json) lists,** by which
+  it knows how far the Weaver has applied a resource's events and what the
+  Smelter decided of a resource's bytes
   ([The two waits](#the-two-waits)). It follows no recorded event. A signal
   whose payload is not its channel's is logged and passed by.
   *Held by `librarian/tests/test_service.py` and `librarian/tests/test_librarian.py`.*
-- **Its stream names those ten channels and the replies of the three reads
-  it asks the Archivist, and no other.** It asks the bus only
-  `browse:resource-requested`, `browse:annotation-requested` and
-  `browse:profiles-requested`; what else it needs of another service it reads
-  over HTTP, or from a store.
+- **Its stream names the requests it answers, the signals it follows and
+  the replies of the three reads it asks the Archivist, and no other.** It
+  asks the bus only `browse:resource-requested`, `browse:annotation-requested`
+  and `browse:profiles-requested`; what else it needs of another service it
+  reads over HTTP, or from a store.
   *Held by `librarian/tests/test_service.py` and `librarian/tests/test_census.py`.*
 - **It records nothing, and puts no node and no edge in the graph, no point
   in the index and nothing in a view.** Connecting to the graph database
@@ -997,6 +998,11 @@ opens its health port.
   having reached neither the graph database nor the vector index. Told to
   stop while it asks, it exits with status 0.
   *Held by `images/shared/python/service/tests/test_knowledge_base.py`, `librarian/tests/test_service.py`, for the stream it asks on, the order and its being told to stop while it asks, and `librarian/boot`.*
+- **A knowledge base that answers with the domain its document names is
+  confirmed, and it says so in its log,** as
+  [`service-telemetry/messages.json`](../specs/src/service-telemetry/messages.json)
+  states `confirmed`: with that domain, and the DID the knowledge base names
+  its agent by. *Held by no case.*
 - **It gives up when the graph database or the vector index does not answer
   within sixty seconds,** says which, and exits with a status other than 0.
   *Held by `images/shared/python/service/tests/test_connect.py`.*

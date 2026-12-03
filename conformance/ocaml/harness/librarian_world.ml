@@ -647,14 +647,14 @@ let assemble (implementations : Implementations.t) command =
   let matcher = Ollama.start () and gatherer = Ollama.start () in
   let embedder = Ollama_embed.start ()
   and smelter_embedder = Ollama_embed.start () in
-  (* A standing stream of what the Weaver says it has applied and the
-     Smelter says it has decided, open before either runs. *)
+  (* A standing stream of the signals a Librarian follows: what the Weaver
+     says it has applied and the Smelter says it has decided, open before
+     either runs. *)
   let token, _ = World.agent kb.world "librarian-watch" in
   let signals =
     World.subscribe ~standing:true kb.world token
       (Bus_stream.subscribe_body ~client_id:(Fresh.uuid ())
-         ~global:[ "weave:applied"; "smelt:settled" ]
-         ())
+         ~global:(Protocol.tables ()).librarian_followed.signals ())
   in
   Bus_stream.on signals (fun message ->
       Option.iter

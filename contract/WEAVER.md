@@ -104,10 +104,9 @@ them by `weaver/tests/test_properties.py`: over histories a generator
 makes, delivered in any order and some of them twice, its graph is what a
 second fold, which shares nothing with it, says the record leaves.
 
-- **Its fold applies eight recorded events:** `yield:created`, `mark:archived`,
-  `mark:unarchived`, `mark:added`, `mark:removed`, `mark:body-updated`,
-  `mark:entity-tag-added` and `mark:entity-tag-removed`. Every other event of
-  a resource's log is taken as nothing: it changes nothing in the graph, and
+- **Its fold applies the recorded events
+  [`folded.json`](../specs/src/weaver/folded.json) lists.** Every other event
+  of a resource's log is taken as nothing: it changes nothing in the graph, and
   its cursor passes it. *Held by `weaver/tests/test_weaver.py` and `weaver/record`.*
 - **`yield:created` puts the resource in the graph as its event records it:**
   its name, format, checksum and entity types from the payload, its storage
@@ -249,6 +248,11 @@ reconcile once that sweep is done.
   having read and written nothing of the graph. Told to stop while it asks,
   it exits with status 0.
   *Held by `images/shared/python/service/tests/test_knowledge_base.py`, `weaver/tests/test_service.py`, for the stream it asks on, the order and its being told to stop while it asks, and `weaver/boot`.*
+- **A knowledge base that answers with the domain its settings name is
+  confirmed, and it says so in its log,** as
+  [`service-telemetry/messages.json`](../specs/src/service-telemetry/messages.json)
+  states `confirmed`: with that domain, and the DID the knowledge base names
+  its agent by. *Held by no case.*
 - **It gives up when the graph database does not answer** within its connect
   deadline. *Held by `images/shared/python/service/tests/test_connect.py`.*
 - **Its health answers before its first sweep is done,** and events recorded

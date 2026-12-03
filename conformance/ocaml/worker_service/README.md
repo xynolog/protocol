@@ -36,6 +36,8 @@ Every text a case holds is Protocol's:
 - what a service says when it refuses to start, fails a job or logs a
   knowledge base's trouble, from
   [`worker/messages.json`](../../../specs/src/worker/messages.json);
+- what it logs when a knowledge base is confirmed, from
+  [`service-telemetry/messages.json`](../../../specs/src/service-telemetry/messages.json);
 - the members of its health, from
   [`WorkerHealth`](../../../specs/src/worker/WorkerHealth.json).
 
@@ -157,7 +159,8 @@ is held to the Archivist's spec.
   to take one before it goes on, so where they fall among the other messages
   is not fixed.
 - **What a service says** (an error, a log line) is held to its row of
-  `worker/messages.json`, filled as the case fills it.
+  `worker/messages.json` or `service-telemetry/messages.json`, filled as the
+  case fills it.
 - **A cancellation** is asked for while the provider's answer is held, and
   the answer is let go only when the service has had the cancellation: its
   stream carries frames in the order they were sent, so its answer to a

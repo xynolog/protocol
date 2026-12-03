@@ -7,6 +7,7 @@ open Xynolog_conformance
 module W = Worker_service_world
 module P = Xynolog_protocol.Tables.Worker_prompt_cases
 module M = Xynolog_protocol.Tables.Worker_messages
+module S = Xynolog_protocol.Tables.Service_telemetry_messages
 
 let str s = `String s
 let strs items = `List (List.map str items)
@@ -1122,6 +1123,20 @@ let kb_log name =
   | Some row -> row.message
   | None -> failwith ("worker/messages.json states no logged message " ^ name)
 
+(* What a worker's log says of a knowledge base it has confirmed, as
+   service-telemetry/messages.json's [confirmed] states it for every service
+   that serves a knowledge base. *)
+let confirmed_log () =
+  match
+    List.find_opt
+      (fun (row : S.smelter_messages_logged_item) -> row.name = "confirmed")
+      (Protocol.tables ()).service_telemetry_messages.logged
+  with
+  | Some row -> row.message
+  | None ->
+      failwith
+        "service-telemetry/messages.json states no logged message confirmed"
+
 (* The lines of a worker's log, written in the json form, whose message is
    [message]: each the one JSON object it is, its facts members of it. *)
 let logged lines message =
@@ -1138,6 +1153,10 @@ let logged lines message =
    worker/messages.json's [logged] row [name] states it. *)
 let kb_logged (served : W.served) name =
   logged (Worker_service.stdout served.worker) (kb_log name)
+
+(* The lines the worker's log wrote of a knowledge base it confirmed. *)
+let confirmed_logged (served : W.served) =
+  logged (Worker_service.stdout served.worker) (confirmed_log ())
 
 (* Hold a line its log wrote of a knowledge base: at [level], of [domain],
    with each of [said] a text. *)

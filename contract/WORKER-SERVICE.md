@@ -170,9 +170,10 @@ again), `working` (confirmed, its engines claiming), or `refused`.
   `job:limits-requested` reaches the service at a knowledge base before it can
   answer one. A knowledge base whose answer's `domain` is the entry's `domain`
   is confirmed, and is `working`; the service says so in its log, as
-  [`messages.json`](../specs/src/worker/messages.json) states `confirmed`,
-  with the agent's DID there. One whose answer names another domain, or that
-  answers `browse:kb-failed` with any other failure, is refused
+  [`service-telemetry/messages.json`](../specs/src/service-telemetry/messages.json)
+  states `confirmed`, with the entry's `domain` and the agent's DID there.
+  One whose answer names another domain, or that answers `browse:kb-failed`
+  with any other failure, is refused
   ([R2](#knowledge-bases)): its stream there is never opened, so nothing is
   said there and none of its engines claims. One that gives no answer within
   the request's deadline, or none for as long as it is asked again, is trouble

@@ -191,7 +191,7 @@ let asks_once (w : W.t) =
                ])
       | _ -> failwith ("it opened two streams and asked once at " ^ W.domain kb))
     [ w.own; second ];
-  let confirmed = kb_logged served "confirmed" in
+  let confirmed = confirmed_logged served in
   Check.equal "the knowledge bases its log says are confirmed"
     (domains_of
        (List.map
@@ -498,7 +498,7 @@ let stream_drops (w : W.t) =
        (List.length
           (List.filter
              (fun l -> Check.at l [ "domain" ] = str (W.domain w.own))
-             (kb_logged served "confirmed"))));
+             (confirmed_logged served))));
   Check.equal "the grants of its issuer" (`Int before) (`Int (grants w.own));
   Check.equal "who it signed in as"
     (`List [ strs [ W.did w.own ] ])
@@ -598,7 +598,7 @@ let trouble failure (w : W.t) =
   (match
      List.filter
        (fun l -> Check.at l [ "domain" ] = str (W.domain w.own))
-       (kb_logged served "confirmed")
+       (confirmed_logged served)
    with
   | [ line ] ->
       Check.like "the confirmation" (`Assoc [ ("did", str (W.did w.own)) ]) line
