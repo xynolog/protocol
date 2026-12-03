@@ -55,9 +55,20 @@ last:
   `[]`, two spaces of indentation at each depth, and one newline at the end.
 
 That is RFC 8785's text, indented so that a person who opens the file can read
-it. A file that is not the document is never written over: one that is not
-JSON, not an object, or holds a number past the greatest double, for which RFC
-8785 writes no text. The sign-ins it may hold are not a writer's to discard.
+it.
+
+A file that is not the document is no store. That is a file that is not
+JSON, one that is not an object, and one that holds, anywhere, a number no
+double holds: a text IEEE 754's rounding takes past the greatest finite
+double (`1e400`), which no SDK can hold
+([`json/number-cases.json`](../json/number-cases.json)) and RFC 8785 writes
+no text for. A read of such a file fails, and never takes it for an empty
+store, and the file is never written over: the sign-ins it may hold are not a
+writer's to discard.
+
+A stack held as anything but a sign-in, JSON `null` among them, holds no
+sign-in, and forgetting the stack removes its member as any member is removed.
+
 [`cases.json`](cases.json)'s `layout` states the text written for each
 document, and each SDK that writes the store runs it.
 
