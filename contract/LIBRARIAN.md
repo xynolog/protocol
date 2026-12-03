@@ -905,6 +905,12 @@ asked for text.
 
 - **Each prompt's text is the table's,** made from what the table says it is
   made from. *Held by `librarian/tests/test_prompt_cases.py`.*
+- **The schema a provider holds each element to is sent as
+  [`answer-formats.json`](../specs/src/librarian/answer-formats.json) states
+  it,** in the row named by its prompt: the schema `prompt-cases.json`'s
+  `elements` names for it, without its `$schema` and `$id`. A provider is
+  handed the schema's body and nothing that names it. *Held by
+  `librarian/tests/test_prompt_cases.py`.*
 - **Each is sent with a token limit and a temperature of its own:**
 
   | Prompt | Asked by | Token limit | Temperature |
