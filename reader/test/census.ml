@@ -1299,6 +1299,18 @@ let () =
     "worker/prompt-cases.json" "cases/0"
     (members (fun case -> case @ [ ("about", `String "Person") ]))
     "/cases/0/about: a highlighting prompt is about no entity type or category";
+  changed specs ~why:"states a score element that is not its schema's"
+    "librarian/answer-formats.json" "formats/0/element/properties/score/type"
+    (fun _ -> `String "string")
+    "/formats/0/element: is not librarian/elements/LibrarianPromptScore.json \
+     without its $schema and $id";
+  changed specs ~why:"states no format for a prompt asked for elements"
+    "librarian/answer-formats.json" "formats"
+    (function
+      | `List rows -> `List (List.filteri (fun i _ -> i = 0) rows)
+      | _ -> failwith "no formats")
+    "/formats: the formats are [score], and librarian/prompt-cases.json's \
+     elements names [reference-suggestions,score]";
   refused specs ~why:"has a JobType the worker's words name no job by"
     (fun copied ->
       rewrite

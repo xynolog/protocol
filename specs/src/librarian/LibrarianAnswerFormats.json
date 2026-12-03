@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xynolog.org/protocol/LibrarianAnswerFormats.json",
+  "description": "librarian/answer-formats.json: the element of the array each prompt that asks for elements asks a model for.",
+  "type": "object",
+  "properties": {
+    "$comment": {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
+    },
+    "formats": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z]+(-[a-z]+)*$",
+            "description": "A prompt that asks for elements, as librarian/prompt-cases.json's `elements` names it."
+          },
+          "about": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What an element is, in prose."
+          },
+          "element": {
+            "$ref": "https://xynolog.org/protocol/JsonSchema.json",
+            "description": "The JSON Schema of one element of the answer."
+          }
+        },
+        "required": [
+          "name",
+          "about",
+          "element"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "$comment",
+    "formats"
+  ],
+  "additionalProperties": false
+}
