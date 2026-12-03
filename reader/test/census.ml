@@ -663,6 +663,18 @@ let () =
     (fun _ -> statuses [ 429; 503; 504; 507 ])
     "/boot/statuses/3: is 507, and no row of retry/cases.json's boot rule \
      retries it";
+  changed specs ~why:"has a base64 case read as bytes other than its own"
+    "json/binary-cases.json" "cases/4/bytes"
+    (fun _ -> `String "fe")
+    "/cases/4: \"/w==\" is read as ff by RFC 4648, where the case says fe";
+  changed specs ~why:"has a refused base64 case RFC 4648 reads"
+    "json/binary-cases.json" "cases/7/text"
+    (fun _ -> `String "/w==")
+    "/cases/7: \"/w==\" is read as ff by RFC 4648, where the case says refused";
+  changed specs ~why:"has a base64 case whose unused bits are not zero"
+    "json/binary-cases.json" "cases/1/text"
+    (fun _ -> `String "YR==")
+    "/cases/1: \"YR==\" is refused by RFC 4648, where the case says 61";
   refused specs ~why:"has a retry row a status set disagrees with"
     (fun copied ->
       rewrite
@@ -1989,13 +2001,14 @@ let () =
      disagrees with itself, an Archivist stated short, a graph schema that \
      names what neither it nor the codec holds, an id nothing checks, a client \
      type that disagrees with what restates it, a control schema named by \
-     other than its $id, a retry row its rule's sets disagree with, a channel \
-     a service follows or applies that the registry lacks or records otherwise \
-     than its table says, a service's own row of a message every service logs, \
-     a shape case its schema disagrees with, a server URL its variables \
-     disagree with, a malformed or ambiguous path, a path parameter undeclared \
-     or unnamed, a parameter or an operationId twice, a response keyed by no \
-     status, an operation without the 2xx or the 4xx it owes, a timing \
-     overridden where nothing is or where another is, an integer with no \
-     maximum or one past 2^53 - 1, or a protocol fact left to the code; and it \
-     reads each value as the type its schema states"
+     other than its $id, a retry row its rule's sets disagree with, a base64 \
+     case RFC 4648 disagrees with, a channel a service follows or applies that \
+     the registry lacks or records otherwise than its table says, a service's \
+     own row of a message every service logs, a shape case its schema \
+     disagrees with, a server URL its variables disagree with, a malformed or \
+     ambiguous path, a path parameter undeclared or unnamed, a parameter or an \
+     operationId twice, a response keyed by no status, an operation without \
+     the 2xx or the 4xx it owes, a timing overridden where nothing is or where \
+     another is, an integer with no maximum or one past 2^53 - 1, or a \
+     protocol fact left to the code; and it reads each value as the type its \
+     schema states"

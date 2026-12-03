@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xynolog.org/protocol/JsonBinaryCases.json",
+  "description": "json/binary-cases.json: the text a `Binary` member is held as in JSON, the bytes it is read as, or that it is refused.",
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ],
+  "type": "object",
+  "properties": {
+    "$comment": true,
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "why": {
+            "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
+          },
+          "text": {
+            "type": "string",
+            "description": "A JSON text a `Binary` member holds."
+          },
+          "bytes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^([0-9a-f]{2}( [0-9a-f]{2})*)?$",
+            "description": "The bytes the text is read as, and is written from: two hexadecimal digits to a byte, in lower case, and a space between bytes. Null when the text is refused."
+          }
+        },
+        "required": [
+          "why",
+          "text",
+          "bytes"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "cases"
+  ],
+  "additionalProperties": false
+}
