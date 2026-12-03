@@ -9,8 +9,7 @@
       "description": "The SDK's code for it, from specs/src/errors/codes.json."
     },
     "status": {
-      "type": "integer",
-      "maximum": 9007199254740991,
+      "$ref": "https://xynolog.org/protocol/HttpStatus.json",
       "description": "The HTTP status, when a server stated one."
     },
     "failureClass": {
