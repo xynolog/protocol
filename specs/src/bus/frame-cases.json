@@ -403,11 +403,13 @@
       "told": "readers"
     },
     {
-      "why": "the greatest finite double is a number, and the frame holding it is delivered",
+      "why": "the greatest finite double is a number, and the frame holding it in a `number` member its channel's schema names is delivered",
       "frame": {
-        "channel": "browse:resource-failed",
+        "channel": "job:report-progress",
         "payload": {
-          "message": "the resource is gone",
+          "resourceId": "res-1",
+          "jobId": "job-1",
+          "jobType": "mark",
           "percentage": 1.7976931348623157e+308
         }
       }
