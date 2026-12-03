@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xynolog.org/protocol/CodespaceRoot.json",
+  "title": "CodespaceRoot",
+  "type": "object",
+  "description": "A codespace root: a codespace stack recorded on this machine.",
+  "properties": {
+    "placement": {
+      "type": "string",
+      "enum": [
+        "codespace"
+      ],
+      "description": "Its stack runs in a GitHub codespace whose knowledge base is forwarded here."
+    },
+    "repo": {
+      "$ref": "https://xynolog.org/protocol/DiscoveredKB.json#/properties/repo"
+    },
+    "codespace": {
+      "type": "string",
+      "description": "The codespace's name."
+    },
+    "registered": {
+      "type": "boolean",
+      "description": "Whether the registry (roots.json) records it."
+    },
+    "running": {
+      "type": "boolean",
+      "description": "Whether a stack of it is recorded on this machine."
+    },
+    "did": {
+      "$ref": "https://xynolog.org/protocol/DiscoveredKB.json#/properties/did"
+    },
+    "siteName": {
+      "$ref": "https://xynolog.org/protocol/DiscoveredKB.json#/properties/siteName"
+    },
+    "codespaceState": {
+      "type": "string",
+      "description": "GitHub's word for the codespace's state (Available, Shutdown), when gh answered."
+    },
+    "forwardPort": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "The port on this machine its knowledge base is forwarded to, when one is recorded."
+    },
+    "forwarded": {
+      "type": "boolean",
+      "description": "Whether the recorded forward is alive."
+    },
+    "reachable": {
+      "type": "boolean",
+      "description": "Whether its knowledge base answers through the forward."
+    }
+  },
+  "required": [
+    "placement",
+    "repo",
+    "codespace",
+    "registered",
+    "running"
+  ],
+  "additionalProperties": false
+}

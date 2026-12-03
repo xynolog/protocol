@@ -9,6 +9,11 @@
    service-telemetry/telemetry.json names, in its order: the control schemas
    name no schema outside control/, so the list is stated twice and held so.
 
+   control/service-groups.json states each service role's group. Its groups,
+   in order, are control/ServiceGroup.json's, and its roles, read in order,
+   are control/ServiceRole.json's: each role in exactly one group, the enum
+   and the table stated twice and held so. RunService's services are roles.
+
    control/RootsInitParams.json's [inference], the providers a local stack
    is generated for, names some of components/schemas/InferenceProvider.json's,
    each once: it is a subset stated by hand, and held to the vocabulary.
@@ -58,6 +63,47 @@ let run_services ~(read_json : string -> Yojson.Safe.t option) =
             (shown owned);
       };
     ]
+
+let service_groups = "control/service-groups.json"
+let service_role = "control/ServiceRole.json"
+
+let grouped_roles ~(read_json : string -> Yojson.Safe.t option)
+    (table : Tables.Control_service_groups.t) =
+  let module T = Tables.Control_service_groups in
+  let refuse file pointer message = { Decode.file; pointer; message } in
+  let groups = List.map (fun (row : T.groups_item) -> row.group) table.groups
+  and roles =
+    List.concat_map (fun (row : T.groups_item) -> row.roles) table.groups
+  in
+  let names value items = shown (Some (List.map value items)) in
+  (if groups = T.service_group_all then []
+   else
+     [
+       refuse service_groups "/groups"
+         (Printf.sprintf "names the groups %s, where ServiceGroup names %s"
+            (names T.service_group_value groups)
+            (names T.service_group_value T.service_group_all));
+     ])
+  @ (if roles = T.service_role_all then []
+     else
+       [
+         refuse service_groups "/groups"
+           (Printf.sprintf "names the roles %s, where ServiceRole names %s"
+              (names T.service_role_value roles)
+              (names T.service_role_value T.service_role_all));
+       ])
+  @
+  let role_names = List.map T.service_role_value T.service_role_all in
+  match
+    words (Option.bind (read_json run_service) (Decode.at_pointer "/enum"))
+  with
+  | Some run when List.for_all (fun s -> List.mem s role_names) run -> []
+  | run ->
+      [
+        refuse run_service "/enum"
+          (Printf.sprintf "names %s, which are not some of %s's %s" (shown run)
+             service_role (shown (Some role_names)));
+      ]
 
 let roots_init_params = "control/RootsInitParams.json"
 let inference_provider = "components/schemas/InferenceProvider.json"
@@ -301,6 +347,8 @@ let rpc_codes ~(read_json : string -> Yojson.Safe.t option) =
         (items (at "/cases" cases)));
   List.rev !found
 
-let refusals ~ids ~read_json table =
-  run_services ~read_json @ local_providers ~read_json @ rpc_codes ~read_json
+let refusals ~ids ~read_json ~service_groups table =
+  run_services ~read_json
+  @ grouped_roles ~read_json service_groups
+  @ local_providers ~read_json @ rpc_codes ~read_json
   @ named_refusals ~ids table

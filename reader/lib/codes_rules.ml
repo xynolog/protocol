@@ -39,6 +39,13 @@ let vocabularies = function
         members
   | _ -> []
 
+(* The codes of errors/codes.json's vocabulary of each name: what [Validate]
+   holds a string an [x-xynolog-codes] names it in to. *)
+let codes ~(read_json : string -> Yojson.Safe.t option) : Validate.codes =
+ fun name ->
+  Option.bind (read_json table) (fun json ->
+      List.assoc_opt name (vocabularies json))
+
 (* Each [x-xynolog-codes] in [json], by its schema's pointer. *)
 let rec named pointer : Yojson.Safe.t -> (string * Yojson.Safe.t) list =
   function

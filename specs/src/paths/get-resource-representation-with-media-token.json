@@ -22,6 +22,12 @@
         "schema": {
           "$ref": "https://xynolog.org/protocol/ResourceId.json"
         }
+      },
+      {
+        "$ref": "../components/parameters/Traceparent.json"
+      },
+      {
+        "$ref": "../components/parameters/Tracestate.json"
       }
     ],
     "responses": {

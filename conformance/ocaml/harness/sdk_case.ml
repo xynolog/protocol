@@ -260,7 +260,7 @@ let read run (r : Client_proxy.request) =
                          name p.name
                          (String.concat "; " refusals)
                          value)))
-        (Option.value ~default:[] operation.parameters);
+        (Protocol.parameters operation);
       {
         operation = name;
         params = `Assoc (List.map (fun (k, v) -> (k, `String v)) values);

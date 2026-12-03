@@ -59,6 +59,7 @@ let rec without pointer (sent : Yojson.Safe.t) =
 
 let refusals ~ids ~(read_json : string -> Yojson.Safe.t option)
     ~(schema_at : Validate.place -> Schema.t option) =
+  let codes = Codes_rules.codes ~read_json in
   let found = ref [] in
   let refuse file pointer fmt =
     Printf.ksprintf
@@ -110,7 +111,7 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option)
         | _ -> false
       in
       let errors schema value pointer =
-        List.map snd (Validate.errors ids schema_at schema value pointer)
+        List.map snd (Validate.errors ids ~codes schema_at schema value pointer)
       in
       (* Each row's own value, held to its option's schema. *)
       List.iter
@@ -160,7 +161,8 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option)
                           if String.starts_with ~prefix:within pointer then
                             refuse file (row_at / "value") "%s: %s" pointer
                               message)
-                        (Validate.errors ids schema_at schema checked "")))
+                        (Validate.errors ids ~codes schema_at schema checked "")
+                  ))
           | None ->
               if not (module_function name) then
                 refuse file (row_at / "method")

@@ -7,6 +7,14 @@
       "System"
     ],
     "security": [],
+    "parameters": [
+      {
+        "$ref": "../components/parameters/Traceparent.json"
+      },
+      {
+        "$ref": "../components/parameters/Tracestate.json"
+      }
+    ],
     "responses": {
       "200": {
         "description": "The OpenAPI 3.0 document",

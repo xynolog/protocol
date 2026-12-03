@@ -117,7 +117,7 @@ let request_problems (operation : Openapi.operation) (request : Serve.request) =
                 (Printf.sprintf "%s: %s=%s (%s)" where p.name value
                    (String.concat "; " refusals)))
       | _ -> None)
-    (Option.value ~default:[] operation.parameters)
+    (Protocol.parameters operation)
   @
   if
     operation.security <> []

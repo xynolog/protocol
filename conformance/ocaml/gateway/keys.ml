@@ -65,9 +65,7 @@ let longest_key path =
           when p.name = "Idempotency-Key" ->
             Some n
         | _ -> None)
-      (match (Protocol.operation Gateway "POST" path).parameters with
-      | Some parameters -> parameters
-      | None -> failwith ("POST " ^ path ^ " declares no parameters"))
+      (Protocol.parameters (Protocol.operation Gateway "POST" path))
   with
   | Some n -> n
   | None ->

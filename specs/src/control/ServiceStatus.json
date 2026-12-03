@@ -6,12 +6,12 @@
   "description": "One service, as xynolog status reads it: where it runs, its state, and whether it answers. Nothing is reported that the launcher did not observe: an endpoint is named only when the stack's record or the descriptor names one, and a page to open only when the service answers.",
   "properties": {
     "role": {
-      "type": "string",
+      "$ref": "https://xynolog.org/protocol/ServiceRole.json",
       "description": "The service, as xynolog status names it."
     },
     "group": {
       "$ref": "https://xynolog.org/protocol/ServiceGroup.json",
-      "description": "The group it belongs to."
+      "description": "The group it belongs to: its role's, as control/service-groups.json states it."
     },
     "product": {
       "type": "string",

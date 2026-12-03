@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xynolog.org/protocol/ServiceRole.json",
+  "title": "ServiceRole",
+  "type": "string",
+  "enum": [
+    "gateway",
+    "archivist",
+    "dispatcher",
+    "messaging",
+    "librarian",
+    "smelter",
+    "weaver",
+    "graph",
+    "vectors",
+    "identity",
+    "identity-store",
+    "browser",
+    "worker",
+    "inference",
+    "embedding",
+    "collector",
+    "traces",
+    "metrics"
+  ],
+  "description": "One service of a stack, as xynolog status names it: its role, whatever product fills it. Each is in one ServiceGroup, as control/service-groups.json states, and these are in that table's order. The reader holds the two to each other, and RunService's to these."
+}

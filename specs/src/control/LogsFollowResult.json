@@ -8,9 +8,9 @@
     "services": {
       "type": "array",
       "items": {
-        "type": "string"
+        "$ref": "https://xynolog.org/protocol/ServiceRole.json"
       },
-      "description": "The services that were followed."
+      "description": "The roles whose containers were followed."
     }
   },
   "required": [

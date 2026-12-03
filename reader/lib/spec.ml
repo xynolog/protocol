@@ -35,6 +35,7 @@ type t = {
   gateway : Openapi.document;
   archivist : Openapi.document;
   path_items : (string * Openapi.path_item) list;
+  parameters : (string * Openapi.parameter) list;
   responses : (string * Openapi.response) list;
   schemas : (string * Schema.t) list;
   services : string list;
@@ -42,14 +43,17 @@ type t = {
           specs/src. *)
   tables : Tables.t;
   table_files : string list;
+  codes : Validate.codes;
+      (** errors/codes.json's vocabularies' codes, by name ([Codes_rules]). *)
   ids : Decode.ids;  (** Each schema's [$id], and its file. *)
 }
 
-type kind = Document | Path_item | Response | Table | Schema_file
+type kind = Document | Path_item | Parameter | Response | Table | Schema_file
 
 let kind_name = function
   | Document -> "an OpenAPI document"
   | Path_item -> "a path item"
+  | Parameter -> "a parameter"
   | Response -> "a response"
   | Table -> "a table"
   | Schema_file -> "a JSON Schema"
@@ -109,6 +113,20 @@ let operation_responses item =
           | _, Openapi.Inline _ -> None)
         operation.responses)
     (operations item)
+
+let operation_parameters item =
+  List.concat_map
+    (fun (operation : Openapi.operation) ->
+      List.filter_map
+        (function
+          | Openapi.Ref reference -> Some reference | Openapi.Inline _ -> None)
+        (Option.value operation.parameters ~default:[]))
+    (operations item)
+
+let component_parameters (document : Openapi.document) =
+  match document.components.parameters with
+  | None -> []
+  | Some parameters -> List.map snd parameters
 
 let component_responses (document : Openapi.document) =
   match document.components.responses with
@@ -368,6 +386,15 @@ let load root =
     |> List.map (named Path_item Openapi.path_item)
     |> all
   in
+  let parameter_references =
+    List.concat_map component_parameters documents
+    @ List.concat_map (fun (_, item) -> operation_parameters item) path_items
+  in
+  let* parameters =
+    named_files ids files parameter_references
+    |> List.map (named Parameter Openapi.parameter)
+    |> all
+  in
   let response_references =
     List.concat_map component_responses documents
     @ List.concat_map (fun (_, item) -> operation_responses item) path_items
@@ -517,9 +544,13 @@ let load root =
         List.map snd document.components.schemas)
       documents
   in
-  let placed = path_references @ response_references @ schema_file_references in
+  let placed =
+    path_references @ parameter_references @ response_references
+    @ schema_file_references
+  in
   let unresolved =
     List.filter_map (whole Path_item) path_references
+    @ List.filter_map (whole Parameter) parameter_references
     @ List.filter_map (whole Response) response_references
     @ List.filter_map (whole Schema_file) schema_file_references
     @ List.filter_map schema
@@ -562,6 +593,7 @@ let load root =
         Result.to_option (Decode.parse_file ~root file)
     | None -> None
   in
+  let codes = Codes_rules.codes ~read_json in
   let schema_cache = Hashtbl.create 256 in
   let schema_at ({ file; pointer } : Validate.place) =
     match Hashtbl.find_opt schema_cache (file, pointer) with
@@ -630,7 +662,7 @@ let load root =
         | Some json, Some schema ->
             List.map
               (fun (pointer, message) -> refusal table pointer message)
-              (Validate.errors ids schema_at schema json ""))
+              (Validate.errors ids ~codes schema_at schema json ""))
       tables_here
   in
   (* D9: the gateway's document is the public API. It lists every component
@@ -665,11 +697,13 @@ let load root =
     in
     items
     @ List.map target
-        (component_responses document
+        (component_parameters document
+        @ component_responses document
         @ List.concat_map
             (fun file ->
               match List.assoc_opt file path_items with
-              | Some item -> operation_responses item
+              | Some item ->
+                  operation_parameters item @ operation_responses item
               | None -> [])
             items)
   in
@@ -743,6 +777,42 @@ let load root =
           (List.rev (refers file)))
       (List.sort_uniq compare gateway_routes)
   in
+  (* A parameter the gateway's document lists is one each of its operations
+     takes, as the trace context's headers are: a client sends them on any
+     request, and the gateway reads them from any. *)
+  let untaken =
+    let shared = List.map target (component_parameters gateway) in
+    List.concat_map
+      (fun (_, reference) ->
+        let file = target reference in
+        match List.assoc_opt file path_items with
+        | None -> []
+        | Some item ->
+            List.concat_map
+              (fun (operation : Openapi.operation) ->
+                let taken =
+                  List.map target
+                    (List.filter_map
+                       (function
+                         | Openapi.Ref reference -> Some reference
+                         | Openapi.Inline _ -> None)
+                       (Option.value operation.parameters ~default:[]))
+                in
+                List.filter_map
+                  (fun parameter ->
+                    if List.mem parameter taken then None
+                    else
+                      Some
+                        (refusal file ""
+                           (Printf.sprintf
+                              "%s does not take %s, which the gateway's \
+                               document lists, and each of its operations \
+                               takes"
+                              operation.operation_id parameter)))
+                  shared)
+              (operations item))
+      gateway.paths
+  in
   let bus =
     List.concat_map
       (fun (channel : Tables.Bus_registry.channels_item) ->
@@ -805,11 +875,13 @@ let load root =
   let client_types_rules = Client_types_rules.refusals ~ids ~files ~read_json in
   let protocol_rules = Protocol_rules.refusals ~ids ~read_json in
   let control_rules =
-    Control_rules.refusals ~ids ~read_json tables.control_methods
+    Control_rules.refusals ~ids ~read_json
+      ~service_groups:tables.control_service_groups tables.control_methods
   in
   let retry_rules =
     Retry_rules.refusals ~read_json tables.retry_rules tables.retry_cases
   in
+  let binary_rules = Binary_rules.refusals tables.json_binary_cases in
   let shape_rules = Shape_rules.refusals ~ids ~files ~schema_at ~read_json in
   let option_defaults = Option_defaults.refusals ~ids ~read_json ~schema_at in
   let timing_rules = Timing_rules.refusals ~read_json in
@@ -844,8 +916,8 @@ let load root =
                   they share"))
       path_items
   in
-  (* D5: a file that names a component, a schema or a response, is the
-     component's name in PascalCase. A document lists each component by that
+  (* D5: a file that names a component, a schema, a parameter or a response,
+     is the component's name in PascalCase. A document lists each component by that
      name, and no two responses share one. *)
   let stem file = Filename.remove_extension (Filename.basename file) in
   let pascal name =
@@ -863,7 +935,7 @@ let load root =
     Hashtbl.fold
       (fun file (kind, _) found ->
         match kind with
-        | (Schema_file | Response) when not (pascal (stem file)) ->
+        | (Schema_file | Parameter | Response) when not (pascal (stem file)) ->
             refusal file ""
               (Printf.sprintf
                  "is named %s, and %s's file is its name in PascalCase"
@@ -879,7 +951,7 @@ let load root =
     List.filter_map
       (fun file ->
         match Hashtbl.find_opt decoded file with
-        | Some ((Schema_file | Response), _) -> None
+        | Some ((Schema_file | Parameter | Response), _) -> None
         | _ when is_readme file || Places.is_kebab (stem file) -> None
         | _ ->
             Some
@@ -905,10 +977,8 @@ let load root =
                        file's name, %s"
                       file name (stem file))))
           (document.components.schemas
-          @
-          match document.components.responses with
-          | Some listed -> listed
-          | None -> []))
+          @ Option.value document.components.parameters ~default:[]
+          @ Option.value document.components.responses ~default:[]))
       documents
   in
   let shared_responses =
@@ -948,12 +1018,12 @@ let load root =
       Places.services
   in
   let census =
-    census @ stray_case_tables @ orphan_schemas @ path_item_names
+    census @ stray_case_tables @ orphan_schemas @ untaken @ path_item_names
     @ component_files @ kebab_files @ listed_names @ shared_responses
     @ empty_services @ validation @ public_api @ client_surface @ reply_bounds
     @ offset_units @ registry_rules @ followed_rules @ jobs_rules
     @ archivist_rules @ smelter_rules @ identifiers_rules @ client_types_rules
-    @ protocol_rules @ control_rules @ retry_rules @ worker_rules
+    @ protocol_rules @ control_rules @ retry_rules @ binary_rules @ worker_rules
     @ librarian_rules @ graph_rules @ shape_rules @ codes_rules
     @ telemetry_rules @ logged_rules @ option_defaults @ timing_rules
   in
@@ -971,11 +1041,13 @@ let load root =
           gateway;
           archivist;
           path_items;
+          parameters;
           responses;
           schemas;
           services;
           tables;
           table_files;
+          codes;
           ids;
         }
   | Ok _, errors -> Error errors

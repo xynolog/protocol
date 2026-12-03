@@ -79,7 +79,7 @@ let with_fixtures ~file fixtures at (value : Yojson.Safe.t) =
   read ~naming:[] at value
 
 (* The method at [at], which a caller calls as [called]. *)
-let method_refusals ~ids ~schema_at ~fixtures ~at ~called
+let method_refusals ~ids ~codes ~schema_at ~fixtures ~at ~called
     (method_ : Tables.Client_surface.methods_item) =
   let parameters = indexed method_.parameters in
   let twice =
@@ -122,7 +122,7 @@ let method_refusals ~ids ~schema_at ~fixtures ~at ~called
         | Some schema ->
             List.map
               (fun (pointer, message) -> refusal pointer message)
-              (Validate.errors ids schema_at schema value at_argument))
+              (Validate.errors ids ~codes schema_at schema value at_argument))
   in
   let case (c, (case : Tables.Client_surface.cases_item)) =
     let args_at = at / "cases" / string_of_int c / "args" in
@@ -857,6 +857,7 @@ let refused_refusals surface =
    or null where the parameter is absent. A function that states no
    parameters takes what no case can check. *)
 let expect_refusals ~ids ~read_json ~schema_at surface =
+  let codes = Codes_rules.codes ~read_json in
   let cases_file = "client/state-units.json" in
   let refuse pointer message = { Decode.file = cases_file; pointer; message } in
   match read_json cases_file with
@@ -922,7 +923,7 @@ let expect_refusals ~ids ~read_json ~schema_at surface =
                 | Some schema ->
                     List.map
                       (fun (pointer, message) -> refuse pointer message)
-                      (Validate.errors ids schema_at schema value at))
+                      (Validate.errors ids ~codes schema_at schema value at))
             | _ ->
                 [
                   refuse at
@@ -1050,8 +1051,8 @@ let expect_refusals ~ids ~read_json ~schema_at surface =
                                       List.map
                                         (fun (pointer, message) ->
                                           refuse pointer message)
-                                        (Validate.errors ids schema_at schema
-                                           value at_argument))
+                                        (Validate.errors ids ~codes schema_at
+                                           schema value at_argument))
                             in
                             lacks @ List.concat_map argument args
                         | Some (`List _), _ ->
@@ -1126,4 +1127,8 @@ let refusals ~ids ~read_json ~schema_at ~registry
   @
   match Option.bind (read_json file) (Decode.at_pointer "/fixtures") with
   | None -> [ refusal "" "has no fixtures" ]
-  | Some fixtures -> each (method_refusals ~ids ~schema_at ~fixtures)
+  | Some fixtures ->
+      each
+        (method_refusals ~ids
+           ~codes:(Codes_rules.codes ~read_json)
+           ~schema_at ~fixtures)
