@@ -9,7 +9,8 @@
    Each component a tool names ([from], [schema], [listOf], [component]) is a
    file of components/schemas/, and each [member] a property it states (the
    schema's pattern refuses one whose name starts with `_`, the gateway's). A
-   member is [optional] only where its component requires it. A tool's arguments are
+   member is [optional] only where its component requires it. The table's own
+   schemas, [kb] and each [own], refer to nothing. A tool's arguments are
    named once each, and a tool that calls a method names none [kb], the
    argument every such tool is given. *)
 
@@ -211,6 +212,61 @@ let tool_refusals ~read_json (t, (tool : T.tools_item)) =
   in
   arguments @ twice @ result
 
+(* The table's own schemas, [kb] and each [own]: the MCP layer's, which a
+   tool's schema carries as the table writes them, so each refers to
+   nothing. *)
+let own_refusals ~(read_json : string -> Yojson.Safe.t option) (table : T.t) =
+  let rec refs pointer (json : Yojson.Safe.t) =
+    match json with
+    | `Assoc members ->
+        List.concat_map
+          (fun (key, value) ->
+            if key = "$ref" then
+              [
+                refusal (pointer / key)
+                  "refers to a schema from the MCP layer's own";
+              ]
+            else refs (pointer / key) value)
+          members
+    | `List items ->
+        List.concat
+          (List.mapi (fun i v -> refs (pointer / string_of_int i) v) items)
+    | _ -> []
+  in
+  match read_json file with
+  | None -> []
+  | Some json ->
+      let own pointer =
+        match Decode.at_pointer pointer json with
+        | Some value -> refs pointer value
+        | None -> []
+      in
+      own "/kb"
+      @ List.concat_map
+          (fun (t, (tool : T.tools_item)) ->
+            let at = "" / "tools" / string_of_int t in
+            List.concat_map
+              (fun (a, (argument : T.arguments_item)) ->
+                match argument with
+                | Own _ -> own (at / "arguments" / string_of_int a / "own")
+                | Member _ | Component _ | Component_list _ -> [])
+              (indexed tool.arguments)
+            @
+            match tool.result with
+            | Some (Members { members }) ->
+                List.concat_map
+                  (fun (key, (value : T.members_value)) ->
+                    match value with
+                    | Result_own _ ->
+                        own (at / "result" / "members" / key / "own")
+                    | Result_member _ | Result_component _
+                    | Result_component_list _ ->
+                        [])
+                  members
+            | Some (Whole _) | None -> [])
+          (indexed table.tools)
+
 let refusals ~read_json ~(surface : Tables.Client_surface.t) (table : T.t) =
   census surface table @ twice_named table
   @ List.concat_map (tool_refusals ~read_json) (indexed table.tools)
+  @ own_refusals ~read_json table
