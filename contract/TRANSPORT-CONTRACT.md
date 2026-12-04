@@ -103,11 +103,12 @@ its member: the frame is refused for it, `malformed` at the member that
 holds it, before any typed read, after any fault of the frame's own
 members and at the first such number the line holds; the refusal of a
 frame that holds one carries no payload, whatever its first fault, since no
-SDK can give that payload as it came. The greatest finite double
-(`1.7976931348623157e308`) is a number, and a received text that rounds
-below the least positive double is 0, whatever its exponent
-(`1e-9223372036854775809`).
-*Held by `specs/src/json/number-cases.json`, `specs/src/bus/frame-cases.json`.*
+SDK can give that payload as it came. A token whose claims hold one as
+its `exp` has no `exp`, as one whose `exp` is no number has none. The
+greatest finite double (`1.7976931348623157e308`) is a number, and a
+received text that rounds below the least positive double is 0, whatever
+its exponent (`1e-9223372036854775809`).
+*Held by `specs/src/json/number-cases.json`, `specs/src/bus/frame-cases.json`, `specs/src/session/cases.json`.*
 
 The **registry** ([`specs/src/bus/registry.json`](../specs/src/bus/registry.json))
 is the authority for channels. It classifies each on independent axes:
