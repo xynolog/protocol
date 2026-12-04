@@ -144,7 +144,7 @@ let tool_refusals ~read_json (t, (tool : T.tools_item)) =
       (fun (a, (argument : T.arguments_item)) ->
         let pointer = at / "arguments" / string_of_int a in
         match argument with
-        | Member { from; member = name; optional } -> (
+        | Argument_member { from; member = name; optional } -> (
             match member ~read_json pointer ~from ~member:name with
             | Error refusals -> refusals
             | Ok requires when optional <> None && not requires ->
@@ -167,7 +167,7 @@ let tool_refusals ~read_json (t, (tool : T.tools_item)) =
     (if tool.calls = [] then [] else [ "kb" ])
     @ List.map
         (function
-          | T.Member { member; _ } -> member
+          | T.Argument_member { member; _ } -> member
           | Component { name; _ } | Component_list { name; _ } | Own { name; _ }
             ->
               name)
@@ -249,7 +249,7 @@ let own_refusals ~(read_json : string -> Yojson.Safe.t option) (table : T.t) =
               (fun (a, (argument : T.arguments_item)) ->
                 match argument with
                 | Own _ -> own (at / "arguments" / string_of_int a / "own")
-                | Member _ | Component _ | Component_list _ -> [])
+                | Argument_member _ | Component _ | Component_list _ -> [])
               (indexed tool.arguments)
             @
             match tool.result with

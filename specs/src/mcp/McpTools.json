@@ -59,7 +59,7 @@
             "items": {
               "oneOf": [
                 {
-                  "title": "Member",
+                  "title": "ArgumentMember",
                   "description": "A member of a component, required when the component requires it, unless optional says why the tool leaves it out.",
                   "type": "object",
                   "properties": {
