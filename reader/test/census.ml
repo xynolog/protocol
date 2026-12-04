@@ -538,6 +538,34 @@ let () =
     "/queries/0/value/$ref: names \
      https://xynolog.org/protocol/DeviceCode.json, \
      client/types/DeviceCode.json, which is not a component";
+  changed specs ~why:"has an MCP tool call a method the surface has not"
+    "mcp/tools.json" "tools/1/calls/0"
+    (fun _ -> `String "match.nowhere")
+    "/tools/1/calls/0: match.nowhere is no method of client/surface.json";
+  changed specs ~why:"has an MCP tool call a method leftOut leaves out"
+    "mcp/tools.json" "tools/1/calls/0"
+    (fun _ -> `String "browse.annotation")
+    "/tools/1/calls/0: browse.annotation is called, and leftOut leaves it out";
+  changed specs ~why:"leaves a surface method neither called nor left out"
+    "mcp/tools.json" "leftOut"
+    (function
+      | `Assoc members -> `Assoc (List.remove_assoc "browse.annotation" members)
+      | _ -> failwith "leftOut is no object")
+    "/leftOut: browse.annotation is a method of client/surface.json no tool \
+     calls, and leftOut gives no reason for leaving it out";
+  changed specs ~why:"names two MCP tools alike" "mcp/tools.json" "tools/2/name"
+    (fun _ -> `String "match_resources")
+    "/tools/2/name: names match_resources, which another tool is named";
+  changed specs ~why:"has an MCP argument from a component that is none"
+    "mcp/tools.json" "tools/1/arguments/0/from"
+    (fun _ -> `String "Nowhere")
+    "/tools/1/arguments/0/from: Nowhere is no component: components/schemas/ \
+     has no Nowhere.json";
+  changed specs ~why:"has an MCP argument a member its component lacks"
+    "mcp/tools.json" "tools/1/arguments/0/member"
+    (fun _ -> `String "nowhere")
+    "/tools/1/arguments/0/member: MatchResourcesRequest states no property \
+     nowhere";
   let control_id =
     "does not match ^https://xynolog\\.org/protocol/[A-Z][A-Za-z]*\\.json$"
   in

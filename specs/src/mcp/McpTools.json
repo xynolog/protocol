@@ -1,0 +1,389 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xynolog.org/protocol/McpTools.json",
+  "description": "mcp/tools.json: the tools `xynolog mcp` serves, each with the client methods it calls and its arguments and result by where the spec states them, and every client method no tool calls.",
+  "type": "object",
+  "properties": {
+    "$comment": {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
+    },
+    "kb": {
+      "$ref": "https://xynolog.org/protocol/JsonSchema.json",
+      "description": "The argument added to every tool that calls a client method: which knowledge base the call is for."
+    },
+    "tools": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Each tool, in the order tools/list gives them.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z_]*[a-z]$",
+            "description": "The tool's name, as tools/list gives it."
+          },
+          "title": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "The tool's title, and its annotations' title."
+          },
+          "description": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "What the tool does, for a model."
+          },
+          "calls": {
+            "type": "array",
+            "uniqueItems": true,
+            "description": "The client methods the tool calls. A tool that calls none takes no kb.",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z]*\\.[a-z][A-Za-z]*$",
+              "description": "A method of client/surface.json, as <namespace>.<method>."
+            }
+          },
+          "readOnly": {
+            "type": "boolean",
+            "const": true,
+            "description": "The tool changes nothing: its readOnlyHint. Absent, it may."
+          },
+          "destructive": {
+            "type": "boolean",
+            "const": true,
+            "description": "The tool may destroy what it changes: its destructiveHint. Absent, it does not."
+          },
+          "arguments": {
+            "type": "array",
+            "description": "The tool's arguments, besides kb.",
+            "items": {
+              "oneOf": [
+                {
+                  "title": "Member",
+                  "description": "A member of a component, required when the component requires it, unless optional says why the tool leaves it out.",
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Za-z0-9]*$",
+                      "description": "The component."
+                    },
+                    "member": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z@$][A-Za-z0-9]*$",
+                      "description": "A property of the component, by its name."
+                    },
+                    "optional": {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "description": "Why the tool leaves out a member the component requires."
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "member"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "title": "Component",
+                  "description": "A whole component, by the argument's own name.",
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][A-Za-z]*$",
+                      "description": "The argument's name."
+                    },
+                    "required": {
+                      "type": "boolean",
+                      "description": "Whether the tool requires it."
+                    },
+                    "schema": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Za-z0-9]*$",
+                      "description": "The component."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "required",
+                    "schema"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "title": "ComponentList",
+                  "description": "A list of a component, or of a member of one, by the argument's own name.",
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][A-Za-z]*$",
+                      "description": "The argument's name."
+                    },
+                    "required": {
+                      "type": "boolean",
+                      "description": "Whether the tool requires it."
+                    },
+                    "listOf": {
+                      "description": "A list of a component, or of a member of one.",
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Z][A-Za-z0-9]*$",
+                          "description": "A schema of components/schemas, by its file's stem."
+                        },
+                        {
+                          "title": "ListOfMember",
+                          "description": "A member of a component.",
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "pattern": "^[A-Z][A-Za-z0-9]*$",
+                              "description": "The component."
+                            },
+                            "member": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z@$][A-Za-z0-9]*$",
+                              "description": "A property of the component, by its name."
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "member"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "required",
+                    "listOf"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "title": "Own",
+                  "description": "An argument of the tool's own, by its name.",
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][A-Za-z]*$",
+                      "description": "The argument's name."
+                    },
+                    "required": {
+                      "type": "boolean",
+                      "description": "Whether the tool requires it."
+                    },
+                    "own": {
+                      "$ref": "https://xynolog.org/protocol/JsonSchema.json",
+                      "description": "The MCP layer's own schema, not the spec's."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "required",
+                    "own"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "result": {
+            "description": "The tool's structured result. A tool with none answers in text alone.",
+            "oneOf": [
+              {
+                "title": "Whole",
+                "description": "A whole component.",
+                "type": "object",
+                "properties": {
+                  "component": {
+                    "type": "string",
+                    "pattern": "^[A-Z][A-Za-z0-9]*$",
+                    "description": "The component."
+                  }
+                },
+                "required": [
+                  "component"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "title": "Members",
+                "description": "An object of members, by name.",
+                "type": "object",
+                "properties": {
+                  "members": {
+                    "type": "object",
+                    "description": "Each member, by its name.",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[a-z][A-Za-z]*$"
+                    },
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "title": "ResultMember",
+                          "description": "A member of a component.",
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "pattern": "^[A-Z][A-Za-z0-9]*$",
+                              "description": "The component."
+                            },
+                            "member": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z@$][A-Za-z0-9]*$",
+                              "description": "A property of the component, by its name."
+                            },
+                            "required": {
+                              "type": "boolean",
+                              "description": "Whether the tool requires it."
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "member",
+                            "required"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "title": "ResultComponent",
+                          "description": "A whole component.",
+                          "type": "object",
+                          "properties": {
+                            "required": {
+                              "type": "boolean",
+                              "description": "Whether the tool requires it."
+                            },
+                            "schema": {
+                              "type": "string",
+                              "pattern": "^[A-Z][A-Za-z0-9]*$",
+                              "description": "The component."
+                            }
+                          },
+                          "required": [
+                            "required",
+                            "schema"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "title": "ResultComponentList",
+                          "description": "A list of a component, or of a member of one.",
+                          "type": "object",
+                          "properties": {
+                            "required": {
+                              "type": "boolean",
+                              "description": "Whether the tool requires it."
+                            },
+                            "listOf": {
+                              "description": "A list of a component, or of a member of one.",
+                              "oneOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^[A-Z][A-Za-z0-9]*$",
+                                  "description": "A schema of components/schemas, by its file's stem."
+                                },
+                                {
+                                  "title": "ListOfMember",
+                                  "description": "A member of a component.",
+                                  "type": "object",
+                                  "properties": {
+                                    "from": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z][A-Za-z0-9]*$",
+                                      "description": "The component."
+                                    },
+                                    "member": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z@$][A-Za-z0-9]*$",
+                                      "description": "A property of the component, by its name."
+                                    }
+                                  },
+                                  "required": [
+                                    "from",
+                                    "member"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "required",
+                            "listOf"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "title": "ResultOwn",
+                          "description": "A member of the tool's own.",
+                          "type": "object",
+                          "properties": {
+                            "required": {
+                              "type": "boolean",
+                              "description": "Whether the tool requires it."
+                            },
+                            "own": {
+                              "$ref": "https://xynolog.org/protocol/JsonSchema.json",
+                              "description": "The MCP layer's own schema, not the spec's."
+                            }
+                          },
+                          "required": [
+                            "required",
+                            "own"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "members"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "description",
+          "calls",
+          "arguments"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "leftOut": {
+      "type": "object",
+      "description": "Every client method no tool calls, by <namespace>.<method>, with why.",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][A-Za-z]*\\.[a-z][A-Za-z]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    }
+  },
+  "required": [
+    "$comment",
+    "kb",
+    "tools",
+    "leftOut"
+  ],
+  "additionalProperties": false
+}
