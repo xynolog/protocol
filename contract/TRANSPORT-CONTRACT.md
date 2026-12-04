@@ -51,8 +51,8 @@ not its channel's: its frame refusal
 ([`FrameRefusal`](../specs/src/client/types/FrameRefusal.json)) is
 given in its place, on the transport's frames and on every typed read of
 its channel in its scope, naming its channel, the way to its fault and why,
-with its payload as it came (none for a frame refused for a number no
-double holds, below), its scope, and its `correlationId` whenever
+with its payload as it came (none for a frame that holds a number no
+double holds, whatever its first fault, below), its scope, and its `correlationId` whenever
 that can be read: when the frame carries one `BusFrame` allows. A request
 awaiting the reply that correlation id names is told of the refusal at
 once (§ Identity). Every SDK's transport gives it
@@ -88,15 +88,25 @@ every implementation writes the same number as the same text, whatever
 text it was read as and whether or not it reads it. A NaN or an infinity
 has no JSON text (RFC 8785 § 3.2.2.3): a payload holding one is refused
 by the call that would write it, in the caller's own call, and nothing is
-sent or published; it is never written as `null`. A received text that
+sent or published; it is never written as `null`. A received `NaN`,
+`Infinity` or `-Infinity`, or any other bare word, is no JSON: a line, a
+response's body, a stored value or a token's claims holding one is read as
+no JSON, wherever it holds it, and never as a number.
+*Held by `specs/src/bus/frame-cases.json`, `specs/src/session/cases.json`.*
+
+A received text that
 IEEE 754's rounding takes past the greatest finite double, to an infinity
-(`1e400`, `-1e400`, an integer of 400 digits), is read as no number,
+(`1e400`, `-1e400`, an integer of 400 digits, `1e9223372036854775808`,
+whose exponent no 64-bit integer holds), is read as no number,
 wherever a frame holds it and whether or not its channel's schema names
 its member: the frame is refused for it, `malformed` at the member that
 holds it, before any typed read, after any fault of the frame's own
-members and at the first such number the line holds, and its refusal carries no payload,
-since no SDK can give that payload as it came. The greatest finite double
-(`1.7976931348623157e308`) is a number.
+members and at the first such number the line holds; the refusal of a
+frame that holds one carries no payload, whatever its first fault, since no
+SDK can give that payload as it came. The greatest finite double
+(`1.7976931348623157e308`) is a number, and a received text that rounds
+below the least positive double is 0, whatever its exponent
+(`1e-9223372036854775809`).
 *Held by `specs/src/json/number-cases.json`, `specs/src/bus/frame-cases.json`.*
 
 The **registry** ([`specs/src/bus/registry.json`](../specs/src/bus/registry.json))
@@ -529,8 +539,14 @@ this emit, never provenance.
 - An SDK delivers a payload as its channel types it: a stamp the channel's
   payload schema does not declare is the bus's, not the payload's, and is
   left out before the payload is held to its schema. A transport's own
-  frames are the wire's, and keep every stamp.
-  *Held by `sdk/live/job-failed`, `sdk/live/generation-retried`, `sdk/live/job-created`, `sdk/wire/chunked-stream`.*
+  frames are the wire's, and keep every stamp. A member an object's schema
+  does not name, where that schema names members and says nothing of
+  members it does not name (states no `additionalProperties`), is no fault
+  and is read past, at any depth: a typed read holds it not and writes it
+  not back, and the transport's own frames keep it. An object whose schema
+  names no member and says nothing of others, as `BusFrame`'s `payload`,
+  holds whatever members it is given.
+  *Held by `sdk/live/job-failed`, `sdk/live/generation-retried`, `sdk/live/job-created`, `sdk/wire/chunked-stream`, `specs/src/bus/frame-cases.json`.*
 - A payload with a fault is not its channel's, wherever the fault is.
   Every SDK holds a payload, before it decodes it, to the table of what
   each component schema requires (written from the schemas by
