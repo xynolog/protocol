@@ -854,6 +854,10 @@ let load root =
     Client_surface.refusals ~ids ~read_json ~schema_at
       ~registry:tables.bus_registry tables.client_surface
   in
+  let mcp_rules =
+    Mcp_rules.refusals ~read_json ~surface:tables.client_surface
+      tables.mcp_tools
+  in
   let reply_bounds =
     Reply_bounds.refusals ~ids ~schema_at tables.bus_registry
       tables.bus_reply_bounds
@@ -1020,8 +1024,8 @@ let load root =
   let census =
     census @ stray_case_tables @ orphan_schemas @ untaken @ path_item_names
     @ component_files @ kebab_files @ listed_names @ shared_responses
-    @ empty_services @ validation @ public_api @ client_surface @ reply_bounds
-    @ offset_units @ registry_rules @ followed_rules @ jobs_rules
+    @ empty_services @ validation @ public_api @ client_surface @ mcp_rules
+    @ reply_bounds @ offset_units @ registry_rules @ followed_rules @ jobs_rules
     @ archivist_rules @ smelter_rules @ identifiers_rules @ client_types_rules
     @ protocol_rules @ control_rules @ retry_rules @ binary_rules @ worker_rules
     @ librarian_rules @ graph_rules @ shape_rules @ codes_rules
