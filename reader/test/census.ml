@@ -566,6 +566,17 @@ let () =
     (fun _ -> `String "nowhere")
     "/tools/1/arguments/0/member: MatchResourcesRequest states no property \
      nowhere";
+  changed specs ~why:"has an MCP tool's own schema refer to a schema"
+    "mcp/tools.json" "kb"
+    (function
+      | `Assoc members ->
+          `Assoc
+            (members
+            @ [
+                ("$ref", `String "https://xynolog.org/protocol/ResourceId.json");
+              ])
+      | _ -> failwith "kb is no object")
+    "/kb/$ref: refers to a schema from the MCP layer's own";
   let control_id =
     "does not match ^https://xynolog\\.org/protocol/[A-Z][A-Za-z]*\\.json$"
   in
