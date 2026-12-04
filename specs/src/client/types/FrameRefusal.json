@@ -19,7 +19,7 @@
       "$ref": "https://xynolog.org/protocol/Fault.json#/properties/reason"
     },
     "payload": {
-      "$comment": "The frame's payload as it came, the gateway's stamps and all; absent when the frame carried none, and when it is refused for a number no double holds, which no SDK can give as it came: JSON, as it is given."
+      "$comment": "The frame's payload as it came, the gateway's stamps and all; absent when the frame carried none, and when the frame holds a number no double holds, whatever it is refused for, since no SDK can give that payload as it came: JSON, as it is given."
     },
     "scope": {
       "$ref": "https://xynolog.org/protocol/ResourceId.json",
