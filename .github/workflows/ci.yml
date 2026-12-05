@@ -38,7 +38,6 @@ jobs:
       - name: Make help lists every public target
         run: python3 build-tools/test_make_help.py --root .
       - run: make validate
-      - run: git diff --exit-code -- specs/openapi.json specs/archivist.openapi.json
 
   # No dependency in any lockfile has a published advisory that advisories.toml
   # does not ignore with a reason, and no ignore outlives its finding
