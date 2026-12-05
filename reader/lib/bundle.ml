@@ -296,7 +296,8 @@ let services ~specs ~ids =
                              ( "$ref",
                                `String (Decode.base ^ Filename.basename file) );
                            ] ))
-                     (Places.service_schemas specs)) );
+                     (Places.service_schemas ~tables:(Places.tables specs)
+                        (Places.json_files specs ""))) );
             ] );
       ])
 

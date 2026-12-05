@@ -96,18 +96,30 @@ type model = {
 
 type t = { tables : model list; harness : model list }
 
-module Derivation (Specs : sig
-  val root : string
+(* Where the schemas are read from: specs/src's files, or the schemas
+   themselves, as values. *)
+module type Source = sig
+  val tables : string list
+  (** Every table, as a path from specs/src. *)
+
+  val harness : string list
+  (** The conformance harness's models' schemas (Places.harness_models). *)
+
   val ids : Decode.ids
-end) =
-struct
-  open Specs
+
+  val exists : string -> bool
+  (** Whether there is a schema at a path from specs/src. *)
+
+  val schema_at : string -> string -> (Schema.t, Decode.error) result
+  (** The schema at a JSON Pointer in a file, or why there is none. *)
+end
+
+module Derivation (Source : Source) = struct
+  open Source
 
   (* Every schema read in the table dialect, from specs/src: each table's, and
      the conformance corpus's (Places.corpus_schemas). *)
-  let table_schemas =
-    List.map Places.schema_of (Places.tables root) @ Places.corpus_schemas
-
+  let table_schemas = List.map Places.schema_of tables @ Places.corpus_schemas
   let refusals = ref []
 
   exception Stop
@@ -117,31 +129,10 @@ struct
       Decode.error_to_string { Decode.file; pointer; message } :: !refusals;
     raise Stop
 
-  (* Each file's JSON, and the schema at a place in it. *)
-  let files = Hashtbl.create 64
-
-  let file_json file =
-    match Hashtbl.find_opt files file with
-    | Some json -> json
-    | None -> (
-        match Decode.parse_file ~root file with
-        | Ok json ->
-            Hashtbl.replace files file json;
-            json
-        | Error error ->
-            refusals := Decode.error_to_string error :: !refusals;
-            raise Stop)
-
   let schema_at file pointer : Schema.t =
-    match Decode.at_pointer pointer (file_json file) with
-    | None -> refuse file pointer "names nothing"
-    | Some json -> (
-        match Decode.run ~file json Schema.decode with
-        | Ok (schema, _) -> schema
-        | Error error ->
-            refuse file
-              (pointer ^ if error.pointer = "" then "" else error.pointer)
-              error.message)
+    match Source.schema_at file pointer with
+    | Ok schema -> schema
+    | Error { file; pointer; message } -> refuse file pointer message
 
   let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
 
@@ -995,7 +986,7 @@ struct
           reset ();
           let file = Places.schema_of table in
           match
-            if not (Sys.file_exists (Filename.concat root file)) then
+            if not (exists file) then
               refuse table "" ("has no schema, which would be " ^ file);
             table_schema table file
           with
@@ -1008,7 +999,7 @@ struct
                   decls = List.rev !decls;
                 }
           | exception Stop -> None)
-        (Places.tables root)
+        tables
     in
     let harness =
       List.filter_map
@@ -1024,7 +1015,7 @@ struct
                   decls = List.rev !decls;
                 }
           | exception Stop -> None)
-        Places.harness_models
+        harness
     in
     match !refusals with
     | [] -> Ok { tables; harness }
@@ -1036,8 +1027,68 @@ let derive root =
   match Places.ids root with
   | Error errors -> Error (List.map Decode.error_to_string errors)
   | Ok ids ->
+      let files = Hashtbl.create 64 in
+      let file_json file =
+        match Hashtbl.find_opt files file with
+        | Some json -> Ok json
+        | None ->
+            Result.map
+              (fun json ->
+                Hashtbl.replace files file json;
+                json)
+              (Decode.parse_file ~root file)
+      in
       let module D = Derivation (struct
-        let root = root
+        let tables = Places.tables root
+        let harness = Places.harness_models
         let ids = ids
+        let exists file = Sys.file_exists (Filename.concat root file)
+
+        let schema_at file pointer =
+          Result.bind (file_json file) (fun json ->
+              match Decode.at_pointer pointer json with
+              | None ->
+                  Error { Decode.file; pointer; message = "names nothing" }
+              | Some json ->
+                  Result.map fst (Decode.run ~file json Schema.decode)
+                  |> Result.map_error (fun (error : Decode.error) ->
+                      { error with file; pointer = pointer ^ error.pointer }))
+      end) in
+      D.run ()
+
+(* Every model of [tables] and [harness], from [schemas], each a JSON Schema
+   and its path from specs/src; or every refusal. *)
+let of_schemas ~tables ~harness schemas =
+  let stated =
+    List.filter_map
+      (fun (file, (schema : Schema.t)) ->
+        match schema with
+        | Schema { id = Some id; _ } -> Some (id, file)
+        | _ -> None)
+      schemas
+  in
+  match Decode.ids stated with
+  | Error errors -> Error (List.map Decode.error_to_string errors)
+  | Ok ids ->
+      let module D = Derivation (struct
+        let tables = tables
+        let harness = harness
+        let ids = ids
+        let exists file = List.mem_assoc file schemas
+
+        let schema_at file pointer =
+          match List.assoc_opt file schemas with
+          | None ->
+              Error
+                {
+                  Decode.file;
+                  pointer = "";
+                  message = "is read, and no JSON Schema is placed there";
+                }
+          | Some schema -> (
+              match Schema.at_pointer pointer schema with
+              | Some schema -> Ok schema
+              | None ->
+                  Error { Decode.file; pointer; message = "names nothing" })
       end) in
       D.run ()

@@ -62,3 +62,13 @@ val derive : string -> (t, string list) result
 (** [derive specs]: every model of [specs], a [specs/src] directory, in
     [Places.tables]' order and then [Places.harness_models]'; or every refusal,
     each with its file and JSON pointer. *)
+
+val of_schemas :
+  tables:string list ->
+  harness:string list ->
+  (string * Xynolog_protocol_schema.Schema.t) list ->
+  (t, string list) result
+(** [of_schemas ~tables ~harness schemas]: every model of [tables], in their
+    order, and then of [harness], the harness's models' schemas, derived from
+    [schemas], each a JSON Schema and its path from specs/src, as [derive]
+    derives them from the files; or every refusal. *)
