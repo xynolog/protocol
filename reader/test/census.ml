@@ -1,6 +1,8 @@
-(* census.exe SPECS: the model reads every file of Protocol's specs/src, and
-   refuses a copy of it that has what the model does not know, lacks what it
-   names, or has a table that is not what its schema says. *)
+(* census.exe SPECS: the model reads every file of Protocol's specs/src. It
+   refuses itself changed to say what Protocol does not, each change printed
+   as specs/src and read again; and a copy of specs/src laid out, named or
+   spelled otherwise than the model prints it, or that has what the model
+   does not know, or lacks what it names. *)
 
 let rec copy source target =
   if Sys.is_directory source then (
@@ -25,18 +27,56 @@ let messages = function
 
 let failures = ref 0
 
+let refused_with ~what ~why expected found =
+  if not (List.mem expected found) then (
+    Printf.eprintf "%s that %s was not refused with:\n  %s\nbut with:\n" what
+      why expected;
+    List.iter (Printf.eprintf "  %s\n") found;
+    incr failures)
+
 (* A copy of the specs, changed, must be refused with this refusal among
-   those it gives. *)
+   those it gives: a case whose refusal the files' layout or a decoder
+   raises, or that changes how a file is spelled. *)
 let refused specs ~why change expected =
   let copied = Filename.concat (Filename.temp_dir "census" "") "src" in
   copy specs copied;
   change copied;
-  let found = messages (Spec.load copied) in
-  if not (List.mem expected found) then (
-    Printf.eprintf "A copy that %s was not refused with:\n  %s\nbut with:\n" why
-      expected;
-    List.iter (Printf.eprintf "  %s\n") found;
-    incr failures)
+  refused_with ~what:"A copy" ~why expected (messages (Spec.load copied))
+
+(* specs/src as the model [spec] prints it: each JSON file the model's, and
+   each other file of [specs] as it is. *)
+let printed specs (spec : Spec.t) =
+  let target = Filename.concat (Filename.temp_dir "census" "") "src" in
+  let rec others source target =
+    if Sys.is_directory source then (
+      Sys.mkdir target 0o755;
+      Array.iter
+        (fun name ->
+          others (Filename.concat source name) (Filename.concat target name))
+        (Sys.readdir source))
+    else if not (Filename.check_suffix source ".json") then copy source target
+  in
+  others specs target;
+  List.iter
+    (fun (file, json) ->
+      match Repository.canonical json with
+      | Ok text -> write (Filename.concat target file) text
+      | Error what -> failwith (file ^ ": cannot be spelled: " ^ what))
+    (Print.files spec);
+  target
+
+(* The cases whose refusal a rules module, Validate or a check of what
+   Protocol says raises, each a change to the model; a change to how a file
+   is spelled stays a copy's. *)
+let classified_on_the_model = 275
+let asserted_on_the_model = ref 0
+
+(* The model, changed, must be refused with this refusal among those it
+   gives. *)
+let model_refused specs spec ~why change expected =
+  incr asserted_on_the_model;
+  refused_with ~what:"A model" ~why expected
+    (messages (Spec.load (printed specs (change spec))))
 
 let rewrite path change =
   write path (Yojson.Safe.to_string (change (Yojson.Safe.from_file path)))
@@ -63,26 +103,6 @@ let rec repoint ~from ~onto = function
            members)
   | `List values -> `List (List.map (repoint ~from ~onto) values)
   | value -> value
-
-(* The gateway's document's listing, changed. *)
-let gateway_listing copied change =
-  rewrite
-    (Filename.concat copied "openapi.json")
-    (members
-       (List.map (function
-         | "components", components ->
-             ( "components",
-               members
-                 (List.map (function
-                   | "schemas", `Assoc schemas ->
-                       ("schemas", `Assoc (change schemas))
-                   | member -> member))
-                 components )
-         | member -> member)))
-
-let list_in_gateway copied name target =
-  gateway_listing copied (fun schemas ->
-      schemas @ [ (name, `Assoc [ ("$ref", `String target) ]) ])
 
 (* [json] with the value at [place], a pointer's tokens, changed. *)
 let rec update place change (json : Yojson.Safe.t) =
@@ -139,6 +159,383 @@ let escape_astral text =
   from 0;
   Buffer.contents out
 
+(* [items] with the one at [index] changed. *)
+let nth index change items =
+  if index >= List.length items then
+    failwith (Printf.sprintf "no item %d" index);
+  List.mapi (fun i item -> if i = index then change item else item) items
+
+(* [members] with the value named [name] changed. *)
+let named name change members =
+  if not (List.mem_assoc name members) then failwith ("no member " ^ name);
+  List.map
+    (fun (key, value) -> (key, if key = name then change value else value))
+    members
+
+(* [members] without the one named [name]. *)
+let without name members =
+  if not (List.mem_assoc name members) then failwith ("no member " ^ name);
+  List.remove_assoc name members
+
+let some what change = function
+  | Some value -> Some (change value)
+  | None -> failwith (what ^ " is absent")
+
+(* A JSON Schema's keywords, changed. *)
+let keywords change : Schema.t -> Schema.t = function
+  | Schema layer -> Schema (change layer)
+  | Boolean_schema _ -> failwith "a boolean schema"
+
+let schema file change (spec : Spec.t) =
+  { spec with schemas = named file (keywords change) spec.schemas }
+
+let properties change (layer : Schema.schema) =
+  { layer with properties = some "properties" change layer.properties }
+
+let property name change = properties (named name (keywords change))
+let tables change (spec : Spec.t) = { spec with tables = change spec.tables }
+
+module Surface = Tables.Client_surface
+
+let client_surface change =
+  tables (fun (t : Tables.t) ->
+      { t with client_surface = change t.client_surface })
+
+let method_ namespace index change =
+  client_surface (fun (s : Surface.t) ->
+      {
+        s with
+        namespaces =
+          nth namespace
+            (fun (n : Surface.namespaces_item) ->
+              { n with methods = nth index change n.methods })
+            s.namespaces;
+      })
+
+let worker_member handed index change =
+  client_surface (fun (s : Surface.t) ->
+      {
+        s with
+        worker =
+          nth handed
+            (fun (w : Surface.worker_item) ->
+              { w with members = nth index change w.members })
+            s.worker;
+      })
+
+let unit_member unit index change =
+  client_surface (fun (s : Surface.t) ->
+      {
+        s with
+        state_units =
+          nth unit
+            (fun (u : Surface.state_units_item) ->
+              { u with members = nth index change u.members })
+            s.state_units;
+      })
+
+let wire_member index change =
+  client_surface (fun (s : Surface.t) ->
+      {
+        s with
+        wire = { s.wire with members = nth index change s.wire.members };
+      })
+
+let signature change : Surface.gives -> Surface.gives = function
+  | Function f ->
+      Function { f with signature = some "signature" change f.signature }
+  | _ -> failwith "no function"
+
+let parameter_schema change : Surface.parameters_item -> Surface.parameters_item
+    = function
+  | Value v -> Value { v with schema = some "schema" change v.schema }
+  | Callback _ -> failwith "a callback"
+
+let decided change : Surface.schema -> Surface.schema = function
+  | Decided { decided = d } -> Decided { decided = change d }
+  | _ -> failwith "not decided"
+
+(* What a value or a watched member gives, its schema changed. *)
+let gives_schema change : Surface.gives -> Surface.gives = function
+  | Value g -> Value { g with schema = some "schema" change g.schema }
+  | Watched g -> Watched { g with schema = some "schema" change g.schema }
+  | _ -> failwith "neither a value nor watched"
+
+let refer target : Surface.schema -> Surface.schema = function
+  | Reference r -> Reference { r with ref = { r.ref with target } }
+  | _ -> failwith "no reference"
+
+let query_value target :
+    Tables.Client_refresh.queries_item -> Tables.Client_refresh.queries_item =
+  function
+  | Asks q -> Asks { q with value = { ref = { q.value.ref with target } } }
+  | Reads q -> Reads { q with value = { ref = { q.value.ref with target } } }
+
+let option_default index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        client_option_defaults =
+          {
+            t.client_option_defaults with
+            defaults = nth index change t.client_option_defaults.defaults;
+          };
+      })
+
+let state_units_case index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        client_state_units =
+          {
+            t.client_state_units with
+            cases = nth index change t.client_state_units.cases;
+          };
+      })
+
+let state_units_step case index change =
+  state_units_case case (fun (c : Tables.Client_state_units.cases_item) ->
+      { c with steps = nth index change c.steps })
+
+let refresh_query index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        client_refresh =
+          {
+            t.client_refresh with
+            queries = nth index change t.client_refresh.queries;
+          };
+      })
+
+let mcp change =
+  tables (fun (t : Tables.t) -> { t with mcp_tools = change t.mcp_tools })
+
+let mcp_tool index change =
+  mcp (fun (t : Tables.Mcp_tools.t) ->
+      { t with tools = nth index change t.tools })
+
+let method_case namespace index case change =
+  method_ namespace index (fun (m : Surface.methods_item) ->
+      { m with cases = nth case change m.cases })
+
+let path_item file change (spec : Spec.t) =
+  { spec with path_items = named file change spec.path_items }
+
+let operations change (item : Openapi.path_item) =
+  {
+    Openapi.get = Option.map change item.get;
+    put = Option.map change item.put;
+    post = Option.map change item.post;
+  }
+
+let gateway_schemas change (spec : Spec.t) =
+  {
+    spec with
+    gateway =
+      {
+        spec.gateway with
+        components =
+          {
+            spec.gateway.components with
+            schemas = change spec.gateway.components.schemas;
+          };
+      };
+  }
+
+let control_methods change =
+  tables (fun (t : Tables.t) ->
+      { t with control_methods = change t.control_methods })
+
+let service_groups change =
+  tables (fun (t : Tables.t) ->
+      { t with control_service_groups = change t.control_service_groups })
+
+let errors_codes change =
+  tables (fun (t : Tables.t) -> { t with errors_codes = change t.errors_codes })
+
+(* The error a control request case is answered with, changed. *)
+let request_answer index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        control_request_cases =
+          {
+            t.control_request_cases with
+            cases =
+              nth index
+                (fun (c : Tables.Control_request_cases.cases_item) ->
+                  match c.answer with
+                  | Some (Error e) ->
+                      { c with answer = Some (Error (change e)) }
+                  | _ -> failwith "no error answer")
+                t.control_request_cases.cases;
+          };
+      })
+
+let rpc_code index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        control_rpc_codes =
+          {
+            t.control_rpc_codes with
+            codes = nth index change t.control_rpc_codes.codes;
+          };
+      })
+
+let retry_rules change =
+  tables (fun (t : Tables.t) -> { t with retry_rules = change t.retry_rules })
+
+let binary_case index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        json_binary_cases =
+          {
+            t.json_binary_cases with
+            cases = nth index change t.json_binary_cases.cases;
+          };
+      })
+
+let shape_case index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        client_shape_cases =
+          {
+            t.client_shape_cases with
+            cases = nth index change t.client_shape_cases.cases;
+          };
+      })
+
+let reply_bounds change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        bus_reply_bounds =
+          {
+            t.bus_reply_bounds with
+            replies = change t.bus_reply_bounds.replies;
+          };
+      })
+
+let string_schema = Schema.Schema { Schema.empty with type_ = Some [ String ] }
+
+(* A schema that is a reference, naming [target] instead. *)
+let retarget target (layer : Schema.schema) =
+  {
+    layer with
+    ref_ =
+      some "$ref" (fun (r : Decode.reference) -> { r with target }) layer.ref_;
+  }
+
+let response file change (spec : Spec.t) =
+  { spec with responses = named file change spec.responses }
+
+let inline_response change : Openapi.response Openapi.or_ref -> _ = function
+  | Inline response -> Openapi.Inline (change response)
+  | Ref _ -> failwith "a referenced response"
+
+let limits change : Openapi.limit -> Openapi.limit = function
+  | Limits named -> Limits (change named)
+  | _ -> failwith "no limits"
+
+let get change (item : Openapi.path_item) =
+  { item with get = some "get" change item.get }
+
+let post change (item : Openapi.path_item) =
+  { item with post = some "post" change item.post }
+
+let emit_on_bus change = path_item "paths/emit-on-bus.json" (post change)
+
+let gateway_server change (spec : Spec.t) =
+  {
+    spec with
+    gateway = { spec.gateway with servers = nth 0 change spec.gateway.servers };
+  }
+
+let gateway_paths change (spec : Spec.t) =
+  {
+    spec with
+    gateway = { spec.gateway with paths = change spec.gateway.paths };
+  }
+
+let graph change =
+  tables (fun (t : Tables.t) -> { t with graph_schema = change t.graph_schema })
+
+let worker_messages change =
+  tables (fun (t : Tables.t) ->
+      { t with worker_messages = change t.worker_messages })
+
+let mark_prompt index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        worker_prompt_cases =
+          {
+            t.worker_prompt_cases with
+            cases =
+              nth index
+                (function
+                  | Tables.Worker_prompt_cases.Mark prompt ->
+                      Mark (change prompt)
+                  | Yield _ -> failwith "a yield job's prompt")
+                t.worker_prompt_cases.cases;
+          };
+      })
+
+let identifier_kind index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        identifiers_kinds =
+          {
+            t.identifiers_kinds with
+            kinds = nth index change t.identifiers_kinds.kinds;
+          };
+      })
+
+let service_telemetry change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        service_telemetry_telemetry = change t.service_telemetry_telemetry;
+      })
+
+let drop_last_value
+    (attribute : Tables.Service_telemetry_telemetry.attributes_item) =
+  {
+    attribute with
+    values =
+      some "values"
+        (fun values ->
+          List.filteri (fun i _ -> i < List.length values - 1) values)
+        attribute.values;
+  }
+
+let reconcile_case index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        annotations_reconcile_cases =
+          {
+            t.annotations_reconcile_cases with
+            cases = nth index change t.annotations_reconcile_cases.cases;
+          };
+      })
+
+let timing_row index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        client_timing =
+          {
+            t.client_timing with
+            timing = nth index change t.client_timing.timing;
+          };
+      })
+
 let () =
   let specs =
     match Sys.argv with
@@ -154,6 +551,9 @@ let () =
         List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
         Printf.eprintf "Protocol has %d refusals\n" (List.length errors);
         exit 1
+  in
+  let refuses ~why file change expected =
+    model_refused specs spec ~why change (file ^ ": " ^ expected)
   in
   (* A table's value is of the type its schema states, through a reference
      into another table's schema too: content.get's content.stream, which
@@ -193,27 +593,42 @@ let () =
         [ "WeaverConfig.json"; "WeaverHealth.json" ])
     "weaver: /: is a service's area (Places.services) and holds no schema of \
      the service's";
-  refused specs ~why:"has a reference naming nothing"
-    (fun copied ->
-      write
-        (Filename.concat copied "components/schemas/Dangling.json")
-        (identified "Dangling.json"
-           {|"$ref":"https://xynolog.org/protocol/Nowhere.json"|}))
-    "components/schemas/Dangling.json: /$ref: names \
-     https://xynolog.org/protocol/Nowhere.json, an $id no JSON Schema states";
-  changed specs ~why:"has a schema state no $id" "components/schemas/JobId.json"
-    ""
-    (members (List.remove_assoc "$id"))
+  refuses ~why:"has a reference naming nothing"
+    "components/schemas/Dangling.json"
+    (fun (spec : Spec.t) ->
+      let file = "components/schemas/Dangling.json" in
+      let target = id "Nowhere.json" in
+      {
+        spec with
+        schemas =
+          spec.schemas
+          @ [
+              ( file,
+                Schema.Schema
+                  {
+                    Schema.empty with
+                    schema = Some ();
+                    id = Some (id "Dangling.json");
+                    ref_ = Some { target; file; pointer = "/$ref" };
+                  } );
+            ];
+      })
+    "/$ref: names https://xynolog.org/protocol/Nowhere.json, an $id no JSON \
+     Schema states";
+  refuses ~why:"has a schema state no $id" "components/schemas/JobId.json"
+    (schema "components/schemas/JobId.json" (fun layer ->
+         { layer with id = None }))
     "/: states no $id: its $id is https://xynolog.org/protocol/JobId.json";
-  changed specs ~why:"has a schema state an $id not its name"
-    "components/schemas/JobId.json" "$id"
-    (fun _ -> `String (id "TaskId.json"))
+  refuses ~why:"has a schema state an $id not its name"
+    "components/schemas/JobId.json"
+    (schema "components/schemas/JobId.json" (fun layer ->
+         { layer with id = Some (id "TaskId.json") }))
     "/$id: is \"https://xynolog.org/protocol/TaskId.json\", and a JSON \
      Schema's $id is its name under https://xynolog.org/protocol/: \
      https://xynolog.org/protocol/JobId.json";
-  changed specs ~why:"has a schema state no dialect"
-    "components/schemas/JobId.json" ""
-    (members (List.remove_assoc "$schema"))
+  refuses ~why:"has a schema state no dialect" "components/schemas/JobId.json"
+    (schema "components/schemas/JobId.json" (fun layer ->
+         { layer with schema = None }))
     "/: states no $schema: a JSON Schema states \
      https://json-schema.org/draft/2020-12/schema";
   changed specs ~why:"has a schema of another dialect"
@@ -221,629 +636,1237 @@ let () =
     (fun _ -> `String "http://json-schema.org/draft-07/schema#")
     "/$schema: expected \"https://json-schema.org/draft/2020-12/schema\", \
      found \"http://json-schema.org/draft-07/schema#\"";
-  changed specs ~why:"has an $id within a schema"
-    "components/schemas/JobDeclined.json" "properties/reason"
-    (members (fun m -> ("$id", `String (id "Reason.json")) :: m))
+  refuses ~why:"has an $id within a schema"
+    "components/schemas/JobDeclined.json"
+    (schema "components/schemas/JobDeclined.json"
+       (property "reason" (fun layer ->
+            { layer with id = Some (id "Reason.json") })))
     "/properties/reason: states $id, which only a JSON Schema's file states, \
      at its root";
-  changed specs ~why:"has an $id within a table" "client/registry.json"
-    "types/ConnectionIdentity"
-    (members (fun m -> ("$id", `String (id "ConnectionIdentity.json")) :: m))
+  refuses ~why:"has an $id within a table" "client/registry.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           client_registry =
+             {
+               t.client_registry with
+               types =
+                 named "ConnectionIdentity"
+                   (keywords (fun layer ->
+                        { layer with id = Some (id "ConnectionIdentity.json") }))
+                   t.client_registry.types;
+             };
+         }))
     "/types/ConnectionIdentity: states $id, which only a JSON Schema's file \
      states, at its root";
-  refused specs ~why:"gives two schemas one $id"
-    (fun copied ->
-      copy
-        (Filename.concat copied "components/schemas/JobId.json")
-        (Filename.concat copied "jobs/JobId.json"))
-    "jobs/JobId.json: /$id: states the $id \
-     https://xynolog.org/protocol/JobId.json, which \
+  refuses ~why:"gives two schemas one $id" "jobs/JobId.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        schemas =
+          spec.schemas
+          @ [
+              ( "jobs/JobId.json",
+                List.assoc "components/schemas/JobId.json" spec.schemas );
+            ];
+      })
+    "/$id: states the $id https://xynolog.org/protocol/JobId.json, which \
      components/schemas/JobId.json states too";
-  surface specs ~why:"has a parameter name an $id no schema states"
-    "namespaces/0/methods/0/parameters/0/schema/$ref"
-    (fun _ -> `String (id "Nowhere.json"))
+  refuses ~why:"has a parameter name an $id no schema states"
+    "client/surface.json"
+    (method_ 0 0 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           parameters =
+             nth 0 (parameter_schema (refer (id "Nowhere.json"))) m.parameters;
+         }))
     "/namespaces/0/methods/0/parameters/0/schema/$ref: names \
      https://xynolog.org/protocol/Nowhere.json, an $id no JSON Schema states";
-  surface specs ~why:"has a parameter name a service's schema"
-    "namespaces/0/methods/0/parameters/0/schema/$ref"
-    (fun _ -> `String (id "WorkerConfig.json"))
+  refuses ~why:"has a parameter name a service's schema" "client/surface.json"
+    (method_ 0 0 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           parameters =
+             nth 0
+               (parameter_schema (refer (id "WorkerConfig.json")))
+               m.parameters;
+         }))
     "/namespaces/0/methods/0/parameters/0/schema/$ref: names \
      https://xynolog.org/protocol/WorkerConfig.json, worker/WorkerConfig.json, \
      which is not a component or a client type";
-  surface specs ~why:"has a client send the page the service defaults"
-    "namespaces/1/methods/1/cases/0/sends"
-    (fun _ -> `Assoc [ ("limit", `Int 100); ("offset", `Int 0) ])
+  refuses ~why:"has a client send the page the service defaults"
+    "client/surface.json"
+    (method_case 1 1 0 (fun c ->
+         { c with sends = `Assoc [ ("limit", `Int 100); ("offset", `Int 0) ] }))
     "/namespaces/1/methods/1/cases/0/sends/limit: is sent, and the request's \
      schema states its default, 50: a client sends nothing its caller left out";
-  surface specs ~why:"has a client send a default other than the table's"
-    "namespaces/4/methods/1/cases/0/sends/options/depth"
-    (fun _ -> `Int 3)
+  refuses ~why:"has a client send a default other than the table's"
+    "client/surface.json"
+    (method_case 4 1 0 (fun c ->
+         {
+           c with
+           sends = update [ "options"; "depth" ] (fun _ -> `Int 3) c.sends;
+         }))
     "/namespaces/4/methods/1/cases/0/sends: gives none of gather.resource's \
      defaulted parameters, and sends 3 at /options/depth, not \
      option-defaults.json's 2 (/defaults/2)";
-  surface specs ~why:"has a client send what it was not given"
-    "namespaces/1/methods/15/cases/0/sends"
-    (members (fun m -> m @ [ ("extra", `Bool true) ]))
+  refuses ~why:"has a client send what it was not given" "client/surface.json"
+    (method_case 1 15 0 (fun c ->
+         {
+           c with
+           sends = members (fun m -> m @ [ ("extra", `Bool true) ]) c.sends;
+         }))
     "/namespaces/1/methods/15/cases/0/sends/extra: is neither an argument nor \
      a default of option-defaults.json";
-  changed specs ~why:"defaults a parameter its method does not take"
-    "client/option-defaults.json" "defaults/0/parameter"
-    (fun _ -> `String "path")
+  refuses ~why:"defaults a parameter its method does not take"
+    "client/option-defaults.json"
+    (option_default 0 (fun d -> { d with parameter = "path" }))
     "/defaults/0/parameter: browse.files takes no parameter path";
-  changed specs ~why:"defaults an option to a value its schema refuses"
-    "client/option-defaults.json" "defaults/2/value"
-    (fun _ -> `Int 9)
+  refuses ~why:"defaults an option to a value its schema refuses"
+    "client/option-defaults.json"
+    (option_default 2 (fun d -> { d with value = `Int 9 }))
     "/defaults/2/value: /depth: is more than 3";
-  changed specs ~why:"gives a method's default a schema of its own"
-    "client/option-defaults.json" "defaults/6"
-    (members (fun m ->
-         m
-         @ [
-             ( "schema",
-               `Assoc
-                 [
-                   ("type", `String "integer");
-                   ("minimum", `Int 0);
-                   ("maximum", `Int 9007199254740991);
-                   ("description", `String "x");
-                 ] );
-           ]))
+  refuses ~why:"gives a method's default a schema of its own"
+    "client/option-defaults.json"
+    (option_default 6 (fun d ->
+         {
+           d with
+           schema =
+             Some
+               (Scalar
+                  {
+                    type_ = Integer;
+                    minimum = Some 0;
+                    maximum = Some 9007199254740991;
+                    format = None;
+                    description = "x";
+                  });
+         }))
     "/defaults/6/schema: states a schema, and surface.json states \
      match.search's";
-  surface specs ~why:"has a method return an $id no schema states"
-    "namespaces/1/methods/0/returns/$ref"
-    (fun _ -> `String (id "Nowhere.json"))
+  refuses ~why:"has a method return an $id no schema states"
+    "client/surface.json"
+    (method_ 1 0 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           returns = some "returns" (refer (id "Nowhere.json")) m.returns;
+         }))
     "/namespaces/1/methods/0/returns/$ref: names \
      https://xynolog.org/protocol/Nowhere.json, an $id no JSON Schema states";
-  surface specs ~why:"has a method return a service's schema"
-    "namespaces/1/methods/0/returns/$ref"
-    (fun _ -> `String (id "WorkerConfig.json"))
+  refuses ~why:"has a method return a service's schema" "client/surface.json"
+    (method_ 1 0 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           returns = some "returns" (refer (id "WorkerConfig.json")) m.returns;
+         }))
     "/namespaces/1/methods/0/returns/$ref: names \
      https://xynolog.org/protocol/WorkerConfig.json, worker/WorkerConfig.json, \
      which is not a component or a client type";
-  surface specs ~why:"has a handed name a record no client type is"
-    "worker/1/record"
-    (fun _ -> `String "Nowhere")
+  refuses ~why:"has a handed name a record no client type is"
+    "client/surface.json"
+    (client_surface (fun (s : Surface.t) ->
+         {
+           s with
+           worker =
+             nth 1
+               (fun (w : Surface.worker_item) ->
+                 { w with record = Some "Nowhere" })
+               s.worker;
+         }))
     "/worker/1/record: names Nowhere, which is no client type";
-  surface specs ~why:"has a handed's members out of its record's order"
-    "worker/1/members"
-    (function
-      | `List (first :: second :: rest) -> `List (second :: first :: rest)
-      | _ -> failwith "worker/1/members is no list of two")
+  refuses ~why:"has a handed's members out of its record's order"
+    "client/surface.json"
+    (client_surface (fun (s : Surface.t) ->
+         {
+           s with
+           worker =
+             nth 1
+               (fun (w : Surface.worker_item) ->
+                 match w.members with
+                 | first :: second :: rest ->
+                     { w with members = second :: first :: rest }
+                 | _ -> failwith "heldJob has no two members")
+               s.worker;
+         }))
     "/worker/1/record: names HeldJobRecord, whose properties are not, in its \
      order, the first members, taking nothing";
-  surface specs ~why:"has a member of a handed's record take what a verb takes"
-    "worker/1/members/7"
-    (function
-      | `Assoc members ->
-          `Assoc
-            (members
-            @ [ ("takes", `Assoc [ ("mark", `String "MarkJobResult") ]) ])
-      | _ -> failwith "worker/1/members/7 is no member")
+  refuses ~why:"has a member of a handed's record take what a verb takes"
+    "client/surface.json"
+    (worker_member 1 7 (fun (m : Surface.members_item) ->
+         { m with takes = Some [ ("mark", "MarkJobResult") ] }))
     "/worker/1/record: names HeldJobRecord, whose properties are not, in its \
      order, the first members, taking nothing";
   surface specs ~why:"has a state unit's member give nothing"
     "stateUnits/0/members/7"
     (fun _ -> `Assoc [ ("member", `String "cancelPending") ])
     "/stateUnits/0/members/7: lacks the member \"gives\"";
-  surface specs ~why:"has a member of a handed's record give what it is not"
-    "worker/1/members/0/gives/form"
-    (fun _ -> `String "watched")
+  refuses ~why:"has a member of a handed's record give what it is not"
+    "client/surface.json"
+    (worker_member 1 0 (fun (m : Surface.members_item) ->
+         match m.gives with
+         | Value g ->
+             {
+               m with
+               gives =
+                 Watched
+                   { form = "watched"; schema = g.schema; absent = g.absent };
+             }
+         | _ -> failwith "jobId is no value"))
     "/worker/1/members/0/gives: is not \
      {\"form\":\"value\",\"schema\":{\"$ref\":\"https://xynolog.org/protocol/HeldJobRecord.json#/properties/jobId\"}}, \
      what HeldJobRecord's jobId is";
-  surface specs
-    ~why:"has a member that takes what a verb takes state what it takes"
-    "worker/1/members/18/gives"
-    (fun _ ->
-      `Assoc
-        [
-          ("form", `String "function");
-          ("signature", `Assoc [ ("parameters", `List []); ("returns", `Null) ]);
-        ])
+  refuses ~why:"has a member that takes what a verb takes state what it takes"
+    "client/surface.json"
+    (worker_member 1 18 (fun (m : Surface.members_item) ->
+         {
+           m with
+           gives =
+             Function
+               {
+                 form = "function";
+                 signature =
+                   Some { parameters = []; returns = None; absent = None };
+               };
+         }))
     "/worker/1/members/18/gives: is neither a function one of whose parameters \
      is decided in its takes nor a value decided in them, and the member takes \
      what a verb takes";
-  surface specs
+  refuses
     ~why:"has a value that takes what a verb takes hold what is not decided"
-    "worker/1/members/8/gives/schema"
-    (fun _ ->
-      `Assoc [ ("$ref", `String "https://xynolog.org/protocol/JobParams.json") ])
+    "client/surface.json"
+    (worker_member 1 8 (fun (m : Surface.members_item) ->
+         {
+           m with
+           gives =
+             gives_schema
+               (fun _ ->
+                 Reference
+                   {
+                     ref =
+                       {
+                         Decode.target =
+                           "https://xynolog.org/protocol/JobParams.json";
+                         file = "client/surface.json";
+                         pointer = "/worker/1/members/8/gives/schema";
+                       };
+                     type_arguments = None;
+                   })
+               m.gives;
+         }))
     "/worker/1/members/8/gives: is neither a function one of whose parameters \
      is decided in its takes nor a value decided in them, and the member takes \
      what a verb takes";
-  surface specs ~why:"has a value's takes miss a value of what decides it"
-    "worker/1/members/8/takes"
-    (fun _ -> `Assoc [ ("mark", `String "MarkJobParams") ])
+  refuses ~why:"has a value's takes miss a value of what decides it"
+    "client/surface.json"
+    (worker_member 1 8 (fun (m : Surface.members_item) ->
+         { m with takes = Some [ ("mark", "MarkJobParams") ] }))
     "/worker/1/members/8/takes: states [\"mark\"], not, each once and in \
      order, the values of jobType, [\"mark\",\"yield\"]";
-  surface specs ~why:"names a type parameter its unit does not declare"
-    "stateUnits/8/members/1/gives/signature/returns/typeParameter"
-    (fun _ -> `String "W")
+  refuses ~why:"names a type parameter its unit does not declare"
+    "client/surface.json"
+    (unit_member 8 1 (fun (m : Surface.item_members_item) ->
+         {
+           m with
+           gives =
+             signature
+               (fun s ->
+                 {
+                   s with
+                   returns = Some (Type_parameter { type_parameter = "W" });
+                 })
+               m.gives;
+         }))
     "/stateUnits/8/members/1/gives/signature/returns: names the type parameter \
      W, which cache does not declare";
-  surface specs ~why:"has a unit declare a type parameter none of it names"
-    "stateUnits/6/typeParameters"
-    (function
-      | `List declared ->
-          `List
-            (declared
-            @ [ `Assoc [ ("name", `String "S"); ("docs", `String "Unnamed.") ] ]
-            )
-      | other -> other)
+  refuses ~why:"has a unit declare a type parameter none of it names"
+    "client/surface.json"
+    (client_surface (fun (s : Surface.t) ->
+         {
+           s with
+           state_units =
+             nth 6
+               (fun (u : Surface.state_units_item) ->
+                 {
+                   u with
+                   type_parameters =
+                     some "typeParameters"
+                       (fun declared ->
+                         declared
+                         @ [ { Surface.name = "S"; docs = "Unnamed." } ])
+                       u.type_parameters;
+                 })
+               s.state_units;
+         }))
     "/stateUnits/6/typeParameters/1: declares S, which none of search's \
      members names";
-  surface specs ~why:"has the cache declare its type parameters out of order"
-    "stateUnits/8/typeParameters"
-    (function `List [ k; v ] -> `List [ v; k ] | other -> other)
+  refuses ~why:"has the cache declare its type parameters out of order"
+    "client/surface.json"
+    (client_surface (fun (s : Surface.t) ->
+         {
+           s with
+           state_units =
+             nth 8
+               (fun (u : Surface.state_units_item) ->
+                 {
+                   u with
+                   type_parameters =
+                     some "typeParameters"
+                       (function
+                         | [ k; v ] -> [ v; k ]
+                         | _ -> failwith "the cache declares no two")
+                       u.type_parameters;
+                 })
+               s.state_units;
+         }))
     "/stateUnits/8/typeParameters: declares [\"V\",\"K\"]: a cache declares K, \
      what a query is keyed by, and V, what it holds, in that order";
-  surface specs ~why:"names a type parameter outside a state unit"
-    "worker/1/members/16/gives/signature/parameters/0/schema"
-    (fun _ -> `Assoc [ ("typeParameter", `String "V") ])
+  refuses ~why:"names a type parameter outside a state unit"
+    "client/surface.json"
+    (worker_member 1 16 (fun (m : Surface.members_item) ->
+         {
+           m with
+           gives =
+             signature
+               (fun s ->
+                 {
+                   s with
+                   parameters =
+                     nth 0
+                       (parameter_schema (fun _ ->
+                            Type_parameter { type_parameter = "V" }))
+                       s.parameters;
+                 })
+               m.gives;
+         }))
     "/worker/1/members/16/gives/signature/parameters/0/schema: names the type \
      parameter V, and only a state unit's members name one, which their unit \
      declares";
-  surface specs ~why:"gives a generic client type other type arguments"
-    "stateUnits/6/members/1/gives/schema/typeArguments"
-    (fun _ -> `Assoc [ ("S", `Assoc [ ("typeParameter", `String "R") ]) ])
+  refuses ~why:"gives a generic client type other type arguments"
+    "client/surface.json"
+    (unit_member 6 1 (fun (m : Surface.item_members_item) ->
+         {
+           m with
+           gives =
+             gives_schema
+               (function
+                 | Reference r ->
+                     Reference
+                       {
+                         r with
+                         type_arguments =
+                           Some
+                             [ ("S", Type_parameter { type_parameter = "R" }) ];
+                       }
+                 | _ -> failwith "state is no reference")
+               m.gives;
+         }))
     "/stateUnits/6/members/1/gives/schema: gives SearchState the type \
      arguments [\"S\"], and it is generic over [\"R\"]";
-  surface specs ~why:"has a schema decided by no member beside it"
-    "worker/1/members/18/gives/signature/parameters/0/schema/decided/by/member"
-    (fun _ -> `String "verb")
+  refuses ~why:"has a schema decided by no member beside it"
+    "client/surface.json"
+    (worker_member 1 18 (fun (m : Surface.members_item) ->
+         {
+           m with
+           gives =
+             signature
+               (fun s ->
+                 {
+                   s with
+                   parameters =
+                     nth 0
+                       (parameter_schema
+                          (decided (fun d ->
+                               { d with by = By_member { member = "verb" } })))
+                       s.parameters;
+                 })
+               m.gives;
+         }))
     "/worker/1/members/18/gives/signature/parameters/0/schema/decided/by/member: \
      names verb, which is no member beside it";
-  surface specs ~why:"has a schema decided by a member that holds no enum's"
-    "worker/1/members/18/gives/signature/parameters/0/schema/decided/by/member"
-    (fun _ -> `String "attempt")
+  refuses ~why:"has a schema decided by a member that holds no enum's"
+    "client/surface.json"
+    (worker_member 1 18 (fun (m : Surface.members_item) ->
+         {
+           m with
+           gives =
+             signature
+               (fun s ->
+                 {
+                   s with
+                   parameters =
+                     nth 0
+                       (parameter_schema
+                          (decided (fun d ->
+                               { d with by = By_member { member = "attempt" } })))
+                       s.parameters;
+                 })
+               m.gives;
+         }))
     "/worker/1/members/18/gives/signature/parameters/0/schema/decided/by/member: \
      names attempt, which holds no enum's value";
-  surface specs ~why:"has takes miss a value of what decides it"
-    "worker/1/members/18/takes"
-    (fun _ -> `Assoc [ ("mark", `String "MarkJobResult") ])
+  refuses ~why:"has takes miss a value of what decides it" "client/surface.json"
+    (worker_member 1 18 (fun (m : Surface.members_item) ->
+         { m with takes = Some [ ("mark", "MarkJobResult") ] }))
     "/worker/1/members/18/takes: states [\"mark\"], not, each once and in \
      order, the values of jobType, [\"mark\",\"yield\"]";
-  surface specs ~why:"has a schema decided outside what a function takes"
-    "namespaces/0/methods/0/parameters/0/schema"
-    (fun _ ->
-      `Assoc
-        [
-          ( "decided",
-            `Assoc
-              [
-                ("by", `Assoc [ ("member", `String "get") ]);
-                ("in", `String "takes");
-              ] );
-        ])
+  refuses ~why:"has a schema decided outside what a function takes"
+    "client/surface.json"
+    (method_ 0 0 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           parameters =
+             nth 0
+               (parameter_schema (fun _ ->
+                    Decided
+                      {
+                        decided =
+                          { by = By_member { member = "get" }; in_ = Takes };
+                      }))
+               m.parameters;
+         }))
     "/namespaces/0/methods/0/parameters/0/schema: is decided, and only what a \
      function takes or returns, or what a value holds, is";
-  surface specs ~why:"has a schema decided by no other parameter"
-    "wire/members/0/gives/signature/parameters/1/schema/decided/by/parameter"
-    (fun _ -> `String "kind")
+  refuses ~why:"has a schema decided by no other parameter"
+    "client/surface.json"
+    (wire_member 0 (fun (m : Surface.wire_members_item) ->
+         {
+           m with
+           gives =
+             signature
+               (fun s ->
+                 {
+                   s with
+                   parameters =
+                     nth 1
+                       (parameter_schema
+                          (decided (fun d ->
+                               {
+                                 d with
+                                 by = By_parameter { parameter = "kind" };
+                               })))
+                       s.parameters;
+                 })
+               m.gives;
+         }))
     "/wire/members/0/gives/signature/parameters/1/schema/decided/by/parameter: \
      names kind, which is no other parameter of emit";
-  surface specs ~why:"has a schema decided in channels by an operation's name"
-    "wire/members/3/gives/signature/returns/decided/in"
-    (fun _ -> `String "channels")
+  refuses ~why:"has a schema decided in channels by an operation's name"
+    "client/surface.json"
+    (wire_member 3 (fun (m : Surface.wire_members_item) ->
+         {
+           m with
+           gives =
+             signature
+               (fun s ->
+                 {
+                   s with
+                   returns =
+                     some "returns"
+                       (fun (returns : Surface.returns) : Surface.returns ->
+                         match returns with
+                         | Decided { decided = d } ->
+                             Decided { decided = { d with in_ = Channels } }
+                         | _ -> failwith "not decided")
+                       s.returns;
+                 })
+               m.gives;
+         }))
     "/wire/members/3/gives/signature/returns/decided/by/parameter: names \
      operation, which is no channel's name: what is decided in channels is \
      decided by a ChannelName, an UnscopedChannelName or a ScopedChannelName";
-  surface specs ~why:"has a parameter decide in takes"
-    "wire/members/0/gives/signature/parameters/1/schema/decided/in"
-    (fun _ -> `String "takes")
+  refuses ~why:"has a parameter decide in takes" "client/surface.json"
+    (wire_member 0 (fun (m : Surface.wire_members_item) ->
+         {
+           m with
+           gives =
+             signature
+               (fun s ->
+                 {
+                   s with
+                   parameters =
+                     nth 1
+                       (parameter_schema
+                          (decided (fun d -> { d with in_ = Takes })))
+                       s.parameters;
+                 })
+               m.gives;
+         }))
     "/wire/members/0/gives/signature/parameters/1/schema/decided/in: is takes, \
      and a parameter decides only in channels, request or result";
-  surface specs ~why:"has a member beside a function decide in channels"
-    "worker/1/members/18/gives/signature/parameters/0/schema/decided/in"
-    (fun _ -> `String "channels")
+  refuses ~why:"has a member beside a function decide in channels"
+    "client/surface.json"
+    (worker_member 1 18 (fun (m : Surface.members_item) ->
+         {
+           m with
+           gives =
+             signature
+               (fun s ->
+                 {
+                   s with
+                   parameters =
+                     nth 0
+                       (parameter_schema
+                          (decided (fun d -> { d with in_ = Channels })))
+                       s.parameters;
+                 })
+               m.gives;
+         }))
     "/worker/1/members/18/gives/signature/parameters/0/schema/decided/in: is \
      channels, and a member beside the function decides only in takes";
-  surface specs
-    ~why:"has a stream give a refused frame as other than a FrameRefusal"
-    "wire/members/1/gives/signature/returns/refused/$ref"
-    (fun _ -> `String (id "Fault.json"))
+  refuses ~why:"has a stream give a refused frame as other than a FrameRefusal"
+    "client/surface.json"
+    (wire_member 1 (fun (m : Surface.wire_members_item) ->
+         {
+           m with
+           gives =
+             signature
+               (fun s ->
+                 {
+                   s with
+                   returns =
+                     some "returns"
+                       (fun (returns : Surface.returns) : Surface.returns ->
+                         match returns with
+                         | Stream r ->
+                             Stream
+                               {
+                                 r with
+                                 refused =
+                                   some "refused"
+                                     (fun (f : Surface.reference) ->
+                                       {
+                                         f with
+                                         ref =
+                                           {
+                                             f.ref with
+                                             target = id "Fault.json";
+                                           };
+                                       })
+                                     r.refused;
+                               }
+                         | _ -> failwith "no stream")
+                       s.returns;
+                 })
+               m.gives;
+         }))
     "/wire/members/1/gives/signature/returns/refused: is not FrameRefusal, \
      which a refused frame is given as";
-  changed specs ~why:"names a channel the registry does not have"
-    "client/types/ChannelName.json" "enum/0"
-    (fun _ -> `String "nowhere:here")
+  refuses ~why:"names a channel the registry does not have"
+    "client/types/ChannelName.json"
+    (schema "client/types/ChannelName.json" (fun s ->
+         {
+           s with
+           enum =
+             some "enum"
+               (nth 0 (fun _ -> Schema.String_literal "nowhere:here"))
+               s.enum;
+         }))
     "/enum/0: is nowhere:here, where bus/registry.json's channels, each once \
      and in its order, have yield:created";
-  changed specs ~why:"leaves out a channel a resource's scope carries"
-    "client/types/ScopedChannelName.json" "enum"
-    (function
-      | `List names ->
-          `List (List.filteri (fun i _ -> i < List.length names - 1) names)
-      | other -> other)
+  refuses ~why:"leaves out a channel a resource's scope carries"
+    "client/types/ScopedChannelName.json"
+    (schema "client/types/ScopedChannelName.json" (fun s ->
+         {
+           s with
+           enum =
+             some "enum"
+               (fun names ->
+                 List.filteri (fun i _ -> i < List.length names - 1) names)
+               s.enum;
+         }))
     "/enum/12: is nothing, where bus/registry.json's channels audience.scoped \
      lists, each once and in its order, have job:failed";
-  changed specs ~why:"names an operation the registry does not have"
-    "client/types/OperationName.json" "enum/0"
-    (fun _ -> `String "x:y")
+  refuses ~why:"names an operation the registry does not have"
+    "client/types/OperationName.json"
+    (schema "client/types/OperationName.json" (fun s ->
+         {
+           s with
+           enum =
+             some "enum" (nth 0 (fun _ -> Schema.String_literal "x:y")) s.enum;
+         }))
     "/enum/0: is x:y, where bus/registry.json's operations, by their requests, \
      each once and in its order, have bind:update-body";
-  surface specs ~why:"has a method take what is the SDK's own"
-    "namespaces/0/methods/0/parameters/0"
-    (members (List.remove_assoc "schema"))
+  refuses ~why:"has a method take what is the SDK's own" "client/surface.json"
+    (method_ 0 0 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           parameters =
+             nth 0
+               (fun (p : Surface.parameters_item) : Surface.parameters_item ->
+                 match p with
+                 | Value v -> Value { v with schema = None }
+                 | Callback _ -> failwith "a callback")
+               m.parameters;
+         }))
     "/namespaces/0/methods/0/parameters/0: states no schema, and a method \
      takes only what Protocol states";
-  surface specs ~why:"has a case give a parameter that is the SDK's own"
-    "namespaces/0/methods/0/parameters/0"
-    (members (List.remove_assoc "schema"))
+  refuses ~why:"has a case give a parameter that is the SDK's own"
+    "client/surface.json"
+    (method_ 0 0 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           parameters =
+             nth 0
+               (fun (p : Surface.parameters_item) : Surface.parameters_item ->
+                 match p with
+                 | Value v -> Value { v with schema = None }
+                 | Callback _ -> failwith "a callback")
+               m.parameters;
+         }))
     "/namespaces/0/methods/0/cases/0/args/type: is the SDK's own, which a case \
      cannot give";
-  changed specs ~why:"tells CacheState's branches apart by other statuses"
-    "client/types/CacheState.json" "oneOf/0/properties/status/enum/0"
-    (fun _ -> `String "stale")
+  refuses ~why:"tells CacheState's branches apart by other statuses"
+    "client/types/CacheState.json"
+    (schema "client/types/CacheState.json" (fun s ->
+         {
+           s with
+           one_of =
+             some "oneOf"
+               (nth 0
+                  (keywords
+                     (property "status" (fun status ->
+                          {
+                            status with
+                            enum =
+                              some "enum"
+                                (nth 0 (fun _ -> Schema.String_literal "stale"))
+                                status.enum;
+                          }))))
+               s.one_of;
+         }))
     "/oneOf: is told apart by status [\"stale\",\"ready\",\"failed\"], not, \
      one branch each and in order, CacheStatus's \
      [\"pending\",\"ready\",\"failed\"]";
-  changed specs ~why:"tells JobEvent's branches apart by other kinds"
-    "client/types/JobEvent.json" "oneOf/2/properties/kind/enum/0"
-    (fun _ -> `String "retrying")
+  refuses ~why:"tells JobEvent's branches apart by other kinds"
+    "client/types/JobEvent.json"
+    (schema "client/types/JobEvent.json" (fun s ->
+         {
+           s with
+           one_of =
+             some "oneOf"
+               (nth 2
+                  (keywords
+                     (property "kind" (fun kind ->
+                          {
+                            kind with
+                            enum =
+                              some "enum"
+                                (nth 0 (fun _ ->
+                                     Schema.String_literal "retrying"))
+                                kind.enum;
+                          }))))
+               s.one_of;
+         }))
     "/oneOf: is told apart by kind \
      [\"created\",\"progress\",\"retrying\",\"refused\",\"complete\"], not, \
      one branch each and in order, JobEventKind's \
      [\"created\",\"progress\",\"failed\",\"refused\",\"complete\"]";
-  changed specs ~why:"names a type parameter its client type does not declare"
+  refuses ~why:"names a type parameter its client type does not declare"
     "client/types/SearchState.json"
-    "properties/results/items/x-xynolog-typeParameter"
-    (fun _ -> `String "S")
+    (schema "client/types/SearchState.json"
+       (property "results" (fun results ->
+            {
+              results with
+              items =
+                some "items"
+                  (keywords (fun items ->
+                       { items with type_parameter = Some "S" }))
+                  results.items;
+            })))
     "/properties/results/items: names the type parameter S, which its \
      x-xynolog-typeParameters does not declare";
-  changed specs ~why:"declares a type parameter its client type does not name"
-    "client/types/SearchState.json" "x-xynolog-typeParameters"
-    (fun _ -> `List [ `String "R"; `String "S" ])
+  refuses ~why:"declares a type parameter its client type does not name"
+    "client/types/SearchState.json"
+    (schema "client/types/SearchState.json" (fun s ->
+         { s with type_parameters = Some [ "R"; "S" ] }))
     "/x-xynolog-typeParameters/1: declares S, which nothing in it names";
-  surface specs
-    ~why:"has a member's gives name what is no component or client type"
-    "worker/0/members/3/gives/schema/$ref"
-    (fun _ -> `String (id "WorkerConfig.json"))
+  refuses ~why:"has a member's gives name what is no component or client type"
+    "client/surface.json"
+    (worker_member 0 3 (fun (m : Surface.members_item) ->
+         {
+           m with
+           gives = gives_schema (refer (id "WorkerConfig.json")) m.gives;
+         }))
     "/worker/0/members/3/gives/schema/$ref: names \
      https://xynolog.org/protocol/WorkerConfig.json, worker/WorkerConfig.json, \
      which is not a component or a client type";
-  refused specs ~why:"has a member a case expects null of always hold one"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "client/surface.json")
-        (update [ "stateUnits"; "4"; "members"; "0"; "gives"; "absent" ]
-           (fun _ -> `Bool false)))
-    "client/state-units.json: \
-     /cases/4/steps/0/expect/unit/hoveredAnnotationId: is null, and beckon's \
+  refuses ~why:"has a member a case expects null of always hold one"
+    "client/state-units.json"
+    (unit_member 4 0 (fun (m : Surface.item_members_item) ->
+         match m.gives with
+         | Watched g ->
+             { m with gives = Watched { g with absent = Some false } }
+         | _ -> failwith "hoveredAnnotationId is not watched"))
+    "/cases/4/steps/0/expect/unit/hoveredAnnotationId: is null, and beckon's \
      hoveredAnnotationId always holds one";
-  changed specs ~why:"expects a member to hold what its gives does not"
-    "client/state-units.json" "cases/34/steps/0/expect/unit/isGenerating"
-    (fun _ -> `String "no")
+  refuses ~why:"expects a member to hold what its gives does not"
+    "client/state-units.json"
+    (state_units_step 34 0 (function
+      | Expect { expect } ->
+          Expect
+            {
+              expect =
+                named "unit"
+                  (named "isGenerating" (fun _ -> `String "no"))
+                  expect;
+            }
+      | _ -> failwith "no expect"))
     "/cases/34/steps/0/expect/unit/isGenerating: is \"no\", which is no boolean";
-  changed specs ~why:"expects a member its unit does not have"
-    "client/state-units.json" "cases/34/steps/0/expect/unit"
-    (function
-      | `Assoc members -> `Assoc (members @ [ ("isGoing", `Bool true) ])
-      | _ -> failwith "cases/34/steps/0/expect/unit is no object")
+  refuses ~why:"expects a member its unit does not have"
+    "client/state-units.json"
+    (state_units_step 34 0 (function
+      | Expect { expect } ->
+          Expect
+            {
+              expect =
+                named "unit"
+                  (fun unit -> unit @ [ ("isGoing", `Bool true) ])
+                  expect;
+            }
+      | _ -> failwith "no expect"))
     "/cases/34/steps/0/expect/unit/isGoing: is no member of yield";
-  changed specs ~why:"has a case of a unit the surface has not"
-    "client/state-units.json" "cases/34/unit"
-    (fun _ -> `String "nowhere")
+  refuses ~why:"has a case of a unit the surface has not"
+    "client/state-units.json"
+    (state_units_case 34 (fun c -> { c with unit = "nowhere" }))
     "/cases/34/unit: names nowhere, which is no state unit of \
      client/surface.json";
-  changed specs ~why:"has a query's value name an $id no schema states"
-    "client/refresh.json" "queries/0/value/$ref"
-    (fun _ -> `String (id "Nowhere.json"))
+  refuses ~why:"has a query's value name an $id no schema states"
+    "client/refresh.json"
+    (refresh_query 0 (query_value (id "Nowhere.json")))
     "/queries/0/value/$ref: names https://xynolog.org/protocol/Nowhere.json, \
      an $id no JSON Schema states";
-  changed specs ~why:"has a query's value name a client type"
-    "client/refresh.json" "queries/0/value/$ref"
-    (fun _ -> `String (id "DeviceCode.json"))
+  refuses ~why:"has a query's value name a client type" "client/refresh.json"
+    (refresh_query 0 (query_value (id "DeviceCode.json")))
     "/queries/0/value/$ref: names \
      https://xynolog.org/protocol/DeviceCode.json, \
      client/types/DeviceCode.json, which is not a component";
-  changed specs ~why:"has an MCP tool call a method the surface has not"
-    "mcp/tools.json" "tools/1/calls/0"
-    (fun _ -> `String "match.nowhere")
+  refuses ~why:"has an MCP tool call a method the surface has not"
+    "mcp/tools.json"
+    (mcp_tool 1 (fun t ->
+         { t with calls = nth 0 (fun _ -> "match.nowhere") t.calls }))
     "/tools/1/calls/0: match.nowhere is no method of client/surface.json";
-  changed specs ~why:"has an MCP tool call a method leftOut leaves out"
-    "mcp/tools.json" "tools/1/calls/0"
-    (fun _ -> `String "browse.annotation")
+  refuses ~why:"has an MCP tool call a method leftOut leaves out"
+    "mcp/tools.json"
+    (mcp_tool 1 (fun t ->
+         { t with calls = nth 0 (fun _ -> "browse.annotation") t.calls }))
     "/tools/1/calls/0: browse.annotation is called, and leftOut leaves it out";
-  changed specs ~why:"leaves a surface method neither called nor left out"
-    "mcp/tools.json" "leftOut"
-    (function
-      | `Assoc members -> `Assoc (List.remove_assoc "browse.annotation" members)
-      | _ -> failwith "leftOut is no object")
+  refuses ~why:"leaves a surface method neither called nor left out"
+    "mcp/tools.json"
+    (mcp (fun t ->
+         { t with left_out = List.remove_assoc "browse.annotation" t.left_out }))
     "/leftOut: browse.annotation is a method of client/surface.json no tool \
      calls, and leftOut gives no reason for leaving it out";
-  changed specs ~why:"names two MCP tools alike" "mcp/tools.json" "tools/2/name"
-    (fun _ -> `String "match_resources")
+  refuses ~why:"names two MCP tools alike" "mcp/tools.json"
+    (mcp_tool 2 (fun t -> { t with name = "match_resources" }))
     "/tools/2/name: names match_resources, which another tool is named";
-  changed specs ~why:"has an MCP argument from a component that is none"
-    "mcp/tools.json" "tools/1/arguments/0/from"
-    (fun _ -> `String "Nowhere")
+  refuses ~why:"has an MCP argument from a component that is none"
+    "mcp/tools.json"
+    (mcp_tool 1 (fun t ->
+         {
+           t with
+           arguments =
+             nth 0
+               (fun (a : Tables.Mcp_tools.arguments_item) :
+                    Tables.Mcp_tools.arguments_item ->
+                 match a with
+                 | Argument_member a ->
+                     Argument_member { a with from = "Nowhere" }
+                 | _ -> failwith "no member argument")
+               t.arguments;
+         }))
     "/tools/1/arguments/0/from: Nowhere is no component: components/schemas/ \
      has no Nowhere.json";
-  changed specs ~why:"has an MCP argument a member its component lacks"
-    "mcp/tools.json" "tools/1/arguments/0/member"
-    (fun _ -> `String "nowhere")
+  refuses ~why:"has an MCP argument a member its component lacks"
+    "mcp/tools.json"
+    (mcp_tool 1 (fun t ->
+         {
+           t with
+           arguments =
+             nth 0
+               (fun (a : Tables.Mcp_tools.arguments_item) :
+                    Tables.Mcp_tools.arguments_item ->
+                 match a with
+                 | Argument_member a ->
+                     Argument_member { a with member = "nowhere" }
+                 | _ -> failwith "no member argument")
+               t.arguments;
+         }))
     "/tools/1/arguments/0/member: MatchResourcesRequest states no property \
      nowhere";
-  changed specs ~why:"has an MCP tool's own schema refer to a schema"
-    "mcp/tools.json" "kb"
-    (function
-      | `Assoc members ->
-          `Assoc
-            (members
-            @ [
-                ("$ref", `String "https://xynolog.org/protocol/ResourceId.json");
-              ])
-      | _ -> failwith "kb is no object")
+  refuses ~why:"has an MCP tool's own schema refer to a schema" "mcp/tools.json"
+    (mcp (fun t ->
+         {
+           t with
+           kb =
+             keywords
+               (fun kb ->
+                 {
+                   kb with
+                   ref_ =
+                     Some
+                       {
+                         Decode.target =
+                           "https://xynolog.org/protocol/ResourceId.json";
+                         file = "mcp/tools.json";
+                         pointer = "/kb/$ref";
+                       };
+                 })
+               t.kb;
+         }))
     "/kb/$ref: refers to a schema from the MCP layer's own";
   let control_id =
     "does not match ^https://xynolog\\.org/protocol/[A-Z][A-Za-z]*\\.json$"
   in
-  changed specs ~why:"has a control method name its params by path"
-    "control/methods.json" "methods/0/params"
-    (fun _ -> `String "./AboutParams.json")
+  refuses ~why:"has a control method name its params by path"
+    "control/methods.json"
+    (control_methods (fun t ->
+         {
+           t with
+           methods =
+             nth 0
+               (fun (m : Tables.Control_methods.methods_item) ->
+                 { m with params = "./AboutParams.json" })
+               t.methods;
+         }))
     ("/methods/0/params: " ^ control_id);
-  changed specs ~why:"has a control notification name its params by name"
-    "control/methods.json" "notifications/0/params"
-    (fun _ -> `String "Progress")
+  refuses ~why:"has a control notification name its params by name"
+    "control/methods.json"
+    (control_methods (fun t ->
+         {
+           t with
+           notifications =
+             nth 0
+               (fun (n : Tables.Control_methods.notifications_item) ->
+                 { n with params = "Progress" })
+               t.notifications;
+         }))
     ("/notifications/0/params: " ^ control_id);
-  changed specs ~why:"has a control method name a node within a schema"
-    "control/methods.json" "methods/0/result"
-    (fun _ -> `String (id "AboutResult.json#/properties/version"))
+  refuses ~why:"has a control method name a node within a schema"
+    "control/methods.json"
+    (control_methods (fun t ->
+         {
+           t with
+           methods =
+             nth 0
+               (fun (m : Tables.Control_methods.methods_item) ->
+                 { m with result = id "AboutResult.json#/properties/version" })
+               t.methods;
+         }))
     ("/methods/0/result: " ^ control_id);
-  changed specs ~why:"has a run run a service telemetry names none of"
-    "control/RunService.json" "enum/0"
-    (fun _ -> `String "browser")
+  refuses ~why:"has a run run a service telemetry names none of"
+    "control/RunService.json"
+    (schema "control/RunService.json" (fun s ->
+         {
+           s with
+           enum =
+             some "enum"
+               (nth 0 (fun _ -> Schema.String_literal "browser"))
+               s.enum;
+         }))
     "/enum: names \
      [browser,dispatcher,gateway,librarian,smelter,weaver,worker], where \
      service-telemetry/ServiceTelemetryTelemetry.json names \
      [archivist,dispatcher,gateway,librarian,smelter,weaver,worker]";
-  changed specs ~why:"states one service group twice"
-    "control/service-groups.json" "groups/1/group"
-    (fun _ -> `String "record")
+  refuses ~why:"states one service group twice" "control/service-groups.json"
+    (service_groups (fun t ->
+         {
+           t with
+           groups =
+             nth 1
+               (fun (g : Tables.Control_service_groups.groups_item) ->
+                 { g with group = Record })
+               t.groups;
+         }))
     "/groups: names the groups \
      [record,record,issuer,knowledge-workers,providers,telemetry], where \
      ServiceGroup names \
      [record,index,issuer,knowledge-workers,providers,telemetry]";
-  changed specs ~why:"puts a role in two groups" "control/service-groups.json"
-    "groups/0/roles/0"
-    (fun _ -> `String "worker")
+  refuses ~why:"puts a role in two groups" "control/service-groups.json"
+    (service_groups (fun t ->
+         {
+           t with
+           groups =
+             nth 0
+               (fun (g : Tables.Control_service_groups.groups_item) ->
+                 {
+                   g with
+                   roles =
+                     nth 0
+                       (fun _ -> Tables.Control_service_groups.Worker)
+                       g.roles;
+                 })
+               t.groups;
+         }))
     "/groups: names the roles \
      [worker,archivist,dispatcher,messaging,librarian,smelter,weaver,graph,vectors,identity,identity-store,browser,worker,inference,embedding,collector,traces,metrics], \
      where ServiceRole names \
      [gateway,archivist,dispatcher,messaging,librarian,smelter,weaver,graph,vectors,identity,identity-store,browser,worker,inference,embedding,collector,traces,metrics]";
-  changed specs ~why:"has a run run a service that is no role"
-    "control/RunService.json" "enum/0"
-    (fun _ -> `String "forward")
+  refuses ~why:"has a run run a service that is no role"
+    "control/RunService.json"
+    (schema "control/RunService.json" (fun s ->
+         {
+           s with
+           enum =
+             some "enum"
+               (nth 0 (fun _ -> Schema.String_literal "forward"))
+               s.enum;
+         }))
     "/enum: names \
      [forward,dispatcher,gateway,librarian,smelter,weaver,worker], which are \
      not some of control/ServiceRole.json's \
      [gateway,archivist,dispatcher,messaging,librarian,smelter,weaver,graph,vectors,identity,identity-store,browser,worker,inference,embedding,collector,traces,metrics]";
-  changed specs ~why:"has a local stack generated for a provider none names"
-    "control/RootsInitParams.json" "properties/inference/enum/1"
-    (fun _ -> `String "bedrock")
+  refuses ~why:"has a local stack generated for a provider none names"
+    "control/RootsInitParams.json"
+    (schema "control/RootsInitParams.json"
+       (property "inference" (fun inference ->
+            {
+              inference with
+              enum =
+                some "enum"
+                  (nth 1 (fun _ -> Schema.String_literal "bedrock"))
+                  inference.enum;
+            })))
     "/properties/inference/enum: names [anthropic,bedrock], which are not some \
      of components/schemas/InferenceProvider.json's \
      [anthropic,google,llamacpp,ollama,openai,together,vllm]";
-  changed specs ~why:"has a control code answered under no JSON-RPC code"
-    "errors/codes.json" "control/codes/23/rpc"
-    (fun _ -> `Int (-32001))
+  refuses ~why:"has a control code answered under no JSON-RPC code"
+    "errors/codes.json"
+    (errors_codes (fun t ->
+         {
+           t with
+           control =
+             {
+               t.control with
+               codes =
+                 nth 23
+                   (fun (c : Tables.Errors_codes.control_codes_item) ->
+                     { c with rpc = -32001 })
+                   t.control.codes;
+             };
+         }))
     "/control/codes/23/rpc: is -32001, which is no code of \
      control/rpc-codes.json";
-  changed specs ~why:"has a control API answer under no JSON-RPC code"
-    "control/request-cases.json" "cases/8/answer/error/code"
-    (fun _ -> `Int (-32099))
+  refuses ~why:"has a control API answer under no JSON-RPC code"
+    "control/request-cases.json"
+    (request_answer 8 (fun e ->
+         { e with error = { e.error with code = -32099 } }))
     "/cases/8/answer/error/code: is -32099, which is no code of \
      control/rpc-codes.json";
-  changed specs ~why:"has a refusal of params be retryable"
-    "control/request-cases.json" "cases/9/answer/error/data/retryable"
-    (fun _ -> `Bool true)
+  refuses ~why:"has a refusal of params be retryable"
+    "control/request-cases.json"
+    (request_answer 9 (fun e ->
+         {
+           e with
+           error =
+             {
+               e.error with
+               data =
+                 some "data"
+                   (fun (d : Tables.Control_request_cases.data) ->
+                     { d with retryable = true })
+                   e.error.data;
+             };
+         }))
     "/cases/9/answer/error/data/retryable: is true, where errors/codes.json \
      states control.invalid-params is false (/control/codes/0/retryable)";
-  changed specs ~why:"has an operation's failure answered as invalid params"
-    "control/request-cases.json" "cases/9/answer/error/data/code"
-    (fun _ -> `String "control.invalid-value")
+  refuses ~why:"has an operation's failure answered as invalid params"
+    "control/request-cases.json"
+    (request_answer 9 (fun e ->
+         {
+           e with
+           error =
+             {
+               e.error with
+               data =
+                 some "data"
+                   (fun (d : Tables.Control_request_cases.data) ->
+                     { d with code = "control.invalid-value" })
+                   e.error.data;
+             };
+         }))
     "/cases/9/answer/error/data/code: is control.invalid-value, which \
      errors/codes.json answers under -32000, not -32602 (/control/codes/4/rpc)";
-  changed specs ~why:"has a method not found carry a control code"
-    "control/request-cases.json" "cases/8/answer/error"
-    (fun _ ->
-      `Assoc
-        [
-          ("code", `Int (-32601));
-          ( "data",
-            `Assoc
-              [ ("code", `String "control.failed"); ("retryable", `Bool true) ]
-          );
-        ])
+  refuses ~why:"has a method not found carry a control code"
+    "control/request-cases.json"
+    (request_answer 8 (fun e ->
+         {
+           e with
+           error =
+             {
+               code = -32601;
+               data =
+                 Some
+                   {
+                     code = "control.failed";
+                     retryable = true;
+                     fields = None;
+                     supported = None;
+                   };
+             };
+         }))
     "/cases/8/answer/error/data: is stated, and no control code of \
      errors/codes.json is answered under -32601";
-  changed specs ~why:"has an internal error carry no control code"
-    "control/rpc-codes.json" "codes/4/data/code"
-    (fun _ -> `String "control.crashed")
+  refuses ~why:"has an internal error carry no control code"
+    "control/rpc-codes.json"
+    (rpc_code 4 (fun c ->
+         {
+           c with
+           data =
+             some "data"
+               (fun (d : Tables.Control_rpc_codes.error_data) ->
+                 { d with code = "control.crashed" })
+               c.data;
+         }))
     "/codes/4/data/code: is \"control.crashed\", which is no control code of \
      errors/codes.json";
-  changed specs ~why:"states one JSON-RPC code twice" "control/rpc-codes.json"
-    "codes/5/number"
-    (fun _ -> `Int (-32700))
+  refuses ~why:"states one JSON-RPC code twice" "control/rpc-codes.json"
+    (rpc_code 5 (fun c -> { c with number = -32700 }))
     "/codes/5/number: is -32700, which an earlier code states";
-  changed specs ~why:"has a control method send a notification none states"
-    "control/methods.json" "methods/2/sends/0"
-    (fun _ -> `String "notifications/nowhere")
+  refuses ~why:"has a control method send a notification none states"
+    "control/methods.json"
+    (control_methods (fun t ->
+         {
+           t with
+           methods =
+             nth 2
+               (fun (m : Tables.Control_methods.methods_item) ->
+                 {
+                   m with
+                   sends = nth 0 (fun _ -> "notifications/nowhere") m.sends;
+                 })
+               t.methods;
+         }))
     "/methods/2/sends/0: notifications/nowhere, which the table states no \
      notification of";
-  changed specs ~why:"has a control method send what the client sends"
-    "control/methods.json" "methods/2/sends/0"
-    (fun _ -> `String "notifications/cancelled")
+  refuses ~why:"has a control method send what the client sends"
+    "control/methods.json"
+    (control_methods (fun t ->
+         {
+           t with
+           methods =
+             nth 2
+               (fun (m : Tables.Control_methods.methods_item) ->
+                 {
+                   m with
+                   sends = nth 0 (fun _ -> "notifications/cancelled") m.sends;
+                 })
+               t.methods;
+         }))
     "/methods/2/sends/0: notifications/cancelled, which the client sends, not \
      the launcher";
-  changed specs ~why:"has control/methods.json name an $id no schema states"
-    "control/methods.json" "errorData"
-    (fun _ -> `String (id "Nowhere.json"))
+  refuses ~why:"has control/methods.json name an $id no schema states"
+    "control/methods.json"
+    (control_methods (fun t -> { t with error_data = id "Nowhere.json" }))
     "/errorData: names https://xynolog.org/protocol/Nowhere.json, an $id no \
      JSON Schema states";
-  changed specs ~why:"has control/methods.json name a schema outside control/"
-    "control/methods.json" "apiVersion"
-    (fun _ -> `String (id "JobId.json"))
+  refuses ~why:"has control/methods.json name a schema outside control/"
+    "control/methods.json"
+    (control_methods (fun t -> { t with api_version = id "JobId.json" }))
     "/apiVersion: names https://xynolog.org/protocol/JobId.json, \
      components/schemas/JobId.json, which is not a schema of control/";
-  let statuses values = `List (List.map (fun status -> `Int status) values) in
-  changed specs ~why:"has a retry set's statuses out of order"
-    "retry/rules.json" "boot/statuses"
-    (fun _ -> statuses [ 503; 429; 504 ])
+  refuses ~why:"has a retry set's statuses out of order" "retry/rules.json"
+    (retry_rules (fun r -> { r with boot = { statuses = [ 503; 429; 504 ] } }))
     "/boot/statuses: is not in ascending order";
-  changed specs ~why:"has a retry set name a status its statusFrom covers"
-    "retry/rules.json" "job/statuses"
-    (fun _ -> statuses [ 408; 429; 502 ])
+  refuses ~why:"has a retry set name a status its statusFrom covers"
+    "retry/rules.json"
+    (retry_rules (fun r ->
+         { r with job = { r.job with statuses = [ 408; 429; 502 ] } }))
     "/job/statusFrom: is 500, and /job/statuses names 502, which it covers";
-  changed specs ~why:"has a retry set name a status no row of its rule retries"
-    "retry/rules.json" "boot/statuses"
-    (fun _ -> statuses [ 429; 503; 504; 507 ])
+  refuses ~why:"has a retry set name a status no row of its rule retries"
+    "retry/rules.json"
+    (retry_rules (fun r ->
+         { r with boot = { statuses = [ 429; 503; 504; 507 ] } }))
     "/boot/statuses/3: is 507, and no row of retry/cases.json's boot rule \
      retries it";
-  changed specs ~why:"has a base64 case read as bytes other than its own"
-    "json/binary-cases.json" "cases/4/bytes"
-    (fun _ -> `String "fe")
+  refuses ~why:"has a base64 case read as bytes other than its own"
+    "json/binary-cases.json"
+    (binary_case 4 (fun c -> { c with bytes = Some "fe" }))
     "/cases/4: \"/w==\" is read as ff by RFC 4648, where the case says fe";
-  changed specs ~why:"has a refused base64 case RFC 4648 reads"
-    "json/binary-cases.json" "cases/7/text"
-    (fun _ -> `String "/w==")
+  refuses ~why:"has a refused base64 case RFC 4648 reads"
+    "json/binary-cases.json"
+    (binary_case 7 (fun c -> { c with text = "/w==" }))
     "/cases/7: \"/w==\" is read as ff by RFC 4648, where the case says refused";
-  changed specs ~why:"has a base64 case whose unused bits are not zero"
-    "json/binary-cases.json" "cases/1/text"
-    (fun _ -> `String "YR==")
+  refuses ~why:"has a base64 case whose unused bits are not zero"
+    "json/binary-cases.json"
+    (binary_case 1 (fun c -> { c with text = "YR==" }))
     "/cases/1: \"YR==\" is refused by RFC 4648, where the case says 61";
-  refused specs ~why:"has a retry row a status set disagrees with"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "retry/rules.json")
-        (update [ "transport"; "statuses" ] (fun _ ->
-             statuses [ 408; 413; 429; 500; 502; 503 ])))
-    "retry/cases.json: /rules/26/retries: is true, and retry/rules.json's \
-     transport set says false";
-  refused specs ~why:"has a retry row the idempotent methods disagree with"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "retry/rules.json")
-        (update [ "transport"; "idempotentMethods" ] (fun _ ->
-             `List [ `String "GET"; `String "HEAD"; `String "PUT" ])))
-    "retry/cases.json: /rules/28/retries: is true, and retry/rules.json's \
-     transport set says false";
-  refused specs ~why:"has a retry row the no-response verdict disagrees with"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "retry/rules.json")
-        (update [ "refresh"; "noResponse" ] (fun _ -> `Bool false)))
-    "retry/cases.json: /rules/36/retries: is true, and retry/rules.json's \
-     refresh set says false";
-  refused specs ~why:"has a follow row its codes disagree with"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "retry/rules.json")
-        (update [ "follow"; "codes" ] (fun _ ->
-             `List
-               [
-                 `String "bus.peer-unavailable";
-                 `String "rate-limited";
-                 `String "unavailable";
-               ])))
-    "retry/cases.json: /rules/44/retries: is true, and retry/rules.json's \
-     follow set says false";
-  changed specs ~why:"retries at a follow code of no vocabulary it names"
-    "retry/rules.json" "follow/codes/0"
-    (fun _ -> `String "job.failed")
+  refuses ~why:"has a retry row a status set disagrees with" "retry/cases.json"
+    (retry_rules (fun r ->
+         {
+           r with
+           transport =
+             { r.transport with statuses = [ 408; 413; 429; 500; 502; 503 ] };
+         }))
+    "/rules/26/retries: is true, and retry/rules.json's transport set says \
+     false";
+  refuses ~why:"has a retry row the idempotent methods disagree with"
+    "retry/cases.json"
+    (retry_rules (fun r ->
+         {
+           r with
+           transport =
+             { r.transport with idempotent_methods = [ "GET"; "HEAD"; "PUT" ] };
+         }))
+    "/rules/28/retries: is true, and retry/rules.json's transport set says \
+     false";
+  refuses ~why:"has a retry row the no-response verdict disagrees with"
+    "retry/cases.json"
+    (retry_rules (fun r ->
+         { r with refresh = { r.refresh with no_response = false } }))
+    "/rules/36/retries: is true, and retry/rules.json's refresh set says false";
+  refuses ~why:"has a follow row its codes disagree with" "retry/cases.json"
+    (retry_rules (fun r ->
+         {
+           r with
+           follow =
+             {
+               codes = [ "bus.peer-unavailable"; "rate-limited"; "unavailable" ];
+             };
+         }))
+    "/rules/44/retries: is true, and retry/rules.json's follow set says false";
+  refuses ~why:"retries at a follow code of no vocabulary it names"
+    "retry/rules.json"
+    (retry_rules (fun r ->
+         {
+           r with
+           follow = { codes = nth 0 (fun _ -> "job.failed") r.follow.codes };
+         }))
     "/follow/codes/0: is job.failed, which is no code of \
      client/types/RequestFailureCode.json's vocabularies (busRequest, \
      transport)";
-  changed specs ~why:"names its follow codes out of order" "retry/rules.json"
-    "follow/codes"
-    (fun _ ->
-      `List
-        [
-          `String "unavailable";
-          `String "bus.timeout";
-          `String "bus.peer-unavailable";
-          `String "rate-limited";
-        ])
+  refuses ~why:"names its follow codes out of order" "retry/rules.json"
+    (retry_rules (fun r ->
+         {
+           r with
+           follow =
+             {
+               codes =
+                 [
+                   "unavailable";
+                   "bus.timeout";
+                   "bus.peer-unavailable";
+                   "rate-limited";
+                 ];
+             };
+         }))
     "/follow/codes: is not in the order errors/codes.json states its codes";
-  changed specs ~why:"has a shape case read that its schema does not allow"
-    "client/shape-cases.json" "cases/0/value"
-    (fun _ -> `Assoc [])
+  refuses ~why:"has a shape case read that its schema does not allow"
+    "client/shape-cases.json"
+    (shape_case 0 (function
+      | Shape_accepted c -> Shape_accepted { c with value = `Assoc [] }
+      | Shape_refused _ -> failwith "the first shape case is refused"))
     "/cases/0: is read, and Runner does not allow its value, by Protocol's \
      validator";
-  changed specs ~why:"has a shape case refused that its schema allows"
-    "client/shape-cases.json" "cases/2/value"
-    (fun _ -> `Assoc [ ("external", `String "db.example.org:5432") ])
+  refuses ~why:"has a shape case refused that its schema allows"
+    "client/shape-cases.json"
+    (shape_case 2 (function
+      | Shape_refused c ->
+          Shape_refused
+            {
+              c with
+              value = `Assoc [ ("external", `String "db.example.org:5432") ];
+            }
+      | Shape_accepted _ -> failwith "the third shape case is read"))
     "/cases/2: is refused, and Runner allows its value, by Protocol's validator";
-  (let read_code =
-     match
-       Yojson.Safe.from_file (Filename.concat specs "client/shape-cases.json")
-     with
-     | `Assoc table -> (
-         match List.assoc "cases" table with
-         | `List cases ->
-             List.find_index
-               (fun case ->
-                 match case with
-                 | `Assoc members ->
-                     List.assoc_opt "schema" members
-                     = Some (`String "ErrorData")
-                     && List.assoc_opt "refused" members = None
-                     && List.assoc_opt "value" members
-                        = Some
-                            (Yojson.Safe.from_string
-                               {|{"code":"control.invalid-params","retryable":false}|})
-                 | _ -> false)
-               cases
-         | _ -> None)
-     | _ -> None
+  (let control_code =
+     Yojson.Safe.from_string
+       {|{"code":"control.invalid-params","retryable":false}|}
    in
-   match read_code with
+   match
+     List.find_index
+       (function
+         | Tables.Client_shape_cases.Shape_accepted
+             { schema = "ErrorData"; value; _ } ->
+             value = control_code
+         | _ -> false)
+       spec.tables.client_shape_cases.cases
+   with
    | Some i ->
-       changed specs ~why:"has a shape case read a code of another vocabulary"
+       refuses ~why:"has a shape case read a code of another vocabulary"
          "client/shape-cases.json"
-         (Printf.sprintf "cases/%d/value/code" i)
-         (fun _ -> `String "bus.timeout")
+         (shape_case i (function
+           | Shape_accepted c ->
+               Shape_accepted
+                 {
+                   c with
+                   value =
+                     update [ "code" ] (fun _ -> `String "bus.timeout") c.value;
+                 }
+           | Shape_refused _ -> failwith "the case is refused"))
          (Printf.sprintf
             "/cases/%d: is read, and ErrorData does not allow its value, by \
              Protocol's validator"
             i)
    | None ->
        failwith "client/shape-cases.json reads no ErrorData of a control code");
-  changed specs ~why:"has a shape case name no schema file"
-    "client/shape-cases.json" "cases/0/schema"
-    (fun _ -> `String "Nowhere")
+  refuses ~why:"has a shape case name no schema file" "client/shape-cases.json"
+    (shape_case 0 (function
+      | Shape_accepted c -> Shape_accepted { c with schema = "Nowhere" }
+      | Shape_refused _ -> failwith "the first shape case is refused"))
     "/cases/0/schema: Nowhere names no schema file";
-  changed specs ~why:"names a schema by its path"
-    "components/schemas/JobCancelRequest.json" "properties/jobId/$ref"
-    (fun _ -> `String "./JobId.json")
+  refuses ~why:"names a schema by its path"
+    "components/schemas/JobCancelRequest.json"
+    (schema "components/schemas/JobCancelRequest.json"
+       (property "jobId" (retarget "./JobId.json")))
     "/properties/jobId/$ref: names the JSON Schema ./JobId.json by its path: a \
      JSON Schema is named by its $id, https://xynolog.org/protocol/JobId.json";
-  changed specs ~why:"maps a discriminator's value to a schema's path"
-    "components/schemas/JobCreateCommand.json" "discriminator/mapping/mark"
-    (fun _ -> `String "./MarkJobCreateCommand.json")
+  refuses ~why:"maps a discriminator's value to a schema's path"
+    "components/schemas/JobCreateCommand.json"
+    (schema "components/schemas/JobCreateCommand.json" (fun layer ->
+         {
+           layer with
+           discriminator =
+             some "discriminator"
+               (fun (d : Schema.discriminator) ->
+                 {
+                   d with
+                   mapping =
+                     some "mapping"
+                       (named "mark" (fun _ -> "./MarkJobCreateCommand.json"))
+                       d.mapping;
+                 })
+               layer.discriminator;
+         }))
     "/discriminator/mapping/mark: maps mark to \
      \"./MarkJobCreateCommand.json\", which is no JSON Schema's $id";
-  changed specs ~why:"has an integer with no maximum"
-    "components/schemas/JobMetadata.json" "properties/retryCount"
-    (fun _ -> `Assoc [ ("type", `String "integer"); ("minimum", `Int 0) ])
+  refuses ~why:"has an integer with no maximum"
+    "components/schemas/JobMetadata.json"
+    (schema "components/schemas/JobMetadata.json"
+       (properties
+          (named "retryCount" (fun _ ->
+               Schema.Schema
+                 {
+                   Schema.empty with
+                   type_ = Some [ Integer ];
+                   minimum = Some 0.;
+                 }))))
     "/properties/retryCount: is an integer with no maximum: every integer \
      states one, 9007199254740991 at the most";
-  changed specs ~why:"has an integer bounded past 2^53 - 1"
-    "components/schemas/JobMetadata.json" "properties/retryCount/maximum"
-    (fun _ -> `Int 9007199254740992)
+  refuses ~why:"has an integer bounded past 2^53 - 1"
+    "components/schemas/JobMetadata.json"
+    (schema "components/schemas/JobMetadata.json"
+       (property "retryCount" (fun count ->
+            { count with maximum = Some 9007199254740992. })))
     "/properties/retryCount: is an integer whose maximum is past \
      9007199254740991, the largest every SDK's numbers hold exactly";
-  changed specs ~why:"has an integer with no minimum"
-    "components/schemas/JobMetadata.json" "properties/retryCount"
-    (fun _ ->
-      `Assoc [ ("type", `String "integer"); ("maximum", `Int 9007199254740991) ])
+  refuses ~why:"has an integer with no minimum"
+    "components/schemas/JobMetadata.json"
+    (schema "components/schemas/JobMetadata.json"
+       (properties
+          (named "retryCount" (fun _ ->
+               Schema.Schema
+                 {
+                   Schema.empty with
+                   type_ = Some [ Integer ];
+                   maximum = Some 9007199254740991.;
+                 }))))
     "/properties/retryCount: is an integer with no minimum: every integer \
      states one, -9007199254740991 at the least";
-  changed specs ~why:"has an integer bounded below -(2^53 - 1)"
-    "components/schemas/JobMetadata.json" "properties/retryCount/minimum"
-    (fun _ -> `Int (-9007199254740992))
+  refuses ~why:"has an integer bounded below -(2^53 - 1)"
+    "components/schemas/JobMetadata.json"
+    (schema "components/schemas/JobMetadata.json"
+       (property "retryCount" (fun count ->
+            { count with minimum = Some (-9007199254740992.) })))
     "/properties/retryCount: is an integer whose minimum is below \
      -9007199254740991, the least every SDK's numbers hold exactly";
   refused specs ~why:"has a schema with a keyword the model does not know"
@@ -853,27 +1876,43 @@ let () =
         (identified "Unknown.json"
            {|"type":"string","contentEncoding":"base64"|}))
     "components/schemas/Unknown.json: /contentEncoding: an unknown member";
-  refused specs ~why:"lacks a path item a document names"
-    (fun copied -> Sys.remove (Filename.concat copied "paths/get-health.json"))
-    "openapi.json: /paths/~1api~1health/$ref: names paths/get-health.json, \
-     which Protocol does not have";
-  changed specs ~why:"names a path item by what is not its operationId"
-    "paths/get-status.json" "get/operationId"
-    (fun _ -> `String "getState")
+  refuses ~why:"lacks a path item a document names" "openapi.json"
+    (fun (spec : Spec.t) ->
+      { spec with path_items = without "paths/get-health.json" spec.path_items })
+    "/paths/~1api~1health/$ref: names paths/get-health.json, which Protocol \
+     does not have";
+  refuses ~why:"names a path item by what is not its operationId"
+    "paths/get-status.json"
+    (path_item "paths/get-status.json" (fun item ->
+         {
+           item with
+           get =
+             some "get"
+               (fun (o : Openapi.operation) ->
+                 { o with operation_id = "getState" })
+               item.get;
+         }))
     "/: is named get-status, and a path item's file is named by its \
      operationId, get-state";
-  changed specs ~why:"has a path item whose operations share no name"
-    "archivist/paths/resource-anchored-text.json" "put/operationId"
-    (fun _ -> `String "putAnchoredText")
+  refuses ~why:"has a path item whose operations share no name"
+    "archivist/paths/resource-anchored-text.json"
+    (path_item "archivist/paths/resource-anchored-text.json" (fun item ->
+         {
+           item with
+           put =
+             some "put"
+               (fun (o : Openapi.operation) ->
+                 { o with operation_id = "putAnchoredText" })
+               item.put;
+         }))
     "/: holds operations whose operationIds share no name after their verbs, \
      and a path item's file is named by the name they share";
-  refused specs ~why:"lists a component by what is not its file's name"
-    (fun copied ->
-      gateway_listing copied
-        (List.map (function
-          | "HealthResponse", reference -> ("Health", reference)
-          | member -> member)))
-    "openapi.json: /components/schemas/Health/$ref: lists \
+  refuses ~why:"lists a component by what is not its file's name" "openapi.json"
+    (gateway_schemas
+       (List.map (function
+         | "HealthResponse", reference -> ("Health", reference)
+         | member -> member)))
+    "/components/schemas/Health/$ref: lists \
      components/schemas/HealthResponse.json as Health, and a document lists a \
      component by its file's name, HealthResponse";
   refused specs ~why:"names a response's file in kebab case"
@@ -914,20 +1953,42 @@ let () =
       write (Filename.concat copied "smelter/fixtures/Stray.pdf") "")
     "smelter/fixtures/Stray.pdf: /: is named Stray, and a file that names no \
      component is named in kebab case";
-  refused specs ~why:"has two responses of one name"
-    (fun copied ->
-      write
-        (Filename.concat copied "archivist/responses/Unauthorized.json")
-        (In_channel.with_open_bin
-           (Filename.concat copied
-              "archivist/responses/ArchivistUnauthorized.json")
-           In_channel.input_all);
-      rewrite
-        (Filename.concat copied "archivist/paths/list-streams.json")
-        (repoint ~from:"../responses/ArchivistUnauthorized.json"
-           ~onto:"../responses/Unauthorized.json"))
-    "archivist/responses/Unauthorized.json: /: is the response Unauthorized, \
-     as components/responses/Unauthorized.json is: a response is named by its \
+  refuses ~why:"has two responses of one name"
+    "archivist/responses/Unauthorized.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        responses =
+          spec.responses
+          @ [
+              ( "archivist/responses/Unauthorized.json",
+                List.assoc "archivist/responses/ArchivistUnauthorized.json"
+                  spec.responses );
+            ];
+      }
+      |> path_item "archivist/paths/list-streams.json"
+           (operations (fun o ->
+                {
+                  o with
+                  responses =
+                    List.map
+                      (fun (status, (response : Openapi.response Openapi.or_ref))
+                         ->
+                        ( status,
+                          match response with
+                          | Ref r
+                            when r.target
+                                 = "../responses/ArchivistUnauthorized.json" ->
+                              Openapi.Ref
+                                {
+                                  r with
+                                  target = "../responses/Unauthorized.json";
+                                }
+                          | response -> response ))
+                      o.responses;
+                })))
+    "/: is the response Unauthorized, as \
+     components/responses/Unauthorized.json is: a response is named by its \
      file, and no two share a name";
   refused specs ~why:"lacks a table's schema"
     (fun copied -> Sys.remove (Filename.concat copied "retry/RetryCases.json"))
@@ -945,282 +2006,507 @@ let () =
       write (Filename.concat copied "components/stray-cases.json") "{}")
     "components/stray-cases.json: /: is a case table, and a table is at the \
      top of an area";
-  refused specs ~why:"has a table value its schema refuses"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "jobs/retry-cases.json")
-        (members
-           (List.map (function
-             | "cases", `List (`Assoc case :: rest) ->
-                 ( "cases",
-                   `List
-                     (`Assoc
-                        (List.map
-                           (function
-                             | "retryCount", _ -> ("retryCount", `Int (-1))
-                             | member -> member)
-                           case)
-                     :: rest) )
-             | member -> member))))
-    "jobs/retry-cases.json: /cases/0/retryCount: is less than 0";
-  refused specs
-    ~why:"has a component a route uses that the gateway does not list"
-    (fun copied -> gateway_listing copied (List.remove_assoc "HealthResponse"))
-    "components/schemas/HealthResponse.json: /: is a component schema, and the \
-     gateway's document does not list it";
-  refused specs ~why:"has a service's schema listed by the gateway"
-    (fun copied ->
-      list_in_gateway copied "WorkerConfig" (id "WorkerConfig.json"))
-    "openapi.json: /components/schemas/WorkerConfig/$ref: lists \
+  refuses ~why:"has a table value its schema refuses" "jobs/retry-cases.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           jobs_retry_cases =
+             {
+               t.jobs_retry_cases with
+               cases =
+                 nth 0
+                   (fun (c : Tables.Jobs_retry_cases.cases_item) ->
+                     { c with retry_count = -1 })
+                   t.jobs_retry_cases.cases;
+             };
+         }))
+    "/cases/0/retryCount: is less than 0";
+  refuses ~why:"has a component a route uses that the gateway does not list"
+    "components/schemas/HealthResponse.json"
+    (gateway_schemas (List.remove_assoc "HealthResponse"))
+    "/: is a component schema, and the gateway's document does not list it";
+  refuses ~why:"has a service's schema listed by the gateway" "openapi.json"
+    (gateway_schemas (fun schemas ->
+         schemas
+         @ [
+             ( "WorkerConfig",
+               {
+                 Decode.target = id "WorkerConfig.json";
+                 file = "openapi.json";
+                 pointer = "/components/schemas/WorkerConfig/$ref";
+               } );
+           ]))
+    "/components/schemas/WorkerConfig/$ref: lists \
      https://xynolog.org/protocol/WorkerConfig.json, worker/WorkerConfig.json, \
      which is neither a component schema nor discovery's: the gateway's \
      document lists the public schemas alone";
-  refused specs ~why:"has a gateway route that uses a service's schema"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "paths/get-health.json")
-        (repoint ~from:(id "HealthResponse.json")
-           ~onto:(id "DispatcherHealth.json")))
-    "paths/get-health.json: \
-     /get/responses/200/content/application~1json/schema/$ref: names \
+  refuses ~why:"has a gateway route that uses a service's schema"
+    "paths/get-health.json"
+    (path_item "paths/get-health.json" (fun item ->
+         {
+           item with
+           get =
+             some "get"
+               (fun (o : Openapi.operation) ->
+                 {
+                   o with
+                   responses =
+                     named "200"
+                       (function
+                         | Openapi.Inline (response : Openapi.response) ->
+                             Openapi.Inline
+                               {
+                                 response with
+                                 content =
+                                   some "content"
+                                     (named "application/json"
+                                        (fun (media : Openapi.media_type) ->
+                                          {
+                                            schema =
+                                              keywords
+                                                (fun s ->
+                                                  {
+                                                    s with
+                                                    ref_ =
+                                                      some "$ref"
+                                                        (fun (r :
+                                                               Decode.reference)
+                                                           ->
+                                                          {
+                                                            r with
+                                                            target =
+                                                              id
+                                                                "DispatcherHealth.json";
+                                                          })
+                                                        s.ref_;
+                                                  })
+                                                media.schema;
+                                          }))
+                                     response.content;
+                               }
+                         | Ref _ -> failwith "getHealth's 200 is a reference")
+                       o.responses;
+                 })
+               item.get;
+         }))
+    "/get/responses/200/content/application~1json/schema/$ref: names \
      https://xynolog.org/protocol/DispatcherHealth.json, \
      dispatcher/DispatcherHealth.json, outside components/schemas: what a \
      gateway route uses is a component schema";
-  refused specs ~why:"has a gateway operation that takes no trace context"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "paths/get-health.json")
-        (update [ "get"; "parameters" ] (function
-          | `List (taken :: _) -> `List [ taken ]
-          | _ -> failwith "no parameters")))
-    "paths/get-health.json: /: getHealth does not take \
-     components/parameters/Tracestate.json, which the gateway's document \
-     lists, and each of its operations takes";
-  refused specs ~why:"has a gateway operation take a parameter Protocol lacks"
-    (fun copied ->
-      Sys.remove
-        (Filename.concat copied "components/parameters/Tracestate.json"))
-    "openapi.json: /components/parameters/Tracestate/$ref: names \
+  refuses ~why:"has a gateway operation that takes no trace context"
+    "paths/get-health.json"
+    (path_item "paths/get-health.json" (fun item ->
+         {
+           item with
+           get =
+             some "get"
+               (fun (o : Openapi.operation) ->
+                 {
+                   o with
+                   parameters =
+                     some "parameters"
+                       (function
+                         | taken :: _ -> [ taken ]
+                         | [] -> failwith "no parameters")
+                       o.parameters;
+                 })
+               item.get;
+         }))
+    "/: getHealth does not take components/parameters/Tracestate.json, which \
+     the gateway's document lists, and each of its operations takes";
+  refuses ~why:"has a gateway operation take a parameter Protocol lacks"
+    "openapi.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        parameters =
+          without "components/parameters/Tracestate.json" spec.parameters;
+      })
+    "/components/parameters/Tracestate/$ref: names \
      components/parameters/Tracestate.json, which Protocol does not have";
-  refused specs ~why:"has a component schema that refers into a service's area"
-    (fun copied ->
-      write
-        (Filename.concat copied "components/schemas/Stray.json")
-        (identified "Stray.json"
-           {|"$ref":"https://xynolog.org/protocol/WorkerConfig.json"|});
-      list_in_gateway copied "Stray" (id "Stray.json"))
-    "components/schemas/Stray.json: /$ref: names \
-     https://xynolog.org/protocol/WorkerConfig.json, worker/WorkerConfig.json, \
-     outside components/schemas: a component schema refers to component \
-     schemas alone";
-  refused specs ~why:"has Archivist's own schema put back among the components"
-    (fun copied ->
-      let at = Filename.concat copied in
-      Sys.rename
-        (at "archivist/ArchivistHealth.json")
-        (at "components/schemas/ArchivistHealth.json");
-      list_in_gateway copied "ArchivistHealth" (id "ArchivistHealth.json"))
-    "components/schemas/ArchivistHealth.json: /: is reached by Archivist's \
-     document alone, not by a gateway route or the bus: it is Archivist's own, \
-     so its place is archivist/";
-  surface specs ~why:"may return nothing, and returns nothing at all"
-    "stateUnits/9/members/9/gives/signature/returns"
-    (fun _ -> `Null)
+  refuses ~why:"has a component schema that refers into a service's area"
+    "components/schemas/Stray.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        schemas =
+          spec.schemas
+          @ [
+              ( "components/schemas/Stray.json",
+                Schema.Schema
+                  {
+                    Schema.empty with
+                    schema = Some ();
+                    id = Some (id "Stray.json");
+                    ref_ =
+                      Some
+                        {
+                          Decode.target = id "WorkerConfig.json";
+                          file = "components/schemas/Stray.json";
+                          pointer = "/$ref";
+                        };
+                  } );
+            ];
+      }
+      |> gateway_schemas (fun schemas ->
+          schemas
+          @ [
+              ( "Stray",
+                {
+                  Decode.target = id "Stray.json";
+                  file = "openapi.json";
+                  pointer = "/components/schemas/Stray/$ref";
+                } );
+            ]))
+    "/$ref: names https://xynolog.org/protocol/WorkerConfig.json, \
+     worker/WorkerConfig.json, outside components/schemas: a component schema \
+     refers to component schemas alone";
+  refuses ~why:"has Archivist's own schema put back among the components"
+    "components/schemas/ArchivistHealth.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        schemas =
+          List.map
+            (fun (file, schema) ->
+              ( (if file = "archivist/ArchivistHealth.json" then
+                   "components/schemas/ArchivistHealth.json"
+                 else file),
+                schema ))
+            spec.schemas;
+      }
+      |> gateway_schemas (fun schemas ->
+          schemas
+          @ [
+              ( "ArchivistHealth",
+                {
+                  Decode.target = id "ArchivistHealth.json";
+                  file = "openapi.json";
+                  pointer = "/components/schemas/ArchivistHealth/$ref";
+                } );
+            ]))
+    "/: is reached by Archivist's document alone, not by a gateway route or \
+     the bus: it is Archivist's own, so its place is archivist/";
+  refuses ~why:"may return nothing, and returns nothing at all"
+    "client/surface.json"
+    (unit_member 9 9 (fun (m : Surface.item_members_item) ->
+         {
+           m with
+           gives = signature (fun s -> { s with returns = None }) m.gives;
+         }))
     "/stateUnits/9/members/9/gives/signature/absent: says it may return \
      nothing, and it returns nothing at all: a function that may return \
      nothing returns something when it does";
-  surface specs ~why:"returns a handed worker has not"
-    "worker/0/members/0/gives/signature/returns/handed"
-    (fun _ -> `String "nobody")
+  refuses ~why:"returns a handed worker has not" "client/surface.json"
+    (worker_member 0 0 (fun (m : Surface.members_item) ->
+         {
+           m with
+           gives =
+             signature
+               (fun s ->
+                 { s with returns = Some (Handed { handed = "nobody" }) })
+               m.gives;
+         }))
     "/worker/0/members/0/gives/signature/returns/handed: names nobody, which \
      is no handed of worker";
-  surface specs ~why:"returns a function as a member that is none"
-    "stateUnits/9/members/10/gives/signature/returns/function"
-    (fun _ -> `String "token")
+  refuses ~why:"returns a function as a member that is none"
+    "client/surface.json"
+    (unit_member 9 10 (fun (m : Surface.item_members_item) ->
+         {
+           m with
+           gives =
+             signature
+               (fun s ->
+                 { s with returns = Some (Function { function_ = "token" }) })
+               m.gives;
+         }))
     "/stateUnits/9/members/10/gives/signature/returns/function: names token, \
      which is no function";
-  surface specs ~why:"gives a method an argument it does not take"
-    "namespaces/8/methods/4/cases/0/args"
-    (members (fun args -> args @ [ ("jobID", `String "job-1") ]))
+  refuses ~why:"gives a method an argument it does not take"
+    "client/surface.json"
+    (method_case 8 4 0 (fun c ->
+         {
+           c with
+           args =
+             members (fun args -> args @ [ ("jobID", `String "job-1") ]) c.args;
+         }))
     "/namespaces/8/methods/4/cases/0/args/jobID: is no parameter of job.status";
-  surface specs ~why:"lacks an argument a method requires"
-    "namespaces/2/methods/1/cases/0/args"
-    (members (List.remove_assoc "annotationId"))
+  refuses ~why:"lacks an argument a method requires" "client/surface.json"
+    (method_case 2 1 0 (fun c ->
+         { c with args = members (List.remove_assoc "annotationId") c.args }))
     "/namespaces/2/methods/1/cases/0/args: lacks annotationId, which \
      mark.delete requires";
-  surface specs ~why:"gives an argument its parameter's schema refuses"
-    "namespaces/7/methods/4/cases/0/args/annotationId"
-    (fun _ -> `Int 5)
+  refuses ~why:"gives an argument its parameter's schema refuses"
+    "client/surface.json"
+    (method_case 7 4 0 (fun c ->
+         { c with args = update [ "annotationId" ] (fun _ -> `Int 5) c.args }))
     "/namespaces/7/methods/4/cases/0/args/annotationId: is none of the anyOf";
-  surface specs ~why:"misspells a member of an object argument"
-    "namespaces/5/methods/0/cases/1/args/options"
-    (members
-       (List.map (function
-         | "limit", value -> ("limmit", value)
-         | member -> member)))
+  refuses ~why:"misspells a member of an object argument" "client/surface.json"
+    (method_case 5 0 1 (fun c ->
+         {
+           c with
+           args =
+             update [ "options" ]
+               (members
+                  (List.map (function
+                    | "limit", value -> ("limmit", value)
+                    | member -> member)))
+               c.args;
+         }))
     "/namespaces/5/methods/0/cases/1/args/options/limmit: is a member the \
      schema does not state";
-  surface specs ~why:"gives an argument below its scalar's minimum"
-    "namespaces/6/methods/1/cases/1/args/stallDeadlineMs"
-    (fun _ -> `Int (-1))
+  refuses ~why:"gives an argument below its scalar's minimum"
+    "client/surface.json"
+    (method_case 6 1 1 (fun c ->
+         {
+           c with
+           args = update [ "stallDeadlineMs" ] (fun _ -> `Int (-1)) c.args;
+         }))
     "/namespaces/6/methods/1/cases/1/args/stallDeadlineMs: is less than 0";
-  changed specs ~why:"has a fixture name itself through another"
-    "client/state-units.json" "fixtures/context"
-    (fun _ -> `Assoc [ ("$fixture", `String "generation") ])
+  refuses ~why:"has a fixture name itself through another"
+    "client/state-units.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           client_state_units =
+             {
+               t.client_state_units with
+               fixtures =
+                 {
+                   t.client_state_units.fixtures with
+                   context = `Assoc [ ("$fixture", `String "generation") ];
+                 };
+             };
+         }))
     "/cases/34/steps/1/args/params/context: names the fixture generation, \
      which names itself";
-  changed specs ~why:"invokes a unit's member with an argument it does not take"
-    "client/state-units.json" "cases/17/steps/0/args"
-    (members (fun args -> args @ [ ("contextWindow", `Int 500) ]))
+  refuses ~why:"invokes a unit's member with an argument it does not take"
+    "client/state-units.json"
+    (state_units_step 17 0 (function
+      | Invoke i ->
+          Invoke { i with args = i.args @ [ ("contextWindow", `Int 500) ] }
+      | _ -> failwith "no invoke"))
     "/cases/17/steps/0/args/contextWindow: is no parameter of \
      gather.gatherAnnotation";
-  changed specs ~why:"invokes a unit's member without an argument it requires"
-    "client/state-units.json" "cases/17/steps/0/args"
-    (members (List.remove_assoc "annotationId"))
+  refuses ~why:"invokes a unit's member without an argument it requires"
+    "client/state-units.json"
+    (state_units_step 17 0 (function
+      | Invoke i ->
+          Invoke { i with args = List.remove_assoc "annotationId" i.args }
+      | _ -> failwith "no invoke"))
     "/cases/17/steps/0/args: lacks annotationId, which gather.gatherAnnotation \
      requires";
-  changed specs
-    ~why:"invokes a unit's member with an argument its schema refuses"
-    "client/state-units.json" "cases/17/steps/0/args/annotationId"
-    (fun _ -> `Int 5)
+  refuses ~why:"invokes a unit's member with an argument its schema refuses"
+    "client/state-units.json"
+    (state_units_step 17 0 (function
+      | Invoke i ->
+          Invoke { i with args = named "annotationId" (fun _ -> `Int 5) i.args }
+      | _ -> failwith "no invoke"))
     "/cases/17/steps/0/args/annotationId: is 5, which is no string";
-  changed specs
+  refuses
     ~why:"invokes a unit's member with null where its parameter is not absent"
-    "client/state-units.json" "cases/7/steps/0/args/annotationId"
-    (fun _ -> `Null)
+    "client/state-units.json"
+    (state_units_step 7 0 (function
+      | Invoke i ->
+          Invoke { i with args = named "annotationId" (fun _ -> `Null) i.args }
+      | _ -> failwith "no invoke"))
     "/cases/7/steps/0/args/annotationId: is null, which is no string";
-  refused specs
-    ~why:"has a case invoke a unit's member with what is the SDK's own"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "client/surface.json")
-        (update
-           [
-             "stateUnits";
-             "4";
-             "members";
-             "1";
-             "gives";
-             "signature";
-             "parameters";
-             "0";
-           ]
-           (members (List.remove_assoc "schema"))))
-    "client/state-units.json: /cases/7/steps/0/args/annotationId: is the SDK's \
-     own, which a case cannot give";
-  surface specs ~why:"names a fixture the table has not"
-    "namespaces/5/methods/0/cases/0/args/context"
-    (fun _ -> `Assoc [ ("$fixture", `String "nowhere") ])
+  refuses ~why:"has a case invoke a unit's member with what is the SDK's own"
+    "client/state-units.json"
+    (unit_member 4 1 (fun (m : Surface.item_members_item) ->
+         {
+           m with
+           gives =
+             signature
+               (fun s ->
+                 {
+                   s with
+                   parameters =
+                     nth 0
+                       (fun (p : Surface.parameters_item) :
+                            Surface.parameters_item ->
+                         match p with
+                         | Value v -> Value { v with schema = None }
+                         | Callback _ -> failwith "a callback")
+                       s.parameters;
+                 })
+               m.gives;
+         }))
+    "/cases/7/steps/0/args/annotationId: is the SDK's own, which a case cannot \
+     give";
+  refuses ~why:"names a fixture the table has not" "client/surface.json"
+    (method_case 5 0 0 (fun c ->
+         {
+           c with
+           args =
+             update [ "context" ]
+               (fun _ -> `Assoc [ ("$fixture", `String "nowhere") ])
+               c.args;
+         }))
     "/namespaces/5/methods/0/cases/0/args/context: names the fixture nowhere, \
      which the table has not";
-  surface specs ~why:"gives a callback as an argument"
-    "namespaces/8/methods/5/cases/0/args"
-    (members (fun args -> args @ [ ("onStatus", `Assoc []) ]))
+  refuses ~why:"gives a callback as an argument" "client/surface.json"
+    (method_case 8 5 0 (fun c ->
+         {
+           c with
+           args =
+             members (fun args -> args @ [ ("onStatus", `Assoc []) ]) c.args;
+         }))
     "/namespaces/8/methods/5/cases/0/args/onStatus: is a callback, which a \
      case cannot give";
-  surface specs ~why:"has a method take a parameter twice"
-    "namespaces/8/methods/4/parameters"
-    (function
-      | `List [ parameter ] -> `List [ parameter; parameter ]
-      | _ -> failwith "job.status takes one parameter")
+  refuses ~why:"has a method take a parameter twice" "client/surface.json"
+    (method_ 8 4 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           parameters =
+             (match m.parameters with
+             | [ parameter ] -> [ parameter; parameter ]
+             | _ -> failwith "job.status takes one parameter");
+         }))
     "/namespaces/8/methods/4/parameters/1: names jobId, which job.status takes \
      already";
   surface specs ~why:"has a method say nothing of what it returns"
     "namespaces/0/methods/0"
     (members (List.remove_assoc "returns"))
     "/namespaces/0/methods/0: lacks the member \"returns\"";
-  surface specs ~why:"has a signal return a value"
-    "namespaces/1/methods/17/returns"
-    (fun _ -> `Assoc [ ("$ref", `String (id "ResourceId.json")) ])
+  refuses ~why:"has a signal return a value" "client/surface.json"
+    (method_ 1 17 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           returns =
+             Some
+               (Reference
+                  {
+                    ref =
+                      {
+                        Decode.target = id "ResourceId.json";
+                        file = "client/surface.json";
+                        pointer = "/namespaces/1/methods/17/returns";
+                      };
+                    type_arguments = None;
+                  });
+         }))
     "/namespaces/1/methods/17/returns: is a value, and browse.click is a \
      signal, whose shape says all it gives: it returns null";
-  surface specs ~why:"has a count return a value"
-    "namespaces/7/methods/0/returns"
-    (fun _ ->
-      `Assoc
-        [
-          ("type", `String "integer");
-          ("minimum", `Int 0);
-          ("maximum", `Int 9007199254740991);
-          ("description", `String "How many.");
-        ])
+  refuses ~why:"has a count return a value" "client/surface.json"
+    (method_ 7 0 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           returns =
+             Some
+               (Scalar
+                  {
+                    type_ = Integer;
+                    minimum = Some 0;
+                    maximum = Some 9007199254740991;
+                    format = None;
+                    description = "How many.";
+                  });
+         }))
     "/namespaces/7/methods/0/returns: is a value, and beckon.attention is a \
      count, whose shape says all it gives: it returns null";
-  surface specs ~why:"has a stream return nothing"
-    "namespaces/4/methods/0/returns"
-    (fun _ -> `Null)
+  refuses ~why:"has a stream return nothing" "client/surface.json"
+    (method_ 4 0 (fun (m : Surface.methods_item) -> { m with returns = None }))
     "/namespaces/4/methods/0/returns: is null, and gather.annotation is a \
      stream, which gives a value";
-  surface specs ~why:"has an events method return another channel's schema"
-    "namespaces/8/methods/0/returns/$ref"
-    (fun _ -> `String (id "JobFailCommand.json"))
+  refuses ~why:"has an events method return another channel's schema"
+    "client/surface.json"
+    (method_ 8 0 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           returns = some "returns" (refer (id "JobFailCommand.json")) m.returns;
+         }))
     "/namespaces/8/methods/0/returns: is not \
      https://xynolog.org/protocol/JobQueuedEvent.json, the schema \
      bus/registry.json states for the channel job.queued observes";
-  let bounds = "bus/reply-bounds.json" in
-  changed specs ~why:"names a reply of no operation" bounds "replies"
-    (members (fun replies ->
+  refuses ~why:"names a reply of no operation" "bus/reply-bounds.json"
+    (reply_bounds (fun replies ->
          replies
          @ [
              ( "nowhere:requested",
-               `Assoc [ ("response", `Assoc [ ("grows", `String "always") ]) ]
-             );
+               [
+                 ("response", Tables.Bus_reply_bounds.Grows { grows = "always" });
+               ] );
            ]))
     "/replies/nowhere:requested: names nowhere:requested, which is no \
      operation of the registry";
-  refused specs ~why:"leaves a reply's unbounded list unnamed"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied bounds)
-        (update [ "replies" ]
-           (members (List.remove_assoc "browse:entity-types-requested"))))
-    "components/schemas/GetEntityTypesResponse.json: /properties/entityTypes: \
-     is response.entityTypes of browse:entity-types-result, a list with no \
-     bound that bus/reply-bounds.json does not name: bound it in its schema, \
-     or say what bounds it";
-  refused specs ~why:"names a list its schema bounds"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "components/schemas/GetEntityTypesResponse.json")
-        (update
-           [ "properties"; "entityTypes" ]
-           (members (fun schema -> schema @ [ ("maxItems", `Int 64) ]))))
-    "bus/reply-bounds.json: \
-     /replies/browse:entity-types-requested/response.entityTypes: names \
+  refuses ~why:"leaves a reply's unbounded list unnamed"
+    "components/schemas/GetEntityTypesResponse.json"
+    (reply_bounds (List.remove_assoc "browse:entity-types-requested"))
+    "/properties/entityTypes: is response.entityTypes of \
+     browse:entity-types-result, a list with no bound that \
+     bus/reply-bounds.json does not name: bound it in its schema, or say what \
+     bounds it";
+  refuses ~why:"names a list its schema bounds" "bus/reply-bounds.json"
+    (schema "components/schemas/GetEntityTypesResponse.json"
+       (property "entityTypes" (fun types -> { types with max_items = Some 64 })))
+    "/replies/browse:entity-types-requested/response.entityTypes: names \
      response.entityTypes of browse:entity-types-result, which its schema \
      bounds";
-  changed specs ~why:"names a list a reply does not carry" bounds
-    "replies/browse:entity-types-requested"
-    (members (fun entries ->
-         entries
-         @ [ ("response.nothing", `Assoc [ ("grows", `String "always") ]) ]))
+  refuses ~why:"names a list a reply does not carry" "bus/reply-bounds.json"
+    (reply_bounds
+       (named "browse:entity-types-requested" (fun entries ->
+            entries
+            @ [
+                ( "response.nothing",
+                  Tables.Bus_reply_bounds.Grows { grows = "always" } );
+              ])))
     "/replies/browse:entity-types-requested/response.nothing: names \
      response.nothing of browse:entity-types-result, which it does not carry";
-  changed specs ~why:"bounds a list by no member of its request" bounds
-    "replies/match:search-requested/response/by"
-    (fun _ -> `String "nowhere")
+  refuses ~why:"bounds a list by no member of its request"
+    "bus/reply-bounds.json"
+    (reply_bounds
+       (named "match:search-requested"
+          (named "response" (fun _ ->
+               Tables.Bus_reply_bounds.By { by = "nowhere" }))))
     "/replies/match:search-requested/response/by: is nowhere, which is no \
      member of match:search-requested";
-  changed specs ~why:"bounds a list by a member that bounds nothing" bounds
-    "replies/match:search-requested/response/by"
-    (fun _ -> `String "useSemanticScoring")
+  refuses ~why:"bounds a list by a member that bounds nothing"
+    "bus/reply-bounds.json"
+    (reply_bounds
+       (named "match:search-requested"
+          (named "response" (fun _ ->
+               Tables.Bus_reply_bounds.By { by = "useSemanticScoring" }))))
     "/replies/match:search-requested/response/by: is useSemanticScoring of \
      match:search-requested, which is neither an array nor an integer with a \
      maximum";
-  changed specs ~why:"has a description of an offset leave its unit out"
+  refuses ~why:"has a description of an offset leave its unit out"
     "components/schemas/TextPositionSelector.json"
-    "properties/start/description"
-    (fun _ -> `String "Where the selection starts.")
+    (schema "components/schemas/TextPositionSelector.json"
+       (property "start" (fun start ->
+            { start with description = Some "Where the selection starts." })))
     "/properties/start: carries an offset or a length of text, and its \
      description does not say that it counts code points";
-  changed specs ~why:"loses a member that carries an offset"
-    "client/types/TextSpan.json" "$defs/Members/allOf/0/properties"
-    (members (List.remove_assoc "end"))
+  refuses ~why:"loses a member that carries an offset"
+    "client/types/TextSpan.json"
+    (schema "client/types/TextSpan.json" (fun s ->
+         {
+           s with
+           defs =
+             some "$defs"
+               (named "Members"
+                  (keywords (fun members ->
+                       {
+                         members with
+                         all_of =
+                           some "allOf"
+                             (nth 0
+                                (keywords
+                                   (properties (List.remove_assoc "end"))))
+                             members.all_of;
+                       })))
+               s.defs;
+         }))
     "/$defs/Members/allOf/0/properties/end: is listed as carrying an offset or \
      a length of text, and is not there";
-  changed specs ~why:"has a new description speak of characters"
-    "components/schemas/UnitCursor.json" "properties/size/description"
-    (fun _ -> `String "How many characters the piece was cut at.")
+  refuses ~why:"has a new description speak of characters"
+    "components/schemas/UnitCursor.json"
+    (schema "components/schemas/UnitCursor.json"
+       (property "size" (fun size ->
+            {
+              size with
+              description = Some "How many characters the piece was cut at.";
+            })))
     "/properties/size: speaks of an offset or of characters and does not say \
      \"code points\": \"How many characters the piece was cut at.\"";
   refused specs ~why:"spells a counting table's astral characters in ASCII"
@@ -1231,853 +2517,1531 @@ let () =
     "text/offset-cases.json: /: counts offsets or lengths of text and has no \
      character outside the Basic Multilingual Plane to tell code points from \
      UTF-16 code units or bytes";
-  changed specs ~why:"lets a cancellation name more than a job"
-    "components/schemas/JobCancelRequest.json" "properties"
-    (members (fun m ->
-         m @ [ ("reason", `Assoc [ ("type", `String "string") ]) ]))
+  refuses ~why:"lets a cancellation name more than a job"
+    "components/schemas/JobCancelRequest.json"
+    (schema "components/schemas/JobCancelRequest.json"
+       (properties (fun m -> m @ [ ("reason", string_schema) ])))
     "/: is not exactly one required jobId, a JobId: a cancellation names one \
      job, and selects no other way";
-  changed specs ~why:"tells filters apart by another property"
-    "components/schemas/JobFilter.json" "discriminator/propertyName"
-    (fun _ -> `String "kind")
+  refuses ~why:"tells filters apart by another property"
+    "components/schemas/JobFilter.json"
+    (schema "components/schemas/JobFilter.json" (fun s ->
+         {
+           s with
+           discriminator =
+             some "discriminator"
+               (fun (d : Schema.discriminator) ->
+                 { d with property_name = "kind" })
+               s.discriminator;
+         }))
     "/discriminator: JobFilter is not told apart by jobType";
-  changed specs ~why:"maps a job description to no yield job"
-    "components/schemas/JobCreateCommand.json" "discriminator/mapping"
-    (members (List.remove_assoc "yield"))
+  refuses ~why:"maps a job description to no yield job"
+    "components/schemas/JobCreateCommand.json"
+    (schema "components/schemas/JobCreateCommand.json" (fun s ->
+         {
+           s with
+           discriminator =
+             some "discriminator"
+               (fun (d : Schema.discriminator) ->
+                 {
+                   d with
+                   mapping =
+                     some "mapping" (List.remove_assoc "yield") d.mapping;
+                 })
+               s.discriminator;
+         }))
     "/discriminator/mapping: JobCreateCommand is told apart by [mark], JobType \
      is [mark,yield]";
-  changed specs ~why:"has a filter select the other job type"
-    "components/schemas/MarkJobFilter.json" "properties/jobType/enum"
-    (fun _ -> `List [ `String "yield" ])
+  refuses ~why:"has a filter select the other job type"
+    "components/schemas/MarkJobFilter.json"
+    (schema "components/schemas/MarkJobFilter.json"
+       (property "jobType" (fun t ->
+            { t with enum = Some [ String_literal "yield" ] })))
     "/properties/jobType: JobFilter selects \
      https://xynolog.org/protocol/MarkJobFilter.json by jobType mark, whose \
      jobType is [yield]";
-  changed specs ~why:"opens a motivation's parameters"
-    "components/schemas/HighlightingJobParams.json" ""
-    (members (List.remove_assoc "additionalProperties"))
+  refuses ~why:"opens a motivation's parameters"
+    "components/schemas/HighlightingJobParams.json"
+    (schema "components/schemas/HighlightingJobParams.json" (fun s ->
+         { s with additional_properties = None }))
     "/: a highlighting job's parameters are open: a parameter it does not take \
      would be accepted";
-  changed specs ~why:"announces a mark job with other parameters"
-    "components/schemas/MarkJobQueuedEvent.json" "properties/params/$ref"
-    (fun _ -> `String (id "GenerationJobParams.json"))
+  refuses ~why:"announces a mark job with other parameters"
+    "components/schemas/MarkJobQueuedEvent.json"
+    (schema "components/schemas/MarkJobQueuedEvent.json"
+       (property "params" (retarget (id "GenerationJobParams.json"))))
     "/properties/params: a mark job is announced with \
      https://xynolog.org/protocol/GenerationJobParams.json, and created with \
      https://xynolog.org/protocol/MarkJobParams.json";
-  changed specs ~why:"states a yield job's parameters in three parts"
-    "components/schemas/GenerationJobParams.json" "allOf"
-    (function
-      | `List parts -> `List (parts @ [ `Assoc [ ("type", `String "object") ] ])
-      | _ -> failwith "no allOf")
+  refuses ~why:"states a yield job's parameters in three parts"
+    "components/schemas/GenerationJobParams.json"
+    (schema "components/schemas/GenerationJobParams.json" (fun s ->
+         {
+           s with
+           all_of =
+             some "allOf"
+               (fun parts ->
+                 parts
+                 @ [
+                     Schema.Schema { Schema.empty with type_ = Some [ Object ] };
+                   ])
+               s.all_of;
+         }))
     "/allOf: a yield job's parameters are not stated as what is asked for and \
      its input";
-  changed specs ~why:"gives a yield job an input beside its context"
-    "components/schemas/GenerationJobParams.json" "allOf/1/properties"
-    (members (fun m -> m @ [ ("more", `Assoc [ ("type", `String "string") ]) ]))
+  refuses ~why:"gives a yield job an input beside its context"
+    "components/schemas/GenerationJobParams.json"
+    (schema "components/schemas/GenerationJobParams.json" (fun s ->
+         {
+           s with
+           all_of =
+             some "allOf"
+               (nth 1
+                  (keywords
+                     (properties (fun m -> m @ [ ("more", string_schema) ]))))
+               s.all_of;
+         }))
     "/allOf/1: a yield job's input is [context,more], and an announcement \
      leaves out exactly its context";
-  changed specs ~why:"opens a filter" "components/schemas/YieldJobFilter.json"
-    ""
-    (members (List.remove_assoc "additionalProperties"))
+  refuses ~why:"opens a filter" "components/schemas/YieldJobFilter.json"
+    (schema "components/schemas/YieldJobFilter.json" (fun s ->
+         { s with additional_properties = None }))
     "/: a yield filter is open";
-  changed specs ~why:"has a filter name what a job does not have"
-    "components/schemas/YieldJobFilter.json" "properties"
-    (members (fun m ->
-         m @ [ ("nowhere", `Assoc [ ("type", `String "string") ]) ]))
+  refuses ~why:"has a filter name what a job does not have"
+    "components/schemas/YieldJobFilter.json"
+    (schema "components/schemas/YieldJobFilter.json"
+       (properties (fun m -> m @ [ ("nowhere", string_schema) ])))
     "/properties/nowhere: a yield filter names nowhere, which a yield job \
      description does not have";
-  changed specs ~why:"lets a mark filter leave out its motivation"
-    "components/schemas/MarkJobFilter.json" "properties/params/required"
-    (fun _ -> `List [])
+  refuses ~why:"lets a mark filter leave out its motivation"
+    "components/schemas/MarkJobFilter.json"
+    (schema "components/schemas/MarkJobFilter.json"
+       (property "params" (fun p -> { p with required = Some [] })))
     "/properties/params: a mark filter does not always state its motivation";
-  changed specs ~why:"gives JobResult a discriminant"
-    "components/schemas/JobResult.json" ""
-    (members (fun m ->
-         m @ [ ("discriminator", `Assoc [ ("propertyName", `String "kind") ]) ]))
+  refuses ~why:"gives JobResult a discriminant"
+    "components/schemas/JobResult.json"
+    (schema "components/schemas/JobResult.json" (fun s ->
+         {
+           s with
+           discriminator = Some { property_name = "kind"; mapping = None };
+         }))
     "/discriminator: JobResult has a discriminant of its own";
-  changed specs ~why:"opens a result" "components/schemas/JobDeclined.json" ""
-    (members (List.remove_assoc "additionalProperties"))
+  refuses ~why:"opens a result" "components/schemas/JobDeclined.json"
+    (schema "components/schemas/JobDeclined.json" (fun s ->
+         { s with additional_properties = None }))
     "/: https://xynolog.org/protocol/JobDeclined.json is open: another result \
      would decode as it";
-  changed specs ~why:"has a result state a kind"
-    "components/schemas/JobDeclined.json" "properties"
-    (members (fun m -> m @ [ ("kind", `Assoc [ ("type", `String "string") ]) ]))
+  refuses ~why:"has a result state a kind" "components/schemas/JobDeclined.json"
+    (schema "components/schemas/JobDeclined.json"
+       (properties (fun m -> m @ [ ("kind", string_schema) ])))
     "/properties/kind: https://xynolog.org/protocol/JobDeclined.json states a \
      kind";
-  refused specs ~why:"has two results require one member"
-    (fun copied ->
-      rewrite (Filename.concat copied "components/schemas/JobDeclined.json")
-        (fun json ->
-          json
-          |> update [ "properties" ]
-               (members (fun m ->
-                    m
-                    @ [
-                        ( "found",
-                          `Assoc
-                            [
-                              ("type", `String "integer");
-                              ("minimum", `Int 0);
-                              ("maximum", `Int 9007199254740991);
-                            ] );
-                      ]))
-          |> update [ "required" ] (function
-            | `List r -> `List (r @ [ `String "found" ])
-            | _ -> failwith "no required")))
-    "components/schemas/JobDeclined.json: /required: \
-     https://xynolog.org/protocol/JobDeclined.json and \
+  refuses ~why:"has two results require one member"
+    "components/schemas/JobDeclined.json"
+    (schema "components/schemas/JobDeclined.json" (fun s ->
+         let s =
+           properties
+             (fun m ->
+               m
+               @ [
+                   ( "found",
+                     Schema.Schema
+                       {
+                         Schema.empty with
+                         type_ = Some [ Integer ];
+                         minimum = Some 0.;
+                         maximum = Some 9007199254740991.;
+                       } );
+                 ])
+             s
+         in
+         {
+           s with
+           required = some "required" (fun r -> r @ [ "found" ]) s.required;
+         }))
+    "/required: https://xynolog.org/protocol/JobDeclined.json and \
      https://xynolog.org/protocol/MarkJobDone.json both require found";
-  changed specs ~why:"has JobResult hold a result no verb reports"
-    "components/schemas/JobResult.json" "oneOf"
-    (function
-      | `List rs ->
-          `List (rs @ [ `Assoc [ ("$ref", `String (id "JobPending.json")) ] ])
-      | _ -> failwith "no oneOf")
+  refuses ~why:"has JobResult hold a result no verb reports"
+    "components/schemas/JobResult.json"
+    (schema "components/schemas/JobResult.json" (fun s ->
+         {
+           s with
+           one_of =
+             some "oneOf"
+               (fun rs ->
+                 rs
+                 @ [
+                     Schema.Schema
+                       {
+                         Schema.empty with
+                         ref_ =
+                           Some
+                             {
+                               Decode.target = id "JobPending.json";
+                               file = "components/schemas/JobResult.json";
+                               pointer =
+                                 "/oneOf/"
+                                 ^ string_of_int (List.length rs)
+                                 ^ "/$ref";
+                             };
+                       };
+                   ])
+               s.one_of;
+         }))
     "/oneOf: the verbs report \
      [https://xynolog.org/protocol/JobDeclined.json,https://xynolog.org/protocol/MarkJobDone.json,https://xynolog.org/protocol/YieldJobDone.json], \
      JobResult is \
      [https://xynolog.org/protocol/MarkJobDone.json,https://xynolog.org/protocol/YieldJobDone.json,https://xynolog.org/protocol/JobDeclined.json,https://xynolog.org/protocol/JobPending.json]";
-  changed specs ~why:"names a storage record that is no schema"
-    "jobs/storage.json" "bucket/record"
-    (fun _ -> `String "Nowhere")
+  refuses ~why:"names a storage record that is no schema" "jobs/storage.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           jobs_storage =
+             {
+               t.jobs_storage with
+               bucket = { t.jobs_storage.bucket with record = "Nowhere" };
+             };
+         }))
     "/bucket/record: the storage layout's record Nowhere is not a schema";
-  changed specs ~why:"leaves a job type without a retry budget"
-    "jobs/budgets.json" "budgets"
-    (function
-      | `List (first :: _) -> `List [ first ] | _ -> failwith "no budgets")
+  refuses ~why:"leaves a job type without a retry budget" "jobs/budgets.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           jobs_budgets =
+             {
+               t.jobs_budgets with
+               budgets =
+                 (match t.jobs_budgets.budgets with
+                 | first :: _ -> [ first ]
+                 | [] -> failwith "no budgets");
+             };
+         }))
     "/budgets: the budgets are of [mark], and JobType is [mark,yield]";
-  changed specs ~why:"has the dispatcher refuse an operation it does not answer"
-    "dispatcher/messages.json" "refusals/0/operation"
-    (fun _ -> `String "job:limits-requested")
+  refuses ~why:"has the dispatcher refuse an operation it does not answer"
+    "dispatcher/messages.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           dispatcher_messages =
+             {
+               t.dispatcher_messages with
+               refusals =
+                 nth 0
+                   (fun (r : Tables.Dispatcher_messages.refusals_item) ->
+                     { r with operation = "job:limits-requested" })
+                   t.dispatcher_messages.refusals;
+             };
+         }))
     "/refusals/0/operation: job:limits-requested is no operation the registry \
      says the dispatcher answers";
-  changed specs ~why:"has the Archivist refuse an operation it does not answer"
-    "archivist/messages.json" "refusals/0/operations/0"
-    (fun _ -> `String "job:create")
+  refuses ~why:"has the Archivist refuse an operation it does not answer"
+    "archivist/messages.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           archivist_messages =
+             {
+               t.archivist_messages with
+               refusals =
+                 nth 0
+                   (fun (r : Tables.Archivist_messages.refusals_item) ->
+                     {
+                       r with
+                       operations = nth 0 (fun _ -> "job:create") r.operations;
+                     })
+                   t.archivist_messages.refusals;
+             };
+         }))
     "/refusals/0/operations/0: job:create is no operation the registry says \
      the Archivist answers";
-  changed specs ~why:"has a relationship of the graph go to no kind of node"
-    "graph/schema.json" "relationships/taggedAs/to"
-    (fun _ -> `String "tag")
+  refuses ~why:"has a relationship of the graph go to no kind of node"
+    "graph/schema.json"
+    (graph (fun g ->
+         {
+           g with
+           relationships =
+             {
+               g.relationships with
+               tagged_as = { g.relationships.tagged_as with to_ = "tag" };
+             };
+         }))
     "/relationships/taggedAs/to: tag is no kind of node under /nodes";
-  changed specs ~why:"makes the graph's stub of no kind of node"
-    "graph/schema.json" "stub/node"
-    (fun _ -> `String "link")
+  refuses ~why:"makes the graph's stub of no kind of node" "graph/schema.json"
+    (graph (fun g -> { g with stub = { g.stub with node = "link" } }))
     "/stub/node: link is no kind of node under /nodes";
-  changed specs ~why:"gives a node of the graph a row the codec does not store"
-    "graph/schema.json" "nodes/annotation/row"
-    (fun _ -> `String "annotationRead")
+  refuses ~why:"gives a node of the graph a row the codec does not store"
+    "graph/schema.json"
+    (graph (fun g ->
+         {
+           g with
+           nodes =
+             {
+               g.nodes with
+               annotation =
+                 { g.nodes.annotation with row = Some "annotationRead" };
+             };
+         }))
     "/nodes/annotation/row: annotationRead is no part of \
      graph/codec-cases.json that stores a row";
-  changed specs ~why:"keys a node of the graph by a property its row may lack"
-    "graph/schema.json" "nodes/resource/key"
-    (fun _ -> `String "storageUri")
+  refuses ~why:"keys a node of the graph by a property its row may lack"
+    "graph/schema.json"
+    (graph (fun g ->
+         {
+           g with
+           nodes =
+             {
+               g.nodes with
+               resource = { g.nodes.resource with key = "storageUri" };
+             };
+         }))
     "/nodes/resource/key: storageUri is no property resourceStored's row \
      requires";
-  changed specs ~why:"finds a node of the graph by a property its row lacks"
-    "graph/schema.json" "nodes/annotation/lookups/0"
-    (fun _ -> `String "resource")
+  refuses ~why:"finds a node of the graph by a property its row lacks"
+    "graph/schema.json"
+    (graph (fun g ->
+         {
+           g with
+           nodes =
+             {
+               g.nodes with
+               annotation =
+                 {
+                   g.nodes.annotation with
+                   lookups =
+                     nth 0 (fun _ -> "resource") g.nodes.annotation.lookups;
+                 };
+             };
+         }))
     "/nodes/annotation/lookups/0: resource is no property of \
      annotationStored's row";
-  changed specs ~why:"finds a node without a row by more than its key"
-    "graph/schema.json" "nodes/entityType/lookups"
-    (fun _ -> `List [ `String "label" ])
+  refuses ~why:"finds a node without a row by more than its key"
+    "graph/schema.json"
+    (graph (fun g ->
+         {
+           g with
+           nodes =
+             {
+               g.nodes with
+               entity_type = { g.nodes.entity_type with lookups = [ "label" ] };
+             };
+         }))
     "/nodes/entityType/lookups: a node without a row holds its key alone, and \
      is found by nothing else";
-  changed specs ~why:"marks the graph's stub by a property of its row"
-    "graph/schema.json" "stub/marker"
-    (fun _ -> `String "archived")
+  refuses ~why:"marks the graph's stub by a property of its row"
+    "graph/schema.json"
+    (graph (fun g -> { g with stub = { g.stub with marker = "archived" } }))
     "/stub/marker: archived is a property of resourceStored's row";
-  changed specs ~why:"has the Archivist answer an error of a route it lacks"
-    "archivist/messages.json" "http/0/method"
-    (fun _ -> `String "PUT")
+  refuses ~why:"has the Archivist answer an error of a route it lacks"
+    "archivist/messages.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           archivist_messages =
+             {
+               t.archivist_messages with
+               http =
+                 nth 0
+                   (fun (h : Tables.Archivist_messages.http_item) ->
+                     { h with method_ = Put })
+                   t.archivist_messages.http;
+             };
+         }))
     "/http/0/route: PUT /events is no operation of the Archivist's API";
-  changed specs ~why:"has the Smelter refuse an operation it does not answer"
-    "smelter/messages.json" "refusals/0/operation"
-    (fun _ -> `String "job:create")
+  refuses ~why:"has the Smelter refuse an operation it does not answer"
+    "smelter/messages.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           smelter_messages =
+             {
+               t.smelter_messages with
+               refusals =
+                 nth 0
+                   (fun (r : Tables.Smelter_messages.refusals_item) ->
+                     { r with operation = "job:create" })
+                   t.smelter_messages.refusals;
+             };
+         }))
     "/refusals/0/operation: job:create is no operation the registry says the \
      Smelter answers";
-  changed specs ~why:"has the worker log a message every service logs"
-    "worker/messages.json" "logged/0/message"
-    (fun _ -> `String "Knowledge base confirmed")
+  refuses ~why:"has the worker log a message every service logs"
+    "worker/messages.json"
+    (worker_messages (fun w ->
+         {
+           w with
+           logged =
+             nth 0
+               (fun (l : Tables.Worker_messages.smelter_messages_logged_item) ->
+                 { l with message = "Knowledge base confirmed" })
+               w.logged;
+         }))
     "/logged/0/message: \"Knowledge base confirmed\" is \
      service-telemetry/messages.json's, which every service it names logs from \
      there";
-  changed specs ~why:"has the Smelter apply a channel the registry lacks"
-    "smelter/applied.json" "events/0"
-    (fun _ -> `String "yield:forged")
+  refuses ~why:"has the Smelter apply a channel the registry lacks"
+    "smelter/applied.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           smelter_applied =
+             {
+               t.smelter_applied with
+               events = nth 0 (fun _ -> "yield:forged") t.smelter_applied.events;
+             };
+         }))
     "/events/0: yield:forged is no channel bus/registry.json declares";
-  changed specs ~why:"has the Weaver fold a channel the registry lacks"
-    "weaver/folded.json" "events/0"
-    (fun _ -> `String "yield:forged")
+  refuses ~why:"has the Weaver fold a channel the registry lacks"
+    "weaver/folded.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           weaver_folded =
+             {
+               t.weaver_folded with
+               events = nth 0 (fun _ -> "yield:forged") t.weaver_folded.events;
+             };
+         }))
     "/events/0: yield:forged is no channel bus/registry.json declares";
-  changed specs ~why:"has the Librarian follow a channel the registry lacks"
-    "librarian/followed.json" "signals/0"
-    (fun _ -> `String "weave:forged")
+  refuses ~why:"has the Librarian follow a channel the registry lacks"
+    "librarian/followed.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           librarian_followed =
+             {
+               t.librarian_followed with
+               signals =
+                 nth 0 (fun _ -> "weave:forged") t.librarian_followed.signals;
+             };
+         }))
     "/signals/0: weave:forged is no channel bus/registry.json declares";
-  changed specs ~why:"has the Smelter apply an event that is not recorded"
-    "smelter/applied.json" "events/0"
-    (fun _ -> `String "smelt:settled")
+  refuses ~why:"has the Smelter apply an event that is not recorded"
+    "smelter/applied.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           smelter_applied =
+             {
+               t.smelter_applied with
+               events =
+                 nth 0 (fun _ -> "smelt:settled") t.smelter_applied.events;
+             };
+         }))
     "/events/0: smelt:settled is no recorded event: bus/registry.json's \
      channel carries no stored event";
-  changed specs ~why:"has the Weaver fold an event that is not recorded"
-    "weaver/folded.json" "events/0"
-    (fun _ -> `String "weave:applied")
+  refuses ~why:"has the Weaver fold an event that is not recorded"
+    "weaver/folded.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           weaver_folded =
+             {
+               t.weaver_folded with
+               events = nth 0 (fun _ -> "weave:applied") t.weaver_folded.events;
+             };
+         }))
     "/events/0: weave:applied is no recorded event: bus/registry.json's \
      channel carries no stored event";
-  changed specs ~why:"has the Librarian follow a recorded event"
-    "librarian/followed.json" "signals/0"
-    (fun _ -> `String "mark:added")
+  refuses ~why:"has the Librarian follow a recorded event"
+    "librarian/followed.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           librarian_followed =
+             {
+               t.librarian_followed with
+               signals =
+                 nth 0 (fun _ -> "mark:added") t.librarian_followed.signals;
+             };
+         }))
     "/signals/0: mark:added is a recorded event, and a Librarian follows none";
-  changed specs ~why:"states an answer format for no motivation"
-    "worker/answer-formats.json" "formats/5/name"
-    (fun _ -> `String "counting")
+  refuses ~why:"states an answer format for no motivation"
+    "worker/answer-formats.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           worker_answer_formats =
+             {
+               t.worker_answer_formats with
+               formats =
+                 nth 5
+                   (fun (f : Tables.Worker_answer_formats.formats_item) ->
+                     { f with name = "counting" })
+                   t.worker_answer_formats.formats;
+             };
+         }))
     "/formats: the formats are \
      [assessing,commenting,counting,highlighting,linking,tagging], and \
      MarkJobParams' motivations and the count are \
      [assessing,commenting,count,highlighting,linking,tagging]";
-  changed specs ~why:"has a highlighting prompt ask for comments"
-    "worker/prompt-cases.json" "cases/0/asks"
-    (fun _ -> `String "commenting")
+  refuses ~why:"has a highlighting prompt ask for comments"
+    "worker/prompt-cases.json"
+    (mark_prompt 0 (fun p -> { p with asks = "commenting" }))
     "/cases/0/asks: a highlighting job's prompt asks for commenting";
-  changed specs ~why:"has a prompt ask for a format the table lacks"
-    "worker/prompt-cases.json" "cases/0/asks"
-    (fun _ -> `String "quoting")
+  refuses ~why:"has a prompt ask for a format the table lacks"
+    "worker/prompt-cases.json"
+    (mark_prompt 0 (fun p -> { p with asks = "quoting" }))
     "/cases/0/asks: quoting is no row of worker/answer-formats.json";
-  changed specs ~why:"has a prompt that does not carry its piece"
-    "worker/prompt-cases.json" "cases/0/piece"
-    (fun _ -> `String "A piece no prompt carries.")
+  refuses ~why:"has a prompt that does not carry its piece"
+    "worker/prompt-cases.json"
+    (mark_prompt 0 (fun p -> { p with piece = "A piece no prompt carries." }))
     "/cases/0/piece: the prompt does not carry its piece";
-  changed specs ~why:"names two prompts alike" "worker/prompt-cases.json"
-    "cases/1/name"
-    (fun _ -> `String "highlighting")
+  refuses ~why:"names two prompts alike" "worker/prompt-cases.json"
+    (mark_prompt 1 (fun p -> { p with name = "highlighting" }))
     "/cases/0/name: highlighting names another case too";
-  changed specs ~why:"hands a highlighting job a tag schema"
-    "worker/prompt-cases.json" "cases/0"
-    (members (fun case -> case @ [ ("schema", `Assoc []) ]))
+  refuses ~why:"hands a highlighting job a tag schema"
+    "worker/prompt-cases.json"
+    (mark_prompt 0 (fun p -> { p with schema = Some (`Assoc []) }))
     "/cases/0/schema: a highlighting job is handed no tag schema";
-  changed specs ~why:"hands a tagging job no tag schema"
-    "worker/prompt-cases.json" "cases/15"
-    (members (List.filter (fun (name, _) -> name <> "schema")))
+  refuses ~why:"hands a tagging job no tag schema" "worker/prompt-cases.json"
+    (mark_prompt 15 (fun p -> { p with schema = None }))
     "/cases/15: a tagging job is handed the tag schema its schemaId names, and \
      this one is not";
-  changed specs ~why:"has a linking prompt about a type its job lacks"
-    "worker/prompt-cases.json" "cases/10/about"
-    (fun _ -> `String "Planet")
+  refuses ~why:"has a linking prompt about a type its job lacks"
+    "worker/prompt-cases.json"
+    (mark_prompt 10 (fun p -> { p with about = Some "Planet" }))
     "/cases/10/about: Planet is none of the job's entityTypes";
-  changed specs ~why:"has a highlighting prompt about an entity type"
-    "worker/prompt-cases.json" "cases/0"
-    (members (fun case -> case @ [ ("about", `String "Person") ]))
+  refuses ~why:"has a highlighting prompt about an entity type"
+    "worker/prompt-cases.json"
+    (mark_prompt 0 (fun p -> { p with about = Some "Person" }))
     "/cases/0/about: a highlighting prompt is about no entity type or category";
-  changed specs ~why:"states a score element that is not its schema's"
-    "librarian/answer-formats.json" "formats/0/element/properties/score/type"
-    (fun _ -> `String "string")
+  refuses ~why:"states a score element that is not its schema's"
+    "librarian/answer-formats.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           librarian_answer_formats =
+             {
+               t.librarian_answer_formats with
+               formats =
+                 nth 0
+                   (fun (f : Tables.Librarian_answer_formats.formats_item) ->
+                     {
+                       f with
+                       element =
+                         keywords
+                           (property "score" (fun score ->
+                                { score with type_ = Some [ String ] }))
+                           f.element;
+                     })
+                   t.librarian_answer_formats.formats;
+             };
+         }))
     "/formats/0/element: is not librarian/elements/LibrarianPromptScore.json \
      without its $schema and $id";
-  changed specs ~why:"states no format for a prompt asked for elements"
-    "librarian/answer-formats.json" "formats"
-    (function
-      | `List rows -> `List (List.filteri (fun i _ -> i = 0) rows)
-      | _ -> failwith "no formats")
+  refuses ~why:"states no format for a prompt asked for elements"
+    "librarian/answer-formats.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           librarian_answer_formats =
+             {
+               t.librarian_answer_formats with
+               formats =
+                 List.filteri
+                   (fun i _ -> i = 0)
+                   t.librarian_answer_formats.formats;
+             };
+         }))
     "/formats: the formats are [score], and librarian/prompt-cases.json's \
      elements names [reference-suggestions,score]";
-  refused specs ~why:"has a JobType the worker's words name no job by"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "components/schemas/JobType.json")
-        (update [ "enum" ] (function
-          | `List types -> `List (types @ [ `String "gather" ])
-          | _ -> failwith "no enum")))
-    "worker/messages.json: /job: it names jobs of [mark,yield], and JobType is \
-     [gather,mark,yield]";
-  changed specs ~why:"shares a boot refusal no service states"
-    "worker/messages.json" "boot/0/bootRefusal"
-    (fun _ -> `String "unheard-of")
+  refuses ~why:"has a JobType the worker's words name no job by"
+    "worker/messages.json"
+    (schema "components/schemas/JobType.json" (fun s ->
+         {
+           s with
+           enum =
+             some "enum"
+               (fun types -> types @ [ Schema.String_literal "gather" ])
+               s.enum;
+         }))
+    "/job: it names jobs of [mark,yield], and JobType is [gather,mark,yield]";
+  refuses ~why:"shares a boot refusal no service states" "worker/messages.json"
+    (worker_messages (fun w ->
+         {
+           w with
+           boot =
+             nth 0
+               (function
+                 | Tables.Worker_messages.Shared_boot_refusal b ->
+                     Tables.Worker_messages.Shared_boot_refusal
+                       { b with boot_refusal = "unheard-of" }
+                 | Own_boot_refusal _ ->
+                     failwith "the first boot refusal is the worker's own")
+               w.boot;
+         }))
     "/boot/0/bootRefusal: unheard-of is no refusal of \
      service-environment/boot-refusals.json";
-  changed specs ~why:"states how a provider EmbeddingConfig lacks is asked"
-    "embedding/requests.json" "providers"
-    (members (fun providers ->
-         providers
-         @ [
-             ( "cohere",
-               `Assoc [ ("textsPerRequest", `Int 96); ("atOnce", `Int 1) ] );
-           ]))
+  refuses ~why:"states how a provider EmbeddingConfig lacks is asked"
+    "embedding/requests.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           embedding_requests =
+             {
+               t.embedding_requests with
+               providers =
+                 t.embedding_requests.providers
+                 @ [
+                     ( "cohere",
+                       ({ texts_per_request = 96; at_once = 1 }
+                         : Tables.Embedding_requests.providers_value) );
+                   ];
+             };
+         }))
     "/providers: the providers are [cohere,ollama,voyage], and \
      EmbeddingConfig's are [ollama,voyage]";
-  refused specs
+  refuses
     ~why:"words the dispatcher's entity-type refusal unlike the Archivist's"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "dispatcher/messages.json")
-        (update [ "refusals"; "1"; "message" ] (fun _ ->
-             `String "Unknown entity type: {types}")))
-    "archivist/messages.json: /refusals: the Archivist refuses an entity type \
-     not registered in \"Entity type not registered: {types}\", and the \
-     dispatcher in \"Unknown entity type: {types}\"";
-  changed specs ~why:"selects a job by a status it does not state"
-    "components/schemas/JobPending.json" "properties/status/enum"
-    (fun _ -> `List [ `String "running" ])
+    "archivist/messages.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           dispatcher_messages =
+             {
+               t.dispatcher_messages with
+               refusals =
+                 nth 1
+                   (fun (r : Tables.Dispatcher_messages.refusals_item) ->
+                     { r with message = "Unknown entity type: {types}" })
+                   t.dispatcher_messages.refusals;
+             };
+         }))
+    "/refusals: the Archivist refuses an entity type not registered in \
+     \"Entity type not registered: {types}\", and the dispatcher in \"Unknown \
+     entity type: {types}\"";
+  refuses ~why:"selects a job by a status it does not state"
+    "components/schemas/JobPending.json"
+    (schema "components/schemas/JobPending.json"
+       (property "status" (fun s ->
+            { s with enum = Some [ String_literal "running" ] })))
     "/properties/status: Job's discriminator selects \
      https://xynolog.org/protocol/JobPending.json by status pending, whose \
      status is [running]";
-  changed specs ~why:"has the dispatcher's document default a field"
-    "dispatcher/DispatcherConfig.json" "properties/port"
-    (members (fun m -> m @ [ ("default", `Int 8080) ]))
+  refuses ~why:"has the dispatcher's document default a field"
+    "dispatcher/DispatcherConfig.json"
+    (schema "dispatcher/DispatcherConfig.json"
+       (property "port" (fun p -> { p with default = Some (Int_literal 8080) })))
     "/properties/port/default: DispatcherConfig defaults port";
-  changed specs ~why:"has a worker's document leave a field optional"
-    "worker/WorkerConfig.json" "required"
-    (function
-      | `List r -> `List (List.filter (( <> ) (`String "port")) r)
-      | _ -> failwith "no required")
+  refuses ~why:"has a worker's document leave a field optional"
+    "worker/WorkerConfig.json"
+    (schema "worker/WorkerConfig.json" (fun s ->
+         {
+           s with
+           required = some "required" (List.filter (( <> ) "port")) s.required;
+         }))
     "/properties/port: WorkerConfig leaves port optional";
-  refused specs ~why:"keeps a schema of what the Archivist keeps elsewhere"
-    (fun copied ->
-      Sys.rename
-        (Filename.concat copied "components/schemas/ProfilesProjection.json")
-        (Filename.concat copied "principals/ProfilesProjection.json"))
-    "archivist/ProfilesProjection.json: /: ProfilesProjection has no schema in \
-     specs/src/archivist or specs/src/components/schemas";
-  changed specs ~why:"has ArchivistConfig default a field"
-    "archivist/ArchivistConfig.json" "properties/port"
-    (members (fun m -> m @ [ ("default", `Int 9000) ]))
+  refuses ~why:"keeps a schema of what the Archivist keeps elsewhere"
+    "archivist/ProfilesProjection.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        schemas =
+          List.map
+            (fun (file, schema) ->
+              ( (if file = "components/schemas/ProfilesProjection.json" then
+                   "principals/ProfilesProjection.json"
+                 else file),
+                schema ))
+            spec.schemas;
+      })
+    "/: ProfilesProjection has no schema in specs/src/archivist or \
+     specs/src/components/schemas";
+  refuses ~why:"has ArchivistConfig default a field"
+    "archivist/ArchivistConfig.json"
+    (schema "archivist/ArchivistConfig.json"
+       (property "port" (fun p -> { p with default = Some (Int_literal 9000) })))
     "/properties/port/default: ArchivistConfig defaults port";
-  changed specs ~why:"has ArchivistConfig leave a field optional"
-    "archivist/ArchivistConfig.json" "required"
-    (function
-      | `List r -> `List (List.filter (( <> ) (`String "root")) r)
-      | _ -> failwith "no required")
+  refuses ~why:"has ArchivistConfig leave a field optional"
+    "archivist/ArchivistConfig.json"
+    (schema "archivist/ArchivistConfig.json" (fun s ->
+         {
+           s with
+           required = some "required" (List.filter (( <> ) "root")) s.required;
+         }))
     "/properties/root: ArchivistConfig leaves root optional";
-  changed specs ~why:"gives the Archivist no yield engine"
-    "components/schemas/ArchivistEngines.json" "properties/jobs/properties"
-    (members (List.remove_assoc "yield"))
+  refuses ~why:"gives the Archivist no yield engine"
+    "components/schemas/ArchivistEngines.json"
+    (schema "components/schemas/ArchivistEngines.json"
+       (property "jobs" (properties (List.remove_assoc "yield"))))
     "/properties/jobs: the engines' job types are [mark], JobType is \
      [mark,yield]";
-  changed specs ~why:"gives the Archivist no tagging engine"
+  refuses ~why:"gives the Archivist no tagging engine"
     "components/schemas/ArchivistEngines.json"
-    "properties/jobs/properties/mark/properties"
-    (members (List.remove_assoc "tagging"))
+    (schema "components/schemas/ArchivistEngines.json"
+       (property "jobs"
+          (property "mark" (properties (List.remove_assoc "tagging")))))
     "/properties/jobs/properties/mark: the engines' mark motivations are \
      [highlighting,commenting,assessing,linking], Motivation is \
      [assessing,commenting,highlighting,linking,tagging]";
-  changed specs ~why:"restates an extraction's method otherwise"
-    "archivist/AnchoredTextExtractedEntry.json" "properties/method"
-    (fun _ -> `Assoc [ ("type", `String "string") ])
+  refuses ~why:"restates an extraction's method otherwise"
+    "archivist/AnchoredTextExtractedEntry.json"
+    (schema "archivist/AnchoredTextExtractedEntry.json"
+       (properties (named "method" (fun _ -> string_schema))))
     "/properties/method: AnchoredTextEntry's method is not ExtractedText's";
-  changed specs ~why:"restates the decline classes otherwise"
-    "archivist/AnchoredTextDeclinedEntry.json" "properties/declined"
-    (fun _ -> `Assoc [ ("type", `String "string") ])
+  refuses ~why:"restates the decline classes otherwise"
+    "archivist/AnchoredTextDeclinedEntry.json"
+    (schema "archivist/AnchoredTextDeclinedEntry.json"
+       (properties (named "declined" (fun _ -> string_schema))))
     "/properties/declined: AnchoredTextEntry's declined is not \
      ExtractionDeclined's";
-  changed specs ~why:"names a kind with no schema" "identifiers/kinds.json"
-    "kinds/2/schema"
-    (fun _ -> `String "TaskId")
+  refuses ~why:"names a kind with no schema" "identifiers/kinds.json"
+    (identifier_kind 2 (fun k -> { k with schema = "TaskId" }))
     "/kinds/2/schema: TaskId has no schema: components/schemas/TaskId.json";
-  changed specs ~why:"gives a kind's schema more than its rule"
-    "components/schemas/ResourceId.json" ""
-    (members (fun m -> m @ [ ("minLength", `Int 1) ]))
+  refuses ~why:"gives a kind's schema more than its rule"
+    "components/schemas/ResourceId.json"
+    (schema "components/schemas/ResourceId.json" (fun s ->
+         { s with min_length = Some 1 }))
     "/: ResourceId must be exactly a string with a pattern and a description; \
      it has [$id,$schema,description,minLength,pattern,type]";
-  changed specs ~why:"has a kind accept what its pattern does not"
-    "identifiers/kinds.json" "kinds/0/accepts"
-    (function
-      | `List l ->
-          `List
-            (l
-            @ [ `Assoc [ ("id", `String "a b"); ("why", `String "a break") ] ])
-      | _ -> failwith "not a list")
+  refuses ~why:"has a kind accept what its pattern does not"
+    "identifiers/kinds.json"
+    (identifier_kind 0 (fun k ->
+         {
+           k with
+           accepts =
+             k.accepts
+             @ [
+                 ({ id = "a b"; why = "a break" }
+                   : Tables.Identifiers_kinds.accepts_item);
+               ];
+         }))
     "/kinds/0/accepts/4/id: ResourceId accepts \"a b\" (a break), and its \
      pattern ^[A-Za-z0-9_-]{1,128}$ does not";
-  changed specs ~why:"has a kind refuse what its pattern accepts"
-    "identifiers/kinds.json" "kinds/0/refuses"
-    (function
-      | `List l ->
-          `List
-            (l
-            @ [ `Assoc [ ("id", `String "abc"); ("why", `String "a break") ] ])
-      | _ -> failwith "not a list")
+  refuses ~why:"has a kind refuse what its pattern accepts"
+    "identifiers/kinds.json"
+    (identifier_kind 0 (fun k ->
+         {
+           k with
+           refuses =
+             k.refuses
+             @ [
+                 ({ id = "abc"; why = "a break" }
+                   : Tables.Identifiers_kinds.accepts_item);
+               ];
+         }))
     "/kinds/0/refuses/14/id: ResourceId refuses \"abc\" (a break), and its \
      pattern ^[A-Za-z0-9_-]{1,128}$ accepts it";
-  changed specs ~why:"has a kind accept a DID with a no-break space"
-    "identifiers/kinds.json" "kinds/3/accepts"
-    (function
-      | `List l ->
-          `List
-            (l
-            @ [
-                `Assoc
-                  [
-                    ("id", `String "did:web:x:a b"); ("why", `String "a break");
-                  ];
-              ])
-      | _ -> failwith "not a list")
+  refuses ~why:"has a kind accept a DID with a no-break space"
+    "identifiers/kinds.json"
+    (identifier_kind 3 (fun k ->
+         {
+           k with
+           accepts =
+             k.accepts
+             @ [
+                 ({ id = "did:web:x:a\u{00A0}b"; why = "a break" }
+                   : Tables.Identifiers_kinds.accepts_item);
+               ];
+         }))
     "/kinds/3/accepts/4/id: UserId accepts \"did:web:x:a b\" (a break), and \
      its pattern ^did:\\S+$ does not";
-  changed specs ~why:"names a property for two kinds" "identifiers/kinds.json"
-    "kinds/2/properties"
-    (function
-      | `List l -> `List (l @ [ `String "resourceId" ])
-      | _ -> failwith "not a list")
+  refuses ~why:"names a property for two kinds" "identifiers/kinds.json"
+    (identifier_kind 2 (fun k ->
+         { k with properties = k.properties @ [ "resourceId" ] }))
     "/kinds/2/properties/1: resourceId is named for two kinds: ResourceId and \
      JobId";
-  changed specs ~why:"has a property among others that is named for a kind"
-    "identifiers/kinds.json" "others"
-    (function
-      | `List l ->
-          `List
-            (l
-            @ [
-                `Assoc
-                  [
-                    ("property", `String "resourceId");
-                    ("docs", `String "a break");
-                  ];
-              ])
-      | _ -> failwith "not a list")
+  refuses ~why:"has a property among others that is named for a kind"
+    "identifiers/kinds.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           identifiers_kinds =
+             {
+               t.identifiers_kinds with
+               others =
+                 t.identifiers_kinds.others
+                 @ [
+                     ({ property = "resourceId"; docs = "a break" }
+                       : Tables.Identifiers_kinds.others_item);
+                   ];
+             };
+         }))
     "/others/14/property: resourceId is among `others` and is named for \
      ResourceId";
-  changed specs ~why:"has a resource's id refer to an annotation's"
-    "components/schemas/BeckonFocusEvent.json" "properties/resourceId/$ref"
-    (fun _ -> `String (id "AnnotationId.json"))
+  refuses ~why:"has a resource's id refer to an annotation's"
+    "components/schemas/BeckonFocusEvent.json"
+    (schema "components/schemas/BeckonFocusEvent.json"
+       (property "resourceId" (retarget (id "AnnotationId.json"))))
     "/properties/resourceId: resourceId must refer to ResourceId, and refers \
      to AnnotationId";
-  changed specs
-    ~why:"has a property named like an id that is classified nowhere"
-    "components/schemas/BeckonFocusEvent.json" "properties"
-    (members (fun m ->
-         m @ [ ("widgetId", `Assoc [ ("type", `String "string") ]) ]))
+  refuses ~why:"has a property named like an id that is classified nowhere"
+    "components/schemas/BeckonFocusEvent.json"
+    (schema "components/schemas/BeckonFocusEvent.json"
+       (properties (fun m -> m @ [ ("widgetId", string_schema) ])))
     "/properties/widgetId: widgetId is named like an id and is classified \
      nowhere: name it for a kind, or among `others`, in \
      specs/src/identifiers/kinds.json";
-  changed specs ~why:"has a property among others refer to a kind"
-    "components/schemas/SessionJoinedEvent.json" "properties/connectionId"
-    (fun _ -> `Assoc [ ("$ref", `String (id "ResourceId.json")) ])
+  refuses ~why:"has a property among others refer to a kind"
+    "components/schemas/SessionJoinedEvent.json"
+    (schema "components/schemas/SessionJoinedEvent.json"
+       (properties
+          (named "connectionId" (fun _ ->
+               Schema.Schema
+                 {
+                   Schema.empty with
+                   ref_ =
+                     Some
+                       {
+                         Decode.target = id "ResourceId.json";
+                         file = "components/schemas/SessionJoinedEvent.json";
+                         pointer = "/properties/connectionId/$ref";
+                       };
+                 }))))
     "/properties/connectionId: connectionId is among `others` and refers to \
      ResourceId";
-  changed specs ~why:"names a property no schema has" "identifiers/kinds.json"
-    "kinds/0/properties"
-    (function
-      | `List l -> `List (l @ [ `String "ghostResourceId" ])
-      | _ -> failwith "not a list")
+  refuses ~why:"names a property no schema has" "identifiers/kinds.json"
+    (identifier_kind 0 (fun k ->
+         { k with properties = k.properties @ [ "ghostResourceId" ] }))
     "/: names ghostResourceId, which no schema of the spec has";
-  changed specs ~why:"has a path parameter refer to no kind"
-    "archivist/paths/get-resource-events.json" "get/parameters/0/schema"
-    (fun _ -> `Assoc [ ("type", `String "string") ])
+  refuses ~why:"has a path parameter refer to no kind"
+    "archivist/paths/get-resource-events.json"
+    (path_item "archivist/paths/get-resource-events.json"
+       (get (fun o ->
+            {
+              o with
+              parameters =
+                some "parameters"
+                  (nth 0
+                     (fun
+                       (p : Openapi.parameter Openapi.or_ref)
+                       :
+                       Openapi.parameter Openapi.or_ref
+                     ->
+                       match p with
+                       | Inline p -> Inline { p with schema = string_schema }
+                       | Ref _ -> failwith "the first parameter is a reference"))
+                  o.parameters;
+            })))
     "/get/parameters/0: the path parameter {resourceId} must refer to a kind \
      of id";
-  changed specs ~why:"has a pattern ECMA-262 and ocaml-re read apart"
-    "components/schemas/ResourceId.json" "pattern"
-    (fun _ -> `String "^\\p{L}+$")
+  refuses ~why:"has a pattern ECMA-262 and ocaml-re read apart"
+    "components/schemas/ResourceId.json"
+    (schema "components/schemas/ResourceId.json" (fun s ->
+         { s with pattern = Some "^\\p{L}+$" }))
     "/pattern: the pattern escapes p, which ECMA-262 and ocaml-re read apart";
-  changed specs ~why:"lists anchor methods that are not AnchorMethod's"
-    "service-telemetry/telemetry.json" "metrics/27/attributes/1/values"
-    (function
-      | `List l -> `List (List.filteri (fun i _ -> i < List.length l - 1) l)
-      | _ -> failwith "not a list")
+  refuses ~why:"lists anchor methods that are not AnchorMethod's"
+    "service-telemetry/telemetry.json"
+    (service_telemetry (fun t ->
+         {
+           t with
+           metrics =
+             nth 27
+               (fun (m : Tables.Service_telemetry_telemetry.metrics_item) ->
+                 { m with attributes = nth 1 drop_last_value m.attributes })
+               t.metrics;
+         }))
     "/metrics/27/attributes/1/values: lists anchor.method values \
      [\"unique-match\",\"context-recovered\",\"first-of-many\"], not \
      AnchorMethod's \
      [\"unique-match\",\"context-recovered\",\"first-of-many\",\"fuzzy-match\"]";
-  changed specs ~why:"bounds a discovered port otherwise than an endpoint's"
-    "discovery/DiscoveredKB.json" "properties/port/maximum"
-    (fun _ -> `Int 65536)
+  refuses ~why:"bounds a discovered port otherwise than an endpoint's"
+    "discovery/DiscoveredKB.json"
+    (schema "discovery/DiscoveredKB.json"
+       (property "port" (fun p -> { p with maximum = Some 65536. })))
     "/properties/port/maximum: is 65536, where \
      components/schemas/HttpEndpoint.json states 65535";
-  changed specs ~why:"names a vocabulary errors/codes.json does not state"
-    "control/ErrorData.json" "properties/code/x-xynolog-codes"
-    (fun _ -> `List [ `String "controls" ])
+  refuses ~why:"names a vocabulary errors/codes.json does not state"
+    "control/ErrorData.json"
+    (schema "control/ErrorData.json"
+       (property "code" (fun c -> { c with codes = Some [ "controls" ] })))
     "/properties/code: x-xynolog-codes names \"controls\", which is no \
      vocabulary of errors/codes.json (busRequest, transport, job, session, \
      signIn, kbIdentity, spanRefusal, control)";
-  changed specs ~why:"names a vocabulary twice"
-    "client/types/RequestFailureCode.json" "x-xynolog-codes"
-    (fun _ -> `List [ `String "transport"; `String "transport" ])
+  refuses ~why:"names a vocabulary twice" "client/types/RequestFailureCode.json"
+    (schema "client/types/RequestFailureCode.json" (fun s ->
+         { s with codes = Some [ "transport"; "transport" ] }))
     "/: x-xynolog-codes names \"transport\" twice";
-  refused specs ~why:"names two vocabularies that share a code"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "errors/codes.json")
-        (update [ "transport"; "codes"; "0"; "code" ] (fun _ ->
-             `String "bus.timeout")))
-    "client/types/RequestFailureCode.json: /: x-xynolog-codes names \
-     \"busRequest\" and \"transport\", which share the code \"bus.timeout\"";
-  changed specs ~why:"tells an emission's states apart by a status of its own"
+  refuses ~why:"names two vocabularies that share a code"
+    "client/types/RequestFailureCode.json"
+    (errors_codes (fun t ->
+         {
+           t with
+           transport =
+             {
+               t.transport with
+               codes =
+                 nth 0
+                   (fun (c : Tables.Errors_codes.transport_codes_item) :
+                        Tables.Errors_codes.transport_codes_item ->
+                     match c with
+                     | Status s -> Status { s with code = "bus.timeout" }
+                     | Status_from s ->
+                         Status_from { s with code = "bus.timeout" }
+                     | No_status s -> No_status { s with code = "bus.timeout" })
+                   t.transport.codes;
+             };
+         }))
+    "/: x-xynolog-codes names \"busRequest\" and \"transport\", which share \
+     the code \"bus.timeout\"";
+  refuses ~why:"tells an emission's states apart by a status of its own"
     "conformance/ConformanceDriverLine.json"
-    "oneOf/10/properties/emission/properties/state/oneOf/2/properties/status/const"
-    (fun _ -> `String "errored")
+    (schema "conformance/ConformanceDriverLine.json" (fun s ->
+         {
+           s with
+           one_of =
+             some "oneOf"
+               (nth 10
+                  (keywords
+                     (property "emission"
+                        (property "state" (fun state ->
+                             {
+                               state with
+                               one_of =
+                                 some "oneOf"
+                                   (nth 2
+                                      (keywords
+                                         (property "status" (fun status ->
+                                              {
+                                                status with
+                                                const =
+                                                  Some
+                                                    (String_literal "errored");
+                                              }))))
+                                   state.one_of;
+                             })))))
+               s.one_of;
+         }))
     "/oneOf/10/properties/emission/properties/state/oneOf: is told apart by \
      status [\"pending\",\"ready\",\"errored\"], not, one branch each and in \
      order, CacheStatus's [\"pending\",\"ready\",\"failed\"]";
-  changed specs
-    ~why:"lists inference providers that are not InferenceProvider's"
-    "service-telemetry/telemetry.json" "spans/12/attributes/0/values"
-    (function
-      | `List l -> `List (List.filteri (fun i _ -> i < List.length l - 1) l)
-      | _ -> failwith "not a list")
+  refuses ~why:"lists inference providers that are not InferenceProvider's"
+    "service-telemetry/telemetry.json"
+    (service_telemetry (fun t ->
+         {
+           t with
+           spans =
+             nth 12
+               (fun (s : Tables.Service_telemetry_telemetry.spans_item) ->
+                 { s with attributes = nth 0 drop_last_value s.attributes })
+               t.spans;
+         }))
     "/spans/12/attributes/0/values: lists inference.provider values \
      [\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\"], \
      not InferenceProvider's \
      [\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]";
-  changed specs ~why:"has a fuzzy match name no search"
-    "annotations/reconcile-cases.json" "cases/22/reconciled"
-    (members (List.remove_assoc "matchQuality"))
+  refuses ~why:"has a fuzzy match name no search"
+    "annotations/reconcile-cases.json"
+    (reconcile_case 22 (fun c ->
+         {
+           c with
+           reconciled =
+             some "reconciled"
+               (members (List.remove_assoc "matchQuality"))
+               c.reconciled;
+         }))
     "/cases/22/reconciled: is none of the anyOf";
-  changed specs ~why:"gives a quote a member QuotedText does not state"
-    "annotations/reconcile-cases.json" "cases/0/quoted"
-    (members (fun m -> m @ [ ("extra", `String "x") ]))
+  refuses ~why:"gives a quote a member QuotedText does not state"
+    "annotations/reconcile-cases.json"
+    (reconcile_case 0 (fun c ->
+         {
+           c with
+           quoted = members (fun m -> m @ [ ("extra", `String "x") ]) c.quoted;
+         }))
     "/cases/0/quoted/extra: is a member the schema does not state";
-  changed specs ~why:"tells a reconciled span apart by a word of its own"
+  refuses ~why:"tells a reconciled span apart by a word of its own"
     "client/types/ReconciledSpan.json"
-    "oneOf/3/allOf/1/properties/anchorMethod/enum"
-    (fun _ -> `List [ `String "fuzzy" ])
+    (schema "client/types/ReconciledSpan.json" (fun s ->
+         {
+           s with
+           one_of =
+             some "oneOf"
+               (nth 3
+                  (keywords (fun branch ->
+                       {
+                         branch with
+                         all_of =
+                           some "allOf"
+                             (nth 1
+                                (keywords
+                                   (property "anchorMethod" (fun m ->
+                                        {
+                                          m with
+                                          enum = Some [ String_literal "fuzzy" ];
+                                        }))))
+                             branch.all_of;
+                       })))
+               s.one_of;
+         }))
     "/oneOf: is told apart by anchorMethod \
      [\"unique-match\",\"context-recovered\",\"first-of-many\",\"fuzzy\"], \
      not, one branch each and in order, AnchorMethod's \
      [\"unique-match\",\"context-recovered\",\"first-of-many\",\"fuzzy-match\"]";
-  changed specs ~why:"states the absent reasons out of their order"
-    "client/discovery-absent.json" "reasons"
-    (function
-      | `List (a :: b :: rest) -> `List (b :: a :: rest)
-      | _ -> failwith "not a list")
+  refuses ~why:"states the absent reasons out of their order"
+    "client/discovery-absent.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           client_discovery_absent =
+             {
+               t.client_discovery_absent with
+               reasons =
+                 (match t.client_discovery_absent.reasons with
+                 | a :: b :: rest -> b :: a :: rest
+                 | _ -> failwith "no two reasons");
+             };
+         }))
     "/reasons: states \
      [\"not-json\",\"not-found\",\"invalid\",\"unsupported-version\",\"unreadable\"], \
      not, each once and in order, DiscoveryAbsentReason's \
      [\"not-found\",\"not-json\",\"invalid\",\"unsupported-version\",\"unreadable\"]";
-  changed specs ~why:"opens a client type" "client/types/SearchState.json" ""
-    (members (List.remove_assoc "additionalProperties"))
+  refuses ~why:"opens a client type" "client/types/SearchState.json"
+    (schema "client/types/SearchState.json" (fun s ->
+         { s with additional_properties = None }))
     "/: is an open object: a client type is closed, by additionalProperties, \
      or by unevaluatedProperties where it is composed";
-  changed specs ~why:"names open members and leaves them open"
-    "client/types/ReconciledSpan.json" "oneOf/0"
-    (members (List.remove_assoc "unevaluatedProperties"))
+  refuses ~why:"names open members and leaves them open"
+    "client/types/ReconciledSpan.json"
+    (schema "client/types/ReconciledSpan.json" (fun s ->
+         {
+           s with
+           one_of =
+             some "oneOf"
+               (nth 0
+                  (keywords (fun branch ->
+                       { branch with unevaluated_properties = None })))
+               s.one_of;
+         }))
     "/oneOf/0/allOf/0/$ref: names \
      https://xynolog.org/protocol/TextSpan.json#/$defs/Members, open members, \
      and nothing here closes them";
-  changed specs ~why:"names a refusal reason no frame is refused for"
-    "client/types/FrameRefusalReason.json" "enum"
-    (function
-      | `List l -> `List (l @ [ `String "stale" ]) | _ -> failwith "not a list")
+  refuses ~why:"names a refusal reason no frame is refused for"
+    "client/types/FrameRefusalReason.json"
+    (schema "client/types/FrameRefusalReason.json" (fun s ->
+         {
+           s with
+           enum =
+             some "enum"
+               (fun reasons -> reasons @ [ Schema.String_literal "stale" ])
+               s.enum;
+         }))
     "/enum/2: FrameRefusalReason names \"stale\", and no case of \
      frame-cases.json is refused for it";
-  refused specs ~why:"has the surface lose a reader the cases read"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "client/surface.json")
-        (update [ "modules"; "0"; "members"; "3"; "member" ] (fun _ ->
-             `String "commentBody")))
-    "annotations/reader-cases.json: /readers/9: names the reader \
-     \"commentText\", which client/surface.json's annotations module does not \
-     have";
-  changed specs ~why:"lists the builders out of order"
-    "annotations/builder-cases.json" "builders"
-    (function `List l -> `List (List.rev l) | _ -> failwith "not a list")
+  refuses ~why:"has the surface lose a reader the cases read"
+    "annotations/reader-cases.json"
+    (client_surface (fun (s : Surface.t) ->
+         {
+           s with
+           modules =
+             nth 0
+               (fun (m : Surface.modules_item) ->
+                 {
+                   m with
+                   members =
+                     nth 3
+                       (fun (member : Surface.modules_item_members_item) :
+                            Surface.modules_item_members_item ->
+                         match member with
+                         | Reader r -> Reader { r with member = "commentBody" }
+                         | _ -> failwith "the fourth member is no reader")
+                       m.members;
+                 })
+               s.modules;
+         }))
+    "/readers/9: names the reader \"commentText\", which client/surface.json's \
+     annotations module does not have";
+  refuses ~why:"lists the builders out of order"
+    "annotations/builder-cases.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           annotations_builder_cases =
+             {
+               t.annotations_builder_cases with
+               builders = List.rev t.annotations_builder_cases.builders;
+             };
+         }))
     "/builders: builders \
      [\"annotationOfResource\",\"annotationOfSpan\",\"reconcile\"] are not \
      client/surface.json's other annotations functions \
      [\"reconcile\",\"annotationOfSpan\",\"annotationOfResource\"]";
-  changed specs ~why:"gives DeviceCode a member UserAction does not carry"
-    "client/types/DeviceCode.json" "properties"
-    (members (fun m ->
-         m
-         @ [
-             ( "interval",
-               `Assoc
-                 [
-                   ("type", `String "integer");
-                   ("minimum", `Int 0);
-                   ("maximum", `Int 9007199254740991);
-                 ] );
-           ]))
+  refuses ~why:"gives DeviceCode a member UserAction does not carry"
+    "client/types/DeviceCode.json"
+    (schema "client/types/DeviceCode.json"
+       (properties (fun m ->
+            m
+            @ [
+                ( "interval",
+                  Schema.Schema
+                    {
+                      Schema.empty with
+                      type_ = Some [ Integer ];
+                      minimum = Some 0.;
+                      maximum = Some 9007199254740991.;
+                    } );
+              ])))
     "/properties: DeviceCode's members \
      [\"userCode\",\"verificationUri\",\"verificationUriComplete\",\"expiresIn\",\"interval\"] \
      are not UserAction's less requestId \
      [\"verificationUri\",\"verificationUriComplete\",\"userCode\",\"expiresIn\"]";
-  changed specs ~why:"types a DeviceCode member otherwise"
-    "client/types/DeviceCode.json" "properties/userCode"
-    (members (fun m ->
-         List.map
-           (function
-             | "type", _ -> ("type", `String "integer") | member -> member)
-           m
-         @ [ ("minimum", `Int 0); ("maximum", `Int 9007199254740991) ]))
+  refuses ~why:"types a DeviceCode member otherwise"
+    "client/types/DeviceCode.json"
+    (schema "client/types/DeviceCode.json"
+       (property "userCode" (fun c ->
+            {
+              c with
+              type_ = Some [ Integer ];
+              minimum = Some 0.;
+              maximum = Some 9007199254740991.;
+            })))
     "/properties/userCode: DeviceCode's userCode is \"integer\", and \
      UserAction's userCode is \"string\"";
-  changed specs ~why:"has DeviceCode require less than UserAction"
-    "client/types/DeviceCode.json" "required"
-    (function
-      | `List l -> `List (List.filter (( <> ) (`String "expiresIn")) l)
-      | _ -> failwith "not a list")
+  refuses ~why:"has DeviceCode require less than UserAction"
+    "client/types/DeviceCode.json"
+    (schema "client/types/DeviceCode.json" (fun s ->
+         {
+           s with
+           required =
+             some "required" (List.filter (( <> ) "expiresIn")) s.required;
+         }))
     "/required: DeviceCode requires [\"userCode\",\"verificationUri\"], and \
      UserAction, less requestId, requires \
      [\"expiresIn\",\"userCode\",\"verificationUri\"]";
-  changed specs ~why:"lists the method shapes out of order"
+  refuses ~why:"lists the method shapes out of order"
     "client/ClientSurface.json"
-    "properties/namespaces/items/properties/methods/items/properties/shape/enum"
-    (function `List l -> `List (List.rev l) | _ -> failwith "not a list")
+    (schema "client/ClientSurface.json"
+       (property "namespaces" (fun n ->
+            {
+              n with
+              items =
+                some "items"
+                  (keywords
+                     (property "methods" (fun m ->
+                          {
+                            m with
+                            items =
+                              some "items"
+                                (keywords
+                                   (property "shape" (fun shape ->
+                                        {
+                                          shape with
+                                          enum = some "enum" List.rev shape.enum;
+                                        })))
+                                m.items;
+                          })))
+                  n.items;
+            })))
     "/properties/namespaces/items/properties/methods/items/properties/shape/enum: \
      the method shapes \
      [\"claims\",\"events\",\"count\",\"signal\",\"cache\",\"upload\",\"delegation\",\"stream\",\"promise\"] \
      are not, in order, the shapes it states \
      [\"promise\",\"stream\",\"delegation\",\"upload\",\"cache\",\"signal\",\"count\",\"events\",\"claims\"]";
-  changed specs ~why:"keeps another value for a persisted query"
+  refuses ~why:"keeps another value for a persisted query"
     "session/SessionCacheCases.json"
-    "properties/cases/items/oneOf/0/properties/kept/items/properties/value/$ref"
-    (fun _ -> `String (id "Annotation.json"))
+    (schema "session/SessionCacheCases.json"
+       (property "cases" (fun cases ->
+            {
+              cases with
+              items =
+                some "items"
+                  (keywords (fun item ->
+                       {
+                         item with
+                         one_of =
+                           some "oneOf"
+                             (nth 0
+                                (keywords
+                                   (property "kept" (fun kept ->
+                                        {
+                                          kept with
+                                          items =
+                                            some "items"
+                                              (keywords
+                                                 (property "value"
+                                                    (retarget
+                                                       (id "Annotation.json"))))
+                                              kept.items;
+                                        }))))
+                             item.one_of;
+                       }))
+                  cases.items;
+            })))
     "/properties/cases/items/oneOf/0/properties/kept/items/properties/value: \
      keeps {\"$ref\":\"https://xynolog.org/protocol/Annotation.json\"} for \
      \"resource\", and refresh.json's value is \
      {\"$ref\":\"https://xynolog.org/protocol/ResourceDescriptor.json\"}";
-  changed specs ~why:"leaves a security scheme undescribed" "openapi.json"
-    "components/securitySchemes/bearerAuth/description"
-    (fun _ -> `String " ")
+  refuses ~why:"leaves a security scheme undescribed" "openapi.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        gateway =
+          {
+            spec.gateway with
+            components =
+              {
+                spec.gateway.components with
+                security_schemes =
+                  named "bearerAuth"
+                    (function
+                      | Openapi.Http h ->
+                          Openapi.Http { h with description = Some " " }
+                      | Api_key _ -> failwith "bearerAuth is no HTTP scheme")
+                    spec.gateway.components.security_schemes;
+              };
+          };
+      })
     "/components/securitySchemes/bearerAuth: securitySchemes.bearerAuth: has \
      no description — the claims a credential must carry are protocol";
-  changed specs ~why:"names a security scheme nothing defines"
-    "paths/emit-on-bus.json" "post/security"
-    (fun _ -> `List [ `Assoc [ ("nobody", `List []) ] ])
+  refuses ~why:"names a security scheme nothing defines"
+    "paths/emit-on-bus.json"
+    (emit_on_bus (fun o -> { o with security = [ [ ("nobody", []) ] ] }))
     "/post/security: POST /bus/emit: names security scheme \"nobody\", which \
      components.securitySchemes does not define";
-  changed specs ~why:"declares no 500" "paths/emit-on-bus.json" "post/responses"
-    (members (List.remove_assoc "500"))
+  refuses ~why:"declares no 500" "paths/emit-on-bus.json"
+    (emit_on_bus (fun o ->
+         { o with responses = List.remove_assoc "500" o.responses }))
     "/post/responses: POST /bus/emit: declares no 500";
-  changed specs ~why:"takes a body and declares no 400" "paths/emit-on-bus.json"
-    "post/responses"
-    (members (List.remove_assoc "400"))
+  refuses ~why:"takes a body and declares no 400" "paths/emit-on-bus.json"
+    (emit_on_bus (fun o ->
+         { o with responses = List.remove_assoc "400" o.responses }))
     "/post/responses: POST /bus/emit: takes a request body and declares no 400";
-  changed specs ~why:"leaves a JSON body unbounded" "paths/emit-on-bus.json"
-    "post/x-xynolog-limits"
-    (members (List.remove_assoc "maxBodyBytes"))
+  refuses ~why:"leaves a JSON body unbounded" "paths/emit-on-bus.json"
+    (emit_on_bus (fun o ->
+         {
+           o with
+           limits =
+             some "x-xynolog-limits" (List.remove_assoc "maxBodyBytes") o.limits;
+         }))
     "/post: POST /bus/emit: takes a JSON body and states no \
      x-xynolog-limits.maxBodyBytes";
-  changed specs ~why:"takes a JSON body and declares no 413"
-    "paths/emit-on-bus.json" "post/responses"
-    (members (List.remove_assoc "413"))
+  refuses ~why:"takes a JSON body and declares no 413" "paths/emit-on-bus.json"
+    (emit_on_bus (fun o ->
+         { o with responses = List.remove_assoc "413" o.responses }))
     "/post/responses: POST /bus/emit: takes a JSON body and declares no 413";
-  changed specs ~why:"protects an operation and declares no 401"
-    "paths/emit-on-bus.json" "post/responses"
-    (members (List.remove_assoc "401"))
+  refuses ~why:"protects an operation and declares no 401"
+    "paths/emit-on-bus.json"
+    (emit_on_bus (fun o ->
+         { o with responses = List.remove_assoc "401" o.responses }))
     "/post/responses: POST /bus/emit: is protected and declares no 401";
-  refused specs ~why:"challenges no one"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "components/responses/Unauthorized.json")
-        (update [] (members (List.remove_assoc "headers"))))
-    "paths/emit-on-bus.json: /post/responses/401: POST /bus/emit 401: carries \
-     no WWW-Authenticate header";
-  refused specs ~why:"refuses a caller without saying when to come back"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "components/responses/TooManyRequests.json")
-        (update [] (members (List.remove_assoc "headers"))))
-    "paths/emit-on-bus.json: /post/responses/429: POST /bus/emit 429: carries \
-     no Retry-After header";
-  changed specs ~why:"gives an error no body" "paths/emit-on-bus.json"
-    "post/responses/400"
-    (members (List.remove_assoc "content"))
+  refuses ~why:"challenges no one" "paths/emit-on-bus.json"
+    (response "components/responses/Unauthorized.json" (fun r ->
+         { r with headers = None }))
+    "/post/responses/401: POST /bus/emit 401: carries no WWW-Authenticate \
+     header";
+  refuses ~why:"refuses a caller without saying when to come back"
+    "paths/emit-on-bus.json"
+    (response "components/responses/TooManyRequests.json" (fun r ->
+         { r with headers = None }))
+    "/post/responses/429: POST /bus/emit 429: carries no Retry-After header";
+  refuses ~why:"gives an error no body" "paths/emit-on-bus.json"
+    (emit_on_bus (fun o ->
+         {
+           o with
+           responses =
+             named "400"
+               (inline_response (fun r -> { r with content = None }))
+               o.responses;
+         }))
     "/post/responses/400: POST /bus/emit 400: declares no body";
-  changed specs ~why:"gives an error a body that is not JSON"
-    "paths/emit-on-bus.json" "post/responses/400/content"
-    (members (List.map (fun (_, media) -> ("text/plain", media))))
+  refuses ~why:"gives an error a body that is not JSON" "paths/emit-on-bus.json"
+    (emit_on_bus (fun o ->
+         {
+           o with
+           responses =
+             named "400"
+               (inline_response (fun r ->
+                    {
+                      r with
+                      content =
+                        some "content"
+                          (List.map (fun (_, media) -> ("text/plain", media)))
+                          r.content;
+                    }))
+               o.responses;
+         }))
     "/post/responses/400: POST /bus/emit 400: an error body is text/plain, not \
      application/json";
-  refused specs ~why:"gives an error a body that is not ErrorResponse"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "paths/emit-on-bus.json")
-        (update
-           [
-             "post";
-             "responses";
-             "400";
-             "content";
-             "application/json";
-             "schema";
-             "$ref";
-           ] (fun _ -> `String (id "BusEmitRequest.json"))))
-    "paths/emit-on-bus.json: /post/responses/400: POST /bus/emit 400: an error \
-     body is not ErrorResponse, or a refinement of it";
-  refused specs ~why:"writes a stream's event names nowhere"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "components/schemas/BusStreamMessage.json")
-        (update []
-           (members
-              (List.map (fun (k, v) ->
-                   ((if k = "oneOf" then "anyOf" else k), v))))))
-    "paths/subscribe-to-bus.json: /post/responses/200: POST /bus/subscribe 200 \
-     text/event-stream: the stream schema is not a oneOf of its messages, so \
-     its event names are written nowhere";
-  changed specs ~why:"gives a role a coefficient shaped otherwise"
+  refuses ~why:"gives an error a body that is not ErrorResponse"
     "paths/emit-on-bus.json"
-    "post/x-xynolog-limits/emitsPerPrincipal/roles/xynolog-service"
-    (fun _ -> `Int 5)
+    (emit_on_bus (fun o ->
+         {
+           o with
+           responses =
+             named "400"
+               (inline_response (fun r ->
+                    {
+                      r with
+                      content =
+                        some "content"
+                          (named "application/json"
+                             (fun (media : Openapi.media_type) ->
+                               {
+                                 schema =
+                                   keywords
+                                     (retarget (id "BusEmitRequest.json"))
+                                     media.schema;
+                               }))
+                          r.content;
+                    }))
+               o.responses;
+         }))
+    "/post/responses/400: POST /bus/emit 400: an error body is not \
+     ErrorResponse, or a refinement of it";
+  refuses ~why:"writes a stream's event names nowhere"
+    "paths/subscribe-to-bus.json"
+    (schema "components/schemas/BusStreamMessage.json" (fun s ->
+         { s with any_of = s.one_of; one_of = None }))
+    "/post/responses/200: POST /bus/subscribe 200 text/event-stream: the \
+     stream schema is not a oneOf of its messages, so its event names are \
+     written nowhere";
+  refuses ~why:"gives a role a coefficient shaped otherwise"
+    "paths/emit-on-bus.json"
+    (emit_on_bus (fun o ->
+         {
+           o with
+           limits =
+             some "x-xynolog-limits"
+               (named "emitsPerPrincipal"
+                  (limits
+                     (named "roles"
+                        (limits
+                           (named "xynolog-service" (fun _ -> Openapi.Count 5))))))
+               o.limits;
+         }))
     "/post/x-xynolog-limits/emitsPerPrincipal/roles/xynolog-service: POST \
      /bus/emit: x-xynolog-limits.emitsPerPrincipal.roles.xynolog-service is 5, \
      neither \"unlimited\" nor shaped like the baseline";
-  changed specs ~why:"gives a role no token carries a coefficient"
+  refuses ~why:"gives a role no token carries a coefficient"
     "paths/subscribe-to-bus.json"
-    "post/x-xynolog-limits/streamsPerPrincipal/roles"
-    (fun _ -> `Assoc [ ("xynolog-admin", `String "unlimited") ])
+    (path_item "paths/subscribe-to-bus.json"
+       (post (fun o ->
+            {
+              o with
+              limits =
+                some "x-xynolog-limits"
+                  (named "streamsPerPrincipal"
+                     (limits
+                        (named "roles" (fun _ ->
+                             Openapi.Limits
+                               [ ("xynolog-admin", Openapi.Unlimited) ]))))
+                  o.limits;
+            })))
     "/post/x-xynolog-limits/streamsPerPrincipal/roles/xynolog-admin: POST \
      /bus/subscribe: x-xynolog-limits.streamsPerPrincipal.roles names \
      xynolog-admin, which is no role of principals/roles.json";
-  changed specs ~why:"states a limit that is not positive" "openapi.json"
-    "x-xynolog-limits/requestHeadSeconds"
-    (fun _ -> `Int 0)
+  refuses ~why:"states a limit that is not positive" "openapi.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        gateway =
+          {
+            spec.gateway with
+            limits =
+              named "requestHeadSeconds"
+                (fun _ -> Openapi.Count 0)
+                spec.gateway.limits;
+          };
+      })
     "/x-xynolog-limits/requestHeadSeconds: the document: \
      x-xynolog-limits.requestHeadSeconds is 0, not a positive integer or a \
      baseline with coefficients by role";
-  refused specs ~why:"holds a read longer than its caller waits"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "archivist/paths/resource-anchored-text.json")
-        (update [ "get"; "x-xynolog-limits"; "settleWaitSeconds" ] (fun _ ->
-             `Int 1000)))
-    "archivist/openapi.json: /: waits that nest: settleWaitSeconds (1000) is \
-     not shorter than readSeconds (20): a caller stops waiting before the \
-     Archivist answers a read it holds";
-  changed specs ~why:"calls the Archivist longer than a client waits"
-    "archivist/openapi.json" "x-xynolog-limits/connectSeconds"
-    (fun _ -> `Int 1000)
+  refuses ~why:"holds a read longer than its caller waits"
+    "archivist/openapi.json"
+    (path_item "archivist/paths/resource-anchored-text.json"
+       (get (fun o ->
+            {
+              o with
+              limits =
+                some "x-xynolog-limits"
+                  (named "settleWaitSeconds" (fun _ -> Openapi.Count 1000))
+                  o.limits;
+            })))
+    "/: waits that nest: settleWaitSeconds (1000) is not shorter than \
+     readSeconds (20): a caller stops waiting before the Archivist answers a \
+     read it holds";
+  refuses ~why:"calls the Archivist longer than a client waits"
+    "archivist/openapi.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        archivist =
+          {
+            spec.archivist with
+            limits =
+              named "connectSeconds"
+                (fun _ -> Openapi.Count 1000)
+                spec.archivist.limits;
+          };
+      })
     "/: waits that nest: connectSeconds (1000) and readSeconds (20) together \
      are not shorter than client/timing.json httpRequestTimeoutMs (30000): a \
      client stops waiting before the gateway answers a read the Archivist does \
      not";
-  refused specs ~why:"forgets an emit's key before its attempts end"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "paths/emit-on-bus.json")
-        (update [ "post"; "x-xynolog-limits"; "idempotencySeconds" ] (fun _ ->
-             `Int 1)))
-    "openapi.json: /paths/~1bus~1emit: POST /bus/emit: holds a key for 1 s, \
-     and a client's attempts at one emit may span 377.5 s (two emitRetry \
-     budgets and a refreshRetry, specs/src/client/timing.json)";
+  refuses ~why:"forgets an emit's key before its attempts end" "openapi.json"
+    (emit_on_bus (fun o ->
+         {
+           o with
+           limits =
+             some "x-xynolog-limits"
+               (named "idempotencySeconds" (fun _ -> Openapi.Count 1))
+               o.limits;
+         }))
+    "/paths/~1bus~1emit: POST /bus/emit: holds a key for 1 s, and a client's \
+     attempts at one emit may span 377.5 s (two emitRetry budgets and a \
+     refreshRetry, specs/src/client/timing.json)";
   let rekey ~from ~onto =
-    members
-      (List.map (fun (path, item) ->
-           ((if path = from then onto else path), item)))
+    List.map (fun (path, item) -> ((if path = from then onto else path), item))
   in
-  let add_path path item =
-    members (fun paths -> paths @ [ (path, `Assoc [ ("$ref", `String item) ]) ])
+  let add_path path item paths =
+    paths
+    @ [
+        ( path,
+          {
+            Decode.target = item;
+            file = "openapi.json";
+            pointer = "/paths/" ^ Decode.escape path ^ "/$ref";
+          } );
+      ]
   in
-  changed specs ~why:"joins its paths to a server with two slashes"
-    "openapi.json" "servers/0/url"
-    (fun _ -> `String "http://{host}:{port}/")
+  refuses ~why:"joins its paths to a server with two slashes" "openapi.json"
+    (gateway_server (fun s -> { s with url = "http://{host}:{port}/" }))
     "/servers/0: server http://{host}:{port}/: ends in a slash, so a path \
      joined to it begins with two";
-  changed specs ~why:"names a server variable it does not define" "openapi.json"
-    "servers/0/url"
-    (fun _ -> `String "http://{host}:{port}/{base}")
+  refuses ~why:"names a server variable it does not define" "openapi.json"
+    (gateway_server (fun s -> { s with url = "http://{host}:{port}/{base}" }))
     "/servers/0: server http://{host}:{port}/{base}: names {base}, which its \
      variables do not define";
-  changed specs ~why:"defines a server variable its URL does not name"
-    "openapi.json" "servers/0/variables"
-    (members (fun variables ->
-         variables @ [ ("base", `Assoc [ ("default", `String "x") ]) ]))
+  refuses ~why:"defines a server variable its URL does not name" "openapi.json"
+    (gateway_server (fun s ->
+         {
+           s with
+           variables =
+             s.variables
+             @ [ ("base", ({ default = "x" } : Openapi.server_variable)) ];
+         }))
     "/servers/0/variables/base: server http://{host}:{port}: defines variable \
      \"base\", which its URL does not name";
-  changed specs ~why:"ends a path in a slash" "openapi.json" "paths"
-    (rekey ~from:"/api/status" ~onto:"/api/status/")
+  refuses ~why:"ends a path in a slash" "openapi.json"
+    (gateway_paths (rekey ~from:"/api/status" ~onto:"/api/status/"))
     "/paths/~1api~1status~1: path \"/api/status/\": is not \"/\" or a \"/\" \
      before each of its segments, each a whole {parameter} or holding none of \
      \"{\", \"}\", \"?\" and \"#\"";
-  changed specs ~why:"has two paths that differ by a parameter's name"
-    "openapi.json" "paths"
-    (add_path "/resources/{rid}/jsonld" "paths/get-resource-json-ld.json")
+  refuses ~why:"has two paths that differ by a parameter's name" "openapi.json"
+    (gateway_paths
+       (add_path "/resources/{rid}/jsonld" "paths/get-resource-json-ld.json"))
     "/paths/~1resources~1{rid}~1jsonld: paths /resources/{id}/jsonld and \
      /resources/{rid}/jsonld: one request could match both";
-  changed specs ~why:"has two paths one request could match" "openapi.json"
-    "paths"
-    (add_path "/resources/special/{id}" "paths/get-resource-json-ld.json")
+  refuses ~why:"has two paths one request could match" "openapi.json"
+    (gateway_paths
+       (add_path "/resources/special/{id}" "paths/get-resource-json-ld.json"))
     "/paths/~1resources~1special~1{id}: paths /resources/{id}/jsonld and \
      /resources/special/{id}: one request could match both";
-  refused specs ~why:"names a path parameter its operation does not declare"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "openapi.json")
-        (update [ "paths" ]
-           (rekey ~from:"/api/status" ~onto:"/api/status/{since}")))
-    "paths/get-status.json: /get/parameters: GET /api/status/{since}: declares \
-     no path parameter \"since\", which its path names";
-  refused specs ~why:"declares a path parameter its path does not name"
-    (fun copied ->
-      rewrite
-        (Filename.concat copied "openapi.json")
-        (update [ "paths" ]
-           (rekey ~from:"/resources/{id}/jsonld" ~onto:"/resources/jsonld")))
-    "paths/get-resource-json-ld.json: /get/parameters: GET /resources/jsonld: \
-     declares path parameter \"id\", which its path does not name";
-  changed specs ~why:"declares a header twice, in another case"
-    "paths/emit-on-bus.json" "post/parameters"
-    (function
-      | `List (first :: rest) ->
-          `List
-            ((first :: rest)
-            @ [ update [ "name" ] (fun _ -> `String "idempotency-key") first ])
-      | _ -> failwith "no parameters")
+  refuses ~why:"names a path parameter its operation does not declare"
+    "paths/get-status.json"
+    (gateway_paths (rekey ~from:"/api/status" ~onto:"/api/status/{since}"))
+    "/get/parameters: GET /api/status/{since}: declares no path parameter \
+     \"since\", which its path names";
+  refuses ~why:"declares a path parameter its path does not name"
+    "paths/get-resource-json-ld.json"
+    (gateway_paths
+       (rekey ~from:"/resources/{id}/jsonld" ~onto:"/resources/jsonld"))
+    "/get/parameters: GET /resources/jsonld: declares path parameter \"id\", \
+     which its path does not name";
+  refuses ~why:"declares a header twice, in another case"
+    "paths/emit-on-bus.json"
+    (emit_on_bus (fun o ->
+         {
+           o with
+           parameters =
+             some "parameters"
+               (fun parameters ->
+                 match parameters with
+                 | (Openapi.Inline (first : Openapi.parameter) as taken) :: rest
+                   ->
+                     (taken :: rest)
+                     @ [
+                         Openapi.Inline { first with name = "idempotency-key" };
+                       ]
+                 | _ -> failwith "the first parameter is a reference")
+               o.parameters;
+         }))
     "/post/parameters: POST /bus/emit: declares header parameter \
      \"idempotency-key\" twice";
-  changed specs ~why:"gives two operations one operationId" "openapi.json"
-    "paths"
-    (add_path "/api/status-again" "paths/get-status.json")
+  refuses ~why:"gives two operations one operationId" "openapi.json"
+    (gateway_paths (add_path "/api/status-again" "paths/get-status.json"))
     "/paths/~1api~1status-again: GET /api/status-again: has operationId \
      \"getStatus\", which GET /api/status has too";
-  changed specs ~why:"keys a response by a range" "paths/get-status.json"
-    "get/responses"
-    (members (fun responses ->
-         responses @ [ ("2XX", List.assoc "200" responses) ]))
+  refuses ~why:"keys a response by a range" "paths/get-status.json"
+    (path_item "paths/get-status.json"
+       (get (fun o ->
+            {
+              o with
+              responses =
+                o.responses @ [ ("2XX", List.assoc "200" o.responses) ];
+            })))
     "/get/responses: GET /api/status: answers \"2XX\", which is no HTTP status";
-  changed specs ~why:"declares no 2xx" "paths/get-status.json" "get/responses"
-    (members (List.remove_assoc "200"))
+  refuses ~why:"declares no 2xx" "paths/get-status.json"
+    (path_item "paths/get-status.json"
+       (get (fun o ->
+            { o with responses = List.remove_assoc "200" o.responses })))
     "/get/responses: GET /api/status: declares no 2xx";
-  changed specs ~why:"takes a parameter of its own and declares no 4xx"
-    "paths/get-health.json" "get/parameters"
-    (function
-      | `List shared ->
-          `List
-            (Yojson.Safe.from_string
-               {|{"name":"verbose","in":"query","required":false,
-                  "description":"d","schema":{"type":"boolean"}}|}
-            :: shared)
-      | _ -> failwith "getHealth's parameters are a list")
+  refuses ~why:"takes a parameter of its own and declares no 4xx"
+    "paths/get-health.json"
+    (path_item "paths/get-health.json"
+       (get (fun o ->
+            {
+              o with
+              parameters =
+                some "parameters"
+                  (fun shared ->
+                    Openapi.Inline
+                      ({
+                         name = "verbose";
+                         in_ = Query;
+                         required = false;
+                         description = Some "d";
+                         schema =
+                           Schema.Schema
+                             { Schema.empty with type_ = Some [ Boolean ] };
+                       }
+                        : Openapi.parameter)
+                    :: shared)
+                  o.parameters;
+            })))
     "/get/responses: GET /api/health: takes a credential, a parameter of its \
      own or a body and declares no 4xx";
-  changed specs ~why:"lets a client type's member be overridden that it lacks"
-    "client/timing.json" "timing/25/member"
-    (fun _ -> `String "JobPollOptions.nowhere")
+  refuses ~why:"lets a client type's member be overridden that it lacks"
+    "client/timing.json"
+    (timing_row 25 (fun r -> { r with member = Some "JobPollOptions.nowhere" }))
     "/timing/25/member: nowhere is no member of the client type JobPollOptions";
-  changed specs ~why:"lets an owner be overridden that surface.json lacks"
-    "client/timing.json" "timing/37/member"
-    (fun _ -> `String "nowhereUnit.delay")
+  refuses ~why:"lets an owner be overridden that surface.json lacks"
+    "client/timing.json"
+    (timing_row 37 (fun r -> { r with member = Some "nowhereUnit.delay" }))
     "/timing/37/member: names nowhereUnit, which is no client type, state unit \
      or function of client/surface.json";
-  changed specs ~why:"lets two rows be overridden at one place"
-    "client/timing.json" "timing/26/member"
-    (fun _ -> `String "JobPollOptions.everyMs")
+  refuses ~why:"lets two rows be overridden at one place" "client/timing.json"
+    (timing_row 26 (fun r -> { r with member = Some "JobPollOptions.everyMs" }))
     "/timing/26/member: jobPollTimeoutMs is overridden where jobPollMs is: \
      JobPollOptions.everyMs";
+  if !asserted_on_the_model <> classified_on_the_model then (
+    Printf.eprintf
+      "The census asserts %d refusals on the model, and %d cases are \
+       classified to be asserted there\n"
+      !asserted_on_the_model classified_on_the_model;
+    incr failures);
   if !failures > 0 then exit 1;
   print_endline
-    "The model reads every file of Protocol, and refuses a copy with a stray \
-     file, a missing table, a dangling reference, a schema without its dialect \
-     or its $id, an $id within a file or twice, a schema named by its path, an \
-     unknown keyword, a missing path item, a table without its schema, a \
-     schema without its table, a case table off an area's top, a value its \
-     schema refuses, a component the gateway does not list, a service's schema \
-     it lists, a gateway route or a component that refers into a service's \
-     area, Archivist's own schema among the components, a client surface case \
-     whose arguments are not its method's parameters, a reply's list neither \
-     bounded nor named, an offset whose unit is unsaid, a job protocol that \
-     disagrees with itself, an Archivist stated short, a graph schema that \
-     names what neither it nor the codec holds, an id nothing checks, a client \
-     type that disagrees with what restates it, a control schema named by \
-     other than its $id, a retry row its rule's sets disagree with, a base64 \
-     case RFC 4648 disagrees with, a channel a service follows or applies that \
-     the registry lacks or records otherwise than its table says, a service's \
-     own row of a message every service logs, a shape case its schema \
-     disagrees with, a server URL its variables disagree with, a malformed or \
-     ambiguous path, a path parameter undeclared or unnamed, a parameter or an \
-     operationId twice, a response keyed by no status, an operation without \
-     the 2xx or the 4xx it owes, a timing overridden where nothing is or where \
-     another is, an integer with no maximum or one past 2^53 - 1, or a \
-     protocol fact left to the code; and it reads each value as the type its \
-     schema states"
+    "The model reads every file of Protocol, and refuses itself changed, or a \
+     copy of its files, with a stray file, a missing table, a dangling \
+     reference, a schema without its dialect or its $id, an $id within a file \
+     or twice, a schema named by its path, an unknown keyword, a missing path \
+     item, a table without its schema, a schema without its table, a case \
+     table off an area's top, a value its schema refuses, a component the \
+     gateway does not list, a service's schema it lists, a gateway route or a \
+     component that refers into a service's area, Archivist's own schema among \
+     the components, a client surface case whose arguments are not its \
+     method's parameters, a reply's list neither bounded nor named, an offset \
+     whose unit is unsaid, a job protocol that disagrees with itself, an \
+     Archivist stated short, a graph schema that names what neither it nor the \
+     codec holds, an id nothing checks, a client type that disagrees with what \
+     restates it, a control schema named by other than its $id, a retry row \
+     its rule's sets disagree with, a base64 case RFC 4648 disagrees with, a \
+     channel a service follows or applies that the registry lacks or records \
+     otherwise than its table says, a service's own row of a message every \
+     service logs, a shape case its schema disagrees with, a server URL its \
+     variables disagree with, a malformed or ambiguous path, a path parameter \
+     undeclared or unnamed, a parameter or an operationId twice, a response \
+     keyed by no status, an operation without the 2xx or the 4xx it owes, a \
+     timing overridden where nothing is or where another is, an integer with \
+     no maximum or one past 2^53 - 1, or a protocol fact left to the code; and \
+     it reads each value as the type its schema states"
