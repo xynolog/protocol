@@ -453,6 +453,77 @@ let runtime : t -> Yojson.Safe.t =
              some "$defs" (fun ds -> `Assoc ds) s.defs;
            ]))
 
+(* A schema as Protocol writes it: every keyword it states, in the order the
+   model holds them. *)
+let encode : t -> Yojson.Safe.t =
+  cata
+    ~boolean:(fun b -> `Bool b)
+    ~schema:(fun s ->
+      let some name f = Option.map (fun v -> (name, f v)) in
+      let int n = `Int n and string v = `String v and stated () = `Bool true in
+      let strings vs = `List (List.map string vs) in
+      `Assoc
+        (List.filter_map Fun.id
+           [
+             some "$schema" (fun () -> string Decode.dialect) s.schema;
+             some "$id" string s.id;
+             some "$ref" (fun (r : Decode.reference) -> string r.target) s.ref_;
+             some "$comment" string s.comment;
+             some "title" string s.title;
+             some "description" string s.description;
+             some "type"
+               (function
+                 | [ t ] -> string (type_word t)
+                 | ts -> `List (List.map (fun t -> string (type_word t)) ts))
+               s.type_;
+             some "format" (fun f -> string (format_word f)) s.format;
+             some "enum" (fun vs -> `List (List.map literal_json vs)) s.enum;
+             some "const" literal_json s.const;
+             some "default" literal_json s.default;
+             some "examples" (fun vs -> `List vs) s.examples;
+             some "properties" (fun ps -> `Assoc ps) s.properties;
+             some "required" strings s.required;
+             some "additionalProperties" Fun.id s.additional_properties;
+             some "unevaluatedProperties" Fun.id s.unevaluated_properties;
+             some "propertyNames" Fun.id s.property_names;
+             some "minProperties" int s.min_properties;
+             some "maxProperties" int s.max_properties;
+             some "items" Fun.id s.items;
+             some "minItems" int s.min_items;
+             some "maxItems" int s.max_items;
+             some "uniqueItems" (fun b -> `Bool b) s.unique_items;
+             some "minLength" int s.min_length;
+             some "maxLength" int s.max_length;
+             some "pattern" string s.pattern;
+             some "minimum" (fun f -> `Float f) s.minimum;
+             some "maximum" (fun f -> `Float f) s.maximum;
+             some "allOf" (fun vs -> `List vs) s.all_of;
+             some "anyOf" (fun vs -> `List vs) s.any_of;
+             some "oneOf" (fun vs -> `List vs) s.one_of;
+             some "not" Fun.id s.not_;
+             some "discriminator"
+               (fun { property_name; mapping } ->
+                 `Assoc
+                   (("propertyName", string property_name)
+                   :: Option.to_list
+                        (Option.map
+                           (fun pairs ->
+                             ( "mapping",
+                               `Assoc
+                                 (List.map (fun (k, v) -> (k, string v)) pairs)
+                             ))
+                           mapping)))
+               s.discriminator;
+             some "$defs" (fun ds -> `Assoc ds) s.defs;
+             some "x-xynolog-codes" strings s.codes;
+             some "x-xynolog-typeParameters" strings s.type_parameters;
+             some "x-xynolog-typeParameter" string s.type_parameter;
+             some "x-xynolog-sdkError" stated s.sdk_error;
+             some "x-xynolog-stream" stated s.stream;
+             some "x-xynolog-source" stated s.source;
+             some "x-xynolog-held" stated s.held;
+           ]))
+
 let type_name =
   Decode.enum
     [

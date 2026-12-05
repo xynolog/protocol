@@ -2,10 +2,12 @@
    standard output, and the conformance harness's models
    (Places.harness_models). SPECS is specs/src.
 
-   Each table is a module named as its schema (Places.model_of), of types
-   and strict decoders, its own model [t] and [decode] last; then [t], every
-   table's model, and [load], which decodes each table through its own.
-   Every refusal is printed, and any stops the build. *)
+   Each table is a module named as its schema (Places.model_of), of types,
+   strict decoders and the encoders that write what they read, its own model
+   [t], [decode] and [encode] last; then [t], every table's model, [load],
+   which decodes each table through its own, and [encode], each table's file
+   and the table as it holds it. Every refusal is printed, and any stops the
+   build. *)
 
 open Xynolog_protocol_schema
 open Xynolog_protocol_model.Model
@@ -71,6 +73,39 @@ let rec decoder = function
   | Nullable t -> "(Decode.nullable " ^ decoder t ^ ")"
   | Named n -> decoder_name n
 
+(* A type's encoder is its name after encode_, but a table's own, [encode]. *)
+let encoder_name = function "t" -> "encode" | name -> "encode_" ^ name
+
+(* A JSON value as an OCaml expression of it. *)
+let json_expr v =
+  Printf.sprintf "(Yojson.Safe.from_string %S)" (Yojson.Safe.to_string v)
+
+(* What writes a value of the type as the JSON its decoder reads. *)
+let rec encoder = function
+  | String -> "(fun v -> `String v)"
+  | Int -> "(fun v -> `Int v)"
+  | Float -> "(fun v -> `Float v)"
+  | Bool -> "(fun v -> `Bool v)"
+  | Json -> "Fun.id"
+  | Json_schema -> "Schema.encode"
+  | Reference -> "(fun (r : Decode.reference) -> `String r.target)"
+  | Constant v -> encoder (constant_type v)
+  | List t -> "(fun vs -> `List (List.map " ^ encoder t ^ " vs))"
+  | Map (keys, values) ->
+      Printf.sprintf
+        "(fun pairs -> `Assoc (List.map (fun (k, v) -> (%s k, %s v)) pairs))"
+        (key keys) (encoder values)
+  | Nullable t -> "(Option.fold ~none:`Null ~some:" ^ encoder t ^ ")"
+  | Named n -> encoder_name n
+
+(* What writes a map's key as the member name its decoder reads. *)
+and key = function
+  | String -> "Fun.id"
+  | Named n -> n ^ "_value"
+  | ty ->
+      invalid_arg
+        ("a map's key of neither a string's nor an enum's type: " ^ type_expr ty)
+
 let strings xs =
   "[" ^ String.concat "; " (List.map (Printf.sprintf "%S") xs) ^ "]"
 
@@ -78,7 +113,9 @@ let print_decl buffer = function
   | Record (name, []) ->
       Printf.bprintf buffer
         "type %s = unit\n\nlet %s = Decode.obj (fun _ -> ())\n\n" name
-        (decoder_name name)
+        (decoder_name name);
+      Printf.bprintf buffer "let %s (() : %s) : Yojson.Safe.t = `Assoc []\n\n"
+        (encoder_name name) name
   | Record (name, fields) ->
       Printf.bprintf buffer "type %s = {\n" name;
       List.iter
@@ -96,7 +133,21 @@ let print_decl buffer = function
             (if f.required then "required" else "optional")
             f.key (decoder f.ty))
         fields;
-      Printf.bprintf buffer "    })\n\n"
+      Printf.bprintf buffer "    })\n\n";
+      Printf.bprintf buffer
+        "let %s (v : %s) : Yojson.Safe.t =\n\
+        \  `Assoc (List.filter_map Fun.id [\n"
+        (encoder_name name) name;
+      List.iter
+        (fun f ->
+          if f.required then
+            Printf.bprintf buffer "    Some (%S, %s v.%s);\n" f.key
+              (encoder f.ty) f.label
+          else
+            Printf.bprintf buffer "    Option.map (fun x -> (%S, %s x)) v.%s;\n"
+              f.key (encoder f.ty) f.label)
+        fields;
+      Printf.bprintf buffer "  ])\n\n"
   | Enum (name, cases) ->
       Printf.bprintf buffer "type %s = %s\n\n" name
         (String.concat " | " (List.map fst cases));
@@ -107,7 +158,10 @@ let print_decl buffer = function
         (String.concat " | "
            (List.map (fun (c, v) -> Printf.sprintf "%s -> %S" c v) cases));
       Printf.bprintf buffer "let %s_all = [ %s ]\n\n" name
-        (String.concat "; " (List.map fst cases))
+        (String.concat "; " (List.map fst cases));
+      Printf.bprintf buffer
+        "let %s (v : %s) : Yojson.Safe.t = `String (%s_value v)\n\n"
+        (encoder_name name) name name
   | Variant (name, cases) ->
       Printf.bprintf buffer "type %s =\n" name;
       List.iter
@@ -160,7 +214,17 @@ let print_decl buffer = function
           | Object _ -> ())
         cases;
       Printf.bprintf buffer
-        "  | _ -> Decode.refuse cursor \"is none of the oneOf's members\"\n\n"
+        "  | _ -> Decode.refuse cursor \"is none of the oneOf's members\"\n\n";
+      Printf.bprintf buffer "let %s : %s -> Yojson.Safe.t = function\n"
+        (encoder_name name) name;
+      List.iter
+        (fun c ->
+          match c.payload with
+          | Constant v ->
+              Printf.bprintf buffer "  | %s -> %s\n" c.name (json_expr v)
+          | ty -> Printf.bprintf buffer "  | %s v -> %s v\n" c.name (encoder ty))
+        cases;
+      Buffer.add_string buffer "\n"
 
 let root =
   match Sys.argv with
@@ -223,6 +287,18 @@ let ocaml { tables; harness } =
     derived;
   Printf.bprintf buffer "  in\n  { %s }\n"
     (String.concat "; " (List.map snd derived));
+  Buffer.add_string buffer
+    "\n\
+     (* Each table's file, and the table as its file holds it. *)\n\
+     let encode tables =\n\
+    \  [\n";
+  List.iter
+    (fun (table, model) ->
+      Printf.bprintf buffer "    (%S, %s.encode tables.%s);\n" table
+        (String.capitalize_ascii model)
+        model)
+    derived;
+  Buffer.add_string buffer "  ]\n";
   print_string (Buffer.contents buffer)
 
 let () =

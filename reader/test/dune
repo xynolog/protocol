@@ -78,6 +78,20 @@
   (:standard -open Xynolog_protocol_schema))
  (libraries xynolog_protocol_schema yojson alcotest))
 
+; The model prints each file of specs/src and each corpus case as it is.
+(test
+ (name printed)
+ (modules printed)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries xynolog_protocol yojson)
+ (deps
+  (source_tree %{project_root}/specs/src)
+  (source_tree %{project_root}/conformance/sdk)
+  (source_tree %{project_root}/conformance/worker))
+ (action
+  (run %{test} %{project_root})))
+
 ; The reader holds the conformance corpus to its schema and to the spec.
 (test
  (name corpus)

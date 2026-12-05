@@ -65,6 +65,9 @@ let decoded file json =
         }
   | Error error -> Error [ error ]
 
+(* A case as its file holds it, printed from its model. *)
+let encode case = Case.encode case.case
+
 (* Every case of [directory], read through the case's model. *)
 let load ~root directory =
   List.fold_right
