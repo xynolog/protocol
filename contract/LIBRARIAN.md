@@ -508,18 +508,23 @@ it. The reference search reads the first two from the context it is given,
 and the relationship prompt is made from all three. The Worker's generation
 prompt reads all three through a reader of its own, held to the same table
 but for a connection's `bidirectional` flag, which that prompt does not state.
+The three are
+[`KnowledgeGraphViews`](../specs/src/components/schemas/KnowledgeGraphViews.json),
+which no message carries: each reader derives them from the graph. Every SDK
+reads them through its own code, and its runner of the table is
+`sdk/typescript/core/src/__tests__/derive-views-cases.test.ts`, `sdk/ocaml/sdk/test/derive_views_cases.ml`, `sdk/swift/sdk/Tests/XynologTests/DeriveViewsCasesTests.swift`, `sdk/rust/sdk/tests/derive_views_cases.rs`, `sdk/kotlin/sdk/src/test/kotlin/xynolog/librarian/DeriveViewsTest.kt`, `sdk/haskell/sdk/test/DeriveViewsCases.hs`, `sdk/csharp/sdk/tests/Xynolog.Tests/DeriveViewsCasesTests.cs`, `sdk/go/api/knowledge_graph_views_test.go` and `sdk/python/sdk/tests/test_derive_views.py`.
 
 - **A citation is a `cites` edge to the main resource from an annotation that
   an `annotation-of` edge places on a resource.** That resource cites the
   main resource, once however many of its annotations do.
-  *Held by `librarian/tests/test_derive_views_cases.py`, `sdk/typescript/core/src/__tests__/derive-views-cases.test.ts` and `worker/tests/test_derive_views_cases.py`.*
+  *Held by `librarian/tests/test_derive_views_cases.py`, `worker/tests/test_derive_views_cases.py` and each SDK's runner of the table.*
 - **A connection is any other edge whose source is the main resource,**
   whatever its type, with the name and entity types of its target's node and
   the edge's `bidirectional` flag, which is false where the edge states none.
-  *Held by `librarian/tests/test_derive_views_cases.py` and `sdk/typescript/core/src/__tests__/derive-views-cases.test.ts`.*
+  *Held by `librarian/tests/test_derive_views_cases.py` and each SDK's runner of the table.*
 - **The sibling entity types are those of the annotation nodes on the main
   resource, but for the focal annotation,** each once.
-  *Held by `librarian/tests/test_derive_views_cases.py`, `sdk/typescript/core/src/__tests__/derive-views-cases.test.ts` and `worker/tests/test_derive_views_cases.py`.*
+  *Held by `librarian/tests/test_derive_views_cases.py`, `worker/tests/test_derive_views_cases.py` and each SDK's runner of the table.*
 
 ## The two waits
 

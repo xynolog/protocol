@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xynolog.org/protocol/GraphCiter.json",
+  "description": "A resource an annotation on which cites a knowledge graph's main resource.",
+  "type": "object",
+  "properties": {
+    "resourceId": {
+      "$ref": "https://xynolog.org/protocol/ResourceId.json"
+    },
+    "resourceName": {
+      "type": "string",
+      "description": "Its node's label, or its id where the graph has no node for it."
+    }
+  },
+  "required": [
+    "resourceId",
+    "resourceName"
+  ],
+  "additionalProperties": false
+}
