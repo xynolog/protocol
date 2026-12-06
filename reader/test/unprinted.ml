@@ -1,7 +1,8 @@
 (* unprinted.exe ROOT: each JSON file of ROOT's specs/src, and each case of its
    conformance corpus, is as the printer writes what the reader read of it.
    A copy with one file whose value is the same and whose members' order or
-   spelling is not the printer's is refused at that file, and at no other. *)
+   spelling is not the printer's is refused at that file, and at no other;
+   written by the printer, it is refused nowhere. *)
 
 let failures = ref 0
 
@@ -19,17 +20,20 @@ let root =
       prerr_endline "usage: unprinted.exe ROOT";
       exit 2
 
-let refused_at root =
+let read root =
   match
     (Spec.load (Filename.concat root Repository.specs), Corpus.all ~root)
   with
-  | Ok spec, Ok cases ->
-      List.map
-        (fun (error : Decode.error) -> error.file)
-        (Print.unprinted ~root spec cases)
+  | Ok spec, Ok cases -> (spec, cases)
   | Error errors, _ | _, Error errors ->
       List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
       exit 1
+
+let refused_at root =
+  let spec, cases = read root in
+  List.map
+    (fun (error : Decode.error) -> error.file)
+    (Print.unprinted ~root spec cases)
 
 let rec copy source target =
   if Sys.is_directory source then (
@@ -51,7 +55,7 @@ let () =
       fail "%d files are not as the printer writes them" (List.length files)
 
 (* A copy of ROOT's Protocol with [file]'s value written by [spell]. *)
-let refused ~why file spell =
+let copied_with file spell =
   let copied = Filename.temp_dir "unprinted" "" in
   List.iter
     (fun directory ->
@@ -70,7 +74,10 @@ let refused ~why file spell =
          (In_channel.with_open_bin path In_channel.input_all))
   in
   Out_channel.with_open_bin path (fun out -> Out_channel.output_string out text);
-  match refused_at copied with
+  copied
+
+let refused ~why file spell =
+  match refused_at (copied_with file spell) with
   | [ refused ] when refused = file -> ()
   | files ->
       fail "A copy that %s was refused at [%s], not at %s alone" why
@@ -93,6 +100,23 @@ let () =
     "conformance/sdk/wire/emit-uncounted.json" (function
     | `Assoc members -> canonical (`Assoc (List.rev members))
     | _ -> failwith "emit-uncounted.json holds no object")
+
+let () =
+  let copied =
+    copied_with "conformance/sdk/wire/emit-uncounted.json" (fun json ->
+        Yojson.Safe.to_string json ^ "\n")
+  in
+  let spec, cases = read copied in
+  match Print.write ~root:copied spec cases with
+  | Error errors ->
+      List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
+      fail "A copy could not be written"
+  | Ok _ -> (
+      match refused_at copied with
+      | [] -> ()
+      | files ->
+          fail "A copy, written by the printer, was refused at [%s]"
+            (String.concat "; " files))
 
 let () =
   if !failures > 0 then (
