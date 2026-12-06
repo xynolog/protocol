@@ -3,7 +3,9 @@
     the types each one's values have, as data. [derive.exe] writes them as OCaml
     ([Tables]); another reader of Protocol writes them as what it writes. Names
     are OCaml's: a label or a type is the snake case of what it is written as, a
-    constructor that capitalized. *)
+    constructor that capitalized. A type that would be named as a keyword, or as
+    a module's own decoder, encoder or stamper ([decode], [encode], [stamp]), is
+    named with [_] after. *)
 
 (** The type a node derives. *)
 type ty =

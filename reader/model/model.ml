@@ -320,10 +320,18 @@ module Derivation (Source : Source) = struct
     Hashtbl.reset taken;
     Hashtbl.reset places
 
+  (* The names a module gives its own model's decoder, encoder and stamper
+     (Tables_ml), where a type's decoder is named as the type: no type is
+     named one. *)
+  let own_values = [ "decode"; "encode"; "stamp" ]
+
   (* The first of [candidates] no other place has, for the place [key]. *)
   let name_for key candidates =
     let candidates =
-      List.map (fun n -> if List.mem n keywords then n ^ "_" else n) candidates
+      List.map
+        (fun n ->
+          if List.mem n keywords || List.mem n own_values then n ^ "_" else n)
+        candidates
     in
     match
       List.find_opt

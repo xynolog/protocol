@@ -1,7 +1,8 @@
 (* derived.exe SPECS: Model derives from table schemas given as values what it
    derives from their files. Given every JSON Schema the reader read of SPECS,
    and its tables, it derives the models it derives from SPECS, and Tables_ml
-   writes the same tables.ml of each. A schema given as a value is held to
+   writes the same tables.ml of each, which defines no name twice where the
+   last would hide the first. A schema given as a value is held to
    what its decoder admits and Protocol does not, as one read from its file
    is: a table's schema with a oneOf of no schema is refused. *)
 
@@ -16,6 +17,45 @@ let refused refusals what =
   List.iter prerr_endline refusals;
   prerr_endline what;
   exit 1
+
+(* Each name a module of [text], a tables.ml, defines at its top twice, and
+   each the file defines twice outside its modules: OCaml lets the last hide
+   the first. *)
+let defined_twice text =
+  let within = ref "" and seen = Hashtbl.create 64 and twice = ref [] in
+  let after prefix line =
+    if String.starts_with ~prefix line then
+      let rest =
+        String.sub line (String.length prefix)
+          (String.length line - String.length prefix)
+      in
+      match String.index_opt rest ')' with
+      | Some close when String.starts_with ~prefix:"(" rest ->
+          Some (String.sub rest 0 (close + 1))
+      | _ -> Some (List.hd (String.split_on_char ' ' rest))
+    else None
+  in
+  List.iter
+    (fun line ->
+      match (after "module " line, line) with
+      | Some name, _ ->
+          within := name;
+          Hashtbl.reset seen
+      | None, "end" ->
+          within := "";
+          Hashtbl.reset seen
+      | None, _ -> (
+          match
+            List.find_map
+              (fun prefix -> after prefix line)
+              [ "let rec "; "let "; "and " ]
+          with
+          | Some name when Hashtbl.mem seen name ->
+              twice := (!within ^ "." ^ name) :: !twice
+          | Some name -> Hashtbl.replace seen name ()
+          | None -> ()))
+    (String.split_on_char '\n' text);
+  List.rev !twice
 
 let () =
   let spec =
@@ -53,6 +93,11 @@ let () =
     in
     first 1 (lines from_files, lines from_values);
     exit 1);
+  (match defined_twice from_files with
+  | [] -> ()
+  | twice ->
+      refused twice
+        "tables.ml defines each of these twice, the last hiding the first");
   let file = "retry/RetryCases.json" in
   let expected =
     file ^ ": /properties/rules/items/oneOf: expected a non-empty array"
