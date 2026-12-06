@@ -7,10 +7,11 @@
    even with whole directories gone, it is refused nowhere. Two values
    written to one file are refused at it. A copy that holds a JSON file the
    model places nowhere, in specs/src or a corpus directory, is refused at
-   it (Spec.layout, Corpus.layout), and so is one with a fixture, or a
-   directory the model places nothing in, not named in kebab case; a
-   directory the model places a file in is the model's to refuse, and the
-   files' layout leaves it. *)
+   it (Spec.layout, Corpus.layout). So is a copy with a fixture the
+   extraction table does not name, or without one it names, and one with a
+   fixture, or a directory the model places nothing in, not named in kebab
+   case; a directory the model places a file in is the model's to refuse,
+   and the files' layout leaves it. *)
 
 let failures = ref 0
 
@@ -220,6 +221,16 @@ let () =
   laid_out ~why:"holds a README.md in specs/src"
     (written "specs/src/retry/README.md" "# retry\n")
     specs "retry/README.md: /: a file the model does not know";
+  laid_out ~why:"holds a fixture the model does not name"
+    (written "specs/src/smelter/fixtures/stray.pdf" "")
+    specs "smelter/fixtures/stray.pdf: /: a file the model does not know";
+  laid_out ~why:"lacks a fixture held beside the table"
+    (fun copied ->
+      Sys.remove
+        (Filename.concat copied "specs/src/smelter/fixtures/encrypted.pdf"))
+    specs
+    "smelter/extraction-cases.json: /heldBeside/encrypted: names the fixture \
+     smelter/fixtures/encrypted.pdf, which Protocol does not have";
   laid_out ~why:"names a fixture's file not in kebab case"
     (written "specs/src/smelter/fixtures/Stray.pdf" "")
     specs
@@ -266,6 +277,39 @@ let () =
       fail
         "A copy whose directory the model places files in was laid out as [%s]"
         (String.concat "; " (List.map Decode.error_to_string errors))
+
+(* The model, with a fixture a case names held beside the table as well: the
+   table is refused there, and nothing else is laid out. *)
+let () =
+  let extraction = spec.tables.smelter_extraction_cases in
+  let also_cased =
+    {
+      spec with
+      tables =
+        {
+          spec.tables with
+          smelter_extraction_cases =
+            {
+              extraction with
+              held_beside =
+                { extraction.held_beside with encrypted = "form.pdf" };
+            };
+        };
+    }
+  in
+  match
+    List.map Decode.error_to_string
+      (Spec.layout ~root:(Filename.concat (copied ()) "specs/src") also_cased)
+  with
+  | [
+   "smelter/extraction-cases.json: /heldBeside/encrypted: names the fixture \
+    form.pdf, which a case names, and no case names a fixture held beside the \
+    table";
+  ] ->
+      ()
+  | found ->
+      fail "A table holding a cased fixture beside it was laid out as [%s]"
+        (String.concat "; " found)
 
 let () =
   if !failures > 0 then (

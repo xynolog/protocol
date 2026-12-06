@@ -36,34 +36,37 @@ let v =
          in the repository: \
          smelter/tools/fixtures/scripts/make-pdf-fixtures.py writes them, the \
          same bytes on every run, and says what is drawn on each page of each. \
-         Every one of them has a case but two, which are held beside the table \
-         by whoever runs it: encrypted.pdf, which asks for a password, and \
-         legible-scan.pdf, a scan whose pixels are words \
-         (smelter/tools/fixtures/scripts/make-legible-scan.py). A case with \
-         `bytes` in place of `fixture` is of a document that is no file: \
-         `utf8` is a text whose UTF-8 bytes are the document, and `length` is \
-         a document of that many bytes, whatever they are (none of them is \
-         read, so a runner need not make them). A case with `declined` states \
-         the name its document is declined by, and nothing else of it. Every \
-         other case states what is read: `pdfClass` and `method`; \
-         `unreadPages`, the pages nothing was read from, the first page being \
-         1 (a case without it has every page read, and its outcome has no such \
-         member); `pagesWithItems`, how many pages have at least one item on \
-         them, an item being a run of the text and its place on a page; and \
-         `words`, each a whole word that can be seen on a page or in a field \
-         of the form, and each found in the text. `onPage` gives, for some of \
-         those words, the page the word is on: some item on that page selects \
-         a stretch of the text, from its `start` to its `end`, that has the \
-         word in it. `absent` gives strings none of which is found in the \
-         text: the last word of one line glued to the first word of the next, \
-         or the name of a field of the form that has no value. `rows`, of a \
-         document with a grid, gives rows of the grid, each as its cells from \
-         the left: for each row there is one line of the text on which every \
-         one of its cells is found, in the order given, a line being what lies \
-         between two line breaks (U+000A), or between a line break and an end \
-         of the text. How a row is written on its line is not stated. Add a \
-         case here before changing an implementation.";
+         Every one of them has a case but two, which `heldBeside` names by \
+         what each is: `encrypted` asks for a password, and `legibleScan` is a \
+         scan whose pixels are words \
+         (smelter/tools/fixtures/scripts/make-legible-scan.py). Whoever runs \
+         the table holds a case of each beside it. A case with `bytes` in \
+         place of `fixture` is of a document that is no file: `utf8` is a text \
+         whose UTF-8 bytes are the document, and `length` is a document of \
+         that many bytes, whatever they are (none of them is read, so a runner \
+         need not make them). A case with `declined` states the name its \
+         document is declined by, and nothing else of it. Every other case \
+         states what is read: `pdfClass` and `method`; `unreadPages`, the \
+         pages nothing was read from, the first page being 1 (a case without \
+         it has every page read, and its outcome has no such member); \
+         `pagesWithItems`, how many pages have at least one item on them, an \
+         item being a run of the text and its place on a page; and `words`, \
+         each a whole word that can be seen on a page or in a field of the \
+         form, and each found in the text. `onPage` gives, for some of those \
+         words, the page the word is on: some item on that page selects a \
+         stretch of the text, from its `start` to its `end`, that has the word \
+         in it. `absent` gives strings none of which is found in the text: the \
+         last word of one line glued to the first word of the next, or the \
+         name of a field of the form that has no value. `rows`, of a document \
+         with a grid, gives rows of the grid, each as its cells from the left: \
+         for each row there is one line of the text on which every one of its \
+         cells is found, in the order given, a line being what lies between \
+         two line breaks (U+000A), or between a line break and an end of the \
+         text. How a row is written on its line is not stated. Add a case here \
+         before changing an implementation.";
       fixtures = "specs/src/smelter/fixtures";
+      held_beside =
+        { encrypted = "encrypted.pdf"; legible_scan = "legible-scan.pdf" };
       largest_pdf_bytes = 209715200;
       cases =
         [

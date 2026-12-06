@@ -395,31 +395,67 @@ let lower ~gateway ~archivist ~path_items ~parameters ~responses ~schemas tables
     ~path_items:(lowered path_items) ~parameters:(lowered parameters)
     ~responses:(lowered responses) ~schemas:(lowered schemas) tables
 
-(* The directory smelter/extraction-cases.json's "fixtures" names, from the
-   repository's root, within specs/src; and the fixtures its cases name. *)
+let extraction_cases = "smelter/extraction-cases.json"
+
+(* Each fixture smelter/extraction-cases.json names, by its place in the
+   table, as a path within specs/src: in the directory "fixtures" names, from
+   the repository's root, each case's, and each of "heldBeside", which no case
+   names. *)
 let fixtures_of (extraction : Tables.Smelter_extraction_cases.t) =
   let prefix = "specs/src/" in
   let directory = extraction.fixtures in
   if not (String.starts_with ~prefix directory) then
     Error
       [
-        refusal "smelter/extraction-cases.json" "/fixtures"
+        refusal extraction_cases "/fixtures"
           "names a directory outside specs/src";
       ]
   else
-    let within =
+    let within name =
       String.sub directory (String.length prefix)
         (String.length directory - String.length prefix)
+      ^ "/" ^ name
     in
-    Ok
-      ( within,
-        List.filter_map
-          (fun (case : Tables.Smelter_extraction_cases.cases_item) ->
-            match case with
-            | Read { fixture; _ } | File_declined { fixture; _ } ->
-                Some (within ^ "/" ^ fixture)
-            | Bytes_declined _ -> None)
-          extraction.cases )
+    let cased =
+      List.concat
+        (List.mapi
+           (fun i (case : Tables.Smelter_extraction_cases.cases_item) ->
+             match case with
+             | Read { fixture; _ } | File_declined { fixture; _ } ->
+                 [ (Printf.sprintf "/cases/%d/fixture" i, fixture) ]
+             | Bytes_declined _ -> [])
+           extraction.cases)
+    in
+    let ({ encrypted; legible_scan }
+          : Tables.Smelter_extraction_cases.held_beside) =
+      extraction.held_beside
+    in
+    let beside =
+      [
+        ("/heldBeside/encrypted", encrypted);
+        ("/heldBeside/legibleScan", legible_scan);
+      ]
+    in
+    match
+      List.filter
+        (fun (_, name) -> List.exists (fun (_, cased) -> cased = name) cased)
+        beside
+    with
+    | [] ->
+        Ok
+          (List.map
+             (fun (pointer, name) -> (pointer, within name))
+             (cased @ beside))
+    | also_cased ->
+        Error
+          (List.map
+             (fun (pointer, name) ->
+               refusal extraction_cases pointer
+                 (Printf.sprintf
+                    "names the fixture %s, which a case names, and no case \
+                     names a fixture held beside the table"
+                    name))
+             also_cased)
 
 let stem file = Filename.remove_extension (Filename.basename file)
 
@@ -444,22 +480,18 @@ let misnamed_directories directories =
                 name)))
 
 (* What of specs/src at [root] is not where the model places what it holds:
-   a file the model does not know, but a file of the directory of fixtures
-   smelter/extraction-cases.json names; a fixture it names that Protocol does
-   not have; a case table off an area's top; a directory the model places
-   nothing in not named in kebab case (the model refuses its own:
-   [held_refusals]); and a file not named in kebab case, but a component's
-   file, which is named in PascalCase. *)
+   a file the model does not know, but a fixture smelter/extraction-cases.json
+   names; a fixture it names that Protocol does not have; a case table off an
+   area's top; a directory the model places nothing in not named in kebab
+   case (the model refuses its own: [held_refusals]); and a file not named in
+   kebab case, but a component's file, which is named in PascalCase. *)
 let layout ~root (spec : t) =
   let on_disk = walk root "" in
   let held = Hashtbl.create 1024 in
   List.iter (fun (file, _) -> Hashtbl.replace held file ()) (files spec);
   match fixtures_of spec.tables.smelter_extraction_cases with
   | Error errors -> errors
-  | Ok (fixture_directory, fixtures) ->
-      let is_fixture file =
-        String.starts_with ~prefix:(fixture_directory ^ "/") file
-      in
+  | Ok fixtures ->
       let directory_names =
         let placed =
           List.sort_uniq compare
@@ -473,17 +505,20 @@ let layout ~root (spec : t) =
       let unknown =
         List.filter_map
           (fun file ->
-            if Hashtbl.mem held file || is_fixture file then None
+            if
+              Hashtbl.mem held file
+              || List.exists (fun (_, fixture) -> fixture = file) fixtures
+            then None
             else Some (refusal file "" "a file the model does not know"))
           on_disk
       in
       let missing_fixtures =
         List.filter_map
-          (fun fixture ->
+          (fun (pointer, fixture) ->
             if List.mem fixture on_disk then None
             else
               Some
-                (refusal "smelter/extraction-cases.json" "/cases"
+                (refusal extraction_cases pointer
                    (Printf.sprintf
                       "names the fixture %s, which Protocol does not have"
                       fixture)))

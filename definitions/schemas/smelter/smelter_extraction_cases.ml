@@ -16,6 +16,31 @@ let v =
                  "The directory the fixtures are in, from the root of the \
                   repository."
                ~type_:[ String ] ~min_length:1 () );
+           ( "heldBeside",
+             Author.schema
+               ~description:
+                 "The fixtures no case names, by what each is: `encrypted` \
+                  asks for a password, and `legibleScan` is a scan whose \
+                  pixels are words. Whoever runs the table holds a case of \
+                  each beside it."
+               ~type_:[ Object ]
+               ~properties:
+                 [
+                   ( "encrypted",
+                     Author.schema
+                       ~ref_:
+                         (Author.local
+                            "/properties/cases/items/oneOf/0/properties/fixture")
+                       () );
+                   ( "legibleScan",
+                     Author.schema
+                       ~ref_:
+                         (Author.local
+                            "/properties/cases/items/oneOf/0/properties/fixture")
+                       () );
+                 ]
+               ~required:[ "encrypted"; "legibleScan" ]
+               ~additional_properties:(Boolean_schema false) () );
            ( "largestPdfBytes",
              Author.schema ~description:"The most bytes a document is read of."
                ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991. () );
@@ -207,7 +232,7 @@ let v =
                     ())
                () );
          ]
-       ~required:[ "fixtures"; "largestPdfBytes"; "cases" ]
+       ~required:[ "fixtures"; "heldBeside"; "largestPdfBytes"; "cases" ]
        ~additional_properties:(Boolean_schema false)
        ~all_of:[ Author.schema ~ref_:(Author.ref Case_table.v) () ]
        ())

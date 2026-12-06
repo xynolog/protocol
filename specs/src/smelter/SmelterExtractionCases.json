@@ -10,6 +10,23 @@
       "type": "string",
       "minLength": 1
     },
+    "heldBeside": {
+      "description": "The fixtures no case names, by what each is: `encrypted` asks for a password, and `legibleScan` is a scan whose pixels are words. Whoever runs the table holds a case of each beside it.",
+      "type": "object",
+      "properties": {
+        "encrypted": {
+          "$ref": "#/properties/cases/items/oneOf/0/properties/fixture"
+        },
+        "legibleScan": {
+          "$ref": "#/properties/cases/items/oneOf/0/properties/fixture"
+        }
+      },
+      "required": [
+        "encrypted",
+        "legibleScan"
+      ],
+      "additionalProperties": false
+    },
     "largestPdfBytes": {
       "description": "The most bytes a document is read of.",
       "type": "integer",
@@ -189,6 +206,7 @@
   },
   "required": [
     "fixtures",
+    "heldBeside",
     "largestPdfBytes",
     "cases"
   ],
