@@ -516,12 +516,13 @@ let areas files =
 
 (* No refusal, or what [spec] says that Protocol does not, read as its files
    hold it: [references], each reference it holds written where it is, and
-   [held], each JSON Schema it holds, with its file and its pointer. A
-   refusal is given only once what it rests on holds: a value each file can
-   spell and a pattern each SDK reads; then a reference that names what its
-   place calls for, and an [$id] and a [$schema] where only a schema's file
-   states them, at its root; then every other rule. *)
-let held_refusals (spec : t) ~references ~held =
+   [checked], what [Author.checking] refuses of each JSON Schema and each
+   reference it holds. A refusal is given only once what it rests on holds:
+   a value each file can spell, and what each file's decoder admits and
+   Protocol does not ([checked], and each OpenAPI value's); then a reference
+   that names what its place calls for, and an [$id] and a [$schema] where
+   only a schema's file states them, at its root; then every other rule. *)
+let held_refusals (spec : t) ~references ~checked =
   let* texts = Repository.spelled (files spec) in
   let files = List.map fst texts in
   let documents = [ spec.gateway; spec.archivist ] in
@@ -581,19 +582,24 @@ let held_refusals (spec : t) ~references ~held =
       (fun (reference : Decode.reference) -> Hashtbl.mem decoded reference.file)
       references
   in
-  let patterns =
-    List.filter_map
-      (fun (file, pointer, (schema : Schema.t)) ->
-        match schema with
-        | Schema { pattern = Some pattern; _ } when Hashtbl.mem decoded file ->
-            Option.map
-              (fun why ->
-                refusal file (pointer ^ "/pattern") ("the pattern " ^ why))
-              (Pattern.refusal pattern)
-        | _ -> None)
-      held
+  let at file =
+    List.map (fun (pointer, message) -> refusal file pointer message)
   in
-  let* () = unrefused patterns in
+  let admitted =
+    List.filter
+      (fun (error : Decode.error) -> Hashtbl.mem decoded error.file)
+      checked
+    @ at "openapi.json" (Openapi.document_refusals spec.gateway)
+    @ at "archivist/openapi.json" (Openapi.document_refusals spec.archivist)
+    @ List.concat_map
+        (fun (file, item) -> at file (Openapi.path_item_refusals item))
+        path_items
+    @ List.concat_map
+        (fun (file, parameter) ->
+          at file (Openapi.parameter_refusals parameter))
+        parameters
+  in
+  let* () = unrefused admitted in
   let ids = spec.ids in
   (* A schema is named by its [$id], and by nothing else; a path item or a
      response by its path. *)
@@ -1158,16 +1164,18 @@ let stamp visit (spec : t) =
    files hold it: each reference written where it is, naming what it names,
    and what it holds derived again ([assemble]). *)
 let refusals (spec : t) =
-  let references = ref [] and held = ref [] in
+  let references = ref [] and checked = ref [] in
+  let checking = Author.checking (fun error -> checked := error :: !checked) in
   let visit =
     {
       Author.reference =
         (fun file pointer (reference : Decode.reference) ->
-          let written = { reference with file; pointer } in
+          let written =
+            checking.reference file pointer { reference with file; pointer }
+          in
           references := written :: !references;
           written);
-      schema =
-        (fun file pointer schema -> held := (file, pointer, schema) :: !held);
+      schema = checking.schema;
     }
   in
   let walked = stamp visit spec in
@@ -1180,7 +1188,7 @@ let refusals (spec : t) =
          ~responses:walked.responses ~schemas:walked.schemas walked.tables
      in
      held_refusals spec ~references:(List.rev !references)
-       ~held:(List.rev !held))
+       ~checked:(List.rev !checked))
 
 let load root =
   let* ids = Places.ids root in

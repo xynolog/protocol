@@ -45,7 +45,7 @@ let refused specs ~why change expected =
 (* The cases whose refusal a rules module, Validate or a check of what
    Protocol says raises, each a change to the model; a change to how a file
    is spelled stays a copy's. *)
-let classified_on_the_model = 280
+let classified_on_the_model = 309
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -2121,6 +2121,133 @@ let () =
             ];
       })
     "/: is a response nothing names";
+  (* What a schema's, a reference's or an OpenAPI value's decoder admits and
+     Protocol does not: each a value written in OCaml can hold. *)
+  let keyword ~why file change expected =
+    refuses ~why file (schema file change) expected
+  in
+  let resource_id = "components/schemas/ResourceId.json" in
+  let annotation = "components/schemas/Annotation.json" in
+  let binary = "components/schemas/Binary.json" in
+  keyword ~why:"has an enum value not of its type" resource_id
+    (fun (l : Schema.schema) -> { l with enum = Some [ Int_literal 1 ] })
+    "/enum: holds 1, which is none of string";
+  keyword ~why:"has a const not of its type" resource_id
+    (fun (l : Schema.schema) -> { l with const = Some (Bool_literal true) })
+    "/const: holds true, which is none of string";
+  keyword ~why:"has properties under a type that is no object" resource_id
+    (fun (l : Schema.schema) -> { l with properties = Some [] })
+    "/properties: properties under type string: only object has properties";
+  keyword ~why:"has items under a type that is no array" resource_id
+    (fun (l : Schema.schema) -> { l with items = Some (Boolean_schema true) })
+    "/items: items under type string: only array has items";
+  keyword ~why:"has codes under a type that is no string" annotation
+    (fun (l : Schema.schema) -> { l with codes = Some [ "x" ] })
+    "/x-xynolog-codes: x-xynolog-codes under type object: only string has \
+     x-xynolog-codes";
+  keyword ~why:"has a stream under a type that is no string" annotation
+    (fun (l : Schema.schema) -> { l with stream = Some () })
+    "/x-xynolog-stream: x-xynolog-stream under type object: only string has \
+     x-xynolog-stream";
+  keyword ~why:"has a source under a type that is no string" annotation
+    (fun (l : Schema.schema) -> { l with source = Some () })
+    "/x-xynolog-source: x-xynolog-source under type object: only string has \
+     x-xynolog-source";
+  keyword ~why:"states a type of no name" resource_id
+    (fun (l : Schema.schema) -> { l with type_ = Some [] })
+    "/type: expected a non-empty array";
+  keyword ~why:"has an enum of no value" resource_id
+    (fun (l : Schema.schema) -> { l with enum = Some [] })
+    "/enum: expected a non-empty array";
+  keyword ~why:"has no examples in its examples" resource_id
+    (fun (l : Schema.schema) -> { l with examples = Some [] })
+    "/examples: expected a non-empty array";
+  keyword ~why:"has an allOf of no schema" resource_id
+    (fun (l : Schema.schema) -> { l with all_of = Some [] })
+    "/allOf: expected a non-empty array";
+  keyword ~why:"has an anyOf of no schema" resource_id
+    (fun (l : Schema.schema) -> { l with any_of = Some [] })
+    "/anyOf: expected a non-empty array";
+  keyword ~why:"has a oneOf of no schema" resource_id
+    (fun (l : Schema.schema) -> { l with one_of = Some [] })
+    "/oneOf: expected a non-empty array";
+  keyword ~why:"has codes of no code" resource_id
+    (fun (l : Schema.schema) -> { l with codes = Some [] })
+    "/x-xynolog-codes: expected a non-empty array";
+  keyword ~why:"has an empty code among its codes" resource_id
+    (fun (l : Schema.schema) -> { l with codes = Some [ "" ] })
+    "/x-xynolog-codes/0: expected a non-empty string";
+  keyword ~why:"has type parameters of no type" resource_id
+    (fun (l : Schema.schema) -> { l with type_parameters = Some [] })
+    "/x-xynolog-typeParameters: expected a non-empty array";
+  keyword ~why:"has an empty type parameter among its type parameters"
+    resource_id
+    (fun (l : Schema.schema) -> { l with type_parameters = Some [ "" ] })
+    "/x-xynolog-typeParameters/0: expected a non-empty string";
+  keyword ~why:"is a value of a type parameter of no name" resource_id
+    (fun (l : Schema.schema) -> { l with type_parameter = Some "" })
+    "/x-xynolog-typeParameter: expected a non-empty string";
+  keyword ~why:"states an empty $id" resource_id
+    (fun (l : Schema.schema) -> { l with id = Some "" })
+    "/$id: expected a non-empty string";
+  keyword ~why:"is a stream of what is not bytes" resource_id
+    (fun (l : Schema.schema) -> { l with stream = Some () })
+    "/x-xynolog-stream: x-xynolog-stream without format binary: only bytes are \
+     a stream";
+  keyword ~why:"is a source of what is not bytes" resource_id
+    (fun (l : Schema.schema) -> { l with source = Some () })
+    "/x-xynolog-source: x-xynolog-source without format binary: only bytes are \
+     a source";
+  keyword ~why:"is a source beside a stream" binary
+    (fun (l : Schema.schema) -> { l with stream = Some (); source = Some () })
+    "/x-xynolog-source: x-xynolog-source beside x-xynolog-stream: bytes opened \
+     afresh are not bytes read once";
+  keyword ~why:"is held and no source" binary
+    (fun (l : Schema.schema) -> { l with held = Some () })
+    "/x-xynolog-held: x-xynolog-held without x-xynolog-source: only a source \
+     of bytes is held by its host";
+  keyword ~why:"names nothing by its $ref" resource_id
+    (fun (l : Schema.schema) ->
+      { l with ref_ = Some { Decode.target = ""; file = ""; pointer = "" } })
+    "/$ref: expected a non-empty string";
+  refuses ~why:"has an operation with an empty operationId"
+    "paths/get-current-user.json"
+    (path_item "paths/get-current-user.json"
+       (get (fun (o : Openapi.operation) -> { o with operation_id = "" })))
+    "/get/operationId: expected a non-empty string";
+  refuses ~why:"has a parameter with an empty name"
+    "components/parameters/Tracestate.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        parameters =
+          named "components/parameters/Tracestate.json"
+            (fun (p : Openapi.parameter) -> { p with name = "" })
+            spec.parameters;
+      })
+    "/name: expected a non-empty string";
+  refuses ~why:"has an operation's own parameter with an empty name"
+    "paths/emit-on-bus.json"
+    (emit_on_bus (fun (o : Openapi.operation) ->
+         {
+           o with
+           parameters =
+             some "parameters"
+               (nth 0 (function
+                 | Openapi.Inline (p : Openapi.parameter) ->
+                     Openapi.Inline { p with name = "" }
+                 | Ref _ -> failwith "parameter 0 is a reference"))
+               o.parameters;
+         }))
+    "/post/parameters/0/name: expected a non-empty string";
+  refuses ~why:"has a path item with no operation" "paths/get-current-user.json"
+    (path_item "paths/get-current-user.json" (fun _ ->
+         { Openapi.get = None; put = None; post = None }))
+    "/: a path item with no operation";
+  refuses ~why:"has a document with no server" "openapi.json"
+    (fun (spec : Spec.t) ->
+      { spec with gateway = { spec.gateway with servers = [] } })
+    "/servers: expected a non-empty array";
   refuses ~why:"has a component schema that refers into a service's area"
     "components/schemas/Stray.json"
     (fun (spec : Spec.t) ->

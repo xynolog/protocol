@@ -70,7 +70,6 @@ val at_pointer : string -> Yojson.Safe.t -> Yojson.Safe.t option
 (** {1 Scalars} *)
 
 val string : cursor -> string
-val non_empty_string : cursor -> string
 val bool : cursor -> bool
 val int : cursor -> int
 
@@ -91,7 +90,15 @@ val constant : Yojson.Safe.t -> cursor -> unit
 (** {1 Shapes} *)
 
 val list : (cursor -> 'a) -> cursor -> 'a list
-val non_empty_list : (cursor -> 'a) -> cursor -> 'a list
+
+val empty_list : string -> 'a list -> (string * string) list
+(** [empty_list pointer values]: a refusal at [pointer], a JSON Pointer under
+    the place of [values], if they are none, where Protocol holds a list to name
+    something. A decoder admits it. *)
+
+val empty_string : string -> string -> (string * string) list
+(** [empty_string pointer value]: a refusal at [pointer] if [value] is empty,
+    where Protocol holds a string to name something. A decoder admits it. *)
 
 val nullable : (cursor -> 'a) -> cursor -> 'a option
 (** [null] or the value. A member that may be absent is {!val:optional}. *)

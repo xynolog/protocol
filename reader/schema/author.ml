@@ -49,6 +49,22 @@ let lowering =
     schema = (fun _ _ _ -> ());
   }
 
+let checking found =
+  let at file pointer =
+    List.iter (fun (under, message) ->
+        found { Decode.file; pointer = pointer ^ under; message })
+  in
+  {
+    reference =
+      (fun file pointer (reference : Decode.reference) ->
+        at file pointer (Decode.empty_string "" reference.target);
+        reference);
+    schema =
+      (fun file pointer -> function
+        | Schema.Boolean_schema _ -> ()
+        | Schema layer -> at file pointer (Schema.refusals layer));
+  }
+
 let lower placed =
   let file = Places.file placed.place in
   (file, placed.stamp lowering file "" placed.value)

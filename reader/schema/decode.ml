@@ -112,11 +112,6 @@ let has_member name cursor =
 let string cursor =
   match cursor.json with `String s -> s | _ -> expected cursor "a string"
 
-let non_empty_string cursor =
-  match string cursor with
-  | "" -> refuse cursor "expected a non-empty string"
-  | s -> s
-
 let bool cursor =
   match cursor.json with `Bool b -> b | _ -> expected cursor "a boolean"
 
@@ -143,11 +138,7 @@ let literal wanted cursor =
     refuse cursor (Printf.sprintf "expected %S, found %S" wanted text)
 
 let reference cursor =
-  {
-    target = non_empty_string cursor;
-    file = cursor.file;
-    pointer = pointer cursor;
-  }
+  { target = string cursor; file = cursor.file; pointer = pointer cursor }
 
 let base = "https://xynolog.org/protocol/"
 let dialect = "https://json-schema.org/draft/2020-12/schema"
@@ -229,10 +220,15 @@ let list decoder cursor =
         items
   | _ -> expected cursor "an array"
 
-let non_empty_list decoder cursor =
-  match list decoder cursor with
-  | [] -> refuse cursor "expected a non-empty array"
-  | items -> items
+(* What a decoder admits empty where Protocol holds a list or a string to
+   name something: a refusal at a pointer under the value's place. *)
+let empty_list pointer = function
+  | [] -> [ (pointer, "expected a non-empty array") ]
+  | _ :: _ -> []
+
+let empty_string pointer = function
+  | "" -> [ (pointer, "expected a non-empty string") ]
+  | _ -> []
 
 let nullable decoder cursor =
   match cursor.json with `Null -> None | _ -> Some (decoder cursor)

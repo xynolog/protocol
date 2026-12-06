@@ -136,6 +136,13 @@ val lowering : visit
 (** Each reference written in its file, naming what it names, as [lower] writes
     it. *)
 
+val checking : (Decode.error -> unit) -> visit
+(** [checking found]: the visit that gives [found] what Protocol refuses of each
+    JSON Schema and each reference a value holds and their decoders admit, each
+    where it is written: of a schema's own keywords, [Schema.refusals]; of a
+    reference, an empty target, which names nothing. It leaves each reference as
+    it is. *)
+
 val stamp_schema : visit -> string -> string -> Schema.t -> Schema.t
 (** [stamp_schema visit file pointer schema]: [schema], walked as [file] holds
     it at [pointer]. *)

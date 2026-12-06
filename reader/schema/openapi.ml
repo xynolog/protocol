@@ -39,7 +39,7 @@ type parameter = {
 
 let parameter =
   Decode.obj (fun o ->
-      let name = Decode.required o "name" Decode.non_empty_string in
+      let name = Decode.required o "name" Decode.string in
       let in_ =
         Decode.required o "in"
           (Decode.enum [ ("path", Path); ("query", Query); ("header", Header) ])
@@ -106,9 +106,7 @@ type operation = {
 
 let operation =
   Decode.obj (fun o ->
-      let operation_id =
-        Decode.required o "operationId" Decode.non_empty_string
-      in
+      let operation_id = Decode.required o "operationId" Decode.string in
       let summary = Decode.required o "summary" Decode.string in
       let description = Decode.required o "description" Decode.string in
       let tags = Decode.optional o "tags" (Decode.list Decode.string) in
@@ -146,8 +144,6 @@ let path_item =
       let get = Decode.optional o "get" operation in
       let put = Decode.optional o "put" operation in
       let post = Decode.optional o "post" operation in
-      if get = None && put = None && post = None then
-        Decode.refuse (Decode.at o) "a path item with no operation";
       { get; put; post })
 
 type license = { name : string; url : string }
@@ -258,13 +254,52 @@ let document =
   Decode.obj (fun o ->
       Decode.required o "openapi" (Decode.literal "3.1.1");
       let info = Decode.required o "info" info in
-      let servers =
-        Decode.required o "servers" (Decode.non_empty_list server)
-      in
+      let servers = Decode.required o "servers" (Decode.list server) in
       let limits = Decode.required o "x-xynolog-limits" limits in
       let paths = Decode.required o "paths" (Decode.map reference_only) in
       let components = Decode.required o "components" components in
       { info; servers; limits; paths; components })
+
+(* What Protocol refuses of an OpenAPI value that its decoder admits, each a
+   refusal at a JSON Pointer under the value: a parameter or an operation
+   named by an empty string, a path item with no operation, and a document
+   with no server. A value written in OCaml can hold each. *)
+let under prefix =
+  List.map (fun (pointer, message) -> (prefix ^ pointer, message))
+
+let parameter_refusals (parameter : parameter) =
+  Decode.empty_string "/name" parameter.name
+
+let operation_refusals (operation : operation) =
+  Decode.empty_string "/operationId" operation.operation_id
+  @
+  match operation.parameters with
+  | None -> []
+  | Some parameters ->
+      List.concat
+        (List.mapi
+           (fun index -> function
+             | Inline parameter ->
+                 under
+                   (Printf.sprintf "/parameters/%d" index)
+                   (parameter_refusals parameter)
+             | Ref _ -> [])
+           parameters)
+
+let path_item_refusals ({ get; put; post } : path_item) =
+  (match (get, put, post) with
+    | None, None, None -> [ ("", "a path item with no operation") ]
+    | _ -> [])
+  @ List.concat_map
+      (fun (method_, operation) ->
+        Option.fold ~none:[]
+          ~some:(fun operation ->
+            under ("/" ^ method_) (operation_refusals operation))
+          operation)
+      [ ("get", get); ("put", put); ("post", post) ]
+
+let document_refusals (document : document) =
+  Decode.empty_list "/servers" document.servers
 
 (* Each object as Protocol writes it: every member it states, in the order
    its decoder reads them. *)

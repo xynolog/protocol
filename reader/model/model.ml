@@ -153,10 +153,34 @@ module Derivation (Source : Source) = struct
       Decode.error_to_string { Decode.file; pointer; message } :: !refusals;
     raise Stop
 
+  (* The schema at [pointer] in [file], held first to what its decoder
+     admits and Protocol does not ([Author.checking]), as a schema given as
+     a value is not decoded. A schema refused is refused once. *)
+  let checked = Hashtbl.create 64
+
   let schema_at file pointer : Schema.t =
     match Source.schema_at file pointer with
-    | Ok schema -> schema
     | Error { file; pointer; message } -> refuse file pointer message
+    | Ok schema when Hashtbl.mem checked (file, pointer) -> schema
+    | Ok schema -> (
+        let found = ref [] in
+        ignore
+          (Author.stamp_schema
+             (Author.checking (fun error -> found := error :: !found))
+             file pointer schema
+            : Schema.t);
+        match List.rev !found with
+        | [] ->
+            Hashtbl.replace checked (file, pointer) ();
+            schema
+        | errors ->
+            List.iter
+              (fun error ->
+                let refusal = Decode.error_to_string error in
+                if not (List.mem refusal !refusals) then
+                  refusals := refusal :: !refusals)
+              errors;
+            raise Stop)
 
   let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
 

@@ -1,7 +1,9 @@
 (* derived.exe SPECS: Model derives from table schemas given as values what it
    derives from their files. Given every JSON Schema the reader read of SPECS,
    and its tables, it derives the models it derives from SPECS, and Tables_ml
-   writes the same tables.ml of each. *)
+   writes the same tables.ml of each. A schema given as a value is held to
+   what its decoder admits and Protocol does not, as one read from its file
+   is: a table's schema with a oneOf of no schema is refused. *)
 
 let specs =
   match Sys.argv with
@@ -50,4 +52,58 @@ let () =
             n (line a) (line b)
     in
     first 1 (lines from_files, lines from_values);
-    exit 1)
+    exit 1);
+  let file = "retry/RetryCases.json" in
+  let expected =
+    file ^ ": /properties/rules/items/oneOf: expected a non-empty array"
+  in
+  let keywords change : Schema.t -> Schema.t = function
+    | Schema layer -> Schema (change layer)
+    | Boolean_schema _ -> failwith "a boolean schema"
+  in
+  let rules_one_of_emptied =
+    keywords (fun root ->
+        {
+          root with
+          properties =
+            Option.map
+              (List.map (fun (name, property) ->
+                   if name <> "rules" then (name, property)
+                   else
+                     ( name,
+                       keywords
+                         (fun rules ->
+                           {
+                             rules with
+                             items =
+                               Option.map
+                                 (keywords (fun items ->
+                                      { items with one_of = Some [] }))
+                                 rules.items;
+                           })
+                         property )))
+              root.properties;
+        })
+  in
+  let emptied =
+    List.map
+      (fun (schema_file, schema) ->
+        if schema_file = file then (schema_file, rules_one_of_emptied schema)
+        else (schema_file, schema))
+      spec.schemas
+  in
+  match
+    Model.of_schemas ~tables:spec.table_files ~harness:Places.harness_models
+      emptied
+  with
+  | Error refusals when List.mem expected refusals -> ()
+  | Error refusals ->
+      refused refusals
+        ("Model refuses a table's schema with a oneOf of no schema, but not \
+          with:\n\
+         \  " ^ expected)
+  | Ok _ ->
+      refused []
+        ("Model derives a table's schema with a oneOf of no schema, which it \
+          refuses with:\n\
+         \  " ^ expected)

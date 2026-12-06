@@ -1,20 +1,41 @@
 (* Each way a file can fail the model is a refusal naming the file and the
    JSON Pointer of the value refused. *)
 
-let refusal decoder text =
+(* A file's refusals as the reader reads it: decoded, and then held to what
+   its decoder admits and Protocol does not. *)
+let read decoder refusals text =
   match Decode.run ~file:"x.json" (Yojson.Safe.from_string text) decoder with
-  | Ok _ -> Alcotest.fail ("accepted " ^ text)
-  | Error error -> Decode.error_to_string error
+  | Error error -> [ error ]
+  | Ok value -> refusals value
 
-let refuses decoder text expected () =
-  Alcotest.(check string) text expected (refusal decoder text)
+let refuses reader text expected () =
+  match reader text with
+  | [] -> Alcotest.fail ("accepted " ^ text)
+  | error :: _ ->
+      Alcotest.(check string) text expected (Decode.error_to_string error)
 
-let accepts decoder text () =
-  match Decode.run ~file:"x.json" (Yojson.Safe.from_string text) decoder with
-  | Ok _ -> ()
-  | Error error -> Alcotest.fail (Decode.error_to_string error)
+let accepts reader text () =
+  match reader text with
+  | [] -> ()
+  | error :: _ -> Alcotest.fail (Decode.error_to_string error)
 
-let schema = Schema.decode
+let schema =
+  read Schema.decode (fun schema ->
+      let found = ref [] in
+      ignore
+        (Author.stamp_schema
+           (Author.checking (fun error -> found := error :: !found))
+           "x.json" "" schema
+          : Schema.t);
+      List.rev !found)
+
+let path_item =
+  read Openapi.path_item (fun item ->
+      List.map
+        (fun (pointer, message) -> { Decode.file = "x.json"; pointer; message })
+        (Openapi.path_item_refusals item))
+
+let decoded decoder = read decoder (fun _ -> [])
 
 let retry =
   {|{"$comment":"c",
@@ -112,29 +133,33 @@ let () =
       ( "openapi",
         [
           Alcotest.test_case "a missing member" `Quick
-            (refuses Openapi.path_item
+            (refuses path_item
                {|{"get":{"summary":"s","description":"d","security":[],"responses":{}}}|}
                {|x.json: /get: lacks the member "operationId"|});
           Alcotest.test_case "a path item with no operation" `Quick
-            (refuses Openapi.path_item {|{}|}
-               "x.json: /: a path item with no operation");
+            (refuses path_item {|{}|} "x.json: /: a path item with no operation");
         ] );
       ( "table",
         [
           Alcotest.test_case "an unknown member of a case" `Quick
-            (refuses Tables.Retry_cases.decode retry
-               "x.json: /rules/0/colour: an unknown member");
+            (refuses
+               (decoded Tables.Retry_cases.decode)
+               retry "x.json: /rules/0/colour: an unknown member");
           Alcotest.test_case "a case of a kind the table has none of" `Quick
-            (refuses Tables.Retry_cases.decode
+            (refuses
+               (decoded Tables.Retry_cases.decode)
                {|{"$comment":"c",
                   "rules":[{"why":"w","rule":"dawn","retries":true}],"retryAfter":[]}|}
                "x.json: /rules/0: is none of the oneOf's members");
           Alcotest.test_case "a missing envelope" `Quick
-            (refuses Tables.Retry_cases.decode {|{"rules":[],"retryAfter":[]}|}
+            (refuses
+               (decoded Tables.Retry_cases.decode)
+               {|{"rules":[],"retryAfter":[]}|}
                {|x.json: /: lacks the member "$comment"|});
           Alcotest.test_case "a retry set without its verdict on no response"
             `Quick
-            (refuses Tables.Retry_rules.decode
+            (refuses
+               (decoded Tables.Retry_rules.decode)
                {|{"$comment":"c","boot":{"statuses":[503]},
                   "job":{"statuses":[429],"statusFrom":500},
                   "transport":{"statuses":[503],"idempotentMethods":["GET"]},
