@@ -45,7 +45,7 @@ let refused specs ~why change expected =
 (* The cases whose refusal a rules module, Validate or a check of what
    Protocol says raises, each a change to the model; a change to how a file
    is spelled stays a copy's. *)
-let classified_on_the_model = 309
+let classified_on_the_model = 311
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -2248,6 +2248,48 @@ let () =
     (fun (spec : Spec.t) ->
       { spec with gateway = { spec.gateway with servers = [] } })
     "/servers: expected a non-empty array";
+  refuses ~why:"has a table row's schema with an enum of no value"
+    "librarian/prompt-cases.json"
+    (tables (fun (t : Tables.t) ->
+         let cases = t.librarian_prompt_cases in
+         {
+           t with
+           librarian_prompt_cases =
+             {
+               cases with
+               elements =
+                 {
+                   cases.elements with
+                   score =
+                     keywords
+                       (fun (l : Schema.schema) -> { l with enum = Some [] })
+                       cases.elements.score;
+                 };
+             };
+         }))
+    "/elements/score/enum: expected a non-empty array";
+  refuses ~why:"has an operation's own parameter whose schema states no type"
+    "paths/emit-on-bus.json"
+    (emit_on_bus (fun (o : Openapi.operation) ->
+         {
+           o with
+           parameters =
+             some "parameters"
+               (nth 0 (function
+                 | Openapi.Inline (p : Openapi.parameter) ->
+                     Openapi.Inline
+                       {
+                         p with
+                         schema =
+                           keywords
+                             (fun (l : Schema.schema) ->
+                               { l with type_ = Some [] })
+                             p.schema;
+                       }
+                 | Ref _ -> failwith "parameter 0 is a reference"))
+               o.parameters;
+         }))
+    "/post/parameters/0/schema/type: expected a non-empty array";
   refuses ~why:"has a component schema that refers into a service's area"
     "components/schemas/Stray.json"
     (fun (spec : Spec.t) ->
