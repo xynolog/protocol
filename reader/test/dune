@@ -181,3 +181,10 @@
   (source_tree %{project_root}/conformance/worker))
  (action
   (run %{test} %{project_root})))
+
+; What a value cannot be written without, or with, does not compile.
+(cram
+ (applies_to uncompiled)
+ (deps
+  (glob_files ../schema/.xynolog_protocol_schema.objs/byte/*.cmi)
+  (glob_files ../lib/.xynolog_protocol.objs/byte/*.cmi)))
