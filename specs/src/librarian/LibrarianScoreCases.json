@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/LibrarianScoreCases.json",
   "description": "librarian/score-cases.json: a reference search's request, what each source it reads answers, and the candidates in order with their scores and reasons; or its failure.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -23,15 +18,15 @@
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
               },
               "now": {
-                "type": "string",
-                "description": "The moment the search is made, which recency is counted from."
+                "description": "The moment the search is made, which recency is counted from.",
+                "type": "string"
               },
               "request": {
                 "$ref": "https://xynolog.org/protocol/MatchSearchRequest.json"
               },
               "resources": {
-                "type": "array",
                 "description": "The description of each resource the case names.",
+                "type": "array",
                 "items": {
                   "$ref": "https://xynolog.org/protocol/ResourceDescriptor.json"
                 }
@@ -44,8 +39,8 @@
                     "description": "What the graph's listing by name answers.",
                     "oneOf": [
                       {
-                        "type": "array",
                         "description": "The ids it answers, in order.",
+                        "type": "array",
                         "items": {
                           "$ref": "https://xynolog.org/protocol/ResourceId.json"
                         }
@@ -55,8 +50,8 @@
                         "type": "object",
                         "properties": {
                           "fails": {
-                            "type": "string",
-                            "description": "The failure's message."
+                            "description": "The failure's message.",
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -67,15 +62,15 @@
                     ]
                   },
                   "byEntityType": {
-                    "type": "array",
                     "description": "What the graph's listing by entity type answers, in order.",
+                    "type": "array",
                     "items": {
                       "$ref": "https://xynolog.org/protocol/ResourceId.json"
                     }
                   },
                   "byId": {
-                    "type": "object",
                     "description": "For each id the graph is asked to describe, whether the description is held or absent, or that the read fails.",
+                    "type": "object",
                     "additionalProperties": {
                       "type": "string",
                       "enum": [
@@ -96,8 +91,8 @@
                     "type": "object",
                     "properties": {
                       "hits": {
-                        "type": "array",
                         "description": "The hits, in the order the index answers them.",
+                        "type": "array",
                         "items": {
                           "type": "object",
                           "properties": {
@@ -126,11 +121,11 @@
                     "type": "object",
                     "properties": {
                       "fails": {
+                        "description": "The index fails.",
                         "type": "boolean",
                         "enum": [
                           true
-                        ],
-                        "description": "The index fails."
+                        ]
                       }
                     },
                     "required": [
@@ -141,12 +136,12 @@
                 ]
               },
               "term": {
-                "type": "string",
-                "description": "The search term the sources are asked with."
+                "description": "The search term the sources are asked with.",
+                "type": "string"
               },
               "views": {
-                "type": "object",
                 "description": "For each id the view store is asked for, whether the view is held or absent.",
+                "type": "object",
                 "additionalProperties": {
                   "type": "string",
                   "enum": [
@@ -164,15 +159,15 @@
                     "type": "object",
                     "properties": {
                       "shown": {
-                        "type": "array",
                         "description": "The ids of the candidates it is asked to score, in the order they are numbered from 1.",
+                        "type": "array",
                         "items": {
                           "$ref": "https://xynolog.org/protocol/ResourceId.json"
                         }
                       },
                       "answers": {
-                        "type": "array",
                         "description": "The elements it answers.",
+                        "type": "array",
                         "items": {
                           "$ref": "https://xynolog.org/protocol/LibrarianPromptScore.json"
                         }
@@ -193,11 +188,11 @@
                         "$ref": "#/properties/cases/items/oneOf/0/properties/model/oneOf/0/properties/shown"
                       },
                       "fails": {
+                        "description": "The model does not answer.",
                         "type": "boolean",
                         "enum": [
                           true
-                        ],
-                        "description": "The model does not answer."
+                        ]
                       }
                     },
                     "required": [
@@ -209,8 +204,8 @@
                 ]
               },
               "results": {
-                "type": "array",
                 "description": "The candidates of `match:search-results`, in order: each its id, score and reason.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -253,15 +248,15 @@
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
               },
               "now": {
-                "type": "string",
-                "description": "The moment the search is made, which recency is counted from."
+                "description": "The moment the search is made, which recency is counted from.",
+                "type": "string"
               },
               "request": {
                 "$ref": "https://xynolog.org/protocol/MatchSearchRequest.json"
               },
               "resources": {
-                "type": "array",
                 "description": "The description of each resource the case names.",
+                "type": "array",
                 "items": {
                   "$ref": "https://xynolog.org/protocol/ResourceDescriptor.json"
                 }
@@ -273,8 +268,8 @@
                 "$ref": "#/properties/cases/items/oneOf/0/properties/vectors"
               },
               "failed": {
-                "type": "string",
-                "description": "The message of `match:search-failed`."
+                "description": "The message of `match:search-failed`.",
+                "type": "string"
               }
             },
             "required": [
@@ -294,5 +289,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ResourceArchivedPayload.json",
-  "type": "object",
   "description": "Payload for mark:archived domain event",
+  "type": "object",
   "properties": {
     "reason": {
       "type": "string"

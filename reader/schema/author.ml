@@ -2,18 +2,18 @@
    references are written as though in a file at specs/src's top until it is
    lowered, which writes each in the value's own file, where it is there. *)
 
+type visit = {
+  reference : string -> string -> Decode.reference -> Decode.reference;
+  schema : string -> string -> Schema.t -> unit;
+}
+
 type 'a placed = {
   place : Places.place;
   value : 'a;
-  stamp : string -> string -> 'a -> 'a;
+  stamp : visit -> string -> string -> 'a -> 'a;
 }
 
 let place placed = placed.place
-
-let lower placed =
-  let file = Places.file placed.place in
-  (file, placed.stamp file "" placed.value)
-
 let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
 
 (* [path], from specs/src, as a path from [file]'s directory. *)
@@ -31,32 +31,59 @@ let from file path =
   let up, down = shared directory (String.split_on_char '/' path) in
   String.concat "/" (List.map (fun _ -> "..") up @ down)
 
-let stamp_reference file pointer (reference : Decode.reference) =
-  let target = reference.target in
-  if
-    String.starts_with ~prefix:Decode.base target
-    || String.starts_with ~prefix:"#" target
-  then { Decode.target; file; pointer }
-  else
-    {
-      Decode.target = from file (Decode.relative reference.file target);
-      file;
-      pointer;
-    }
+let lowering =
+  {
+    reference =
+      (fun file pointer (reference : Decode.reference) ->
+        let target = reference.target in
+        if
+          String.starts_with ~prefix:Decode.base target
+          || String.starts_with ~prefix:"#" target
+        then { Decode.target; file; pointer }
+        else
+          {
+            Decode.target = from file (Decode.relative reference.file target);
+            file;
+            pointer;
+          });
+    schema = (fun _ _ _ -> ());
+  }
 
-let rec stamp_schema file pointer : Schema.t -> Schema.t = function
-  | Boolean_schema _ as schema -> schema
+let checking found =
+  let at file pointer =
+    List.iter (fun (under, message) ->
+        found { Decode.file; pointer = pointer ^ under; message })
+  in
+  {
+    reference =
+      (fun file pointer (reference : Decode.reference) ->
+        at file pointer (Decode.empty_string "" reference.target);
+        reference);
+    schema =
+      (fun file pointer -> function
+        | Schema.Boolean_schema _ -> ()
+        | Schema layer -> at file pointer (Schema.refusals layer));
+  }
+
+let lower placed =
+  let file = Places.file placed.place in
+  (file, placed.stamp lowering file "" placed.value)
+
+let rec stamp_schema visit file pointer (schema : Schema.t) : Schema.t =
+  visit.schema file pointer schema;
+  match schema with
+  | Boolean_schema _ -> schema
   | Schema layer ->
       let layer =
         Schema.map_at
           (fun tokens child ->
-            stamp_schema file (List.fold_left ( / ) pointer tokens) child)
+            stamp_schema visit file (List.fold_left ( / ) pointer tokens) child)
           layer
       in
       Schema
         {
           layer with
-          ref_ = Option.map (stamp_reference file (pointer / "$ref")) layer.ref_;
+          ref_ = Option.map (visit.reference file (pointer / "$ref")) layer.ref_;
         }
 
 (* A reference written at specs/src's top, until it is lowered. *)
@@ -161,25 +188,28 @@ let discriminator ?mapping property_name =
 
 (* OpenAPI *)
 
-let stamp_or_ref stamp file pointer = function
+let stamp_or_ref stamp visit file pointer = function
   | Openapi.Ref reference ->
-      Openapi.Ref (stamp_reference file (pointer / "$ref") reference)
-  | Inline value -> Inline (stamp file pointer value)
+      Openapi.Ref (visit.reference file (pointer / "$ref") reference)
+  | Inline value -> Inline (stamp visit file pointer value)
 
-let stamp_media_type file pointer (media_type : Openapi.media_type) =
-  { Openapi.schema = stamp_schema file (pointer / "schema") media_type.schema }
-
-let stamp_content file pointer =
-  List.map (fun (name, media_type) ->
-      (name, stamp_media_type file (pointer / "content" / name) media_type))
-
-let stamp_parameter file pointer (parameter : Openapi.parameter) =
+let stamp_media_type visit file pointer (media_type : Openapi.media_type) =
   {
-    parameter with
-    schema = stamp_schema file (pointer / "schema") parameter.schema;
+    Openapi.schema =
+      stamp_schema visit file (pointer / "schema") media_type.schema;
   }
 
-let stamp_response file pointer (response : Openapi.response) =
+let stamp_content visit file pointer =
+  List.map (fun (name, media_type) ->
+      (name, stamp_media_type visit file (pointer / "content" / name) media_type))
+
+let stamp_parameter visit file pointer (parameter : Openapi.parameter) =
+  {
+    parameter with
+    schema = stamp_schema visit file (pointer / "schema") parameter.schema;
+  }
+
+let stamp_response visit file pointer (response : Openapi.response) =
   {
     response with
     headers =
@@ -189,21 +219,21 @@ let stamp_response file pointer (response : Openapi.response) =
                {
                  header with
                  schema =
-                   stamp_schema file
+                   stamp_schema visit file
                      (pointer / "headers" / name / "schema")
                      header.schema;
                } )))
         response.headers;
-    content = Option.map (stamp_content file pointer) response.content;
+    content = Option.map (stamp_content visit file pointer) response.content;
   }
 
-let stamp_operation file pointer (operation : Openapi.operation) =
+let stamp_operation visit file pointer (operation : Openapi.operation) =
   {
     operation with
     parameters =
       Option.map
         (List.mapi (fun i ->
-             stamp_or_ref stamp_parameter file
+             stamp_or_ref stamp_parameter visit file
                (pointer / "parameters" / string_of_int i)))
         operation.parameters;
     request_body =
@@ -211,31 +241,35 @@ let stamp_operation file pointer (operation : Openapi.operation) =
         (fun (body : Openapi.request_body) ->
           {
             body with
-            content = stamp_content file (pointer / "requestBody") body.content;
+            content =
+              stamp_content visit file (pointer / "requestBody") body.content;
           })
         operation.request_body;
     responses =
       List.map
         (fun (code, response) ->
           ( code,
-            stamp_or_ref stamp_response file
+            stamp_or_ref stamp_response visit file
               (pointer / "responses" / code)
               response ))
         operation.responses;
   }
 
-let stamp_path_item file pointer ({ get; put; post } : Openapi.path_item) =
-  let operation verb = Option.map (stamp_operation file (pointer / verb)) in
+let stamp_path_item visit file pointer ({ get; put; post } : Openapi.path_item)
+    =
+  let operation verb =
+    Option.map (stamp_operation visit file (pointer / verb))
+  in
   {
     Openapi.get = operation "get" get;
     put = operation "put" put;
     post = operation "post" post;
   }
 
-let stamp_document file pointer (document : Openapi.document) =
+let stamp_document visit file pointer (document : Openapi.document) =
   let named at =
     List.map (fun (name, reference) ->
-        (name, stamp_reference file (at / name / "$ref") reference))
+        (name, visit.reference file (at / name / "$ref") reference))
   in
   let components = pointer / "components" in
   {
@@ -283,5 +317,5 @@ let file_ref placed =
 
 let table area stem ~stamp value = { place = Table (area, stem); value; stamp }
 
-let case directory name value =
-  { place = Case (directory, name); value; stamp = (fun _ _ case -> case) }
+let case layer name value =
+  { place = Case (layer, name); value; stamp = (fun _ _ _ case -> case) }

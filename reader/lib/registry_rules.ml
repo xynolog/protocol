@@ -367,9 +367,8 @@ let channel_docs : R.channels_item -> R.docs * R.docs = function
   | Empty { docs; schema_docs; _ } ->
       (docs, schema_docs)
 
-(* The registry's prose. Its [docs] member is read from [json], each of its
-   members whatever its name. *)
-let prose_refusals (reg : R.t) (json : Yojson.Safe.t) =
+(* The registry's prose. *)
+let prose_refusals (reg : R.t) =
   let first_of list =
     match list with
     | [] -> None
@@ -398,15 +397,13 @@ let prose_refusals (reg : R.t) (json : Yojson.Safe.t) =
       (indexed reg.operations)
   in
   let named =
-    match Decode.at_pointer "/docs" json with
-    | Some (`Assoc members) ->
-        List.concat_map
-          (fun (member, value) ->
-            match Decode.run ~file value (Decode.list R.event_name_item) with
-            | Ok (paragraphs, _) -> prose ("" / "docs" / member) paragraphs
-            | Error error -> [ error ])
-          members
-    | _ -> []
+    let { R.event_name; enriched_events; channel_schemas; emittable_channel } =
+      reg.docs
+    in
+    prose "/docs/eventName" event_name
+    @ prose "/docs/enrichedEvents" enriched_events
+    @ prose "/docs/channelSchemas" channel_schemas
+    @ prose "/docs/emittableChannel" emittable_channel
   in
   let holders =
     prose "/audience/doc" reg.audience.doc
@@ -459,5 +456,4 @@ let failures ~read_json (reg : R.t) =
     (indexed reg.operations)
 
 let refusals ~read_json (reg : R.t) =
-  lists reg @ failures ~read_json reg
-  @ Option.fold ~none:[] ~some:(prose_refusals reg) (read_json file)
+  lists reg @ failures ~read_json reg @ prose_refusals reg

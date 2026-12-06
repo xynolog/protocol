@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/LibrarianSearchCases.json",
   "description": "librarian/search-cases.json: what a search of resources by text is given, what each store answers, and the page; and what a lexical page's previews are.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -40,8 +35,8 @@
                         "type": "object",
                         "properties": {
                           "resources": {
-                            "type": "array",
                             "description": "The resources of the page.",
+                            "type": "array",
                             "items": {
                               "$ref": "https://xynolog.org/protocol/ResourceDescriptor.json"
                             }
@@ -73,28 +68,28 @@
                                 "type": "object",
                                 "properties": {
                                   "search": {
-                                    "type": "string",
-                                    "description": "The text, without the spaces before and after it."
+                                    "description": "The text, without the spaces before and after it.",
+                                    "type": "string"
                                   },
                                   "offset": {
+                                    "description": "How many matching resources are passed over.",
                                     "type": "integer",
                                     "minimum": 0,
-                                    "maximum": 9007199254740991,
-                                    "description": "How many matching resources are passed over."
+                                    "maximum": 9007199254740991
                                   },
                                   "limit": {
+                                    "description": "The most resources the page has.",
                                     "type": "integer",
                                     "minimum": 1,
-                                    "maximum": 9007199254740991,
-                                    "description": "The most resources the page has."
+                                    "maximum": 9007199254740991
                                   },
                                   "archived": {
-                                    "type": "boolean",
-                                    "description": "Whether the resources are archived."
+                                    "description": "Whether the resources are archived.",
+                                    "type": "boolean"
                                   },
                                   "entityTypes": {
-                                    "type": "array",
                                     "description": "The entity types the resources are to be of.",
+                                    "type": "array",
                                     "items": {
                                       "type": "string"
                                     }
@@ -112,17 +107,17 @@
                                 "type": "object",
                                 "properties": {
                                   "resources": {
-                                    "type": "array",
                                     "description": "One page of the resources that match.",
+                                    "type": "array",
                                     "items": {
                                       "$ref": "https://xynolog.org/protocol/ResourceDescriptor.json"
                                     }
                                   },
                                   "total": {
+                                    "description": "How many resources match in all.",
                                     "type": "integer",
                                     "minimum": 0,
-                                    "maximum": 9007199254740991,
-                                    "description": "How many resources match in all."
+                                    "maximum": 9007199254740991
                                   }
                                 },
                                 "required": [
@@ -147,11 +142,11 @@
                                 "$ref": "#/properties/cases/items/oneOf/0/properties/search/oneOf/0/properties/graph/oneOf/0/properties/asked"
                               },
                               "fails": {
+                                "description": "The store fails.",
                                 "type": "boolean",
                                 "enum": [
                                   true
-                                ],
-                                "description": "The store fails."
+                                ]
                               }
                             },
                             "required": [
@@ -171,16 +166,16 @@
                             "type": "object",
                             "properties": {
                               "asked": {
-                                "type": "string",
-                                "description": "The text embedded."
+                                "description": "The text embedded.",
+                                "type": "string"
                               },
                               "answers": {
-                                "type": "array",
-                                "minItems": 1,
                                 "description": "The vector.",
+                                "type": "array",
                                 "items": {
                                   "type": "number"
-                                }
+                                },
+                                "minItems": 1
                               }
                             },
                             "required": [
@@ -198,11 +193,11 @@
                                 "$ref": "#/properties/cases/items/oneOf/0/properties/search/oneOf/0/properties/embedding/oneOf/0/properties/asked"
                               },
                               "fails": {
+                                "description": "The store fails.",
                                 "type": "boolean",
                                 "enum": [
                                   true
-                                ],
-                                "description": "The store fails."
+                                ]
                               }
                             },
                             "required": [
@@ -226,22 +221,22 @@
                                 "type": "object",
                                 "properties": {
                                   "embedding": {
-                                    "type": "array",
-                                    "minItems": 1,
                                     "description": "The vector searched by.",
+                                    "type": "array",
                                     "items": {
                                       "type": "number"
-                                    }
+                                    },
+                                    "minItems": 1
                                   },
                                   "limit": {
+                                    "description": "The most hits answered.",
                                     "type": "integer",
                                     "minimum": 1,
-                                    "maximum": 9007199254740991,
-                                    "description": "The most hits answered."
+                                    "maximum": 9007199254740991
                                   },
                                   "entityTypes": {
-                                    "type": "array",
                                     "description": "The entity types the chunks' resources are to be of.",
+                                    "type": "array",
                                     "items": {
                                       "type": "string"
                                     }
@@ -254,14 +249,14 @@
                                 "additionalProperties": false
                               },
                               "answers": {
-                                "type": "array",
                                 "description": "The hits, one for a chunk.",
+                                "type": "array",
                                 "items": {
                                   "type": "object",
                                   "properties": {
                                     "id": {
-                                      "type": "string",
-                                      "description": "The chunk's id."
+                                      "description": "The chunk's id.",
+                                      "type": "string"
                                     },
                                     "resourceId": {
                                       "$ref": "https://xynolog.org/protocol/ResourceId.json"
@@ -298,11 +293,11 @@
                                 "$ref": "#/properties/cases/items/oneOf/0/properties/search/oneOf/0/properties/index/oneOf/0/properties/asked"
                               },
                               "fails": {
+                                "description": "The store fails.",
                                 "type": "boolean",
                                 "enum": [
                                   true
-                                ],
-                                "description": "The store fails."
+                                ]
                               }
                             },
                             "required": [
@@ -314,8 +309,8 @@
                         ]
                       },
                       "hydrated": {
-                        "type": "array",
                         "description": "The hits read back as resources, one for each resource read, in the order they are read.",
+                        "type": "array",
                         "items": {
                           "type": "object",
                           "properties": {
@@ -352,11 +347,11 @@
                                   "type": "object",
                                   "properties": {
                                     "fails": {
+                                      "description": "The read fails.",
                                       "type": "boolean",
                                       "enum": [
                                         true
-                                      ],
-                                      "description": "The read fails."
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -396,11 +391,11 @@
                                   "type": "object",
                                   "properties": {
                                     "fails": {
+                                      "description": "The read fails.",
                                       "type": "boolean",
                                       "enum": [
                                         true
-                                      ],
-                                      "description": "The read fails."
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -450,11 +445,11 @@
                         "$ref": "#/properties/cases/items/oneOf/0/properties/search/oneOf/0/properties/hydrated"
                       },
                       "fails": {
+                        "description": "The search fails.",
                         "type": "boolean",
                         "enum": [
                           true
-                        ],
-                        "description": "The search fails."
+                        ]
                       }
                     },
                     "required": [
@@ -485,15 +480,15 @@
                 "type": "object",
                 "properties": {
                   "resources": {
-                    "type": "array",
                     "description": "The resources.",
+                    "type": "array",
                     "items": {
                       "$ref": "https://xynolog.org/protocol/ResourceDescriptor.json"
                     }
                   },
                   "served": {
-                    "type": "object",
                     "description": "What a read of a resource's bytes answers, by the resource's id.",
+                    "type": "object",
                     "additionalProperties": {
                       "oneOf": [
                         {
@@ -502,12 +497,12 @@
                           "type": "object",
                           "properties": {
                             "text": {
-                              "type": "string",
-                              "description": "The text the bytes are, in UTF-8."
+                              "description": "The text the bytes are, in UTF-8.",
+                              "type": "string"
                             },
                             "contentType": {
-                              "type": "string",
-                              "description": "The content type the bytes are served with."
+                              "description": "The content type the bytes are served with.",
+                              "type": "string"
                             }
                           },
                           "required": [
@@ -522,11 +517,11 @@
                           "type": "object",
                           "properties": {
                             "fails": {
+                              "description": "The read fails.",
                               "type": "boolean",
                               "enum": [
                                 true
-                              ],
-                              "description": "The read fails."
+                              ]
                             }
                           },
                           "required": [
@@ -538,8 +533,8 @@
                     }
                   },
                   "previews": {
-                    "type": "array",
                     "description": "The `content` each resource is given, in the order of `resources`.",
+                    "type": "array",
                     "items": {
                       "type": "string"
                     }
@@ -566,5 +561,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

@@ -1,0 +1,1822 @@
+open Xynolog_protocol_schema
+open Xynolog_protocol.Tables.Worker_chunk_plan_cases
+
+let v =
+  Author.table "worker" "chunk-plan-cases" ~stamp
+    {
+      comment =
+        "How a worker plans the pieces of a text it asks a model about, as \
+         every worker must plan them: the budget a unit opens with, the step \
+         that sizes the next piece from what the last one cost, the walk over \
+         the text, and the descent into a piece whose reply failed. Each case \
+         has a `kind`, read as stated below. Every worker runs every case \
+         against its chunk plan and its chunk sizing, in whatever language it \
+         is written. Add a case here before changing an implementation. SIZES \
+         AND CUTS. Sizes are in tokens, a token being reckoned as four code \
+         points, and positions are offsets: they count the text's Unicode code \
+         points (specs/src/text/offset-cases.json), as every length here does. \
+         A text with a character outside the Basic Multilingual Plane is \
+         shorter by that count than by a count of UTF-16 code units, and the \
+         cases that have one tell the two apart. Where a cut falls is the rule \
+         of specs/src/text/chunk-cases.json. The size floor is 128 tokens, two \
+         overlaps of 64: a piece at the floor is still half text the piece \
+         before it did not hold. The walk sizes no piece below it unless a \
+         unit already opens below it, and a descent halves no piece whose half \
+         is at or under it. It is fixed, and is not two of whatever overlap a \
+         descent case gives. No text here has white space, so no cut looks for \
+         a break and a piece is exactly the span it was cut at: a piece cut at \
+         `at` with size S and overlap V runs to `to`, which is at + 4S or the \
+         end of the text, whichever comes first. Where it reaches the end, \
+         `next` is the text's length in code points and there is no further \
+         piece; otherwise `next` is to - 4V, or `to` where that is not past \
+         `at`. A text cut whole at a size is one piece, itself, when it is at \
+         most that many tokens (its length in code points over four, rounded \
+         up), and is otherwise cut from 0, piece after piece, until one \
+         reaches its end. KIND `budget`: what a unit opens with, from the \
+         provider's `limits`, the tokens of the prompt around the text \
+         (`scaffoldTokens`) and how many families of span one call asks for \
+         (`typesPerCall`). Let available = contextTokens - scaffoldTokens. A \
+         provider whose maxOutputTokens is not below its contextTokens has one \
+         window for prompt and reply: text = floor(available / 3) and reply = \
+         available - text. Any other provider has a reply ceiling of its own: \
+         reply = maxOutputTokens and text = contextTokens - reply - \
+         scaffoldTokens, unless that leaves the text 0 or less, where the \
+         shared split is used instead. A call must end inside the worker's \
+         ten-minute bound on it: safe = floor(rate x 300000 / 3600000), half \
+         the bound at the provider's outputTokensPerHour, or at 108000 an hour \
+         where it states none; when reply is more than safe, text becomes \
+         floor(text x (safe / reply)), the quotient taken first and in \
+         double-precision floating point, and reply becomes safe. The reply \
+         must have room to echo every span of the text: text is at most \
+         floor(reply / (2 x typesPerCall)). A text of 64 tokens or fewer is \
+         `refused`: the window is too small, and the job fails rather than \
+         run, with a DeterministicJobError: the same window refuses the same \
+         job again, so no retry is spent on it. `refused` describes that \
+         failure as specs/src/worker/failure-class-cases.json describes one. \
+         Otherwise the `budget` is: `size` = text, the size the first piece is \
+         cut at; `overlap` = 64, what each cut keeps of the piece before; \
+         `outputBudget` = reply, the most one call may answer; `floor` = the \
+         lesser of size and the size floor; `ceiling` = the greater of size \
+         and contextTokens - scaffoldTokens - reply, the most text that leaves \
+         the whole reply room beside it. KIND `step`: the size of the next \
+         piece (`nextSize`), from the `size` the last piece was cut at and its \
+         `outcome`: `recovered`, stated where a call on it failed in a way a \
+         smaller piece can fix, and `outputTokens`, what the provider counted \
+         over its calls, absent where any call went uncounted. `recovered` is \
+         what the piece's descent recovered it at (see KIND `descent`): a \
+         size, or `uncut` where the descent accepted the piece itself, which \
+         recovered at the size it was cut at. A piece that size-failed answers \
+         its recovery, whatever was counted: the next piece is cut at \
+         `recovered`, or at `size` where that is `uncut`. Otherwise, with no \
+         count, or with an outputBudget of 0 or less, the size holds: absent \
+         is not zero, and nothing measured moves nothing. Otherwise the share \
+         of the outputBudget that was used decides: under 0.5 grows the next \
+         piece, floor(size x 1.5); over 0.8 shrinks it, floor(size x 0.7); \
+         from 0.5 to 0.8 it holds. Whatever is answered is then brought inside \
+         `bounds`: no less than `floor`, no more than `ceiling`. `sizing` \
+         states those four numbers. Each product is taken in double-precision \
+         floating point and then rounded down, as `size * 0.7` is in \
+         TypeScript and in Python alike; whole-number arithmetic (size x 7 / \
+         10) is a different rule, and answers one more at some sizes. KIND \
+         `walk`: the pieces a unit is cut into, one at a time, each only after \
+         the one before has answered. The first is cut at 0 at the budget's \
+         `size`; each next one is cut at the last one's `next`, with the \
+         budget's `overlap`, at the size the step gives for the last one's \
+         size and outcome; the walk ends when a piece reaches the end of the \
+         text, and an empty text has no piece. `outcomes` is what the runner \
+         answers for each piece in turn; `pieces` is what the walk must then \
+         have handed out: where each was cut (`at`), where it ran to (`to`), \
+         the `size` it was cut at and its `next`. An outcome that `fails` is a \
+         piece whose work failed: the walk stops there with that failure and \
+         cuts nothing further (`completes` is false). Once a piece's results \
+         are committed, the unit's cursor records that piece's `next` and \
+         `size`. A walk given a cursor to `resume` from starts at the cursor's \
+         `next`, one shrink step under the cursor's `size`, floor(size x 0.7) \
+         brought inside the budget's bounds, by a rule of its own and not the \
+         step's: the attempt that wrote the cursor died and recovered nothing, \
+         the same size would cut the same piece and be answered the same way, \
+         and the opening size would throw away what that attempt learned. A \
+         cursor already at the end of the text asks nothing. A cursor also \
+         carries the unit's tallies, which the walk does not read: `found`, \
+         every item the replies have proposed; `errors`, those of them that \
+         could not be anchored in the text; `emitted`, the annotations \
+         committed once repeats are removed. Whoever makes the annotations \
+         adds each piece's to what the cursor it resumed from held, so that a \
+         resumed job reports the whole text. No case here holds the tallies. \
+         KIND `descent`: what is done with one piece of a walk, cut with \
+         `overlap`. `replies` is what the runner answers to each call in turn: \
+         `items`, with the `outputTokens` the provider counted and the number \
+         of mentions the call priced (`counted`) where it did, or `fails`, a \
+         failure described as specs/src/worker/failure-class-cases.json \
+         describes one (a YieldCollapseError with the `salvage` it carries, \
+         what its reply did find, and its `verdict`). `asked` is the calls \
+         that must then have been made, each given as the span of `piece` it \
+         asked about, from `from` to `to`. The piece is asked about whole, and \
+         a reply that answers is accepted. Four failures are ones a smaller \
+         piece can fix: a cut-off reply (a DeterministicJobError of any kind, \
+         a YieldCollapseError among them, or a StructuredReadError whose stop \
+         reason is max_tokens); a StructuredReadError whose stop reason is \
+         unknown; a StructuredReadError whose stop reason is end_turn, a model \
+         that finished and still could not be read; and an \
+         InferenceTimeoutError. Any other failure ends the descent and is \
+         raised as it was. For one of the four, the piece is cut whole at half \
+         its own size with the same overlap: its tokens (its length in code \
+         points over four, rounded up), halved and rounded down. Its own size, \
+         and never the size it was cut at, which a piece can be far shorter \
+         than: the last piece of a text ends where the text does. It descends, \
+         for a cut-off reply or an unknown stop, when that half is more than \
+         the size floor, however deep the descent already is (what a piece \
+         demands halves with its size, so this ends); or, for a timeout or an \
+         end_turn stop, when the piece is fewer than 2 levels below the one \
+         the descent began with and its half is at least one token (a \
+         quarter-size piece that still fails is not failing for its size, and \
+         a piece of one token has no half). A piece that descends is replaced \
+         by its half-size pieces, each handled in turn one level down, and \
+         what its own failed reply carried is discarded; the first of them to \
+         raise ends the whole descent, the rest unasked. A piece that does not \
+         descend is settled where it stands: a YieldCollapseError is accepted, \
+         its salvage being the piece's items, and its verdict is reported \
+         (`underReported`); any other cut-off reply is asked for once more, \
+         the same piece, and that answer or failure stands; a timeout, an \
+         unknown stop or an end_turn stop is raised. `result` is: `items`, \
+         those of every accepted piece, in order; `recovered`, stated once any \
+         call failed in one of the four ways: the smallest size a piece the \
+         descent cut was cut at, among the pieces it accepted, a short piece \
+         where the text it was cut from ends being cut at its siblings' size \
+         whatever its own length; or `uncut`, where the one piece accepted is \
+         the piece the descent was handed, asked again whole or kept as a \
+         collapse (the descent is not told the size that piece was cut at, and \
+         the step answers it); `outputTokens`, the sum over the calls that \
+         answered, stated only when at least one did and every one that did \
+         reported a count; `counted`, the count of each accepted piece that \
+         had one (an accepted collapse has its verdict's), and none for a \
+         piece that descended; `underReported`, the verdict of each collapse \
+         accepted. `raises` is the index in `replies` of the failure the \
+         descent ends with, raised as it was.";
+      sizing =
+        {
+          grow_below = 0.5;
+          shrink_above = 0.8;
+          grow_factor = 1.5;
+          shrink_factor = 0.7;
+        };
+      cases =
+        [
+          Budget
+            {
+              why =
+                "one window for prompt and reply: a third of what the scaffold \
+                 leaves is text and the rest is reply, and the window then \
+                 holds no more text than the opening size";
+              limits =
+                {
+                  context_tokens = 8192;
+                  max_output_tokens = 8192;
+                  output_tokens_per_hour = None;
+                };
+              scaffold_tokens = 500;
+              types_per_call = 1;
+              budget =
+                {
+                  size = 2564;
+                  overlap = 64;
+                  floor = 128;
+                  ceiling = 2564;
+                  output_budget = 5128;
+                };
+            };
+          Budget
+            {
+              why =
+                "a provider that states no rate is held to 108,000 output \
+                 tokens an hour: half the ten-minute bound is 9,000 tokens of \
+                 reply, the text shrinks by the same factor, and the window \
+                 leaves the text far more room than it opens with";
+              limits =
+                {
+                  context_tokens = 262144;
+                  max_output_tokens = 262144;
+                  output_tokens_per_hour = None;
+                };
+              scaffold_tokens = 500;
+              types_per_call = 1;
+              budget =
+                {
+                  size = 4499;
+                  overlap = 64;
+                  floor = 128;
+                  ceiling = 252644;
+                  output_budget = 9000;
+                };
+            };
+          Budget
+            {
+              why =
+                "the text shrinks by a quotient taken first and in double \
+                 precision: a third of what this scaffold leaves is exactly \
+                 half the rest, so whole-number arithmetic would answer 4,500, \
+                 but 9,000 over 66,254 is a hair under its true value in \
+                 double precision, and its product with 33,127 rounds down to \
+                 4,499";
+              limits =
+                {
+                  context_tokens = 100000;
+                  max_output_tokens = 100000;
+                  output_tokens_per_hour = None;
+                };
+              scaffold_tokens = 619;
+              types_per_call = 1;
+              budget =
+                {
+                  size = 4499;
+                  overlap = 64;
+                  floor = 128;
+                  ceiling = 90381;
+                  output_budget = 9000;
+                };
+            };
+          Budget
+            {
+              why =
+                "a reply ceiling of its own, and a stated rate: the reply is \
+                 capped at that rate (10,666 tokens), and the text is at most \
+                 half the reply whatever the window could hold";
+              limits =
+                {
+                  context_tokens = 200000;
+                  max_output_tokens = 64000;
+                  output_tokens_per_hour = Some 128000;
+                };
+              scaffold_tokens = 500;
+              types_per_call = 1;
+              budget =
+                {
+                  size = 5333;
+                  overlap = 64;
+                  floor = 128;
+                  ceiling = 188834;
+                  output_budget = 10666;
+                };
+            };
+          Budget
+            {
+              why =
+                "a reply ceiling already under the duration cap stands as it is";
+              limits =
+                {
+                  context_tokens = 200000;
+                  max_output_tokens = 8000;
+                  output_tokens_per_hour = None;
+                };
+              scaffold_tokens = 1000;
+              types_per_call = 1;
+              budget =
+                {
+                  size = 4000;
+                  overlap = 64;
+                  floor = 128;
+                  ceiling = 191000;
+                  output_budget = 8000;
+                };
+            };
+          Budget
+            {
+              why =
+                "a reply ceiling that leaves the text nothing falls back to \
+                 the shared split";
+              limits =
+                {
+                  context_tokens = 10000;
+                  max_output_tokens = 9900;
+                  output_tokens_per_hour = None;
+                };
+              scaffold_tokens = 500;
+              types_per_call = 1;
+              budget =
+                {
+                  size = 3166;
+                  overlap = 64;
+                  floor = 128;
+                  ceiling = 3166;
+                  output_budget = 6334;
+                };
+            };
+          Budget
+            {
+              why =
+                "a call that asks for three families of span at once has a \
+                 third of the text to ask about: the reply it needs grows with \
+                 each";
+              limits =
+                {
+                  context_tokens = 200000;
+                  max_output_tokens = 64000;
+                  output_tokens_per_hour = Some 128000;
+                };
+              scaffold_tokens = 500;
+              types_per_call = 3;
+              budget =
+                {
+                  size = 1777;
+                  overlap = 64;
+                  floor = 128;
+                  ceiling = 188834;
+                  output_budget = 10666;
+                };
+            };
+          Budget
+            {
+              why =
+                "a cramped window: the floor is never above the opening size";
+              limits =
+                {
+                  context_tokens = 1000;
+                  max_output_tokens = 1000;
+                  output_tokens_per_hour = None;
+                };
+              scaffold_tokens = 700;
+              types_per_call = 1;
+              budget =
+                {
+                  size = 100;
+                  overlap = 64;
+                  floor = 100;
+                  ceiling = 100;
+                  output_budget = 200;
+                };
+            };
+          Budget
+            {
+              why = "65 tokens of text is the least a window may leave";
+              limits =
+                {
+                  context_tokens = 695;
+                  max_output_tokens = 695;
+                  output_tokens_per_hour = None;
+                };
+              scaffold_tokens = 500;
+              types_per_call = 1;
+              budget =
+                {
+                  size = 65;
+                  overlap = 64;
+                  floor = 65;
+                  ceiling = 65;
+                  output_budget = 130;
+                };
+            };
+          Refused
+            {
+              why =
+                "64 tokens of text is one overlap, and a piece of it would \
+                 read nothing new: the window is refused, with a failure no \
+                 retry is spent on";
+              limits =
+                {
+                  context_tokens = 694;
+                  max_output_tokens = 694;
+                  output_tokens_per_hour = None;
+                };
+              scaffold_tokens = 500;
+              types_per_call = 1;
+              refused =
+                {
+                  name = Some "DeterministicJobError";
+                  stop_reason = None;
+                  aborted = None;
+                  status = None;
+                  salvage = None;
+                  verdict = None;
+                };
+            };
+          Next_size
+            {
+              why =
+                "39% of the budget used: the piece left room, and the next one \
+                 grows";
+              size = 5000;
+              outcome = { recovered = None; output_tokens = Some 3900 };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 7500;
+            };
+          Next_size
+            {
+              why =
+                "92% used: near the edge, the next piece eases off before one \
+                 is cut off";
+              size = 6001;
+              outcome = { recovered = None; output_tokens = Some 9200 };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 4200;
+            };
+          Next_size
+            {
+              why = "65% used: inside the band, the size holds";
+              size = 6000;
+              outcome = { recovered = None; output_tokens = Some 6500 };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 6000;
+            };
+          Next_size
+            {
+              why = "exactly half used is not under half: the size holds";
+              size = 6000;
+              outcome = { recovered = None; output_tokens = Some 5000 };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 6000;
+            };
+          Next_size
+            {
+              why = "exactly 80% used is not over it: the size holds";
+              size = 6000;
+              outcome = { recovered = None; output_tokens = Some 8000 };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 6000;
+            };
+          Next_size
+            {
+              why =
+                "a size failure answers the size its descent recovered at, \
+                 whatever was counted, even nothing used at all";
+              size = 801;
+              outcome =
+                { recovered = Some (Integer 200); output_tokens = Some 0 };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 200;
+            };
+          Next_size
+            {
+              why =
+                "a piece its descent accepted uncut recovered at the size it \
+                 was cut at, and the next piece is cut at it again, whatever \
+                 was counted";
+              size = 801;
+              outcome = { recovered = Some String; output_tokens = Some 9500 };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 801;
+            };
+          Next_size
+            {
+              why = "a size failure needs no count to say what fits";
+              size = 1001;
+              outcome = { recovered = Some (Integer 250); output_tokens = None };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 250;
+            };
+          Next_size
+            {
+              why = "a recovery under the floor is brought up to it";
+              size = 1001;
+              outcome = { recovered = Some (Integer 50); output_tokens = None };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 96;
+            };
+          Next_size
+            {
+              why =
+                "no count is not a count of zero: nothing was measured, and \
+                 the size holds";
+              size = 1000;
+              outcome = { recovered = None; output_tokens = None };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 1000;
+            };
+          Next_size
+            {
+              why =
+                "a count of zero is a measurement: none of the budget was \
+                 used, and the next piece grows";
+              size = 1000;
+              outcome = { recovered = None; output_tokens = Some 0 };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 1500;
+            };
+          Next_size
+            {
+              why = "growth rounds down";
+              size = 333;
+              outcome = { recovered = None; output_tokens = Some 100 };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 499;
+            };
+          Next_size
+            {
+              why =
+                "the product is a floating-point one: 90 x 0.7 is a hair under \
+                 63 in double precision and rounds down to 62, where \
+                 whole-number arithmetic would answer 63";
+              size = 90;
+              outcome = { recovered = None; output_tokens = Some 9000 };
+              bounds = { floor = 16; ceiling = 40000; output_budget = 10000 };
+              next_size = 62;
+            };
+          Next_size
+            {
+              why = "growth stops at the ceiling";
+              size = 30000;
+              outcome = { recovered = None; output_tokens = Some 10 };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 40000;
+            };
+          Next_size
+            {
+              why = "shrinking stops at the floor";
+              size = 121;
+              outcome = { recovered = None; output_tokens = Some 9500 };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 96;
+            };
+          Next_size
+            {
+              why =
+                "a size outside the bounds, as a cursor written under another \
+                 budget may carry, is brought inside them even where it holds";
+              size = 50000;
+              outcome = { recovered = None; output_tokens = None };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 10000 };
+              next_size = 40000;
+            };
+          Next_size
+            {
+              why =
+                "with no output budget there is nothing to measure a count \
+                 against: the size holds";
+              size = 6000;
+              outcome = { recovered = None; output_tokens = Some 0 };
+              bounds = { floor = 96; ceiling = 40000; output_budget = 0 };
+              next_size = 6000;
+            };
+          Pieces
+            {
+              why = "a text within the opening size is one piece, and one call";
+              text = "a123456789b12345";
+              budget =
+                {
+                  size = 5;
+                  overlap = 1;
+                  floor = 2;
+                  ceiling = 20;
+                  output_budget = 100;
+                };
+              outcomes =
+                [ { recovered = None; output_tokens = Some 1; fails = None } ];
+              pieces = [ { at = 0; to_ = 16; size = 5; next = 16 } ];
+              completes = true;
+              resume = None;
+            };
+          Pieces
+            {
+              why = "an empty text asks nothing";
+              text = "";
+              budget =
+                {
+                  size = 5;
+                  overlap = 1;
+                  floor = 2;
+                  ceiling = 20;
+                  output_budget = 100;
+                };
+              outcomes = [];
+              pieces = [];
+              completes = true;
+              resume = None;
+            };
+          Pieces
+            {
+              why =
+                "a provider that counts nothing holds the opening size from \
+                 end to end, each piece starting one overlap before the last \
+                 one ended";
+              text =
+                "a123456789b123456789c123456789d123456789e123456789f123456789";
+              budget =
+                {
+                  size = 5;
+                  overlap = 1;
+                  floor = 2;
+                  ceiling = 20;
+                  output_budget = 100;
+                };
+              outcomes =
+                [
+                  { recovered = None; output_tokens = None; fails = None };
+                  { recovered = None; output_tokens = None; fails = None };
+                  { recovered = None; output_tokens = None; fails = None };
+                  { recovered = None; output_tokens = None; fails = None };
+                ];
+              pieces =
+                [
+                  { at = 0; to_ = 20; size = 5; next = 16 };
+                  { at = 16; to_ = 36; size = 5; next = 32 };
+                  { at = 32; to_ = 52; size = 5; next = 48 };
+                  { at = 48; to_ = 60; size = 5; next = 60 };
+                ];
+              completes = true;
+              resume = None;
+            };
+          Pieces
+            {
+              why =
+                "each piece that leaves the output budget unused grows the \
+                 next: 5, then 7, then 10";
+              text =
+                "a123456789b123456789c123456789d123456789e123456789f123456789";
+              budget =
+                {
+                  size = 5;
+                  overlap = 1;
+                  floor = 2;
+                  ceiling = 20;
+                  output_budget = 100;
+                };
+              outcomes =
+                [
+                  { recovered = None; output_tokens = Some 10; fails = None };
+                  { recovered = None; output_tokens = Some 10; fails = None };
+                  { recovered = None; output_tokens = Some 10; fails = None };
+                ];
+              pieces =
+                [
+                  { at = 0; to_ = 20; size = 5; next = 16 };
+                  { at = 16; to_ = 44; size = 7; next = 40 };
+                  { at = 40; to_ = 60; size = 10; next = 60 };
+                ];
+              completes = true;
+              resume = None;
+            };
+          Pieces
+            {
+              why =
+                "a piece near the budget's edge eases the next off, a size \
+                 failure answers the size its descent recovered at, the floor \
+                 stops a recovery under it, and a piece inside the band holds: \
+                 10, 7, 5, then 3 to the end";
+              text =
+                "a123456789b123456789c123456789d123456789e123456789f123456789g123456789h123456789i123456789j123456789";
+              budget =
+                {
+                  size = 10;
+                  overlap = 1;
+                  floor = 3;
+                  ceiling = 20;
+                  output_budget = 100;
+                };
+              outcomes =
+                [
+                  { recovered = None; output_tokens = Some 90; fails = None };
+                  {
+                    recovered = Some (Integer 5);
+                    output_tokens = None;
+                    fails = None;
+                  };
+                  {
+                    recovered = Some (Integer 2);
+                    output_tokens = Some 5;
+                    fails = None;
+                  };
+                  { recovered = None; output_tokens = Some 60; fails = None };
+                  { recovered = None; output_tokens = Some 60; fails = None };
+                  { recovered = None; output_tokens = Some 60; fails = None };
+                ];
+              pieces =
+                [
+                  { at = 0; to_ = 40; size = 10; next = 36 };
+                  { at = 36; to_ = 64; size = 7; next = 60 };
+                  { at = 60; to_ = 80; size = 5; next = 76 };
+                  { at = 76; to_ = 88; size = 3; next = 84 };
+                  { at = 84; to_ = 96; size = 3; next = 92 };
+                  { at = 92; to_ = 100; size = 3; next = 100 };
+                ];
+              completes = true;
+              resume = None;
+            };
+          Pieces
+            {
+              why =
+                "a dense stretch costs one size failure, at its start: the \
+                 next piece is cut at the size its descent recovered at and \
+                 holds there while pieces fit (4), sparse pieces grow it again \
+                 by half each (6, 9, 13), and the next dense stretch is one \
+                 size failure again (5); nothing the walk saw of the first is \
+                 kept";
+              text =
+                "a123456789b123456789c123456789d123456789e123456789f123456789g123456789h123456789i123456789j123456789k123456789l123456789m123456789n123456789o123456789p123456789q123456789r123456789s123456789t1";
+              budget =
+                {
+                  size = 10;
+                  overlap = 1;
+                  floor = 3;
+                  ceiling = 20;
+                  output_budget = 100;
+                };
+              outcomes =
+                [
+                  {
+                    recovered = Some (Integer 4);
+                    output_tokens = None;
+                    fails = None;
+                  };
+                  { recovered = None; output_tokens = Some 70; fails = None };
+                  { recovered = None; output_tokens = Some 70; fails = None };
+                  { recovered = None; output_tokens = Some 20; fails = None };
+                  { recovered = None; output_tokens = Some 20; fails = None };
+                  { recovered = None; output_tokens = Some 20; fails = None };
+                  {
+                    recovered = Some (Integer 5);
+                    output_tokens = None;
+                    fails = None;
+                  };
+                  { recovered = None; output_tokens = Some 70; fails = None };
+                ];
+              pieces =
+                [
+                  { at = 0; to_ = 40; size = 10; next = 36 };
+                  { at = 36; to_ = 52; size = 4; next = 48 };
+                  { at = 48; to_ = 64; size = 4; next = 60 };
+                  { at = 60; to_ = 76; size = 4; next = 72 };
+                  { at = 72; to_ = 96; size = 6; next = 92 };
+                  { at = 92; to_ = 128; size = 9; next = 124 };
+                  { at = 124; to_ = 176; size = 13; next = 172 };
+                  { at = 172; to_ = 192; size = 5; next = 192 };
+                ];
+              completes = true;
+              resume = None;
+            };
+          Pieces
+            {
+              why =
+                "a resumed unit starts where its cursor stands, one shrink \
+                 step under the cursor's size (14 gives 9), neither at the \
+                 opening size nor at the size that died, and adapts from there \
+                 as any walk does";
+              text =
+                "a123456789b123456789c123456789d123456789e123456789f123456789g123456789h123456789i123456789j123456789";
+              budget =
+                {
+                  size = 10;
+                  overlap = 1;
+                  floor = 3;
+                  ceiling = 20;
+                  output_budget = 100;
+                };
+              outcomes =
+                [
+                  { recovered = None; output_tokens = Some 10; fails = None };
+                  { recovered = None; output_tokens = Some 10; fails = None };
+                ];
+              pieces =
+                [
+                  { at = 36; to_ = 72; size = 9; next = 68 };
+                  { at = 68; to_ = 100; size = 13; next = 100 };
+                ];
+              completes = true;
+              resume =
+                Some
+                  (`Assoc
+                     [
+                       ("next", `Int 36);
+                       ("size", `Int 14);
+                       ("found", `Int 4);
+                       ("emitted", `Int 3);
+                       ("errors", `Int 1);
+                     ]);
+            };
+          Pieces
+            {
+              why =
+                "a cursor at the end of the text is a unit that finished its \
+                 last piece and died before it could say so: resuming it asks \
+                 nothing";
+              text =
+                "a123456789b123456789c123456789d123456789e123456789f123456789g123456789h123456789i123456789j123456789";
+              budget =
+                {
+                  size = 10;
+                  overlap = 1;
+                  floor = 3;
+                  ceiling = 20;
+                  output_budget = 100;
+                };
+              outcomes = [];
+              pieces = [];
+              completes = true;
+              resume =
+                Some
+                  (`Assoc
+                     [
+                       ("next", `Int 100);
+                       ("size", `Int 10);
+                       ("found", `Int 9);
+                       ("emitted", `Int 9);
+                       ("errors", `Int 0);
+                     ]);
+            };
+          Pieces
+            {
+              why =
+                "an overlap that would not move the walk forward is given up: \
+                 the next piece starts where the last one ended";
+              text = "a123456789b12345";
+              budget =
+                {
+                  size = 2;
+                  overlap = 2;
+                  floor = 2;
+                  ceiling = 20;
+                  output_budget = 100;
+                };
+              outcomes =
+                [
+                  { recovered = None; output_tokens = None; fails = None };
+                  { recovered = None; output_tokens = None; fails = None };
+                ];
+              pieces =
+                [
+                  { at = 0; to_ = 8; size = 2; next = 8 };
+                  { at = 8; to_ = 16; size = 2; next = 16 };
+                ];
+              completes = true;
+              resume = None;
+            };
+          Pieces
+            {
+              why =
+                "a piece whose work fails stops the walk where it stands: \
+                 nothing is cut past it, and the cursor still says what it \
+                 said after the piece before";
+              text =
+                "a123456789b123456789c123456789d123456789e123456789f123456789";
+              budget =
+                {
+                  size = 5;
+                  overlap = 1;
+                  floor = 2;
+                  ceiling = 20;
+                  output_budget = 100;
+                };
+              outcomes =
+                [
+                  { recovered = None; output_tokens = None; fails = None };
+                  { recovered = None; output_tokens = None; fails = Some () };
+                ];
+              pieces =
+                [
+                  { at = 0; to_ = 20; size = 5; next = 16 };
+                  { at = 16; to_ = 36; size = 5; next = 32 };
+                ];
+              completes = false;
+              resume = None;
+            };
+          Pieces
+            {
+              why =
+                "a text with characters outside the Basic Multilingual Plane \
+                 is walked by its code points: sixty of them here, six being \
+                 emoji, so four pieces at the opening size, and the walk ends \
+                 where the fourth reaches the sixtieth, with no piece cut \
+                 after it";
+              text =
+                "😀a23456789😀b23456789😀c23456789😀d23456789😀e23456789😀f23456789";
+              budget =
+                {
+                  size = 5;
+                  overlap = 1;
+                  floor = 2;
+                  ceiling = 20;
+                  output_budget = 100;
+                };
+              outcomes =
+                [
+                  { recovered = None; output_tokens = None; fails = None };
+                  { recovered = None; output_tokens = None; fails = None };
+                  { recovered = None; output_tokens = None; fails = None };
+                  { recovered = None; output_tokens = None; fails = None };
+                ];
+              pieces =
+                [
+                  { at = 0; to_ = 20; size = 5; next = 16 };
+                  { at = 16; to_ = 36; size = 5; next = 32 };
+                  { at = 32; to_ = 52; size = 5; next = 48 };
+                  { at = 48; to_ = 60; size = 5; next = 60 };
+                ];
+              completes = true;
+              resume = None;
+            };
+          Pieces
+            {
+              why =
+                "a cursor in such a text stands at a count of code points: \
+                 resumed at 36, one shrink step under the cursor's size, the \
+                 unit is cut from the thirty-sixth code point and adapts from \
+                 there";
+              text =
+                "😀a23456789😀b23456789😀c23456789😀d23456789😀e23456789😀f23456789😀g23456789😀h23456789😀i23456789😀j23456789";
+              budget =
+                {
+                  size = 10;
+                  overlap = 1;
+                  floor = 3;
+                  ceiling = 20;
+                  output_budget = 100;
+                };
+              outcomes =
+                [
+                  { recovered = None; output_tokens = Some 10; fails = None };
+                  { recovered = None; output_tokens = Some 10; fails = None };
+                ];
+              pieces =
+                [
+                  { at = 36; to_ = 72; size = 9; next = 68 };
+                  { at = 68; to_ = 100; size = 13; next = 100 };
+                ];
+              completes = true;
+              resume =
+                Some
+                  (`Assoc
+                     [
+                       ("next", `Int 36);
+                       ("size", `Int 14);
+                       ("found", `Int 4);
+                       ("emitted", `Int 3);
+                       ("errors", `Int 1);
+                     ]);
+            };
+          Pieces
+            {
+              why =
+                "the end of such a text is its length in code points: a cursor \
+                 at 60 in a text of sixty code points is a unit that finished, \
+                 though the text is sixty-six UTF-16 code units long, and \
+                 resuming it asks nothing";
+              text =
+                "😀a23456789😀b23456789😀c23456789😀d23456789😀e23456789😀f23456789";
+              budget =
+                {
+                  size = 5;
+                  overlap = 1;
+                  floor = 2;
+                  ceiling = 20;
+                  output_budget = 100;
+                };
+              outcomes = [];
+              pieces = [];
+              completes = true;
+              resume =
+                Some
+                  (`Assoc
+                     [
+                       ("next", `Int 60);
+                       ("size", `Int 5);
+                       ("found", `Int 9);
+                       ("emitted", `Int 9);
+                       ("errors", `Int 0);
+                     ]);
+            };
+          Result
+            {
+              why =
+                "a reply that answers is accepted as it is: one call, nothing \
+                 size-failed, and no count of output where the provider gave \
+                 none";
+              piece = "a123456789b123456789c123456789d123456789";
+              overlap = 1;
+              replies =
+                [
+                  Items
+                    {
+                      items = [ "x"; "y" ];
+                      output_tokens = None;
+                      counted = None;
+                    };
+                ];
+              asked = [ { from = 0; to_ = 40 } ];
+              result =
+                {
+                  items = [ "x"; "y" ];
+                  recovered = None;
+                  output_tokens = None;
+                  counted = [];
+                  under_reported = [];
+                };
+            };
+          Result
+            {
+              why =
+                "what the provider counted, and the mentions the call priced, \
+                 come back with the items";
+              piece = "a123456789b123456789c123456789d123456789";
+              overlap = 1;
+              replies =
+                [
+                  Items
+                    {
+                      items = [ "x" ];
+                      output_tokens = Some 30;
+                      counted = Some 7;
+                    };
+                ];
+              asked = [ { from = 0; to_ = 40 } ];
+              result =
+                {
+                  items = [ "x" ];
+                  recovered = None;
+                  output_tokens = Some 30;
+                  counted = [ 7 ];
+                  under_reported = [];
+                };
+            };
+          Result
+            {
+              why =
+                "a timeout is retried smaller: the piece is cut at half its \
+                 size and each half-size piece asked in turn; the output \
+                 counted is the sum over the calls that answered; it recovered \
+                 at 5, the size its pieces were cut at, though the last of \
+                 them is two tokens long";
+              piece = "a123456789b123456789c123456789d123456789";
+              overlap = 1;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "InferenceTimeoutError";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Items
+                    { items = [ "p" ]; output_tokens = Some 5; counted = None };
+                  Items
+                    { items = [ "q" ]; output_tokens = Some 6; counted = None };
+                  Items { items = []; output_tokens = Some 1; counted = None };
+                ];
+              asked =
+                [
+                  { from = 0; to_ = 40 };
+                  { from = 0; to_ = 20 };
+                  { from = 16; to_ = 36 };
+                  { from = 32; to_ = 40 };
+                ];
+              result =
+                {
+                  items = [ "p"; "q" ];
+                  recovered = Some (Integer 5);
+                  output_tokens = Some 12;
+                  counted = [];
+                  under_reported = [];
+                };
+            };
+          Result
+            {
+              why =
+                "one answered call the provider did not count leaves the whole \
+                 piece uncounted: a sum that is missing a call under-counts, \
+                 and under-counting argues for growth";
+              piece = "a123456789b123456789c123456789d123456789";
+              overlap = 1;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "InferenceTimeoutError";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Items
+                    { items = [ "p" ]; output_tokens = Some 5; counted = None };
+                  Items
+                    { items = [ "q" ]; output_tokens = None; counted = None };
+                  Items { items = []; output_tokens = Some 1; counted = None };
+                ];
+              asked =
+                [
+                  { from = 0; to_ = 40 };
+                  { from = 0; to_ = 20 };
+                  { from = 16; to_ = 36 };
+                  { from = 32; to_ = 40 };
+                ];
+              result =
+                {
+                  items = [ "p"; "q" ];
+                  recovered = Some (Integer 5);
+                  output_tokens = None;
+                  counted = [];
+                  under_reported = [];
+                };
+            };
+          Raises
+            {
+              why =
+                "a timeout at every size fails fast: the piece, its first \
+                 half-size piece, that one's first quarter-size piece, and \
+                 then the last failure is raised with no other piece tried";
+              piece = "a123456789b123456789c123456789d123456789";
+              overlap = 1;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "InferenceTimeoutError";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "InferenceTimeoutError";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "InferenceTimeoutError";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                ];
+              asked =
+                [
+                  { from = 0; to_ = 40 };
+                  { from = 0; to_ = 20 };
+                  { from = 0; to_ = 8 };
+                ];
+              raises = 2;
+            };
+          Result
+            {
+              why =
+                "a model that finished and could not be read is retried \
+                 smaller like a timeout, and a half-size piece that fails the \
+                 same way descends once more; the pieces after it are still \
+                 asked; it recovered at 2, the smallest size an accepted piece \
+                 was cut at, where its other pieces were cut at 5";
+              piece = "a123456789b123456789c123456789d123456789";
+              overlap = 1;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "StructuredReadError";
+                          stop_reason = Some "end_turn";
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Items
+                    { items = [ "p" ]; output_tokens = None; counted = None };
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "StructuredReadError";
+                          stop_reason = Some "end_turn";
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Items
+                    { items = [ "q" ]; output_tokens = None; counted = None };
+                  Items { items = []; output_tokens = None; counted = None };
+                  Items { items = []; output_tokens = None; counted = None };
+                  Items
+                    { items = [ "r" ]; output_tokens = None; counted = None };
+                  Items
+                    { items = [ "s" ]; output_tokens = None; counted = None };
+                ];
+              asked =
+                [
+                  { from = 0; to_ = 40 };
+                  { from = 0; to_ = 20 };
+                  { from = 16; to_ = 36 };
+                  { from = 16; to_ = 24 };
+                  { from = 20; to_ = 28 };
+                  { from = 24; to_ = 32 };
+                  { from = 28; to_ = 36 };
+                  { from = 32; to_ = 40 };
+                ];
+              result =
+                {
+                  items = [ "p"; "q"; "r"; "s" ];
+                  recovered = Some (Integer 2);
+                  output_tokens = None;
+                  counted = [];
+                  under_reported = [];
+                };
+            };
+          Raises
+            {
+              why =
+                "a piece of one token has no half to cut it at, so a timeout \
+                 on it cannot be asked about any smaller: the failure is \
+                 raised after one call";
+              piece = "a123";
+              overlap = 1;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "InferenceTimeoutError";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                ];
+              asked = [ { from = 0; to_ = 4 } ];
+              raises = 0;
+            };
+          Result
+            {
+              why =
+                "a short piece is halved at its own size, whatever size it was \
+                 cut at: ten code points are three tokens, which halve to one, \
+                 so one that times out is asked about again in pieces of a \
+                 token each, the last as long as what is left";
+              piece = "a123456789";
+              overlap = 1;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "InferenceTimeoutError";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Items
+                    { items = [ "p" ]; output_tokens = None; counted = None };
+                  Items
+                    { items = [ "q" ]; output_tokens = None; counted = None };
+                  Items
+                    { items = [ "r" ]; output_tokens = None; counted = None };
+                ];
+              asked =
+                [
+                  { from = 0; to_ = 10 };
+                  { from = 0; to_ = 4 };
+                  { from = 4; to_ = 8 };
+                  { from = 8; to_ = 10 };
+                ];
+              result =
+                {
+                  items = [ "p"; "q"; "r" ];
+                  recovered = Some (Integer 1);
+                  output_tokens = None;
+                  counted = [];
+                  under_reported = [];
+                };
+            };
+          Result
+            {
+              why =
+                "a cut-off reply on a piece whose half size is not above 128 \
+                 tokens cannot be honest overflow: the same piece is asked \
+                 once more, and that answer stands; the piece it was handed is \
+                 the one accepted, so it recovered uncut";
+              piece = "a123456789b123456789c123456789d123456789";
+              overlap = 1;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "DeterministicJobError";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Items
+                    { items = [ "x" ]; output_tokens = None; counted = None };
+                ];
+              asked = [ { from = 0; to_ = 40 }; { from = 0; to_ = 40 } ];
+              result =
+                {
+                  items = [ "x" ];
+                  recovered = Some String;
+                  output_tokens = None;
+                  counted = [];
+                  under_reported = [];
+                };
+            };
+          Raises
+            {
+              why =
+                "cut off again on the second asking, the second failure is \
+                 raised: once more is once";
+              piece = "a123456789b123456789c123456789d123456789";
+              overlap = 1;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "StructuredReadError";
+                          stop_reason = Some "max_tokens";
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "StructuredReadError";
+                          stop_reason = Some "max_tokens";
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                ];
+              asked = [ { from = 0; to_ = 40 }; { from = 0; to_ = 40 } ];
+              raises = 1;
+            };
+          Raises
+            {
+              why =
+                "an unreadable reply with an unknown stop descends by size as \
+                 a cut-off one does, but under the size floor it is not asked \
+                 for again: there is nothing to salvage and the same call \
+                 returns the same garbage";
+              piece = "a123456789b123456789c123456789d123456789";
+              overlap = 1;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "StructuredReadError";
+                          stop_reason = Some "unknown";
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                ];
+              asked = [ { from = 0; to_ = 40 } ];
+              raises = 0;
+            };
+          Result
+            {
+              why =
+                "a yield collapse under the size floor is accepted with what \
+                 it found, loudly: one hostile piece does not discard the \
+                 unit, and asking again would return the same collapse";
+              piece = "a123456789b123456789c123456789d123456789";
+              overlap = 1;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "YieldCollapseError";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = Some [ "x" ];
+                          verdict =
+                            Some { found = 1; counted = 4; piece_chars = 40 };
+                        };
+                    };
+                ];
+              asked = [ { from = 0; to_ = 40 } ];
+              result =
+                {
+                  items = [ "x" ];
+                  recovered = Some String;
+                  output_tokens = None;
+                  counted = [ 4 ];
+                  under_reported =
+                    [ { found = 1; counted = 4; piece_chars = 40 } ];
+                };
+            };
+          Raises
+            {
+              why = "a failure that says nothing about size is raised at once";
+              piece = "a123456789b123456789c123456789d123456789";
+              overlap = 1;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "Error";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                ];
+              asked = [ { from = 0; to_ = 40 } ];
+              raises = 0;
+            };
+          Raises
+            {
+              why =
+                "an unreadable reply with any other stop reason says nothing \
+                 about size either";
+              piece = "a123456789b123456789c123456789d123456789";
+              overlap = 1;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "StructuredReadError";
+                          stop_reason = Some "stop_sequence";
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                ];
+              asked = [ { from = 0; to_ = 40 } ];
+              raises = 0;
+            };
+          Result
+            {
+              why =
+                "a yield collapse above the size floor descends: what the \
+                 flagged reply found and counted is discarded for what its \
+                 half-size pieces find, each accepted piece reports its own \
+                 count, and a half-size piece that collapses under the floor \
+                 is accepted there";
+              piece =
+                "000abcdefg001abcdefg002abcdefg003abcdefg004abcdefg005abcdefg006abcdefg007abcdefg008abcdefg009abcdefg010abcdefg011abcdefg012abcdefg013abcdefg014abcdefg015abcdefg016abcdefg017abcdefg018abcdefg019abcdefg020abcdefg021abcdefg022abcdefg023abcdefg024abcdefg025abcdefg026abcdefg027abcdefg028abcdefg029abcdefg030abcdefg031abcdefg032abcdefg033abcdefg034abcdefg035abcdefg036abcdefg037abcdefg038abcdefg039abcdefg040abcdefg041abcdefg042abcdefg043abcdefg044abcdefg045abcdefg046abcdefg047abcdefg048abcdefg049abcdefg050abcdefg051abcdefg052abcdefg053abcdefg054abcdefg055abcdefg056abcdefg057abcdefg058abcdefg059abcdefg060abcdefg061abcdefg062abcdefg063abcdefg064abcdefg065abcdefg066abcdefg067abcdefg068abcdefg069abcdefg070abcdefg071abcdefg072abcdefg073abcdefg074abcdefg075abcdefg076abcdefg077abcdefg078abcdefg079abcdefg080abcdefg081abcdefg082abcdefg083abcdefg084abcdefg085abcdefg086abcdefg087abcdefg088abcdefg089abcdefg090abcdefg091abcdefg092abcdefg093abcdefg094abcdefg095abcdefg096abcdefg097abcdefg098abcdefg099abcdefg100abcdefg101abcdefg102abcdefg103abcdefg";
+              overlap = 16;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "YieldCollapseError";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = Some [ "old" ];
+                          verdict =
+                            Some { found = 1; counted = 50; piece_chars = 1040 };
+                        };
+                    };
+                  Items
+                    {
+                      items = [ "p"; "q" ];
+                      output_tokens = Some 40;
+                      counted = Some 5;
+                    };
+                  Items
+                    {
+                      items = [ "s" ];
+                      output_tokens = Some 10;
+                      counted = Some 2;
+                    };
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "YieldCollapseError";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = Some [ "r" ];
+                          verdict =
+                            Some { found = 1; counted = 3; piece_chars = 128 };
+                        };
+                    };
+                ];
+              asked =
+                [
+                  { from = 0; to_ = 1040 };
+                  { from = 0; to_ = 520 };
+                  { from = 456; to_ = 976 };
+                  { from = 912; to_ = 1040 };
+                ];
+              result =
+                {
+                  items = [ "p"; "q"; "s"; "r" ];
+                  recovered = Some (Integer 130);
+                  output_tokens = Some 50;
+                  counted = [ 5; 2; 3 ];
+                  under_reported =
+                    [ { found = 1; counted = 3; piece_chars = 128 } ];
+                };
+            };
+          Result
+            {
+              why =
+                "a piece of 258 tokens halves to 129, the least half above the \
+                 floor: a cut-off reply descends";
+              piece =
+                "000abcdefg001abcdefg002abcdefg003abcdefg004abcdefg005abcdefg006abcdefg007abcdefg008abcdefg009abcdefg010abcdefg011abcdefg012abcdefg013abcdefg014abcdefg015abcdefg016abcdefg017abcdefg018abcdefg019abcdefg020abcdefg021abcdefg022abcdefg023abcdefg024abcdefg025abcdefg026abcdefg027abcdefg028abcdefg029abcdefg030abcdefg031abcdefg032abcdefg033abcdefg034abcdefg035abcdefg036abcdefg037abcdefg038abcdefg039abcdefg040abcdefg041abcdefg042abcdefg043abcdefg044abcdefg045abcdefg046abcdefg047abcdefg048abcdefg049abcdefg050abcdefg051abcdefg052abcdefg053abcdefg054abcdefg055abcdefg056abcdefg057abcdefg058abcdefg059abcdefg060abcdefg061abcdefg062abcdefg063abcdefg064abcdefg065abcdefg066abcdefg067abcdefg068abcdefg069abcdefg070abcdefg071abcdefg072abcdefg073abcdefg074abcdefg075abcdefg076abcdefg077abcdefg078abcdefg079abcdefg080abcdefg081abcdefg082abcdefg083abcdefg084abcdefg085abcdefg086abcdefg087abcdefg088abcdefg089abcdefg090abcdefg091abcdefg092abcdefg093abcdefg094abcdefg095abcdefg096abcdefg097abcdefg098abcdefg099abcdefg100abcdefg101abcdefg102abcdefg";
+              overlap = 16;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "StructuredReadError";
+                          stop_reason = Some "max_tokens";
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Items
+                    { items = [ "p" ]; output_tokens = None; counted = None };
+                  Items
+                    { items = [ "q" ]; output_tokens = None; counted = None };
+                  Items
+                    { items = [ "r" ]; output_tokens = None; counted = None };
+                ];
+              asked =
+                [
+                  { from = 0; to_ = 1030 };
+                  { from = 0; to_ = 516 };
+                  { from = 452; to_ = 968 };
+                  { from = 904; to_ = 1030 };
+                ];
+              result =
+                {
+                  items = [ "p"; "q"; "r" ];
+                  recovered = Some (Integer 129);
+                  output_tokens = None;
+                  counted = [];
+                  under_reported = [];
+                };
+            };
+          Result
+            {
+              why =
+                "a piece of 257 tokens, the same text two code points shorter, \
+                 halves to 128, which is the floor and not above it: the same \
+                 piece is asked once more, though cutting it would have \
+                 changed what is asked";
+              piece =
+                "000abcdefg001abcdefg002abcdefg003abcdefg004abcdefg005abcdefg006abcdefg007abcdefg008abcdefg009abcdefg010abcdefg011abcdefg012abcdefg013abcdefg014abcdefg015abcdefg016abcdefg017abcdefg018abcdefg019abcdefg020abcdefg021abcdefg022abcdefg023abcdefg024abcdefg025abcdefg026abcdefg027abcdefg028abcdefg029abcdefg030abcdefg031abcdefg032abcdefg033abcdefg034abcdefg035abcdefg036abcdefg037abcdefg038abcdefg039abcdefg040abcdefg041abcdefg042abcdefg043abcdefg044abcdefg045abcdefg046abcdefg047abcdefg048abcdefg049abcdefg050abcdefg051abcdefg052abcdefg053abcdefg054abcdefg055abcdefg056abcdefg057abcdefg058abcdefg059abcdefg060abcdefg061abcdefg062abcdefg063abcdefg064abcdefg065abcdefg066abcdefg067abcdefg068abcdefg069abcdefg070abcdefg071abcdefg072abcdefg073abcdefg074abcdefg075abcdefg076abcdefg077abcdefg078abcdefg079abcdefg080abcdefg081abcdefg082abcdefg083abcdefg084abcdefg085abcdefg086abcdefg087abcdefg088abcdefg089abcdefg090abcdefg091abcdefg092abcdefg093abcdefg094abcdefg095abcdefg096abcdefg097abcdefg098abcdefg099abcdefg100abcdefg101abcdefg102abcde";
+              overlap = 16;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "StructuredReadError";
+                          stop_reason = Some "max_tokens";
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Items
+                    { items = [ "p" ]; output_tokens = None; counted = None };
+                ];
+              asked = [ { from = 0; to_ = 1028 }; { from = 0; to_ = 1028 } ];
+              result =
+                {
+                  items = [ "p" ];
+                  recovered = Some String;
+                  output_tokens = None;
+                  counted = [];
+                  under_reported = [];
+                };
+            };
+          Result
+            {
+              why =
+                "cut-off replies and an unknown stop descend by size, three \
+                 levels down, where a timeout would have stopped at two: \
+                 pieces of 1040 tokens, then 520, 260 and 130; a piece of 130 \
+                 halves to 65, under the floor, so cut off there it is asked \
+                 once more; every piece set aside on the way down is then \
+                 asked in its turn; it recovered at 130, the smallest size an \
+                 accepted piece was cut at, though others were cut at 260 and \
+                 520";
+              piece =
+                "000abcdefg001abcdefg002abcdefg003abcdefg004abcdefg005abcdefg006abcdefg007abcdefg008abcdefg009abcdefg010abcdefg011abcdefg012abcdefg013abcdefg014abcdefg015abcdefg016abcdefg017abcdefg018abcdefg019abcdefg020abcdefg021abcdefg022abcdefg023abcdefg024abcdefg025abcdefg026abcdefg027abcdefg028abcdefg029abcdefg030abcdefg031abcdefg032abcdefg033abcdefg034abcdefg035abcdefg036abcdefg037abcdefg038abcdefg039abcdefg040abcdefg041abcdefg042abcdefg043abcdefg044abcdefg045abcdefg046abcdefg047abcdefg048abcdefg049abcdefg050abcdefg051abcdefg052abcdefg053abcdefg054abcdefg055abcdefg056abcdefg057abcdefg058abcdefg059abcdefg060abcdefg061abcdefg062abcdefg063abcdefg064abcdefg065abcdefg066abcdefg067abcdefg068abcdefg069abcdefg070abcdefg071abcdefg072abcdefg073abcdefg074abcdefg075abcdefg076abcdefg077abcdefg078abcdefg079abcdefg080abcdefg081abcdefg082abcdefg083abcdefg084abcdefg085abcdefg086abcdefg087abcdefg088abcdefg089abcdefg090abcdefg091abcdefg092abcdefg093abcdefg094abcdefg095abcdefg096abcdefg097abcdefg098abcdefg099abcdefg100abcdefg101abcdefg102abcdefg103abcdefg104abcdefg105abcdefg106abcdefg107abcdefg108abcdefg109abcdefg110abcdefg111abcdefg112abcdefg113abcdefg114abcdefg115abcdefg116abcdefg117abcdefg118abcdefg119abcdefg120abcdefg121abcdefg122abcdefg123abcdefg124abcdefg125abcdefg126abcdefg127abcdefg128abcdefg129abcdefg130abcdefg131abcdefg132abcdefg133abcdefg134abcdefg135abcdefg136abcdefg137abcdefg138abcdefg139abcdefg140abcdefg141abcdefg142abcdefg143abcdefg144abcdefg145abcdefg146abcdefg147abcdefg148abcdefg149abcdefg150abcdefg151abcdefg152abcdefg153abcdefg154abcdefg155abcdefg156abcdefg157abcdefg158abcdefg159abcdefg160abcdefg161abcdefg162abcdefg163abcdefg164abcdefg165abcdefg166abcdefg167abcdefg168abcdefg169abcdefg170abcdefg171abcdefg172abcdefg173abcdefg174abcdefg175abcdefg176abcdefg177abcdefg178abcdefg179abcdefg180abcdefg181abcdefg182abcdefg183abcdefg184abcdefg185abcdefg186abcdefg187abcdefg188abcdefg189abcdefg190abcdefg191abcdefg192abcdefg193abcdefg194abcdefg195abcdefg196abcdefg197abcdefg198abcdefg199abcdefg200abcdefg201abcdefg202abcdefg203abcdefg204abcdefg205abcdefg206abcdefg207abcdefg208abcdefg209abcdefg210abcdefg211abcdefg212abcdefg213abcdefg214abcdefg215abcdefg216abcdefg217abcdefg218abcdefg219abcdefg220abcdefg221abcdefg222abcdefg223abcdefg224abcdefg225abcdefg226abcdefg227abcdefg228abcdefg229abcdefg230abcdefg231abcdefg232abcdefg233abcdefg234abcdefg235abcdefg236abcdefg237abcdefg238abcdefg239abcdefg240abcdefg241abcdefg242abcdefg243abcdefg244abcdefg245abcdefg246abcdefg247abcdefg248abcdefg249abcdefg250abcdefg251abcdefg252abcdefg253abcdefg254abcdefg255abcdefg256abcdefg257abcdefg258abcdefg259abcdefg260abcdefg261abcdefg262abcdefg263abcdefg264abcdefg265abcdefg266abcdefg267abcdefg268abcdefg269abcdefg270abcdefg271abcdefg272abcdefg273abcdefg274abcdefg275abcdefg276abcdefg277abcdefg278abcdefg279abcdefg280abcdefg281abcdefg282abcdefg283abcdefg284abcdefg285abcdefg286abcdefg287abcdefg288abcdefg289abcdefg290abcdefg291abcdefg292abcdefg293abcdefg294abcdefg295abcdefg296abcdefg297abcdefg298abcdefg299abcdefg300abcdefg301abcdefg302abcdefg303abcdefg304abcdefg305abcdefg306abcdefg307abcdefg308abcdefg309abcdefg310abcdefg311abcdefg312abcdefg313abcdefg314abcdefg315abcdefg316abcdefg317abcdefg318abcdefg319abcdefg320abcdefg321abcdefg322abcdefg323abcdefg324abcdefg325abcdefg326abcdefg327abcdefg328abcdefg329abcdefg330abcdefg331abcdefg332abcdefg333abcdefg334abcdefg335abcdefg336abcdefg337abcdefg338abcdefg339abcdefg340abcdefg341abcdefg342abcdefg343abcdefg344abcdefg345abcdefg346abcdefg347abcdefg348abcdefg349abcdefg350abcdefg351abcdefg352abcdefg353abcdefg354abcdefg355abcdefg356abcdefg357abcdefg358abcdefg359abcdefg360abcdefg361abcdefg362abcdefg363abcdefg364abcdefg365abcdefg366abcdefg367abcdefg368abcdefg369abcdefg370abcdefg371abcdefg372abcdefg373abcdefg374abcdefg375abcdefg376abcdefg377abcdefg378abcdefg379abcdefg380abcdefg381abcdefg382abcdefg383abcdefg384abcdefg385abcdefg386abcdefg387abcdefg388abcdefg389abcdefg390abcdefg391abcdefg392abcdefg393abcdefg394abcdefg395abcdefg396abcdefg397abcdefg398abcdefg399abcdefg400abcdefg401abcdefg402abcdefg403abcdefg404abcdefg405abcdefg406abcdefg407abcdefg408abcdefg409abcdefg410abcdefg411abcdefg412abcdefg413abcdefg414abcdefg415abcdefg";
+              overlap = 16;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "DeterministicJobError";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "StructuredReadError";
+                          stop_reason = Some "max_tokens";
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "StructuredReadError";
+                          stop_reason = Some "unknown";
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Items
+                    { items = [ "a" ]; output_tokens = None; counted = None };
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "StructuredReadError";
+                          stop_reason = Some "max_tokens";
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Items
+                    { items = [ "b" ]; output_tokens = None; counted = None };
+                  Items
+                    { items = [ "c" ]; output_tokens = None; counted = None };
+                  Items
+                    { items = [ "d" ]; output_tokens = None; counted = None };
+                  Items
+                    { items = [ "e" ]; output_tokens = None; counted = None };
+                  Items
+                    { items = [ "f" ]; output_tokens = None; counted = None };
+                  Items
+                    { items = [ "g" ]; output_tokens = None; counted = None };
+                ];
+              asked =
+                [
+                  { from = 0; to_ = 4160 };
+                  { from = 0; to_ = 2080 };
+                  { from = 0; to_ = 1040 };
+                  { from = 0; to_ = 520 };
+                  { from = 456; to_ = 976 };
+                  { from = 456; to_ = 976 };
+                  { from = 912; to_ = 1040 };
+                  { from = 976; to_ = 2016 };
+                  { from = 1952; to_ = 2080 };
+                  { from = 2016; to_ = 4096 };
+                  { from = 4032; to_ = 4160 };
+                ];
+              result =
+                {
+                  items = [ "a"; "b"; "c"; "d"; "e"; "f"; "g" ];
+                  recovered = Some (Integer 130);
+                  output_tokens = None;
+                  counted = [];
+                  under_reported = [];
+                };
+            };
+          Result
+            {
+              why =
+                "a piece with characters outside the plane is cut at half its \
+                 size by its code points: forty of them, four being emoji, so \
+                 the half-size pieces are from 0 to 20, from 16 to 36 and from \
+                 32 to 40";
+              piece = "😀a23456789😀b23456789😀c23456789😀d23456789";
+              overlap = 1;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "InferenceTimeoutError";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                  Items
+                    { items = [ "p" ]; output_tokens = Some 5; counted = None };
+                  Items
+                    { items = [ "q" ]; output_tokens = Some 6; counted = None };
+                  Items { items = []; output_tokens = Some 1; counted = None };
+                ];
+              asked =
+                [
+                  { from = 0; to_ = 40 };
+                  { from = 0; to_ = 20 };
+                  { from = 16; to_ = 36 };
+                  { from = 32; to_ = 40 };
+                ];
+              result =
+                {
+                  items = [ "p"; "q" ];
+                  recovered = Some (Integer 5);
+                  output_tokens = Some 12;
+                  counted = [];
+                  under_reported = [];
+                };
+            };
+          Raises
+            {
+              why =
+                "whether a piece has a half to cut it at is a count of its \
+                 code points: four of them are one token, which has none, so \
+                 the failure is raised after one call, though the piece is six \
+                 UTF-16 code units, which would be two tokens with a half of \
+                 one";
+              piece = "😀a😀b";
+              overlap = 1;
+              replies =
+                [
+                  Fails
+                    {
+                      fails =
+                        {
+                          name = Some "InferenceTimeoutError";
+                          stop_reason = None;
+                          aborted = None;
+                          status = None;
+                          salvage = None;
+                          verdict = None;
+                        };
+                    };
+                ];
+              asked = [ { from = 0; to_ = 4 } ];
+              raises = 0;
+            };
+        ];
+    }

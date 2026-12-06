@@ -713,13 +713,6 @@
         "ceiling": 20,
         "outputBudget": 100
       },
-      "resume": {
-        "next": 36,
-        "size": 14,
-        "found": 4,
-        "emitted": 3,
-        "errors": 1
-      },
       "outcomes": [
         {
           "outputTokens": 10
@@ -742,7 +735,14 @@
           "next": 100
         }
       ],
-      "completes": true
+      "completes": true,
+      "resume": {
+        "next": 36,
+        "size": 14,
+        "found": 4,
+        "emitted": 3,
+        "errors": 1
+      }
     },
     {
       "kind": "walk",
@@ -755,16 +755,16 @@
         "ceiling": 20,
         "outputBudget": 100
       },
+      "outcomes": [],
+      "pieces": [],
+      "completes": true,
       "resume": {
         "next": 100,
         "size": 10,
         "found": 9,
         "emitted": 9,
         "errors": 0
-      },
-      "outcomes": [],
-      "pieces": [],
-      "completes": true
+      }
     },
     {
       "kind": "walk",
@@ -886,13 +886,6 @@
         "ceiling": 20,
         "outputBudget": 100
       },
-      "resume": {
-        "next": 36,
-        "size": 14,
-        "found": 4,
-        "emitted": 3,
-        "errors": 1
-      },
       "outcomes": [
         {
           "outputTokens": 10
@@ -915,7 +908,14 @@
           "next": 100
         }
       ],
-      "completes": true
+      "completes": true,
+      "resume": {
+        "next": 36,
+        "size": 14,
+        "found": 4,
+        "emitted": 3,
+        "errors": 1
+      }
     },
     {
       "kind": "walk",
@@ -928,16 +928,16 @@
         "ceiling": 20,
         "outputBudget": 100
       },
+      "outcomes": [],
+      "pieces": [],
+      "completes": true,
       "resume": {
         "next": 60,
         "size": 5,
         "found": 9,
         "emitted": 9,
         "errors": 0
-      },
-      "outcomes": [],
-      "pieces": [],
-      "completes": true
+      }
     },
     {
       "kind": "descent",

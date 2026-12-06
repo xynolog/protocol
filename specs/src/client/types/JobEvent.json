@@ -3,13 +3,10 @@
   "$id": "https://xynolog.org/protocol/JobEvent.json",
   "title": "JobEvent",
   "description": "What a delegation reports as its job goes, told apart by `kind`, JobEventKind's: the queue's naming of the job first, then its progress, each failure the queue will try again, and each frame of the job's that was refused, and last its completion. A failure the queue will not try again is no event: the delegation ends with it, as an error (contract/JOBS.md). Each operation that delegates completes with its own verb's completion, a C, a branch of JobCompleteCommand.",
-  "x-xynolog-typeParameters": [
-    "C"
-  ],
   "oneOf": [
     {
-      "type": "object",
       "description": "The queue took the job.",
+      "type": "object",
       "properties": {
         "kind": {
           "type": "string",
@@ -28,8 +25,8 @@
       "additionalProperties": false
     },
     {
-      "type": "object",
       "description": "The job's progress.",
+      "type": "object",
       "properties": {
         "kind": {
           "type": "string",
@@ -48,8 +45,8 @@
       "additionalProperties": false
     },
     {
-      "type": "object",
       "description": "The job failed, and the queue will try it again: its job:fail says `willRetry`. Any other failure ends the delegation instead, as job.failed (contract/JOBS.md).",
+      "type": "object",
       "properties": {
         "kind": {
           "type": "string",
@@ -68,8 +65,8 @@
       "additionalProperties": false
     },
     {
-      "type": "object",
       "description": "A frame of the job's was refused: its channel, the member at fault, and why.",
+      "type": "object",
       "properties": {
         "kind": {
           "type": "string",
@@ -107,8 +104,8 @@
       "additionalProperties": false
     },
     {
-      "type": "object",
       "description": "The job completed.",
+      "type": "object",
       "properties": {
         "kind": {
           "type": "string",
@@ -118,8 +115,8 @@
         },
         "data": {
           "$ref": "https://xynolog.org/protocol/JobCompleteCommand.json",
-          "x-xynolog-typeParameter": "C",
-          "description": "The completion, a C: the delegating verb's own branch of JobCompleteCommand."
+          "description": "The completion, a C: the delegating verb's own branch of JobCompleteCommand.",
+          "x-xynolog-typeParameter": "C"
         }
       },
       "required": [
@@ -131,5 +128,8 @@
   ],
   "discriminator": {
     "propertyName": "kind"
-  }
+  },
+  "x-xynolog-typeParameters": [
+    "C"
+  ]
 }

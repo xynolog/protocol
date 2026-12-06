@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BrowseResourceRequest.json",
-  "type": "object",
   "description": "Request to browse a single resource",
+  "type": "object",
   "properties": {
     "resourceId": {
       "$ref": "https://xynolog.org/protocol/ResourceId.json"

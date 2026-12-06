@@ -10,20 +10,20 @@
       ]
     },
     "value": {
-      "type": "string",
-      "description": "The text content (e.g., entity type name)"
+      "description": "The text content (e.g., entity type name)",
+      "type": "string"
     },
     "purpose": {
       "$ref": "https://xynolog.org/protocol/BodyPurpose.json",
       "description": "Why this body is included"
     },
     "format": {
-      "type": "string",
-      "description": "MIME type (defaults to text/plain)"
+      "description": "MIME type (defaults to text/plain)",
+      "type": "string"
     },
     "language": {
-      "type": "string",
-      "description": "BCP 47 language tag"
+      "description": "BCP 47 language tag",
+      "type": "string"
     }
   },
   "required": [

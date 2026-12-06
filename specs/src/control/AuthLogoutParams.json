@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AuthLogoutParams.json",
   "title": "AuthLogoutParams",
-  "type": "object",
   "description": "auth.logout's params.",
+  "type": "object",
   "properties": {
     "apiVersion": {
       "$ref": "https://xynolog.org/protocol/ApiVersion.json",

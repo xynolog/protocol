@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/TextDecodeCases.json",
   "description": "text/decode-cases.json: the text a resource's bytes are, read by its content type, or what a reader refuses them for.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -23,17 +18,17 @@
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
               },
               "contentType": {
-                "type": "string",
-                "description": "The content type the bytes came with, as it came."
+                "description": "The content type the bytes came with, as it came.",
+                "type": "string"
               },
               "bytes": {
+                "description": "Bytes in hexadecimal: two digits to a byte, in lower case, and a space between bytes.",
                 "type": "string",
-                "pattern": "^[0-9a-f]{2}( [0-9a-f]{2})*$",
-                "description": "Bytes in hexadecimal: two digits to a byte, in lower case, and a space between bytes."
+                "pattern": "^[0-9a-f]{2}( [0-9a-f]{2})*$"
               },
               "text": {
-                "type": "string",
-                "description": "The text the bytes are."
+                "description": "The text the bytes are.",
+                "type": "string"
               }
             },
             "required": [
@@ -59,8 +54,8 @@
                 "$ref": "#/properties/cases/items/oneOf/0/properties/bytes"
               },
               "refused": {
-                "type": "string",
-                "description": "What the refusal names: the label of a charset that is refused, or a media type whose bytes are not its text."
+                "description": "What the refusal names: the label of a charset that is refused, or a media type whose bytes are not its text.",
+                "type": "string"
               }
             },
             "required": [
@@ -78,5 +73,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

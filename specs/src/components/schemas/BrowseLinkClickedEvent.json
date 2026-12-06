@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BrowseLinkClickedEvent.json",
-  "type": "object",
   "description": "Emitted when a link is clicked in the browse panel",
+  "type": "object",
   "properties": {
     "href": {
       "type": "string"

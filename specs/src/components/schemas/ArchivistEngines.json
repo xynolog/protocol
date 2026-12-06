@@ -1,16 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ArchivistEngines.json",
-  "type": "object",
   "description": "The engine for each job and each Librarian actor, behind `browse:engines`: a provider and a model, and no credential. It is the knowledge base's Inference document's `engines` as they stand, with no fallback, so a job or an actor absent here has no engine.",
+  "type": "object",
   "properties": {
     "jobs": {
-      "type": "object",
       "description": "The engine each job is done with when software does it, keyed as a job description is: by `jobType`, and for `mark` by motivation.",
+      "type": "object",
       "properties": {
         "mark": {
-          "type": "object",
           "description": "The engine for `mark` jobs of each motivation.",
+          "type": "object",
           "properties": {
             "highlighting": {
               "$ref": "https://xynolog.org/protocol/Engine.json"
@@ -37,8 +37,8 @@
       "additionalProperties": false
     },
     "actors": {
-      "type": "object",
       "description": "The engine each Librarian actor that calls a model asks.",
+      "type": "object",
       "properties": {
         "gatherer": {
           "$ref": "https://xynolog.org/protocol/Engine.json"

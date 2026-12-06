@@ -12,11 +12,11 @@
    component carries no [$schema] or [$id]: the bundle names it within
    itself.
 
-   The files are read as JSON, not through the model, so a bundle keeps
-   every member Protocol writes.
+   Each file is given as the JSON it holds (Spec.printed), by its path from
+   specs/src.
 
    The services' bundle is of no document: its components are each
-   service's schema (Places.service_schemas), by its stem. *)
+   service's schema (Spec.services), by its stem. *)
 
 exception Refused of Decode.error
 
@@ -33,7 +33,8 @@ let documents =
   ]
 
 type st = {
-  specs : string;
+  sources : (string, Yojson.Safe.t) Hashtbl.t;
+      (** Each JSON file of specs/src, by its path from it. *)
   ids : Decode.ids;
   path_items : string list;  (** The files the document's [paths] names. *)
   named : (string, string * string) Hashtbl.t;
@@ -44,9 +45,9 @@ type st = {
 }
 
 let parse st file =
-  match Decode.parse_file ~root:st.specs file with
-  | Ok json -> json
-  | Error error -> raise (Refused error)
+  match Hashtbl.find_opt st.sources file with
+  | Some json -> json
+  | None -> refuse file "" "is named, and specs/src has no such file"
 
 let name st file ((kind, n) as named) =
   (match Hashtbl.find_opt st.named file with
@@ -177,11 +178,13 @@ let object_ file what = function
   | `Assoc members -> members
   | _ -> refuse file "" "%s is no object" what
 
-(* The document [members], written in [file] under [specs], bundled. *)
-let bundle ~specs ~ids file members =
+(* The document [members], written in [file] among [files], bundled. *)
+let bundle ~ids ~files file members =
+  let sources = Hashtbl.create 1024 in
+  List.iter (fun (file, json) -> Hashtbl.replace sources file json) files;
   let st =
     {
-      specs;
+      sources;
       ids;
       path_items = [];
       named = Hashtbl.create 64;
@@ -272,16 +275,15 @@ let bundle ~specs ~ids file members =
   | bundled -> Ok bundled
   | exception Refused error -> Error error
 
-(* The document whose root is [file] under [specs], bundled. *)
-let document ~specs ~ids file =
-  bundle ~specs ~ids file (fun st ->
+(* The document whose root is [file] among [files], bundled. *)
+let document ~ids ~files file =
+  bundle ~ids ~files file (fun st ->
       object_ file "the document" (parse st file))
 
-(* The services' schemas, [Places.service_schemas], as one file: each a
-   component schema named as its file, by which a service's schema is read
-   there. *)
-let services ~specs ~ids =
-  bundle ~specs ~ids "services.json" (fun _ ->
+(* The services' schemas, [services], as one file: each a component schema
+   named as its file, by which a service's schema is read there. *)
+let services ~ids ~files ~services =
+  bundle ~ids ~files "services.json" (fun _ ->
       [
         ( "components",
           `Assoc
@@ -296,36 +298,6 @@ let services ~specs ~ids =
                              ( "$ref",
                                `String (Decode.base ^ Filename.basename file) );
                            ] ))
-                     (Places.service_schemas ~tables:(Places.tables specs)
-                        (Places.json_files specs ""))) );
+                     services) );
             ] );
       ])
-
-(* Each document's bundle, written under the repository's [root]. *)
-let write ~root ~ids =
-  let specs = Filename.concat root Repository.specs in
-  List.concat_map
-    (fun (source, bundled, json) ->
-      match json with
-      | Error error -> [ error ]
-      | Ok json -> (
-          match Repository.canonical json with
-          | Ok text ->
-              Out_channel.with_open_bin (Filename.concat root bundled)
-                (fun out -> Out_channel.output_string out text);
-              []
-          | Error what ->
-              [
-                {
-                  Decode.file = source;
-                  pointer = "";
-                  message =
-                    Printf.sprintf
-                      "bundles to what holds %s, which cannot be spelled as \
-                       JSON.stringify does"
-                      what;
-                };
-              ]))
-    (List.map
-       (fun (source, bundled) -> (source, bundled, document ~specs ~ids source))
-       documents)

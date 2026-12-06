@@ -1,0 +1,106 @@
+open Xynolog_protocol_schema
+open Xynolog_protocol.Corpus.Case
+
+let v =
+  Author.case Places.Wire "emit-uncounted"
+    {
+      about =
+        "an emit the gateway could not count resolves with no count: an \
+         absence stays an absence, never a zero";
+      source = "contract/TRANSPORT-CONTRACT.md § Emits; BusEmitAccepted";
+      planes = Some [ Nats ];
+      tier = None;
+      telemetry = None;
+      steps =
+        [
+          Backend
+            {
+              backend = Listen;
+              with_ = Some [ ("channels", `List [ `String "beckon:focus" ]) ];
+              turned_away = None;
+            };
+          Driver
+            {
+              driver = "open";
+              with_ =
+                Some
+                  [
+                    ("channels", `List [ `String "beckon:sparkle" ]);
+                    ( "timing",
+                      `Assoc
+                        [ ("reconnectMs", `Int 50); ("lazyRemoveMs", `Int 50) ]
+                    );
+                  ];
+              returns = None;
+              fails = None;
+              as_ = None;
+            };
+          Wire
+            {
+              wire = "POST /bus/subscribe";
+              at = None;
+              status = Some 200;
+              params = None;
+              body =
+                Some
+                  (`Assoc
+                     [
+                       ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                       ("global", `List [ `String "beckon:sparkle" ]);
+                       ("scoped", `List []);
+                       ("pendingReplies", `List []);
+                     ]);
+              token = None;
+              headers = None;
+              answer = None;
+              as_ = None;
+              follows = None;
+              waited = None;
+            };
+          State { state = Open };
+          Driver
+            {
+              driver = "emit";
+              with_ =
+                Some
+                  [
+                    ("channel", `String "beckon:focus");
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("annotationId", `String "a-1");
+                          ("resourceId", `String "res-1");
+                        ] );
+                  ];
+              returns = Some (`Assoc []);
+              fails = None;
+              as_ = None;
+            };
+          Wire
+            {
+              wire = "POST /bus/emit";
+              at = None;
+              status = Some 202;
+              params = None;
+              body =
+                Some
+                  (`Assoc
+                     [
+                       ("channel", `String "beckon:focus");
+                       ( "payload",
+                         `Assoc
+                           [
+                             ("annotationId", `String "a-1");
+                             ("resourceId", `String "res-1");
+                           ] );
+                       ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                     ]);
+              token = None;
+              headers = None;
+              answer = Some (`Assoc []);
+              as_ = None;
+              follows = None;
+              waited = None;
+            };
+        ];
+    }

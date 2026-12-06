@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/KnowledgeGraph.json",
-  "type": "object",
   "description": "Knowledge graph gathered for an LLM context — a shared backbone in which resources AND annotations are typed nodes, connected by typed (optionally bidirectional) edges. Flattened views the matcher/generation read (connections, citedBy, siblings) are derived from these nodes/edges.",
+  "type": "object",
   "properties": {
     "nodes": {
       "type": "array",
@@ -36,12 +36,12 @@
             "type": "string"
           },
           "type": {
-            "type": "string",
-            "description": "Edge kind: `annotation-of` (an annotation → the resource it lives on), `cites` (a citing linking annotation → the focal resource), or `link` (a resource → a resource it links to)"
+            "description": "Edge kind: `annotation-of` (an annotation → the resource it lives on), `cites` (a citing linking annotation → the focal resource), or `link` (a resource → a resource it links to)",
+            "type": "string"
           },
           "bidirectional": {
-            "type": "boolean",
-            "description": "Whether the connection goes both ways. Absent on a `link` edge found through what cites a resource, which says nothing of the way back"
+            "description": "Whether the connection goes both ways. Absent on a `link` edge found through what cites a resource, which says nothing of the way back",
+            "type": "boolean"
           },
           "metadata": {
             "type": "object",
@@ -56,8 +56,8 @@
       }
     },
     "truncated": {
-      "type": "boolean",
-      "description": "Whether the graph stopped taking resources at its ceiling of 200 resource nodes, so that a resource within the depth asked for is not in it. Present, and true, only then"
+      "description": "Whether the graph stopped taking resources at its ceiling of 200 resource nodes, so that a resource within the depth asked for is not in it. Present, and true, only then",
+      "type": "boolean"
     }
   },
   "required": [

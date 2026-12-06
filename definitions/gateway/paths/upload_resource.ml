@@ -1,0 +1,173 @@
+open Xynolog_protocol_schema
+
+let v =
+  Author.path_item Gateway "upload-resource"
+    {
+      get = None;
+      put = None;
+      post =
+        Some
+          {
+            operation_id = "uploadResource";
+            summary = "Create a resource";
+            description =
+              "Upload a representation's bytes with its metadata, as \
+               multipart/form-data. The gateway forwards the upload untouched \
+               to the Archivist, which holds the knowledge base's tree: it \
+               stores the bytes and records the resource — as a clone of the \
+               token's source when the upload carries `cloneToken` — for the \
+               caller the gateway verified, and the new resource's id comes \
+               back with 202. What follows from the resource's creation — \
+               graph, views, vectors — settles afterwards, announced by \
+               `yield:created` on the bus.\n\n\
+               **A key.** Every upload carries an `Idempotency-Key`: the \
+               uploader's name for it, a new one for each upload and the same \
+               on every attempt at it. The gateway passes it to the Archivist \
+               with the upload, which holds it as long as the resource it \
+               made. An upload with a key the Archivist holds makes nothing \
+               new: with the fields and bytes the key was first sent with, it \
+               is answered with that resource's id; with others, it is refused \
+               422. One that arrives while the first is still being recorded \
+               waits for it. A key is its uploader's: another principal's key \
+               of the same text is another key.\n\n\
+               Bytes travel on this HTTP request, never on the bus.";
+            tags = Some [ "Resources" ];
+            security = [ [ ("bearerAuth", []) ] ];
+            parameters =
+              Some
+                [
+                  Inline
+                    {
+                      name = "Idempotency-Key";
+                      in_ = Header;
+                      required = true;
+                      description =
+                        Some
+                          "The uploader's own name for this upload: a new one \
+                           for each upload, and the same on every attempt at \
+                           it, whether its credential was renewed or not. The \
+                           Archivist answers a repeat by it (above).";
+                      schema =
+                        Author.schema ~type_:[ String ] ~min_length:1
+                          ~max_length:255 ();
+                    };
+                  Ref (Author.file_ref Traceparent.v);
+                  Ref (Author.file_ref Tracestate.v);
+                ];
+            request_body =
+              Some
+                {
+                  required = true;
+                  content =
+                    [
+                      ( "multipart/form-data",
+                        {
+                          schema =
+                            Author.schema
+                              ~ref_:
+                                (Author.ref
+                                   Definitions_schemas.Resource_upload.v)
+                              ();
+                        } );
+                    ];
+                };
+            responses =
+              [
+                ( "202",
+                  Inline
+                    {
+                      description = "Resource accepted for creation";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas
+                                         .Create_resource_response
+                                         .v)
+                                    ();
+                              } );
+                          ];
+                    } );
+                ( "400",
+                  Inline
+                    {
+                      description =
+                        "The upload is not multipart/form-data, or not a \
+                         ResourceUpload (a field it requires is missing, or \
+                         one is not what it must be); the format's base media \
+                         type is not a SupportedMediaType; `entityTypes` or \
+                         `generator` is not what it must be; or the upload \
+                         carries no `Idempotency-Key`, or one that is not 1 to \
+                         255 characters. The message names what is wrong.";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas.Error_response.v)
+                                    ();
+                              } );
+                          ];
+                    } );
+                ("401", Ref (Author.file_ref Unauthorized.v));
+                ( "422",
+                  Inline
+                    {
+                      description =
+                        "The `Idempotency-Key` names an upload the Archivist \
+                         recorded with other fields or other bytes: a key used \
+                         for two different uploads. Nothing is stored or \
+                         recorded. Final.";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas.Error_response.v)
+                                    ();
+                              } );
+                          ];
+                    } );
+                ("429", Ref (Author.file_ref Too_many_requests.v));
+                ( "500",
+                  Inline
+                    {
+                      description =
+                        "The knowledge base refused to record the resource; \
+                         the message says why.";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas.Error_response.v)
+                                    ();
+                              } );
+                          ];
+                    } );
+                ("503", Ref (Author.file_ref Service_unavailable.v));
+              ];
+            limits = None;
+          };
+    }

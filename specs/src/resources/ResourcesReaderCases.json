@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ResourcesReaderCases.json",
   "description": "resources/reader-cases.json: what the readers of a resource's description answer of it, or the first fault a resource the schema does not allow is refused for.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -60,17 +55,17 @@
                 ]
               },
               "member": {
+                "description": "The way to the first fault: the names of the members it is within, and its own, joined by dots.",
                 "type": "string",
-                "pattern": "^@?[A-Za-z]+(\\.@?[A-Za-z]+)*$",
-                "description": "The way to the first fault: the names of the members it is within, and its own, joined by dots."
+                "pattern": "^@?[A-Za-z]+(\\.@?[A-Za-z]+)*$"
               },
               "reason": {
+                "description": "`lacks`: the resource does not carry the member, or it holds null where it may not; `malformed`: the member is not what its schema allows.",
                 "type": "string",
                 "enum": [
                   "lacks",
                   "malformed"
-                ],
-                "description": "`lacks`: the resource does not carry the member, or it holds null where it may not; `malformed`: the member is not what its schema allows."
+                ]
               }
             },
             "required": [
@@ -89,5 +84,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

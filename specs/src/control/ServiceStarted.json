@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ServiceStarted.json",
   "title": "ServiceStarted",
-  "type": "object",
   "description": "notifications/serviceStarted: a run's instance is running. Sent once, before any of its output.",
+  "type": "object",
   "properties": {
     "requestId": {
       "$ref": "https://xynolog.org/protocol/RequestId.json"
@@ -12,19 +12,19 @@
       "$ref": "https://xynolog.org/protocol/RunInstance.json"
     },
     "container": {
+      "description": "The runtime's name for the instance's container.",
       "type": "string",
-      "minLength": 1,
-      "description": "The runtime's name for the instance's container."
+      "minLength": 1
     },
     "documentPath": {
+      "description": "Where the instance reads its document: the path the image's own arguments name. Present when the run gave a document.",
       "type": "string",
-      "pattern": "^/",
-      "description": "Where the instance reads its document: the path the image's own arguments name. Present when the run gave a document."
+      "pattern": "^/"
     },
     "address": {
+      "description": "The host address the instance's ports are published on, as service.host names it for the run's runtime.",
       "type": "string",
-      "minLength": 1,
-      "description": "The host address the instance's ports are published on, as service.host names it for the run's runtime."
+      "minLength": 1
     }
   },
   "required": [

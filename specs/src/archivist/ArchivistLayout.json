@@ -8,22 +8,22 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "eventStream": {
-      "type": "object",
       "description": "A resource's event stream: a directory of event files.",
+      "type": "object",
       "properties": {
         "tree": {
+          "description": "The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.",
           "type": "string",
           "enum": [
             "root",
             "stateHome",
             "anchoredTextDir"
-          ],
-          "description": "The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
+          ]
         },
         "path": {
+          "description": "Its path in its tree, `/`-separated.",
           "type": "string",
-          "pattern": "^[^{}]*\\{shard\\}/\\{resourceId\\}$",
-          "description": "Its path in its tree, `/`-separated."
+          "pattern": "^[^{}]*\\{shard\\}/\\{resourceId\\}$"
         }
       },
       "required": [
@@ -33,16 +33,16 @@
       "additionalProperties": false
     },
     "systemStream": {
-      "type": "object",
       "description": "The knowledge base's own stream, of the events that name no resource. It is not sharded.",
+      "type": "object",
       "properties": {
         "tree": {
           "$ref": "#/properties/eventStream/properties/tree"
         },
         "path": {
+          "description": "Its path in its tree, `/`-separated.",
           "type": "string",
-          "pattern": "^[^{}]*$",
-          "description": "Its path in its tree, `/`-separated."
+          "pattern": "^[^{}]*$"
         }
       },
       "required": [
@@ -52,31 +52,31 @@
       "additionalProperties": false
     },
     "eventFile": {
-      "type": "object",
       "description": "The files of a stream.",
+      "type": "object",
       "properties": {
         "name": {
+          "description": "A file's name, `{number}` its number in `digits` decimal digits.",
           "type": "string",
-          "pattern": "^[^{}/]*\\{number\\}[^{}/]*$",
-          "description": "A file's name, `{number}` its number in `digits` decimal digits."
+          "pattern": "^[^{}/]*\\{number\\}[^{}/]*$"
         },
         "digits": {
+          "description": "How many decimal digits a file's number is written in, with leading zeros.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "How many decimal digits a file's number is written in, with leading zeros."
+          "maximum": 9007199254740991
         },
         "first": {
+          "description": "The first file's number. It is created, empty, with the stream's directory.",
           "type": "integer",
           "minimum": 0,
-          "maximum": 9007199254740991,
-          "description": "The first file's number. It is created, empty, with the stream's directory."
+          "maximum": 9007199254740991
         },
         "maxEvents": {
+          "description": "The most events a file holds.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "The most events a file holds."
+          "maximum": 9007199254740991
         }
       },
       "required": [
@@ -92,16 +92,16 @@
       "description": "The schema a stored event, one line of an event file, is."
     },
     "view": {
-      "type": "object",
       "description": "A resource's view, in the state directory.",
+      "type": "object",
       "properties": {
         "tree": {
           "$ref": "#/properties/eventStream/properties/tree"
         },
         "path": {
+          "description": "Its path in its tree, `/`-separated.",
           "type": "string",
-          "pattern": "^[^{}]*\\{shard\\}/\\{resourceId\\}[^{}/]*$",
-          "description": "Its path in its tree, `/`-separated."
+          "pattern": "^[^{}]*\\{shard\\}/\\{resourceId\\}[^{}/]*$"
         },
         "schema": {
           "$ref": "https://xynolog.org/protocol/JsonSchema.json",
@@ -116,28 +116,27 @@
       "additionalProperties": false
     },
     "systemProjections": {
-      "type": "object",
       "description": "The projections of what the `__system__` stream adds up to, in the state directory.",
+      "type": "object",
       "properties": {
         "tree": {
           "$ref": "#/properties/eventStream/properties/tree"
         },
         "path": {
+          "description": "The directory that holds them, in its tree, `/`-separated.",
           "type": "string",
-          "pattern": "^[^{}]*$",
-          "description": "The directory that holds them, in its tree, `/`-separated."
+          "pattern": "^[^{}]*$"
         },
         "files": {
-          "type": "array",
-          "minItems": 1,
           "description": "Each projection's file.",
+          "type": "array",
           "items": {
             "type": "object",
             "properties": {
               "name": {
+                "description": "The file's name.",
                 "type": "string",
-                "pattern": "^[^{}/]+\\.json$",
-                "description": "The file's name."
+                "pattern": "^[^{}/]+\\.json$"
               },
               "schema": {
                 "$ref": "https://xynolog.org/protocol/JsonSchema.json",
@@ -149,7 +148,8 @@
               "schema"
             ],
             "additionalProperties": false
-          }
+          },
+          "minItems": 1
         }
       },
       "required": [
@@ -160,16 +160,16 @@
       "additionalProperties": false
     },
     "storageUriIndex": {
-      "type": "object",
       "description": "An entry of the storage-uri index, which names the resource whose content is at a storage URI.",
+      "type": "object",
       "properties": {
         "tree": {
           "$ref": "#/properties/eventStream/properties/tree"
         },
         "path": {
+          "description": "Its path in its tree, `/`-separated.",
           "type": "string",
-          "pattern": "^[^{}]*\\{shard\\}/\\{uriHash\\}[^{}/]*$",
-          "description": "Its path in its tree, `/`-separated."
+          "pattern": "^[^{}]*\\{shard\\}/\\{uriHash\\}[^{}/]*$"
         },
         "schema": {
           "$ref": "https://xynolog.org/protocol/JsonSchema.json",
@@ -184,16 +184,16 @@
       "additionalProperties": false
     },
     "anchoredTextEntry": {
-      "type": "object",
       "description": "An entry of the anchored-text store, keyed by the checksum of the content it was extracted from.",
+      "type": "object",
       "properties": {
         "tree": {
           "$ref": "#/properties/eventStream/properties/tree"
         },
         "path": {
+          "description": "Its path in its tree, `/`-separated.",
           "type": "string",
-          "pattern": "^[^{}]*\\{shard\\}/\\{contentChecksum\\}[^{}/]*$",
-          "description": "Its path in its tree, `/`-separated."
+          "pattern": "^[^{}]*\\{shard\\}/\\{contentChecksum\\}[^{}/]*$"
         },
         "schema": {
           "$ref": "https://xynolog.org/protocol/JsonSchema.json",
@@ -208,16 +208,16 @@
       "additionalProperties": false
     },
     "anchoredTextStamp": {
-      "type": "object",
       "description": "The file holding the stamp the anchored-text store's entries are taken under: the stamp, followed by a newline.",
+      "type": "object",
       "properties": {
         "tree": {
           "$ref": "#/properties/eventStream/properties/tree"
         },
         "path": {
+          "description": "Its path in its tree, `/`-separated.",
           "type": "string",
-          "pattern": "^[^{}]*$",
-          "description": "Its path in its tree, `/`-separated."
+          "pattern": "^[^{}]*$"
         }
       },
       "required": [

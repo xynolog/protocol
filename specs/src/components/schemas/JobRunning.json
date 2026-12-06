@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JobRunning.json",
-  "type": "object",
   "description": "A job a worker has claimed and not yet concluded.",
+  "type": "object",
   "properties": {
     "status": {
       "type": "string",
@@ -17,8 +17,8 @@
       "$ref": "https://xynolog.org/protocol/JobParams.json"
     },
     "startedAt": {
-      "type": "string",
-      "description": "When the claim that holds it was made, as an ISO 8601 timestamp."
+      "description": "When the claim that holds it was made, as an ISO 8601 timestamp.",
+      "type": "string"
     },
     "progress": {
       "$ref": "https://xynolog.org/protocol/JobStoredProgress.json"

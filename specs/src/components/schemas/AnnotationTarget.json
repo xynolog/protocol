@@ -1,14 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AnnotationTarget.json",
+  "description": "W3C Web Annotation target object - source is required, selector is optional",
   "type": "object",
   "properties": {
     "type": {
+      "description": "Stated by the annotation of a span: the target is a part of its source, which the selector picks out. An annotation of a resource as a whole states none.",
       "type": "string",
       "enum": [
         "SpecificResource"
-      ],
-      "description": "Stated by the annotation of a span: the target is a part of its source, which the selector picks out. An annotation of a resource as a whole states none."
+      ]
     },
     "source": {
       "$ref": "https://xynolog.org/protocol/ResourceId.json",
@@ -21,6 +22,5 @@
   },
   "required": [
     "source"
-  ],
-  "description": "W3C Web Annotation target object - source is required, selector is optional"
+  ]
 }

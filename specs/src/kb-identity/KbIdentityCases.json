@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/KbIdentityCases.json",
   "description": "kb-identity/cases.json: the identity a reader computes from a knowledge base's project file.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -19,20 +14,20 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "dir": {
+            "description": "The knowledge base's directory, whose name stands for a name no file gives.",
             "type": "string",
-            "minLength": 1,
-            "description": "The knowledge base's directory, whose name stands for a name no file gives."
+            "minLength": 1
           },
           "config": {
+            "description": "The text of <dir>/.xynolog/config.yaml, or null when there is none.",
             "type": [
               "string",
               "null"
-            ],
-            "description": "The text of <dir>/.xynolog/config.yaml, or null when there is none."
+            ]
           },
           "refused": {
-            "type": "boolean",
-            "description": "Whether the file does not hold to ProjectConfig.json, and every reader refuses it."
+            "description": "Whether the file does not hold to ProjectConfig.json, and every reader refuses it.",
+            "type": "boolean"
           },
           "name": {
             "description": "The name read, or null when the file is refused.",
@@ -68,12 +63,12 @@
             ]
           },
           "resource": {
+            "description": "The resource derived from the domain, the audience the gateway's tokens must carry, or null when no identity is declared.",
             "type": [
               "string",
               "null"
             ],
-            "pattern": "^https://\\S+$",
-            "description": "The resource derived from the domain, the audience the gateway's tokens must carry, or null when no identity is declared."
+            "pattern": "^https://\\S+$"
           }
         },
         "required": [
@@ -93,5 +88,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

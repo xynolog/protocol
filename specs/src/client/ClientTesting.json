@@ -8,35 +8,34 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "faultActions": {
-      "type": "array",
-      "minItems": 1,
       "description": "What a faulty transport does to a request.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The fault's type's name.",
             "type": "string",
-            "pattern": "^[A-Z][A-Za-z]*$",
-            "description": "The fault's type's name."
+            "pattern": "^[A-Z][A-Za-z]*$"
           },
           "kind": {
+            "description": "The word that names the fault in a request log.",
             "type": "string",
-            "pattern": "^[a-z]+(-[a-z]+)*$",
-            "description": "The word that names the fault in a request log."
+            "pattern": "^[a-z]+(-[a-z]+)*$"
           },
           "docs": {
+            "description": "What it is, in prose.",
             "type": "string",
-            "minLength": 1,
-            "description": "What it is, in prose."
+            "minLength": 1
           },
           "holds": {
-            "type": "array",
-            "uniqueItems": true,
             "description": "The whole numbers the fault carries, by name.",
+            "type": "array",
             "items": {
               "type": "string",
               "pattern": "^[a-z][A-Za-z]*$"
-            }
+            },
+            "uniqueItems": true
           }
         },
         "required": [
@@ -46,27 +45,28 @@
           "holds"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "delayMs": {
       "type": "object",
       "properties": {
         "docs": {
+          "description": "What it is, in prose.",
           "type": "string",
-          "minLength": 1,
-          "description": "What it is, in prose."
+          "minLength": 1
         },
         "minimum": {
+          "description": "The fewest milliseconds a drawn delay is.",
           "type": "integer",
           "minimum": 0,
-          "maximum": 9007199254740991,
-          "description": "The fewest milliseconds a drawn delay is."
+          "maximum": 9007199254740991
         },
         "maximum": {
+          "description": "The most milliseconds a drawn delay is.",
           "type": "integer",
           "minimum": 0,
-          "maximum": 9007199254740991,
-          "description": "The most milliseconds a drawn delay is."
+          "maximum": 9007199254740991
         }
       },
       "required": [
@@ -80,21 +80,21 @@
       "type": "object",
       "properties": {
         "docs": {
+          "description": "What it is, in prose.",
           "type": "string",
-          "minLength": 1,
-          "description": "What it is, in prose."
+          "minLength": 1
         },
         "minimum": {
+          "description": "The fewest faults a drawn schedule is of.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "The fewest faults a drawn schedule is of."
+          "maximum": 9007199254740991
         },
         "maximum": {
+          "description": "The most faults a drawn schedule is of.",
           "type": "integer",
           "minimum": 0,
-          "maximum": 9007199254740991,
-          "description": "The most faults a drawn schedule is of."
+          "maximum": 9007199254740991
         }
       },
       "required": [
@@ -108,15 +108,15 @@
       "type": "object",
       "properties": {
         "docs": {
+          "description": "What it is, in prose.",
           "type": "string",
-          "minLength": 1,
-          "description": "What it is, in prose."
+          "minLength": 1
         },
         "times": {
+          "description": "How many times its reckoned bound a case is given.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "How many times its reckoned bound a case is given."
+          "maximum": 9007199254740991
         }
       },
       "required": [
@@ -129,19 +129,19 @@
       "type": "object",
       "properties": {
         "docs": {
+          "description": "What it is, in prose.",
           "type": "string",
-          "minLength": 1,
-          "description": "What it is, in prose."
+          "minLength": 1
         },
         "ops": {
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
           "description": "The steps an interleaving is of.",
+          "type": "array",
           "items": {
             "type": "string",
             "pattern": "^[a-z]+$"
-          }
+          },
+          "minItems": 1,
+          "uniqueItems": true
         }
       },
       "required": [
@@ -151,31 +151,30 @@
       "additionalProperties": false
     },
     "records": {
-      "type": "array",
-      "minItems": 1,
       "description": "The kit's records.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The record's type's name.",
             "type": "string",
-            "pattern": "^[A-Z][A-Za-z]*$",
-            "description": "The record's type's name."
+            "pattern": "^[A-Z][A-Za-z]*$"
           },
           "docs": {
+            "description": "What it is, in prose.",
             "type": "string",
-            "minLength": 1,
-            "description": "What it is, in prose."
+            "minLength": 1
           },
           "members": {
-            "type": "array",
-            "minItems": 1,
-            "uniqueItems": true,
             "description": "The record's members, named as surface.json names members.",
+            "type": "array",
             "items": {
               "type": "string",
               "pattern": "^[a-z][A-Za-z]*$"
-            }
+            },
+            "minItems": 1,
+            "uniqueItems": true
           }
         },
         "required": [
@@ -184,7 +183,8 @@
           "members"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

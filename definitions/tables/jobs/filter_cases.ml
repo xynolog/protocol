@@ -1,0 +1,228 @@
+open Xynolog_protocol_schema
+open Xynolog_protocol.Tables.Jobs_filter_cases
+
+let v =
+  Author.table "jobs" "filter-cases" ~stamp
+    {
+      comment =
+        "Whether a job matches a filter, as every implementation must answer \
+         it: the Dispatcher choosing the next job a claim takes, and a party \
+         checking an announcement against its own claim before it asks. A \
+         filter is a partial job description (JobFilter). A job matches when \
+         every field the filter states equals the job's at the same path; what \
+         the filter leaves out is not compared. `job` is the description as it \
+         is announced or held: its `jobType` and its `params`. Each \
+         implementation runs every case and fails on a difference. Add a case \
+         here before changing any of them.";
+      cases =
+        [
+          {
+            why = "a mark filter takes a mark job of its motivation";
+            filter =
+              `Assoc
+                [
+                  ("jobType", `String "mark");
+                  ("params", `Assoc [ ("motivation", `String "tagging") ]);
+                ];
+            job =
+              {
+                job_type = Mark;
+                params =
+                  {
+                    motivation = Some Tagging;
+                    schema_id = Some "irac";
+                    categories = Some [ "Issue" ];
+                    title = None;
+                    storage_uri = None;
+                    output_media_type = None;
+                    tone = None;
+                    language = None;
+                    entity_types = None;
+                    resource_id = None;
+                  };
+              };
+            matches = true;
+          };
+          {
+            why = "a mark filter takes no mark job of another motivation";
+            filter =
+              `Assoc
+                [
+                  ("jobType", `String "mark");
+                  ("params", `Assoc [ ("motivation", `String "tagging") ]);
+                ];
+            job =
+              {
+                job_type = Mark;
+                params =
+                  {
+                    motivation = Some Highlighting;
+                    schema_id = None;
+                    categories = None;
+                    title = None;
+                    storage_uri = None;
+                    output_media_type = None;
+                    tone = None;
+                    language = None;
+                    entity_types = None;
+                    resource_id = None;
+                  };
+              };
+            matches = false;
+          };
+          {
+            why = "a mark filter takes no yield job";
+            filter =
+              `Assoc
+                [
+                  ("jobType", `String "mark");
+                  ("params", `Assoc [ ("motivation", `String "tagging") ]);
+                ];
+            job =
+              {
+                job_type = Yield;
+                params =
+                  {
+                    motivation = None;
+                    schema_id = None;
+                    categories = None;
+                    title = Some "Ouranos";
+                    storage_uri = Some "file://generated/ouranos.md";
+                    output_media_type = None;
+                    tone = None;
+                    language = None;
+                    entity_types = None;
+                    resource_id = None;
+                  };
+              };
+            matches = false;
+          };
+          {
+            why =
+              "a yield filter takes every yield job, whatever it is asked to \
+               make";
+            filter = `Assoc [ ("jobType", `String "yield") ];
+            job =
+              {
+                job_type = Yield;
+                params =
+                  {
+                    motivation = None;
+                    schema_id = None;
+                    categories = None;
+                    title = Some "Ouranos";
+                    storage_uri = Some "file://generated/ouranos.md";
+                    output_media_type = Some "application/pdf";
+                    tone = None;
+                    language = None;
+                    entity_types = None;
+                    resource_id = None;
+                  };
+              };
+            matches = true;
+          };
+          {
+            why = "a yield filter takes no mark job";
+            filter = `Assoc [ ("jobType", `String "yield") ];
+            job =
+              {
+                job_type = Mark;
+                params =
+                  {
+                    motivation = Some Commenting;
+                    schema_id = None;
+                    categories = None;
+                    title = None;
+                    storage_uri = None;
+                    output_media_type = None;
+                    tone = None;
+                    language = None;
+                    entity_types = None;
+                    resource_id = None;
+                  };
+              };
+            matches = false;
+          };
+          {
+            why = "a filter's parameter the job does not state is no match";
+            filter =
+              `Assoc
+                [
+                  ("jobType", `String "mark");
+                  ("params", `Assoc [ ("motivation", `String "tagging") ]);
+                ];
+            job =
+              {
+                job_type = Mark;
+                params =
+                  {
+                    motivation = None;
+                    schema_id = None;
+                    categories = None;
+                    title = None;
+                    storage_uri = None;
+                    output_media_type = None;
+                    tone = None;
+                    language = None;
+                    entity_types = None;
+                    resource_id = None;
+                  };
+              };
+            matches = false;
+          };
+          {
+            why = "a parameter the filter does not state is not compared";
+            filter =
+              `Assoc
+                [
+                  ("jobType", `String "mark");
+                  ("params", `Assoc [ ("motivation", `String "commenting") ]);
+                ];
+            job =
+              {
+                job_type = Mark;
+                params =
+                  {
+                    motivation = Some Commenting;
+                    schema_id = None;
+                    categories = None;
+                    title = None;
+                    storage_uri = None;
+                    output_media_type = None;
+                    tone = Some "scholarly";
+                    language = Some "de";
+                    entity_types = None;
+                    resource_id = None;
+                  };
+              };
+            matches = true;
+          };
+          {
+            why = "what the Dispatcher adds to a job it holds is not compared";
+            filter =
+              `Assoc
+                [
+                  ("jobType", `String "mark");
+                  ("params", `Assoc [ ("motivation", `String "linking") ]);
+                ];
+            job =
+              {
+                job_type = Mark;
+                params =
+                  {
+                    motivation = Some Linking;
+                    schema_id = None;
+                    categories = None;
+                    title = None;
+                    storage_uri = None;
+                    output_media_type = None;
+                    tone = None;
+                    language = None;
+                    entity_types = Some [ "Person" ];
+                    resource_id = Some "res-1";
+                  };
+              };
+            matches = true;
+          };
+        ];
+    }

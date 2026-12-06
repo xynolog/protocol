@@ -83,7 +83,7 @@ let ids_checked =
            match (given, c.id) with
            | Persisted id, Persisted { persisted } -> id = persisted
            | Reply id, Reply { reply } -> id = reply
-           | Ephemeral, Ephemeral { ephemeral } -> ephemeral
+           | Ephemeral, Ephemeral -> true
            | _ -> false
          in
          if not agrees then

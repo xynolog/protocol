@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ResourceCreatedPayload.json",
-  "type": "object",
   "description": "Payload for yield:created domain event",
+  "type": "object",
   "properties": {
     "name": {
       "type": "string"
@@ -11,8 +11,8 @@
       "$ref": "https://xynolog.org/protocol/ContentFormat.json"
     },
     "contentChecksum": {
-      "type": "string",
-      "description": "SHA-256 of content"
+      "description": "SHA-256 of content",
+      "type": "string"
     },
     "contentByteSize": {
       "type": "integer",
@@ -26,8 +26,8 @@
       }
     },
     "storageUri": {
-      "type": "string",
-      "description": "The creating instruction's URI, recorded on the event. Append-only, so this value never changes — the LOCATION the projection serves is maintained across moves and lives on the resource's primary Representation, relocated by yield:moved. Optional: a resource may have no bytes. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md)."
+      "description": "The creating instruction's URI, recorded on the event. Append-only, so this value never changes — the LOCATION the projection serves is maintained across moves and lives on the resource's primary Representation, relocated by yield:moved. Optional: a resource may have no bytes. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).",
+      "type": "string"
     },
     "language": {
       "type": "string"
@@ -40,8 +40,8 @@
       "description": "The job this resource was made in fulfilment of, when its create cited one. A write that cites the same job on this resource, by the one who made it, is attributed to that job's requester: the `creator` here."
     },
     "generatedFrom": {
-      "type": "object",
       "description": "What this resource was generated from: the resource, and the annotation on it when the generation was for one. The resource's descriptor names the resource as `wasDerivedFrom`.",
+      "type": "object",
       "properties": {
         "resourceId": {
           "$ref": "https://xynolog.org/protocol/ResourceId.json"

@@ -7,23 +7,25 @@ RUNTIME="$(detect_container_runtime)"
 TARGET="${1:-}"
 
 case "$TARGET" in
-  bundle|reader|validate) ;;
+  generate|validate) ;;
   *)
-    echo 'Usage: scripts/make-target.sh {bundle|reader|validate}' >&2
+    echo 'Usage: scripts/make-target.sh {generate|validate}' >&2
     exit 2
     ;;
 esac
 
 # The reader, in the OCaml toolchain's image, on a copy of the checkout.
-# "check": it builds, its layout is ocamlformat's, its tests pass, and it
-# reads every file of specs/src, each table what its schema says, the
-# contract documents that name what the specs state and the bus registry's
-# spelling; and the OCaml conformance harness, a dune project of its own in
-# conformance/ocaml, builds, its layout is ocamlformat's, and its cases that
-# need no store pass, the census among them. "bundle": it builds, and
-# bundles each OpenAPI document of specs/src into specs/.
-# Both reach the checkout as a tar stream on standard output, its progress on
-# standard error, so they are the checkout's user's. "check-and-bundle": both.
+# "validate": it builds, its layout is ocamlformat's, its tests pass, and it
+# holds Protocol as definitions/ writes it, each table what its schema says,
+# the contract documents that name what the specs state, and each JSON file
+# of specs/src, each OpenAPI document's bundle and each case of the corpus as
+# the printer writes it; and the OCaml conformance harness, a dune project of
+# its own in conformance/ocaml, builds, its layout is ocamlformat's, and its
+# cases that need no store pass, the census among them. "generate": it
+# builds, and writes each JSON file of specs/src, each bundle and each case
+# of the corpus as the printer writes it of definitions/. Written files reach
+# the checkout as a tar stream on standard output, its progress on standard
+# error, so they are the checkout's user's.
 reader() {
   bash "$ROOT/build-tools/ocaml/toolchain-image.sh" "$ROOT" "$ROOT/conformance/ocaml" >&2
   "$RUNTIME" run --rm \
@@ -38,27 +40,25 @@ reader() {
       cd /tmp/protocol
       printf "==> Building the reader\n"
       dune build @all
-      if [[ "$0" != bundle ]]; then
-        dune build @fmt
-        printf "==> Testing the reader\n"
-        dune test
-        printf "==> Reading the specifications\n"
-        dune exec -- xynolog-protocol check .
-        printf "==> Building the conformance harness\n"
-        dune build --root conformance/ocaml @all
-        dune build --root conformance/ocaml @fmt
-        printf "==> Testing the conformance harness\n"
-        dune test --root conformance/ocaml
+      if [[ "$0" == generate ]]; then
+        printf "==> Writing each file as the printer writes it\n"
+        dune exec -- xynolog-protocol generate . > /tmp/written
+        tar -cf - -T /tmp/written >&3
+        exit
       fi
-      if [[ "$0" != check ]]; then
-        printf "==> Bundling the specifications\n"
-        dune exec -- xynolog-protocol bundle .
-        tar -cf - specs/openapi.json specs/archivist.openapi.json >&3
-      fi' "$1"
+      dune build @fmt
+      printf "==> Testing the reader\n"
+      dune test
+      printf "==> Reading the specifications\n"
+      dune exec -- xynolog-protocol check .
+      printf "==> Building the conformance harness\n"
+      dune build --root conformance/ocaml @all
+      dune build --root conformance/ocaml @fmt
+      printf "==> Testing the conformance harness\n"
+      dune test --root conformance/ocaml' "$1"
 }
 
 case "$TARGET" in
-  reader) reader check ;;
-  bundle) reader bundle | tar -C "$ROOT" -xf - ;;
-  validate) reader check-and-bundle | tar -C "$ROOT" -xf - ;;
+  generate) reader generate | tar -C "$ROOT" -xf - ;;
+  validate) reader validate ;;
 esac

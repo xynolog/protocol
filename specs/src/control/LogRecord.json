@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/LogRecord.json",
   "title": "LogRecord",
-  "type": "object",
   "description": "One line one of a stack's services wrote. The launcher removes from it each secret value the launcher generated or read; anything else the service wrote is the client's to handle. The launcher keeps no copy.",
+  "type": "object",
   "properties": {
     "requestId": {
       "$ref": "https://xynolog.org/protocol/RequestId.json"
@@ -17,12 +17,12 @@
       "description": "Which of the container's streams the line was on."
     },
     "line": {
-      "type": "string",
-      "description": "The line, without its newline."
+      "description": "The line, without its newline.",
+      "type": "string"
     },
     "receivedAt": {
-      "type": "string",
       "description": "When the launcher read the line, in RFC 3339 with its fraction: a container's own lines carry the time it wrote them, if any.",
+      "type": "string",
       "minLength": 1
     }
   },

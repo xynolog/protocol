@@ -2,9 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionEnded.json",
   "title": "SessionEnded",
-  "type": "object",
   "description": "A session ended, and why. What the session's signals raise (client/surface.json's `sessionSignals`).",
-  "additionalProperties": false,
+  "type": "object",
   "properties": {
     "reason": {
       "$ref": "https://xynolog.org/protocol/SessionEndReason.json",
@@ -13,5 +12,6 @@
   },
   "required": [
     "reason"
-  ]
+  ],
+  "additionalProperties": false
 }

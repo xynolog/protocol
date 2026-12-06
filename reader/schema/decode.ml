@@ -6,13 +6,7 @@ let error_to_string { file; pointer; message } =
     message
 
 type reference = { target : string; file : string; pointer : string }
-
-type cursor = {
-  file : string;
-  tokens : string list;
-  json : Yojson.Safe.t;
-  references : reference list ref;
-}
+type cursor = { file : string; tokens : string list; json : Yojson.Safe.t }
 
 exception Refused of error
 
@@ -54,9 +48,8 @@ let refuse (cursor : cursor) message =
   raise (Refused { file = cursor.file; pointer = pointer cursor; message })
 
 let run ~file json decoder =
-  let references = ref [] in
-  match decoder { file; tokens = []; json; references } with
-  | value -> Ok (value, List.rev !references)
+  match decoder { file; tokens = []; json } with
+  | value -> Ok value
   | exception Refused error -> Error error
 
 let parse_file ~root relative =
@@ -111,18 +104,8 @@ let expected cursor what =
 
 let json cursor = cursor.json
 
-let has_member name cursor =
-  match cursor.json with
-  | `Assoc members -> List.mem_assoc name members
-  | _ -> false
-
 let string cursor =
   match cursor.json with `String s -> s | _ -> expected cursor "a string"
-
-let non_empty_string cursor =
-  match string cursor with
-  | "" -> refuse cursor "expected a non-empty string"
-  | s -> s
 
 let bool cursor =
   match cursor.json with `Bool b -> b | _ -> expected cursor "a boolean"
@@ -141,24 +124,13 @@ let number cursor =
   | `Float _ -> refuse cursor "expected a finite number"
   | _ -> expected cursor "a number"
 
-let null cursor =
-  match cursor.json with `Null -> () | _ -> expected cursor "null"
-
 let literal wanted cursor =
   let text = string cursor in
   if text <> wanted then
     refuse cursor (Printf.sprintf "expected %S, found %S" wanted text)
 
 let reference cursor =
-  let found =
-    {
-      target = non_empty_string cursor;
-      file = cursor.file;
-      pointer = pointer cursor;
-    }
-  in
-  cursor.references := found :: !(cursor.references);
-  found
+  { target = string cursor; file = cursor.file; pointer = pointer cursor }
 
 let base = "https://xynolog.org/protocol/"
 let dialect = "https://json-schema.org/draft/2020-12/schema"
@@ -240,10 +212,15 @@ let list decoder cursor =
         items
   | _ -> expected cursor "an array"
 
-let non_empty_list decoder cursor =
-  match list decoder cursor with
-  | [] -> refuse cursor "expected a non-empty array"
-  | items -> items
+(* What a decoder admits empty where Protocol holds a list or a string to
+   name something: a refusal at a pointer under the value's place. *)
+let empty_list pointer = function
+  | [] -> [ (pointer, "expected a non-empty array") ]
+  | _ :: _ -> []
+
+let empty_string pointer = function
+  | "" -> [ (pointer, "expected a non-empty string") ]
+  | _ -> []
 
 let nullable decoder cursor =
   match cursor.json with `Null -> None | _ -> Some (decoder cursor)
@@ -282,45 +259,6 @@ let enum cases cursor =
   | None ->
       refuse cursor (Printf.sprintf "%S is none of %s" text (case_names cases))
 
-let wrong_length count cursor =
-  match cursor.json with
-  | `List items ->
-      refuse cursor
-        (Printf.sprintf "expected %d elements, found %d" count
-           (List.length items))
-  | _ -> expected cursor "an array"
-
-let pair first second cursor =
-  match cursor.json with
-  | `List [ a; b ] -> (first (child cursor "0" a), second (child cursor "1" b))
-  | _ -> wrong_length 2 cursor
-
-type nothing = |
-
-let nothing cursor = refuse cursor "a value where the model knows none"
-
-let variant member cases cursor =
-  let fields = members_of cursor in
-  match List.assoc_opt member fields with
-  | None -> refuse cursor (Printf.sprintf "lacks the member %S" member)
-  | Some json -> (
-      let tag = child cursor member json in
-      let name = string tag in
-      match List.assoc_opt name cases with
-      | Some decoder -> decoder cursor
-      | None ->
-          refuse tag (Printf.sprintf "%S is none of %s" name (case_names cases))
-      )
-
-let keyed cases cursor =
-  let fields = members_of cursor in
-  match List.filter (fun (name, _) -> List.mem_assoc name fields) cases with
-  | [ (_, decoder) ] -> decoder cursor
-  | [] -> refuse cursor (Printf.sprintf "has none of %s" (case_names cases))
-  | present ->
-      refuse cursor
-        (Printf.sprintf "has more than one of %s" (case_names present))
-
 type members = {
   cursor : cursor;
   fields : (string * Yojson.Safe.t) list;
@@ -348,8 +286,6 @@ let required members name decoder =
   match optional members name decoder with
   | Some value -> value
   | None -> refuse members.cursor (Printf.sprintf "lacks the member %S" name)
-
-let at members = members.cursor
 
 let constant wanted cursor =
   if not (Yojson.Safe.equal cursor.json wanted) then

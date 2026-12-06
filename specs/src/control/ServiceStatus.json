@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ServiceStatus.json",
   "title": "ServiceStatus",
-  "type": "object",
   "description": "One service, as xynolog status reads it: where it runs, its state, and whether it answers. Nothing is reported that the launcher did not observe: an endpoint is named only when the stack's record or the descriptor names one, and a page to open only when the service answers.",
+  "type": "object",
   "properties": {
     "role": {
       "$ref": "https://xynolog.org/protocol/ServiceRole.json",
@@ -14,16 +14,16 @@
       "description": "The group it belongs to: its role's, as control/service-groups.json states it."
     },
     "product": {
-      "type": "string",
-      "description": "The product its driver names (Neo4j, Keycloak), when its record names a driver."
+      "description": "The product its driver names (Neo4j, Keycloak), when its record names a driver.",
+      "type": "string"
     },
     "runsOn": {
-      "type": "string",
-      "description": "Where it runs: the runtime its container runs under, external (somebody else runs it), or host (a process on this machine). Absent when nothing runs it."
+      "description": "Where it runs: the runtime its container runs under, external (somebody else runs it), or host (a process on this machine). Absent when nothing runs it.",
+      "type": "string"
     },
     "state": {
-      "type": "string",
       "description": "running: its container runs. stopped: its container exists and does not run (containerState says how). reachable, unreachable: somebody else runs it, and its endpoint answers or does not. absent: there is no container of it. not-configured: the stack's documents ask for none.",
+      "type": "string",
       "enum": [
         "running",
         "stopped",
@@ -34,35 +34,35 @@
       ]
     },
     "containerState": {
-      "type": "string",
-      "description": "The runtime's own word for a container that is not running (exited, created)."
+      "description": "The runtime's own word for a container that is not running (exited, created).",
+      "type": "string"
     },
     "healthy": {
-      "type": "boolean",
-      "description": "Whether its health endpoint answers."
+      "description": "Whether its health endpoint answers.",
+      "type": "boolean"
     },
     "counted": {
-      "type": "boolean",
-      "description": "Whether its health counts toward its knowledge base's: a service the documents ask for none of, and a telemetry backend --no-observe leaves out, do not."
+      "description": "Whether its health counts toward its knowledge base's: a service the documents ask for none of, and a telemetry backend --no-observe leaves out, do not.",
+      "type": "boolean"
     },
     "probe": {
-      "type": "string",
-      "description": "The endpoint the launcher asks its health of: an http URL, or tcp://host:port."
+      "description": "The endpoint the launcher asks its health of: an http URL, or tcp://host:port.",
+      "type": "string"
     },
     "page": {
-      "type": "string",
-      "description": "The page a person opens: the Browser, Jaeger's and Prometheus's interfaces, the collector's metrics readout. Present only when the service answers. The collector's OTLP receiver is never one."
+      "description": "The page a person opens: the Browser, Jaeger's and Prometheus's interfaces, the collector's metrics readout. Present only when the service answers. The collector's OTLP receiver is never one.",
+      "type": "string"
     },
     "realm": {
-      "type": "string",
-      "description": "For the issuer the knowledge base signs in at, when it is the machine's: its realm there."
+      "description": "For the issuer the knowledge base signs in at, when it is the machine's: its realm there.",
+      "type": "string"
     },
     "serves": {
+      "description": "For a service several knowledge bases share: the name of each it serves, as knowledgeBases names them.",
       "type": "array",
       "items": {
         "type": "string"
-      },
-      "description": "For a service several knowledge bases share: the name of each it serves, as knowledgeBases names them."
+      }
     }
   },
   "required": [

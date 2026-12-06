@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/YieldClonePersistCommand.json",
-  "type": "object",
   "description": "Command: stow an already-uploaded clone's bytes and append `yield:cloned`.\n\nThe INNER half of the clone flow. `yield:clone-create` reaches the CloneTokenManager, which alone can validate the token and read the source's entity types; it then emits this so the Stower — the only appendEvent caller — writes the domain event.\n\nDistinct from `yield:create` because a clone is a distinct operation, not a creation with an extra field. It REQUIRES a parent, and that requirement is what a separate command expresses: an optional `parentResourceId` on the create command could not say that a clone without a parent is not a clone. `ResourceClonedPayload` requires it for the same reason.\n\nGenerated resources are NOT clones: they carry provenance in `generatedFrom` and stay on `yield:create`.",
+  "type": "object",
   "properties": {
     "_userId": {
       "$ref": "https://xynolog.org/protocol/UserId.json",
@@ -12,8 +12,8 @@
       "type": "string"
     },
     "storageUri": {
-      "type": "string",
-      "description": "The caller's instruction for WHERE the bytes are — the uploader wrote them before emitting this. The stored location lives on the clone's primary Representation, the one home of a storage URI."
+      "description": "The caller's instruction for WHERE the bytes are — the uploader wrote them before emitting this. The stored location lives on the clone's primary Representation, the one home of a storage URI.",
+      "type": "string"
     },
     "contentChecksum": {
       "type": "string"
@@ -30,8 +30,8 @@
       "type": "string"
     },
     "entityTypes": {
-      "type": "array",
       "description": "Inherited from the source resource by the CloneTokenManager, which is the only party that knows the token is valid.",
+      "type": "array",
       "items": {
         "type": "string"
       }

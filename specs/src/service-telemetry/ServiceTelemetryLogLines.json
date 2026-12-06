@@ -8,13 +8,12 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "logger": {
-      "type": "object",
       "description": "The lines of a service's logger.",
+      "type": "object",
       "properties": {
         "services": {
+          "description": "The services whose document names a LogFormat.",
           "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
           "items": {
             "type": "string",
             "enum": [
@@ -23,42 +22,43 @@
               "gateway"
             ]
           },
-          "description": "The services whose document names a LogFormat."
+          "minItems": 1,
+          "uniqueItems": true
         },
         "json": {
-          "type": "object",
           "description": "A line of the `json` format.",
+          "type": "object",
           "properties": {
             "first": {
+              "description": "Its first members, in order.",
               "type": "array",
-              "minItems": 1,
               "items": {
+                "description": "A member.",
                 "type": "string",
-                "minLength": 1,
-                "description": "A member."
+                "minLength": 1
               },
-              "description": "Its first members, in order."
+              "minItems": 1
             },
             "requestId": {
+              "description": "The member that names the request a line was logged while answering.",
               "type": "string",
-              "minLength": 1,
-              "description": "The member that names the request a line was logged while answering."
+              "minLength": 1
             },
             "trace": {
+              "description": "The members that name the active trace and span, in that order.",
               "type": "array",
-              "minItems": 2,
-              "maxItems": 2,
               "items": {
+                "description": "A member.",
                 "type": "string",
-                "minLength": 1,
-                "description": "A member."
+                "minLength": 1
               },
-              "description": "The members that name the active trace and span, in that order."
+              "minItems": 2,
+              "maxItems": 2
             },
             "last": {
+              "description": "Its last member: the moment.",
               "type": "string",
-              "minLength": 1,
-              "description": "Its last member: the moment."
+              "minLength": 1
             }
           },
           "required": [
@@ -70,9 +70,9 @@
           "additionalProperties": false
         },
         "simple": {
+          "description": "A line of the `simple` format.",
           "type": "string",
-          "minLength": 1,
-          "description": "A line of the `simple` format."
+          "minLength": 1
         }
       },
       "required": [
@@ -83,36 +83,35 @@
       "additionalProperties": false
     },
     "bus": {
-      "type": "object",
       "description": "A line of the bus log.",
+      "type": "object",
       "properties": {
         "line": {
+          "description": "Its head.",
           "type": "string",
-          "minLength": 1,
-          "description": "Its head."
+          "minLength": 1
         },
         "parts": {
-          "type": "array",
-          "minItems": 1,
           "description": "What follows the head, in order, each where there is one.",
+          "type": "array",
           "items": {
             "type": "object",
             "properties": {
               "part": {
+                "description": "What it shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What it shows."
+                "minLength": 1
               },
               "text": {
+                "description": "Its text.",
                 "type": "string",
-                "minLength": 1,
-                "description": "Its text."
+                "minLength": 1
               },
               "characters": {
+                "description": "How many characters of it are shown, from its first.",
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 9007199254740991,
-                "description": "How many characters of it are shown, from its first."
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -120,12 +119,12 @@
               "text"
             ],
             "additionalProperties": false
-          }
+          },
+          "minItems": 1
         },
         "ops": {
+          "description": "Each operation a line names.",
           "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
           "items": {
             "type": "string",
             "enum": [
@@ -137,12 +136,13 @@
               "LINGER"
             ]
           },
-          "description": "Each operation a line names."
+          "minItems": 1,
+          "uniqueItems": true
         },
         "lingerNote": {
+          "description": "What a LINGER line says after its channel.",
           "type": "string",
-          "minLength": 1,
-          "description": "What a LINGER line says after its channel."
+          "minLength": 1
         }
       },
       "required": [
@@ -154,18 +154,18 @@
       "additionalProperties": false
     },
     "supervisor": {
-      "type": "object",
       "description": "The line the supervisor writes when it starts a service.",
+      "type": "object",
       "properties": {
         "line": {
+          "description": "The line.",
           "type": "string",
-          "minLength": 1,
-          "description": "The line."
+          "minLength": 1
         },
         "counted": {
+          "description": "What a service counts the lines that hold of, for each of its lives.",
           "type": "string",
-          "minLength": 1,
-          "description": "What a service counts the lines that hold of, for each of its lives."
+          "minLength": 1
         }
       },
       "required": [

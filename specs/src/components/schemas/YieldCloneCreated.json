@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/YieldCloneCreated.json",
-  "type": "object",
   "description": "Success response after creating a cloned resource.",
+  "type": "object",
   "properties": {
     "response": {
       "$ref": "https://xynolog.org/protocol/YieldedResource.json"

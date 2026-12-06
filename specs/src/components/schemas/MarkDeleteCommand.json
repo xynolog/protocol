@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/MarkDeleteCommand.json",
-  "type": "object",
   "description": "Bus command to delete an annotation.",
+  "type": "object",
   "properties": {
     "_userId": {
       "$ref": "https://xynolog.org/protocol/UserId.json",

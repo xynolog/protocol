@@ -28,7 +28,7 @@ let close { world; otlp } =
   Otlp.close otlp
 
 let tests (implementations : Implementations.t) =
-  let corpus = Sdk_case.corpus "conformance/worker/cases" in
+  let corpus = Sdk_case.corpus Worker in
   List.concat_map
     (fun (sdk, (drivers : Implementations.sdk)) ->
       match drivers.worker with
@@ -38,7 +38,7 @@ let tests (implementations : Implementations.t) =
             ~world:(fun shared -> shared.world)
             ~close
             (Printf.sprintf "a worker written on the %s SDK" sdk)
-            command corpus Worker)
+            command corpus)
     implementations.sdks
 
 let suite : Suite.t = { name = "worker"; workers = 4; tests }

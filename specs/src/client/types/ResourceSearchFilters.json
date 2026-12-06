@@ -2,9 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ResourceSearchFilters.json",
   "title": "ResourceSearchFilters",
-  "type": "object",
-  "additionalProperties": false,
   "description": "What a text search for resources is told beside its text: MatchResourcesRequest's other members. client/surface.json's `match.resources` cases state what is sent for one left out.",
+  "type": "object",
   "properties": {
     "archived": {
       "$ref": "https://xynolog.org/protocol/MatchResourcesRequest.json#/properties/archived"
@@ -18,5 +17,6 @@
     "limit": {
       "$ref": "https://xynolog.org/protocol/MatchResourcesRequest.json#/properties/limit"
     }
-  }
+  },
+  "additionalProperties": false
 }

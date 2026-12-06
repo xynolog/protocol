@@ -2,20 +2,20 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AuthLogoutResult.json",
   "title": "AuthLogoutResult",
-  "type": "object",
   "description": "The launcher's session for a stack, ended. Desktop's own session is not touched.",
+  "type": "object",
   "properties": {
     "key": {
-      "type": "string",
-      "description": "The stack's key in the sign-in store. Absent when no stack is recorded."
+      "description": "The stack's key in the sign-in store. Absent when no stack is recorded.",
+      "type": "string"
     },
     "wasSignedIn": {
-      "type": "boolean",
-      "description": "Whether a session was stored. false: nothing was done."
+      "description": "Whether a session was stored. false: nothing was done.",
+      "type": "boolean"
     },
     "revoked": {
-      "type": "boolean",
-      "description": "Whether the issuer revoked the session's refresh token. false with wasSignedIn: the local token is forgotten, and the refresh token stays valid at the issuer until it expires."
+      "description": "Whether the issuer revoked the session's refresh token. false with wasSignedIn: the local token is forgotten, and the refresh token stays valid at the issuer until it expires.",
+      "type": "boolean"
     }
   },
   "required": [

@@ -1,7 +1,7 @@
 (* A JSON Schema as Protocol writes them: JSON Schema 2020-12, OpenAPI 3.1's
-   dialect, and only the keywords, types and formats Protocol uses. A keyword outside that set is
-   refused, so a spec that starts using one stops the run until the model
-   knows it. *)
+   dialect, and only the keywords, types and formats Protocol uses, so a
+   keyword outside them cannot be written. What a keyword's type admits and
+   Protocol does not, [refusals] refuses. *)
 
 type type_name = String | Object | Integer | Array | Boolean | Number | Null
 type format = Date_time | Uri | Binary
@@ -583,236 +583,119 @@ let encode : t -> Yojson.Safe.t =
              some "x-xynolog-held" stated s.held;
            ]))
 
-let type_name =
-  Decode.enum
-    [
-      ("string", String);
-      ("object", Object);
-      ("integer", Integer);
-      ("array", Array);
-      ("boolean", Boolean);
-      ("number", Number);
-      ("null", Null);
-    ]
-
-let types cursor =
-  match Decode.kind cursor with
-  | Decode.Array -> Decode.non_empty_list type_name cursor
-  | _ -> [ type_name cursor ]
-
-let format =
-  Decode.enum [ ("date-time", Date_time); ("uri", Uri); ("binary", Binary) ]
-
-let literal cursor =
-  match Decode.kind cursor with
-  | Decode.String -> String_literal (Decode.string cursor)
-  | Decode.Int -> Int_literal (Decode.int cursor)
-  | Decode.Bool -> Bool_literal (Decode.bool cursor)
-  | _ -> Decode.refuse cursor "expected a string, integer or boolean literal"
-
-let discriminator =
-  Decode.obj (fun o ->
-      let property_name = Decode.required o "propertyName" Decode.string in
-      let mapping = Decode.optional o "mapping" (Decode.map Decode.string) in
-      { property_name; mapping })
-
-(* A schema's [enum] and [const] are of the [type] it states, and only an
-   [array] has [items] and only an [object] [properties] (Redocly's
-   no-enum-type-mismatch and no-schema-type-mismatch). *)
 let of_types types literal =
   match literal with
   | String_literal _ -> List.mem String types
   | Int_literal _ -> List.mem Integer types || List.mem Number types
   | Bool_literal _ -> List.mem Boolean types
 
-let admitted type_ cursor literals =
-  Option.iter
-    (fun types ->
-      List.iter
-        (fun literal ->
-          if not (of_types types literal) then
-            Decode.refuse cursor
-              (Printf.sprintf "holds %s, which is none of %s"
-                 (Yojson.Safe.to_string (literal_json literal))
-                 (String.concat ", " (List.map type_word types))))
-        literals)
-    type_
-
-let only_under type_ owner keyword decoder cursor =
-  (match type_ with
-  | Some [ single ] when single <> owner ->
-      Decode.refuse cursor
-        (Printf.sprintf "%s under type %s: only %s has %s" keyword
-           (type_word single) (type_word owner) keyword)
-  | _ -> ());
-  decoder cursor
-
-(* A keyword that states true or is left out. *)
-let stated keyword cursor =
-  if not (Decode.bool cursor) then
-    Decode.refuse cursor (keyword ^ " states true or is left out")
-
-let rec decode cursor =
-  match Decode.kind cursor with
-  | Decode.Bool -> Boolean_schema (Decode.bool cursor)
-  | _ -> Schema (schema cursor)
-
-and schema cursor =
-  Decode.obj
-    (fun o ->
-      let schema =
-        Decode.optional o "$schema" (Decode.literal Decode.dialect)
-      in
-      let id = Decode.optional o "$id" Decode.non_empty_string in
-      let ref_ = Decode.optional o "$ref" Decode.reference in
-      let comment = Decode.optional o "$comment" Decode.string in
-      let title = Decode.optional o "title" Decode.string in
-      let description = Decode.optional o "description" Decode.string in
-      let type_ = Decode.optional o "type" types in
-      let format = Decode.optional o "format" format in
-      let enum =
-        Decode.optional o "enum" (fun cursor ->
-            let values = Decode.non_empty_list literal cursor in
-            admitted type_ cursor values;
-            values)
-      in
-      let const =
-        Decode.optional o "const" (fun cursor ->
-            let value = literal cursor in
-            admitted type_ cursor [ value ];
-            value)
-      in
-      let default = Decode.optional o "default" literal in
-      let examples =
-        Decode.optional o "examples" (Decode.non_empty_list Decode.json)
-      in
-      let properties =
-        Decode.optional o "properties"
-          (only_under type_ Object "properties" (Decode.map decode))
-      in
-      let required = Decode.optional o "required" (Decode.list Decode.string) in
-      let additional_properties =
-        Decode.optional o "additionalProperties" decode
-      in
-      let unevaluated_properties =
-        Decode.optional o "unevaluatedProperties" decode
-      in
-      let property_names = Decode.optional o "propertyNames" decode in
-      let min_properties = Decode.optional o "minProperties" Decode.int in
-      let max_properties = Decode.optional o "maxProperties" Decode.int in
-      let items =
-        Decode.optional o "items" (only_under type_ Array "items" decode)
-      in
-      let min_items = Decode.optional o "minItems" Decode.int in
-      let max_items = Decode.optional o "maxItems" Decode.int in
-      let unique_items = Decode.optional o "uniqueItems" Decode.bool in
-      let min_length = Decode.optional o "minLength" Decode.int in
-      let max_length = Decode.optional o "maxLength" Decode.int in
-      let pattern =
-        Decode.optional o "pattern" (fun cursor ->
-            let pattern = Decode.string cursor in
-            match Pattern.refusal pattern with
-            | None -> pattern
-            | Some why -> Decode.refuse cursor ("the pattern " ^ why))
-      in
-      let minimum = Decode.optional o "minimum" Decode.number in
-      let maximum = Decode.optional o "maximum" Decode.number in
-      let all_of = Decode.optional o "allOf" (Decode.non_empty_list decode) in
-      let any_of = Decode.optional o "anyOf" (Decode.non_empty_list decode) in
-      let one_of = Decode.optional o "oneOf" (Decode.non_empty_list decode) in
-      let not_ = Decode.optional o "not" decode in
-      let discriminator = Decode.optional o "discriminator" discriminator in
-      let defs = Decode.optional o "$defs" (Decode.map decode) in
-      let codes =
-        Decode.optional o "x-xynolog-codes"
-          (only_under type_ String "x-xynolog-codes"
-             (Decode.non_empty_list Decode.non_empty_string))
-      in
-      let type_parameters =
-        Decode.optional o "x-xynolog-typeParameters"
-          (Decode.non_empty_list Decode.non_empty_string)
-      in
-      let type_parameter =
-        Decode.optional o "x-xynolog-typeParameter" Decode.non_empty_string
-      in
-      let sdk_error =
-        Decode.optional o "x-xynolog-sdkError" (stated "x-xynolog-sdkError")
-      in
-      let stream =
-        Decode.optional o "x-xynolog-stream" (fun cursor ->
-            only_under type_ String "x-xynolog-stream"
-              (fun cursor ->
-                if format <> Some Binary then
-                  Decode.refuse cursor
-                    "x-xynolog-stream without format binary: only bytes are a \
-                     stream";
-                stated "x-xynolog-stream" cursor)
-              cursor)
-      in
-      let source =
-        Decode.optional o "x-xynolog-source" (fun cursor ->
-            only_under type_ String "x-xynolog-source"
-              (fun cursor ->
-                if format <> Some Binary then
-                  Decode.refuse cursor
-                    "x-xynolog-source without format binary: only bytes are a \
-                     source";
-                if stream <> None then
-                  Decode.refuse cursor
+(* What Protocol refuses of a schema's own keywords that their types
+   admit, each a refusal at a JSON Pointer under the schema; the schemas
+   [layer] holds are refused as their own. Its [enum] and [const] are of the
+   [type] it states, and only an [array] has [items], only an [object]
+   [properties] (Redocly's no-enum-type-mismatch and no-schema-type-mismatch)
+   and only a [string] codes, a stream or a source. A list that names
+   something names one or more, and no name is empty. A stream or a source is
+   of bytes, a source is no stream, and only a source is held. An SDK reads
+   its [pattern] ([Pattern]). *)
+let refusals layer =
+  let only owner keyword =
+    match layer.type_ with
+    | Some [ single ] when single <> owner ->
+        [
+          ( "/" ^ keyword,
+            Printf.sprintf "%s under type %s: only %s has %s" keyword
+              (type_word single) (type_word owner) keyword );
+        ]
+    | _ -> []
+  in
+  let admitted keyword literals =
+    match layer.type_ with
+    | Some (_ :: _ as types) ->
+        List.filter_map
+          (fun literal ->
+            if of_types types literal then None
+            else
+              Some
+                ( "/" ^ keyword,
+                  Printf.sprintf "holds %s, which is none of %s"
+                    (Yojson.Safe.to_string (literal_json literal))
+                    (String.concat ", " (List.map type_word types)) ))
+          literals
+    | Some [] | None -> []
+  in
+  let names keyword names =
+    Decode.empty_list ("/" ^ keyword) names
+    @ List.concat
+        (List.mapi
+           (fun index name ->
+             Decode.empty_string (Printf.sprintf "/%s/%d" keyword index) name)
+           names)
+  in
+  let of_bytes keyword what =
+    if layer.format = Some Binary then []
+    else
+      [
+        ( "/" ^ keyword,
+          Printf.sprintf "%s without format binary: only bytes are a %s" keyword
+            what );
+      ]
+  in
+  let given refusals = Option.fold ~none:[] ~some:refusals in
+  given (Decode.empty_string "/$id") layer.id
+  @ given (Decode.empty_list "/type") layer.type_
+  @ given
+      (fun literals ->
+        Decode.empty_list "/enum" literals @ admitted "enum" literals)
+      layer.enum
+  @ given (fun literal -> admitted "const" [ literal ]) layer.const
+  @ given (Decode.empty_list "/examples") layer.examples
+  @ given (fun _ -> only Object "properties") layer.properties
+  @ given (fun _ -> only Array "items") layer.items
+  @ given
+      (fun pattern ->
+        Option.to_list
+          (Option.map
+             (fun why -> ("/pattern", "the pattern " ^ why))
+             (Pattern.refusal pattern)))
+      layer.pattern
+  @ given (Decode.empty_list "/allOf") layer.all_of
+  @ given (Decode.empty_list "/anyOf") layer.any_of
+  @ given (Decode.empty_list "/oneOf") layer.one_of
+  @ given
+      (fun codes ->
+        match only String "x-xynolog-codes" with
+        | [] -> names "x-xynolog-codes" codes
+        | refused -> refused)
+      layer.codes
+  @ given (names "x-xynolog-typeParameters") layer.type_parameters
+  @ given (Decode.empty_string "/x-xynolog-typeParameter") layer.type_parameter
+  @ given
+      (fun () ->
+        match only String "x-xynolog-stream" with
+        | [] -> of_bytes "x-xynolog-stream" "stream"
+        | refused -> refused)
+      layer.stream
+  @ given
+      (fun () ->
+        match only String "x-xynolog-source" with
+        | [] -> (
+            match (of_bytes "x-xynolog-source" "source", layer.stream) with
+            | [], Some () ->
+                [
+                  ( "/x-xynolog-source",
                     "x-xynolog-source beside x-xynolog-stream: bytes opened \
-                     afresh are not bytes read once";
-                stated "x-xynolog-source" cursor)
-              cursor)
-      in
-      let held =
-        Decode.optional o "x-xynolog-held" (fun cursor ->
-            if source = None then
-              Decode.refuse cursor
-                "x-xynolog-held without x-xynolog-source: only a source of \
-                 bytes is held by its host";
-            stated "x-xynolog-held" cursor)
-      in
-      {
-        schema;
-        id;
-        ref_;
-        comment;
-        title;
-        description;
-        type_;
-        format;
-        enum;
-        const;
-        default;
-        examples;
-        properties;
-        required;
-        additional_properties;
-        unevaluated_properties;
-        property_names;
-        min_properties;
-        max_properties;
-        items;
-        min_items;
-        max_items;
-        unique_items;
-        min_length;
-        max_length;
-        pattern;
-        minimum;
-        maximum;
-        all_of;
-        any_of;
-        one_of;
-        not_;
-        discriminator;
-        defs;
-        codes;
-        type_parameters;
-        type_parameter;
-        sdk_error;
-        stream;
-        source;
-        held;
-      })
-    cursor
+                     afresh are not bytes read once" );
+                ]
+            | refused, _ -> refused)
+        | refused -> refused)
+      layer.source
+  @
+  match (layer.held, layer.source) with
+  | Some (), None ->
+      [
+        ( "/x-xynolog-held",
+          "x-xynolog-held without x-xynolog-source: only a source of bytes is \
+           held by its host" );
+      ]
+  | _ -> []

@@ -1,50 +1,51 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AnchoredTextExtractedEntry.json",
-  "type": "object",
   "description": "The text extracted from the bytes, where each word is on the page, and how it was extracted.",
+  "type": "object",
   "properties": {
     "v": {
+      "description": "The entry format.",
       "type": "integer",
-      "minimum": 1,
-      "maximum": 9007199254740991,
       "enum": [
         3
       ],
-      "description": "The entry format."
+      "minimum": 1,
+      "maximum": 9007199254740991
     },
     "stamp": {
+      "description": "The stamp the entry was derived under: the PDF reader's and the OCR engine's. A reader takes the entry only when it equals the stamp the Smelter last stated.",
       "type": "string",
-      "minLength": 1,
-      "description": "The stamp the entry was derived under: the PDF reader's and the OCR engine's. A reader takes the entry only when it equals the stamp the Smelter last stated."
+      "minLength": 1
     },
     "text": {
-      "type": "string",
-      "description": "The extracted text."
+      "description": "The extracted text.",
+      "type": "string"
     },
     "lines": {
+      "description": "Where each word of `text` is, line by line, in reading order.",
       "type": "array",
       "items": {
-        "type": "object",
         "description": "One line of text: the words that share a page, a baseline and a height.",
+        "type": "object",
         "properties": {
           "p": {
+            "description": "The page, counted from 1.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991,
-            "description": "The page, counted from 1."
+            "maximum": 9007199254740991
           },
           "y": {
-            "type": "number",
-            "description": "The line's vertical position in PDF points, from the bottom of the page."
+            "description": "The line's vertical position in PDF points, from the bottom of the page.",
+            "type": "number"
           },
           "h": {
-            "type": "number",
-            "description": "The line's height in PDF points."
+            "description": "The line's height in PDF points.",
+            "type": "number"
           },
           "words": {
-            "type": "array",
             "description": "Each word as `[x, width, start, end]`: its horizontal position and width in PDF points, and the offsets of its text in `text`, which are whole numbers of Unicode code points from the start of `text`.",
+            "type": "array",
             "items": {
               "type": "array",
               "items": {
@@ -62,8 +63,7 @@
           "words"
         ],
         "additionalProperties": false
-      },
-      "description": "Where each word of `text` is, line by line, in reading order."
+      }
     },
     "method": {
       "$ref": "https://xynolog.org/protocol/ExtractionMethod.json",
@@ -78,13 +78,13 @@
       "description": "How well the engine read the pixels, when any of this text came from OCR."
     },
     "unreadPages": {
+      "description": "1-indexed pages this extraction could not read — present only for partially covered documents (class C).",
       "type": "array",
       "items": {
         "type": "integer",
         "minimum": 1,
         "maximum": 9007199254740991
-      },
-      "description": "1-indexed pages this extraction could not read — present only for partially covered documents (class C)."
+      }
     }
   },
   "required": [

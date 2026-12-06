@@ -1,0 +1,77 @@
+open Xynolog_protocol_schema
+open Xynolog_protocol.Tables.Principals_kind_cases
+
+let v =
+  Author.table "principals" "kind-cases" ~stamp
+    {
+      comment =
+        "What kind of principal a DID names, read from the DID alone: a reader \
+         of the record does not know the knowledge base's domain, and a domain \
+         may hold colons. Split the DID on `:`. The last segment that is \
+         exactly `users` or `agents`, with at least one segment after it, is \
+         the kind segment: `agents` names software, `users` a person. A DID \
+         with no kind segment names a person, as it always has: the knowledge \
+         base's own DID, which seeds the vocabulary, is one. Everything after \
+         the kind segment is the principal's subject, its account's, which \
+         this rule does not read: only the kind is read here.";
+      cases =
+        [
+          {
+            why = "a person";
+            did =
+              "did:web:example.org:test-kb:users:3f1c2e0a-9b7d-4c1e-8a2f-6d5b4c3a2e10";
+            kind = Person;
+          };
+          {
+            why =
+              "an agent: one encoded segment after `agents`, its account's \
+               subject";
+            did =
+              "did:web:example.org:test-kb:agents:8d2f7a10-4c3e-4b1a-9e5d-2f6c8b0a1d34";
+            kind = Software;
+          };
+          {
+            why = "a domain with a port: its colon is not a kind segment";
+            did = "did:web:localhost%3A4000:users:alice";
+            kind = Person;
+          };
+          {
+            why =
+              "a domain with a raw port colon, as a host:port domain is \
+               sometimes written";
+            did = "did:web:localhost:4000:agents:xynolog-worker";
+            kind = Software;
+          };
+          {
+            why =
+              "a domain whose path has a segment reading `users`: the last \
+               kind segment decides";
+            did = "did:web:example.org:users:agents:8d2f7a10";
+            kind = Software;
+          };
+          {
+            why =
+              "a domain whose path has a segment reading `agents`: the last \
+               kind segment decides";
+            did = "did:web:example.org:agents:users:alice";
+            kind = Person;
+          };
+          {
+            why = "`agents` with nothing after it is no kind segment";
+            did = "did:web:example.org:agents";
+            kind = Person;
+          };
+          {
+            why =
+              "the knowledge base's own DID, which seeds the vocabulary, has \
+               no kind segment";
+            did = "did:web:example.org:test-kb";
+            kind = Person;
+          };
+          {
+            why = "an empty string names no one, and reads as a person";
+            did = "";
+            kind = Person;
+          };
+        ];
+    }

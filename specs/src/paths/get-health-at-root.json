@@ -6,6 +6,7 @@
     "tags": [
       "System"
     ],
+    "security": [],
     "parameters": [
       {
         "$ref": "../components/parameters/Traceparent.json"
@@ -28,7 +29,6 @@
       "500": {
         "$ref": "../components/responses/InternalError.json"
       }
-    },
-    "security": []
+    }
   }
 }

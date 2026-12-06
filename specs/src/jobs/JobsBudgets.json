@@ -8,9 +8,8 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "budgets": {
-      "type": "array",
-      "minItems": 1,
       "description": "One row for each job type.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
@@ -18,10 +17,10 @@
             "$ref": "https://xynolog.org/protocol/JobType.json"
           },
           "maxRetries": {
+            "description": "How many times a failed attempt of a job of this type may be retried: its record's `metadata.maxRetries`.",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991,
-            "description": "How many times a failed attempt of a job of this type may be retried: its record's `metadata.maxRetries`."
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -29,7 +28,8 @@
           "maxRetries"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

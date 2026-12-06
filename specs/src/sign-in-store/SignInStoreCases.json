@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SignInStoreCases.json",
   "description": "sign-in-store/cases.json: where the launcher's state home is, what a renewal of a kept sign-in writes and gives, and the text the store is written as.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -23,29 +18,29 @@
             "description": "The system the state home is on."
           },
           "home": {
+            "description": "The home directory, or null when it is not set.",
             "type": [
               "string",
               "null"
-            ],
-            "description": "The home directory, or null when it is not set."
+            ]
           },
           "xdgStateHome": {
+            "description": "XDG_STATE_HOME, or null when it is not set.",
             "type": [
               "string",
               "null"
-            ],
-            "description": "XDG_STATE_HOME, or null when it is not set."
+            ]
           },
           "localAppData": {
-            "type": "string",
-            "description": "LOCALAPPDATA, or left out when it is not set."
+            "description": "LOCALAPPDATA, or left out when it is not set.",
+            "type": "string"
           },
           "dir": {
+            "description": "The state home, or null when there is none.",
             "type": [
               "string",
               "null"
-            ],
-            "description": "The state home, or null when there is none."
+            ]
           }
         },
         "required": [
@@ -61,7 +56,6 @@
     "renewals": {
       "description": "What a renewal of a kept sign-in writes and gives.",
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "properties": {
@@ -73,14 +67,14 @@
             "type": "object",
             "properties": {
               "token": {
+                "description": "The access token.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The access token."
+                "minLength": 1
               },
               "refreshToken": {
+                "description": "The refresh token.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The refresh token."
+                "minLength": 1
               }
             },
             "required": [
@@ -90,18 +84,18 @@
             "additionalProperties": false
           },
           "holding": {
+            "description": "The access token the renewer holds, or null for none.",
             "type": [
               "string",
               "null"
-            ],
-            "description": "The access token the renewer holds, or null for none."
+            ]
           },
           "meanwhile": {
+            "description": "What another program does to the stack's sign-in, or null for nothing.",
             "type": [
               "object",
               "null"
             ],
-            "description": "What another program does to the stack's sign-in, or null for nothing.",
             "properties": {
               "when": {
                 "type": "string",
@@ -152,11 +146,11 @@
             "additionalProperties": false
           },
           "spends": {
+            "description": "The refresh token the renewal's grant presents, or null when it makes no grant.",
             "type": [
               "string",
               "null"
-            ],
-            "description": "The refresh token the renewal's grant presents, or null when it makes no grant."
+            ]
           },
           "leaves": {
             "description": "What the store then holds for the stack, or null for nothing.",
@@ -170,11 +164,11 @@
             ]
           },
           "gives": {
+            "description": "The access token the renewal gives its holder, or null for none.",
             "type": [
               "string",
               "null"
-            ],
-            "description": "The access token the renewal gives its holder, or null for none."
+            ]
           }
         },
         "required": [
@@ -189,12 +183,12 @@
           "gives"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "layout": {
       "description": "The text the store is written as: what a writer that forgets the stack `local:gone` writes for each document it reads.",
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "properties": {
@@ -202,15 +196,15 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "read": {
-            "type": "string",
-            "description": "The text tokens.json holds when the row begins."
+            "description": "The text tokens.json holds when the row begins.",
+            "type": "string"
           },
           "written": {
+            "description": "The text tokens.json then holds, byte for byte, or null when the writer refuses the change and the file is still `read`.",
             "type": [
               "string",
               "null"
-            ],
-            "description": "The text tokens.json then holds, byte for byte, or null when the writer refuses the change and the file is still `read`."
+            ]
           }
         },
         "required": [
@@ -219,7 +213,8 @@
           "written"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [
@@ -227,5 +222,10 @@
     "renewals",
     "layout"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

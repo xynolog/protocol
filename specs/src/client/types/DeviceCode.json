@@ -2,26 +2,26 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/DeviceCode.json",
   "title": "DeviceCode",
-  "type": "object",
   "description": "What a device-authorization grant (RFC 8628) shows the person signing in: the code they enter, and where.",
+  "type": "object",
   "properties": {
     "userCode": {
-      "type": "string",
-      "description": "The code the person enters at the issuer."
+      "description": "The code the person enters at the issuer.",
+      "type": "string"
     },
     "verificationUri": {
-      "type": "string",
-      "description": "Where the person enters it."
+      "description": "Where the person enters it.",
+      "type": "string"
     },
     "verificationUriComplete": {
-      "type": "string",
-      "description": "Where the person goes to sign in with the code already entered, when the issuer gives one."
+      "description": "Where the person goes to sign in with the code already entered, when the issuer gives one.",
+      "type": "string"
     },
     "expiresIn": {
+      "description": "How many seconds the code stays good for.",
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991,
-      "description": "How many seconds the code stays good for."
+      "maximum": 9007199254740991
     }
   },
   "required": [

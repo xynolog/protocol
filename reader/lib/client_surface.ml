@@ -32,6 +32,144 @@ let indexed items = List.mapi (fun index item -> (index, item)) items
 let name : Tables.Client_surface.parameters_item -> string = function
   | Value { parameter; _ } | Callback { parameter; _ } -> parameter
 
+(* A schema of the surface's as the JSON Schema it is: a reference, or a
+   scalar of [type_]. *)
+let referring reference =
+  Schema.Schema { Schema.empty with ref_ = Some reference }
+
+let scalar type_ ~minimum ~maximum ~format ~description =
+  Schema.Schema
+    {
+      Schema.empty with
+      type_ = Some [ type_ ];
+      minimum = Option.map Float.of_int minimum;
+      maximum = Option.map Float.of_int maximum;
+      format = Option.map (fun () -> Schema.Date_time) format;
+      description = Some description;
+    }
+
+(* The JSON Schema a schema of the surface is: a reference that gives no type
+   arguments, or a scalar. A reference that gives them, a type parameter and a
+   value its method decides are the client's own, and none. *)
+let json_schema : Tables.Client_surface.schema -> Schema.t option = function
+  | Reference { ref = reference; type_arguments = None } ->
+      Some (referring reference)
+  | Reference { ref = _; type_arguments = Some _ }
+  | Type_parameter _ | Decided _ ->
+      None
+  | Scalar { type_; minimum; maximum; format; description } ->
+      Some
+        (scalar
+           (match type_ with
+           | Integer -> Schema.Integer
+           | String -> Schema.String
+           | Boolean -> Schema.Boolean)
+           ~minimum ~maximum ~format ~description)
+
+(* Each JSON Schema [surface] states, with its pointer in [file]: each
+   parameter's, each return's, and what each member gives. Every record is
+   matched whole, so a field the surface gains stops the build here. *)
+let schemas (surface : Tables.Client_surface.t) =
+  let open Tables.Client_surface in
+  let each at f items =
+    List.concat (List.mapi (fun i item -> f (at / string_of_int i) item) items)
+  in
+  let schema at s =
+    Option.to_list (Option.map (fun s -> (at, s)) (json_schema s))
+  in
+  let stated at = Option.fold ~none:[] ~some:(schema at) in
+  let parameter at : parameters_item -> _ = function
+    | Value { parameter = _; schema = s; required = _; absent = _; refused = _ }
+      ->
+        stated (at / "schema") s
+    | Callback { parameter = _; calls; required = _; returns } ->
+        schema (at / "calls") calls @ stated (at / "returns") returns
+  in
+  let returned at : returns -> _ = function
+    | Reference r -> schema at (Reference r)
+    | Scalar s -> schema at (Scalar s)
+    | Type_parameter p -> schema at (Type_parameter p)
+    | Decided d -> schema at (Decided d)
+    | Stream { stream; refused = _ } -> schema (at / "stream") stream
+    | Items { list } -> schema (at / "list") list
+    | Handed _ | Function _ -> []
+  in
+  let gives at : gives -> _ = function
+    | Value { schema = s; absent = _ } | Watched { schema = s; absent = _ } ->
+        stated (at / "schema") s
+    | Stream { schema = s } -> stated (at / "schema") s
+    | Settles | Cancels -> []
+    | Function { signature } ->
+        Option.fold ~none:[]
+          ~some:(fun { parameters; returns; absent = _ } ->
+            each (at / "signature" / "parameters") parameter parameters
+            @ Option.fold ~none:[]
+                ~some:(returned (at / "signature" / "returns"))
+                returns)
+          signature
+  in
+  let {
+    comment = _;
+    shapes = _;
+    via = _;
+    fixtures = _;
+    namespaces;
+    worker;
+    state_units;
+    wire = { docs = _; made = _; members = wire_members };
+    storage = _;
+    modules = _;
+    clock = _;
+  } =
+    surface
+  in
+  each ("" / "namespaces")
+    (fun at ({ namespace = _; docs = _; methods } : namespaces_item) ->
+      each (at / "methods")
+        (fun at
+             ({
+                method_ = _;
+                shape = _;
+                via = _;
+                parameters;
+                returns;
+                cases = _;
+              } :
+               methods_item) ->
+          each (at / "parameters") parameter parameters
+          @ stated (at / "returns") returns)
+        methods)
+    namespaces
+  @ each ("" / "worker")
+      (fun at ({ handed = _; docs = _; record = _; members } : worker_item) ->
+        each (at / "members")
+          (fun at
+               ({ member = _; named = _; takes = _; gives = g } : members_item)
+             -> gives (at / "gives") g)
+          members)
+      worker
+  @ each ("" / "stateUnits")
+      (fun at
+           ({
+              unit = _;
+              docs = _;
+              made = _;
+              made_by = _;
+              type_parameters = _;
+              members;
+            } :
+             state_units_item) ->
+        each (at / "members")
+          (fun at ({ member = _; gives = g } : item_members_item) ->
+            gives (at / "gives") g)
+          members)
+      state_units
+  @ each
+      ("" / "wire" / "members")
+      (fun at ({ member = _; gives = g } : wire_members_item) ->
+        gives (at / "gives") g)
+      wire_members
+
 (* [value], at [at] in [file], with each [{"$fixture": name}] read as the
    fixture of that name in [fixtures], and each fixture a fixture names read
    in turn. A fixture that names itself, through others or not, is refused. *)

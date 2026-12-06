@@ -8,22 +8,21 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "every": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each header every response carries, and its value.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "A header's name, as HTTP spells it; a receiver reads it in any case.",
             "type": "string",
             "minLength": 1,
-            "description": "A header's name, as HTTP spells it; a receiver reads it in any case.",
             "pattern": "^[A-Za-z][A-Za-z0-9-]*$"
           },
           "value": {
+            "description": "Its value, exactly.",
             "type": "string",
-            "minLength": 1,
-            "description": "Its value, exactly."
+            "minLength": 1
           }
         },
         "required": [
@@ -31,49 +30,49 @@
           "value"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "requestId": {
+      "description": "The header that names the request.",
       "type": "string",
       "minLength": 1,
-      "description": "The header that names the request.",
       "pattern": "^[A-Za-z][A-Za-z0-9-]*$"
     },
     "absent": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each header no response carries.",
+      "type": "array",
       "items": {
+        "description": "A header's name, as HTTP spells it; a receiver reads it in any case.",
         "type": "string",
         "minLength": 1,
-        "description": "A header's name, as HTTP spells it; a receiver reads it in any case.",
         "pattern": "^[A-Za-z][A-Za-z0-9-]*$"
-      }
+      },
+      "minItems": 1
     },
     "preflight": {
-      "type": "object",
       "description": "How the gateway answers an `OPTIONS` request.",
+      "type": "object",
       "properties": {
         "status": {
           "$ref": "https://xynolog.org/protocol/HttpStatus.json"
         },
         "headers": {
-          "type": "array",
-          "minItems": 1,
           "description": "Each header it carries beside those of `every`, and its value.",
+          "type": "array",
           "items": {
             "type": "object",
             "properties": {
               "name": {
+                "description": "A header's name, as HTTP spells it; a receiver reads it in any case.",
                 "type": "string",
                 "minLength": 1,
-                "description": "A header's name, as HTTP spells it; a receiver reads it in any case.",
                 "pattern": "^[A-Za-z][A-Za-z0-9-]*$"
               },
               "value": {
+                "description": "Its value, exactly.",
                 "type": "string",
-                "minLength": 1,
-                "description": "Its value, exactly."
+                "minLength": 1
               }
             },
             "required": [
@@ -81,25 +80,25 @@
               "value"
             ],
             "additionalProperties": false
-          }
+          },
+          "minItems": 1
         },
         "echoes": {
-          "type": "array",
-          "minItems": 1,
           "description": "Each header it carries when the request carries the header it echoes, with that header's value.",
+          "type": "array",
           "items": {
             "type": "object",
             "properties": {
               "name": {
+                "description": "A header's name, as HTTP spells it; a receiver reads it in any case.",
                 "type": "string",
                 "minLength": 1,
-                "description": "A header's name, as HTTP spells it; a receiver reads it in any case.",
                 "pattern": "^[A-Za-z][A-Za-z0-9-]*$"
               },
               "of": {
+                "description": "The request's header whose value it carries.",
                 "type": "string",
                 "minLength": 1,
-                "description": "The request's header whose value it carries.",
                 "pattern": "^[A-Za-z][A-Za-z0-9-]*$"
               }
             },
@@ -108,12 +107,13 @@
               "of"
             ],
             "additionalProperties": false
-          }
+          },
+          "minItems": 1
         },
         "vary": {
+          "description": "The value of the `Vary` it carries when it echoes a header: the request headers it echoes.",
           "type": "string",
-          "minLength": 1,
-          "description": "The value of the `Vary` it carries when it echoes a header: the request headers it echoes."
+          "minLength": 1
         }
       },
       "required": [

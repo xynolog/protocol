@@ -1,0 +1,104 @@
+open Xynolog_protocol_schema
+
+let v =
+  Author.schema_file "control" "ServiceStatus"
+    (Author.schema ~title:"ServiceStatus"
+       ~description:
+         "One service, as xynolog status reads it: where it runs, its state, \
+          and whether it answers. Nothing is reported that the launcher did \
+          not observe: an endpoint is named only when the stack's record or \
+          the descriptor names one, and a page to open only when the service \
+          answers."
+       ~type_:[ Object ]
+       ~properties:
+         [
+           ( "role",
+             Author.schema
+               ~ref_:(Author.ref Service_role.v)
+               ~description:"The service, as xynolog status names it." () );
+           ( "group",
+             Author.schema
+               ~ref_:(Author.ref Service_group.v)
+               ~description:
+                 "The group it belongs to: its role's, as \
+                  control/service-groups.json states it."
+               () );
+           ( "product",
+             Author.schema
+               ~description:
+                 "The product its driver names (Neo4j, Keycloak), when its \
+                  record names a driver."
+               ~type_:[ String ] () );
+           ( "runsOn",
+             Author.schema
+               ~description:
+                 "Where it runs: the runtime its container runs under, \
+                  external (somebody else runs it), or host (a process on this \
+                  machine). Absent when nothing runs it."
+               ~type_:[ String ] () );
+           ( "state",
+             Author.schema
+               ~description:
+                 "running: its container runs. stopped: its container exists \
+                  and does not run (containerState says how). reachable, \
+                  unreachable: somebody else runs it, and its endpoint answers \
+                  or does not. absent: there is no container of it. \
+                  not-configured: the stack's documents ask for none."
+               ~type_:[ String ]
+               ~enum:
+                 [
+                   String_literal "running";
+                   String_literal "stopped";
+                   String_literal "reachable";
+                   String_literal "unreachable";
+                   String_literal "absent";
+                   String_literal "not-configured";
+                 ]
+               () );
+           ( "containerState",
+             Author.schema
+               ~description:
+                 "The runtime's own word for a container that is not running \
+                  (exited, created)."
+               ~type_:[ String ] () );
+           ( "healthy",
+             Author.schema ~description:"Whether its health endpoint answers."
+               ~type_:[ Boolean ] () );
+           ( "counted",
+             Author.schema
+               ~description:
+                 "Whether its health counts toward its knowledge base's: a \
+                  service the documents ask for none of, and a telemetry \
+                  backend --no-observe leaves out, do not."
+               ~type_:[ Boolean ] () );
+           ( "probe",
+             Author.schema
+               ~description:
+                 "The endpoint the launcher asks its health of: an http URL, \
+                  or tcp://host:port."
+               ~type_:[ String ] () );
+           ( "page",
+             Author.schema
+               ~description:
+                 "The page a person opens: the Browser, Jaeger's and \
+                  Prometheus's interfaces, the collector's metrics readout. \
+                  Present only when the service answers. The collector's OTLP \
+                  receiver is never one."
+               ~type_:[ String ] () );
+           ( "realm",
+             Author.schema
+               ~description:
+                 "For the issuer the knowledge base signs in at, when it is \
+                  the machine's: its realm there."
+               ~type_:[ String ] () );
+           ( "serves",
+             Author.schema
+               ~description:
+                 "For a service several knowledge bases share: the name of \
+                  each it serves, as knowledgeBases names them."
+               ~type_:[ Array ]
+               ~items:(Author.schema ~type_:[ String ] ())
+               () );
+         ]
+       ~required:[ "role"; "group"; "state"; "healthy"; "counted" ]
+       ~additional_properties:(Boolean_schema false) ())

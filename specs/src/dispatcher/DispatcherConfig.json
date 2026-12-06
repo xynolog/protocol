@@ -1,39 +1,39 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/DispatcherConfig.json",
-  "type": "object",
   "description": "Everything the dispatcher reads at boot: nothing in it is defaulted by the dispatcher. The launcher writes it for the dispatcher it starts, from the knowledge base's stack documents, and the dispatcher reads it from the path its `--config` flag names (its image passes `/etc/xynolog/dispatcher.json`). Started without `--config`, or with a path that names no file, the dispatcher refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The dispatcher's other inputs are the environment variables specs/src/service-environment/variables.json lists for it, and the ones this document names. A document that does not validate is refused at boot, naming each failing field.",
+  "type": "object",
   "properties": {
     "kb": {
       "$ref": "https://xynolog.org/protocol/KbIdentity.json"
     },
     "gatewayUrl": {
+      "description": "The URL the dispatcher reaches the gateway at: its only route to the bus.",
       "type": "string",
-      "minLength": 1,
-      "description": "The URL the dispatcher reaches the gateway at: its only route to the bus."
+      "minLength": 1
     },
     "identity": {
       "$ref": "https://xynolog.org/protocol/ServiceIdentity.json",
       "description": "The issuer the dispatcher's service account signs in at."
     },
     "queue": {
-      "type": "object",
       "description": "The JetStream broker holding the job queue, whose layout is specs/src/jobs/storage.json.",
+      "type": "object",
       "properties": {
         "servers": {
+          "description": "The broker's address (`host:port`, or several, comma-separated).",
           "type": "string",
-          "minLength": 1,
-          "description": "The broker's address (`host:port`, or several, comma-separated)."
+          "minLength": 1
         },
         "userEnv": {
+          "description": "The environment variable holding the broker user, when the broker requires one.",
           "type": "string",
-          "minLength": 1,
-          "description": "The environment variable holding the broker user, when the broker requires one."
+          "minLength": 1
         },
         "passwordEnv": {
+          "description": "The environment variable holding the broker password, when the broker requires one.",
           "type": "string",
-          "minLength": 1,
-          "description": "The environment variable holding the broker password, when the broker requires one."
+          "minLength": 1
         }
       },
       "required": [
@@ -42,56 +42,56 @@
       "additionalProperties": false
     },
     "port": {
+      "description": "The port the dispatcher answers `/health` on.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 65535,
-      "description": "The port the dispatcher answers `/health` on."
+      "maximum": 65535
     },
     "timing": {
-      "type": "object",
       "description": "The queue's clocks, in milliseconds. The launcher writes the values a deployment runs with; a test harness shrinks them.",
+      "type": "object",
       "properties": {
         "tickMs": {
+          "description": "How often the queue re-announces pending jobs and sweeps for dead workers. The re-announcement is insurance against a lost wake-up, not dispatch.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "How often the queue re-announces pending jobs and sweeps for dead workers. The re-announcement is insurance against a lost wake-up, not dispatch."
+          "maximum": 9007199254740991
         },
         "staleRunningMs": {
+          "description": "How long a running job may go without progress, a checkpoint or a claim before its worker is presumed dead.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "How long a running job may go without progress, a checkpoint or a claim before its worker is presumed dead."
+          "maximum": 9007199254740991
         },
         "ackWaitMs": {
+          "description": "How long the broker waits, after this dispatcher stops renewing a job's lease, before redelivering its message.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "How long the broker waits, after this dispatcher stops renewing a job's lease, before redelivering its message."
+          "maximum": 9007199254740991
         },
         "retentionMs": {
+          "description": "How long a concluded job is kept before it is deleted.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "How long a concluded job is kept before it is deleted."
+          "maximum": 9007199254740991
         },
         "retentionSweepMs": {
+          "description": "How often concluded jobs past `retentionMs` are deleted.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "How often concluded jobs past `retentionMs` are deleted."
+          "maximum": 9007199254740991
         },
         "progressWriteIntervalMs": {
+          "description": "The least time between two progress writes for one job; reports closer together than this are not written.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "The least time between two progress writes for one job; reports closer together than this are not written."
+          "maximum": 9007199254740991
         },
         "bootDeadlineMs": {
+          "description": "How long the dispatcher waits at boot for the broker before it exits, so that a restart policy can retry.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "How long the dispatcher waits at boot for the broker before it exits, so that a restart policy can retry."
+          "maximum": 9007199254740991
         }
       },
       "required": [

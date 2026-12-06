@@ -2,20 +2,20 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AuthLoginResult.json",
   "title": "AuthLoginResult",
-  "type": "object",
   "description": "A completed sign-in, kept in the launcher's sign-in store. No token is in it.",
+  "type": "object",
   "properties": {
     "key": {
-      "type": "string",
-      "description": "The stack's key in the sign-in store."
+      "description": "The stack's key in the sign-in store.",
+      "type": "string"
     },
     "who": {
-      "type": "string",
-      "description": "Who the gateway says is signed in: their email, else their DID."
+      "description": "Who the gateway says is signed in: their email, else their DID.",
+      "type": "string"
     },
     "issuer": {
-      "type": "string",
-      "description": "The issuer the knowledge base named, where the person signed in."
+      "description": "The issuer the knowledge base named, where the person signed in.",
+      "type": "string"
     }
   },
   "required": [

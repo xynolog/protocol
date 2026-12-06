@@ -2,39 +2,39 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/Setting.json",
   "title": "Setting",
-  "type": "object",
   "description": "One setting the launcher keeps, as xynolog settings shows it.",
+  "type": "object",
   "properties": {
     "name": {
-      "type": "string",
-      "description": "Its name, as xynolog settings takes it."
+      "description": "Its name, as xynolog settings takes it.",
+      "type": "string"
     },
     "default": {
-      "type": "boolean",
-      "description": "Whether this is the machine-wide form of a knowledge-base setting (secret-store --default)."
+      "description": "Whether this is the machine-wide form of a knowledge-base setting (secret-store --default).",
+      "type": "boolean"
     },
     "appliesTo": {
-      "type": "string",
       "description": "What it applies to: every knowledge base on this machine, or one.",
+      "type": "string",
       "enum": [
         "machine",
         "knowledge-base"
       ]
     },
     "values": {
+      "description": "The values in effect, one per line xynolog settings shows.",
       "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/SettingLine.json"
-      },
-      "description": "The values in effect, one per line xynolog settings shows."
+      }
     },
     "settable": {
-      "type": "boolean",
-      "description": "Whether settings.set and settings.unset change it."
+      "description": "Whether settings.set and settings.unset change it.",
+      "type": "boolean"
     },
     "changedBy": {
-      "type": "string",
-      "description": "For one they do not: how it is changed instead."
+      "description": "For one they do not: how it is changed instead.",
+      "type": "string"
     }
   },
   "required": [

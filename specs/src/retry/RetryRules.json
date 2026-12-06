@@ -8,17 +8,17 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "boot": {
-      "type": "object",
       "description": "A boot pass or a bus request, asked about a response's status.",
+      "type": "object",
       "properties": {
         "statuses": {
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
           "description": "The statuses the rule retries, in ascending order.",
+          "type": "array",
           "items": {
             "$ref": "https://xynolog.org/protocol/HttpStatus.json"
-          }
+          },
+          "minItems": 1,
+          "uniqueItems": true
         }
       },
       "required": [
@@ -27,8 +27,8 @@
       "additionalProperties": false
     },
     "job": {
-      "type": "object",
       "description": "A job's retry budget, asked about a response's status.",
+      "type": "object",
       "properties": {
         "statuses": {
           "$ref": "#/properties/boot/properties/statuses"
@@ -45,21 +45,21 @@
       "additionalProperties": false
     },
     "transport": {
-      "type": "object",
       "description": "An HTTP client's request, asked about a response's status, the request's method, and whether it carries an `Idempotency-Key`. It is retried at one of `statuses` when it carries a key or its method is one of `idempotentMethods`, and at no other status.",
+      "type": "object",
       "properties": {
         "statuses": {
           "$ref": "#/properties/boot/properties/statuses"
         },
         "idempotentMethods": {
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
           "description": "The methods a repeat of which cannot cause a second effect (RFC 9110 § 9.2.2), in capitals. A request's method is read in any case.",
+          "type": "array",
           "items": {
             "type": "string",
             "pattern": "^[A-Z]+$"
-          }
+          },
+          "minItems": 1,
+          "uniqueItems": true
         }
       },
       "required": [
@@ -69,8 +69,8 @@
       "additionalProperties": false
     },
     "refresh": {
-      "type": "object",
       "description": "Exchanging a refresh token at its issuer, asked about the issuer's answer.",
+      "type": "object",
       "properties": {
         "statuses": {
           "$ref": "#/properties/boot/properties/statuses"
@@ -79,8 +79,8 @@
           "$ref": "#/properties/job/properties/statusFrom"
         },
         "noResponse": {
-          "type": "boolean",
-          "description": "Whether the exchange is retried when the issuer gave no answer at all."
+          "description": "Whether the exchange is retried when the issuer gave no answer at all.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -91,17 +91,17 @@
       "additionalProperties": false
     },
     "follow": {
-      "type": "object",
       "description": "A job's follower's ask for the job's status (`job:status-requested`), asked about the code the ask failed with (contract/JOBS.md § Following a job).",
+      "type": "object",
       "properties": {
         "codes": {
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
           "description": "The codes an ask is asked again at, in the order errors/codes.json states them, its vocabularies in order. Any other ends the follower with that code.",
+          "type": "array",
           "items": {
             "$ref": "https://xynolog.org/protocol/RequestFailureCode.json"
-          }
+          },
+          "minItems": 1,
+          "uniqueItems": true
         }
       },
       "required": [

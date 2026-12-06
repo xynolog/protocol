@@ -20,8 +20,11 @@
      is [Object] and each other member its type; else by its [title];
    - a node of one [type], with only the keywords that type takes, and
      [[T, "null"]] its type when it may be null. A string, an integer, a number
-     or a boolean is OCaml's; one [enum] value or a [const] is that value's
-     type, holding the value, which the decoder checks; a string [enum] is a
+     or a boolean is OCaml's; one [enum] value or a [const] is a constant,
+     [unit], which the decoder checks and the encoder writes, and which a
+     record that requires it does not hold ([holds_value]); a variant's
+     member that holds nothing, a constant or a record of constants, is a
+     constructor of none ([holds_nothing]); a string [enum] is a
      variant, with its values ([_value]) and its constructors in order
      ([_all]). An object's [not], the members it refuses together, is
      its validation's, which the decoder leaves to it. An object with
@@ -96,6 +99,27 @@ type model = {
 
 type t = { tables : model list; harness : model list }
 
+(* Whether a record holds a field's value: a constant it requires it does
+   not, as its decoder checks it and its encoder writes it; one it may leave
+   out it holds as whether it is stated. *)
+let holds_value field =
+  match field.ty with Constant _ -> not field.required | _ -> true
+
+(* Whether a value of [ty] holds nothing: a constant does not, nor a record
+   of [decls] that holds no field's value. *)
+let holds_nothing decls = function
+  | Constant _ -> true
+  | Named name ->
+      List.exists
+        (function
+          | Record (record, fields) ->
+              record = name && not (List.exists holds_value fields)
+          | Enum _ | Variant _ -> false)
+        decls
+  | String | Int | Float | Bool | Json | Json_schema | Reference | List _
+  | Map _ | Nullable _ ->
+      false
+
 (* Where the schemas are read from: specs/src's files, or the schemas
    themselves, as values. *)
 module type Source = sig
@@ -129,10 +153,34 @@ module Derivation (Source : Source) = struct
       Decode.error_to_string { Decode.file; pointer; message } :: !refusals;
     raise Stop
 
+  (* The schema at [pointer] in [file], held first to what its decoder
+     admits and Protocol does not ([Author.checking]), as a schema given as
+     a value is not decoded. A schema refused is refused once. *)
+  let checked = Hashtbl.create 64
+
   let schema_at file pointer : Schema.t =
     match Source.schema_at file pointer with
-    | Ok schema -> schema
     | Error { file; pointer; message } -> refuse file pointer message
+    | Ok schema when Hashtbl.mem checked (file, pointer) -> schema
+    | Ok schema -> (
+        let found = ref [] in
+        ignore
+          (Author.stamp_schema
+             (Author.checking (fun error -> found := error :: !found))
+             file pointer schema
+            : Schema.t);
+        match List.rev !found with
+        | [] ->
+            Hashtbl.replace checked (file, pointer) ();
+            schema
+        | errors ->
+            List.iter
+              (fun error ->
+                let refusal = Decode.error_to_string error in
+                if not (List.mem refusal !refusals) then
+                  refusals := refusal :: !refusals)
+              errors;
+            raise Stop)
 
   let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
 
@@ -272,10 +320,18 @@ module Derivation (Source : Source) = struct
     Hashtbl.reset taken;
     Hashtbl.reset places
 
+  (* The names a module gives its own model's decoder, encoder and stamper
+     (Tables_ml), where a type's decoder is named as the type: no type is
+     named one. *)
+  let own_values = [ "decode"; "encode"; "stamp" ]
+
   (* The first of [candidates] no other place has, for the place [key]. *)
   let name_for key candidates =
     let candidates =
-      List.map (fun n -> if List.mem n keywords then n ^ "_" else n) candidates
+      List.map
+        (fun n ->
+          if List.mem n keywords || List.mem n own_values then n ^ "_" else n)
+        candidates
     in
     match
       List.find_opt
@@ -1022,40 +1078,6 @@ module Derivation (Source : Source) = struct
     | refusals -> Error (List.rev refusals)
 end
 
-(* Every model of specs/src, the directory [root]; or every refusal. *)
-let derive root =
-  match Places.ids root with
-  | Error errors -> Error (List.map Decode.error_to_string errors)
-  | Ok ids ->
-      let files = Hashtbl.create 64 in
-      let file_json file =
-        match Hashtbl.find_opt files file with
-        | Some json -> Ok json
-        | None ->
-            Result.map
-              (fun json ->
-                Hashtbl.replace files file json;
-                json)
-              (Decode.parse_file ~root file)
-      in
-      let module D = Derivation (struct
-        let tables = Places.tables root
-        let harness = Places.harness_models
-        let ids = ids
-        let exists file = Sys.file_exists (Filename.concat root file)
-
-        let schema_at file pointer =
-          Result.bind (file_json file) (fun json ->
-              match Decode.at_pointer pointer json with
-              | None ->
-                  Error { Decode.file; pointer; message = "names nothing" }
-              | Some json ->
-                  Result.map fst (Decode.run ~file json Schema.decode)
-                  |> Result.map_error (fun (error : Decode.error) ->
-                      { error with file; pointer = pointer ^ error.pointer }))
-      end) in
-      D.run ()
-
 (* Every model of [tables] and [harness], from [schemas], each a JSON Schema
    and its path from specs/src; or every refusal. *)
 let of_schemas ~tables ~harness schemas =
@@ -1092,3 +1114,16 @@ let of_schemas ~tables ~harness schemas =
                   Error { Decode.file; pointer; message = "names nothing" })
       end) in
       D.run ()
+
+let of_placed ~harness schemas =
+  let tables =
+    List.sort compare
+      (List.filter_map
+         (fun schema ->
+           match Author.place schema with
+           | Places.Table_schema (area, stem) ->
+               Some (Places.file (Table (area, stem)))
+           | _ -> None)
+         schemas)
+  in
+  of_schemas ~tables ~harness (List.map Author.lower schemas)

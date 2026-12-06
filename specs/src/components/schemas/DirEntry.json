@@ -2,12 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/DirEntry.json",
   "type": "object",
-  "required": [
-    "type",
-    "name",
-    "path",
-    "mtime"
-  ],
   "properties": {
     "type": {
       "type": "string",
@@ -16,18 +10,24 @@
       ]
     },
     "name": {
-      "type": "string",
-      "description": "Entry name (basename)"
+      "description": "Entry name (basename)",
+      "type": "string"
     },
     "path": {
-      "type": "string",
-      "description": "Path relative to project root"
+      "description": "Path relative to project root",
+      "type": "string"
     },
     "mtime": {
+      "description": "Last modified time (ISO 8601)",
       "type": "string",
-      "format": "date-time",
-      "description": "Last modified time (ISO 8601)"
+      "format": "date-time"
     }
   },
+  "required": [
+    "type",
+    "name",
+    "path",
+    "mtime"
+  ],
   "additionalProperties": false
 }

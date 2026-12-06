@@ -1,21 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/StoredEventResponse.json",
-  "type": "object",
   "description": "A persisted domain event with metadata. Flat shape — event fields and metadata are peers.",
+  "type": "object",
   "properties": {
     "id": {
-      "type": "string",
-      "description": "Unique event ID (UUID)"
+      "description": "Unique event ID (UUID)",
+      "type": "string"
     },
     "type": {
-      "type": "string",
-      "description": "Event type (flow verb name, e.g. mark:added)"
+      "description": "Event type (flow verb name, e.g. mark:added)",
+      "type": "string"
     },
     "timestamp": {
+      "description": "When the event occurred",
       "type": "string",
-      "format": "date-time",
-      "description": "When the event occurred"
+      "format": "date-time"
     },
     "userId": {
       "$ref": "https://xynolog.org/protocol/UserId.json",
@@ -26,15 +26,15 @@
       "description": "Resource this event affects (absent for system events)"
     },
     "version": {
+      "description": "Event schema version",
       "type": "integer",
       "minimum": 1,
-      "maximum": 9007199254740991,
-      "description": "Event schema version"
+      "maximum": 9007199254740991
     },
     "payload": {
+      "description": "Event-type-specific payload",
       "type": "object",
-      "additionalProperties": true,
-      "description": "Event-type-specific payload"
+      "additionalProperties": true
     },
     "metadata": {
       "$ref": "https://xynolog.org/protocol/EventMetadata.json"

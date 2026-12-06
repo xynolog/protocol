@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/LibrarianReplyCases.json",
   "description": "librarian/reply-cases.json: what the Librarian reads from a model's reply to a prompt asked for elements.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -27,35 +22,35 @@
                 ]
               },
               "elements": {
-                "type": "array",
                 "description": "The array the model answered.",
+                "type": "array",
                 "items": {
                   "$comment": "An element the model answered: any JSON value, since an element that is not what was asked for is read too."
                 }
               },
               "candidates": {
+                "description": "How many candidates the score prompt listed, numbered from 1.",
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 9007199254740991,
-                "description": "How many candidates the score prompt listed, numbered from 1."
+                "maximum": 9007199254740991
               },
               "scores": {
-                "type": "array",
                 "description": "The scores read, one for each candidate given one.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
                     "candidate": {
+                      "description": "The candidate's number.",
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 9007199254740991,
-                      "description": "The candidate's number."
+                      "maximum": 9007199254740991
                     },
                     "score": {
+                      "description": "The score read for it.",
                       "type": "number",
                       "minimum": 0,
-                      "maximum": 1,
-                      "description": "The score read for it."
+                      "maximum": 1
                     }
                   },
                   "required": [
@@ -88,25 +83,25 @@
                 ]
               },
               "elements": {
-                "type": "array",
                 "description": "The array the model answered.",
+                "type": "array",
                 "items": {
                   "$comment": "An element the model answered: any JSON value, since an element that is not what was asked for is read too."
                 }
               },
               "suggestions": {
+                "description": "The suggestions read, or null where none is read.",
                 "type": [
                   "array",
                   "null"
                 ],
-                "description": "The suggestions read, or null where none is read.",
-                "minItems": 1,
-                "maxItems": 3,
                 "items": {
+                  "description": "A suggestion, without the white space at its two ends.",
                   "type": "string",
-                  "minLength": 1,
-                  "description": "A suggestion, without the white space at its two ends."
-                }
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "maxItems": 3
               }
             },
             "required": [
@@ -124,5 +119,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

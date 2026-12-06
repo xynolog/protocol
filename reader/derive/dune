@@ -1,3 +1,5 @@
 (executable
  (name derive)
- (libraries xynolog_protocol_schema xynolog_protocol_model yojson))
+ (flags
+  (:standard -open Xynolog_protocol_schema))
+ (libraries definitions_schemas xynolog_protocol_schema xynolog_protocol_model))

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerHealth.json",
-  "type": "object",
   "description": "The Worker service's health answer (WORKER-SERVICE H1). It answers only once a knowledge base of its document is confirmed, so a 200 means it is working somewhere.",
+  "type": "object",
   "properties": {
     "status": {
       "type": "string",
@@ -11,12 +11,12 @@
       ]
     },
     "knowledgeBases": {
-      "type": "array",
-      "minItems": 1,
       "description": "One entry for each of the document's `knowledgeBases`, in its order.",
+      "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/WorkerKnowledgeBaseHealth.json"
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

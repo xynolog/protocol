@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/Image.json",
   "title": "Image",
+  "description": "The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:latest`.",
   "type": "string",
-  "minLength": 1,
-  "description": "The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:latest`."
+  "minLength": 1
 }

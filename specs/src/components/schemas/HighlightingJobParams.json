@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/HighlightingJobParams.json",
-  "type": "object",
   "description": "What a highlighting job takes: passages of the resource worth a reader's attention are marked, with no text of the job's own.",
+  "type": "object",
   "properties": {
     "motivation": {
       "type": "string",
@@ -11,16 +11,16 @@
       ]
     },
     "instructions": {
-      "type": "string",
-      "description": "What to look for, in the caller's words. Added to the prompt."
+      "description": "What to look for, in the caller's words. Added to the prompt.",
+      "type": "string"
     },
     "density": {
-      "type": "number",
-      "description": "How many annotations to aim for per 2000 words of the resource."
+      "description": "How many annotations to aim for per 2000 words of the resource.",
+      "type": "number"
     },
     "sourceLanguage": {
-      "type": "string",
-      "description": "The language of the resource being read. BCP 47."
+      "description": "The language of the resource being read. BCP 47.",
+      "type": "string"
     }
   },
   "required": [

@@ -1,17 +1,17 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BindBodyOperation.json",
-  "type": "object",
   "description": "One edit to a linking annotation's body list: add or remove a body item, or replace an existing one.",
+  "type": "object",
   "properties": {
     "op": {
+      "description": "The type of body operation",
       "type": "string",
       "enum": [
         "add",
         "remove",
         "replace"
-      ],
-      "description": "The type of body operation"
+      ]
     },
     "item": {
       "$ref": "https://xynolog.org/protocol/AnnotationBody.json",

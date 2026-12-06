@@ -1,16 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/LibrarianConfig.json",
-  "type": "object",
   "description": "Everything a Librarian reads at boot: nothing in it is defaulted by the Librarian. Whoever starts a Librarian writes it, from the knowledge base's stack documents, and the Librarian reads it from the path its `--config` flag names. This schema is the contract, and a Librarian needs no launcher. Started without `--config`, or with a path that names no file, the Librarian refuses to start and says which. No secret is a value here: the graph database's password, an embedding provider's key and a model provider's key are each named by the environment variable that holds it, and the Librarian's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not validate is refused at boot, naming each failing field.",
+  "type": "object",
   "properties": {
     "kb": {
       "$ref": "https://xynolog.org/protocol/KbIdentity.json"
     },
     "gatewayUrl": {
+      "description": "The URL the Librarian reaches the gateway at: its route to the bus.",
       "type": "string",
-      "minLength": 1,
-      "description": "The URL the Librarian reaches the gateway at: its route to the bus."
+      "minLength": 1
     },
     "identity": {
       "$ref": "https://xynolog.org/protocol/ServiceIdentity.json",
@@ -36,19 +36,19 @@
       "$ref": "https://xynolog.org/protocol/LibrarianEngineConfig.json"
     },
     "modelCatalogue": {
+      "description": "The path of a model catalogue file: what each model of a provider can take, for the providers whose own APIs do not say (`google`, `openai`, `together`). A Librarian whose matcher or gatherer is of one of those providers refuses to start where the file cannot be read, and where it states nothing of that model. A Librarian with no such model does not read it.",
       "type": "string",
-      "minLength": 1,
-      "description": "The path of a model catalogue file: what each model of a provider can take, for the providers whose own APIs do not say (`google`, `openai`, `together`). A Librarian whose matcher or gatherer is of one of those providers refuses to start where the file cannot be read, and where it states nothing of that model. A Librarian with no such model does not read it."
+      "minLength": 1
     },
     "gather": {
-      "type": "object",
       "description": "The bound on a gather.",
+      "type": "object",
       "properties": {
         "settleTimeoutMs": {
+          "description": "How long a gather around a resource waits for the Smelter's decision on it before answering without similar passages, in milliseconds.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "How long a gather around a resource waits for the Smelter's decision on it before answering without similar passages, in milliseconds."
+          "maximum": 9007199254740991
         }
       },
       "required": [
@@ -57,14 +57,14 @@
       "additionalProperties": false
     },
     "search": {
-      "type": "object",
       "description": "The bound on a search by meaning.",
+      "type": "object",
       "properties": {
         "semanticFloor": {
+          "description": "The least similarity a hit by meaning must have.",
           "type": "number",
           "minimum": 0,
-          "maximum": 1,
-          "description": "The least similarity a hit by meaning must have."
+          "maximum": 1
         }
       },
       "required": [
@@ -73,10 +73,10 @@
       "additionalProperties": false
     },
     "port": {
+      "description": "The port the Librarian answers `/health` on.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 65535,
-      "description": "The port the Librarian answers `/health` on."
+      "maximum": 65535
     },
     "logLevel": {
       "$ref": "https://xynolog.org/protocol/LogLevel.json"

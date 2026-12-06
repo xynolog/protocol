@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/KnowledgeIndex.json",
   "title": "KnowledgeIndex",
-  "type": "object",
   "description": "What a knowledge base's record is indexed into, and the services that keep and read the indexes: the Weaver's graph, the Smelter's vectors and anchored text, and the Librarian that answers from them. Each can be rebuilt from the record.",
+  "type": "object",
   "properties": {
     "apiVersion": {
       "$ref": "https://xynolog.org/protocol/StackApiVersion.json"
@@ -16,30 +16,30 @@
       "$ref": "https://xynolog.org/protocol/Metadata.json"
     },
     "spec": {
-      "type": "object",
       "description": "The indexes, the services that keep and read them, and the knowledge base they index.",
+      "type": "object",
       "properties": {
         "knowledgeBase": {
+          "description": "The name of the KnowledgeBase document whose record this indexes.",
           "type": "string",
-          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
-          "description": "The name of the KnowledgeBase document whose record this indexes."
+          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
         },
         "logLevel": {
           "$ref": "https://xynolog.org/protocol/LogLevel.json"
         },
         "graph": {
-          "type": "object",
           "description": "The graph store the Weaver writes and the Librarian reads. The knowledge base's graph is in the database its DID names (specs/src/graph/database-cases.json): a Neo4j the launcher runs makes it when it first starts, and one somebody else runs must already hold it.",
+          "type": "object",
           "properties": {
             "type": {
+              "description": "The graph store's driver: `neo4j`.",
               "type": "string",
-              "minLength": 1,
-              "description": "The graph store's driver: `neo4j`."
+              "minLength": 1
             },
             "username": {
+              "description": "The user the services sign in to the store as.",
               "type": "string",
-              "minLength": 1,
-              "description": "The user the services sign in to the store as."
+              "minLength": 1
             },
             "image": {
               "$ref": "https://xynolog.org/protocol/Image.json"
@@ -48,13 +48,13 @@
               "$ref": "https://xynolog.org/protocol/Resources.json"
             },
             "external": {
-              "type": "object",
               "description": "A graph store somebody else runs.",
+              "type": "object",
               "properties": {
                 "uri": {
+                  "description": "Where it listens: `bolt://host:port`.",
                   "type": "string",
-                  "minLength": 1,
-                  "description": "Where it listens: `bolt://host:port`."
+                  "minLength": 1
                 },
                 "password": {
                   "$ref": "https://xynolog.org/protocol/SecretRef.json"
@@ -71,25 +71,25 @@
             "type",
             "username"
           ],
+          "additionalProperties": false,
           "allOf": [
             {
               "$ref": "https://xynolog.org/protocol/Runner.json"
             }
-          ],
-          "additionalProperties": false
+          ]
         },
         "vectors": {
-          "type": "object",
           "description": "The vector store the Smelter writes and the Librarian reads: the one the launcher runs for the knowledge bases on a machine, at `shared`; one of the knowledge base's own the launcher runs, from `image` with `resources`; or somebody else's, at `external`. Exactly one of the three.",
+          "type": "object",
           "properties": {
             "type": {
+              "description": "The vector store's driver: `qdrant`.",
               "type": "string",
-              "minLength": 1,
-              "description": "The vector store's driver: `qdrant`."
+              "minLength": 1
             },
             "shared": {
-              "type": "object",
               "description": "The vector store the launcher runs for the knowledge bases on a machine (the state home's VectorStore document). Each knowledge base keeps its index in collections of its own there, so nothing is said of it here.",
+              "type": "object",
               "properties": {},
               "additionalProperties": false
             },
@@ -100,19 +100,19 @@
               "$ref": "https://xynolog.org/protocol/Resources.json"
             },
             "external": {
-              "type": "object",
               "description": "A vector store somebody else runs, with the token each service presents to it: the Smelter's may make, write and delete this knowledge base's collections, and the Librarian's may read them.",
+              "type": "object",
               "properties": {
                 "host": {
+                  "description": "A host name or address the stack's containers can reach.",
                   "type": "string",
-                  "minLength": 1,
-                  "description": "A host name or address the stack's containers can reach."
+                  "minLength": 1
                 },
                 "port": {
+                  "description": "The port its REST API listens on.",
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 65535,
-                  "description": "The port its REST API listens on."
+                  "maximum": 65535
                 },
                 "smelterToken": {
                   "$ref": "https://xynolog.org/protocol/SecretRef.json"
@@ -133,6 +133,7 @@
           "required": [
             "type"
           ],
+          "additionalProperties": false,
           "oneOf": [
             {
               "required": [
@@ -202,38 +203,37 @@
                 ]
               }
             }
-          ],
-          "additionalProperties": false
+          ]
         },
         "embedding": {
-          "type": "object",
           "description": "The model that turns text into vectors. Vectors made by one model are not comparable with another's, so the model is the index's.",
+          "type": "object",
           "properties": {
             "type": {
+              "description": "Who serves the model: `ollama`, or `voyage`.",
               "type": "string",
-              "minLength": 1,
-              "description": "Who serves the model: `ollama`, or `voyage`."
+              "minLength": 1
             },
             "model": {
+              "description": "The model, as its provider names it.",
               "type": "string",
-              "minLength": 1,
-              "description": "The model, as its provider names it."
+              "minLength": 1
             },
             "chunking": {
-              "type": "object",
               "description": "How a text is cut before it is embedded.",
+              "type": "object",
               "properties": {
                 "chunkSize": {
+                  "description": "The size of a piece.",
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 9007199254740991,
-                  "description": "The size of a piece."
+                  "maximum": 9007199254740991
                 },
                 "overlap": {
+                  "description": "How much of one piece the next repeats.",
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "How much of one piece the next repeats."
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -243,9 +243,9 @@
               "additionalProperties": false
             },
             "endpoint": {
+              "description": "Where the provider's API is reached. The shared Ollama is stated by no endpoint.",
               "type": "string",
-              "minLength": 1,
-              "description": "Where the provider's API is reached. The shared Ollama is stated by no endpoint."
+              "minLength": 1
             },
             "apiKey": {
               "$ref": "https://xynolog.org/protocol/SecretRef.json"
@@ -259,8 +259,8 @@
           "additionalProperties": false
         },
         "librarian": {
-          "type": "object",
           "description": "The Librarian: it answers gathers and searches from the indexes.",
+          "type": "object",
           "properties": {
             "image": {
               "$ref": "https://xynolog.org/protocol/Image.json"
@@ -269,14 +269,14 @@
               "$ref": "https://xynolog.org/protocol/Resources.json"
             },
             "gather": {
-              "type": "object",
               "description": "How a gather waits.",
+              "type": "object",
               "properties": {
                 "settleTimeoutMs": {
+                  "description": "How long a gather waits for the Smelter to settle a resource, in milliseconds.",
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 9007199254740991,
-                  "description": "How long a gather waits for the Smelter to settle a resource, in milliseconds."
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -285,14 +285,14 @@
               "additionalProperties": false
             },
             "search": {
-              "type": "object",
               "description": "What a search by meaning keeps.",
+              "type": "object",
               "properties": {
                 "semanticFloor": {
+                  "description": "The least similarity a hit by meaning must have.",
                   "type": "number",
                   "minimum": 0,
-                  "maximum": 1,
-                  "description": "The least similarity a hit by meaning must have."
+                  "maximum": 1
                 }
               },
               "required": [
@@ -310,8 +310,8 @@
           "additionalProperties": false
         },
         "smelter": {
-          "type": "object",
           "description": "The Smelter: it writes the vectors and the anchored text.",
+          "type": "object",
           "properties": {
             "image": {
               "$ref": "https://xynolog.org/protocol/Image.json"
@@ -320,10 +320,10 @@
               "$ref": "https://xynolog.org/protocol/Resources.json"
             },
             "pdfsAtOnce": {
+              "description": "How many PDFs it works on at once. A page of a scan held for OCR is large; one for each 2G of its memory is a reading of what fits.",
               "type": "integer",
               "minimum": 1,
-              "maximum": 9007199254740991,
-              "description": "How many PDFs it works on at once. A page of a scan held for OCR is large; one for each 2G of its memory is a reading of what fits."
+              "maximum": 9007199254740991
             }
           },
           "required": [
@@ -334,8 +334,8 @@
           "additionalProperties": false
         },
         "weaver": {
-          "type": "object",
           "description": "The Weaver: it writes the graph.",
+          "type": "object",
           "properties": {
             "image": {
               "$ref": "https://xynolog.org/protocol/Image.json"

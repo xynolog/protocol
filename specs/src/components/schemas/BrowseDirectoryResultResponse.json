@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BrowseDirectoryResultResponse.json",
-  "type": "object",
   "description": "A listing of a directory of the working tree, as the Archivist answers `browse:directory-requested` with it (contract/ARCHIVIST.md).",
+  "type": "object",
   "properties": {
     "path": {
-      "type": "string",
-      "description": "The directory path that was listed, relative to project root"
+      "description": "The directory path that was listed, relative to project root",
+      "type": "string"
     },
     "entries": {
       "type": "array",

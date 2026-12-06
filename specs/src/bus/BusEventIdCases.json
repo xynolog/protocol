@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BusEventIdCases.json",
   "description": "bus/event-id-cases.json: the id a `bus-event` message carries for each frame.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -22,6 +17,7 @@
             "$ref": "https://xynolog.org/protocol/BusFrame.json"
           },
           "id": {
+            "description": "Its id: the persisted id it is, the reply id it is, or an ephemeral one.",
             "oneOf": [
               {
                 "title": "Persisted",
@@ -65,8 +61,7 @@
                 ],
                 "additionalProperties": false
               }
-            ],
-            "description": "Its id: the persisted id it is, the reply id it is, or an ephemeral one."
+            ]
           }
         },
         "required": [
@@ -82,5 +77,10 @@
     "$comment",
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

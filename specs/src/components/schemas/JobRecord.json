@@ -1,15 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JobRecord.json",
-  "type": "object",
   "description": "One job as the queue stores it: the job, and when it last showed life. The dead-worker sweep reads `lastProgressAt`: a running job whose worker has reported nothing for the configured interval is presumed dead. Where the queue keeps these records is the job storage layout, specs/src/jobs/storage.json.",
+  "type": "object",
   "properties": {
     "job": {
       "$ref": "https://xynolog.org/protocol/Job.json"
     },
     "lastProgressAt": {
-      "type": "string",
-      "description": "When the job was created, claimed, checkpointed or last reported progress, as an ISO 8601 timestamp."
+      "description": "When the job was created, claimed, checkpointed or last reported progress, as an ISO 8601 timestamp.",
+      "type": "string"
     }
   },
   "required": [

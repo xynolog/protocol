@@ -1,29 +1,22 @@
-(* Protocol, as the harness reads it: the reader's model of specs/src, and
-   what the harness asks of it. Every shape a case holds anything to, every
-   table it reads and every name it uses of the spec's comes from here, by
-   way of [Xynolog_protocol]: nothing is restated.
+(* Protocol, as the harness reads it: the model definitions/ writes
+   (Definitions), and what the harness asks of it. Every shape a case holds
+   anything to, every table it reads and every name it uses of the spec's
+   comes from here, by way of [Xynolog_protocol]: nothing is restated, and
+   no file of specs/src is read.
 
-   A harness program runs from the repository's root, where specs/src is. *)
+   A harness program runs from the repository's root, where the contract and
+   the harness's fixtures are. *)
 
 open Xynolog_protocol
 
-let root = "specs/src"
-
-let spec =
-  lazy
-    (if not (Sys.file_exists root && Sys.is_directory root) then
-       failwith
-         "the harness runs from the repository's root, and there is no \
-          specs/src here";
-     match Spec.load root with
-     | Ok spec -> spec
-     | Error refusals ->
-         failwith
-           (String.concat "\n"
-              ("the reader refuses specs/src:"
-              :: List.map Decode.error_to_string refusals)))
-
-let spec () = Lazy.force spec
+let spec () =
+  match Definitions.spec with
+  | Ok spec -> spec
+  | Error refusals ->
+      failwith
+        (String.concat "\n"
+           ("the model refuses definitions/:"
+           :: List.map Decode.error_to_string refusals))
 
 (* The value at a path of members within [json], when every step is an
    object holding the next. *)
@@ -47,35 +40,19 @@ let trace_members () =
 
 (* ── Schemas ─────────────────────────────────────────────────────────── *)
 
-let files = Hashtbl.create 64
+let printed =
+  lazy
+    (match Spec.printed (spec ()) with
+    | Ok files -> files
+    | Error refusals ->
+        failwith (String.concat "\n" (List.map Decode.error_to_string refusals)))
 
-let json_of file =
-  match Hashtbl.find_opt files file with
-  | Some json -> json
-  | None ->
-      let json =
-        match Decode.parse_file ~root file with
-        | Ok json -> Some json
-        | Error _ -> None
-      in
-      Hashtbl.replace files file json;
-      json
+(* The JSON a file of specs/src holds, by its path from specs/src: the
+   model's value there as the printer spells it, read again. *)
+let json_of file = List.assoc_opt file (Lazy.force printed)
 
-let schemas = Hashtbl.create 256
-
-(* The schema at a place of specs/src, as [Spec.load] reads one. *)
-let schema_at ({ file; pointer } : Validate.place) =
-  match Hashtbl.find_opt schemas (file, pointer) with
-  | Some found -> found
-  | None ->
-      let found =
-        Option.bind (json_of file) (fun json ->
-            Option.bind (Decode.at_pointer pointer json) (fun node ->
-                Result.to_option
-                  (Result.map fst (Decode.run ~file node Schema.decode))))
-      in
-      Hashtbl.replace schemas (file, pointer) found;
-      found
+(* The schema at a place of specs/src, as the model holds it. *)
+let schema_at place = Spec.schema_at (spec ()) place
 
 let place_of (reference : Decode.reference) =
   let file, pointer = Decode.resolve (spec ()).ids reference in

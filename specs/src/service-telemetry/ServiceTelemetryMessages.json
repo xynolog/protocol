@@ -8,21 +8,21 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "services": {
-      "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
       "description": "The services that log every message of `logged`.",
+      "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/ServiceTelemetryTelemetry.json#/properties/spans/items/properties/services/items"
-      }
+      },
+      "minItems": 1,
+      "uniqueItems": true
     },
     "logged": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each message every one of `services` logs.",
+      "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/SmelterMessages.json#/properties/logged/items"
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

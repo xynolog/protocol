@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionOpenResourceCases.json",
   "description": "session/open-resource-cases.json: which of a knowledge base's open resources a registry asks after, and which stay open.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -19,16 +14,16 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "kb": {
+            "description": "What the knowledge base answers when asked to describe itself: `itself`, the did of the entry it was asked as; `unanswered`, nothing.",
             "type": "string",
             "enum": [
               "itself",
               "unanswered"
-            ],
-            "description": "What the knowledge base answers when asked to describe itself: `itself`, the did of the entry it was asked as; `unanswered`, nothing."
+            ]
           },
           "open": {
-            "type": "array",
             "description": "The ids of the resources open in it before the session is active.",
+            "type": "array",
             "items": {
               "$ref": "https://xynolog.org/protocol/ResourceId.json"
             }
@@ -46,15 +41,15 @@
             }
           },
           "asked": {
-            "type": "array",
             "description": "The ids of the resources the registry asks for, compared as a set.",
+            "type": "array",
             "items": {
               "$ref": "https://xynolog.org/protocol/ResourceId.json"
             }
           },
           "stillOpen": {
-            "type": "array",
             "description": "The ids of the resources open once the checks are done, compared as a set.",
+            "type": "array",
             "items": {
               "$ref": "https://xynolog.org/protocol/ResourceId.json"
             }
@@ -75,5 +70,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

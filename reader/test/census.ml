@@ -1,108 +1,28 @@
-(* census.exe SPECS: the model reads every file of Protocol's specs/src. It
-   refuses itself changed to say what Protocol does not, each change printed
-   as specs/src and read again; and a copy of specs/src laid out, named or
-   spelled otherwise than the model prints it, or that has what the model
-   does not know, or lacks what it names. *)
-
-let rec copy source target =
-  if Sys.is_directory source then (
-    Sys.mkdir target 0o755;
-    Array.iter
-      (fun name ->
-        copy (Filename.concat source name) (Filename.concat target name))
-      (Sys.readdir source))
-  else
-    Out_channel.with_open_bin target (fun out ->
-        Out_channel.output_string out
-          (In_channel.with_open_bin source In_channel.input_all))
+(* census.exe: the model, as definitions/ writes it, refuses itself changed to
+   say what Protocol does not. *)
 
 let id name = Decode.base ^ name
-
-let write path text =
-  Out_channel.with_open_bin path (fun out -> Out_channel.output_string out text)
-
-let messages = function
-  | Ok _ -> []
-  | Error errors -> List.map Decode.error_to_string errors
-
 let failures = ref 0
 
-let refused_with ~what ~why expected found =
-  if not (List.mem expected found) then (
-    Printf.eprintf "%s that %s was not refused with:\n  %s\nbut with:\n" what
-      why expected;
-    List.iter (Printf.eprintf "  %s\n") found;
-    incr failures)
-
-(* A copy of the specs, changed, must be refused with this refusal among
-   those it gives: a case whose refusal the files' layout or a decoder
-   raises, or that changes how a file is spelled. *)
-let refused specs ~why change expected =
-  let copied = Filename.concat (Filename.temp_dir "census" "") "src" in
-  copy specs copied;
-  change copied;
-  refused_with ~what:"A copy" ~why expected (messages (Spec.load copied))
-
-(* specs/src as the model [spec] prints it: each JSON file the model's, and
-   each other file of [specs] as it is. *)
-let printed specs (spec : Spec.t) =
-  let target = Filename.concat (Filename.temp_dir "census" "") "src" in
-  let rec others source target =
-    if Sys.is_directory source then (
-      Sys.mkdir target 0o755;
-      Array.iter
-        (fun name ->
-          others (Filename.concat source name) (Filename.concat target name))
-        (Sys.readdir source))
-    else if not (Filename.check_suffix source ".json") then copy source target
-  in
-  others specs target;
-  List.iter
-    (fun (file, json) ->
-      match Repository.canonical json with
-      | Ok text -> write (Filename.concat target file) text
-      | Error what -> failwith (file ^ ": cannot be spelled: " ^ what))
-    (Print.files spec);
-  target
-
-(* The cases whose refusal a rules module, Validate or a check of what
-   Protocol says raises, each a change to the model; a change to how a file
-   is spelled stays a copy's. *)
-let classified_on_the_model = 275
+(* The census's cases, each a change to the model; the census asserts each
+   one. *)
+let classified_on_the_model = 320
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
    gives. *)
-let model_refused specs spec ~why change expected =
+let model_refused spec ~why change expected =
   incr asserted_on_the_model;
-  refused_with ~what:"A model" ~why expected
-    (messages (Spec.load (printed specs (change spec))))
-
-let rewrite path change =
-  write path (Yojson.Safe.to_string (change (Yojson.Safe.from_file path)))
-
-(* A schema's file named [name]: [members], the inside of a JSON object,
-   after the dialect and the [$id] every schema states. *)
-let identified name members =
-  Printf.sprintf {|{"$schema":"%s","$id":"%s",%s}|} Decode.dialect (id name)
-    members
+  let found = List.map Decode.error_to_string (Spec.refusals (change spec)) in
+  if not (List.mem expected found) then (
+    Printf.eprintf "A model that %s was not refused with:\n  %s\nbut with:\n"
+      why expected;
+    List.iter (Printf.eprintf "  %s\n") found;
+    incr failures)
 
 let members f = function
   | `Assoc members -> `Assoc (f members)
   | _ -> failwith "not an object"
-
-(* Every "$ref" in [json] that names [from] names [onto] instead. *)
-let rec repoint ~from ~onto = function
-  | `Assoc members ->
-      `Assoc
-        (List.map
-           (function
-             | "$ref", `String target when target = from ->
-                 ("$ref", `String onto)
-             | name, value -> (name, repoint ~from ~onto value))
-           members)
-  | `List values -> `List (List.map (repoint ~from ~onto) values)
-  | value -> value
 
 (* [json] with the value at [place], a pointer's tokens, changed. *)
 let rec update place change (json : Yojson.Safe.t) =
@@ -123,41 +43,6 @@ let rec update place change (json : Yojson.Safe.t) =
              else item)
            items)
   | _ -> failwith "no such place"
-
-(* A copy with the value at [place] in [file] changed, refused with
-   [expected] at that file. *)
-let changed specs ~why file place change expected =
-  refused specs ~why
-    (fun copied ->
-      rewrite
-        (Filename.concat copied file)
-        (update
-           (if place = "" then [] else String.split_on_char '/' place)
-           change))
-    (file ^ ": " ^ expected)
-
-let surface specs ~why place change expected =
-  changed specs ~why "client/surface.json" place change expected
-
-(* [text] with each character outside the Basic Multilingual Plane written as
-   JSON's escape of its UTF-16 surrogates: the same value, spelled in ASCII. *)
-let escape_astral text =
-  let out = Buffer.create (String.length text) in
-  let rec from i =
-    if i < String.length text then (
-      let decoded = String.get_utf_8_uchar text i in
-      let length = Uchar.utf_decode_length decoded in
-      let code = Uchar.to_int (Uchar.utf_decode_uchar decoded) in
-      if code > 0xFFFF then
-        let v = code - 0x10000 in
-        Printf.bprintf out "\\u%04x\\u%04x"
-          (0xD800 lor (v lsr 10))
-          (0xDC00 lor (v land 0x3FF))
-      else Buffer.add_string out (String.sub text i length);
-      from (i + length))
-  in
-  from 0;
-  Buffer.contents out
 
 (* [items] with the one at [index] changed. *)
 let nth index change items =
@@ -242,8 +127,7 @@ let wire_member index change =
       })
 
 let signature change : Surface.gives -> Surface.gives = function
-  | Function f ->
-      Function { f with signature = some "signature" change f.signature }
+  | Function f -> Function { signature = some "signature" change f.signature }
   | _ -> failwith "no function"
 
 let parameter_schema change : Surface.parameters_item -> Surface.parameters_item
@@ -537,23 +421,16 @@ let timing_row index change =
       })
 
 let () =
-  let specs =
-    match Sys.argv with
-    | [| _; specs |] -> specs
-    | _ ->
-        prerr_endline "usage: census.exe SPECS";
-        exit 2
-  in
   let spec =
-    match Spec.load specs with
+    match Definitions.spec with
     | Ok spec -> spec
     | Error errors ->
         List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
-        Printf.eprintf "Protocol has %d refusals\n" (List.length errors);
+        Printf.eprintf "definitions/ has %d refusals\n" (List.length errors);
         exit 1
   in
   let refuses ~why file change expected =
-    model_refused specs spec ~why change (file ^ ": " ^ expected)
+    model_refused spec ~why change (file ^ ": " ^ expected)
   in
   (* A table's value is of the type its schema states, through a reference
      into another table's schema too: content.get's content.stream, which
@@ -580,19 +457,20 @@ let () =
         "sdk-telemetry/telemetry.json: content.get's content.stream is not the \
          boolean true";
       exit 1);
-  refused specs ~why:"has a file the model does not know"
-    (fun copied -> write (Filename.concat copied "retry/notes.txt") "")
-    "retry/notes.txt: /: a file the model does not know";
-  refused specs ~why:"lacks a table the model names"
-    (fun copied -> Sys.remove (Filename.concat copied "retry/cases.json"))
-    "retry/cases.json: /: the model reads this file, and Protocol has none";
-  refused specs ~why:"has a service's area with no schema of the service's"
-    (fun copied ->
-      List.iter
-        (fun schema -> Sys.remove (Filename.concat copied ("weaver/" ^ schema)))
-        [ "WeaverConfig.json"; "WeaverHealth.json" ])
-    "weaver: /: is a service's area (Places.services) and holds no schema of \
-     the service's";
+  refuses ~why:"has a service's area with no schema of the service's" "weaver"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        schemas =
+          List.filter
+            (fun (file, _) ->
+              not
+                (List.mem file
+                   [ "weaver/WeaverConfig.json"; "weaver/WeaverHealth.json" ]))
+            spec.schemas;
+      })
+    "/: is a service's area (Places.services) and holds no schema of the \
+     service's";
   refuses ~why:"has a reference naming nothing"
     "components/schemas/Dangling.json"
     (fun (spec : Spec.t) ->
@@ -615,6 +493,47 @@ let () =
       })
     "/$ref: names https://xynolog.org/protocol/Nowhere.json, an $id no JSON \
      Schema states";
+  (* A schema of its own whose [$ref] names [target]. *)
+  let referring target (spec : Spec.t) =
+    let file = "components/schemas/Fragment.json" in
+    {
+      spec with
+      schemas =
+        spec.schemas
+        @ [
+            ( file,
+              Schema.Schema
+                {
+                  Schema.empty with
+                  schema = Some ();
+                  id = Some (id "Fragment.json");
+                  ref_ = Some { target; file; pointer = "/$ref" };
+                } );
+          ];
+    }
+  in
+  refuses ~why:"has a reference into a schema at a place that holds nothing"
+    "components/schemas/Fragment.json"
+    (referring (id "ErrorResponse.json#/properties/nowhere"))
+    "/$ref: names \
+     https://xynolog.org/protocol/ErrorResponse.json#/properties/nowhere, \
+     which is nothing in a JSON Schema";
+  refuses ~why:"has a reference into a schema at a place that is no schema"
+    "components/schemas/Fragment.json"
+    (referring (id "ErrorResponse.json#/required"))
+    "/$ref: names https://xynolog.org/protocol/ErrorResponse.json#/required, \
+     which is not a JSON Schema";
+  refuses ~why:"has a schema name a property twice"
+    "components/schemas/ErrorResponse.json"
+    (schema "components/schemas/ErrorResponse.json" (fun layer ->
+         {
+           layer with
+           properties =
+             Option.map
+               (fun properties -> properties @ [ List.hd properties ])
+               layer.properties;
+         }))
+    "/: holds the key \"error\", written twice, which the printer cannot spell";
   refuses ~why:"has a schema state no $id" "components/schemas/JobId.json"
     (schema "components/schemas/JobId.json" (fun layer ->
          { layer with id = None }))
@@ -631,11 +550,6 @@ let () =
          { layer with schema = None }))
     "/: states no $schema: a JSON Schema states \
      https://json-schema.org/draft/2020-12/schema";
-  changed specs ~why:"has a schema of another dialect"
-    "components/schemas/JobId.json" "$schema"
-    (fun _ -> `String "http://json-schema.org/draft-07/schema#")
-    "/$schema: expected \"https://json-schema.org/draft/2020-12/schema\", \
-     found \"http://json-schema.org/draft-07/schema#\"";
   refuses ~why:"has an $id within a schema"
     "components/schemas/JobDeclined.json"
     (schema "components/schemas/JobDeclined.json"
@@ -796,21 +710,12 @@ let () =
          { m with takes = Some [ ("mark", "MarkJobResult") ] }))
     "/worker/1/record: names HeldJobRecord, whose properties are not, in its \
      order, the first members, taking nothing";
-  surface specs ~why:"has a state unit's member give nothing"
-    "stateUnits/0/members/7"
-    (fun _ -> `Assoc [ ("member", `String "cancelPending") ])
-    "/stateUnits/0/members/7: lacks the member \"gives\"";
   refuses ~why:"has a member of a handed's record give what it is not"
     "client/surface.json"
     (worker_member 1 0 (fun (m : Surface.members_item) ->
          match m.gives with
          | Value g ->
-             {
-               m with
-               gives =
-                 Watched
-                   { form = "watched"; schema = g.schema; absent = g.absent };
-             }
+             { m with gives = Watched { schema = g.schema; absent = g.absent } }
          | _ -> failwith "jobId is no value"))
     "/worker/1/members/0/gives: is not \
      {\"form\":\"value\",\"schema\":{\"$ref\":\"https://xynolog.org/protocol/HeldJobRecord.json#/properties/jobId\"}}, \
@@ -823,7 +728,6 @@ let () =
            gives =
              Function
                {
-                 form = "function";
                  signature =
                    Some { parameters = []; returns = None; absent = None };
                };
@@ -1869,13 +1773,6 @@ let () =
             { count with minimum = Some (-9007199254740992.) })))
     "/properties/retryCount: is an integer whose minimum is below \
      -9007199254740991, the least every SDK's numbers hold exactly";
-  refused specs ~why:"has a schema with a keyword the model does not know"
-    (fun copied ->
-      write
-        (Filename.concat copied "components/schemas/Unknown.json")
-        (identified "Unknown.json"
-           {|"type":"string","contentEncoding":"base64"|}))
-    "components/schemas/Unknown.json: /contentEncoding: an unknown member";
   refuses ~why:"lacks a path item a document names" "openapi.json"
     (fun (spec : Spec.t) ->
       { spec with path_items = without "paths/get-health.json" spec.path_items })
@@ -1915,44 +1812,113 @@ let () =
     "/components/schemas/Health/$ref: lists \
      components/schemas/HealthResponse.json as Health, and a document lists a \
      component by its file's name, HealthResponse";
-  refused specs ~why:"names a response's file in kebab case"
-    (fun copied ->
-      let from = "components/responses/AtCapacity.json" in
-      let onto = "components/responses/at-capacity.json" in
-      Sys.rename (Filename.concat copied from) (Filename.concat copied onto);
-      rewrite (Filename.concat copied "openapi.json") (repoint ~from ~onto);
-      rewrite
-        (Filename.concat copied "paths/subscribe-to-bus.json")
-        (repoint ~from:("../" ^ from) ~onto:("../" ^ onto)))
-    "components/responses/at-capacity.json: /: is named at-capacity, and a \
-     response's file is its name in PascalCase";
-  refused specs ~why:"names a JSON Schema's file in kebab case"
-    (fun copied ->
-      write
-        (Filename.concat copied "components/schemas/lower-case.json")
-        (identified "lower-case.json" {|"type":"string"|}))
-    "components/schemas/lower-case.json: /: is named lower-case, and a JSON \
-     Schema's file is its name in PascalCase";
-  refused specs ~why:"has a directory not named in kebab case"
-    (fun copied ->
-      Sys.rename
-        (Filename.concat copied "librarian/elements")
-        (Filename.concat copied "librarian/Elements"))
-    "librarian/Elements: /: is a directory named Elements, and a directory's \
-     name is in kebab case";
-  refused specs ~why:"has a case table in an area not named in kebab case"
-    (fun copied ->
-      Sys.mkdir (Filename.concat copied "Stray_Area") 0o755;
-      write
-        (Filename.concat copied "Stray_Area/notes-cases.json")
-        (identified "notes-cases.json" {|"type":"object"|}))
-    "Stray_Area: /: is a directory named Stray_Area, and a directory's name is \
-     in kebab case";
-  refused specs ~why:"names a fixture's file not in kebab case"
-    (fun copied ->
-      write (Filename.concat copied "smelter/fixtures/Stray.pdf") "")
-    "smelter/fixtures/Stray.pdf: /: is named Stray, and a file that names no \
-     component is named in kebab case";
+  refuses ~why:"names a response's file in kebab case"
+    "components/responses/at-capacity.json"
+    (fun (spec : Spec.t) ->
+      let repoint (reference : Decode.reference) =
+        if Filename.basename reference.target = "AtCapacity.json" then
+          {
+            reference with
+            target =
+              Filename.concat
+                (Filename.dirname reference.target)
+                "at-capacity.json";
+          }
+        else reference
+      in
+      {
+        spec with
+        responses =
+          List.map
+            (function
+              | "components/responses/AtCapacity.json", response ->
+                  ("components/responses/at-capacity.json", response)
+              | named -> named)
+            spec.responses;
+        gateway =
+          {
+            spec.gateway with
+            components =
+              {
+                spec.gateway.components with
+                responses =
+                  Option.map
+                    (List.map (fun (name, reference) ->
+                         (name, repoint reference)))
+                    spec.gateway.components.responses;
+              };
+          };
+      }
+      |> path_item "paths/subscribe-to-bus.json"
+           (operations (fun o ->
+                {
+                  o with
+                  responses =
+                    List.map
+                      (fun (status, (response : Openapi.response Openapi.or_ref))
+                         ->
+                        ( status,
+                          match response with
+                          | Ref reference -> Openapi.Ref (repoint reference)
+                          | response -> response ))
+                      o.responses;
+                })))
+    "/: is named at-capacity, and a response's file is its name in PascalCase";
+  refuses ~why:"names a JSON Schema's file in kebab case"
+    "components/schemas/lower-case.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        schemas =
+          spec.schemas
+          @ [
+              ( "components/schemas/lower-case.json",
+                Schema.Schema
+                  {
+                    Schema.empty with
+                    schema = Some ();
+                    id = Some (id "lower-case.json");
+                    type_ = Some [ String ];
+                  } );
+            ];
+      })
+    "/: is named lower-case, and a JSON Schema's file is its name in PascalCase";
+  refuses ~why:"has a directory not named in kebab case" "librarian/Elements"
+    (fun (spec : Spec.t) ->
+      let from = "librarian/elements/" in
+      {
+        spec with
+        schemas =
+          List.map
+            (fun (file, schema) ->
+              if String.starts_with ~prefix:from file then
+                ( "librarian/Elements/"
+                  ^ String.sub file (String.length from)
+                      (String.length file - String.length from),
+                  schema )
+              else (file, schema))
+            spec.schemas;
+      })
+    "/: is a directory named Elements, and a directory's name is in kebab case";
+  refuses ~why:"has an area not named in kebab case" "Stray_Area"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        schemas =
+          spec.schemas
+          @ [
+              ( "Stray_Area/Notes.json",
+                Schema.Schema
+                  {
+                    Schema.empty with
+                    schema = Some ();
+                    id = Some (id "Notes.json");
+                    type_ = Some [ Object ];
+                  } );
+            ];
+      })
+    "/: is a directory named Stray_Area, and a directory's name is in kebab \
+     case";
   refuses ~why:"has two responses of one name"
     "archivist/responses/Unauthorized.json"
     (fun (spec : Spec.t) ->
@@ -1990,22 +1956,39 @@ let () =
     "/: is the response Unauthorized, as \
      components/responses/Unauthorized.json is: a response is named by its \
      file, and no two share a name";
-  refused specs ~why:"lacks a table's schema"
-    (fun copied -> Sys.remove (Filename.concat copied "retry/RetryCases.json"))
-    "retry/cases.json: /: has no schema, which would be retry/RetryCases.json";
-  refused specs ~why:"has a table's schema with no table"
-    (fun copied ->
-      write
-        (Filename.concat copied "retry/RetryLost.json")
-        (identified "RetryLost.json"
-           {|"allOf":[{"$ref":"https://xynolog.org/protocol/CaseTable.json"}]|}))
-    "retry/RetryLost.json: /: is a table's schema, and no table beside it is \
-     named for it";
-  refused specs ~why:"has a case table off the top of an area"
-    (fun copied ->
-      write (Filename.concat copied "components/stray-cases.json") "{}")
-    "components/stray-cases.json: /: is a case table, and a table is at the \
-     top of an area";
+  refuses ~why:"has a table's schema with no table" "retry/RetryLost.json"
+    (fun (spec : Spec.t) ->
+      let file = "retry/RetryLost.json" in
+      {
+        spec with
+        schemas =
+          spec.schemas
+          @ [
+              ( file,
+                Schema.Schema
+                  {
+                    Schema.empty with
+                    schema = Some ();
+                    id = Some (id "RetryLost.json");
+                    all_of =
+                      Some
+                        [
+                          Schema.Schema
+                            {
+                              Schema.empty with
+                              ref_ =
+                                Some
+                                  {
+                                    target = id "CaseTable.json";
+                                    file;
+                                    pointer = "/allOf/0/$ref";
+                                  };
+                            };
+                        ];
+                  } );
+            ];
+      })
+    "/: is a table's schema, and no table beside it is named for it";
   refuses ~why:"has a table value its schema refuses" "jobs/retry-cases.json"
     (tables (fun (t : Tables.t) ->
          {
@@ -2124,6 +2107,222 @@ let () =
       })
     "/components/parameters/Tracestate/$ref: names \
      components/parameters/Tracestate.json, which Protocol does not have";
+  refuses ~why:"has a list its schema bounds below emptied" "bus/registry.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           bus_registry =
+             {
+               t.bus_registry with
+               docs = { t.bus_registry.docs with event_name = [] };
+             };
+         }))
+    "/docs/eventName: has fewer than 1 items";
+  refuses ~why:"has a path item no document names"
+    "paths/get-health-at-root.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        gateway = { spec.gateway with paths = without "/" spec.gateway.paths };
+      })
+    "/: is a path item nothing names";
+  refuses ~why:"has a parameter nothing names"
+    "components/parameters/Unnamed.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        parameters =
+          spec.parameters
+          @ [
+              ( "components/parameters/Unnamed.json",
+                List.assoc "components/parameters/Tracestate.json"
+                  spec.parameters );
+            ];
+      })
+    "/: is a parameter nothing names";
+  refuses ~why:"has a response nothing names"
+    "components/responses/Unnamed.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        responses =
+          spec.responses
+          @ [
+              ( "components/responses/Unnamed.json",
+                List.assoc "components/responses/AtCapacity.json" spec.responses
+              );
+            ];
+      })
+    "/: is a response nothing names";
+  (* What a schema's, a reference's or an OpenAPI value's type admits and
+     Protocol does not. *)
+  let keyword ~why file change expected =
+    refuses ~why file (schema file change) expected
+  in
+  let resource_id = "components/schemas/ResourceId.json" in
+  let annotation = "components/schemas/Annotation.json" in
+  let binary = "components/schemas/Binary.json" in
+  keyword ~why:"has an enum value not of its type" resource_id
+    (fun (l : Schema.schema) -> { l with enum = Some [ Int_literal 1 ] })
+    "/enum: holds 1, which is none of string";
+  keyword ~why:"has a const not of its type" resource_id
+    (fun (l : Schema.schema) -> { l with const = Some (Bool_literal true) })
+    "/const: holds true, which is none of string";
+  keyword ~why:"has properties under a type that is no object" resource_id
+    (fun (l : Schema.schema) -> { l with properties = Some [] })
+    "/properties: properties under type string: only object has properties";
+  keyword ~why:"has items under a type that is no array" resource_id
+    (fun (l : Schema.schema) -> { l with items = Some (Boolean_schema true) })
+    "/items: items under type string: only array has items";
+  keyword ~why:"has codes under a type that is no string" annotation
+    (fun (l : Schema.schema) -> { l with codes = Some [ "x" ] })
+    "/x-xynolog-codes: x-xynolog-codes under type object: only string has \
+     x-xynolog-codes";
+  keyword ~why:"has a stream under a type that is no string" annotation
+    (fun (l : Schema.schema) -> { l with stream = Some () })
+    "/x-xynolog-stream: x-xynolog-stream under type object: only string has \
+     x-xynolog-stream";
+  keyword ~why:"has a source under a type that is no string" annotation
+    (fun (l : Schema.schema) -> { l with source = Some () })
+    "/x-xynolog-source: x-xynolog-source under type object: only string has \
+     x-xynolog-source";
+  keyword ~why:"states a type of no name" resource_id
+    (fun (l : Schema.schema) -> { l with type_ = Some [] })
+    "/type: expected a non-empty array";
+  keyword ~why:"has an enum of no value" resource_id
+    (fun (l : Schema.schema) -> { l with enum = Some [] })
+    "/enum: expected a non-empty array";
+  keyword ~why:"has no examples in its examples" resource_id
+    (fun (l : Schema.schema) -> { l with examples = Some [] })
+    "/examples: expected a non-empty array";
+  keyword ~why:"has an allOf of no schema" resource_id
+    (fun (l : Schema.schema) -> { l with all_of = Some [] })
+    "/allOf: expected a non-empty array";
+  keyword ~why:"has an anyOf of no schema" resource_id
+    (fun (l : Schema.schema) -> { l with any_of = Some [] })
+    "/anyOf: expected a non-empty array";
+  keyword ~why:"has a oneOf of no schema" resource_id
+    (fun (l : Schema.schema) -> { l with one_of = Some [] })
+    "/oneOf: expected a non-empty array";
+  keyword ~why:"has codes of no code" resource_id
+    (fun (l : Schema.schema) -> { l with codes = Some [] })
+    "/x-xynolog-codes: expected a non-empty array";
+  keyword ~why:"has an empty code among its codes" resource_id
+    (fun (l : Schema.schema) -> { l with codes = Some [ "" ] })
+    "/x-xynolog-codes/0: expected a non-empty string";
+  keyword ~why:"has type parameters of no type" resource_id
+    (fun (l : Schema.schema) -> { l with type_parameters = Some [] })
+    "/x-xynolog-typeParameters: expected a non-empty array";
+  keyword ~why:"has an empty type parameter among its type parameters"
+    resource_id
+    (fun (l : Schema.schema) -> { l with type_parameters = Some [ "" ] })
+    "/x-xynolog-typeParameters/0: expected a non-empty string";
+  keyword ~why:"is a value of a type parameter of no name" resource_id
+    (fun (l : Schema.schema) -> { l with type_parameter = Some "" })
+    "/x-xynolog-typeParameter: expected a non-empty string";
+  keyword ~why:"states an empty $id" resource_id
+    (fun (l : Schema.schema) -> { l with id = Some "" })
+    "/$id: expected a non-empty string";
+  keyword ~why:"is a stream of what is not bytes" resource_id
+    (fun (l : Schema.schema) -> { l with stream = Some () })
+    "/x-xynolog-stream: x-xynolog-stream without format binary: only bytes are \
+     a stream";
+  keyword ~why:"is a source of what is not bytes" resource_id
+    (fun (l : Schema.schema) -> { l with source = Some () })
+    "/x-xynolog-source: x-xynolog-source without format binary: only bytes are \
+     a source";
+  keyword ~why:"is a source beside a stream" binary
+    (fun (l : Schema.schema) -> { l with stream = Some (); source = Some () })
+    "/x-xynolog-source: x-xynolog-source beside x-xynolog-stream: bytes opened \
+     afresh are not bytes read once";
+  keyword ~why:"is held and no source" binary
+    (fun (l : Schema.schema) -> { l with held = Some () })
+    "/x-xynolog-held: x-xynolog-held without x-xynolog-source: only a source \
+     of bytes is held by its host";
+  keyword ~why:"names nothing by its $ref" resource_id
+    (fun (l : Schema.schema) ->
+      { l with ref_ = Some { Decode.target = ""; file = ""; pointer = "" } })
+    "/$ref: expected a non-empty string";
+  refuses ~why:"has an operation with an empty operationId"
+    "paths/get-current-user.json"
+    (path_item "paths/get-current-user.json"
+       (get (fun (o : Openapi.operation) -> { o with operation_id = "" })))
+    "/get/operationId: expected a non-empty string";
+  refuses ~why:"has a parameter with an empty name"
+    "components/parameters/Tracestate.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        parameters =
+          named "components/parameters/Tracestate.json"
+            (fun (p : Openapi.parameter) -> { p with name = "" })
+            spec.parameters;
+      })
+    "/name: expected a non-empty string";
+  refuses ~why:"has an operation's own parameter with an empty name"
+    "paths/emit-on-bus.json"
+    (emit_on_bus (fun (o : Openapi.operation) ->
+         {
+           o with
+           parameters =
+             some "parameters"
+               (nth 0 (function
+                 | Openapi.Inline (p : Openapi.parameter) ->
+                     Openapi.Inline { p with name = "" }
+                 | Ref _ -> failwith "parameter 0 is a reference"))
+               o.parameters;
+         }))
+    "/post/parameters/0/name: expected a non-empty string";
+  refuses ~why:"has a path item with no operation" "paths/get-current-user.json"
+    (path_item "paths/get-current-user.json" (fun _ ->
+         { Openapi.get = None; put = None; post = None }))
+    "/: a path item with no operation";
+  refuses ~why:"has a document with no server" "openapi.json"
+    (fun (spec : Spec.t) ->
+      { spec with gateway = { spec.gateway with servers = [] } })
+    "/servers: expected a non-empty array";
+  refuses ~why:"has a table row's schema with an enum of no value"
+    "librarian/prompt-cases.json"
+    (tables (fun (t : Tables.t) ->
+         let cases = t.librarian_prompt_cases in
+         {
+           t with
+           librarian_prompt_cases =
+             {
+               cases with
+               elements =
+                 {
+                   cases.elements with
+                   score =
+                     keywords
+                       (fun (l : Schema.schema) -> { l with enum = Some [] })
+                       cases.elements.score;
+                 };
+             };
+         }))
+    "/elements/score/enum: expected a non-empty array";
+  refuses ~why:"has an operation's own parameter whose schema states no type"
+    "paths/emit-on-bus.json"
+    (emit_on_bus (fun (o : Openapi.operation) ->
+         {
+           o with
+           parameters =
+             some "parameters"
+               (nth 0 (function
+                 | Openapi.Inline (p : Openapi.parameter) ->
+                     Openapi.Inline
+                       {
+                         p with
+                         schema =
+                           keywords
+                             (fun (l : Schema.schema) ->
+                               { l with type_ = Some [] })
+                             p.schema;
+                       }
+                 | Ref _ -> failwith "parameter 0 is a reference"))
+               o.parameters;
+         }))
+    "/post/parameters/0/schema/type: expected a non-empty array";
   refuses ~why:"has a component schema that refers into a service's area"
     "components/schemas/Stray.json"
     (fun (spec : Spec.t) ->
@@ -2365,10 +2564,6 @@ let () =
          }))
     "/namespaces/8/methods/4/parameters/1: names jobId, which job.status takes \
      already";
-  surface specs ~why:"has a method say nothing of what it returns"
-    "namespaces/0/methods/0"
-    (members (List.remove_assoc "returns"))
-    "/namespaces/0/methods/0: lacks the member \"returns\"";
   refuses ~why:"has a signal return a value" "client/surface.json"
     (method_ 1 17 (fun (m : Surface.methods_item) ->
          {
@@ -2509,14 +2704,28 @@ let () =
             })))
     "/properties/size: speaks of an offset or of characters and does not say \
      \"code points\": \"How many characters the piece was cut at.\"";
-  refused specs ~why:"spells a counting table's astral characters in ASCII"
-    (fun copied ->
-      let path = Filename.concat copied "text/offset-cases.json" in
-      write path
-        (escape_astral (In_channel.with_open_bin path In_channel.input_all)))
-    "text/offset-cases.json: /: counts offsets or lengths of text and has no \
-     character outside the Basic Multilingual Plane to tell code points from \
-     UTF-16 code units or bytes";
+  refuses ~why:"has a counting table hold no astral character"
+    "text/offset-cases.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           text_offset_cases =
+             {
+               t.text_offset_cases with
+               cases =
+                 List.filter
+                   (fun case ->
+                     not
+                       (String.exists
+                          (fun c -> Char.code c >= 0xF0)
+                          (Yojson.Safe.to_string
+                             (Tables.Text_offset_cases.encode_cases_item case))))
+                   t.text_offset_cases.cases;
+             };
+         }))
+    "/: counts offsets or lengths of text and has no character outside the \
+     Basic Multilingual Plane to tell code points from UTF-16 code units or \
+     bytes";
   refuses ~why:"lets a cancellation name more than a job"
     "components/schemas/JobCancelRequest.json"
     (schema "components/schemas/JobCancelRequest.json"
@@ -3532,7 +3741,7 @@ let () =
                        (fun (member : Surface.modules_item_members_item) :
                             Surface.modules_item_members_item ->
                          match member with
-                         | Reader r -> Reader { r with member = "commentBody" }
+                         | Reader _ -> Reader { member = "commentBody" }
                          | _ -> failwith "the fourth member is no reader")
                        m.members;
                  })
@@ -4021,12 +4230,11 @@ let () =
     incr failures);
   if !failures > 0 then exit 1;
   print_endline
-    "The model reads every file of Protocol, and refuses itself changed, or a \
-     copy of its files, with a stray file, a missing table, a dangling \
-     reference, a schema without its dialect or its $id, an $id within a file \
-     or twice, a schema named by its path, an unknown keyword, a missing path \
-     item, a table without its schema, a schema without its table, a case \
-     table off an area's top, a value its schema refuses, a component the \
+    "The model, as definitions/ writes it, refuses itself changed, with a \
+     dangling reference, a schema without its dialect or its $id, an $id \
+     within a file or twice, a schema named by its path, a file or a directory \
+     misnamed, a service's area with none of its schemas, a missing path item, \
+     a schema without its table, a value its schema refuses, a component the \
      gateway does not list, a service's schema it lists, a gateway route or a \
      component that refers into a service's area, Archivist's own schema among \
      the components, a client surface case whose arguments are not its \

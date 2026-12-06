@@ -1,16 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ResourceMovedPayload.json",
-  "type": "object",
   "description": "Payload for yield:moved domain event",
+  "type": "object",
   "properties": {
     "fromUri": {
-      "type": "string",
-      "description": "Previous file:// URI"
+      "description": "Previous file:// URI",
+      "type": "string"
     },
     "toUri": {
-      "type": "string",
-      "description": "New file:// URI"
+      "description": "New file:// URI",
+      "type": "string"
     }
   },
   "required": [

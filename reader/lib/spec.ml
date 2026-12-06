@@ -1,5 +1,6 @@
-(* The pinned Protocol's specs/src, every file of it accounted for and every
-   JSON file read into the model. A file is one of:
+(* Protocol's model ([t]): what it says that Protocol does not ([refusals]),
+   and what of specs/src is not where it places it ([layout]). A file of
+   specs/src is one of:
    - the two OpenAPI documents (specs/README.md: "the gateway and Archivist
      OpenAPI documents");
    - a path item, which a document's "paths" names, its file named by its
@@ -8,11 +9,9 @@
      file its name in PascalCase, as a schema's is;
    - a table, each of which the model names here and types in Tables;
    - a fixture, which smelter/extraction-cases.json names;
-   - a README.md;
    - a JSON Schema: every other JSON file.
-   Any other file is refused, as is a file the model names that Protocol does
-   not have, and every "$ref" must name a file of the kind its place calls
-   for. *)
+   Any other file is refused, and every "$ref" must name a file of the kind
+   its place calls for. *)
 
 let ( let+ ) result f = Result.map f result
 
@@ -30,6 +29,9 @@ let all results =
       let+ value = result and+ values = rest in
       value :: values)
     results (Ok [])
+
+(* No refusal, or the refusals given. *)
+let unrefused = function [] -> Ok () | errors -> Error errors
 
 type t = {
   gateway : Openapi.document;
@@ -319,144 +321,338 @@ let bounded file (json : Yojson.Safe.t) =
   in
   walk "" json
 
-let load root =
-  let* ids = Places.ids root in
-  let files = walk root "" in
-  let decoded = Hashtbl.create 1024 in
-  let references = ref [] in
-  let decode kind file decoder =
-    if not (List.mem file files) then
-      Error
-        [ refusal file "" "the model reads this file, and Protocol has none" ]
-    else
-      match Decode.parse_file ~root file with
-      | Error error -> Error [ error ]
-      | Ok json -> (
-          match Decode.run ~file json decoder with
-          | Error error -> Error [ error ]
-          | Ok (value, found) ->
-              Hashtbl.replace decoded file (kind, json);
-              references := found @ !references;
-              Ok value)
+(* Each JSON file of specs/src the model holds, as a path from it, and the
+   value the file holds. [Repository.canonical] spells a value as its file's
+   text. *)
+let files (spec : t) =
+  let each encode = List.map (fun (file, value) -> (file, encode value)) in
+  List.sort
+    (fun (a, _) (b, _) -> compare a b)
+    ([
+       ("openapi.json", Openapi.encode_document spec.gateway);
+       ("archivist/openapi.json", Openapi.encode_document spec.archivist);
+     ]
+    @ each Openapi.encode_path_item spec.path_items
+    @ each Openapi.encode_parameter spec.parameters
+    @ each Openapi.encode_response spec.responses
+    @ each Schema.encode spec.schemas
+    @ Tables.encode spec.tables)
+
+(* Each JSON file of specs/src, as the printer spells [spec]'s value there and
+   a reader reads it again: a number is an integer or not as the file writes
+   it. Or each value [Repository.canonical] cannot spell. *)
+let printed spec =
+  Result.map
+    (List.map (fun (file, text) -> (file, Yojson.Safe.from_string text)))
+    (Repository.spelled (files spec))
+
+(* The JSON Schema at [place] in [spec]: none where no schema it holds is
+   there. *)
+let schema_at (spec : t) ({ file; pointer } : Validate.place) =
+  Option.bind (List.assoc_opt file spec.schemas) (Schema.at_pointer pointer)
+
+(* The model of what it is given, and what that holds: each schema's [$id],
+   the services' schemas, the tables' files and errors/codes.json's codes. Or
+   the [$id]s two schemas state. *)
+let assemble ~gateway ~archivist ~path_items ~parameters ~responses ~schemas
+    tables =
+  let+ ids =
+    Decode.ids
+      (List.filter_map
+         (fun (file, (schema : Schema.t)) ->
+           match schema with
+           | Schema { id = Some id; _ } -> Some (id, file)
+           | _ -> None)
+         schemas)
   in
-  let named kind decoder file =
-    let+ value = decode kind file decoder in
-    (file, value)
+  let printed = Tables.encode tables in
+  let table_files = List.sort compare (List.map fst printed) in
+  {
+    gateway;
+    archivist;
+    path_items;
+    parameters;
+    responses;
+    schemas;
+    services = Places.service_schemas ~tables:table_files (List.map fst schemas);
+    tables;
+    table_files;
+    codes =
+      Codes_rules.codes ~read_json:(fun file -> List.assoc_opt file printed);
+    ids;
+  }
+
+(* Spec, lowered from what Author places: each file the value the reader reads
+   there, each kind in its files' order. The rules are not run here. *)
+let lower ~gateway ~archivist ~path_items ~parameters ~responses ~schemas tables
+    =
+  let lowered placed =
+    List.sort (fun (a, _) (b, _) -> compare a b) (List.map Author.lower placed)
   in
-  (* The directory smelter/extraction-cases.json's "fixtures" names, from the
-     repository's root, within specs/src; and the fixtures its cases name. *)
-  let fixtures_of (extraction : Tables.Smelter_extraction_cases.t) =
-    let prefix = "specs/src/" in
-    let directory = extraction.fixtures in
-    if not (String.starts_with ~prefix directory) then
-      Error
-        [
-          refusal "smelter/extraction-cases.json" "/fixtures"
-            "names a directory outside specs/src";
-        ]
-    else
-      let within =
-        String.sub directory (String.length prefix)
-          (String.length directory - String.length prefix)
-      in
-      Ok
-        ( within,
-          List.filter_map
-            (fun (case : Tables.Smelter_extraction_cases.cases_item) ->
-              match case with
-              | Read { fixture; _ } | File_declined { fixture; _ } ->
-                  Some (within ^ "/" ^ fixture)
-              | Bytes_declined _ -> None)
-            extraction.cases )
-  in
-  let* gateway, archivist, tables =
-    let+ gateway = decode Document "openapi.json" Openapi.document
-    and+ archivist = decode Document "archivist/openapi.json" Openapi.document
-    and+ tables =
-      Tables.load { table = (fun file decoder -> decode Table file decoder) }
+  assemble
+    ~gateway:(snd (Author.lower gateway))
+    ~archivist:(snd (Author.lower archivist))
+    ~path_items:(lowered path_items) ~parameters:(lowered parameters)
+    ~responses:(lowered responses) ~schemas:(lowered schemas) tables
+
+let extraction_cases = "smelter/extraction-cases.json"
+
+(* Each fixture smelter/extraction-cases.json names, by its place in the
+   table, as a path within specs/src: in the directory "fixtures" names, from
+   the repository's root, each case's, and each of "heldBeside", which no case
+   names. *)
+let fixtures_of (extraction : Tables.Smelter_extraction_cases.t) =
+  let prefix = "specs/src/" in
+  let directory = extraction.fixtures in
+  if not (String.starts_with ~prefix directory) then
+    Error
+      [
+        refusal extraction_cases "/fixtures"
+          "names a directory outside specs/src";
+      ]
+  else
+    let within name =
+      String.sub directory (String.length prefix)
+        (String.length directory - String.length prefix)
+      ^ "/" ^ name
     in
-    (gateway, archivist, tables)
+    let cased =
+      List.concat
+        (List.mapi
+           (fun i (case : Tables.Smelter_extraction_cases.cases_item) ->
+             match case with
+             | Read { fixture; _ } | File_declined { fixture; _ } ->
+                 [ (Printf.sprintf "/cases/%d/fixture" i, fixture) ]
+             | Bytes_declined _ -> [])
+           extraction.cases)
+    in
+    let ({ encrypted; legible_scan }
+          : Tables.Smelter_extraction_cases.held_beside) =
+      extraction.held_beside
+    in
+    let beside =
+      [
+        ("/heldBeside/encrypted", encrypted);
+        ("/heldBeside/legibleScan", legible_scan);
+      ]
+    in
+    match
+      List.filter
+        (fun (_, name) -> List.exists (fun (_, cased) -> cased = name) cased)
+        beside
+    with
+    | [] ->
+        Ok
+          (List.map
+             (fun (pointer, name) -> (pointer, within name))
+             (cased @ beside))
+    | also_cased ->
+        Error
+          (List.map
+             (fun (pointer, name) ->
+               refusal extraction_cases pointer
+                 (Printf.sprintf
+                    "names the fixture %s, which a case names, and no case \
+                     names a fixture held beside the table"
+                    name))
+             also_cased)
+
+let stem file = Filename.remove_extension (Filename.basename file)
+
+(* Each directory [file] is in, from its own up to specs/src's top. *)
+let rec parents file =
+  match Filename.dirname file with
+  | "." -> []
+  | parent -> parent :: parents parent
+
+(* D5: each of [directories] not named in kebab case. *)
+let misnamed_directories directories =
+  List.sort_uniq compare directories
+  |> List.filter_map (fun directory ->
+      let name = Filename.basename directory in
+      if Places.is_kebab name then None
+      else
+        Some
+          (refusal directory ""
+             (Printf.sprintf
+                "is a directory named %s, and a directory's name is in kebab \
+                 case"
+                name)))
+
+(* What of specs/src at [root] is not where the model places what it holds:
+   a file the model does not know, but a fixture smelter/extraction-cases.json
+   names; a fixture it names that Protocol does not have; a case table off an
+   area's top; a directory the model places nothing in not named in kebab
+   case (the model refuses its own: [held_refusals]); and a file not named in
+   kebab case, but a component's file, which is named in PascalCase. *)
+let layout ~root (spec : t) =
+  let on_disk = walk root "" in
+  let held = Hashtbl.create 1024 in
+  List.iter (fun (file, _) -> Hashtbl.replace held file ()) (files spec);
+  match fixtures_of spec.tables.smelter_extraction_cases with
+  | Error errors -> errors
+  | Ok fixtures ->
+      let directory_names =
+        let placed =
+          List.sort_uniq compare
+            (Hashtbl.fold (fun file () found -> parents file @ found) held [])
+        in
+        misnamed_directories
+          (List.filter
+             (fun directory -> not (List.mem directory placed))
+             (List.concat_map parents on_disk))
+      in
+      let unknown =
+        List.filter_map
+          (fun file ->
+            if
+              Hashtbl.mem held file
+              || List.exists (fun (_, fixture) -> fixture = file) fixtures
+            then None
+            else Some (refusal file "" "a file the model does not know"))
+          on_disk
+      in
+      let missing_fixtures =
+        List.filter_map
+          (fun (pointer, fixture) ->
+            if List.mem fixture on_disk then None
+            else
+              Some
+                (refusal extraction_cases pointer
+                   (Printf.sprintf
+                      "names the fixture %s, which Protocol does not have"
+                      fixture)))
+          fixtures
+      in
+      let stray_case_tables =
+        List.filter_map
+          (fun file ->
+            if Places.is_case_table file && not (List.mem file spec.table_files)
+            then
+              Some
+                (refusal file ""
+                   "is a case table, and a table is at the top of an area")
+            else None)
+          on_disk
+      in
+      let components =
+        List.map fst spec.schemas
+        @ List.map fst spec.parameters
+        @ List.map fst spec.responses
+      in
+      let kebab_files =
+        List.filter_map
+          (fun file ->
+            if List.mem file components || Places.is_kebab (stem file) then None
+            else
+              Some
+                (refusal file ""
+                   (Printf.sprintf
+                      "is named %s, and a file that names no component is \
+                       named in kebab case"
+                      (stem file))))
+          on_disk
+      in
+      directory_names @ unknown @ missing_fixtures @ stray_case_tables
+      @ kebab_files
+
+(* The areas [files] are in, paths from specs/src ([Places.is_area]). *)
+let areas files =
+  List.sort_uniq compare
+    (List.filter_map
+       (fun file ->
+         match String.split_on_char '/' file with
+         | area :: _ :: _ when Places.is_area area -> Some area
+         | _ -> None)
+       files)
+
+(* No refusal, or what [spec] says that Protocol does not, read as its files
+   hold it: [references], each reference it holds written where it is, and
+   [checked], what [Author.checking] refuses of each JSON Schema and each
+   reference it holds. A refusal is given only once what it rests on holds:
+   a value each file can spell, and what each value's type admits and
+   Protocol does not ([checked], and each OpenAPI value's); then a reference
+   that names what its place calls for, and an [$id] and a [$schema] where
+   only a schema's file states them, at its root; then every other rule. *)
+let held_refusals (spec : t) ~references ~checked ~schemas =
+  let* texts = Repository.spelled (files spec) in
+  let files = List.map fst texts in
+  let documents = [ spec.gateway; spec.archivist ] in
+  (* What a document, and a path item it names, names: the files the reader
+     reads as path items, parameters and responses. *)
+  let named values references =
+    let named = named_files spec.ids files references in
+    List.filter (fun (file, _) -> List.mem file named) values
   in
-  let documents = [ gateway; archivist ] in
-  let* path_items =
-    documents
-    |> List.concat_map (fun (document : Openapi.document) ->
-        List.map snd document.paths)
-    |> named_files ids files
-    |> List.map (named Path_item Openapi.path_item)
-    |> all
+  let path_references =
+    List.concat_map
+      (fun (document : Openapi.document) -> List.map snd document.paths)
+      documents
   in
+  let path_items = named spec.path_items path_references in
   let parameter_references =
     List.concat_map component_parameters documents
     @ List.concat_map (fun (_, item) -> operation_parameters item) path_items
   in
-  let* parameters =
-    named_files ids files parameter_references
-    |> List.map (named Parameter Openapi.parameter)
-    |> all
-  in
+  let parameters = named spec.parameters parameter_references in
   let response_references =
     List.concat_map component_responses documents
     @ List.concat_map (fun (_, item) -> operation_responses item) path_items
   in
-  let* responses =
-    named_files ids files response_references
-    |> List.map (named Response Openapi.response)
-    |> all
-  in
-  let* fixture_directory, fixtures =
-    fixtures_of tables.smelter_extraction_cases
-  in
-  let is_fixture file =
-    String.starts_with ~prefix:(fixture_directory ^ "/") file
-  in
-  let is_readme file = Filename.basename file = "README.md" in
-  let schemas =
-    files
-    |> List.filter (fun file ->
-        Filename.check_suffix file ".json"
-        && (not (Hashtbl.mem decoded file))
-        && not (is_fixture file))
-    |> List.map (named Schema_file Schema.decode)
-    |> all
-  in
-  (* D5: every directory is named in kebab case. *)
-  let directory_names =
-    let rec parents file =
-      match Filename.dirname file with
-      | "." -> []
-      | parent -> parent :: parents parent
-    in
-    List.sort_uniq compare (List.concat_map parents files)
-    |> List.filter_map (fun directory ->
-        let name = Filename.basename directory in
-        if Places.is_kebab name then None
-        else
-          Some
-            (refusal directory ""
-               (Printf.sprintf
-                  "is a directory named %s, and a directory's name is in kebab \
-                   case"
-                  name)))
-  in
-  let census =
-    directory_names
-    @ List.filter_map
-        (fun file ->
-          if Hashtbl.mem decoded file || is_readme file || is_fixture file then
-            None
-          else Some (refusal file "" "a file the model does not know"))
-        files
-    @ List.filter_map
-        (fun fixture ->
-          if List.mem fixture files then None
+  let responses = named spec.responses response_references in
+  let unread =
+    let unread what values named =
+      List.filter_map
+        (fun (file, _) ->
+          if List.mem_assoc file named then None
           else
-            Some
-              (refusal "smelter/extraction-cases.json" "/cases"
-                 (Printf.sprintf
-                    "names the fixture %s, which Protocol does not have" fixture)))
-        fixtures
+            Some (refusal file "" (Printf.sprintf "is %s nothing names" what)))
+        values
+    in
+    unread "a path item" spec.path_items path_items
+    @ unread "a parameter" spec.parameters parameters
+    @ unread "a response" spec.responses responses
   in
+  let json = Hashtbl.create 1024 in
+  List.iter
+    (fun (file, text) ->
+      Hashtbl.replace json file (Yojson.Safe.from_string text))
+    texts;
+  let decoded = Hashtbl.create 1024 in
+  let read kind file =
+    Hashtbl.replace decoded file (kind, Hashtbl.find json file)
+  in
+  read Document "openapi.json";
+  read Document "archivist/openapi.json";
+  List.iter (fun (file, _) -> read Path_item file) path_items;
+  List.iter (fun (file, _) -> read Parameter file) parameters;
+  List.iter (fun (file, _) -> read Response file) responses;
+  List.iter (read Table) spec.table_files;
+  List.iter (fun (file, _) -> read Schema_file file) spec.schemas;
+  let references =
+    List.filter
+      (fun (reference : Decode.reference) -> Hashtbl.mem decoded reference.file)
+      references
+  in
+  let at file =
+    List.map (fun (pointer, message) -> refusal file pointer message)
+  in
+  let admitted =
+    List.filter
+      (fun (error : Decode.error) -> Hashtbl.mem decoded error.file)
+      checked
+    @ at "openapi.json" (Openapi.document_refusals spec.gateway)
+    @ at "archivist/openapi.json" (Openapi.document_refusals spec.archivist)
+    @ List.concat_map
+        (fun (file, item) -> at file (Openapi.path_item_refusals item))
+        path_items
+    @ List.concat_map
+        (fun (file, parameter) ->
+          at file (Openapi.parameter_refusals parameter))
+        parameters
+  in
+  let* () = unrefused admitted in
+  let ids = spec.ids in
   (* A schema is named by its [$id], and by nothing else; a path item or a
      response by its path. *)
   let by_path (reference : Decode.reference) =
@@ -510,18 +706,12 @@ let load root =
                   (refused_at reference
                      (Printf.sprintf "names %s, which is nothing in %s"
                         reference.target (kind_name found)))
-            | Some node -> (
-                match
-                  Decode.run ~file:(target ^ "#" ^ fragment) node Schema.decode
-                with
-                | Ok _ -> None
-                | Error error ->
-                    Some
-                      (refused_at reference
-                         (Printf.sprintf
-                            "names %s, which is not a JSON Schema: %s"
-                            reference.target
-                            (Decode.error_to_string error)))))
+            | Some _ when Hashtbl.mem schemas (target, fragment) -> None
+            | Some _ ->
+                Some
+                  (refused_at reference
+                     (Printf.sprintf "names %s, which is not a JSON Schema"
+                        reference.target)))
         | Some (found, _) ->
             Some
               (refused_at reference
@@ -532,11 +722,6 @@ let load root =
               (refused_at reference
                  (Printf.sprintf "names %s, which Protocol does not have"
                     reference.target)))
-  in
-  let path_references =
-    List.concat_map
-      (fun (document : Openapi.document) -> List.map snd document.paths)
-      documents
   in
   let schema_file_references =
     List.concat_map
@@ -556,7 +741,7 @@ let load root =
     @ List.filter_map schema
         (List.filter
            (fun reference -> not (List.exists (same reference) placed))
-           (List.rev !references))
+           references)
   in
   let stated =
     Hashtbl.fold
@@ -566,47 +751,16 @@ let load root =
       decoded []
     |> List.sort compare
   in
-  let tables_here = Places.tables root in
-  let stray_case_tables =
-    List.filter_map
-      (fun file ->
-        if Places.is_case_table file && not (List.mem file tables_here) then
-          Some
-            (refusal file ""
-               "is a case table, and a table is at the top of an area")
-        else None)
-      files
-  in
-  (* What follows resolves each reference through [ids]. *)
-  let* () =
-    match (schemas, unresolved @ stated) with
-    | Error errors, _ -> Error (errors @ census @ stray_case_tables)
-    | Ok _, [] -> Ok ()
-    | Ok _, errors -> Error (census @ stray_case_tables @ errors)
-  in
+  let* () = unrefused (unread @ unresolved @ stated) in
+  let tables_here = spec.table_files in
+  let areas = areas files in
+  let gateway = spec.gateway and archivist = spec.archivist in
+  let tables = spec.tables and codes = spec.codes in
   (* D1's generic check: every table has its schema, every schema that is
      a table's has its table, and each table is what its schema says. *)
-  let read_json file =
-    match Hashtbl.find_opt decoded file with
-    | Some (_, json) -> Some json
-    | None when Sys.file_exists (Filename.concat root file) ->
-        Result.to_option (Decode.parse_file ~root file)
-    | None -> None
-  in
-  let codes = Codes_rules.codes ~read_json in
-  let schema_cache = Hashtbl.create 256 in
+  let read_json file = Option.map snd (Hashtbl.find_opt decoded file) in
   let schema_at ({ file; pointer } : Validate.place) =
-    match Hashtbl.find_opt schema_cache (file, pointer) with
-    | Some found -> found
-    | None ->
-        let found =
-          Option.bind (read_json file) (fun json ->
-              Option.bind (Decode.at_pointer pointer json) (fun node ->
-                  Result.to_option
-                    (Result.map fst (Decode.run ~file node Schema.decode))))
-        in
-        Hashtbl.replace schema_cache (file, pointer) found;
-        found
+    Hashtbl.find_opt schemas (file, pointer)
   in
   let names_case_table file (node : Yojson.Safe.t option) =
     match node with
@@ -620,7 +774,7 @@ let load root =
       (fun file ->
         match String.split_on_char '/' file with
         | [ area; name ]
-          when List.mem area (Places.areas root)
+          when List.mem area areas
                && Filename.check_suffix name ".json"
                && name.[0] >= 'A'
                && name.[0] <= 'Z'
@@ -679,7 +833,7 @@ let load root =
   List.iter
     (fun (reference : Decode.reference) ->
       Hashtbl.add written_in reference.file reference)
-    !references;
+    references;
   let refers file = Hashtbl.find_all written_in file in
   let reach roots =
     let seen = Hashtbl.create 256 in
@@ -758,7 +912,7 @@ let load root =
                    schema refers to component schemas alone"
                   reference.target (target reference)))
         else None)
-      (List.rev !references)
+      references
   in
   let route_leaves =
     List.concat_map
@@ -862,7 +1016,11 @@ let load root =
     Reply_bounds.refusals ~ids ~schema_at tables.bus_registry
       tables.bus_reply_bounds
   in
-  let offset_units = Offset_units.refusals ~root ~read_json files in
+  let offset_units =
+    Offset_units.refusals ~tables:tables_here ~areas
+      ~text:(fun file -> List.assoc_opt file texts)
+      ~read_json files
+  in
   let registry_rules = Registry_rules.refusals ~read_json tables.bus_registry in
   let followed_rules = Followed_rules.refusals ~read_json tables.bus_registry in
   let jobs_rules = Jobs_rules.refusals ~ids ~read_json in
@@ -923,7 +1081,6 @@ let load root =
   (* D5: a file that names a component, a schema, a parameter or a response,
      is the component's name in PascalCase. A document lists each component by that
      name, and no two responses share one. *)
-  let stem file = Filename.remove_extension (Filename.basename file) in
   let pascal name =
     name <> ""
     && name.[0] >= 'A'
@@ -949,22 +1106,10 @@ let load root =
       decoded []
     |> List.sort compare
   in
-  (* D5: every other file is named in kebab case, but a README.md, D5's one
-     exception. *)
-  let kebab_files =
-    List.filter_map
-      (fun file ->
-        match Hashtbl.find_opt decoded file with
-        | Some ((Schema_file | Parameter | Response), _) -> None
-        | _ when is_readme file || Places.is_kebab (stem file) -> None
-        | _ ->
-            Some
-              (refusal file ""
-                 (Printf.sprintf
-                    "is named %s, and a file that names no component is named \
-                     in kebab case"
-                    (stem file))))
-      files
+  (* D5: every directory the model places a file in is named in kebab case. *)
+  let directory_names =
+    misnamed_directories
+      (Hashtbl.fold (fun file _ found -> parents file @ found) decoded [])
   in
   let listed_names =
     List.concat_map
@@ -1005,7 +1150,7 @@ let load root =
                     (String.concat ", " others))))
       files
   in
-  let services = Places.service_schemas ~tables:tables_here files in
+  let services = spec.services in
   let empty_services =
     List.filter_map
       (fun area ->
@@ -1021,74 +1166,77 @@ let load root =
                 the service's"))
       Places.services
   in
-  let census =
-    census @ stray_case_tables @ orphan_schemas @ untaken @ path_item_names
-    @ component_files @ kebab_files @ listed_names @ shared_responses
-    @ empty_services @ validation @ public_api @ client_surface @ mcp_rules
-    @ reply_bounds @ offset_units @ registry_rules @ followed_rules @ jobs_rules
-    @ archivist_rules @ smelter_rules @ identifiers_rules @ client_types_rules
-    @ protocol_rules @ control_rules @ retry_rules @ binary_rules @ worker_rules
-    @ librarian_rules @ graph_rules @ shape_rules @ codes_rules
-    @ telemetry_rules @ logged_rules @ option_defaults @ timing_rules
-  in
-  match (schemas, census) with
-  | Ok schemas, [] ->
-      let table_files =
-        Hashtbl.fold
-          (fun file (kind, _) files ->
-            if kind = Table then file :: files else files)
-          decoded []
-        |> List.sort compare
-      in
-      Ok
-        {
-          gateway;
-          archivist;
-          path_items;
-          parameters;
-          responses;
-          schemas;
-          services;
-          tables;
-          table_files;
-          codes;
-          ids;
-        }
-  | Ok _, errors -> Error errors
-  (* A file that is no JSON Schema leaves the references to it unresolved, so
-     its refusal is given in their place. *)
-  | Error errors, _ -> Error (errors @ census)
+  unrefused
+    (orphan_schemas @ untaken @ path_item_names @ component_files
+   @ directory_names @ listed_names @ shared_responses @ empty_services
+   @ validation @ public_api @ client_surface @ mcp_rules @ reply_bounds
+   @ offset_units @ registry_rules @ followed_rules @ jobs_rules
+   @ archivist_rules @ smelter_rules @ identifiers_rules @ client_types_rules
+   @ protocol_rules @ control_rules @ retry_rules @ binary_rules @ worker_rules
+   @ librarian_rules @ graph_rules @ shape_rules @ codes_rules @ telemetry_rules
+   @ logged_rules @ option_defaults @ timing_rules)
 
-(* Spec, lowered from what Author places: each file the value the reader reads
-   there, each kind in its files' order. The rules are not run here. *)
-let lower ~gateway ~archivist ~path_items ~parameters ~responses ~schemas tables
-    =
-  let lowered placed =
-    List.sort (fun (a, _) (b, _) -> compare a b) (List.map Author.lower placed)
+(* [spec], each file walked as it holds it ([Author.visit]). *)
+let stamp visit (spec : t) =
+  let each stamp =
+    List.map (fun (file, value) -> (file, stamp visit file "" value))
   in
-  let schemas = lowered schemas in
-  let+ ids =
-    Decode.ids
-      (List.filter_map
-         (fun (file, (schema : Schema.t)) ->
-           match schema with
-           | Schema { id = Some id; _ } -> Some (id, file)
-           | _ -> None)
-         schemas)
+  let gateway = Author.stamp_document visit "openapi.json" "" spec.gateway in
+  let archivist =
+    Author.stamp_document visit "archivist/openapi.json" "" spec.archivist
   in
-  let printed = Tables.encode tables in
-  let table_files = List.sort compare (List.map fst printed) in
+  let path_items = each Author.stamp_path_item spec.path_items in
+  let parameters = each Author.stamp_parameter spec.parameters in
+  let responses = each Author.stamp_response spec.responses in
+  let schemas = each Author.stamp_schema spec.schemas in
+  let tables = Tables.stamp visit spec.tables in
+  let given file =
+    List.iter (fun (pointer, schema) -> visit.schema file pointer schema)
+  in
+  given Client_surface.file (Client_surface.schemas tables.client_surface);
+  given Option_defaults.file
+    (Option_defaults.schemas tables.client_option_defaults);
   {
-    gateway = snd (Author.lower gateway);
-    archivist = snd (Author.lower archivist);
-    path_items = lowered path_items;
-    parameters = lowered parameters;
-    responses = lowered responses;
+    spec with
+    gateway;
+    archivist;
+    path_items;
+    parameters;
+    responses;
     schemas;
-    services = Places.service_schemas ~tables:table_files (List.map fst schemas);
     tables;
-    table_files;
-    codes =
-      Codes_rules.codes ~read_json:(fun file -> List.assoc_opt file printed);
-    ids;
   }
+
+(* What the model says that Protocol does not ([held_refusals]), read as its
+   files hold it: each reference written where it is, naming what it names,
+   and what it holds derived again ([assemble]). *)
+let refusals (spec : t) =
+  let references = ref [] and checked = ref [] in
+  let schemas = Hashtbl.create 65536 in
+  let checking = Author.checking (fun error -> checked := error :: !checked) in
+  let visit =
+    {
+      Author.reference =
+        (fun file pointer (reference : Decode.reference) ->
+          let written =
+            checking.reference file pointer { reference with file; pointer }
+          in
+          references := written :: !references;
+          written);
+      schema =
+        (fun file pointer schema ->
+          Hashtbl.replace schemas (file, pointer) schema;
+          checking.schema file pointer schema);
+    }
+  in
+  let walked = stamp visit spec in
+  Result.fold
+    ~ok:(fun () -> [])
+    ~error:Fun.id
+    (let* spec =
+       assemble ~gateway:walked.gateway ~archivist:walked.archivist
+         ~path_items:walked.path_items ~parameters:walked.parameters
+         ~responses:walked.responses ~schemas:walked.schemas walked.tables
+     in
+     held_refusals spec ~references:(List.rev !references)
+       ~checked:(List.rev !checked) ~schemas)

@@ -9,53 +9,52 @@
     },
     "variables": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The variable's name.",
             "type": "string",
-            "pattern": "^[A-Z_][A-Z0-9_]*$",
-            "description": "The variable's name."
+            "pattern": "^[A-Z_][A-Z0-9_]*$"
           },
           "services": {
-            "type": "array",
-            "minItems": 1,
-            "uniqueItems": true,
             "description": "The services that read it.",
+            "type": "array",
             "items": {
               "$ref": "https://xynolog.org/protocol/ServiceTelemetryTelemetry.json#/properties/spans/items/properties/services/items"
-            }
+            },
+            "minItems": 1,
+            "uniqueItems": true
           },
           "readBy": {
+            "description": "What reads it: the service's own code, or the OpenTelemetry SDK.",
             "type": "string",
             "enum": [
               "service",
               "opentelemetry"
-            ],
-            "description": "What reads it: the service's own code, or the OpenTelemetry SDK."
+            ]
           },
           "sdk": {
-            "type": "boolean",
-            "description": "Whether every Xynolog SDK reads it, in every process it runs in."
+            "description": "Whether every Xynolog SDK reads it, in every process it runs in.",
+            "type": "boolean"
           },
           "providedBy": {
+            "description": "What sets it where the launcher runs the service.",
             "type": "string",
             "enum": [
               "launcher",
               "image",
               "operator"
-            ],
-            "description": "What sets it where the launcher runs the service."
+            ]
           },
           "required": {
-            "type": "boolean",
-            "description": "Whether the service refuses to start without it."
+            "description": "Whether the service refuses to start without it.",
+            "type": "boolean"
           },
           "effect": {
+            "description": "What it does.",
             "type": "string",
-            "minLength": 1,
-            "description": "What it does."
+            "minLength": 1
           }
         },
         "required": [
@@ -68,7 +67,8 @@
           "effect"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

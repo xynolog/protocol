@@ -9,35 +9,33 @@
     },
     "kinds": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "properties": {
           "schema": {
+            "description": "The component under components/schemas that states the kind, by name.",
             "type": "string",
-            "pattern": "^[A-Z][A-Za-z0-9]*$",
-            "description": "The component under components/schemas that states the kind, by name."
+            "pattern": "^[A-Z][A-Za-z0-9]*$"
           },
           "properties": {
-            "type": "array",
-            "minItems": 1,
-            "uniqueItems": true,
             "description": "The property names that always carry the kind.",
+            "type": "array",
             "items": {
               "type": "string",
               "pattern": "^_?[a-z][A-Za-z0-9]*$"
-            }
+            },
+            "minItems": 1,
+            "uniqueItems": true
           },
           "accepts": {
             "description": "Strings the kind's rule takes.",
             "type": "array",
-            "minItems": 1,
             "items": {
               "type": "object",
               "properties": {
                 "id": {
-                  "type": "string",
-                  "description": "A string the kind's rule is asked about."
+                  "description": "A string the kind's rule is asked about.",
+                  "type": "string"
                 },
                 "why": {
                   "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
@@ -48,15 +46,16 @@
                 "why"
               ],
               "additionalProperties": false
-            }
+            },
+            "minItems": 1
           },
           "refuses": {
             "description": "Strings the kind's rule does not take.",
             "type": "array",
-            "minItems": 1,
             "items": {
               "$ref": "#/properties/kinds/items/properties/accepts/items"
-            }
+            },
+            "minItems": 1
           }
         },
         "required": [
@@ -66,23 +65,23 @@
           "refuses"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "others": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "properties": {
           "property": {
+            "description": "A property named like an id.",
             "type": "string",
-            "pattern": "^[a-z][A-Za-z0-9]*$",
-            "description": "A property named like an id."
+            "pattern": "^[a-z][A-Za-z0-9]*$"
           },
           "docs": {
+            "description": "What it carries instead.",
             "type": "string",
-            "pattern": "\\S",
-            "description": "What it carries instead."
+            "pattern": "\\S"
           }
         },
         "required": [
@@ -90,7 +89,8 @@
           "docs"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

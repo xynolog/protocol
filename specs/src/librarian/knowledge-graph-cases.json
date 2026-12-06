@@ -26,6 +26,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -38,8 +39,7 @@
           }
         ],
         "edges": []
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a resource whose description states no entity types has none",
@@ -63,6 +63,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -73,8 +74,7 @@
           }
         ],
         "edges": []
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a connection is a node for the resource at its other end, named and typed by the description the connection carries, and an edge to it of the connection's relationship type",
@@ -118,6 +118,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -145,8 +146,7 @@
             "bidirectional": false
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a connection that goes both ways says so on its edge",
@@ -190,6 +190,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -217,8 +218,7 @@
             "bidirectional": true
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a connection with no relationship type is an edge of type link, and a resource at its other end whose description states no entity types has none",
@@ -259,6 +259,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -284,8 +285,7 @@
             "bidirectional": false
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "connections to several resources are nodes and edges in the order the store gives them, and two connections to one resource are one node and two edges",
@@ -361,6 +361,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -408,8 +409,7 @@
             "bidirectional": false
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a connection from the resource to itself adds no second node, and has its edge",
@@ -453,6 +453,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -472,8 +473,7 @@
             "bidirectional": true
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "an annotation that refers to the resource is a citation: its citing resource is a node, named and typed by that resource's view; the annotation is a node, labelled by its motivation, typed by its tagging bodies and holding the whole annotation; and two edges run from the annotation, annotation-of to its citing resource and cites to the resource asked for",
@@ -546,6 +546,7 @@
         }
       },
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -607,8 +608,7 @@
             "type": "cites"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a citing resource that has no view is still a node: it is named by its id and has no entity types",
@@ -651,6 +651,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -701,8 +702,7 @@
             "type": "cites"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a citing resource whose view states no entity types has none, and a citing annotation with no body has none either",
@@ -760,6 +760,7 @@
         }
       },
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -805,8 +806,7 @@
             "type": "cites"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "an annotation whose target is a bare id, being on the whole of its resource, cites from that resource",
@@ -870,6 +870,7 @@
         }
       },
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -920,8 +921,7 @@
             "type": "cites"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "several citations from one resource are one node for that resource, and a node and two edges for each annotation",
@@ -992,6 +992,7 @@
         }
       },
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -1065,8 +1066,7 @@
             "type": "cites"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "citations from two resources are in the order the store gives the annotations: a citing resource's node comes just before the first of its annotations, and a later annotation of the same resource adds only its own node",
@@ -1147,6 +1147,7 @@
         }
       },
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -1252,8 +1253,7 @@
             "type": "cites"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "an annotation on the resource that refers to the resource itself is no citation: it is left out",
@@ -1296,6 +1296,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -1308,8 +1309,7 @@
           }
         ],
         "edges": []
-      },
-      "waited": 0
+      }
     },
     {
       "why": "an annotation on the resource that refers to the resource itself, which the store answers both as one that refers to it and as one on it, is in the graph as an annotation on the resource and has no cites edge",
@@ -1368,6 +1368,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -1407,8 +1408,7 @@
             "type": "annotation-of"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a citing annotation that the store also answers as one on the resource is in the graph once, as the citation: it gets no second node and no edge as an annotation on the resource",
@@ -1467,6 +1467,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -1533,8 +1534,7 @@
             "type": "annotation-of"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a citing annotation the store answers twice is a citation once",
@@ -1582,6 +1582,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -1627,8 +1628,7 @@
             "type": "cites"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a citing resource that is also connected to the resource is one node, which keeps the name and entity types its connection gave it, and both the connection's edge and the citation's two run to it",
@@ -1707,6 +1707,7 @@
         }
       },
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -1760,8 +1761,7 @@
             "type": "cites"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "each annotation on the resource is a node, in the store's order, with an annotation-of edge to the resource: labelled by its motivation, holding the whole annotation, and typed by its tagging bodies alone, so a body that links or comments states no entity type and an annotation with no body has none",
@@ -1854,6 +1854,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -1981,8 +1982,7 @@
             "type": "annotation-of"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "an annotation on the resource that the store answers twice is a node once",
@@ -2030,6 +2030,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -2064,8 +2065,7 @@
             "type": "annotation-of"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a resource with all three has them in one order: itself, then its connections, then its citations, then the annotations on it",
@@ -2179,6 +2179,7 @@
         }
       },
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -2321,8 +2322,7 @@
             "type": "annotation-of"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a resource that neither the graph store nor the views hold is unknown: nothing waits, and the store is asked once",
@@ -2337,8 +2337,8 @@
       },
       "views": {},
       "applied": false,
-      "fails": "unknown",
-      "waited": 0
+      "waited": 0,
+      "fails": "unknown"
     },
     {
       "why": "a resource the views hold, absent from the graph store at first, is built once the applied signal has arrived and the store holds it: the store is asked twice, and nothing more is waited for",
@@ -2389,6 +2389,7 @@
         }
       },
       "applied": true,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -2401,8 +2402,7 @@
           }
         ],
         "edges": []
-      },
-      "waited": 0
+      }
     },
     {
       "why": "the node of a resource the store came to hold late is named by the store's description of it, and not by its view's",
@@ -2454,6 +2454,7 @@
         }
       },
       "applied": true,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -2466,8 +2467,7 @@
           }
         ],
         "edges": []
-      },
-      "waited": 0
+      }
     },
     {
       "why": "where the applied signal has arrived and the store still does not hold the resource, the store is asked again after 25 milliseconds",
@@ -2519,6 +2519,7 @@
         }
       },
       "applied": true,
+      "waited": 25,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -2531,8 +2532,7 @@
           }
         ],
         "edges": []
-      },
-      "waited": 25
+      }
     },
     {
       "why": "where the applied signal has arrived, the store is asked up to six times: a resource it holds only at the sixth is built, after 25, 50, 100 and 200 milliseconds",
@@ -2587,6 +2587,7 @@
         }
       },
       "applied": true,
+      "waited": 375,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -2599,8 +2600,7 @@
           }
         ],
         "edges": []
-      },
-      "waited": 375
+      }
     },
     {
       "why": "where the applied signal has arrived and the store never holds the resource, the build fails as behind after the sixth ask, and not as unknown",
@@ -2643,8 +2643,8 @@
         }
       },
       "applied": true,
-      "fails": "behind",
-      "waited": 375
+      "waited": 375,
+      "fails": "behind"
     },
     {
       "why": "where the applied signal does not arrive, it is waited for for 500 milliseconds, and the store is asked again 25 milliseconds after that: it is not asked when the wait ends",
@@ -2695,6 +2695,7 @@
         }
       },
       "applied": false,
+      "waited": 525,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -2707,8 +2708,7 @@
           }
         ],
         "edges": []
-      },
-      "waited": 525
+      }
     },
     {
       "why": "a resource the store holds at the third ask, with no applied signal, is built after 500, 25 and 50 milliseconds",
@@ -2760,6 +2760,7 @@
         }
       },
       "applied": false,
+      "waited": 575,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -2772,8 +2773,7 @@
           }
         ],
         "edges": []
-      },
-      "waited": 575
+      }
     },
     {
       "why": "a resource the store holds at the fourth ask, with no applied signal, is built after 500, 25, 50 and 100 milliseconds",
@@ -2826,6 +2826,7 @@
         }
       },
       "applied": false,
+      "waited": 675,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -2838,8 +2839,7 @@
           }
         ],
         "edges": []
-      },
-      "waited": 675
+      }
     },
     {
       "why": "with no applied signal the store is asked up to five times: a resource it holds only at the fifth is built, after 500, 25, 50, 100 and 200 milliseconds, with what the store then answers of it",
@@ -2910,6 +2910,7 @@
         }
       },
       "applied": false,
+      "waited": 875,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -2937,8 +2938,7 @@
             "bidirectional": false
           }
         ]
-      },
-      "waited": 875
+      }
     },
     {
       "why": "a resource the views hold and the graph store never comes to hold, with no applied signal, fails as behind after 875 milliseconds and five asks, and not as unknown",
@@ -2980,8 +2980,8 @@
         }
       },
       "applied": false,
-      "fails": "behind",
-      "waited": 875
+      "waited": 875,
+      "fails": "behind"
     },
     {
       "why": "at a depth of 1 the graph is the resource, what it links to and what cites it, and none of those is asked anything",
@@ -3035,6 +3035,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -3097,8 +3098,7 @@
             "type": "cites"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "at a depth of 2 the graph reaches what a resource the resource links to links to: that resource is a node, named and typed by the description its connection carries, with a link edge to it from the resource that links to it, and it is asked nothing itself",
@@ -3155,6 +3155,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -3194,8 +3195,7 @@
             "bidirectional": false
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "at a depth of 2 the graph reaches what cites a resource the resource links to: the citing resource is a node, named and typed by its view, with a link edge from it that states no bidirectional flag, and the citing annotation is no node",
@@ -3274,6 +3274,7 @@
         }
       },
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -3312,8 +3313,7 @@
             "type": "link"
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "at a depth of 2 the graph reaches what a resource that cites the resource links to",
@@ -3373,6 +3373,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -3435,8 +3436,7 @@
             "bidirectional": false
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a link back to the resource asked for adds no node and has its edge: a resource that cites the resource links to it, and the link edge from it is beside the citation's two",
@@ -3499,6 +3499,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -3555,8 +3556,7 @@
             "bidirectional": false
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a link that goes both ways is one edge: found again from its other end, as a connection back and as what cites that end, it adds no edge",
@@ -3629,6 +3629,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -3654,8 +3655,7 @@
             "bidirectional": true
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "beyond the first link out a link found twice is one edge: two connections to one resource, and the link that reached a resource found again as what cites it",
@@ -3734,6 +3734,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -3771,8 +3772,7 @@
             "bidirectional": false
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a resource reached by two ways is one node, which keeps the name and entity types it was first given, and each way has its edge",
@@ -3856,6 +3856,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -3913,8 +3914,7 @@
             "bidirectional": false
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "the annotations on a resource further out are not nodes: the store is not asked for them and its view's are not read, and one of them that refers to the resource it is on is no link",
@@ -4016,6 +4016,7 @@
         }
       },
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -4041,8 +4042,7 @@
             "bidirectional": false
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "at a depth of 3 the graph reaches three links out, and a resource three links out is asked nothing",
@@ -4110,6 +4110,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -4159,8 +4160,7 @@
             "bidirectional": false
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "nodes and edges beyond the first link out follow it a link at a time, the nearest first: each resource is asked in the order it was added, and its connections come before what cites it",
@@ -4275,6 +4275,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -4359,8 +4360,7 @@
             "bidirectional": false
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "two resources that each link to the other, where neither connection says it goes both ways, have an edge each way",
@@ -4428,6 +4428,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -4471,8 +4472,7 @@
             "bidirectional": false
           }
         ]
-      },
-      "waited": 0
+      }
     },
     {
       "why": "a link found first as what cites a resource, and again as the citing resource's own connection, is one edge, the first found, and states no bidirectional flag",
@@ -4546,6 +4546,7 @@
       },
       "views": {},
       "applied": false,
+      "waited": 0,
       "knowledgeGraph": {
         "nodes": [
           {
@@ -4582,8 +4583,7 @@
             "type": "link"
           }
         ]
-      },
-      "waited": 0
+      }
     }
   ]
 }

@@ -6,6 +6,7 @@
   (:standard -open Xynolog_protocol_schema))
  (libraries
   xynolog-protocol
+  xynolog-protocol.definitions
   xynolog-protocol.schema
   eio
   eio.unix

@@ -2,29 +2,18 @@
    (Places.harness_models), written as OCaml: the text of tables.ml.
 
    Each table is a module named as its schema (Places.model_of), of types,
-   strict decoders, the encoders that write what they read, and [stamp], which
-   writes each reference a value holds where the value is written; its own
-   model [t], [decode], [encode] and [stamp] last. Then [t], every table's
-   model, [load], which decodes each table through its own, [encode], each
-   table's file and the table as it holds it, and [stamp], each table with its
-   references written in its file. *)
+   the encoders that write each as its file holds it, and [stamp], which
+   walks a value as its file holds it ([Author.visit]); its own model [t],
+   [encode] and [stamp] last. A harness model's module has a strict decoder
+   of each type too, and its own [decode]: the harness reads its files. Then
+   [t], every table's model, [encode], each table's file and the table as it
+   holds it, and [stamp], each table walked as its file holds it. *)
 
 open Xynolog_protocol_schema
 open Model
 
-(* Printing. A type's decoder has its name, but a table's own, [decode]. *)
+(* Printing. A type's decoder has its name, but a model's own, [decode]. *)
 let decoder_name = function "t" -> "decode" | name -> name
-
-(* A constant's type, which holds it. *)
-let constant_type : Yojson.Safe.t -> ty = function
-  | `String _ -> String
-  | `Int _ -> Int
-  | `Float _ -> Float
-  | `Bool _ -> Bool
-  | v ->
-      invalid_arg
-        ("a constant of no scalar type, which no table states: "
-       ^ Yojson.Safe.to_string v)
 
 (* A constant as an OCaml expression of its type. *)
 let constant_expr : Yojson.Safe.t -> string = function
@@ -49,7 +38,7 @@ let rec type_expr = function
   | Json -> "Yojson.Safe.t"
   | Json_schema -> "Schema.t"
   | Reference -> "Decode.reference"
-  | Constant v -> type_expr (constant_type v)
+  | Constant _ -> "unit"
   | List t -> "(" ^ type_expr t ^ ") list"
   | Map (keys, values) ->
       "(" ^ type_expr keys ^ " * " ^ type_expr values ^ ") list"
@@ -62,10 +51,12 @@ let rec decoder = function
   | Float -> "Decode.number"
   | Bool -> "Decode.bool"
   | Json -> "Decode.json"
-  | Json_schema -> "Schema.decode"
+  | Json_schema ->
+      invalid_arg
+        "a harness model holds a JSON Schema, which no decoder reads: \
+         Protocol's are written in definitions/"
   | Reference -> "Decode.reference"
-  | Constant v ->
-      Printf.sprintf "(fun cursor -> %s cursor; %s)" (check v) (constant_expr v)
+  | Constant v -> check v
   | List t -> "(Decode.list " ^ decoder t ^ ")"
   | Map (String, values) -> "(Decode.map " ^ decoder values ^ ")"
   | Map (keys, values) ->
@@ -89,7 +80,7 @@ let rec encoder = function
   | Json -> "Fun.id"
   | Json_schema -> "Schema.encode"
   | Reference -> "(fun (r : Decode.reference) -> `String r.target)"
-  | Constant v -> encoder (constant_type v)
+  | Constant v -> "(fun () -> " ^ json_expr v ^ ")"
   | List t -> "(fun vs -> `List (List.map " ^ encoder t ^ " vs))"
   | Map (keys, values) ->
       Printf.sprintf
@@ -109,71 +100,71 @@ and key = function
 let strings xs =
   "[" ^ String.concat "; " (List.map (Printf.sprintf "%S") xs) ^ "]"
 
-let print_decl buffer = function
-  | Record (name, []) ->
-      Printf.bprintf buffer
-        "type %s = unit\n\nlet %s = Decode.obj (fun _ -> ())\n\n" name
-        (decoder_name name);
-      Printf.bprintf buffer "let %s (() : %s) : Yojson.Safe.t = `Assoc []\n\n"
-        (encoder_name name) name
-  | Record (name, fields) ->
-      Printf.bprintf buffer "type %s = {\n" name;
-      List.iter
-        (fun f ->
-          Printf.bprintf buffer "  %s : %s;\n" f.label
-            (if f.required then type_expr f.ty
-             else "(" ^ type_expr f.ty ^ ") option"))
-        fields;
-      Printf.bprintf buffer
-        "}\n\nlet %s =\n  Decode.obj (fun o : %s ->\n    {\n"
-        (decoder_name name) name;
-      List.iter
-        (fun f ->
-          Printf.bprintf buffer "      %s = Decode.%s o %S %s;\n" f.label
-            (if f.required then "required" else "optional")
-            f.key (decoder f.ty))
-        fields;
-      Printf.bprintf buffer "    })\n\n";
-      Printf.bprintf buffer
-        "let %s (v : %s) : Yojson.Safe.t =\n\
-        \  `Assoc (List.filter_map Fun.id [\n"
-        (encoder_name name) name;
-      List.iter
-        (fun f ->
-          if f.required then
-            Printf.bprintf buffer "    Some (%S, %s v.%s);\n" f.key
-              (encoder f.ty) f.label
-          else
-            Printf.bprintf buffer "    Option.map (fun x -> (%S, %s x)) v.%s;\n"
-              f.key (encoder f.ty) f.label)
-        fields;
-      Printf.bprintf buffer "  ])\n\n"
+let print_type decls buffer = function
+  | Record (name, fields) -> (
+      match List.filter holds_value fields with
+      | [] -> Printf.bprintf buffer "type %s = unit\n\n" name
+      | held ->
+          Printf.bprintf buffer "type %s = {\n" name;
+          List.iter
+            (fun f ->
+              Printf.bprintf buffer "  %s : %s;\n" f.label
+                (if f.required then type_expr f.ty
+                 else "(" ^ type_expr f.ty ^ ") option"))
+            held;
+          Buffer.add_string buffer "}\n\n")
   | Enum (name, cases) ->
       Printf.bprintf buffer "type %s = %s\n\n" name
-        (String.concat " | " (List.map fst cases));
-      Printf.bprintf buffer "let %s = Decode.enum [ %s ]\n\n" name
-        (String.concat "; "
-           (List.map (fun (c, v) -> Printf.sprintf "(%S, %s)" v c) cases));
-      Printf.bprintf buffer "let %s_value = function %s\n\n" name
-        (String.concat " | "
-           (List.map (fun (c, v) -> Printf.sprintf "%s -> %S" c v) cases));
-      Printf.bprintf buffer "let %s_all = [ %s ]\n\n" name
-        (String.concat "; " (List.map fst cases));
-      Printf.bprintf buffer
-        "let %s (v : %s) : Yojson.Safe.t = `String (%s_value v)\n\n"
-        (encoder_name name) name name
+        (String.concat " | " (List.map fst cases))
   | Variant (name, cases) ->
       Printf.bprintf buffer "type %s =\n" name;
       List.iter
         (fun c ->
-          match c.payload with
-          | Constant _ -> Printf.bprintf buffer "  | %s\n" c.name
-          | ty -> Printf.bprintf buffer "  | %s of %s\n" c.name (type_expr ty))
+          if holds_nothing decls c.payload then
+            Printf.bprintf buffer "  | %s\n" c.name
+          else
+            Printf.bprintf buffer "  | %s of %s\n" c.name (type_expr c.payload))
         cases;
+      Buffer.add_string buffer "\n"
+
+let print_decoder decls buffer = function
+  | Record (name, fields) ->
+      let held = List.filter holds_value fields in
+      let checked =
+        List.filter_map
+          (fun f ->
+            if holds_value f then None
+            else
+              Some
+                (Printf.sprintf "Decode.required o %S %s;\n      " f.key
+                   (decoder f.ty)))
+          fields
+      in
+      if held = [] then
+        Printf.bprintf buffer
+          "let %s =\n  Decode.obj (fun %s : %s ->\n      %s())\n\n"
+          (decoder_name name)
+          (if checked = [] then "_" else "o")
+          name (String.concat "" checked)
+      else (
+        Printf.bprintf buffer "let %s =\n  Decode.obj (fun o : %s ->\n    %s{\n"
+          (decoder_name name) name (String.concat "" checked);
+        List.iter
+          (fun f ->
+            Printf.bprintf buffer "      %s = Decode.%s o %S %s;\n" f.label
+              (if f.required then "required" else "optional")
+              f.key (decoder f.ty))
+          held;
+        Printf.bprintf buffer "    })\n\n")
+  | Enum (name, cases) ->
+      Printf.bprintf buffer "let %s = Decode.enum [ %s ]\n\n" name
+        (String.concat "; "
+           (List.map (fun (c, v) -> Printf.sprintf "(%S, %s)" v c) cases))
+  | Variant (name, cases) ->
       let build c =
         match c.payload with
-        | Constant v ->
-            Printf.sprintf "(fun cursor -> %s cursor; %s)" (check v) c.name
+        | ty when holds_nothing decls ty ->
+            Printf.sprintf "(fun cursor -> %s cursor; %s)" (decoder ty) c.name
         | ty ->
             Printf.sprintf "(fun cursor -> %s (%s cursor))" c.name (decoder ty)
       in
@@ -182,8 +173,8 @@ let print_decl buffer = function
           (fun c -> match c.dispatch with Object _ -> true | Kind _ -> false)
           cases
       in
-      Printf.bprintf buffer
-        "\nlet %s cursor =\n  match Decode.kind cursor with\n" name;
+      Printf.bprintf buffer "let %s cursor =\n  match Decode.kind cursor with\n"
+        name;
       if objects <> [] then (
         Printf.bprintf buffer "  | Decode.Object ->\n      Decode.one_of [\n";
         List.iter
@@ -214,23 +205,66 @@ let print_decl buffer = function
           | Object _ -> ())
         cases;
       Printf.bprintf buffer
-        "  | _ -> Decode.refuse cursor \"is none of the oneOf's members\"\n\n";
+        "  | _ -> Decode.refuse cursor \"is none of the oneOf's members\"\n\n"
+
+let print_encoder decls buffer = function
+  | Record (name, fields) ->
+      Printf.bprintf buffer
+        "let %s (%s : %s) : Yojson.Safe.t =\n\
+        \  `Assoc (List.filter_map Fun.id [\n"
+        (encoder_name name)
+        (if List.exists holds_value fields then "v" else "()")
+        name;
+      List.iter
+        (fun f ->
+          match f.ty with
+          | ty when not (holds_value f) ->
+              Printf.bprintf buffer "    Some (%S, %s ());\n" f.key (encoder ty)
+          | ty when f.required ->
+              Printf.bprintf buffer "    Some (%S, %s v.%s);\n" f.key
+                (encoder ty) f.label
+          | ty ->
+              Printf.bprintf buffer
+                "    Option.map (fun x -> (%S, %s x)) v.%s;\n" f.key
+                (encoder ty) f.label)
+        fields;
+      Printf.bprintf buffer "  ])\n\n";
+      (* Each constant the record requires, which it does not hold, stated
+         once. *)
+      List.iter
+        (fun f ->
+          match f.ty with
+          | Constant v when f.required ->
+              Printf.bprintf buffer "let %s_%s = %s\n\n" name f.label
+                (constant_expr v)
+          | _ -> ())
+        fields
+  | Enum (name, cases) ->
+      Printf.bprintf buffer "let %s_value = function %s\n\n" name
+        (String.concat " | "
+           (List.map (fun (c, v) -> Printf.sprintf "%s -> %S" c v) cases));
+      Printf.bprintf buffer "let %s_all = [ %s ]\n\n" name
+        (String.concat "; " (List.map fst cases));
+      Printf.bprintf buffer
+        "let %s (v : %s) : Yojson.Safe.t = `String (%s_value v)\n\n"
+        (encoder_name name) name name
+  | Variant (name, cases) ->
       Printf.bprintf buffer "let %s : %s -> Yojson.Safe.t = function\n"
         (encoder_name name) name;
       List.iter
         (fun c ->
           match c.payload with
-          | Constant v ->
-              Printf.bprintf buffer "  | %s -> %s\n" c.name (json_expr v)
+          | ty when holds_nothing decls ty ->
+              Printf.bprintf buffer "  | %s -> %s ()\n" c.name (encoder ty)
           | ty -> Printf.bprintf buffer "  | %s v -> %s v\n" c.name (encoder ty))
         cases;
       Buffer.add_string buffer "\n"
 
-(* Stamping. A type's stamper writes each reference a value of it holds
-   where the value is written: its file, and the JSON Pointer of each
-   reference in it. A type holds a reference when it is one, a JSON Schema, or
-   is made of what holds one; a type that holds none has no stamper, but a
-   model's own [t], whose [stamp] is the identity. *)
+(* Stamping. A type's stamper walks a value of it as its file holds it,
+   giving its visit each reference and each JSON Schema it holds, with the
+   file and the JSON Pointer each is at. A type holds a reference when it is
+   one, a JSON Schema, or is made of what holds one; a type that holds none
+   has no stamper, but a model's own [t], whose [stamp] is the identity. *)
 let stamper_name = function "t" -> "stamp" | name -> "stamp_" ^ name
 
 (* Whether a value of a type of [decls] holds a reference: [decls] are each
@@ -257,8 +291,8 @@ let holding decls =
   holds
 
 let rec stamper = function
-  | Reference -> "Author.stamp_reference"
-  | Json_schema -> "Author.stamp_schema"
+  | Reference -> "visit.Author.reference"
+  | Json_schema -> "(Author.stamp_schema visit)"
   | List t ->
       Printf.sprintf
         "(fun file pointer vs -> List.mapi (fun i v -> %s file (pointer ^ \
@@ -272,7 +306,7 @@ let rec stamper = function
   | Nullable t ->
       Printf.sprintf "(fun file pointer -> Option.map (%s file pointer))"
         (stamper t)
-  | Named name -> stamper_name name
+  | Named name -> Printf.sprintf "(%s visit)" (stamper_name name)
   | (String | Int | Float | Bool | Json | Constant _) as ty ->
       invalid_arg
         ("a type that holds no reference has no stamper: " ^ type_expr ty)
@@ -280,9 +314,12 @@ let rec stamper = function
 let print_stamp holds buffer = function
   | Record (name, fields) when List.exists (fun f -> holds f.ty) fields ->
       let held = List.filter (fun f -> holds f.ty) fields in
-      Printf.bprintf buffer "let %s file pointer (v : %s) : %s =\n  { %s"
+      Printf.bprintf buffer
+        "let %s (visit : Author.visit) file pointer (v : %s) : %s =\n  { %s"
         (stamper_name name) name name
-        (if List.length held = List.length fields then "" else "v with ");
+        (if List.length held = List.length (List.filter holds_value fields) then
+           ""
+         else "v with ");
       List.iter
         (fun f ->
           let at =
@@ -297,7 +334,8 @@ let print_stamp holds buffer = function
         held;
       Buffer.add_string buffer "}\n\n"
   | Variant (name, cases) when List.exists (fun c -> holds c.payload) cases ->
-      Printf.bprintf buffer "let %s file pointer : %s -> %s = function\n"
+      Printf.bprintf buffer
+        "let %s (visit : Author.visit) file pointer : %s -> %s = function\n"
         (stamper_name name) name name;
       List.iter
         (fun c ->
@@ -310,8 +348,20 @@ let print_stamp holds buffer = function
       Buffer.add_string buffer "\n"
   | Record ("t", _) | Variant ("t", _) | Enum ("t", _) ->
       Buffer.add_string buffer
-        "let stamp (_ : string) (_ : string) (v : t) = v\n\n"
+        "let stamp (_ : Author.visit) (_ : string) (_ : string) (v : t) = v\n\n"
   | Record _ | Variant _ | Enum _ -> ()
+
+(* [m]'s module: each of its declarations printed by [printers], in turn,
+   then their stampers. *)
+let print_module buffer ~about printers m =
+  Printf.bprintf buffer "module %s = struct\n"
+    (String.capitalize_ascii m.model_name);
+  Printf.bprintf buffer "  (* %s *)\n\n" about;
+  List.iter
+    (fun decl -> List.iter (fun print -> print m.decls buffer decl) printers)
+    m.decls;
+  List.iter (print_stamp (holding m.decls) buffer) m.decls;
+  Buffer.add_string buffer "end\n\n"
 
 let write { tables; harness } =
   let buffer = Buffer.create (1 lsl 20) in
@@ -319,24 +369,21 @@ let write { tables; harness } =
     "(* Every table's model, derived from its schema by reader/derive. *)\n\n";
   List.iter
     (fun m ->
-      Printf.bprintf buffer "module %s = struct\n"
-        (String.capitalize_ascii m.model_name);
-      Printf.bprintf buffer "  (* %s, by %s *)\n\n" m.path m.schema;
-      List.iter (print_decl buffer) m.decls;
-      List.iter (print_stamp (holding m.decls) buffer) m.decls;
-      Buffer.add_string buffer "end\n\n")
+      print_module buffer
+        ~about:(m.path ^ ", by " ^ m.schema)
+        [ print_type; print_encoder ]
+        m)
     tables;
   (* Each model of the conformance harness's files, the corpus's and the
-     manifest's: a module of the types its schema gives, its own [t] and
-     [decode] last, though it is no table's. *)
+     manifest's, which the harness reads: a module of the types its schema
+     gives, each with its decoder, its own [t] and [decode] last, though it
+     is no table's. *)
   List.iter
     (fun m ->
-      Printf.bprintf buffer "module %s = struct\n"
-        (String.capitalize_ascii m.model_name);
-      Printf.bprintf buffer "  (* %s, the conformance harness's *)\n\n" m.path;
-      List.iter (print_decl buffer) m.decls;
-      List.iter (print_stamp (holding m.decls) buffer) m.decls;
-      Buffer.add_string buffer "end\n\n")
+      print_module buffer
+        ~about:(m.path ^ ", the conformance harness's")
+        [ print_type; print_decoder; print_encoder ]
+        m)
     harness;
   let derived = List.map (fun m -> (m.path, m.model_name)) tables in
   Buffer.add_string buffer "type t = {\n";
@@ -346,29 +393,6 @@ let write { tables; harness } =
         (String.capitalize_ascii model))
     derived;
   Buffer.add_string buffer "}\n\n";
-  Buffer.add_string buffer
-    "type loader = { table : 'a. string -> (Decode.cursor -> 'a) -> ('a, \
-     Decode.error list) result }\n\n\
-     let ( let+ ) result f = Result.map f result\n\n\
-     let ( and+ ) a b =\n\
-    \  match (a, b) with\n\
-    \  | Ok a, Ok b -> Ok (a, b)\n\
-    \  | Error e, Ok _ | Ok _, Error e -> Error e\n\
-    \  | Error a, Error b -> Error (a @ b)\n\n\
-     let files = [ ";
-  Buffer.add_string buffer
-    (String.concat "; "
-       (List.map (fun (table, _) -> Printf.sprintf "%S" table) derived));
-  Buffer.add_string buffer " ]\n\nlet load { table } =\n";
-  List.iteri
-    (fun i (table, model) ->
-      Printf.bprintf buffer "  %s %s = table %S %s.decode\n"
-        (if i = 0 then "let+" else "and+")
-        model table
-        (String.capitalize_ascii model))
-    derived;
-  Printf.bprintf buffer "  in\n  { %s }\n"
-    (String.concat "; " (List.map snd derived));
   Buffer.add_string buffer
     "\n\
      (* Each table's file, and the table as its file holds it. *)\n\
@@ -383,12 +407,12 @@ let write { tables; harness } =
   Buffer.add_string buffer "  ]\n";
   Buffer.add_string buffer
     "\n\
-     (* Each table, its references written in its file. *)\n\
-     let stamp tables =\n\
+     (* Each table, walked as its file holds it. *)\n\
+     let stamp visit tables =\n\
     \  {\n";
   List.iter
     (fun (table, model) ->
-      Printf.bprintf buffer "    %s = %s.stamp %S \"\" tables.%s;\n" model
+      Printf.bprintf buffer "    %s = %s.stamp visit %S \"\" tables.%s;\n" model
         (String.capitalize_ascii model)
         table model)
     derived;

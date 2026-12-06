@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/DispatcherHealth.json",
-  "type": "object",
   "description": "The dispatcher's liveness answer. It answers only once its queue has connected and its bus pumps are attached, so a 200 means it can take work.",
+  "type": "object",
   "properties": {
     "status": {
       "type": "string",
@@ -11,11 +11,11 @@
       ]
     },
     "queue": {
+      "description": "The queue it holds.",
       "type": "string",
       "enum": [
         "jetstream"
-      ],
-      "description": "The queue it holds."
+      ]
     }
   },
   "required": [

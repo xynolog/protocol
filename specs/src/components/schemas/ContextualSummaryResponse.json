@@ -7,8 +7,8 @@
       "type": "string"
     },
     "relevantFields": {
-      "type": "object",
       "description": "What the summary is of: the resource the annotation is on, and the annotation's entity types.",
+      "type": "object",
       "properties": {
         "resourceId": {
           "$ref": "https://xynolog.org/protocol/ResourceId.json"

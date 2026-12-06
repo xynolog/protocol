@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionGatewayUrlCases.json",
   "description": "session/gateway-url-cases.json: an HTTP endpoint, and the origin a client reaches its gateway at.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -22,11 +17,11 @@
             "$ref": "https://xynolog.org/protocol/HttpEndpoint.json"
           },
           "origin": {
+            "description": "The gateway's origin, or null when the host is refused.",
             "type": [
               "string",
               "null"
-            ],
-            "description": "The gateway's origin, or null when the host is refused."
+            ]
           }
         },
         "required": [
@@ -41,5 +36,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

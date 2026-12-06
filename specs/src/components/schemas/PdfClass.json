@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/PdfClass.json",
+  "description": "The class a PDF is sorted into, which decides how its text is read. smelter/extraction-cases.json states what each class is.",
   "type": "string",
   "enum": [
     "A",
@@ -10,6 +11,5 @@
     "E",
     "F",
     "G"
-  ],
-  "description": "The class a PDF is sorted into, which decides how its text is read. smelter/extraction-cases.json states what each class is."
+  ]
 }

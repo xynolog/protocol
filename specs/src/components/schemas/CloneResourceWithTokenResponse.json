@@ -4,12 +4,12 @@
   "type": "object",
   "properties": {
     "token": {
-      "type": "string",
-      "description": "Generated clone token"
+      "description": "Generated clone token",
+      "type": "string"
     },
     "expiresAt": {
-      "type": "string",
-      "description": "ISO 8601 timestamp when token expires"
+      "description": "ISO 8601 timestamp when token expires",
+      "type": "string"
     },
     "resource": {
       "$ref": "https://xynolog.org/protocol/ResourceDescriptor.json"

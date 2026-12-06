@@ -9,8 +9,8 @@ open Xynolog_conformance
 open Xynolog_protocol
 
 let tests (implementations : Implementations.t) =
-  let wire = Sdk_case.corpus "conformance/sdk/wire" in
-  let live = Sdk_case.corpus "conformance/sdk/live" @ Refresh_cases.cases () in
+  let wire = Sdk_case.corpus Wire in
+  let live = Sdk_case.corpus Live @ Refresh_cases.cases () in
   let on_the_gateway =
     Sdk_case.tests
       ~make:(fun plane -> World.create ~command:implementations.gateway plane)
@@ -24,7 +24,7 @@ let tests (implementations : Implementations.t) =
           | Some command ->
               on_the_gateway ?exempt:drivers.exempt
                 (Printf.sprintf "the %s SDK on the wire" sdk)
-                command wire Wire)
+                command wire)
         @
         match drivers.live with
         | None -> []
@@ -37,8 +37,7 @@ let tests (implementations : Implementations.t) =
               (List.filter
                  (fun (c : Corpus.case) ->
                    c.case.tier <> Some Parity || tier = Parity)
-                 live)
-              Live)
+                 live))
       implementations.sdks
   @ Proxy_cases.tests implementations
 

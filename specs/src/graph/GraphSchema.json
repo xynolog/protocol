@@ -8,36 +8,36 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "nodes": {
-      "type": "object",
       "description": "Each kind of node the graph holds.",
+      "type": "object",
       "properties": {
         "resource": {
-          "type": "object",
           "description": "A kind of node: its label, the codec row it holds, the property it is one of its kind by, and the properties a reader finds one by.",
+          "type": "object",
           "properties": {
             "label": {
+              "description": "Its label.",
               "type": "string",
-              "pattern": "^[A-Z][A-Za-z]*$",
-              "description": "Its label."
+              "pattern": "^[A-Z][A-Za-z]*$"
             },
             "row": {
+              "description": "The part of graph/codec-cases.json whose `properties` and `json` are the node's properties. A node without one holds its key alone.",
               "type": "string",
-              "minLength": 1,
-              "description": "The part of graph/codec-cases.json whose `properties` and `json` are the node's properties. A node without one holds its key alone."
+              "minLength": 1
             },
             "key": {
+              "description": "The property no two nodes of its kind share.",
               "type": "string",
-              "minLength": 1,
-              "description": "The property no two nodes of its kind share."
+              "minLength": 1
             },
             "lookups": {
+              "description": "The properties other than its key that a reader finds a node of its kind by.",
               "type": "array",
-              "uniqueItems": true,
               "items": {
                 "type": "string",
                 "minLength": 1
               },
-              "description": "The properties other than its key that a reader finds a node of its kind by."
+              "uniqueItems": true
             }
           },
           "required": [
@@ -62,32 +62,32 @@
       "additionalProperties": false
     },
     "relationships": {
-      "type": "object",
       "description": "Each kind of relationship the graph holds.",
+      "type": "object",
       "properties": {
         "belongsTo": {
-          "type": "object",
           "description": "A kind of relationship: its type, the kind of node it goes from and the kind it goes to, and what it says.",
+          "type": "object",
           "properties": {
             "type": {
+              "description": "Its type.",
               "type": "string",
-              "pattern": "^[A-Z][A-Z_]*$",
-              "description": "Its type."
+              "pattern": "^[A-Z][A-Z_]*$"
             },
             "from": {
+              "description": "The kind of node it goes from, by its name under `nodes`.",
               "type": "string",
-              "minLength": 1,
-              "description": "The kind of node it goes from, by its name under `nodes`."
+              "minLength": 1
             },
             "to": {
+              "description": "The kind of node it goes to, by its name under `nodes`.",
               "type": "string",
-              "minLength": 1,
-              "description": "The kind of node it goes to, by its name under `nodes`."
+              "minLength": 1
             },
             "says": {
+              "description": "What one says.",
               "type": "string",
-              "minLength": 1,
-              "description": "What one says."
+              "minLength": 1
             }
           },
           "required": [
@@ -113,18 +113,18 @@
       "additionalProperties": false
     },
     "stub": {
-      "type": "object",
       "description": "A link's target the graph has not been given yet: a node of its kind that holds its key and the marker, `true`, and nothing else. A node without the marker is no stub.",
+      "type": "object",
       "properties": {
         "node": {
+          "description": "The kind of node a stub is, by its name under `nodes`.",
           "type": "string",
-          "minLength": 1,
-          "description": "The kind of node a stub is, by its name under `nodes`."
+          "minLength": 1
         },
         "marker": {
+          "description": "The property that marks a stub.",
           "type": "string",
-          "minLength": 1,
-          "description": "The property that marks a stub."
+          "minLength": 1
         }
       },
       "required": [

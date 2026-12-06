@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BindUpdateBodyCommand.json",
-  "type": "object",
   "description": "Command payload sent on the bind:update-body bus channel to modify annotation bodies.",
+  "type": "object",
   "properties": {
     "_userId": {
       "$ref": "https://xynolog.org/protocol/UserId.json",
@@ -17,8 +17,8 @@
       "description": "Branded ResourceId of the resource the annotation belongs to"
     },
     "operations": {
-      "type": "array",
       "description": "Ordered body-list edits to apply.",
+      "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/BindBodyOperation.json"
       }

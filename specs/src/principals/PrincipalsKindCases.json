@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/PrincipalsKindCases.json",
   "description": "principals/kind-cases.json: the kind of principal a DID names, read from the DID alone.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -19,8 +14,8 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "did": {
-            "type": "string",
-            "description": "The DID read, which may be no DID at all."
+            "description": "The DID read, which may be no DID at all.",
+            "type": "string"
           },
           "kind": {
             "type": "string",
@@ -42,5 +37,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

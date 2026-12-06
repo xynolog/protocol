@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JobProgressDetectingEntities.json",
-  "type": "object",
   "description": "Entity detection, one entity type at a time.",
+  "type": "object",
   "properties": {
     "code": {
       "type": "string",
@@ -11,8 +11,8 @@
       ]
     },
     "entityType": {
-      "type": "string",
-      "description": "Entity type currently being detected"
+      "description": "Entity type currently being detected",
+      "type": "string"
     }
   },
   "required": [

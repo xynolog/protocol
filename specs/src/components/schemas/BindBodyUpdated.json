@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BindBodyUpdated.json",
-  "type": "object",
   "description": "Void success reply emitted on the bind:body-updated channel after bind:update-body has been applied, matched to the originating command by correlationId.",
+  "type": "object",
   "properties": {}
 }

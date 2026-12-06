@@ -1,19 +1,19 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/LocalEndpoint.json",
-  "type": "object",
   "description": "A knowledge base the host process has loaded and reaches through a transport with no wire.",
+  "type": "object",
   "properties": {
     "kind": {
+      "description": "Discriminant: the endpoint is in the host process.",
       "type": "string",
       "enum": [
         "local"
-      ],
-      "description": "Discriminant: the endpoint is in the host process."
+      ]
     },
     "kbId": {
-      "type": "string",
-      "description": "Which loaded knowledge base, named by an id that means something to the host process alone."
+      "description": "Which loaded knowledge base, named by an id that means something to the host process alone.",
+      "type": "string"
     }
   },
   "required": [

@@ -9,7 +9,6 @@
     },
     "groups": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "properties": {
@@ -18,13 +17,13 @@
             "description": "The group."
           },
           "roles": {
+            "description": "Its roles, in the order status reads them.",
             "type": "array",
-            "minItems": 1,
-            "uniqueItems": true,
             "items": {
               "$ref": "https://xynolog.org/protocol/ServiceRole.json"
             },
-            "description": "Its roles, in the order status reads them."
+            "minItems": 1,
+            "uniqueItems": true
           }
         },
         "required": [
@@ -32,7 +31,8 @@
           "roles"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

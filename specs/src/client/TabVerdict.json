@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/TabVerdict.json",
   "title": "TabVerdict",
-  "type": "string",
   "description": "What checking an open resource against its knowledge base concluded.",
+  "type": "string",
   "enum": [
     "gone",
     "ready",

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BrowseKbResult.json",
-  "type": "object",
   "description": "Result of browse:kb-requested",
+  "type": "object",
   "properties": {
     "response": {
       "$ref": "https://xynolog.org/protocol/KbDescription.json"

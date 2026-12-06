@@ -2,9 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ResourceRepresentationStream.json",
   "title": "ResourceRepresentationStream",
-  "type": "object",
-  "additionalProperties": false,
   "description": "A resource's bytes as the content transport answers them, read as they arrive, with the media type it answered with.",
+  "type": "object",
   "properties": {
     "stream": {
       "$ref": "https://xynolog.org/protocol/ByteStream.json",
@@ -17,5 +16,6 @@
   "required": [
     "stream",
     "contentType"
-  ]
+  ],
+  "additionalProperties": false
 }

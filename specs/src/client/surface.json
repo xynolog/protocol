@@ -2426,8 +2426,8 @@
               "calls": {
                 "$ref": "https://xynolog.org/protocol/JobStatusResponse.json"
               },
-              "returns": null,
-              "required": false
+              "required": false,
+              "returns": null
             }
           ],
           "returns": {
@@ -3908,10 +3908,10 @@
                   "calls": {
                     "typeParameter": "V"
                   },
+                  "required": true,
                   "returns": {
                     "typeParameter": "V"
-                  },
-                  "required": true
+                  }
                 }
               ],
               "returns": null
@@ -4297,10 +4297,10 @@
                     }
                   }
                 },
+                "required": true,
                 "refused": {
                   "$ref": "https://xynolog.org/protocol/FrameRefusal.json"
-                },
-                "required": true
+                }
               },
               {
                 "parameter": "handle",
@@ -4317,6 +4317,7 @@
                     }
                   }
                 },
+                "required": true,
                 "returns": {
                   "decided": {
                     "by": {
@@ -4324,8 +4325,7 @@
                     },
                     "in": "result"
                   }
-                },
-                "required": true
+                }
               }
             ],
             "returns": null
@@ -4492,10 +4492,10 @@
         },
         {
           "member": "SpanRefusal",
+          "kind": "type",
           "named": {
             "haskell": "SpanRefusalCode"
-          },
-          "kind": "type"
+          }
         },
         {
           "member": "Spanned",

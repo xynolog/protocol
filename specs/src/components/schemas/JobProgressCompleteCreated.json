@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JobProgressCompleteCreated.json",
-  "type": "object",
   "description": "Terminal success summary.",
+  "type": "object",
   "properties": {
     "code": {
       "type": "string",
@@ -11,10 +11,10 @@
       ]
     },
     "count": {
+      "description": "How many annotations were created",
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991,
-      "description": "How many annotations were created"
+      "maximum": 9007199254740991
     },
     "motivation": {
       "$ref": "https://xynolog.org/protocol/Motivation.json",

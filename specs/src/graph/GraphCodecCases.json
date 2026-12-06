@@ -2,21 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/GraphCodecCases.json",
   "description": "graph/codec-cases.json: what the graph holds of an annotation and of a resource, as its two codecs say it.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
     "cases": {
       "type": "array",
       "items": {
-        "type": "object",
         "description": "A case: its why and one of six parts.",
-        "minProperties": 2,
-        "maxProperties": 2,
+        "type": "object",
         "properties": {
           "why": {
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
@@ -39,8 +32,8 @@
                     "$ref": "https://xynolog.org/protocol/ResourceId.json"
                   },
                   "type": {
-                    "type": "string",
-                    "description": "The row's type."
+                    "description": "The row's type.",
+                    "type": "string"
                   },
                   "motivation": {
                     "$ref": "https://xynolog.org/protocol/Motivation.json"
@@ -87,12 +80,12 @@
                 "additionalProperties": false
               },
               "tags": {
-                "type": "array",
-                "uniqueItems": true,
                 "description": "The annotation's tags, which are edges and not properties: a set.",
+                "type": "array",
                 "items": {
                   "type": "string"
-                }
+                },
+                "uniqueItems": true
               },
               "linksTo": {
                 "description": "The resource the reference edge goes to, or null when there is none.",
@@ -152,12 +145,12 @@
                         "$ref": "#/properties/cases/items/properties/annotationStored/properties/properties/properties/exact"
                       },
                       "selector": {
-                        "type": "string",
-                        "description": "The target's selector, as the JSON string a store holds."
+                        "description": "The target's selector, as the JSON string a store holds.",
+                        "type": "string"
                       },
                       "creator": {
-                        "type": "string",
-                        "description": "Who the annotation is by, as the JSON string a store holds."
+                        "description": "Who the annotation is by, as the JSON string a store holds.",
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -166,8 +159,8 @@
                     "additionalProperties": false
                   },
                   "tags": {
-                    "type": "array",
                     "description": "The row's tags, in whatever order a store answers them.",
+                    "type": "array",
                     "items": {
                       "type": "string"
                     }
@@ -194,9 +187,9 @@
                     "$ref": "#/properties/cases/items/properties/annotationRead/oneOf/0/properties/tags"
                   },
                   "refused": {
+                    "description": "The word the refusal names: the missing field, or the resource an update tried to move to.",
                     "type": "string",
-                    "pattern": "^\\S+$",
-                    "description": "The word the refusal names: the missing field, or the resource an update tried to move to."
+                    "pattern": "^\\S+$"
                   }
                 },
                 "required": [
@@ -223,8 +216,8 @@
                     "type": "object",
                     "properties": {
                       "body": {
-                        "type": "array",
                         "description": "The bodies the annotation then has; an empty list leaves it none.",
+                        "type": "array",
                         "items": {
                           "$ref": "https://xynolog.org/protocol/AnnotationBody.json"
                         }
@@ -432,8 +425,8 @@
                         "$ref": "#/properties/cases/items/properties/resourceStored/oneOf/0/properties/properties/properties/storageUri"
                       },
                       "creator": {
-                        "type": "string",
-                        "description": "Who the resource is attributed to, as the JSON string a store holds."
+                        "description": "Who the resource is attributed to, as the JSON string a store holds.",
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -474,12 +467,19 @@
         "required": [
           "why"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "minProperties": 2,
+        "maxProperties": 2
       }
     }
   },
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

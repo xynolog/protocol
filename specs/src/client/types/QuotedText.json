@@ -1,26 +1,26 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/QuotedText.json",
+  "$ref": "#/$defs/Members",
   "title": "QuotedText",
   "description": "Words of a text, as a selection quotes them: the words themselves, and maybe the text just before and just after them, which tell apart the places they occur.",
-  "$ref": "#/$defs/Members",
   "unevaluatedProperties": false,
   "$defs": {
     "Members": {
-      "type": "object",
       "description": "QuotedText's members, open, for a schema that holds them and more of its own.",
+      "type": "object",
       "properties": {
         "exact": {
-          "type": "string",
-          "description": "The words quoted."
+          "description": "The words quoted.",
+          "type": "string"
         },
         "prefix": {
-          "type": "string",
-          "description": "The text just before them."
+          "description": "The text just before them.",
+          "type": "string"
         },
         "suffix": {
-          "type": "string",
-          "description": "The text just after them."
+          "description": "The text just after them.",
+          "type": "string"
         }
       },
       "required": [

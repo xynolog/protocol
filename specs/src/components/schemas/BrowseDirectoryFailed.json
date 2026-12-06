@@ -10,8 +10,8 @@
       "type": "object",
       "properties": {
         "path": {
-          "type": "string",
-          "description": "The path the read was asked for."
+          "description": "The path the read was asked for.",
+          "type": "string"
         }
       },
       "required": [

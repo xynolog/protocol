@@ -12,20 +12,20 @@
       "type": "object",
       "properties": {
         "eventMap": {
-          "type": "array",
-          "uniqueItems": true,
           "description": "Every channel, in the order the event map lists them.",
+          "type": "array",
           "items": {
             "$ref": "#/properties/channels/items/oneOf/0/properties/channel"
-          }
+          },
+          "uniqueItems": true
         },
         "schemas": {
-          "type": "array",
-          "uniqueItems": true,
           "description": "Every channel, in the order the channel schemas list them.",
+          "type": "array",
           "items": {
             "$ref": "#/properties/channels/items/oneOf/0/properties/channel"
-          }
+          },
+          "uniqueItems": true
         }
       },
       "required": [
@@ -35,9 +35,8 @@
       "additionalProperties": false
     },
     "channels": {
-      "type": "array",
-      "minItems": 1,
       "description": "Every channel.",
+      "type": "array",
       "items": {
         "oneOf": [
           {
@@ -45,9 +44,9 @@
             "type": "object",
             "properties": {
               "channel": {
+                "description": "The channel's name.",
                 "type": "string",
-                "pattern": "^[a-z]+:[a-z]+(-[a-z]+)*$",
-                "description": "The channel's name."
+                "pattern": "^[a-z]+:[a-z]+(-[a-z]+)*$"
               },
               "shape": {
                 "type": "string",
@@ -56,9 +55,9 @@
                 ]
               },
               "schema": {
+                "description": "A component schema, by its name.",
                 "type": "string",
-                "pattern": "^[A-Z][A-Za-z0-9]*$",
-                "description": "A component schema, by its name."
+                "pattern": "^[A-Z][A-Za-z0-9]*$"
               },
               "validate": {
                 "anyOf": [
@@ -75,16 +74,16 @@
                 "type": "object",
                 "properties": {
                   "lead": {
-                    "type": "array",
                     "description": "The blocks written before the entry.",
+                    "type": "array",
                     "items": {
                       "oneOf": [
                         {
+                          "description": "A break in the listing.",
                           "type": "string",
                           "enum": [
                             ""
-                          ],
-                          "description": "A break in the listing."
+                          ]
                         },
                         {
                           "title": "Section",
@@ -132,8 +131,8 @@
                     }
                   },
                   "trailing": {
-                    "type": "string",
-                    "description": "A note after the entry on its line, or \"\" for none."
+                    "description": "A note after the entry on its line, or \"\" for none.",
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -173,11 +172,11 @@
                 "$ref": "#/properties/channels/items/oneOf/0/properties/schema"
               },
               "validate": {
+                "description": "None: only a channel that carries a schema is validated against one.",
                 "type": [
                   "string",
                   "null"
-                ],
-                "description": "None: only a channel that carries a schema is validated against one."
+                ]
               },
               "docs": {
                 "$ref": "#/properties/channels/items/oneOf/0/properties/docs"
@@ -228,11 +227,11 @@
                 ]
               },
               "validate": {
+                "description": "None: only a channel that carries a schema is validated against one.",
                 "type": [
                   "string",
                   "null"
-                ],
-                "description": "None: only a channel that carries a schema is validated against one."
+                ]
               },
               "docs": {
                 "$ref": "#/properties/channels/items/oneOf/0/properties/docs"
@@ -266,11 +265,11 @@
                 ]
               },
               "validate": {
+                "description": "None: only a channel that carries a schema is validated against one.",
                 "type": [
                   "string",
                   "null"
-                ],
-                "description": "None: only a channel that carries a schema is validated against one."
+                ]
               },
               "docs": {
                 "$ref": "#/properties/channels/items/oneOf/0/properties/docs"
@@ -302,11 +301,11 @@
                 ]
               },
               "validate": {
+                "description": "None: only a channel that carries a schema is validated against one.",
                 "type": [
                   "string",
                   "null"
-                ],
-                "description": "None: only a channel that carries a schema is validated against one."
+                ]
               },
               "docs": {
                 "$ref": "#/properties/channels/items/oneOf/0/properties/docs"
@@ -325,12 +324,12 @@
             "additionalProperties": false
           }
         ]
-      }
+      },
+      "minItems": 1
     },
     "operations": {
-      "type": "array",
-      "minItems": 1,
       "description": "Every operation.",
+      "type": "array",
       "items": {
         "description": "A request/reply operation: the request's channel, its result's and its failure's.",
         "type": "object",
@@ -360,22 +359,22 @@
           "docs"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "docs": {
       "description": "The docs of the types every SDK derives from the registry.",
       "type": "object",
       "properties": {
         "eventName": {
-          "type": "array",
-          "minItems": 1,
           "description": "Prose: a list of paragraphs, each a text or a list of items.",
+          "type": "array",
           "items": {
             "oneOf": [
               {
+                "description": "One line of words.",
                 "type": "string",
-                "minLength": 1,
-                "description": "One line of words."
+                "minLength": 1
               },
               {
                 "description": "A list of items.",
@@ -383,10 +382,10 @@
                 "properties": {
                   "items": {
                     "type": "array",
-                    "minItems": 1,
                     "items": {
                       "$ref": "#/properties/docs/properties/eventName/items/oneOf/0"
-                    }
+                    },
+                    "minItems": 1
                   }
                 },
                 "required": [
@@ -395,7 +394,8 @@
                 "additionalProperties": false
               }
             ]
-          }
+          },
+          "minItems": 1
         },
         "enrichedEvents": {
           "$ref": "#/properties/docs/properties/eventName"
@@ -422,12 +422,12 @@
           "$ref": "#/properties/docs/properties/eventName"
         },
         "channels": {
-          "type": "array",
-          "uniqueItems": true,
           "description": "The channels that never leave a process.",
+          "type": "array",
           "items": {
             "$ref": "#/properties/channels/items/oneOf/0/properties/channel"
-          }
+          },
+          "uniqueItems": true
         }
       },
       "required": [
@@ -443,20 +443,20 @@
           "$ref": "#/properties/docs/properties/eventName"
         },
         "command": {
-          "type": "array",
-          "uniqueItems": true,
           "description": "The command channels.",
+          "type": "array",
           "items": {
             "$ref": "#/properties/channels/items/oneOf/0/properties/channel"
-          }
+          },
+          "uniqueItems": true
         },
         "event": {
-          "type": "array",
-          "uniqueItems": true,
           "description": "The event channels.",
+          "type": "array",
           "items": {
             "$ref": "#/properties/channels/items/oneOf/0/properties/channel"
-          }
+          },
+          "uniqueItems": true
         }
       },
       "required": [
@@ -473,28 +473,28 @@
           "$ref": "#/properties/docs/properties/eventName"
         },
         "everyone": {
-          "type": "array",
-          "uniqueItems": true,
           "description": "The channels every subscriber hears.",
+          "type": "array",
           "items": {
             "$ref": "#/properties/channels/items/oneOf/0/properties/channel"
-          }
+          },
+          "uniqueItems": true
         },
         "scoped": {
-          "type": "array",
-          "uniqueItems": true,
           "description": "The channels heard within a resource's scope.",
+          "type": "array",
           "items": {
             "$ref": "#/properties/channels/items/oneOf/0/properties/channel"
-          }
+          },
+          "uniqueItems": true
         },
         "declared": {
-          "type": "array",
-          "uniqueItems": true,
           "description": "The channels a subscriber declares.",
+          "type": "array",
           "items": {
             "$ref": "#/properties/channels/items/oneOf/0/properties/channel"
-          }
+          },
+          "uniqueItems": true
         }
       },
       "required": [
@@ -512,20 +512,20 @@
           "$ref": "#/properties/docs/properties/eventName"
         },
         "writes": {
-          "type": "array",
-          "uniqueItems": true,
           "description": "The channels that write.",
+          "type": "array",
           "items": {
             "$ref": "#/properties/channels/items/oneOf/0/properties/channel"
-          }
+          },
+          "uniqueItems": true
         },
         "reads": {
-          "type": "array",
-          "uniqueItems": true,
           "description": "The channels that read.",
+          "type": "array",
           "items": {
             "$ref": "#/properties/channels/items/oneOf/0/properties/channel"
-          }
+          },
+          "uniqueItems": true
         }
       },
       "required": [
@@ -543,9 +543,9 @@
           "$ref": "#/properties/docs/properties/eventName/items/oneOf/0"
         },
         "field": {
+          "description": "The payload's field.",
           "type": "string",
-          "minLength": 1,
-          "description": "The payload's field."
+          "minLength": 1
         }
       },
       "required": [
@@ -562,14 +562,14 @@
           "$ref": "#/properties/docs/properties/eventName/items/oneOf/0"
         },
         "emitter": {
+          "description": "The member that names the emitter.",
           "type": "string",
-          "minLength": 1,
-          "description": "The member that names the emitter."
+          "minLength": 1
         },
         "roles": {
+          "description": "The member that holds its token's roles.",
           "type": "string",
-          "minLength": 1,
-          "description": "The member that holds its token's roles."
+          "minLength": 1
         }
       },
       "required": [

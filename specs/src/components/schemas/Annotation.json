@@ -4,20 +4,20 @@
   "type": "object",
   "properties": {
     "@context": {
+      "description": "W3C Web Annotation JSON-LD context",
       "type": "string",
       "enum": [
         "http://www.w3.org/ns/anno.jsonld"
       ],
-      "default": "http://www.w3.org/ns/anno.jsonld",
-      "description": "W3C Web Annotation JSON-LD context"
+      "default": "http://www.w3.org/ns/anno.jsonld"
     },
     "type": {
+      "description": "W3C Annotation type",
       "type": "string",
       "enum": [
         "Annotation"
       ],
-      "default": "Annotation",
-      "description": "W3C Annotation type"
+      "default": "Annotation"
     },
     "id": {
       "$ref": "https://xynolog.org/protocol/AnnotationId.json"
@@ -26,6 +26,7 @@
       "$ref": "https://xynolog.org/protocol/Motivation.json"
     },
     "target": {
+      "description": "W3C Web Annotation target: the id of the resource annotated, when the whole of it is, or an object with source and optional selector (fragment)",
       "oneOf": [
         {
           "$ref": "https://xynolog.org/protocol/ResourceId.json"
@@ -33,8 +34,7 @@
         {
           "$ref": "https://xynolog.org/protocol/AnnotationTarget.json"
         }
-      ],
-      "description": "W3C Web Annotation target: the id of the resource annotated, when the whole of it is, or an object with source and optional selector (fragment)"
+      ]
     },
     "body": {
       "$ref": "https://xynolog.org/protocol/AnnotationBodies.json",
@@ -45,9 +45,9 @@
       "description": "Web Annotation creator — who requested the annotation. DERIVED by the knowledge base at write time, never accepted from an emitter (a payload carrying it is refused): the verified emitter of the write, or, when the write cites a job, the verified emitter of the job:create that produced it. A Person for human-requested work; a Software peer for autonomous-agent work."
     },
     "created": {
+      "description": "When the annotation was MADE — the authoring moment, carried from the event that created it. Not when a projection happened to write it: a store that rebuilds from the log must preserve this value, never restamp it.",
       "type": "string",
-      "format": "date-time",
-      "description": "When the annotation was MADE — the authoring moment, carried from the event that created it. Not when a projection happened to write it: a store that rebuilds from the log must preserve this value, never restamp it."
+      "format": "date-time"
     },
     "modified": {
       "type": "string",

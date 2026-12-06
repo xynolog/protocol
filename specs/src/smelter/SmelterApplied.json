@@ -8,15 +8,15 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "events": {
-      "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
       "description": "Each event the Smelter applies.",
+      "type": "array",
       "items": {
+        "description": "A recorded event of bus/registry.json, by its channel's name.",
         "type": "string",
-        "pattern": "^[a-z]+:[a-z]+(-[a-z]+)*$",
-        "description": "A recorded event of bus/registry.json, by its channel's name."
-      }
+        "pattern": "^[a-z]+:[a-z]+(-[a-z]+)*$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
     }
   },
   "required": [
