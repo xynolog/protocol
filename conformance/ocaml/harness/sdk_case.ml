@@ -2128,14 +2128,9 @@ let run_case world command (case : Corpus.case) =
       in
       failf "%s, at %s: %s\n%s" case.name where why (account run)
 
-(* Every case of the corpus's [layer], read through the case's model. *)
+(* Every case of the corpus's [layer], as definitions/ writes it. *)
 let corpus layer =
-  match Corpus.load ~root:"." layer with
-  | Ok cases -> cases
-  | Error refusals ->
-      failf "the corpus %s does not read: %s"
-        (Places.layer_directory layer)
-        (String.concat "; " (List.map Decode.error_to_string refusals))
+  List.filter (fun (c : Corpus.case) -> c.layer = layer) Definitions.cases
 
 (* Whether [case] runs on [plane]: one that names its planes runs on those
    alone. *)

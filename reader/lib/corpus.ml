@@ -21,8 +21,9 @@
      with a [record] or a [member], and a worker case's a row of the
      transport's record or a member of ClaimOptions.
 
-   A harness reads the corpus with [load]; the reader's check holds it with
-   [refusals], which reads no file, and its files with [layout]. *)
+   The reader's check holds the corpus, as definitions/ writes it, with
+   [refusals], which reads no file, and its files with [layout]; [load] and
+   [all] read its files through the case's model. *)
 
 module Case = Tables.Conformance_case
 
