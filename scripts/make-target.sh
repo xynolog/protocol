@@ -16,14 +16,15 @@ esac
 
 # The reader, in the OCaml toolchain's image, on a copy of the checkout.
 # "check": it builds, its layout is ocamlformat's, its tests pass, and it
-# reads every file of specs/src, each table what its schema says, the
-# contract documents that name what the specs state and the bus registry's
-# spelling; and the OCaml conformance harness, a dune project of its own in
-# conformance/ocaml, builds, its layout is ocamlformat's, and its cases that
-# need no store pass, the census among them. "bundle": it builds, and
-# bundles each OpenAPI document of specs/src into specs/. "generate": it
-# builds, and writes each JSON file of specs/src and each case of the corpus
-# as the printer writes it. Bundles and written files reach the checkout as a
+# holds Protocol as definitions/ writes it, each table what its schema says,
+# the contract documents that name what the specs state, and each JSON file
+# of specs/src and of the corpus as the printer writes it; and the OCaml
+# conformance harness, a dune project of its own in conformance/ocaml,
+# builds, its layout is ocamlformat's, and its cases that need no store
+# pass, the census among them. "bundle": it builds, and bundles each OpenAPI
+# document of specs/src into specs/. "generate": it builds, and writes each
+# JSON file of specs/src and each case of the corpus as the printer writes
+# it of definitions/. Bundles and written files reach the checkout as a
 # tar stream on standard output, its progress on standard error, so they are
 # the checkout's user's. "check-and-bundle": check, then bundle.
 reader() {

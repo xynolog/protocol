@@ -22,7 +22,7 @@
      transport's record or a member of ClaimOptions.
 
    A harness reads the corpus with [load]; the reader's check holds it with
-   [refusals], which reads no file. *)
+   [refusals], which reads no file, and its files with [layout]. *)
 
 module Case = Tables.Conformance_case
 
@@ -419,4 +419,21 @@ let refusals (spec : Spec.t) cases =
                        else overridable)
                     ~claimed_as c)
             of_layer)
+    Places.corpus
+
+(* What of the corpus at the repository's [root] is not where [cases] place
+   it: a JSON file in a layer's directory that no case is placed at. *)
+let layout ~root cases =
+  List.concat_map
+    (fun layer ->
+      List.filter_map
+        (fun name ->
+          if List.exists (fun c -> c.layer = layer && c.name = name) cases then
+            None
+          else
+            Some
+              (refusal
+                 (Places.file (Case (layer, name)))
+                 "" "a file the model does not know"))
+        (names ~root layer))
     Places.corpus

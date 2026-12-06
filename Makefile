@@ -22,10 +22,10 @@ validate:
 bundle:
 	bash scripts/make-target.sh bundle
 
-## generate: Write each JSON file of specs/src and each case of the conformance corpus as the reader's printer writes it
+## generate: Write each JSON file of specs/src and each case of the conformance corpus as the reader's printer writes it of definitions/
 generate:
 	bash scripts/make-target.sh generate
 
-## reader: Build and test the reader, and read every file of the specifications with it, each table through the model its schema gives, the contract documents that name what they state and the bus registry's spelling, then build the OCaml conformance harness and run its cases that need no store
+## reader: Build and test the reader, and hold Protocol as definitions/ writes it with it, each table through the model its schema gives, the contract documents that name what they state and each JSON file of the specifications as its printer writes it, then build the OCaml conformance harness and run its cases that need no store
 reader:
 	bash scripts/make-target.sh reader

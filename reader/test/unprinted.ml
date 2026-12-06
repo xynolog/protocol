@@ -2,7 +2,9 @@
    conformance corpus, is as the printer writes what the reader read of it.
    A copy with one file whose value is the same and whose members' order or
    spelling is not the printer's is refused at that file, and at no other;
-   written by the printer, it is refused nowhere. *)
+   so is a copy without a file the printer writes; written by the printer,
+   it is refused nowhere. Two values written to one file are refused at
+   it. *)
 
 let failures = ref 0
 
@@ -123,6 +125,35 @@ let () =
     "conformance/sdk/wire/emit-uncounted.json" (function
     | `Assoc members -> canonical (`Assoc (List.rev members))
     | _ -> failwith "emit-uncounted.json holds no object")
+
+let () =
+  let file = "specs/src/components/schemas/JobId.json" in
+  let copied = copied_with file canonical in
+  Sys.remove (Filename.concat copied file);
+  let spec, cases = read root in
+  match Print.unprinted ~root:copied spec cases with
+  | [ { file = refused; message; _ } ]
+    when refused = file
+         && message
+            = "the printer writes this file, and Protocol has none (make \
+               generate writes it)" ->
+      ()
+  | errors ->
+      fail "A copy without %s was refused with [%s]" file
+        (String.concat "; " (List.map Decode.error_to_string errors))
+
+let () =
+  let spec, cases = read root in
+  let twice = List.hd cases in
+  let file = Corpus.file twice in
+  match Print.texts spec (cases @ [ twice ]) with
+  | Error [ { file = refused; message; _ } ]
+    when refused = file && message = "is the file of two values" ->
+      ()
+  | Error errors ->
+      fail "Two cases written to %s were refused with [%s]" file
+        (String.concat "; " (List.map Decode.error_to_string errors))
+  | Ok _ -> fail "Two cases written to %s were printed" file
 
 let () =
   let copied =

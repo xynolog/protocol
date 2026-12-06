@@ -37,9 +37,9 @@ responds, or the one `CONTAINER_RUNTIME` names.
 | Target | What it does |
 | --- | --- |
 | `make validate` | The default, and what CI runs: everything `make reader` does, then `make bundle`. |
-| `make reader` | Builds and tests the reader, reads every file of `specs/src` with it (`xynolog-protocol check`), then builds the OCaml conformance harness and runs its cases that need no store. |
+| `make reader` | Builds and tests the reader, holds Protocol as `definitions/` writes it, and each JSON file of `specs/src` and of the corpus, with it (`xynolog-protocol check`), then builds the OCaml conformance harness and runs its cases that need no store. |
 | `make bundle` | Writes `specs/openapi.json` and `specs/archivist.openapi.json` (`xynolog-protocol bundle`). |
-| `make generate` | Writes each JSON file of `specs/src` and each case of the conformance corpus as the reader's printer writes it (`xynolog-protocol generate`). `make reader` refuses a file written otherwise. |
+| `make generate` | Writes each JSON file of `specs/src` and each case of the conformance corpus as the reader's printer writes it of `definitions/` (`xynolog-protocol generate`). `make reader` refuses a file written otherwise. |
 | `make help` | Lists the targets and variables. |
 
 To change Protocol, see [`CONTRIBUTING.md`](CONTRIBUTING.md).
