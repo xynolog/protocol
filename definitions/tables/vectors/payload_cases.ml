@@ -149,13 +149,11 @@ let v =
         {
           resources =
             {
-              distance = "Cosine";
               indexes =
                 [ ("entityTypes", "keyword"); ("resourceId", "keyword") ];
             };
-          annotations =
-            { distance = "Cosine"; indexes = [ ("resourceId", "keyword") ] };
-          declined = { distance = "Dot"; size = 1; indexes = [] };
+          annotations = { indexes = [ ("resourceId", "keyword") ] };
+          declined = { indexes = [] };
         };
       cases =
         [
@@ -280,7 +278,7 @@ let v =
                             content_checksum = "checksum-2";
                             media_type = "application/pdf";
                             entity_types = [ "Place" ];
-                            machine_read = Some true;
+                            machine_read = Some ();
                           };
                         result =
                           {
@@ -288,7 +286,7 @@ let v =
                             resource_id = "res-2";
                             text = "Read from the first scanned page.";
                             entity_types = [ "Place" ];
-                            machine_read = Some true;
+                            machine_read = Some ();
                           };
                       };
                       {
@@ -301,7 +299,7 @@ let v =
                             content_checksum = "checksum-2";
                             media_type = "application/pdf";
                             entity_types = [ "Place" ];
-                            machine_read = Some true;
+                            machine_read = Some ();
                           };
                         result =
                           {
@@ -309,7 +307,7 @@ let v =
                             resource_id = "res-2";
                             text = "Read from the second scanned page.";
                             entity_types = [ "Place" ];
-                            machine_read = Some true;
+                            machine_read = Some ();
                           };
                       };
                     ];
@@ -318,7 +316,7 @@ let v =
                       content_checksum = "checksum-2";
                       media_type = "application/pdf";
                       entity_types = [ "Place" ];
-                      machine_read = Some true;
+                      machine_read = Some ();
                     };
                 };
             };
@@ -656,7 +654,7 @@ let v =
                           motivation = Linking;
                           entity_types = [ "Place" ];
                           text = "the first scanned page";
-                          machine_read = Some true;
+                          machine_read = Some ();
                         };
                       result =
                         {
@@ -665,7 +663,7 @@ let v =
                           annotation_id = "ann-2";
                           text = "the first scanned page";
                           entity_types = [ "Place" ];
-                          machine_read = Some true;
+                          machine_read = Some ();
                         };
                     };
                 };
@@ -829,7 +827,7 @@ let v =
                       content_checksum = Some "checksum-1";
                       media_type = Some "text/markdown";
                       entity_types = Some [ "Person"; "Event" ];
-                      machine_read = Some true;
+                      machine_read = Some ();
                     };
                   stamp =
                     Some
@@ -837,7 +835,7 @@ let v =
                         content_checksum = Some "checksum-1";
                         media_type = Some "text/markdown";
                         entity_types = [ "Person"; "Event" ];
-                        machine_read = Some true;
+                        machine_read = Some ();
                       };
                 };
             };
@@ -985,7 +983,7 @@ let v =
                       motivation = Highlighting;
                       entity_types = Some [ "Person"; "Event" ];
                       text = "Black Hawk";
-                      machine_read = Some true;
+                      machine_read = Some ();
                     };
                   stamp =
                     Some
@@ -1137,7 +1135,7 @@ let v =
                       entity_types = [ "Place" ];
                       annotation_id = None;
                       motivation = None;
-                      machine_read = Some true;
+                      machine_read = Some ();
                     };
                   score = 0.25;
                   result =
@@ -1147,7 +1145,7 @@ let v =
                       text = "Read from the first scanned page.";
                       entity_types = [ "Place" ];
                       annotation_id = None;
-                      machine_read = Some true;
+                      machine_read = Some ();
                     };
                 };
             };

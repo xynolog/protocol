@@ -164,7 +164,6 @@ let v =
         [
           Budget
             {
-              kind = "budget";
               why =
                 "one window for prompt and reply: a third of what the scaffold \
                  leaves is text and the rest is reply, and the window then \
@@ -188,7 +187,6 @@ let v =
             };
           Budget
             {
-              kind = "budget";
               why =
                 "a provider that states no rate is held to 108,000 output \
                  tokens an hour: half the ten-minute bound is 9,000 tokens of \
@@ -213,7 +211,6 @@ let v =
             };
           Budget
             {
-              kind = "budget";
               why =
                 "the text shrinks by a quotient taken first and in double \
                  precision: a third of what this scaffold leaves is exactly \
@@ -240,7 +237,6 @@ let v =
             };
           Budget
             {
-              kind = "budget";
               why =
                 "a reply ceiling of its own, and a stated rate: the reply is \
                  capped at that rate (10,666 tokens), and the text is at most \
@@ -264,7 +260,6 @@ let v =
             };
           Budget
             {
-              kind = "budget";
               why =
                 "a reply ceiling already under the duration cap stands as it is";
               limits =
@@ -286,7 +281,6 @@ let v =
             };
           Budget
             {
-              kind = "budget";
               why =
                 "a reply ceiling that leaves the text nothing falls back to \
                  the shared split";
@@ -309,7 +303,6 @@ let v =
             };
           Budget
             {
-              kind = "budget";
               why =
                 "a call that asks for three families of span at once has a \
                  third of the text to ask about: the reply it needs grows with \
@@ -333,7 +326,6 @@ let v =
             };
           Budget
             {
-              kind = "budget";
               why =
                 "a cramped window: the floor is never above the opening size";
               limits =
@@ -355,7 +347,6 @@ let v =
             };
           Budget
             {
-              kind = "budget";
               why = "65 tokens of text is the least a window may leave";
               limits =
                 {
@@ -376,7 +367,6 @@ let v =
             };
           Refused
             {
-              kind = "budget";
               why =
                 "64 tokens of text is one overlap, and a piece of it would \
                  read nothing new: the window is refused, with a failure no \
@@ -401,7 +391,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why =
                 "39% of the budget used: the piece left room, and the next one \
                  grows";
@@ -412,7 +401,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why =
                 "92% used: near the edge, the next piece eases off before one \
                  is cut off";
@@ -423,7 +411,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why = "65% used: inside the band, the size holds";
               size = 6000;
               outcome = { recovered = None; output_tokens = Some 6500 };
@@ -432,7 +419,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why = "exactly half used is not under half: the size holds";
               size = 6000;
               outcome = { recovered = None; output_tokens = Some 5000 };
@@ -441,7 +427,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why = "exactly 80% used is not over it: the size holds";
               size = 6000;
               outcome = { recovered = None; output_tokens = Some 8000 };
@@ -450,7 +435,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why =
                 "a size failure answers the size its descent recovered at, \
                  whatever was counted, even nothing used at all";
@@ -462,7 +446,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why =
                 "a piece its descent accepted uncut recovered at the size it \
                  was cut at, and the next piece is cut at it again, whatever \
@@ -474,7 +457,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why = "a size failure needs no count to say what fits";
               size = 1001;
               outcome = { recovered = Some (Integer 250); output_tokens = None };
@@ -483,7 +465,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why = "a recovery under the floor is brought up to it";
               size = 1001;
               outcome = { recovered = Some (Integer 50); output_tokens = None };
@@ -492,7 +473,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why =
                 "no count is not a count of zero: nothing was measured, and \
                  the size holds";
@@ -503,7 +483,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why =
                 "a count of zero is a measurement: none of the budget was \
                  used, and the next piece grows";
@@ -514,7 +493,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why = "growth rounds down";
               size = 333;
               outcome = { recovered = None; output_tokens = Some 100 };
@@ -523,7 +501,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why =
                 "the product is a floating-point one: 90 x 0.7 is a hair under \
                  63 in double precision and rounds down to 62, where \
@@ -535,7 +512,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why = "growth stops at the ceiling";
               size = 30000;
               outcome = { recovered = None; output_tokens = Some 10 };
@@ -544,7 +520,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why = "shrinking stops at the floor";
               size = 121;
               outcome = { recovered = None; output_tokens = Some 9500 };
@@ -553,7 +528,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why =
                 "a size outside the bounds, as a cursor written under another \
                  budget may carry, is brought inside them even where it holds";
@@ -564,7 +538,6 @@ let v =
             };
           Next_size
             {
-              kind = "step";
               why =
                 "with no output budget there is nothing to measure a count \
                  against: the size holds";
@@ -575,7 +548,6 @@ let v =
             };
           Pieces
             {
-              kind = "walk";
               why = "a text within the opening size is one piece, and one call";
               text = "a123456789b12345";
               budget =
@@ -594,7 +566,6 @@ let v =
             };
           Pieces
             {
-              kind = "walk";
               why = "an empty text asks nothing";
               text = "";
               budget =
@@ -612,7 +583,6 @@ let v =
             };
           Pieces
             {
-              kind = "walk";
               why =
                 "a provider that counts nothing holds the opening size from \
                  end to end, each piece starting one overlap before the last \
@@ -646,7 +616,6 @@ let v =
             };
           Pieces
             {
-              kind = "walk";
               why =
                 "each piece that leaves the output budget unused grows the \
                  next: 5, then 7, then 10";
@@ -677,7 +646,6 @@ let v =
             };
           Pieces
             {
-              kind = "walk";
               why =
                 "a piece near the budget's edge eases the next off, a size \
                  failure answers the size its descent recovered at, the floor \
@@ -724,7 +692,6 @@ let v =
             };
           Pieces
             {
-              kind = "walk";
               why =
                 "a dense stretch costs one size failure, at its start: the \
                  next piece is cut at the size its descent recovered at and \
@@ -777,7 +744,6 @@ let v =
             };
           Pieces
             {
-              kind = "walk";
               why =
                 "a resumed unit starts where its cursor stands, one shrink \
                  step under the cursor's size (14 gives 9), neither at the \
@@ -817,7 +783,6 @@ let v =
             };
           Pieces
             {
-              kind = "walk";
               why =
                 "a cursor at the end of the text is a unit that finished its \
                  last piece and died before it could say so: resuming it asks \
@@ -848,7 +813,6 @@ let v =
             };
           Pieces
             {
-              kind = "walk";
               why =
                 "an overlap that would not move the walk forward is given up: \
                  the next piece starts where the last one ended";
@@ -876,7 +840,6 @@ let v =
             };
           Pieces
             {
-              kind = "walk";
               why =
                 "a piece whose work fails stops the walk where it stands: \
                  nothing is cut past it, and the cursor still says what it \
@@ -894,7 +857,7 @@ let v =
               outcomes =
                 [
                   { recovered = None; output_tokens = None; fails = None };
-                  { recovered = None; output_tokens = None; fails = Some true };
+                  { recovered = None; output_tokens = None; fails = Some () };
                 ];
               pieces =
                 [
@@ -906,7 +869,6 @@ let v =
             };
           Pieces
             {
-              kind = "walk";
               why =
                 "a text with characters outside the Basic Multilingual Plane \
                  is walked by its code points: sixty of them here, six being \
@@ -942,7 +904,6 @@ let v =
             };
           Pieces
             {
-              kind = "walk";
               why =
                 "a cursor in such a text stands at a count of code points: \
                  resumed at 36, one shrink step under the cursor's size, the \
@@ -982,7 +943,6 @@ let v =
             };
           Pieces
             {
-              kind = "walk";
               why =
                 "the end of such a text is its length in code points: a cursor \
                  at 60 in a text of sixty code points is a unit that finished, \
@@ -1014,7 +974,6 @@ let v =
             };
           Result
             {
-              kind = "descent";
               why =
                 "a reply that answers is accepted as it is: one call, nothing \
                  size-failed, and no count of output where the provider gave \
@@ -1042,7 +1001,6 @@ let v =
             };
           Result
             {
-              kind = "descent";
               why =
                 "what the provider counted, and the mentions the call priced, \
                  come back with the items";
@@ -1069,7 +1027,6 @@ let v =
             };
           Result
             {
-              kind = "descent";
               why =
                 "a timeout is retried smaller: the piece is cut at half its \
                  size and each half-size piece asked in turn; the output \
@@ -1116,7 +1073,6 @@ let v =
             };
           Result
             {
-              kind = "descent";
               why =
                 "one answered call the provider did not count leaves the whole \
                  piece uncounted: a sum that is missing a call under-counts, \
@@ -1161,7 +1117,6 @@ let v =
             };
           Raises
             {
-              kind = "descent";
               why =
                 "a timeout at every size fails fast: the piece, its first \
                  half-size piece, that one's first quarter-size piece, and \
@@ -1217,7 +1172,6 @@ let v =
             };
           Result
             {
-              kind = "descent";
               why =
                 "a model that finished and could not be read is retried \
                  smaller like a timeout, and a half-size piece that fails the \
@@ -1285,7 +1239,6 @@ let v =
             };
           Raises
             {
-              kind = "descent";
               why =
                 "a piece of one token has no half to cut it at, so a timeout \
                  on it cannot be asked about any smaller: the failure is \
@@ -1312,7 +1265,6 @@ let v =
             };
           Result
             {
-              kind = "descent";
               why =
                 "a short piece is halved at its own size, whatever size it was \
                  cut at: ten code points are three tokens, which halve to one, \
@@ -1359,7 +1311,6 @@ let v =
             };
           Result
             {
-              kind = "descent";
               why =
                 "a cut-off reply on a piece whose half size is not above 128 \
                  tokens cannot be honest overflow: the same piece is asked \
@@ -1396,7 +1347,6 @@ let v =
             };
           Raises
             {
-              kind = "descent";
               why =
                 "cut off again on the second asking, the second failure is \
                  raised: once more is once";
@@ -1434,7 +1384,6 @@ let v =
             };
           Raises
             {
-              kind = "descent";
               why =
                 "an unreadable reply with an unknown stop descends by size as \
                  a cut-off one does, but under the size floor it is not asked \
@@ -1462,7 +1411,6 @@ let v =
             };
           Result
             {
-              kind = "descent";
               why =
                 "a yield collapse under the size floor is accepted with what \
                  it found, loudly: one hostile piece does not discard the \
@@ -1498,7 +1446,6 @@ let v =
             };
           Raises
             {
-              kind = "descent";
               why = "a failure that says nothing about size is raised at once";
               piece = "a123456789b123456789c123456789d123456789";
               overlap = 1;
@@ -1522,7 +1469,6 @@ let v =
             };
           Raises
             {
-              kind = "descent";
               why =
                 "an unreadable reply with any other stop reason says nothing \
                  about size either";
@@ -1548,7 +1494,6 @@ let v =
             };
           Result
             {
-              kind = "descent";
               why =
                 "a yield collapse above the size floor descends: what the \
                  flagged reply found and counted is discarded for what its \
@@ -1618,7 +1563,6 @@ let v =
             };
           Result
             {
-              kind = "descent";
               why =
                 "a piece of 258 tokens halves to 129, the least half above the \
                  floor: a cut-off reply descends";
@@ -1664,7 +1608,6 @@ let v =
             };
           Result
             {
-              kind = "descent";
               why =
                 "a piece of 257 tokens, the same text two code points shorter, \
                  halves to 128, which is the floor and not above it: the same \
@@ -1702,7 +1645,6 @@ let v =
             };
           Result
             {
-              kind = "descent";
               why =
                 "cut-off replies and an unknown stop descend by size, three \
                  levels down, where a timeout would have stopped at two: \
@@ -1805,7 +1747,6 @@ let v =
             };
           Result
             {
-              kind = "descent";
               why =
                 "a piece with characters outside the plane is cut at half its \
                  size by its code points: forty of them, four being emoji, so \
@@ -1851,7 +1792,6 @@ let v =
             };
           Raises
             {
-              kind = "descent";
               why =
                 "whether a piece has a half to cut it at is a count of its \
                  code points: four of them are one token, which has none, so \

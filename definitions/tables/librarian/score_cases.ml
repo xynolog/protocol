@@ -1983,7 +1983,7 @@ let v =
                   by_entity_type = None;
                   by_id = None;
                 };
-              vectors = Some (Fails { fails = true });
+              vectors = Some Fails;
               term = "Black Hawk";
               views = None;
               model = None;
@@ -3995,12 +3995,7 @@ let v =
               term = "Black Hawk";
               views = None;
               model =
-                Some
-                  (Fails
-                     {
-                       shown = [ "res-bh"; "res-war"; "res-auto" ];
-                       fails = true;
-                     });
+                Some (Fails { shown = [ "res-bh"; "res-war"; "res-auto" ] });
               results =
                 [
                   {

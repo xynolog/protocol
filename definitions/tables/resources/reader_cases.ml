@@ -347,7 +347,6 @@ let v =
                     ("@id", `String "res-refused");
                     ("name", `String "A resource that is no ResourceDescriptor");
                   ];
-              refused = true;
               member = "representations";
               reason = Lacks;
             };
@@ -365,7 +364,6 @@ let v =
                       `List [ `Assoc [ ("mediaType", `String "text/plain") ] ]
                     );
                   ];
-              refused = true;
               member = "name";
               reason = Lacks;
             };
@@ -382,7 +380,6 @@ let v =
                     ("name", `String "A resource that is no ResourceDescriptor");
                     ("representations", `String "text/plain");
                   ];
-              refused = true;
               member = "representations";
               reason = Malformed;
             };
@@ -408,7 +405,6 @@ let v =
                             ];
                         ] );
                   ];
-              refused = true;
               member = "representations.mediaType";
               reason = Lacks;
             };
@@ -427,7 +423,6 @@ let v =
                       `List [ `Assoc [ ("mediaType", `String "text/plain") ] ]
                     );
                   ];
-              refused = true;
               member = "name";
               reason = Lacks;
             };
@@ -446,7 +441,6 @@ let v =
                       `List [ `Assoc [ ("mediaType", `String "text/plain") ] ]
                     );
                   ];
-              refused = true;
               member = "@id";
               reason = Malformed;
             };
@@ -471,7 +465,6 @@ let v =
                             ];
                         ] );
                   ];
-              refused = true;
               member = "representations.rel";
               reason = Malformed;
             };
@@ -493,7 +486,6 @@ let v =
                           ("byteSize", `Int (-1));
                         ] );
                   ];
-              refused = true;
               member = "representations.byteSize";
               reason = Malformed;
             };

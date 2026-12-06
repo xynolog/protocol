@@ -99,7 +99,7 @@ let v =
               settles = "asked";
               returns = None;
               fails = None;
-              abandoned = Some true;
+              abandoned = Some ();
             };
           Backend { backend = Release; with_ = None; turned_away = None };
           State { state = Open };

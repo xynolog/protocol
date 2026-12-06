@@ -132,7 +132,7 @@ let v =
             steps =
               [
                 String;
-                Nothing_sent { nothing_sent = true };
+                Nothing_sent;
                 Say
                   {
                     say = "match:search-requested";
@@ -375,7 +375,7 @@ let v =
                         ];
                   };
                 String;
-                Nothing_sent { nothing_sent = true };
+                Nothing_sent;
                 Bus_destroyed { bus_destroyed = false };
               ];
           };
@@ -1039,7 +1039,7 @@ let v =
                           ] );
                       ];
                   };
-                Nothing_sent { nothing_sent = true };
+                Nothing_sent;
               ];
           };
           {

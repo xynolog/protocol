@@ -110,7 +110,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -176,7 +175,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -267,7 +265,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -338,7 +335,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -424,7 +420,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -452,7 +447,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -479,7 +473,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -504,7 +497,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -532,7 +524,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -559,7 +550,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -588,7 +578,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -653,7 +642,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -681,7 +669,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -772,7 +759,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -838,7 +824,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -905,7 +890,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -932,7 +916,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -960,7 +943,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -987,7 +969,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -1014,7 +995,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -1043,7 +1023,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -1119,7 +1098,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -1236,7 +1214,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -1388,7 +1365,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -1512,7 +1488,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -1642,7 +1617,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -1718,7 +1692,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -1814,7 +1787,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -1950,7 +1922,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -2102,7 +2073,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -2177,7 +2147,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -2253,7 +2222,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -2328,7 +2296,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -2425,7 +2392,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -2528,7 +2494,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -2584,7 +2549,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -2657,7 +2621,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -2713,7 +2676,6 @@ let v =
               resource_id = "res-1";
               generator =
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -2745,7 +2707,6 @@ let v =
             generator =
               Some
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";
@@ -2844,7 +2805,6 @@ let v =
             generator =
               Some
                 {
-                  type_ = "Software";
                   id = Some "did:web:kb.example:agents:xynolog-worker";
                   provider = Some "ollama";
                   model = Some "gemma3";

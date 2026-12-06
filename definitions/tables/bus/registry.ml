@@ -409,7 +409,6 @@ let v =
           Stored_event
             {
               channel = "yield:created";
-              shape = "storedEvent";
               event = "yield:created";
               payload = "ResourceCreatedPayload";
               enriched = None;
@@ -446,7 +445,6 @@ let v =
           Stored_event
             {
               channel = "yield:cloned";
-              shape = "storedEvent";
               event = "yield:cloned";
               payload = "ResourceClonedPayload";
               enriched = None;
@@ -458,7 +456,6 @@ let v =
           Stored_event
             {
               channel = "yield:updated";
-              shape = "storedEvent";
               event = "yield:updated";
               payload = "ResourceUpdatedPayload";
               enriched = None;
@@ -470,7 +467,6 @@ let v =
           Stored_event
             {
               channel = "yield:moved";
-              shape = "storedEvent";
               event = "yield:moved";
               payload = "ResourceMovedPayload";
               enriched = None;
@@ -482,7 +478,6 @@ let v =
           Stored_event
             {
               channel = "yield:representation-added";
-              shape = "storedEvent";
               event = "yield:representation-added";
               payload = "RepresentationAddedPayload";
               enriched = None;
@@ -494,7 +489,6 @@ let v =
           Stored_event
             {
               channel = "yield:representation-removed";
-              shape = "storedEvent";
               event = "yield:representation-removed";
               payload = "RepresentationRemovedPayload";
               enriched = None;
@@ -506,7 +500,6 @@ let v =
           Schema
             {
               channel = "yield:create";
-              shape = "schema";
               schema = "YieldCreateCommand";
               validate = Some "YieldCreateCommand";
               docs =
@@ -534,7 +527,6 @@ let v =
           Schema
             {
               channel = "yield:clone-persist";
-              shape = "schema";
               schema = "YieldClonePersistCommand";
               validate = Some "YieldClonePersistCommand";
               docs = { lead = []; trailing = "" };
@@ -543,7 +535,6 @@ let v =
           Schema
             {
               channel = "yield:update";
-              shape = "schema";
               schema = "YieldUpdateCommand";
               validate = Some "YieldUpdateCommand";
               docs = { lead = []; trailing = "" };
@@ -552,7 +543,6 @@ let v =
           Void
             {
               channel = "yield:clone";
-              shape = "void";
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "void" };
@@ -560,7 +550,6 @@ let v =
           Schema
             {
               channel = "yield:clone-token-requested";
-              shape = "schema";
               schema = "YieldCloneTokenRequest";
               validate = Some "YieldCloneTokenRequest";
               docs = { lead = []; trailing = "" };
@@ -569,7 +558,6 @@ let v =
           Schema
             {
               channel = "yield:clone-resource-requested";
-              shape = "schema";
               schema = "YieldCloneResourceRequest";
               validate = Some "YieldCloneResourceRequest";
               docs = { lead = []; trailing = "" };
@@ -578,7 +566,6 @@ let v =
           Schema
             {
               channel = "yield:clone-create";
-              shape = "schema";
               schema = "YieldCloneCreateCommand";
               validate = Some "YieldCloneCreateCommand";
               docs = { lead = []; trailing = "" };
@@ -587,7 +574,6 @@ let v =
           Schema
             {
               channel = "yield:create-ok";
-              shape = "schema";
               schema = "YieldCreateOk";
               validate = Some "YieldCreateOk";
               docs =
@@ -603,7 +589,6 @@ let v =
           Schema
             {
               channel = "yield:create-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = Some "CommandError";
               docs = { lead = []; trailing = "" };
@@ -612,7 +597,6 @@ let v =
           Schema
             {
               channel = "yield:clone-persist-ok";
-              shape = "schema";
               schema = "YieldClonePersistOk";
               validate = Some "YieldClonePersistOk";
               docs = { lead = []; trailing = "" };
@@ -621,7 +605,6 @@ let v =
           Schema
             {
               channel = "yield:clone-persist-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -630,7 +613,6 @@ let v =
           Schema
             {
               channel = "yield:update-ok";
-              shape = "schema";
               schema = "YieldUpdateOk";
               validate = Some "YieldUpdateOk";
               docs = { lead = []; trailing = "" };
@@ -639,7 +621,6 @@ let v =
           Schema
             {
               channel = "yield:update-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -648,7 +629,6 @@ let v =
           Envelope
             {
               channel = "yield:clone-token-generated";
-              shape = "envelope";
               schema = "CloneResourceWithTokenResponse";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -661,7 +641,6 @@ let v =
           Schema
             {
               channel = "yield:clone-token-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -670,7 +649,6 @@ let v =
           Envelope
             {
               channel = "yield:clone-resource-result";
-              shape = "envelope";
               schema = "GetResourceByTokenResponse";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -683,7 +661,6 @@ let v =
           Schema
             {
               channel = "yield:clone-resource-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -692,7 +669,6 @@ let v =
           Schema
             {
               channel = "yield:clone-created";
-              shape = "schema";
               schema = "YieldCloneCreated";
               validate = Some "YieldCloneCreated";
               docs = { lead = []; trailing = "" };
@@ -701,7 +677,6 @@ let v =
           Schema
             {
               channel = "yield:clone-create-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -710,10 +685,9 @@ let v =
           Stored_event
             {
               channel = "mark:added";
-              shape = "storedEvent";
               event = "mark:added";
               payload = "AnnotationAddedPayload";
-              enriched = Some true;
+              enriched = Some ();
               system = None;
               validate = None;
               docs =
@@ -748,7 +722,6 @@ let v =
           Stored_event
             {
               channel = "mark:removed";
-              shape = "storedEvent";
               event = "mark:removed";
               payload = "AnnotationRemovedPayload";
               enriched = None;
@@ -760,10 +733,9 @@ let v =
           Stored_event
             {
               channel = "mark:body-updated";
-              shape = "storedEvent";
               event = "mark:body-updated";
               payload = "AnnotationBodyUpdatedPayload";
-              enriched = Some true;
+              enriched = Some ();
               system = None;
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -772,7 +744,6 @@ let v =
           Stored_event
             {
               channel = "mark:entity-tag-added";
-              shape = "storedEvent";
               event = "mark:entity-tag-added";
               payload = "EntityTagChangedPayload";
               enriched = None;
@@ -784,7 +755,6 @@ let v =
           Stored_event
             {
               channel = "mark:entity-tag-removed";
-              shape = "storedEvent";
               event = "mark:entity-tag-removed";
               payload = "EntityTagChangedPayload";
               enriched = None;
@@ -796,7 +766,6 @@ let v =
           Stored_event
             {
               channel = "mark:archived";
-              shape = "storedEvent";
               event = "mark:archived";
               payload = "ResourceArchivedPayload";
               enriched = None;
@@ -808,7 +777,6 @@ let v =
           Stored_event
             {
               channel = "mark:unarchived";
-              shape = "storedEvent";
               event = "mark:unarchived";
               payload = "ResourceUnarchivedPayload";
               enriched = None;
@@ -820,7 +788,6 @@ let v =
           Schema
             {
               channel = "mark:create-request";
-              shape = "schema";
               schema = "MarkCreateRequest";
               validate = Some "MarkCreateRequest";
               docs =
@@ -849,7 +816,6 @@ let v =
           Schema
             {
               channel = "mark:delete";
-              shape = "schema";
               schema = "MarkDeleteCommand";
               validate = Some "MarkDeleteCommand";
               docs = { lead = []; trailing = "" };
@@ -858,7 +824,6 @@ let v =
           Schema
             {
               channel = "mark:update-body";
-              shape = "schema";
               schema = "MarkUpdateBodyCommand";
               validate = Some "MarkUpdateBodyCommand";
               docs = { lead = []; trailing = "" };
@@ -867,7 +832,6 @@ let v =
           Schema
             {
               channel = "mark:archive";
-              shape = "schema";
               schema = "MarkArchiveCommand";
               validate = Some "MarkArchiveCommand";
               docs = { lead = []; trailing = "" };
@@ -876,7 +840,6 @@ let v =
           Schema
             {
               channel = "mark:unarchive";
-              shape = "schema";
               schema = "MarkUnarchiveCommand";
               validate = Some "MarkUnarchiveCommand";
               docs = { lead = []; trailing = "" };
@@ -885,7 +848,6 @@ let v =
           Schema
             {
               channel = "mark:update-entity-types";
-              shape = "schema";
               schema = "MarkUpdateEntityTypesCommand";
               validate = Some "MarkUpdateEntityTypesCommand";
               docs = { lead = []; trailing = "" };
@@ -894,7 +856,6 @@ let v =
           Schema
             {
               channel = "mark:create-ok";
-              shape = "schema";
               schema = "MarkCreateOk";
               validate = Some "MarkCreateOk";
               docs =
@@ -910,7 +871,6 @@ let v =
           Schema
             {
               channel = "mark:create-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = Some "CommandError";
               docs = { lead = []; trailing = "" };
@@ -919,7 +879,6 @@ let v =
           Schema
             {
               channel = "mark:commit";
-              shape = "schema";
               schema = "MarkCommitCommand";
               validate = Some "MarkCommitCommand";
               docs =
@@ -949,7 +908,6 @@ let v =
           Schema
             {
               channel = "mark:commit-ok";
-              shape = "schema";
               schema = "MarkCommitOk";
               validate = Some "MarkCommitOk";
               docs = { lead = []; trailing = "" };
@@ -958,7 +916,6 @@ let v =
           Schema
             {
               channel = "mark:commit-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = Some "CommandError";
               docs = { lead = []; trailing = "" };
@@ -967,7 +924,6 @@ let v =
           Schema
             {
               channel = "mark:delete-ok";
-              shape = "schema";
               schema = "MarkDeleteOk";
               validate = Some "MarkDeleteOk";
               docs = { lead = []; trailing = "" };
@@ -976,7 +932,6 @@ let v =
           Schema
             {
               channel = "mark:delete-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = Some "CommandError";
               docs = { lead = []; trailing = "" };
@@ -985,7 +940,6 @@ let v =
           Empty
             {
               channel = "mark:archive-ok";
-              shape = "empty";
               validate = None;
               docs =
                 {
@@ -1011,7 +965,6 @@ let v =
           Schema
             {
               channel = "mark:archive-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = Some "CommandError";
               docs = { lead = []; trailing = "" };
@@ -1020,7 +973,6 @@ let v =
           Empty
             {
               channel = "mark:unarchive-ok";
-              shape = "empty";
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -1028,7 +980,6 @@ let v =
           Schema
             {
               channel = "mark:unarchive-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = Some "CommandError";
               docs = { lead = []; trailing = "" };
@@ -1037,7 +988,6 @@ let v =
           Empty
             {
               channel = "mark:update-entity-types-ok";
-              shape = "empty";
               validate = None;
               docs =
                 {
@@ -1063,7 +1013,6 @@ let v =
           Schema
             {
               channel = "mark:update-entity-types-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = Some "CommandError";
               docs = { lead = []; trailing = "" };
@@ -1072,7 +1021,6 @@ let v =
           Schema
             {
               channel = "mark:body-update-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = Some "CommandError";
               docs = { lead = []; trailing = "" };
@@ -1081,7 +1029,6 @@ let v =
           Schema
             {
               channel = "mark:requested";
-              shape = "schema";
               schema = "MarkRequestedEvent";
               validate = Some "MarkRequestedEvent";
               docs =
@@ -1095,7 +1042,6 @@ let v =
           Schema
             {
               channel = "mark:submit";
-              shape = "schema";
               schema = "MarkSubmitEvent";
               validate = Some "MarkSubmitEvent";
               docs = { lead = []; trailing = "" };
@@ -1104,7 +1050,6 @@ let v =
           Schema
             {
               channel = "mark:delegate-timeout";
-              shape = "schema";
               schema = "MarkDelegateTimeoutEvent";
               validate = None;
               docs =
@@ -1138,7 +1083,6 @@ let v =
           Schema
             {
               channel = "mark:create-error";
-              shape = "schema";
               schema = "ResourceErrorEvent";
               validate = None;
               docs =
@@ -1175,7 +1119,6 @@ let v =
           Schema
             {
               channel = "mark:delete-error";
-              shape = "schema";
               schema = "ResourceErrorEvent";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1188,7 +1131,6 @@ let v =
           Schema
             {
               channel = "bind:body-error";
-              shape = "schema";
               schema = "ResourceErrorEvent";
               validate = None;
               docs =
@@ -1219,11 +1161,10 @@ let v =
           Stored_event
             {
               channel = "frame:entity-type-added";
-              shape = "storedEvent";
               event = "frame:entity-type-added";
               payload = "EntityTypeAddedPayload";
               enriched = None;
-              system = Some true;
+              system = Some ();
               validate = None;
               docs =
                 {
@@ -1254,11 +1195,10 @@ let v =
           Stored_event
             {
               channel = "frame:tag-schema-added";
-              shape = "storedEvent";
               event = "frame:tag-schema-added";
               payload = "TagSchemaAddedPayload";
               enriched = None;
-              system = Some true;
+              system = Some ();
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -1266,7 +1206,6 @@ let v =
           Schema
             {
               channel = "frame:add-entity-type";
-              shape = "schema";
               schema = "FrameAddEntityTypeCommand";
               validate = Some "FrameAddEntityTypeCommand";
               docs =
@@ -1279,7 +1218,6 @@ let v =
           Schema
             {
               channel = "frame:add-tag-schema";
-              shape = "schema";
               schema = "FrameAddTagSchemaCommand";
               validate = Some "FrameAddTagSchemaCommand";
               docs = { lead = []; trailing = "" };
@@ -1288,7 +1226,6 @@ let v =
           Empty
             {
               channel = "frame:entity-type-add-ok";
-              shape = "empty";
               validate = None;
               docs =
                 {
@@ -1317,7 +1254,6 @@ let v =
           Schema
             {
               channel = "frame:entity-type-add-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = Some "CommandError";
               docs = { lead = []; trailing = "" };
@@ -1326,7 +1262,6 @@ let v =
           Empty
             {
               channel = "frame:tag-schema-add-ok";
-              shape = "empty";
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -1334,7 +1269,6 @@ let v =
           Schema
             {
               channel = "frame:tag-schema-add-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = Some "CommandError";
               docs = { lead = []; trailing = "" };
@@ -1343,11 +1277,10 @@ let v =
           Stored_event
             {
               channel = "principal:profiled";
-              shape = "storedEvent";
               event = "principal:profiled";
               payload = "PrincipalProfiledPayload";
               enriched = None;
-              system = Some true;
+              system = Some ();
               validate = None;
               docs =
                 {
@@ -1381,7 +1314,6 @@ let v =
           Schema
             {
               channel = "principal:profile";
-              shape = "schema";
               schema = "PrincipalProfileCommand";
               validate = Some "PrincipalProfileCommand";
               docs =
@@ -1408,7 +1340,6 @@ let v =
           Schema
             {
               channel = "bind:initiate";
-              shape = "schema";
               schema = "BindInitiateCommand";
               validate = Some "BindInitiateCommand";
               docs =
@@ -1430,7 +1361,6 @@ let v =
           Schema
             {
               channel = "bind:update-body";
-              shape = "schema";
               schema = "BindUpdateBodyCommand";
               validate = Some "BindUpdateBodyCommand";
               docs = { lead = []; trailing = "" };
@@ -1439,7 +1369,6 @@ let v =
           Schema
             {
               channel = "bind:body-updated";
-              shape = "schema";
               schema = "BindBodyUpdated";
               validate = Some "BindBodyUpdated";
               docs = { lead = []; trailing = "" };
@@ -1448,7 +1377,6 @@ let v =
           Schema
             {
               channel = "bind:body-update-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = Some "CommandError";
               docs = { lead = []; trailing = "" };
@@ -1457,7 +1385,6 @@ let v =
           Schema
             {
               channel = "match:search-requested";
-              shape = "schema";
               schema = "MatchSearchRequest";
               validate = Some "MatchSearchRequest";
               docs =
@@ -1479,7 +1406,6 @@ let v =
           Schema
             {
               channel = "match:search-results";
-              shape = "schema";
               schema = "MatchSearchResult";
               validate = Some "MatchSearchResult";
               docs = { lead = []; trailing = "" };
@@ -1488,7 +1414,6 @@ let v =
           Schema
             {
               channel = "match:search-failed";
-              shape = "schema";
               schema = "MatchSearchFailed";
               validate = Some "MatchSearchFailed";
               docs = { lead = []; trailing = "" };
@@ -1497,7 +1422,6 @@ let v =
           Schema
             {
               channel = "match:resources-requested";
-              shape = "schema";
               schema = "MatchResourcesRequest";
               validate = Some "MatchResourcesRequest";
               docs =
@@ -1522,7 +1446,6 @@ let v =
           Schema
             {
               channel = "match:resources-result";
-              shape = "schema";
               schema = "MatchResourcesResult";
               validate = Some "MatchResourcesResult";
               docs = { lead = []; trailing = "" };
@@ -1531,7 +1454,6 @@ let v =
           Schema
             {
               channel = "match:resources-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1540,7 +1462,6 @@ let v =
           Schema
             {
               channel = "match:limits-requested";
-              shape = "schema";
               schema = "InferenceLimitsRequest";
               validate = Some "InferenceLimitsRequest";
               docs = { lead = []; trailing = "" };
@@ -1549,7 +1470,6 @@ let v =
           Schema
             {
               channel = "match:limits-result";
-              shape = "schema";
               schema = "InferenceLimitsResult";
               validate = Some "InferenceLimitsResult";
               docs = { lead = []; trailing = "" };
@@ -1558,7 +1478,6 @@ let v =
           Schema
             {
               channel = "match:limits-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1567,7 +1486,6 @@ let v =
           Schema
             {
               channel = "gather:requested";
-              shape = "schema";
               schema = "GatherAnnotationRequest";
               validate = Some "GatherAnnotationRequest";
               docs =
@@ -1589,7 +1507,6 @@ let v =
           Schema
             {
               channel = "gather:complete";
-              shape = "schema";
               schema = "GatherAnnotationComplete";
               validate = Some "GatherAnnotationComplete";
               docs = { lead = []; trailing = "" };
@@ -1598,7 +1515,6 @@ let v =
           Schema
             {
               channel = "gather:failed";
-              shape = "schema";
               schema = "GatherFailed";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1607,7 +1523,6 @@ let v =
           Schema
             {
               channel = "gather:resource-requested";
-              shape = "schema";
               schema = "GatherResourceRequest";
               validate = Some "GatherResourceRequest";
               docs = { lead = []; trailing = "" };
@@ -1616,7 +1531,6 @@ let v =
           Schema
             {
               channel = "gather:resource-complete";
-              shape = "schema";
               schema = "GatherResourceComplete";
               validate = Some "GatherResourceComplete";
               docs = { lead = []; trailing = "" };
@@ -1625,7 +1539,6 @@ let v =
           Schema
             {
               channel = "gather:resource-failed";
-              shape = "schema";
               schema = "GatherResourceFailed";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1634,7 +1547,6 @@ let v =
           Schema
             {
               channel = "gather:summary-requested";
-              shape = "schema";
               schema = "GatherSummaryRequest";
               validate = Some "GatherSummaryRequest";
               docs = { lead = [ String ]; trailing = "" };
@@ -1643,7 +1555,6 @@ let v =
           Envelope
             {
               channel = "gather:summary-result";
-              shape = "envelope";
               schema = "ContextualSummaryResponse";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1656,7 +1567,6 @@ let v =
           Schema
             {
               channel = "gather:summary-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1665,7 +1575,6 @@ let v =
           Schema
             {
               channel = "gather:referenced-by-requested";
-              shape = "schema";
               schema = "GatherReferencedByRequest";
               validate = Some "GatherReferencedByRequest";
               docs =
@@ -1690,7 +1599,6 @@ let v =
           Schema
             {
               channel = "gather:referenced-by-result";
-              shape = "schema";
               schema = "GatherReferencedByResult";
               validate = Some "GatherReferencedByResult";
               docs = { lead = []; trailing = "" };
@@ -1699,7 +1607,6 @@ let v =
           Schema
             {
               channel = "gather:referenced-by-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1708,7 +1615,6 @@ let v =
           Schema
             {
               channel = "gather:limits-requested";
-              shape = "schema";
               schema = "InferenceLimitsRequest";
               validate = Some "InferenceLimitsRequest";
               docs = { lead = []; trailing = "" };
@@ -1717,7 +1623,6 @@ let v =
           Schema
             {
               channel = "gather:limits-result";
-              shape = "schema";
               schema = "InferenceLimitsResult";
               validate = Some "InferenceLimitsResult";
               docs = { lead = []; trailing = "" };
@@ -1726,7 +1631,6 @@ let v =
           Schema
             {
               channel = "gather:limits-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1735,7 +1639,6 @@ let v =
           Schema
             {
               channel = "browse:resource-requested";
-              shape = "schema";
               schema = "BrowseResourceRequest";
               validate = Some "BrowseResourceRequest";
               docs =
@@ -1762,7 +1665,6 @@ let v =
           Schema
             {
               channel = "browse:resource-result";
-              shape = "schema";
               schema = "BrowseResourceResult";
               validate = Some "BrowseResourceResult";
               docs = { lead = []; trailing = "" };
@@ -1771,7 +1673,6 @@ let v =
           Schema
             {
               channel = "browse:resource-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1780,7 +1681,6 @@ let v =
           Schema
             {
               channel = "browse:resources-requested";
-              shape = "schema";
               schema = "BrowseResourcesRequest";
               validate = Some "BrowseResourcesRequest";
               docs = { lead = [ String ]; trailing = "" };
@@ -1789,7 +1689,6 @@ let v =
           Schema
             {
               channel = "browse:resources-result";
-              shape = "schema";
               schema = "BrowseResourcesResult";
               validate = Some "BrowseResourcesResult";
               docs = { lead = []; trailing = "" };
@@ -1798,7 +1697,6 @@ let v =
           Schema
             {
               channel = "browse:resources-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1807,7 +1705,6 @@ let v =
           Schema
             {
               channel = "browse:annotation-requested";
-              shape = "schema";
               schema = "BrowseAnnotationRequest";
               validate = Some "BrowseAnnotationRequest";
               docs = { lead = [ String ]; trailing = "" };
@@ -1816,7 +1713,6 @@ let v =
           Schema
             {
               channel = "browse:annotation-result";
-              shape = "schema";
               schema = "BrowseAnnotationResult";
               validate = Some "BrowseAnnotationResult";
               docs = { lead = []; trailing = "" };
@@ -1825,7 +1721,6 @@ let v =
           Schema
             {
               channel = "browse:annotation-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1834,7 +1729,6 @@ let v =
           Schema
             {
               channel = "browse:events-requested";
-              shape = "schema";
               schema = "BrowseEventsRequest";
               validate = Some "BrowseEventsRequest";
               docs = { lead = [ String ]; trailing = "" };
@@ -1843,7 +1737,6 @@ let v =
           Schema
             {
               channel = "browse:events-result";
-              shape = "schema";
               schema = "BrowseEventsResult";
               validate = Some "BrowseEventsResult";
               docs = { lead = []; trailing = "" };
@@ -1852,7 +1745,6 @@ let v =
           Schema
             {
               channel = "browse:events-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1861,7 +1753,6 @@ let v =
           Schema
             {
               channel = "browse:annotation-history-requested";
-              shape = "schema";
               schema = "BrowseAnnotationHistoryRequest";
               validate = Some "BrowseAnnotationHistoryRequest";
               docs = { lead = [ String ]; trailing = "" };
@@ -1870,7 +1761,6 @@ let v =
           Schema
             {
               channel = "browse:annotation-history-result";
-              shape = "schema";
               schema = "BrowseAnnotationHistoryResult";
               validate = Some "BrowseAnnotationHistoryResult";
               docs = { lead = []; trailing = "" };
@@ -1879,7 +1769,6 @@ let v =
           Schema
             {
               channel = "browse:annotation-history-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1888,7 +1777,6 @@ let v =
           Schema
             {
               channel = "browse:entity-types-requested";
-              shape = "schema";
               schema = "BrowseEntityTypesRequest";
               validate = Some "BrowseEntityTypesRequest";
               docs = { lead = [ String ]; trailing = "" };
@@ -1897,7 +1785,6 @@ let v =
           Schema
             {
               channel = "browse:entity-types-result";
-              shape = "schema";
               schema = "BrowseEntityTypesResult";
               validate = Some "BrowseEntityTypesResult";
               docs = { lead = []; trailing = "" };
@@ -1906,7 +1793,6 @@ let v =
           Schema
             {
               channel = "browse:entity-types-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1915,7 +1801,6 @@ let v =
           Schema
             {
               channel = "browse:tag-schemas-requested";
-              shape = "schema";
               schema = "BrowseTagSchemasRequest";
               validate = Some "BrowseTagSchemasRequest";
               docs = { lead = [ String ]; trailing = "" };
@@ -1924,7 +1809,6 @@ let v =
           Schema
             {
               channel = "browse:tag-schemas-result";
-              shape = "schema";
               schema = "BrowseTagSchemasResult";
               validate = Some "BrowseTagSchemasResult";
               docs = { lead = []; trailing = "" };
@@ -1933,7 +1817,6 @@ let v =
           Schema
             {
               channel = "browse:tag-schemas-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1942,7 +1825,6 @@ let v =
           Schema
             {
               channel = "browse:engines-requested";
-              shape = "schema";
               schema = "BrowseEnginesRequest";
               validate = Some "BrowseEnginesRequest";
               docs = { lead = [ String ]; trailing = "" };
@@ -1951,7 +1833,6 @@ let v =
           Schema
             {
               channel = "browse:engines-result";
-              shape = "schema";
               schema = "BrowseEnginesResult";
               validate = Some "BrowseEnginesResult";
               docs = { lead = []; trailing = "" };
@@ -1960,7 +1841,6 @@ let v =
           Schema
             {
               channel = "browse:engines-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1969,7 +1849,6 @@ let v =
           Schema
             {
               channel = "browse:profiles-requested";
-              shape = "schema";
               schema = "BrowseProfilesRequest";
               validate = Some "BrowseProfilesRequest";
               docs = { lead = [ String ]; trailing = "" };
@@ -1978,7 +1857,6 @@ let v =
           Schema
             {
               channel = "browse:profiles-result";
-              shape = "schema";
               schema = "BrowseProfilesResult";
               validate = Some "BrowseProfilesResult";
               docs = { lead = []; trailing = "" };
@@ -1987,7 +1865,6 @@ let v =
           Schema
             {
               channel = "browse:profiles-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -1996,7 +1873,6 @@ let v =
           Schema
             {
               channel = "browse:kb-requested";
-              shape = "schema";
               schema = "BrowseKbRequest";
               validate = Some "BrowseKbRequest";
               docs = { lead = [ String ]; trailing = "" };
@@ -2005,7 +1881,6 @@ let v =
           Schema
             {
               channel = "browse:kb-result";
-              shape = "schema";
               schema = "BrowseKbResult";
               validate = Some "BrowseKbResult";
               docs = { lead = []; trailing = "" };
@@ -2014,7 +1889,6 @@ let v =
           Schema
             {
               channel = "browse:kb-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -2023,7 +1897,6 @@ let v =
           Schema
             {
               channel = "browse:directory-requested";
-              shape = "schema";
               schema = "BrowseDirectoryRequest";
               validate = Some "BrowseDirectoryRequest";
               docs = { lead = [ String ]; trailing = "" };
@@ -2032,7 +1905,6 @@ let v =
           Schema
             {
               channel = "browse:directory-result";
-              shape = "schema";
               schema = "BrowseDirectoryResult";
               validate = Some "BrowseDirectoryResult";
               docs = { lead = []; trailing = "" };
@@ -2041,7 +1913,6 @@ let v =
           Schema
             {
               channel = "browse:directory-failed";
-              shape = "schema";
               schema = "BrowseDirectoryFailed";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -2050,7 +1921,6 @@ let v =
           Schema
             {
               channel = "browse:click";
-              shape = "schema";
               schema = "BrowseClickEvent";
               validate = Some "BrowseClickEvent";
               docs =
@@ -2075,7 +1945,6 @@ let v =
           Schema
             {
               channel = "browse:resource-open";
-              shape = "schema";
               schema = "BrowseResourceOpenEvent";
               validate = Some "BrowseResourceOpenEvent";
               docs = { lead = []; trailing = "" };
@@ -2084,7 +1953,6 @@ let v =
           Schema
             {
               channel = "browse:resource-viewed";
-              shape = "schema";
               schema = "BrowseResourceViewedEvent";
               validate = Some "BrowseResourceViewedEvent";
               docs = { lead = []; trailing = "" };
@@ -2093,7 +1961,6 @@ let v =
           Schema
             {
               channel = "browse:entity-type-clicked";
-              shape = "schema";
               schema = "BrowseEntityTypeClickedEvent";
               validate = Some "BrowseEntityTypeClickedEvent";
               docs = { lead = []; trailing = "" };
@@ -2102,7 +1969,6 @@ let v =
           Schema
             {
               channel = "panel:toggle";
-              shape = "schema";
               schema = "BrowsePanelToggleEvent";
               validate = Some "BrowsePanelToggleEvent";
               docs =
@@ -2141,7 +2007,6 @@ let v =
           Schema
             {
               channel = "panel:open";
-              shape = "schema";
               schema = "BrowsePanelOpenEvent";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -2150,7 +2015,6 @@ let v =
           Void
             {
               channel = "panel:close";
-              shape = "void";
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "void" };
@@ -2158,7 +2022,6 @@ let v =
           Void
             {
               channel = "shell:sidebar-toggle";
-              shape = "void";
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "void" };
@@ -2166,7 +2029,6 @@ let v =
           Schema
             {
               channel = "tabs:close";
-              shape = "schema";
               schema = "BrowseResourceCloseEvent";
               validate = Some "BrowseResourceCloseEvent";
               docs = { lead = []; trailing = "" };
@@ -2175,7 +2037,6 @@ let v =
           Schema
             {
               channel = "tabs:reorder";
-              shape = "schema";
               schema = "BrowseResourceReorderEvent";
               validate = Some "BrowseResourceReorderEvent";
               docs = { lead = []; trailing = "" };
@@ -2184,7 +2045,6 @@ let v =
           Schema
             {
               channel = "nav:link-clicked";
-              shape = "schema";
               schema = "BrowseLinkClickedEvent";
               validate = Some "BrowseLinkClickedEvent";
               docs = { lead = []; trailing = "" };
@@ -2193,7 +2053,6 @@ let v =
           Schema
             {
               channel = "nav:push";
-              shape = "schema";
               schema = "BrowseRouterPushEvent";
               validate = Some "BrowseRouterPushEvent";
               docs = { lead = []; trailing = "" };
@@ -2202,7 +2061,6 @@ let v =
           Schema
             {
               channel = "nav:external";
-              shape = "schema";
               schema = "BrowseExternalNavigateEvent";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -2215,7 +2073,6 @@ let v =
           Schema
             {
               channel = "beckon:hover";
-              shape = "schema";
               schema = "BeckonHoverEvent";
               validate = Some "BeckonHoverEvent";
               docs =
@@ -2237,7 +2094,6 @@ let v =
           Schema
             {
               channel = "beckon:focus";
-              shape = "schema";
               schema = "BeckonFocusEvent";
               validate = Some "BeckonFocusEvent";
               docs = { lead = []; trailing = "" };
@@ -2246,7 +2102,6 @@ let v =
           Schema
             {
               channel = "beckon:sparkle";
-              shape = "schema";
               schema = "BeckonSparkleEvent";
               validate = Some "BeckonSparkleEvent";
               docs = { lead = []; trailing = "" };
@@ -2255,7 +2110,6 @@ let v =
           Stored_event
             {
               channel = "job:started";
-              shape = "storedEvent";
               event = "job:started";
               payload = "JobStartedPayload";
               enriched = None;
@@ -2291,7 +2145,6 @@ let v =
           Stored_event
             {
               channel = "job:assigned";
-              shape = "storedEvent";
               event = "job:assigned";
               payload = "JobAssignedPayload";
               enriched = None;
@@ -2303,7 +2156,6 @@ let v =
           Stored_event
             {
               channel = "job:completed";
-              shape = "storedEvent";
               event = "job:completed";
               payload = "JobCompletedPayload";
               enriched = None;
@@ -2315,7 +2167,6 @@ let v =
           Stored_event
             {
               channel = "job:failed";
-              shape = "storedEvent";
               event = "job:failed";
               payload = "JobFailedPayload";
               enriched = None;
@@ -2327,7 +2178,6 @@ let v =
           Schema
             {
               channel = "job:start";
-              shape = "schema";
               schema = "JobStartCommand";
               validate = Some "JobStartCommand";
               docs =
@@ -2340,7 +2190,6 @@ let v =
           Schema
             {
               channel = "job:assign";
-              shape = "schema";
               schema = "JobAssignCommand";
               validate = Some "JobAssignCommand";
               docs = { lead = []; trailing = "" };
@@ -2349,7 +2198,6 @@ let v =
           Schema
             {
               channel = "job:report-progress";
-              shape = "schema";
               schema = "JobReportProgressCommand";
               validate = Some "JobReportProgressCommand";
               docs = { lead = []; trailing = "" };
@@ -2358,7 +2206,6 @@ let v =
           Schema
             {
               channel = "job:complete";
-              shape = "schema";
               schema = "JobCompleteCommand";
               validate = Some "JobCompleteCommand";
               docs = { lead = []; trailing = "" };
@@ -2367,7 +2214,6 @@ let v =
           Schema
             {
               channel = "job:fail";
-              shape = "schema";
               schema = "JobFailCommand";
               validate = Some "JobFailCommand";
               docs = { lead = []; trailing = "" };
@@ -2376,7 +2222,6 @@ let v =
           Schema
             {
               channel = "job:checkpoint";
-              shape = "schema";
               schema = "JobCheckpointCommand";
               validate = Some "JobCheckpointCommand";
               docs = { lead = []; trailing = "" };
@@ -2385,7 +2230,6 @@ let v =
           Schema
             {
               channel = "job:queued";
-              shape = "schema";
               schema = "JobQueuedEvent";
               validate = Some "JobQueuedEvent";
               docs = { lead = []; trailing = "" };
@@ -2394,7 +2238,6 @@ let v =
           Schema
             {
               channel = "job:cancel-requested";
-              shape = "schema";
               schema = "JobCancelRequest";
               validate = Some "JobCancelRequest";
               docs = { lead = []; trailing = "" };
@@ -2403,7 +2246,6 @@ let v =
           Schema
             {
               channel = "job:cancel";
-              shape = "schema";
               schema = "JobCancelCommand";
               validate = Some "JobCancelCommand";
               docs = { lead = []; trailing = "" };
@@ -2412,7 +2254,6 @@ let v =
           Schema
             {
               channel = "job:limits-requested";
-              shape = "schema";
               schema = "InferenceLimitsRequest";
               validate = Some "InferenceLimitsRequest";
               docs = { lead = []; trailing = "" };
@@ -2421,7 +2262,6 @@ let v =
           Schema
             {
               channel = "job:limits-result";
-              shape = "schema";
               schema = "InferenceLimitsResult";
               validate = Some "InferenceLimitsResult";
               docs = { lead = []; trailing = "" };
@@ -2430,7 +2270,6 @@ let v =
           Schema
             {
               channel = "job:limits-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -2439,7 +2278,6 @@ let v =
           Schema
             {
               channel = "job:status-requested";
-              shape = "schema";
               schema = "JobStatusRequest";
               validate = Some "JobStatusRequest";
               docs = { lead = []; trailing = "" };
@@ -2448,7 +2286,6 @@ let v =
           Schema
             {
               channel = "job:create";
-              shape = "schema";
               schema = "JobCreateCommand";
               validate = Some "JobCreateCommand";
               docs = { lead = []; trailing = "" };
@@ -2457,7 +2294,6 @@ let v =
           Schema
             {
               channel = "job:claim";
-              shape = "schema";
               schema = "JobClaimCommand";
               validate = Some "JobClaimCommand";
               docs = { lead = []; trailing = "" };
@@ -2466,7 +2302,6 @@ let v =
           Schema
             {
               channel = "job:status-result";
-              shape = "schema";
               schema = "JobStatusResult";
               validate = Some "JobStatusResult";
               docs =
@@ -2479,7 +2314,6 @@ let v =
           Schema
             {
               channel = "job:status-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -2488,7 +2322,6 @@ let v =
           Schema
             {
               channel = "job:created";
-              shape = "schema";
               schema = "JobCreatedResult";
               validate = Some "JobCreatedResult";
               docs = { lead = []; trailing = "" };
@@ -2497,7 +2330,6 @@ let v =
           Schema
             {
               channel = "job:create-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -2506,7 +2338,6 @@ let v =
           Schema
             {
               channel = "job:claimed";
-              shape = "schema";
               schema = "JobClaimedResult";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -2515,7 +2346,6 @@ let v =
           Schema
             {
               channel = "job:claim-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -2524,7 +2354,6 @@ let v =
           Envelope
             {
               channel = "job:cancel-ok";
-              shape = "envelope";
               schema = "JobCancelResult";
               validate = None;
               docs =
@@ -2551,7 +2380,6 @@ let v =
           Schema
             {
               channel = "job:cancel-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = Some "CommandError";
               docs = { lead = []; trailing = "" };
@@ -2560,7 +2388,6 @@ let v =
           Schema
             {
               channel = "weave:applied";
-              shape = "schema";
               schema = "WeaveApplied";
               validate = None;
               docs =
@@ -2603,7 +2430,6 @@ let v =
           Schema
             {
               channel = "smelt:settled";
-              shape = "schema";
               schema = "SmeltSettled";
               validate = None;
               docs =
@@ -2644,7 +2470,6 @@ let v =
           Schema
             {
               channel = "weave:rebuild";
-              shape = "schema";
               schema = "WeaveRebuildCommand";
               validate = Some "WeaveRebuildCommand";
               docs =
@@ -2675,7 +2500,6 @@ let v =
           Empty
             {
               channel = "weave:rebuild-ok";
-              shape = "empty";
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "no fields" };
@@ -2683,7 +2507,6 @@ let v =
           Schema
             {
               channel = "weave:rebuild-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -2692,7 +2515,6 @@ let v =
           Schema
             {
               channel = "smelt:rebuild-anchors";
-              shape = "schema";
               schema = "SmeltRebuildAnchorsCommand";
               validate = Some "SmeltRebuildAnchorsCommand";
               docs =
@@ -2722,7 +2544,6 @@ let v =
           Empty
             {
               channel = "smelt:rebuild-anchors-ok";
-              shape = "empty";
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "no fields" };
@@ -2730,7 +2551,6 @@ let v =
           Schema
             {
               channel = "smelt:rebuild-anchors-failed";
-              shape = "schema";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -2739,7 +2559,6 @@ let v =
           Schema
             {
               channel = "settings:theme-changed";
-              shape = "schema";
               schema = "SettingsThemeChangedEvent";
               validate = Some "SettingsThemeChangedEvent";
               docs =
@@ -2762,7 +2581,6 @@ let v =
           Void
             {
               channel = "settings:line-numbers-toggled";
-              shape = "void";
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "void" };
@@ -2770,7 +2588,6 @@ let v =
           Schema
             {
               channel = "settings:locale-changed";
-              shape = "schema";
               schema = "SettingsLocaleChangedEvent";
               validate = Some "SettingsLocaleChangedEvent";
               docs = { lead = []; trailing = "" };
@@ -2779,7 +2596,6 @@ let v =
           Schema
             {
               channel = "settings:hover-delay-changed";
-              shape = "schema";
               schema = "SettingsHoverDelayChangedEvent";
               validate = Some "SettingsHoverDelayChangedEvent";
               docs = { lead = []; trailing = "" };
@@ -2788,7 +2604,6 @@ let v =
           Schema
             {
               channel = "bus:resume-gap";
-              shape = "schema";
               schema = "BusResumeGap";
               validate = None;
               docs =
@@ -2825,7 +2640,6 @@ let v =
           Schema
             {
               channel = "session:joined";
-              shape = "schema";
               schema = "SessionJoinedEvent";
               validate = Some "SessionJoinedEvent";
               docs = { lead = []; trailing = "" };
@@ -2834,7 +2648,6 @@ let v =
           Schema
             {
               channel = "session:left";
-              shape = "schema";
               schema = "SessionLeftEvent";
               validate = Some "SessionLeftEvent";
               docs = { lead = []; trailing = "" };

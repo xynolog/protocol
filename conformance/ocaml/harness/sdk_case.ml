@@ -1476,7 +1476,7 @@ let step run (step : Conformance.conformance_step) =
       run.pending <- List.remove_assoc settles run.pending;
       judge run op
         (outcome run id (Printf.sprintf "%s (%s)" op settles))
-        { returns; fails; abandoned = abandoned = Some true }
+        { returns; fails; abandoned = Option.is_some abandoned }
   | Wire w -> wire run w
   | Carried { carried; is } ->
       let stream = named run carried in

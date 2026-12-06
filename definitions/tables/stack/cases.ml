@@ -33,7 +33,6 @@ let v =
               base =
                 "cli/internal/launcher/testdata/kb/.xynolog/stack/knowledge-base.yaml";
               patch = `Assoc [];
-              verdict = "accepted";
             };
           Patch_accepted
             {
@@ -83,7 +82,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "accepted";
             };
           Patch_refused
             {
@@ -106,7 +104,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/gateway/imgae";
               reason = Unknown_field;
             };
@@ -128,7 +125,6 @@ let v =
                 \        memory: 2G\n\
                  status:\n\
                 \  ready: true\n";
-              verdict = "refused";
               at = "/status";
               reason = Unknown_field;
             };
@@ -145,7 +141,6 @@ let v =
                       `Assoc
                         [ ("gateway", `Assoc [ ("port", `String "4000") ]) ] );
                   ];
-              verdict = "refused";
               at = "/spec/gateway/port";
               reason = Wrong_type;
             };
@@ -163,7 +158,6 @@ let v =
                     ( "spec",
                       `Assoc [ ("dispatcher", `Assoc [ ("image", `Null) ]) ] );
                   ];
-              verdict = "refused";
               at = "/spec/dispatcher/image";
               reason = Missing_required;
             };
@@ -184,7 +178,6 @@ let v =
                 \    image: ghcr.io/xynolog/xynolog-worker:latest\n\
                 \    resources:\n\
                 \      limits: {}\n";
-              verdict = "refused";
               at = "/spec/worker/resources/limits/memory";
               reason = Missing_required;
             };
@@ -212,7 +205,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/smelter/resources/limits/memory";
               reason = Not_allowed;
             };
@@ -222,7 +214,6 @@ let v =
               schema = Issuer;
               base = "cli/internal/launcher/testdata/issuer.yaml";
               patch = `Assoc [ ("apiVersion", `String "xynolog.org/v1beta1") ];
-              verdict = "refused";
               at = "/apiVersion";
               reason = Not_allowed;
             };
@@ -233,7 +224,6 @@ let v =
               base =
                 "cli/internal/launcher/testdata/kb/.xynolog/stack/knowledge-base.yaml";
               patch = `Assoc [ ("kind", `String "KnowledgeIndex") ];
-              verdict = "refused";
               at = "/kind";
               reason = Not_allowed;
             };
@@ -253,7 +243,6 @@ let v =
                 \    resources:\n\
                 \      limits:\n\
                 \        memory: 2G\n";
-              verdict = "refused";
               at = "/metadata/name";
               reason = Not_allowed;
             };
@@ -290,7 +279,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/messaging";
               reason = Exactly_one;
             };
@@ -328,7 +316,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/messaging";
               reason = Exactly_one;
             };
@@ -348,7 +335,6 @@ let v =
                             `Assoc [ ("image", `Null); ("resources", `Null) ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/graph";
               reason = Exactly_one;
             };
@@ -377,7 +363,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/issuer";
               reason = Exactly_one;
             };
@@ -392,7 +377,6 @@ let v =
                   [
                     ("spec", `Assoc [ ("issuer", `Assoc [ ("shared", `Null) ]) ]);
                   ];
-              verdict = "refused";
               at = "/spec/issuer";
               reason = Exactly_one;
             };
@@ -411,7 +395,6 @@ let v =
                       `Assoc
                         [ ("issuer", `Assoc [ ("ref", `String "issuer") ]) ] );
                   ];
-              verdict = "refused";
               at = "/spec/issuer/ref";
               reason = Unknown_field;
             };
@@ -437,7 +420,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/issuer/shared/accessTokenLifespan";
               reason = Missing_required;
             };
@@ -497,7 +479,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "accepted";
             };
           Patch_refused
             {
@@ -532,7 +513,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/vectors/external/librarianToken";
               reason = Missing_required;
             };
@@ -567,7 +547,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "accepted";
             };
           Patch_refused
             {
@@ -599,7 +578,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/vectors";
               reason = Exactly_one;
             };
@@ -640,7 +618,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/vectors";
               reason = Exactly_one;
             };
@@ -658,7 +635,6 @@ let v =
                     ( "spec",
                       `Assoc [ ("vectors", `Assoc [ ("shared", `Null) ]) ] );
                   ];
-              verdict = "refused";
               at = "/spec/vectors";
               reason = Exactly_one;
             };
@@ -687,7 +663,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/vectors";
               reason = Exactly_one;
             };
@@ -710,7 +685,6 @@ let v =
                               [ ("shared", `Assoc [ ("port", `Int 6330) ]) ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/vectors/shared/port";
               reason = Unknown_field;
             };
@@ -720,7 +694,6 @@ let v =
               schema = Vector_store;
               base = "cli/internal/launcher/testdata/vectors.yaml";
               patch = `Assoc [];
-              verdict = "accepted";
             };
           Patch_refused
             {
@@ -728,7 +701,6 @@ let v =
               schema = Vector_store;
               base = "cli/internal/launcher/testdata/vectors.yaml";
               patch = `Assoc [ ("apiVersion", `String "xynolog.org/v1beta1") ];
-              verdict = "refused";
               at = "/apiVersion";
               reason = Not_allowed;
             };
@@ -738,7 +710,6 @@ let v =
               schema = Vector_store;
               base = "cli/internal/launcher/testdata/vectors.yaml";
               patch = `Assoc [ ("spec", `Assoc [ ("type", `Null) ]) ];
-              verdict = "refused";
               at = "/spec/type";
               reason = Missing_required;
             };
@@ -748,7 +719,6 @@ let v =
               schema = Vector_store;
               base = "cli/internal/launcher/testdata/vectors.yaml";
               patch = `Assoc [ ("spec", `Assoc [ ("image", `Null) ]) ];
-              verdict = "refused";
               at = "/spec/image";
               reason = Missing_required;
             };
@@ -758,7 +728,6 @@ let v =
               schema = Vector_store;
               base = "cli/internal/launcher/testdata/vectors.yaml";
               patch = `Assoc [ ("spec", `Assoc [ ("resources", `Null) ]) ];
-              verdict = "refused";
               at = "/spec/resources";
               reason = Missing_required;
             };
@@ -768,7 +737,6 @@ let v =
               schema = Vector_store;
               base = "cli/internal/launcher/testdata/vectors.yaml";
               patch = `Assoc [ ("spec", `Assoc [ ("port", `Null) ]) ];
-              verdict = "refused";
               at = "/spec/port";
               reason = Missing_required;
             };
@@ -793,7 +761,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/external";
               reason = Unknown_field;
             };
@@ -817,7 +784,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/librarian/search/semanticFloor";
               reason = Not_allowed;
             };
@@ -834,7 +800,6 @@ let v =
                       `Assoc [ ("smelter", `Assoc [ ("pdfsAtOnce", `Int 0) ]) ]
                     );
                   ];
-              verdict = "refused";
               at = "/spec/smelter/pdfsAtOnce";
               reason = Not_allowed;
             };
@@ -854,7 +819,6 @@ let v =
                           ("database", `Assoc [ ("name", `String "Keycloak") ]);
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/database/name";
               reason = Not_allowed;
             };
@@ -887,7 +851,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/database";
               reason = Exactly_one;
             };
@@ -897,7 +860,6 @@ let v =
               schema = Issuer;
               base = "cli/internal/launcher/testdata/issuer.yaml";
               patch = `Assoc [];
-              verdict = "accepted";
             };
           Patch_accepted
             {
@@ -931,7 +893,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "accepted";
             };
           Patch_refused
             {
@@ -939,7 +900,6 @@ let v =
               schema = Issuer;
               base = "cli/internal/launcher/testdata/issuer.yaml";
               patch = `Assoc [ ("spec", `Assoc [ ("type", `Null) ]) ];
-              verdict = "refused";
               at = "/spec/type";
               reason = Missing_required;
             };
@@ -949,7 +909,6 @@ let v =
               schema = Issuer;
               base = "cli/internal/launcher/testdata/issuer.yaml";
               patch = `Assoc [ ("spec", `Assoc [ ("image", `Null) ]) ];
-              verdict = "refused";
               at = "/spec/image";
               reason = Missing_required;
             };
@@ -959,7 +918,6 @@ let v =
               schema = Issuer;
               base = "cli/internal/launcher/testdata/issuer.yaml";
               patch = `Assoc [ ("spec", `Assoc [ ("resources", `Null) ]) ];
-              verdict = "refused";
               at = "/spec/resources";
               reason = Missing_required;
             };
@@ -969,7 +927,6 @@ let v =
               schema = Issuer;
               base = "cli/internal/launcher/testdata/issuer.yaml";
               patch = `Assoc [ ("spec", `Assoc [ ("port", `Null) ]) ];
-              verdict = "refused";
               at = "/spec/port";
               reason = Missing_required;
             };
@@ -979,7 +936,6 @@ let v =
               schema = Issuer;
               base = "cli/internal/launcher/testdata/issuer.yaml";
               patch = `Assoc [ ("spec", `Assoc [ ("database", `Null) ]) ];
-              verdict = "refused";
               at = "/spec/database";
               reason = Missing_required;
             };
@@ -993,7 +949,6 @@ let v =
               patch =
                 `Assoc
                   [ ("spec", `Assoc [ ("accessTokenLifespan", `Int 300) ]) ];
-              verdict = "refused";
               at = "/spec/accessTokenLifespan";
               reason = Unknown_field;
             };
@@ -1009,7 +964,6 @@ let v =
                   [
                     ("spec", `Assoc [ ("database", `Assoc [ ("port", `Null) ]) ]);
                   ];
-              verdict = "refused";
               at = "/spec/database";
               reason = Exactly_one;
             };
@@ -1046,7 +1000,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/database";
               reason = Exactly_one;
             };
@@ -1057,7 +1010,6 @@ let v =
               base =
                 "cli/internal/launcher/testdata/kb/.xynolog/stack/inference/anthropic.yaml";
               patch = `Assoc [];
-              verdict = "accepted";
             };
           Patch_refused
             {
@@ -1072,7 +1024,6 @@ let v =
                       `Assoc
                         [ ("providers", `Assoc [ ("mistral", `Assoc []) ]) ] );
                   ];
-              verdict = "refused";
               at = "/spec/providers/mistral";
               reason = Not_allowed;
             };
@@ -1088,7 +1039,6 @@ let v =
                     ( "spec",
                       `Assoc [ ("engines", `Assoc [ ("actors", `Null) ]) ] );
                   ];
-              verdict = "refused";
               at = "/spec/engines/actors";
               reason = Missing_required;
             };
@@ -1117,7 +1067,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/engines/jobs/yield/provider";
               reason = Not_allowed;
             };
@@ -1145,7 +1094,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/providers/anthropic/apiKey";
               reason = Wrong_type;
             };
@@ -1174,7 +1122,6 @@ let v =
                               ] );
                         ] );
                   ];
-              verdict = "refused";
               at = "/spec/providers/anthropic/apiKey/fromEnv";
               reason = Not_allowed;
             };
@@ -1195,7 +1142,6 @@ let v =
                 \  worker:\n\
                 \    image: ghcr.io/xynolog/xynolog-worker:latest\n\
                 \    resources: { limits: { memory: 2G } }\n";
-              verdict = "refused";
               at = "/spec/logLevel";
               reason = Not_allowed;
             };
@@ -1205,7 +1151,6 @@ let v =
               schema = Project_config;
               base = "cli/internal/launcher/testdata/kb/.xynolog/config.yaml";
               patch = `Assoc [];
-              verdict = "accepted";
             };
           Patch_accepted
             {
@@ -1213,7 +1158,6 @@ let v =
               schema = Project_config;
               base = "cli/internal/launcher/testdata/kb/.xynolog/config.yaml";
               patch = `Assoc [ ("project", `Assoc [ ("version", `Null) ]) ];
-              verdict = "accepted";
             };
           Patch_refused
             {
@@ -1226,7 +1170,6 @@ let v =
                     ( "site",
                       `Assoc [ ("adminEmail", `String "admin@example.com") ] );
                   ];
-              verdict = "refused";
               at = "/site/adminEmail";
               reason = Unknown_field;
             };
@@ -1236,7 +1179,6 @@ let v =
               schema = Project_config;
               base = "cli/internal/launcher/testdata/kb/.xynolog/config.yaml";
               patch = `Assoc [ ("site", `Assoc [ ("domain", `Null) ]) ];
-              verdict = "refused";
               at = "/site/domain";
               reason = Missing_required;
             };
@@ -1252,7 +1194,6 @@ let v =
                  site:\n\
                 \  domain: example.github.io:test-kb\n\
                 \  siteName: Test Knowledge Base\n";
-              verdict = "refused";
               at = "/git/sync";
               reason = Wrong_type;
             };
@@ -1271,7 +1212,6 @@ let v =
                 \    limits:\n\
                 \      memory: 1G\n\
                 \  port: 3000\n";
-              verdict = "accepted";
             };
           Document_refused
             {
@@ -1288,7 +1228,6 @@ let v =
                 \    limits:\n\
                 \      memory: 1G\n\
                 \  port: 3000\n";
-              verdict = "refused";
               at = "/spec/image";
               reason = Missing_required;
             };
@@ -1310,7 +1249,6 @@ let v =
                 \      memory: 1G\n\
                 \  host: 0.0.0.0\n\
                 \  port: 3000\n";
-              verdict = "refused";
               at = "/spec/host";
               reason = Unknown_field;
             };
@@ -1329,7 +1267,6 @@ let v =
                 \    limits:\n\
                 \      memory: 1G\n\
                 \  port: 70000\n";
-              verdict = "refused";
               at = "/spec/port";
               reason = Not_allowed;
             };
@@ -1349,7 +1286,6 @@ let v =
                 \    resources:\n\
                 \      limits:\n\
                 \        memory: 2G\n";
-              verdict = "accepted";
             };
           Document_refused
             {
@@ -1370,7 +1306,6 @@ let v =
                 \    resources:\n\
                 \      limits:\n\
                 \        memory: 2G\n";
-              verdict = "refused";
               at = "/spec/knowledgeBase";
               reason = Unknown_field;
             };

@@ -232,7 +232,7 @@ let v =
                    {
                      name = None;
                      stop_reason = None;
-                     aborted = Some true;
+                     aborted = Some ();
                      status = None;
                      salvage = None;
                      verdict = None;
@@ -249,7 +249,7 @@ let v =
                    {
                      name = None;
                      stop_reason = None;
-                     aborted = Some true;
+                     aborted = Some ();
                      status = Some (Integer 400);
                      salvage = None;
                      verdict = None;

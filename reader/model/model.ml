@@ -20,8 +20,11 @@
      is [Object] and each other member its type; else by its [title];
    - a node of one [type], with only the keywords that type takes, and
      [[T, "null"]] its type when it may be null. A string, an integer, a number
-     or a boolean is OCaml's; one [enum] value or a [const] is that value's
-     type, holding the value, which the decoder checks; a string [enum] is a
+     or a boolean is OCaml's; one [enum] value or a [const] is a constant,
+     which the decoder checks and no value holds where it is required
+     ([holds_value]): a variant's member that holds nothing, a constant or a
+     record of constants, is a constructor of none ([holds_nothing]); a
+     string [enum] is a
      variant, with its values ([_value]) and its constructors in order
      ([_all]). An object's [not], the members it refuses together, is
      its validation's, which the decoder leaves to it. An object with
@@ -95,6 +98,27 @@ type model = {
 }
 
 type t = { tables : model list; harness : model list }
+
+(* Whether a record holds a field's value: a constant it requires it does
+   not, as its decoder checks it and its encoder writes it; one it may leave
+   out it holds as whether it is stated. *)
+let holds_value field =
+  match field.ty with Constant _ -> not field.required | _ -> true
+
+(* Whether a value of [ty] holds nothing: a constant does not, nor a record
+   of [decls] that holds no field's value. *)
+let holds_nothing decls = function
+  | Constant _ -> true
+  | Named name ->
+      List.exists
+        (function
+          | Record (record, fields) ->
+              record = name && not (List.exists holds_value fields)
+          | Enum _ | Variant _ -> false)
+        decls
+  | String | Int | Float | Bool | Json | Json_schema | Reference | List _
+  | Map _ | Nullable _ ->
+      false
 
 (* Where the schemas are read from: specs/src's files, or the schemas
    themselves, as values. *)

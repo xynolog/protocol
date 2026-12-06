@@ -185,7 +185,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why =
@@ -216,7 +216,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why =
@@ -248,7 +248,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why =
@@ -280,7 +280,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why =
@@ -298,7 +298,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why =
@@ -374,7 +374,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Restamp { kind = "restamp"; resource = "res-1" } ];
+            work = [ Restamp { resource = "res-1" } ];
           };
           {
             why =
@@ -439,7 +439,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Restamp { kind = "restamp"; resource = "res-1" } ];
+            work = [ Restamp { resource = "res-1" } ];
           };
           {
             why =
@@ -485,10 +485,7 @@ let v =
                 };
               ];
             work =
-              [
-                Restamp { kind = "restamp"; resource = "res-1" };
-                Restamp { kind = "restamp"; resource = "res-2" };
-              ];
+              [ Restamp { resource = "res-1" }; Restamp { resource = "res-2" } ];
           };
           {
             why =
@@ -551,7 +548,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Reanchor { kind = "reanchor"; resource = "res-1" } ];
+            work = [ Reanchor { resource = "res-1" } ];
           };
           {
             why =
@@ -614,7 +611,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Reanchor { kind = "reanchor"; resource = "res-1" } ];
+            work = [ Reanchor { resource = "res-1" } ];
           };
           {
             why =
@@ -649,8 +646,7 @@ let v =
               ];
             work =
               [
-                Restamp { kind = "restamp"; resource = "res-1" };
-                Reanchor { kind = "reanchor"; resource = "res-1" };
+                Restamp { resource = "res-1" }; Reanchor { resource = "res-1" };
               ];
           };
           {
@@ -684,7 +680,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why =
@@ -702,7 +698,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why =
@@ -772,7 +768,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Purge { kind = "purge"; resource = "res-2" } ];
+            work = [ Purge { resource = "res-2" } ];
           };
           {
             why =
@@ -803,7 +799,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Purge { kind = "purge"; resource = "res-1" } ];
+            work = [ Purge { resource = "res-1" } ];
           };
           {
             why =
@@ -841,13 +837,8 @@ let v =
               ];
             work =
               [
-                Purge { kind = "purge"; resource = "res-1" };
-                Embed_annotation
-                  {
-                    kind = "embed-annotation";
-                    annotation = "ann-1";
-                    resource = "res-1";
-                  };
+                Purge { resource = "res-1" };
+                Embed_annotation { annotation = "ann-1"; resource = "res-1" };
               ];
           };
           {
@@ -866,7 +857,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why =
@@ -898,7 +889,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Purge { kind = "purge"; resource = "res-1" } ];
+            work = [ Purge { resource = "res-1" } ];
           };
           {
             why =
@@ -917,7 +908,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why = "an annotation that quotes text, and has no point, is indexed";
@@ -950,14 +941,7 @@ let v =
                 };
               ];
             work =
-              [
-                Embed_annotation
-                  {
-                    kind = "embed-annotation";
-                    annotation = "ann-1";
-                    resource = "res-1";
-                  };
-              ];
+              [ Embed_annotation { annotation = "ann-1"; resource = "res-1" } ];
           };
           {
             why =
@@ -1033,10 +1017,8 @@ let v =
               ];
             work =
               [
-                Purge_annotation
-                  { kind = "purge-annotation"; annotation = "ann-1" };
-                Purge_annotation
-                  { kind = "purge-annotation"; annotation = "ann-2" };
+                Purge_annotation { annotation = "ann-1" };
+                Purge_annotation { annotation = "ann-2" };
               ];
           };
           {
@@ -1074,11 +1056,7 @@ let v =
                     ];
                 };
               ];
-            work =
-              [
-                Purge_annotation
-                  { kind = "purge-annotation"; annotation = "ann-1" };
-              ];
+            work = [ Purge_annotation { annotation = "ann-1" } ];
           };
           {
             why =
@@ -1116,14 +1094,7 @@ let v =
                 };
               ];
             work =
-              [
-                Embed_annotation
-                  {
-                    kind = "embed-annotation";
-                    annotation = "ann-1";
-                    resource = "res-1";
-                  };
-              ];
+              [ Embed_annotation { annotation = "ann-1"; resource = "res-1" } ];
           };
           {
             why =
@@ -1153,14 +1124,7 @@ let v =
                 };
               ];
             work =
-              [
-                Embed_annotation
-                  {
-                    kind = "embed-annotation";
-                    annotation = "ann-1";
-                    resource = "res-1";
-                  };
-              ];
+              [ Embed_annotation { annotation = "ann-1"; resource = "res-1" } ];
           };
           {
             why =
@@ -1198,11 +1162,7 @@ let v =
                     ];
                 };
               ];
-            work =
-              [
-                Purge_annotation
-                  { kind = "purge-annotation"; annotation = "ann-2" };
-              ];
+            work = [ Purge_annotation { annotation = "ann-2" } ];
           };
           {
             why =
@@ -1249,9 +1209,8 @@ let v =
               ];
             work =
               [
-                Purge { kind = "purge"; resource = "res-2" };
-                Purge_annotation
-                  { kind = "purge-annotation"; annotation = "ann-2" };
+                Purge { resource = "res-2" };
+                Purge_annotation { annotation = "ann-2" };
               ];
           };
           {
@@ -1300,20 +1259,10 @@ let v =
               ];
             work =
               [
-                Embed { kind = "embed"; resource = "res-1" };
-                Embed { kind = "embed"; resource = "res-2" };
-                Embed_annotation
-                  {
-                    kind = "embed-annotation";
-                    annotation = "ann-1";
-                    resource = "res-1";
-                  };
-                Embed_annotation
-                  {
-                    kind = "embed-annotation";
-                    annotation = "ann-3";
-                    resource = "res-2";
-                  };
+                Embed { resource = "res-1" };
+                Embed { resource = "res-2" };
+                Embed_annotation { annotation = "ann-1"; resource = "res-1" };
+                Embed_annotation { annotation = "ann-3"; resource = "res-2" };
               ];
           };
           {
@@ -1355,12 +1304,7 @@ let v =
               ];
             work =
               [
-                Restamp_annotation
-                  {
-                    kind = "restamp-annotation";
-                    annotation = "ann-1";
-                    resource = "res-1";
-                  };
+                Restamp_annotation { annotation = "ann-1"; resource = "res-1" };
               ];
           };
           {
@@ -1397,12 +1341,7 @@ let v =
               ];
             work =
               [
-                Restamp_annotation
-                  {
-                    kind = "restamp-annotation";
-                    annotation = "ann-1";
-                    resource = "res-1";
-                  };
+                Restamp_annotation { annotation = "ann-1"; resource = "res-1" };
               ];
           };
           {
@@ -1483,14 +1422,7 @@ let v =
                 };
               ];
             work =
-              [
-                Embed_annotation
-                  {
-                    kind = "embed-annotation";
-                    annotation = "ann-1";
-                    resource = "res-1";
-                  };
-              ];
+              [ Embed_annotation { annotation = "ann-1"; resource = "res-1" } ];
           };
           {
             why =
@@ -1525,11 +1457,7 @@ let v =
                     ];
                 };
               ];
-            work =
-              [
-                Purge_annotation
-                  { kind = "purge-annotation"; annotation = "ann-1" };
-              ];
+            work = [ Purge_annotation { annotation = "ann-1" } ];
           };
           {
             why =
@@ -1564,12 +1492,7 @@ let v =
               ];
             work =
               [
-                Restamp_annotation
-                  {
-                    kind = "restamp-annotation";
-                    annotation = "ann-1";
-                    resource = "res-1";
-                  };
+                Restamp_annotation { annotation = "ann-1"; resource = "res-1" };
               ];
           };
           {
@@ -1602,7 +1525,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why =
@@ -1634,7 +1557,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why =
@@ -1667,7 +1590,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why =
@@ -1729,7 +1652,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why =
@@ -1760,7 +1683,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why =
@@ -1791,7 +1714,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Embed { kind = "embed"; resource = "res-1" } ];
+            work = [ Embed { resource = "res-1" } ];
           };
           {
             why =
@@ -1812,7 +1735,7 @@ let v =
               };
             anchored = [];
             catalog = [];
-            work = [ Purge { kind = "purge"; resource = "res-1" } ];
+            work = [ Purge { resource = "res-1" } ];
           };
           {
             why =
@@ -1843,7 +1766,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Purge { kind = "purge"; resource = "res-1" } ];
+            work = [ Purge { resource = "res-1" } ];
           };
           {
             why =
@@ -1875,7 +1798,7 @@ let v =
                   annotations = [];
                 };
               ];
-            work = [ Reanchor { kind = "reanchor"; resource = "res-1" } ];
+            work = [ Reanchor { resource = "res-1" } ];
           };
           {
             why =
@@ -1939,12 +1862,10 @@ let v =
             catalog = [];
             work =
               [
-                Purge { kind = "purge"; resource = "res-1" };
-                Purge { kind = "purge"; resource = "res-2" };
-                Purge_annotation
-                  { kind = "purge-annotation"; annotation = "ann-1" };
-                Purge_annotation
-                  { kind = "purge-annotation"; annotation = "ann-2" };
+                Purge { resource = "res-1" };
+                Purge { resource = "res-2" };
+                Purge_annotation { annotation = "ann-1" };
+                Purge_annotation { annotation = "ann-2" };
               ];
           };
         ];

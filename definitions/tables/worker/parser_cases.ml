@@ -1355,7 +1355,7 @@ let v =
                       ];
                     stop_reason = "end_turn";
                   };
-              count = Some (Fails { fails = true });
+              count = Some Fails;
               count_calls = Some 1;
               calls = 1;
               read =

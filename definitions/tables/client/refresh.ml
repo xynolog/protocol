@@ -62,7 +62,7 @@ let v =
               name = "resource";
               per = Some Resource;
               asks = "browse:resource-requested";
-              persisted = Some true;
+              persisted = Some ();
               value =
                 { ref = Author.ref Definitions_schemas.Resource_descriptor.v };
               docs = "A resource's description.";
@@ -72,7 +72,7 @@ let v =
               name = "annotations";
               per = Some Resource;
               reads = "GET /resources/{id}/annotations";
-              persisted = Some true;
+              persisted = Some ();
               value =
                 {
                   ref =
@@ -85,7 +85,7 @@ let v =
               name = "annotation";
               per = Some Annotation;
               asks = "browse:annotation-requested";
-              persisted = Some true;
+              persisted = Some ();
               value = { ref = Author.ref Definitions_schemas.Annotation.v };
               docs = "One annotation.";
             };
@@ -156,7 +156,7 @@ let v =
               name = "entityTypes";
               per = None;
               asks = "browse:entity-types-requested";
-              persisted = Some true;
+              persisted = Some ();
               value =
                 {
                   ref =
@@ -171,7 +171,7 @@ let v =
               name = "tagSchemas";
               per = None;
               asks = "browse:tag-schemas-requested";
-              persisted = Some true;
+              persisted = Some ();
               value =
                 {
                   ref =

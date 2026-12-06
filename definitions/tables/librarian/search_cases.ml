@@ -1999,7 +1999,7 @@ let v =
                         [
                           {
                             resource = "res-a";
-                            graph = Fails { fails = true };
+                            graph = Fails;
                             view =
                               Some
                                 (Answers
@@ -2130,7 +2130,7 @@ let v =
                           {
                             resource = "res-a";
                             graph = Answers { answers = None };
-                            view = Some (Fails { fails = true });
+                            view = Some Fails;
                           };
                           {
                             resource = "res-b";
@@ -2178,7 +2178,7 @@ let v =
                                };
                              answers = { resources = []; total = 0 };
                            });
-                    embedding = Some (Fails { asked = "ouranos"; fails = true });
+                    embedding = Some (Fails { asked = "ouranos" });
                     index = None;
                     hydrated = None;
                   };
@@ -2222,7 +2222,6 @@ let v =
                                  limit = 200;
                                  entity_types = None;
                                };
-                             fails = true;
                            });
                     hydrated = Some [];
                   };
@@ -2249,12 +2248,10 @@ let v =
                                  archived = None;
                                  entity_types = None;
                                };
-                             fails = true;
                            });
                     embedding = None;
                     index = None;
                     hydrated = None;
-                    fails = true;
                   };
             };
           Preview
@@ -2653,7 +2650,7 @@ let v =
                     ];
                   served =
                     [
-                      ("res-a", Fails { fails = true });
+                      ("res-a", Fails);
                       ( "res-b",
                         Answers
                           {

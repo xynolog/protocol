@@ -58,6 +58,16 @@ type model = {
 
 type t = { tables : model list; harness : model list }
 
+val holds_value : field -> bool
+(** Whether a record holds [field]'s value: a constant it requires it does not,
+    as its decoder checks it and its encoder writes it; one it may leave out it
+    holds as whether it is stated. *)
+
+val holds_nothing : decl list -> ty -> bool
+(** [holds_nothing decls ty]: whether a value of [ty] holds nothing, as a
+    constant does not, nor a record of [decls] that holds no field's value. A
+    variant's case whose payload holds nothing is a constructor of none. *)
+
 val derive : string -> (t, string list) result
 (** [derive specs]: every model of [specs], a [specs/src] directory, in
     [Places.tables]' order and then [Places.harness_models]'; or every refusal,

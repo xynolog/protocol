@@ -311,11 +311,11 @@ let media_refusals (w : World.t) =
   in
   status "the media route" 200 opened;
   Check.equal "the bytes" (`String "media bytes") (`String opened.text);
-  let table = (Protocol.tables ()).gateway_media_token in
   let iss =
-    Protocol.fill_template table.claims.iss [ ("domain", w.kb.domain) ]
+    Protocol.fill_template Tables.Gateway_media_token.claims_iss
+      [ ("domain", w.kb.domain) ]
   in
-  let purpose = table.claims.purpose in
+  let purpose = Tables.Gateway_media_token.claims_purpose in
   let refused =
     [
       ("garbage", "garbage");
@@ -439,17 +439,18 @@ let media_token_shape (w : World.t) =
   conforms "POST" mint_route reply;
   let header, payload = decode (text_member "token" reply) in
   let table = (Protocol.tables ()).gateway_media_token in
-  Check.equal "its alg" (`String table.header.alg) (Check.at header [ "alg" ]);
+  Check.equal "its alg" (`String Tables.Gateway_media_token.header_alg)
+    (Check.at header [ "alg" ]);
   Check.matching "its claims"
     [
-      ("purpose", `String table.claims.purpose);
+      ("purpose", `String Tables.Gateway_media_token.claims_purpose);
       ( "iss",
         `String
-          (Protocol.fill_template table.claims.iss [ ("domain", w.kb.domain) ])
-      );
+          (Protocol.fill_template Tables.Gateway_media_token.claims_iss
+             [ ("domain", w.kb.domain) ]) );
       ( "sub",
         `String
-          (Protocol.fill_template table.claims.sub
+          (Protocol.fill_template Tables.Gateway_media_token.claims_sub
              [ ("resourceId", "res-media-1") ]) );
     ]
     payload;

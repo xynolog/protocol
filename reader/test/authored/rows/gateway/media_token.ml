@@ -17,7 +17,7 @@ let v =
          are these, and `sub` the resource the path names; anything else is \
          refused (gateway/messages.json, `refused-media-token`), and anywhere \
          else a media token is no credential.";
-      header = { alg = "HS256"; typ = "JWT" };
-      claims = { purpose = "media"; iss = "{domain}"; sub = "{resourceId}" };
+      header = ();
+      claims = ();
       lifetime_seconds = 300;
     }

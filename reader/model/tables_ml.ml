@@ -109,45 +109,84 @@ and key = function
 let strings xs =
   "[" ^ String.concat "; " (List.map (Printf.sprintf "%S") xs) ^ "]"
 
-let print_decl buffer = function
-  | Record (name, []) ->
-      Printf.bprintf buffer
-        "type %s = unit\n\nlet %s = Decode.obj (fun _ -> ())\n\n" name
-        (decoder_name name);
-      Printf.bprintf buffer "let %s (() : %s) : Yojson.Safe.t = `Assoc []\n\n"
-        (encoder_name name) name
+let print_decl decls buffer = function
   | Record (name, fields) ->
-      Printf.bprintf buffer "type %s = {\n" name;
-      List.iter
-        (fun f ->
-          Printf.bprintf buffer "  %s : %s;\n" f.label
-            (if f.required then type_expr f.ty
-             else "(" ^ type_expr f.ty ^ ") option"))
-        fields;
+      let held = List.filter holds_value fields in
+      let checked =
+        List.filter_map
+          (fun f ->
+            match f.ty with
+            | Constant v when f.required ->
+                Some
+                  (Printf.sprintf "Decode.required o %S %s;\n      " f.key
+                     (check v))
+            | _ -> None)
+          fields
+      in
+      if held = [] then
+        Printf.bprintf buffer
+          "type %s = unit\n\n\
+           let %s =\n\
+          \  Decode.obj (fun %s : %s ->\n\
+          \      %s())\n\n"
+          name (decoder_name name)
+          (if checked = [] then "_" else "o")
+          name (String.concat "" checked)
+      else (
+        Printf.bprintf buffer "type %s = {\n" name;
+        List.iter
+          (fun f ->
+            Printf.bprintf buffer "  %s : %s;\n" f.label
+              (match f.ty with
+              | Constant _ -> "unit option"
+              | ty when f.required -> type_expr ty
+              | ty -> "(" ^ type_expr ty ^ ") option"))
+          held;
+        Printf.bprintf buffer
+          "}\n\nlet %s =\n  Decode.obj (fun o : %s ->\n    %s{\n"
+          (decoder_name name) name (String.concat "" checked);
+        List.iter
+          (fun f ->
+            Printf.bprintf buffer "      %s = Decode.%s o %S %s;\n" f.label
+              (if f.required then "required" else "optional")
+              f.key
+              (match f.ty with Constant v -> check v | ty -> decoder ty))
+          held;
+        Printf.bprintf buffer "    })\n\n");
       Printf.bprintf buffer
-        "}\n\nlet %s =\n  Decode.obj (fun o : %s ->\n    {\n"
-        (decoder_name name) name;
-      List.iter
-        (fun f ->
-          Printf.bprintf buffer "      %s = Decode.%s o %S %s;\n" f.label
-            (if f.required then "required" else "optional")
-            f.key (decoder f.ty))
-        fields;
-      Printf.bprintf buffer "    })\n\n";
-      Printf.bprintf buffer
-        "let %s (v : %s) : Yojson.Safe.t =\n\
+        "let %s (%s : %s) : Yojson.Safe.t =\n\
         \  `Assoc (List.filter_map Fun.id [\n"
-        (encoder_name name) name;
+        (encoder_name name)
+        (if held = [] then "()" else "v")
+        name;
       List.iter
         (fun f ->
-          if f.required then
-            Printf.bprintf buffer "    Some (%S, %s v.%s);\n" f.key
-              (encoder f.ty) f.label
-          else
-            Printf.bprintf buffer "    Option.map (fun x -> (%S, %s x)) v.%s;\n"
-              f.key (encoder f.ty) f.label)
+          match f.ty with
+          | Constant v when f.required ->
+              Printf.bprintf buffer "    Some (%S, %s);\n" f.key (json_expr v)
+          | Constant v ->
+              Printf.bprintf buffer
+                "    Option.map (fun () -> (%S, %s)) v.%s;\n" f.key
+                (json_expr v) f.label
+          | ty when f.required ->
+              Printf.bprintf buffer "    Some (%S, %s v.%s);\n" f.key
+                (encoder ty) f.label
+          | ty ->
+              Printf.bprintf buffer
+                "    Option.map (fun x -> (%S, %s x)) v.%s;\n" f.key
+                (encoder ty) f.label)
         fields;
-      Printf.bprintf buffer "  ])\n\n"
+      Printf.bprintf buffer "  ])\n\n";
+      (* Each constant the record requires, which it does not hold, stated
+         once. *)
+      List.iter
+        (fun f ->
+          match f.ty with
+          | Constant v when f.required ->
+              Printf.bprintf buffer "let %s_%s = %s\n\n" name f.label
+                (constant_expr v)
+          | _ -> ())
+        fields
   | Enum (name, cases) ->
       Printf.bprintf buffer "type %s = %s\n\n" name
         (String.concat " | " (List.map fst cases));
@@ -166,14 +205,17 @@ let print_decl buffer = function
       Printf.bprintf buffer "type %s =\n" name;
       List.iter
         (fun c ->
-          match c.payload with
-          | Constant _ -> Printf.bprintf buffer "  | %s\n" c.name
-          | ty -> Printf.bprintf buffer "  | %s of %s\n" c.name (type_expr ty))
+          if holds_nothing decls c.payload then
+            Printf.bprintf buffer "  | %s\n" c.name
+          else
+            Printf.bprintf buffer "  | %s of %s\n" c.name (type_expr c.payload))
         cases;
       let build c =
         match c.payload with
         | Constant v ->
             Printf.sprintf "(fun cursor -> %s cursor; %s)" (check v) c.name
+        | ty when holds_nothing decls ty ->
+            Printf.sprintf "(fun cursor -> %s cursor; %s)" (decoder ty) c.name
         | ty ->
             Printf.sprintf "(fun cursor -> %s (%s cursor))" c.name (decoder ty)
       in
@@ -222,6 +264,8 @@ let print_decl buffer = function
           match c.payload with
           | Constant v ->
               Printf.bprintf buffer "  | %s -> %s\n" c.name (json_expr v)
+          | ty when holds_nothing decls ty ->
+              Printf.bprintf buffer "  | %s -> %s ()\n" c.name (encoder ty)
           | ty -> Printf.bprintf buffer "  | %s v -> %s v\n" c.name (encoder ty))
         cases;
       Buffer.add_string buffer "\n"
@@ -283,7 +327,9 @@ let print_stamp holds buffer = function
       Printf.bprintf buffer
         "let %s (visit : Author.visit) file pointer (v : %s) : %s =\n  { %s"
         (stamper_name name) name name
-        (if List.length held = List.length fields then "" else "v with ");
+        (if List.length held = List.length (List.filter holds_value fields) then
+           ""
+         else "v with ");
       List.iter
         (fun f ->
           let at =
@@ -324,7 +370,7 @@ let write { tables; harness } =
       Printf.bprintf buffer "module %s = struct\n"
         (String.capitalize_ascii m.model_name);
       Printf.bprintf buffer "  (* %s, by %s *)\n\n" m.path m.schema;
-      List.iter (print_decl buffer) m.decls;
+      List.iter (print_decl m.decls buffer) m.decls;
       List.iter (print_stamp (holding m.decls) buffer) m.decls;
       Buffer.add_string buffer "end\n\n")
     tables;
@@ -336,7 +382,7 @@ let write { tables; harness } =
       Printf.bprintf buffer "module %s = struct\n"
         (String.capitalize_ascii m.model_name);
       Printf.bprintf buffer "  (* %s, the conformance harness's *)\n\n" m.path;
-      List.iter (print_decl buffer) m.decls;
+      List.iter (print_decl m.decls buffer) m.decls;
       List.iter (print_stamp (holding m.decls) buffer) m.decls;
       Buffer.add_string buffer "end\n\n")
     harness;

@@ -4328,7 +4328,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -4345,7 +4344,6 @@ let v =
                   gives =
                     Stream
                       {
-                        form = "stream";
                         schema =
                           Some
                             (Reference
@@ -4364,7 +4362,6 @@ let v =
                   gives =
                     Stream
                       {
-                        form = "stream";
                         schema =
                           Some
                             (Reference
@@ -4383,7 +4380,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Reference
@@ -4421,7 +4417,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             { parameters = []; returns = None; absent = None };
@@ -4448,7 +4443,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Reference
@@ -4469,7 +4463,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Reference
@@ -4490,7 +4483,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Reference
@@ -4511,7 +4503,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Reference
@@ -4532,7 +4523,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Reference
@@ -4553,7 +4543,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Reference
@@ -4574,7 +4563,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Reference
@@ -4595,7 +4583,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Reference
@@ -4621,7 +4608,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Decided
@@ -4642,7 +4628,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Reference
@@ -4663,7 +4648,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Reference
@@ -4683,7 +4667,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Reference
@@ -4700,7 +4683,7 @@ let v =
                   member = "cancelled";
                   named = None;
                   takes = None;
-                  gives = Cancels { form = "cancels" };
+                  gives = Cancels;
                 };
                 {
                   member = "settled";
@@ -4709,7 +4692,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Scalar
@@ -4732,7 +4714,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             { parameters = []; returns = None; absent = None };
@@ -4745,7 +4726,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -4782,7 +4762,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -4819,7 +4798,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -4876,7 +4854,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -4914,7 +4891,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -4969,7 +4945,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -5042,7 +5017,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5060,7 +5034,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5077,7 +5050,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5094,7 +5066,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5108,16 +5079,13 @@ let v =
                 };
                 {
                   member = "failure";
-                  gives =
-                    Watched
-                      { form = "watched"; schema = None; absent = Some true };
+                  gives = Watched { schema = None; absent = Some true };
                 };
                 {
                   member = "jobId";
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5133,7 +5101,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -5168,7 +5135,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             { parameters = []; returns = None; absent = None };
@@ -5179,7 +5145,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             { parameters = []; returns = None; absent = None };
@@ -5219,7 +5184,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Scalar
@@ -5239,7 +5203,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5256,7 +5219,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5271,16 +5233,13 @@ let v =
                 };
                 {
                   member = "failure";
-                  gives =
-                    Watched
-                      { form = "watched"; schema = None; absent = Some true };
+                  gives = Watched { schema = None; absent = Some true };
                 };
                 {
                   member = "jobId";
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5296,7 +5255,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -5357,7 +5315,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             { parameters = []; returns = None; absent = None };
@@ -5399,7 +5356,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5417,7 +5373,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Scalar
@@ -5435,16 +5390,13 @@ let v =
                 };
                 {
                   member = "error";
-                  gives =
-                    Watched
-                      { form = "watched"; schema = None; absent = Some true };
+                  gives = Watched { schema = None; absent = Some true };
                 };
                 {
                   member = "annotationId";
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5462,7 +5414,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5480,7 +5431,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Scalar
@@ -5497,16 +5447,13 @@ let v =
                 };
                 {
                   member = "resourceError";
-                  gives =
-                    Watched
-                      { form = "watched"; schema = None; absent = Some true };
+                  gives = Watched { schema = None; absent = Some true };
                 };
                 {
                   member = "gatherAnnotation";
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -5559,7 +5506,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -5670,7 +5616,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5688,7 +5633,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -5752,7 +5696,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -5787,7 +5730,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             { parameters = []; returns = None; absent = None };
@@ -5836,7 +5778,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Scalar
@@ -5855,7 +5796,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5878,7 +5818,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -5946,7 +5885,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5964,7 +5902,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -5982,7 +5919,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -6000,7 +5936,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6035,7 +5970,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6070,7 +6004,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6105,7 +6038,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             { parameters = []; returns = None; absent = None };
@@ -6116,7 +6048,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             { parameters = []; returns = None; absent = None };
@@ -6127,7 +6058,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             { parameters = []; returns = None; absent = None };
@@ -6184,7 +6114,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6233,7 +6162,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6262,7 +6190,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6291,7 +6218,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6332,7 +6258,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6353,7 +6278,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6381,7 +6305,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             { parameters = []; returns = None; absent = None };
@@ -6392,7 +6315,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6428,7 +6350,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6467,7 +6388,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6506,7 +6426,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6530,16 +6449,10 @@ let v =
                 };
                 {
                   member = "keptFetching";
-                  gives = Function { form = "function"; signature = None };
+                  gives = Function { signature = None };
                 };
-                {
-                  member = "attach";
-                  gives = Function { form = "function"; signature = None };
-                };
-                {
-                  member = "query";
-                  gives = Function { form = "function"; signature = None };
-                };
+                { member = "attach"; gives = Function { signature = None } };
+                { member = "query"; gives = Function { signature = None } };
               ];
           };
           {
@@ -6590,7 +6503,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Scalar
@@ -6611,7 +6523,6 @@ let v =
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Reference
@@ -6625,14 +6536,13 @@ let v =
                 };
                 {
                   member = "client";
-                  gives = Value { form = "value"; schema = None; absent = None };
+                  gives = Value { schema = None; absent = None };
                 };
                 {
                   member = "token";
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -6649,7 +6559,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -6667,7 +6576,6 @@ let v =
                   gives =
                     Watched
                       {
-                        form = "watched";
                         schema =
                           Some
                             (Reference
@@ -6680,17 +6588,13 @@ let v =
                         absent = None;
                       };
                 };
-                {
-                  member = "errors";
-                  gives = Stream { form = "stream"; schema = None };
-                };
-                { member = "ready"; gives = Settles { form = "settles" } };
+                { member = "errors"; gives = Stream { schema = None } };
+                { member = "ready"; gives = Settles };
                 {
                   member = "expiresAt";
                   gives =
                     Value
                       {
-                        form = "value";
                         schema =
                           Some
                             (Scalar
@@ -6698,7 +6602,7 @@ let v =
                                  type_ = String;
                                  minimum = None;
                                  maximum = None;
-                                 format = Some "date-time";
+                                 format = Some ();
                                  description =
                                    "When the session's token stops working, as \
                                     the token states it.";
@@ -6711,7 +6615,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6754,7 +6657,6 @@ let v =
                   gives =
                     Function
                       {
-                        form = "function";
                         signature =
                           Some
                             {
@@ -6803,7 +6705,6 @@ let v =
                 gives =
                   Function
                     {
-                      form = "function";
                       signature =
                         Some
                           {
@@ -6883,7 +6784,6 @@ let v =
                 gives =
                   Function
                     {
-                      form = "function";
                       signature =
                         Some
                           {
@@ -6956,7 +6856,6 @@ let v =
                 gives =
                   Function
                     {
-                      form = "function";
                       signature =
                         Some
                           {
@@ -7046,7 +6945,6 @@ let v =
                 gives =
                   Function
                     {
-                      form = "function";
                       signature =
                         Some
                           {
@@ -7134,7 +7032,6 @@ let v =
                 gives =
                   Function
                     {
-                      form = "function";
                       signature =
                         Some
                           {
@@ -7294,60 +7191,33 @@ let v =
                specs/src/annotations's tables.";
             members =
               [
-                Reader { member = "bodySource"; kind = "reader" };
-                Reader { member = "targetSource"; kind = "reader" };
-                Reader { member = "targetSelector"; kind = "reader" };
-                Reader { member = "commentText"; kind = "reader" };
-                Reader { member = "textQuoteSelector"; kind = "reader" };
-                Reader { member = "exactText"; kind = "reader" };
-                Reader { member = "annotationExactText"; kind = "reader" };
-                Reader { member = "entityTypes"; kind = "reader" };
-                Reader { member = "tagCategory"; kind = "reader" };
-                Reader { member = "tagSchemaId"; kind = "reader" };
-                Function
-                  { member = "isBodyResolved"; kind = "function"; named = None };
-                Function
-                  { member = "isHighlight"; kind = "function"; named = None };
-                Function
-                  { member = "isReference"; kind = "function"; named = None };
-                Function
-                  { member = "isAssessment"; kind = "function"; named = None };
-                Function
-                  { member = "isComment"; kind = "function"; named = None };
-                Function { member = "isTag"; kind = "function"; named = None };
-                Function
-                  {
-                    member = "isStubReference";
-                    kind = "function";
-                    named = None;
-                  };
-                Function
-                  {
-                    member = "isResolvedReference";
-                    kind = "function";
-                    named = None;
-                  };
-                Reader { member = "textPositionSelector"; kind = "reader" };
-                Reader { member = "svgSelector"; kind = "reader" };
-                Reader { member = "fragmentSelector"; kind = "reader" };
-                Function
-                  { member = "reconcile"; kind = "function"; named = None };
-                Function
-                  {
-                    member = "annotationOfSpan";
-                    kind = "function";
-                    named = None;
-                  };
-                Function
-                  {
-                    member = "annotationOfResource";
-                    kind = "function";
-                    named = None;
-                  };
+                Reader { member = "bodySource" };
+                Reader { member = "targetSource" };
+                Reader { member = "targetSelector" };
+                Reader { member = "commentText" };
+                Reader { member = "textQuoteSelector" };
+                Reader { member = "exactText" };
+                Reader { member = "annotationExactText" };
+                Reader { member = "entityTypes" };
+                Reader { member = "tagCategory" };
+                Reader { member = "tagSchemaId" };
+                Function { member = "isBodyResolved"; named = None };
+                Function { member = "isHighlight"; named = None };
+                Function { member = "isReference"; named = None };
+                Function { member = "isAssessment"; named = None };
+                Function { member = "isComment"; named = None };
+                Function { member = "isTag"; named = None };
+                Function { member = "isStubReference"; named = None };
+                Function { member = "isResolvedReference"; named = None };
+                Reader { member = "textPositionSelector" };
+                Reader { member = "svgSelector" };
+                Reader { member = "fragmentSelector" };
+                Function { member = "reconcile"; named = None };
+                Function { member = "annotationOfSpan"; named = None };
+                Function { member = "annotationOfResource"; named = None };
                 Type
                   {
                     member = "QuotedText";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7355,7 +7225,6 @@ let v =
                 Type
                   {
                     member = "TextSpan";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7363,7 +7232,6 @@ let v =
                 Type
                   {
                     member = "ReconciledSpan";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7371,7 +7239,6 @@ let v =
                 Type
                   {
                     member = "AnchorMethod";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7379,7 +7246,6 @@ let v =
                 Type
                   {
                     member = "MatchQuality";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7387,7 +7253,6 @@ let v =
                 Type
                   {
                     member = "SpanRefusedError";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7395,7 +7260,6 @@ let v =
                 Type
                   {
                     member = "SpanRefusal";
-                    kind = "type";
                     named = Some [ ("haskell", "SpanRefusalCode") ];
                     fields_named = None;
                     fields = None;
@@ -7403,7 +7267,6 @@ let v =
                 Type
                   {
                     member = "Spanned";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7411,7 +7274,6 @@ let v =
                 Type
                   {
                     member = "OfSpan";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7419,7 +7281,6 @@ let v =
                 Type
                   {
                     member = "OfResource";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7433,15 +7294,7 @@ let v =
                choosing a claim's next job, and by a worker checking an \
                announcement against its claim. Held by \
                specs/src/jobs/filter-cases.json.";
-            members =
-              [
-                Function
-                  {
-                    member = "jobMatchesFilter";
-                    kind = "function";
-                    named = None;
-                  };
-              ];
+            members = [ Function { member = "jobMatchesFilter"; named = None } ];
           };
           {
             module_ = "claims";
@@ -7456,7 +7309,6 @@ let v =
                 Constant
                   {
                     member = "jobClaimChannels";
-                    kind = "constant";
                     named = None;
                     names =
                       Some
@@ -7469,7 +7321,6 @@ let v =
                 Constant
                   {
                     member = "jobCommitChannels";
-                    kind = "constant";
                     named = None;
                     names =
                       Some
@@ -7480,8 +7331,7 @@ let v =
                         };
                     value = None;
                   };
-                Function
-                  { member = "willRetryAfter"; kind = "function"; named = None };
+                Function { member = "willRetryAfter"; named = None };
               ];
           };
           {
@@ -7489,30 +7339,14 @@ let v =
             docs =
               "Doing work again by a backoff, until it succeeds, it fails as \
                nothing can mend, or the attempts run out.";
-            members =
-              [
-                Function
-                  {
-                    member = "retryWithBackoff";
-                    kind = "function";
-                    named = None;
-                  };
-              ];
+            members = [ Function { member = "retryWithBackoff"; named = None } ];
           };
           {
             module_ = "hostName";
             docs =
               "Whether a host is one a knowledge base's HTTP endpoint may \
                name. Held by specs/src/session/gateway-url-cases.json.";
-            members =
-              [
-                Function
-                  {
-                    member = "isValidHostname";
-                    kind = "function";
-                    named = None;
-                  };
-              ];
+            members = [ Function { member = "isValidHostname"; named = None } ];
           };
           {
             module_ = "tokens";
@@ -7522,30 +7356,25 @@ let v =
                Held by specs/src/session/cases.json.";
             members =
               [
-                Function
-                  { member = "textClaim"; kind = "function"; named = None };
+                Function { member = "textClaim"; named = None };
                 Function
                   {
                     member = "tokenExpiry";
-                    kind = "function";
                     named = Some [ ("typescript", "parseJwtExpiry") ];
                   };
                 Function
                   {
                     member = "isTokenExpired";
-                    kind = "function";
                     named = Some [ ("typescript", "isJwtExpired") ];
                   };
                 Function
                   {
                     member = "renewalDelay";
-                    kind = "function";
                     named = Some [ ("typescript", "renewalDelayMs") ];
                   };
                 Function
                   {
                     member = "refreshDelay";
-                    kind = "function";
                     named = Some [ ("typescript", "refreshDelayMs") ];
                   };
               ];
@@ -7561,7 +7390,6 @@ let v =
                 Type
                   {
                     member = "StoragePersister";
-                    kind = "type";
                     named =
                       Some
                         [
@@ -7589,18 +7417,11 @@ let v =
                given what names another channel, it fails.";
             members =
               [
-                Function
-                  {
-                    member = "replyChannelsFor";
-                    kind = "function";
-                    named = None;
-                  };
-                Function
-                  { member = "unsubscribed"; kind = "function"; named = None };
+                Function { member = "replyChannelsFor"; named = None };
+                Function { member = "unsubscribed"; named = None };
                 Constant
                   {
                     member = "persistedEventTypes";
-                    kind = "constant";
                     named = None;
                     names = None;
                     value = None;
@@ -7608,7 +7429,6 @@ let v =
                 Type
                   {
                     member = "FrameRefusal";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7616,7 +7436,6 @@ let v =
                 Type
                   {
                     member = "FrameRefusalReason";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7624,12 +7443,11 @@ let v =
                 Type
                   {
                     member = "Carried";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
                   };
-                Function { member = "heard"; kind = "function"; named = None };
+                Function { member = "heard"; named = None };
               ];
           };
           {
@@ -7680,21 +7498,14 @@ let v =
                 Type
                   {
                     member = "XynologBrowser";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
                   };
-                Function
-                  {
-                    member = "newXynologBrowser";
-                    kind = "function";
-                    named = None;
-                  };
+                Function { member = "newXynologBrowser"; named = None };
                 Type
                   {
                     member = "XynologBrowserConfig";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7702,7 +7513,6 @@ let v =
                 Type
                   {
                     member = "SignedIn";
-                    kind = "type";
                     named = None;
                     fields_named = Some [ ("go", [ ("kbId", "KbID") ]) ];
                     fields = None;
@@ -7710,7 +7520,6 @@ let v =
                 Type
                   {
                     member = "Expected";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7718,7 +7527,6 @@ let v =
                 Type
                   {
                     member = "SignInOutcome";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7726,7 +7534,6 @@ let v =
                 Type
                   {
                     member = "KbReadVerdict";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7734,7 +7541,6 @@ let v =
                 Type
                   {
                     member = "KbReadKind";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7742,7 +7548,6 @@ let v =
                 Type
                   {
                     member = "SessionFactory";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7750,7 +7555,6 @@ let v =
                 Type
                   {
                     member = "SessionFactoryOptions";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = Some [ "kb"; "storage"; "signals" ];
@@ -7758,7 +7562,6 @@ let v =
                 Type
                   {
                     member = "HttpSessionFactory";
-                    kind = "type";
                     named =
                       Some
                         [
@@ -7771,7 +7574,6 @@ let v =
                 Type
                   {
                     member = "KbSessionStatus";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7779,7 +7581,6 @@ let v =
                 Type
                   {
                     member = "OpenResource";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7787,7 +7588,6 @@ let v =
                 Type
                   {
                     member = "TabCheck";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7795,23 +7595,15 @@ let v =
                 Type
                   {
                     member = "TabVerdict";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
                   };
-                Function
-                  { member = "applyTabChecks"; kind = "function"; named = None };
-                Function
-                  {
-                    member = "sortOpenResources";
-                    kind = "function";
-                    named = None;
-                  };
+                Function { member = "applyTabChecks"; named = None };
+                Function { member = "sortOpenResources"; named = None };
                 Type
                   {
                     member = "StoredSession";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7819,7 +7611,6 @@ let v =
                 Constant
                   {
                     member = "knowledgeBasesKey";
-                    kind = "constant";
                     named = Some [ ("typescript", "STORAGE_KEY") ];
                     names = None;
                     value = None;
@@ -7827,7 +7618,6 @@ let v =
                 Constant
                   {
                     member = "activeKey";
-                    kind = "constant";
                     named = None;
                     names = None;
                     value = None;
@@ -7835,7 +7625,6 @@ let v =
                 Constant
                   {
                     member = "openResourcesByKbKey";
-                    kind = "constant";
                     named = None;
                     names = None;
                     value = None;
@@ -7843,19 +7632,15 @@ let v =
                 Constant
                   {
                     member = "lastViewedResourceByKbKey";
-                    kind = "constant";
                     named = None;
                     names = None;
                     value = None;
                   };
-                Function
-                  { member = "sessionKey"; kind = "function"; named = None };
-                Function
-                  { member = "kbOfSessionKey"; kind = "function"; named = None };
+                Function { member = "sessionKey"; named = None };
+                Function { member = "kbOfSessionKey"; named = None };
                 Function
                   {
                     member = "storedSession";
-                    kind = "function";
                     named =
                       Some
                         [
@@ -7866,32 +7651,14 @@ let v =
                 Function
                   {
                     member = "storeSession";
-                    kind = "function";
                     named = Some [ ("typescript", "setStoredSession") ];
                   };
-                Function
-                  {
-                    member = "clearStoredSession";
-                    kind = "function";
-                    named = None;
-                  };
-                Function
-                  {
-                    member = "loadKnowledgeBases";
-                    kind = "function";
-                    named = None;
-                  };
-                Function
-                  {
-                    member = "saveKnowledgeBases";
-                    kind = "function";
-                    named = None;
-                  };
-                Function { member = "keptIn"; kind = "function"; named = None };
-                Function
-                  { member = "beginSignIn"; kind = "function"; named = None };
-                Function
-                  { member = "completeSignIn"; kind = "function"; named = None };
+                Function { member = "clearStoredSession"; named = None };
+                Function { member = "loadKnowledgeBases"; named = None };
+                Function { member = "saveKnowledgeBases"; named = None };
+                Function { member = "keptIn"; named = None };
+                Function { member = "beginSignIn"; named = None };
+                Function { member = "completeSignIn"; named = None };
               ];
           };
           {
@@ -7906,7 +7673,6 @@ let v =
                 Type
                   {
                     member = "SessionEnded";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7914,7 +7680,6 @@ let v =
                 Type
                   {
                     member = "PermissionDenied";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7922,7 +7687,6 @@ let v =
                 Type
                   {
                     member = "KbIdentityConflict";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7938,12 +7702,10 @@ let v =
                knowledge base, who it is.";
             members =
               [
-                Function
-                  { member = "codeChallenge"; kind = "function"; named = None };
+                Function { member = "codeChallenge"; named = None };
                 Type
                   {
                     member = "PendingAuthorization";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7951,7 +7713,6 @@ let v =
                 Constant
                   {
                     member = "pendingAuthorizationKey";
-                    kind = "constant";
                     named = None;
                     names = None;
                     value = None;
@@ -7959,33 +7720,16 @@ let v =
                 Type
                   {
                     member = "BeginAuthorizationOptions";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
                   };
-                Function
-                  {
-                    member = "beginAuthorization";
-                    kind = "function";
-                    named = None;
-                  };
-                Function
-                  {
-                    member = "completeAuthorization";
-                    kind = "function";
-                    named = None;
-                  };
-                Function
-                  {
-                    member = "describeConnection";
-                    kind = "function";
-                    named = None;
-                  };
+                Function { member = "beginAuthorization"; named = None };
+                Function { member = "completeAuthorization"; named = None };
+                Function { member = "describeConnection"; named = None };
                 Type
                   {
                     member = "ConnectionIdentity";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -7993,7 +7737,6 @@ let v =
                 Type
                   {
                     member = "IdentityUnverifiableError";
-                    kind = "type";
                     named = Some [ ("rust", "IdentityUnverifiable") ];
                     fields_named = None;
                     fields = None;
@@ -8014,7 +7757,6 @@ let v =
                 Type
                   {
                     member = "ServiceToken";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8033,7 +7775,6 @@ let v =
                 Type
                   {
                     member = "SignInStore";
-                    kind = "type";
                     named = Some [ ("ocaml", "t") ];
                     fields_named = None;
                     fields = None;
@@ -8041,7 +7782,6 @@ let v =
                 Function
                   {
                     member = "stateDir";
-                    kind = "function";
                     named =
                       Some
                         [
@@ -8052,17 +7792,14 @@ let v =
                 Type
                   {
                     member = "System";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
                   };
-                Function
-                  { member = "thisSystem"; kind = "function"; named = None };
+                Function { member = "thisSystem"; named = None };
                 Constant
                   {
                     member = "fileName";
-                    kind = "constant";
                     named =
                       Some
                         [ ("go", "SignInFile"); ("haskell", "signInFileName") ];
@@ -8072,7 +7809,6 @@ let v =
                 Type
                   {
                     member = "SignInFiles";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8103,7 +7839,6 @@ let v =
                 Type
                   {
                     member = "SignInKept";
-                    kind = "type";
                     named =
                       Some
                         [ ("csharp", "ISignInKept"); ("haskell", "KeptSignIn") ];
@@ -8113,7 +7848,6 @@ let v =
                 Type
                   {
                     member = "MemorySignIn";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8121,18 +7855,15 @@ let v =
                 Function
                   {
                     member = "signInDevice";
-                    kind = "function";
                     named = Some [ ("go", "SignInWithDevice") ];
                   };
                 Function
                   {
                     member = "sessionFromKept";
-                    kind = "function";
                     named = Some [ ("haskell", "fromKeptSession") ];
                   };
-                Function
-                  { member = "renewKept"; kind = "function"; named = None };
-                Function { member = "signOut"; kind = "function"; named = None };
+                Function { member = "renewKept"; named = None };
+                Function { member = "signOut"; named = None };
               ];
           };
           {
@@ -8147,7 +7878,6 @@ let v =
                 Constant
                   {
                     member = "discoveryInterval";
-                    kind = "constant";
                     named = Some [ ("python", "DISCOVERY_INTERVAL_MS") ];
                     names = None;
                     value = None;
@@ -8155,7 +7885,6 @@ let v =
                 Constant
                   {
                     member = "discoveryUrlPath";
-                    kind = "constant";
                     named = Some [ ("go", "DiscoveryURLPath") ];
                     names = None;
                     value = Some (`String "/discovery/kbs.json");
@@ -8163,7 +7892,6 @@ let v =
                 Type
                   {
                     member = "DiscoveryAbsentReason";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8171,7 +7899,6 @@ let v =
                 Type
                   {
                     member = "DiscoveryRead";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8179,7 +7906,6 @@ let v =
                 Type
                   {
                     member = "DiscoveryState";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8187,7 +7913,6 @@ let v =
                 Type
                   {
                     member = "DiscoveryAbsent";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8195,7 +7920,6 @@ let v =
                 Type
                   {
                     member = "DiscoveryManaged";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8203,7 +7927,6 @@ let v =
                 Type
                   {
                     member = "DiscoveryUnchanged";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8211,35 +7934,21 @@ let v =
                 Type
                   {
                     member = "DiscoveryTransport";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
                   };
-                Function
-                  {
-                    member = "parseDiscoveryDocument";
-                    kind = "function";
-                    named = None;
-                  };
-                Function
-                  { member = "textDiscovery"; kind = "function"; named = None };
-                Function
-                  { member = "httpDiscovery"; kind = "function"; named = None };
+                Function { member = "parseDiscoveryDocument"; named = None };
+                Function { member = "textDiscovery"; named = None };
+                Function { member = "httpDiscovery"; named = None };
                 Type
                   {
                     member = "DiscoveryDiff";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
                   };
-                Function
-                  {
-                    member = "subscribeDiscovery";
-                    kind = "function";
-                    named = None;
-                  };
+                Function { member = "subscribeDiscovery"; named = None };
               ];
           };
           {
@@ -8256,7 +7965,6 @@ let v =
                 Type
                   {
                     member = "LivenessScenario";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8264,7 +7972,6 @@ let v =
                 Type
                   {
                     member = "LivenessSpec";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8272,7 +7979,6 @@ let v =
                 Type
                   {
                     member = "Respond";
-                    kind = "type";
                     named =
                       Some
                         [ ("go", "MakeResponse"); ("python", "MakeResponse") ];
@@ -8282,25 +7988,17 @@ let v =
                 Function
                   {
                     member = "faultActions";
-                    kind = "function";
                     named = Some [ ("typescript", "arbFaultAction") ];
                   };
                 Function
                   {
                     member = "faultSchedules";
-                    kind = "function";
                     named = Some [ ("typescript", "arbFaultSchedule") ];
                   };
-                Function
-                  {
-                    member = "assertLivenessAxioms";
-                    kind = "function";
-                    named = None;
-                  };
+                Function { member = "assertLivenessAxioms"; named = None };
                 Type
                   {
                     member = "DeliverySubject";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8308,7 +8006,6 @@ let v =
                 Type
                   {
                     member = "DeliveryOp";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8316,25 +8013,17 @@ let v =
                 Function
                   {
                     member = "deliveryOps";
-                    kind = "function";
                     named = Some [ ("typescript", "arbDeliveryOps") ];
                   };
-                Function
-                  {
-                    member = "assertExactlyOnceDelivery";
-                    kind = "function";
-                    named = None;
-                  };
+                Function { member = "assertExactlyOnceDelivery"; named = None };
                 Function
                   {
                     member = "createTestSession";
-                    kind = "function";
                     named = Some [ ("go", "NewTestSession") ];
                   };
                 Type
                   {
                     member = "TestSession";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8342,7 +8031,6 @@ let v =
                 Type
                   {
                     member = "TestSessionOptions";
-                    kind = "type";
                     named = Some [ ("go", "TestSessionConfig") ];
                     fields_named = None;
                     fields = None;
@@ -8350,7 +8038,6 @@ let v =
                 Type
                   {
                     member = "ScriptedSessions";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8358,7 +8045,6 @@ let v =
                 Type
                   {
                     member = "Renewal";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8366,7 +8052,6 @@ let v =
                 Type
                   {
                     member = "SharedStorage";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8384,14 +8069,12 @@ let v =
                each schema requires (the consumer-owned generator).";
             members =
               [
-                Function
-                  { member = "faultSaid"; kind = "function"; named = None };
-                Function { member = "faultOf"; kind = "function"; named = None };
-                Function { member = "said"; kind = "function"; named = None };
+                Function { member = "faultSaid"; named = None };
+                Function { member = "faultOf"; named = None };
+                Function { member = "said"; named = None };
                 Type
                   {
                     member = "Fault";
-                    kind = "type";
                     named = None;
                     fields_named = None;
                     fields = None;
@@ -8407,11 +8090,7 @@ let v =
                length, and gives them all, from the first, each time it is \
                opened. Held bytes are the host's own handle, which a caller \
                gives as it is: no member makes them.";
-            members =
-              [
-                Function
-                  { member = "byteSourceOf"; kind = "function"; named = None };
-              ];
+            members = [ Function { member = "byteSourceOf"; named = None } ];
           };
         ];
       clock =

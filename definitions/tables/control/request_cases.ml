@@ -22,13 +22,13 @@ let v =
             name = "launcher.about is answered with what the launcher is";
             line =
               "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"launcher.about\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}";
-            answer = Some (Result { id = `Int 1; result = true });
+            answer = Some (Result { id = `Int 1 });
           };
           {
             name = "a string id is answered under the same string";
             line =
               "{\"jsonrpc\":\"2.0\",\"id\":\"about-1\",\"method\":\"launcher.about\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}";
-            answer = Some (Result { id = `String "about-1"; result = true });
+            answer = Some (Result { id = `String "about-1" });
           };
           {
             name =
@@ -304,13 +304,13 @@ let v =
               "useradd accepts a generated password for one explicit local root";
             line =
               "{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"identity.useradd\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"target\":{\"kind\":\"local\",\"root\":\"/kb\"},\"email\":\"person@example.com\",\"generatePassword\":true}}";
-            answer = Some (Result { id = `Int 16; result = true });
+            answer = Some (Result { id = `Int 16 });
           };
           {
             name = "identity users list requires an explicit local root";
             line =
               "{\"jsonrpc\":\"2.0\",\"id\":19,\"method\":\"identity.users.list\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"target\":{\"kind\":\"local\",\"root\":\"/kb\"}}}";
-            answer = Some (Result { id = `Int 19; result = true });
+            answer = Some (Result { id = `Int 19 });
           };
           {
             name = "identity users list refuses to guess a local root";
@@ -340,7 +340,7 @@ let v =
               "useradd accepts a supplied password only when generation is off";
             line =
               "{\"jsonrpc\":\"2.0\",\"id\":18,\"method\":\"identity.useradd\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"target\":{\"kind\":\"local\",\"root\":\"/kb\"},\"email\":\"person@example.com\",\"password\":\"case-table-password\",\"generatePassword\":false}}";
-            answer = Some (Result { id = `Int 18; result = true });
+            answer = Some (Result { id = `Int 18 });
           };
           {
             name = "useradd requires the local root explicitly";

@@ -488,13 +488,11 @@ let v =
             {
               encoding = "big5";
               labels = [ "big5"; "big5-hkscs"; "cn-big5"; "csbig5"; "x-x-big5" ];
-              refused = true;
             };
           Refused
             {
               encoding = "euc-jp";
               labels = [ "cseucpkdfmtjapanese"; "euc-jp"; "x-euc-jp" ];
-              refused = true;
             };
           Refused
             {
@@ -512,10 +510,8 @@ let v =
                   "ksc_5601";
                   "windows-949";
                 ];
-              refused = true;
             };
-          Refused
-            { encoding = "gb18030"; labels = [ "gb18030" ]; refused = true };
+          Refused { encoding = "gb18030"; labels = [ "gb18030" ] };
           Refused
             {
               encoding = "gbk";
@@ -531,13 +527,11 @@ let v =
                   "iso-ir-58";
                   "x-gbk";
                 ];
-              refused = true;
             };
           Refused
             {
               encoding = "iso-2022-jp";
               labels = [ "csiso2022jp"; "iso-2022-jp" ];
-              refused = true;
             };
           Refused
             {
@@ -553,7 +547,6 @@ let v =
                   "windows-31j";
                   "x-sjis";
                 ];
-              refused = true;
             };
           Refused
             {
@@ -567,7 +560,6 @@ let v =
                   "iso-2022-kr";
                   "replacement";
                 ];
-              refused = true;
             };
         ];
     }

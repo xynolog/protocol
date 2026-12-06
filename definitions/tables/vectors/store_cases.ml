@@ -104,7 +104,6 @@ let v =
               [
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -113,7 +112,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -122,21 +120,18 @@ let v =
                   };
                 Searched_by_resource
                   {
-                    read = "searchedByResource";
                     resource_id = "res-a";
                     limit = 10;
                     score_threshold = None;
                     filter = None;
                     answers = [];
                   };
-                Counted { read = "counted"; answers = 0 };
-                Stamps_listed { read = "stampsListed"; answers = [] };
-                Stamp_read
-                  { read = "stampRead"; resource_id = "res-a"; answers = None };
-                Annotation_stamps_listed
-                  { read = "annotationStampsListed"; answers = [] };
-                Declined_listed { read = "declinedListed"; answers = [] };
-                Index_stamp_read { read = "indexStampRead"; answers = None };
+                Counted { answers = 0 };
+                Stamps_listed { answers = [] };
+                Stamp_read { resource_id = "res-a"; answers = None };
+                Annotation_stamps_listed { answers = [] };
+                Declined_listed { answers = [] };
+                Index_stamp_read { answers = None };
               ];
           };
           {
@@ -149,7 +144,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -171,7 +165,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -188,7 +181,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -202,7 +194,6 @@ let v =
               [
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -234,7 +225,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -251,10 +241,9 @@ let v =
                         };
                       ];
                   };
-                Counted { read = "counted"; answers = 4 };
+                Counted { answers = 4 };
                 Stamps_listed
                   {
-                    read = "stampsListed";
                     answers =
                       [
                         ( "res-a",
@@ -275,7 +264,6 @@ let v =
                   };
                 Annotation_stamps_listed
                   {
-                    read = "annotationStampsListed";
                     answers =
                       [
                         ( "ann-1",
@@ -295,7 +283,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -318,11 +305,10 @@ let v =
                     content_checksum = "checksum-a1";
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
-                    machine_read = Some true;
+                    machine_read = Some ();
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -339,7 +325,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -357,10 +342,9 @@ let v =
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 2 };
+                Counted { answers = 2 };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -385,7 +369,6 @@ let v =
                   };
                 Stamp_read
                   {
-                    read = "stampRead";
                     resource_id = "res-a";
                     answers =
                       Some
@@ -398,7 +381,6 @@ let v =
                   };
                 Stamps_listed
                   {
-                    read = "stampsListed";
                     answers =
                       [
                         ( "res-a",
@@ -428,7 +410,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -450,7 +431,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -467,7 +447,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks = [];
                     content_checksum = "checksum-a2";
@@ -478,10 +457,9 @@ let v =
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 1 };
+                Counted { answers = 1 };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -497,11 +475,9 @@ let v =
                         };
                       ];
                   };
-                Stamp_read
-                  { read = "stampRead"; resource_id = "res-a"; answers = None };
+                Stamp_read { resource_id = "res-a"; answers = None };
                 Stamps_listed
                   {
-                    read = "stampsListed";
                     answers =
                       [
                         ( "res-b",
@@ -524,7 +500,6 @@ let v =
               [
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -535,22 +510,20 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Linking;
                     entity_types = [ "Person" ];
                     text = "then quoted by ann-1";
                     embedding = [ 0.; 1. ];
-                    machine_read = Some true;
+                    machine_read = Some ();
                   };
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 1 };
+                Counted { answers = 1 };
                 Annotation_stamps_listed
                   {
-                    read = "annotationStampsListed";
                     answers =
                       [
                         ( "ann-1",
@@ -560,7 +533,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 0.; 1. ];
                     limit = 10;
                     score_threshold = None;
@@ -573,13 +545,12 @@ let v =
                           annotation_id = "ann-1";
                           text = "then quoted by ann-1";
                           entity_types = [ "Person" ];
-                          machine_read = Some true;
+                          machine_read = Some ();
                         };
                       ];
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 0.; 1. ];
                     limit = 10;
                     score_threshold = None;
@@ -596,7 +567,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 0.; 1. ];
                     limit = 10;
                     score_threshold = None;
@@ -624,7 +594,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -642,11 +611,10 @@ let v =
                     content_checksum = "checksum-a";
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
-                    machine_read = Some true;
+                    machine_read = Some ();
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -663,7 +631,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -674,7 +641,6 @@ let v =
                   };
                 Entity_types_rewritten
                   {
-                    write = "entityTypesRewritten";
                     resource_id = "res-a";
                     entity_types = [ "Question"; "Event" ];
                   };
@@ -683,7 +649,6 @@ let v =
               [
                 Stamp_read
                   {
-                    read = "stampRead";
                     resource_id = "res-a";
                     answers =
                       Some
@@ -691,12 +656,11 @@ let v =
                           content_checksum = "checksum-a";
                           media_type = "text/markdown";
                           entity_types = [ "Question"; "Event" ];
-                          machine_read = Some true;
+                          machine_read = Some ();
                         };
                   };
                 Stamp_read
                   {
-                    read = "stampRead";
                     resource_id = "res-b";
                     answers =
                       Some
@@ -709,7 +673,6 @@ let v =
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -721,7 +684,7 @@ let v =
                           resource_id = "res-a";
                           text = "the first chunk of a";
                           entity_types = [ "Question"; "Event" ];
-                          machine_read = Some true;
+                          machine_read = Some ();
                         };
                         {
                           score = 0.8;
@@ -735,13 +698,12 @@ let v =
                           resource_id = "res-a";
                           text = "the second chunk of a";
                           entity_types = [ "Question"; "Event" ];
-                          machine_read = Some true;
+                          machine_read = Some ();
                         };
                       ];
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -766,7 +728,6 @@ let v =
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -785,20 +746,19 @@ let v =
                           resource_id = "res-a";
                           text = "the first chunk of a";
                           entity_types = [ "Question"; "Event" ];
-                          machine_read = Some true;
+                          machine_read = Some ();
                         };
                         {
                           score = 0.6;
                           resource_id = "res-a";
                           text = "the second chunk of a";
                           entity_types = [ "Question"; "Event" ];
-                          machine_read = Some true;
+                          machine_read = Some ();
                         };
                       ];
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -823,7 +783,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -848,7 +807,7 @@ let v =
                         };
                       ];
                   };
-                Counted { read = "counted"; answers = 4 };
+                Counted { answers = 4 };
               ];
           };
           {
@@ -859,7 +818,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -875,20 +833,14 @@ let v =
                     machine_read = None;
                   };
                 Entity_types_rewritten
-                  {
-                    write = "entityTypesRewritten";
-                    resource_id = "res-b";
-                    entity_types = [ "Question" ];
-                  };
+                  { resource_id = "res-b"; entity_types = [ "Question" ] };
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 1 };
-                Stamp_read
-                  { read = "stampRead"; resource_id = "res-b"; answers = None };
+                Counted { answers = 1 };
+                Stamp_read { resource_id = "res-b"; answers = None };
                 Stamps_listed
                   {
-                    read = "stampsListed";
                     answers =
                       [
                         ( "res-a",
@@ -902,7 +854,6 @@ let v =
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -930,7 +881,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -947,18 +897,16 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
                     entity_types = [ "Place"; "Person" ];
                     text = "quoted by ann-1";
                     embedding = [ 1.; 1. ];
-                    machine_read = Some true;
+                    machine_read = Some ();
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-2";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -969,7 +917,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-3";
                     resource_id = "res-b";
                     motivation = Linking;
@@ -980,7 +927,6 @@ let v =
                   };
                 Annotation_entity_types_rewritten
                   {
-                    write = "annotationEntityTypesRewritten";
                     annotation_id = "ann-1";
                     entity_types = [ "Question"; "Person" ];
                   };
@@ -989,7 +935,6 @@ let v =
               [
                 Annotation_stamps_listed
                   {
-                    read = "annotationStampsListed";
                     answers =
                       [
                         ( "ann-1",
@@ -1007,7 +952,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1028,7 +972,7 @@ let v =
                           annotation_id = "ann-1";
                           text = "quoted by ann-1";
                           entity_types = [ "Question"; "Person" ];
-                          machine_read = Some true;
+                          machine_read = Some ();
                         };
                         {
                           score = 0.6;
@@ -1042,7 +986,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1063,13 +1006,12 @@ let v =
                           annotation_id = "ann-1";
                           text = "quoted by ann-1";
                           entity_types = [ "Question"; "Person" ];
-                          machine_read = Some true;
+                          machine_read = Some ();
                         };
                       ];
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1096,7 +1038,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1125,13 +1066,12 @@ let v =
                           annotation_id = "ann-1";
                           text = "quoted by ann-1";
                           entity_types = [ "Question"; "Person" ];
-                          machine_read = Some true;
+                          machine_read = Some ();
                         };
                       ];
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1149,7 +1089,6 @@ let v =
                   };
                 Stamp_read
                   {
-                    read = "stampRead";
                     resource_id = "res-a";
                     answers =
                       Some
@@ -1160,7 +1099,7 @@ let v =
                           machine_read = None;
                         };
                   };
-                Counted { read = "counted"; answers = 4 };
+                Counted { answers = 4 };
               ];
           };
           {
@@ -1172,7 +1111,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -1189,7 +1127,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -1199,18 +1136,13 @@ let v =
                     machine_read = None;
                   };
                 Annotation_entity_types_rewritten
-                  {
-                    write = "annotationEntityTypesRewritten";
-                    annotation_id = "ann-2";
-                    entity_types = [ "Question" ];
-                  };
+                  { annotation_id = "ann-2"; entity_types = [ "Question" ] };
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 2 };
+                Counted { answers = 2 };
                 Annotation_stamps_listed
                   {
-                    read = "annotationStampsListed";
                     answers =
                       [
                         ( "ann-1",
@@ -1220,7 +1152,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1237,7 +1168,6 @@ let v =
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1253,7 +1183,6 @@ let v =
                   };
                 Stamps_listed
                   {
-                    read = "stampsListed";
                     answers =
                       [
                         ( "res-a",
@@ -1277,7 +1206,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -1299,7 +1227,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -1316,7 +1243,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -1327,7 +1253,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-2";
                     resource_id = "res-b";
                     motivation = Highlighting;
@@ -1336,15 +1261,13 @@ let v =
                     embedding = [ 3.; 4. ];
                     machine_read = None;
                   };
-                Resource_deleted
-                  { write = "resourceDeleted"; resource_id = "res-a" };
+                Resource_deleted { resource_id = "res-a" };
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 3 };
+                Counted { answers = 3 };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1360,11 +1283,9 @@ let v =
                         };
                       ];
                   };
-                Stamp_read
-                  { read = "stampRead"; resource_id = "res-a"; answers = None };
+                Stamp_read { resource_id = "res-a"; answers = None };
                 Stamps_listed
                   {
-                    read = "stampsListed";
                     answers =
                       [
                         ( "res-b",
@@ -1378,7 +1299,6 @@ let v =
                   };
                 Annotation_stamps_listed
                   {
-                    read = "annotationStampsListed";
                     answers =
                       [
                         ( "ann-1",
@@ -1391,7 +1311,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1427,7 +1346,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -1444,7 +1362,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -1455,7 +1372,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-2";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -1464,15 +1380,13 @@ let v =
                     embedding = [ 1.; 1. ];
                     machine_read = None;
                   };
-                Annotation_deleted
-                  { write = "annotationDeleted"; annotation_id = "ann-1" };
+                Annotation_deleted { annotation_id = "ann-1" };
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 2 };
+                Counted { answers = 2 };
                 Annotation_stamps_listed
                   {
-                    read = "annotationStampsListed";
                     answers =
                       [
                         ( "ann-2",
@@ -1482,7 +1396,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1501,7 +1414,6 @@ let v =
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1528,7 +1440,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -1545,7 +1456,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -1556,7 +1466,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-2";
                     resource_id = "res-a";
                     motivation = Linking;
@@ -1567,7 +1476,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-3";
                     resource_id = "res-b";
                     motivation = Highlighting;
@@ -1576,18 +1484,13 @@ let v =
                     embedding = [ 3.; 4. ];
                     machine_read = None;
                   };
-                Annotations_of_resource_deleted
-                  {
-                    write = "annotationsOfResourceDeleted";
-                    resource_id = "res-a";
-                  };
+                Annotations_of_resource_deleted { resource_id = "res-a" };
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 2 };
+                Counted { answers = 2 };
                 Annotation_stamps_listed
                   {
-                    read = "annotationStampsListed";
                     answers =
                       [
                         ( "ann-3",
@@ -1597,7 +1500,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1616,7 +1518,6 @@ let v =
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1634,7 +1535,6 @@ let v =
                   };
                 Stamp_read
                   {
-                    read = "stampRead";
                     resource_id = "res-a";
                     answers =
                       Some
@@ -1654,7 +1554,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -1671,7 +1570,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -1680,22 +1578,15 @@ let v =
                     embedding = [ 1.; 1. ];
                     machine_read = None;
                   };
-                Resource_deleted
-                  { write = "resourceDeleted"; resource_id = "res-b" };
-                Annotation_deleted
-                  { write = "annotationDeleted"; annotation_id = "ann-2" };
-                Annotations_of_resource_deleted
-                  {
-                    write = "annotationsOfResourceDeleted";
-                    resource_id = "res-b";
-                  };
+                Resource_deleted { resource_id = "res-b" };
+                Annotation_deleted { annotation_id = "ann-2" };
+                Annotations_of_resource_deleted { resource_id = "res-b" };
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 2 };
+                Counted { answers = 2 };
                 Stamps_listed
                   {
-                    read = "stampsListed";
                     answers =
                       [
                         ( "res-a",
@@ -1709,7 +1600,6 @@ let v =
                   };
                 Annotation_stamps_listed
                   {
-                    read = "annotationStampsListed";
                     answers =
                       [
                         ( "ann-1",
@@ -1728,7 +1618,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -1745,7 +1634,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -1762,7 +1650,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-c";
                     chunks =
                       [
@@ -1779,7 +1666,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-d";
                     chunks =
                       [
@@ -1796,7 +1682,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-e";
                     chunks =
                       [
@@ -1816,7 +1701,6 @@ let v =
               [
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1855,7 +1739,6 @@ let v =
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -1895,7 +1778,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -1912,7 +1794,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -1929,7 +1810,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-c";
                     chunks =
                       [
@@ -1946,7 +1826,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-d";
                     chunks =
                       [
@@ -1963,7 +1842,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-e";
                     chunks =
                       [
@@ -1983,7 +1861,6 @@ let v =
               [
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -2015,7 +1892,6 @@ let v =
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -2062,7 +1938,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -2079,7 +1954,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -2096,7 +1970,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-c";
                     chunks =
                       [
@@ -2113,7 +1986,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-d";
                     chunks =
                       [
@@ -2130,7 +2002,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-e";
                     chunks =
                       [
@@ -2150,7 +2021,6 @@ let v =
               [
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -2203,7 +2073,6 @@ let v =
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -2264,7 +2133,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -2286,7 +2154,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -2303,7 +2170,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -2314,7 +2180,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-2";
                     resource_id = "res-b";
                     motivation = Highlighting;
@@ -2328,7 +2193,6 @@ let v =
               [
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -2360,7 +2224,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -2395,7 +2258,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -2417,7 +2279,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -2434,7 +2295,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -2445,7 +2305,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-2";
                     resource_id = "res-b";
                     motivation = Highlighting;
@@ -2459,7 +2318,6 @@ let v =
               [
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -2484,7 +2342,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -2519,7 +2376,6 @@ let v =
               [
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -2530,7 +2386,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-2";
                     resource_id = "res-a";
                     motivation = Linking;
@@ -2541,7 +2396,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-3";
                     resource_id = "res-b";
                     motivation = Linking;
@@ -2555,7 +2409,6 @@ let v =
               [
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -2590,7 +2443,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -2626,7 +2478,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -2643,7 +2494,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -2660,7 +2510,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-c";
                     chunks =
                       [
@@ -2677,7 +2526,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-d";
                     chunks =
                       [
@@ -2694,7 +2542,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-e";
                     chunks =
                       [
@@ -2714,7 +2561,6 @@ let v =
               [
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -2739,7 +2585,6 @@ let v =
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -2777,7 +2622,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -2794,7 +2638,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -2811,7 +2654,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-c";
                     chunks =
                       [
@@ -2828,7 +2670,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-d";
                     chunks =
                       [
@@ -2845,7 +2686,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-e";
                     chunks =
                       [
@@ -2865,7 +2705,6 @@ let v =
               [
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = Some 0.75;
@@ -2890,7 +2729,6 @@ let v =
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = Some 0.5;
@@ -2937,7 +2775,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -2954,7 +2791,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -2971,7 +2807,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-c";
                     chunks =
                       [
@@ -2988,7 +2823,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-d";
                     chunks =
                       [
@@ -3005,7 +2839,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-e";
                     chunks =
                       [
@@ -3025,7 +2858,6 @@ let v =
               [
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 2;
                     score_threshold = None;
@@ -3050,7 +2882,6 @@ let v =
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 1;
                     score_threshold = None;
@@ -3076,7 +2907,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -3093,7 +2923,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -3110,7 +2939,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-c";
                     chunks =
                       [
@@ -3127,7 +2955,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-d";
                     chunks =
                       [
@@ -3144,7 +2971,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-e";
                     chunks =
                       [
@@ -3164,7 +2990,6 @@ let v =
               [
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 2;
                     score_threshold = None;
@@ -3205,7 +3030,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -3222,7 +3046,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -3239,7 +3062,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-c";
                     chunks =
                       [
@@ -3259,7 +3081,6 @@ let v =
               [
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -3300,7 +3121,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -3317,7 +3137,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -3334,7 +3153,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-c";
                     chunks =
                       [
@@ -3351,7 +3169,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-b";
                     motivation = Highlighting;
@@ -3365,7 +3182,6 @@ let v =
               [
                 Searched_by_resource
                   {
-                    read = "searchedByResource";
                     resource_id = "res-a";
                     limit = 10;
                     score_threshold = None;
@@ -3401,7 +3217,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -3418,7 +3233,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -3475,7 +3289,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-c";
                     chunks =
                       [
@@ -3492,7 +3305,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-d";
                     chunks =
                       [
@@ -3512,7 +3324,6 @@ let v =
               [
                 Searched_by_resource
                   {
-                    read = "searchedByResource";
                     resource_id = "res-a";
                     limit = 2;
                     score_threshold = None;
@@ -3537,7 +3348,6 @@ let v =
                   };
                 Searched_by_resource
                   {
-                    read = "searchedByResource";
                     resource_id = "res-a";
                     limit = 1;
                     score_threshold = None;
@@ -3566,7 +3376,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -3583,7 +3392,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -3605,7 +3413,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-c";
                     chunks =
                       [
@@ -3625,7 +3432,6 @@ let v =
               [
                 Searched_by_resource
                   {
-                    read = "searchedByResource";
                     resource_id = "res-a";
                     limit = 10;
                     score_threshold = None;
@@ -3650,7 +3456,6 @@ let v =
                   };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -3698,7 +3503,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -3720,7 +3524,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -3737,7 +3540,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-c";
                     chunks =
                       [
@@ -3754,7 +3556,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-d";
                     chunks =
                       [
@@ -3774,7 +3575,6 @@ let v =
               [
                 Searched_by_resource
                   {
-                    read = "searchedByResource";
                     resource_id = "res-a";
                     limit = 10;
                     score_threshold = None;
@@ -3814,7 +3614,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -3834,7 +3633,6 @@ let v =
               [
                 Searched_by_resource
                   {
-                    read = "searchedByResource";
                     resource_id = "res-a";
                     limit = 10;
                     score_threshold = None;
@@ -3851,7 +3649,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -3868,7 +3665,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -3885,7 +3681,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-c";
                     chunks =
                       [
@@ -3902,7 +3697,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-d";
                     chunks =
                       [
@@ -3922,7 +3716,6 @@ let v =
               [
                 Searched_by_resource
                   {
-                    read = "searchedByResource";
                     resource_id = "res-a";
                     limit = 10;
                     score_threshold = None;
@@ -3954,7 +3747,6 @@ let v =
                   };
                 Searched_by_resource
                   {
-                    read = "searchedByResource";
                     resource_id = "res-a";
                     limit = 10;
                     score_threshold = None;
@@ -3987,7 +3779,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -4004,7 +3795,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -4021,7 +3811,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-c";
                     chunks =
                       [
@@ -4041,7 +3830,6 @@ let v =
               [
                 Searched_by_resource
                   {
-                    read = "searchedByResource";
                     resource_id = "res-a";
                     limit = 10;
                     score_threshold = Some 0.75;
@@ -4069,7 +3857,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -4086,7 +3873,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -4097,7 +3883,6 @@ let v =
                   };
                 Resource_declined
                   {
-                    write = "resourceDeclined";
                     resource_id = "res-b";
                     content_checksum = "checksum-b";
                     media_type = "image/png";
@@ -4105,7 +3890,6 @@ let v =
                   };
                 Made_anew
                   {
-                    write = "madeAnew";
                     stamp =
                       [
                         ( "model",
@@ -4123,10 +3907,9 @@ let v =
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 0 };
+                Counted { answers = 0 };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -4135,22 +3918,18 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
                     filter = None;
                     answers = [];
                   };
-                Stamps_listed { read = "stampsListed"; answers = [] };
-                Stamp_read
-                  { read = "stampRead"; resource_id = "res-a"; answers = None };
-                Annotation_stamps_listed
-                  { read = "annotationStampsListed"; answers = [] };
-                Declined_listed { read = "declinedListed"; answers = [] };
+                Stamps_listed { answers = [] };
+                Stamp_read { resource_id = "res-a"; answers = None };
+                Annotation_stamps_listed { answers = [] };
+                Declined_listed { answers = [] };
                 Index_stamp_read
                   {
-                    read = "indexStampRead";
                     answers =
                       Some
                         [
@@ -4177,7 +3956,6 @@ let v =
               [
                 Made_anew
                   {
-                    write = "madeAnew";
                     stamp =
                       [
                         ( "model",
@@ -4194,7 +3972,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -4211,7 +3988,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -4222,7 +3998,6 @@ let v =
                   };
                 Resource_declined
                   {
-                    write = "resourceDeclined";
                     resource_id = "res-b";
                     content_checksum = "checksum-b";
                     media_type = "image/png";
@@ -4231,10 +4006,9 @@ let v =
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 2 };
+                Counted { answers = 2 };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -4252,7 +4026,6 @@ let v =
                   };
                 Stamps_listed
                   {
-                    read = "stampsListed";
                     answers =
                       [
                         ( "res-a",
@@ -4266,7 +4039,6 @@ let v =
                   };
                 Annotation_stamps_listed
                   {
-                    read = "annotationStampsListed";
                     answers =
                       [
                         ( "ann-1",
@@ -4276,7 +4048,6 @@ let v =
                   };
                 Declined_listed
                   {
-                    read = "declinedListed";
                     answers =
                       [
                         ( "res-b",
@@ -4289,7 +4060,6 @@ let v =
                   };
                 Index_stamp_read
                   {
-                    read = "indexStampRead";
                     answers =
                       Some
                         [
@@ -4317,7 +4087,6 @@ let v =
               [
                 Made_anew
                   {
-                    write = "madeAnew";
                     stamp =
                       [
                         ( "model",
@@ -4334,7 +4103,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -4351,7 +4119,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -4362,7 +4129,6 @@ let v =
                   };
                 Resource_declined
                   {
-                    write = "resourceDeclined";
                     resource_id = "res-b";
                     content_checksum = "checksum-b";
                     media_type = "image/png";
@@ -4370,7 +4136,6 @@ let v =
                   };
                 Made_anew
                   {
-                    write = "madeAnew";
                     stamp =
                       [
                         ( "model",
@@ -4386,10 +4151,9 @@ let v =
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 0 };
+                Counted { answers = 0 };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -4398,22 +4162,18 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
                     filter = None;
                     answers = [];
                   };
-                Stamps_listed { read = "stampsListed"; answers = [] };
-                Stamp_read
-                  { read = "stampRead"; resource_id = "res-a"; answers = None };
-                Annotation_stamps_listed
-                  { read = "annotationStampsListed"; answers = [] };
-                Declined_listed { read = "declinedListed"; answers = [] };
+                Stamps_listed { answers = [] };
+                Stamp_read { resource_id = "res-a"; answers = None };
+                Annotation_stamps_listed { answers = [] };
+                Declined_listed { answers = [] };
                 Index_stamp_read
                   {
-                    read = "indexStampRead";
                     answers =
                       Some
                         [
@@ -4438,7 +4198,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -4455,7 +4214,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -4472,7 +4230,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -4490,10 +4247,9 @@ let v =
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 2 };
+                Counted { answers = 2 };
                 Stamp_read
                   {
-                    read = "stampRead";
                     resource_id = "res-a";
                     answers =
                       Some
@@ -4506,7 +4262,6 @@ let v =
                   };
                 Stamp_read
                   {
-                    read = "stampRead";
                     resource_id = "res-b";
                     answers =
                       Some
@@ -4519,7 +4274,6 @@ let v =
                   };
                 Stamps_listed
                   {
-                    read = "stampsListed";
                     answers =
                       [
                         ( "res-a",
@@ -4552,7 +4306,6 @@ let v =
               [
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -4574,7 +4327,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-b";
                     chunks =
                       [
@@ -4591,7 +4343,6 @@ let v =
                   };
                 Annotation_put
                   {
-                    write = "annotationPut";
                     annotation_id = "ann-1";
                     resource_id = "res-a";
                     motivation = Highlighting;
@@ -4602,7 +4353,6 @@ let v =
                   };
                 Resource_declined
                   {
-                    write = "resourceDeclined";
                     resource_id = "res-a";
                     content_checksum = "checksum-a2";
                     media_type = "image/png";
@@ -4611,10 +4361,9 @@ let v =
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 2 };
+                Counted { answers = 2 };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -4632,18 +4381,15 @@ let v =
                   };
                 Searched_by_resource
                   {
-                    read = "searchedByResource";
                     resource_id = "res-a";
                     limit = 10;
                     score_threshold = None;
                     filter = None;
                     answers = [];
                   };
-                Stamp_read
-                  { read = "stampRead"; resource_id = "res-a"; answers = None };
+                Stamp_read { resource_id = "res-a"; answers = None };
                 Stamps_listed
                   {
-                    read = "stampsListed";
                     answers =
                       [
                         ( "res-b",
@@ -4657,7 +4403,6 @@ let v =
                   };
                 Declined_listed
                   {
-                    read = "declinedListed";
                     answers =
                       [
                         ( "res-a",
@@ -4670,7 +4415,6 @@ let v =
                   };
                 Annotations_searched
                   {
-                    read = "annotationsSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -4689,7 +4433,6 @@ let v =
                   };
                 Annotation_stamps_listed
                   {
-                    read = "annotationStampsListed";
                     answers =
                       [
                         ( "ann-1",
@@ -4710,7 +4453,6 @@ let v =
               [
                 Resource_declined
                   {
-                    write = "resourceDeclined";
                     resource_id = "res-a";
                     content_checksum = "checksum-a1";
                     media_type = "image/png";
@@ -4718,7 +4460,6 @@ let v =
                   };
                 Resource_declined
                   {
-                    write = "resourceDeclined";
                     resource_id = "res-b";
                     content_checksum = "checksum-b";
                     media_type = "image/png";
@@ -4726,7 +4467,6 @@ let v =
                   };
                 Resource_declined
                   {
-                    write = "resourceDeclined";
                     resource_id = "res-c";
                     content_checksum = "checksum-c1";
                     media_type = "application/pdf";
@@ -4734,7 +4474,6 @@ let v =
                   };
                 Resource_declined
                   {
-                    write = "resourceDeclined";
                     resource_id = "res-d";
                     content_checksum = "checksum-d1";
                     media_type = "image/png";
@@ -4742,7 +4481,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-a";
                     chunks =
                       [
@@ -4757,11 +4495,9 @@ let v =
                     entity_types = [ "Place" ];
                     machine_read = None;
                   };
-                Resource_deleted
-                  { write = "resourceDeleted"; resource_id = "res-b" };
+                Resource_deleted { resource_id = "res-b" };
                 Resource_declined
                   {
-                    write = "resourceDeclined";
                     resource_id = "res-c";
                     content_checksum = "checksum-c2";
                     media_type = "image/tiff";
@@ -4769,7 +4505,6 @@ let v =
                   };
                 Resource_put
                   {
-                    write = "resourcePut";
                     resource_id = "res-d";
                     chunks = [];
                     content_checksum = "checksum-d2";
@@ -4780,10 +4515,9 @@ let v =
               ];
             reads =
               [
-                Counted { read = "counted"; answers = 1 };
+                Counted { answers = 1 };
                 Resources_searched
                   {
-                    read = "resourcesSearched";
                     embedding = [ 1.; 0. ];
                     limit = 10;
                     score_threshold = None;
@@ -4801,7 +4535,6 @@ let v =
                   };
                 Stamps_listed
                   {
-                    read = "stampsListed";
                     answers =
                       [
                         ( "res-a",
@@ -4813,13 +4546,10 @@ let v =
                           } );
                       ];
                   };
-                Stamp_read
-                  { read = "stampRead"; resource_id = "res-c"; answers = None };
-                Stamp_read
-                  { read = "stampRead"; resource_id = "res-d"; answers = None };
+                Stamp_read { resource_id = "res-c"; answers = None };
+                Stamp_read { resource_id = "res-d"; answers = None };
                 Declined_listed
                   {
-                    read = "declinedListed";
                     answers =
                       [
                         ( "res-c",

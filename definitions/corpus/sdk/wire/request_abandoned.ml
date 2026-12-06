@@ -141,7 +141,7 @@ let v =
               settles = "asked";
               returns = None;
               fails = None;
-              abandoned = Some true;
+              abandoned = Some ();
             };
           Backend { backend = Cut; with_ = None; turned_away = None };
           Wire

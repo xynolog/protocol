@@ -44,7 +44,7 @@ let v =
             kb = "did:web:example.org:test-kb";
             claims =
               {
-                smelter = { access = "m" };
+                smelter = ();
                 librarian =
                   {
                     access =
@@ -52,17 +52,14 @@ let v =
                         {
                           collection =
                             "6b1d3b041157d357324b3914cbfc79d3a6b026d0711bbb33da9bdb1e76df0575-resources";
-                          access = "r";
                         };
                         {
                           collection =
                             "6b1d3b041157d357324b3914cbfc79d3a6b026d0711bbb33da9bdb1e76df0575-annotations";
-                          access = "r";
                         };
                         {
                           collection =
                             "6b1d3b041157d357324b3914cbfc79d3a6b026d0711bbb33da9bdb1e76df0575-declined";
-                          access = "r";
                         };
                       ];
                   };
@@ -76,7 +73,7 @@ let v =
             kb = "did:web:example.github.io:plain-kb";
             claims =
               {
-                smelter = { access = "m" };
+                smelter = ();
                 librarian =
                   {
                     access =
@@ -84,17 +81,14 @@ let v =
                         {
                           collection =
                             "4f3ef9ebed2e4b1ee7ee748091f2b6adbb5a4c98eb083538678c89f0b5e99b99-resources";
-                          access = "r";
                         };
                         {
                           collection =
                             "4f3ef9ebed2e4b1ee7ee748091f2b6adbb5a4c98eb083538678c89f0b5e99b99-annotations";
-                          access = "r";
                         };
                         {
                           collection =
                             "4f3ef9ebed2e4b1ee7ee748091f2b6adbb5a4c98eb083538678c89f0b5e99b99-declined";
-                          access = "r";
                         };
                       ];
                   };
@@ -107,7 +101,7 @@ let v =
             kb = "did:web:localhost%3A4000";
             claims =
               {
-                smelter = { access = "m" };
+                smelter = ();
                 librarian =
                   {
                     access =
@@ -115,17 +109,14 @@ let v =
                         {
                           collection =
                             "3c6ae07c9adb577bab51736adb1e149fc9572cfa1af49c6fbc00191c0ed793ea-resources";
-                          access = "r";
                         };
                         {
                           collection =
                             "3c6ae07c9adb577bab51736adb1e149fc9572cfa1af49c6fbc00191c0ed793ea-annotations";
-                          access = "r";
                         };
                         {
                           collection =
                             "3c6ae07c9adb577bab51736adb1e149fc9572cfa1af49c6fbc00191c0ed793ea-declined";
-                          access = "r";
                         };
                       ];
                   };

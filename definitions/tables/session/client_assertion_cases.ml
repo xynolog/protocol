@@ -20,7 +20,6 @@ let v =
          sent. A JSON object here is compared as JSON, member order aside. \
          Every implementation that signs such an assertion runs every case.";
       form = [ "grant_type"; "client_assertion_type"; "client_assertion" ];
-      grant_type = "client_credentials";
       assertion_type = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
       lifetime_seconds = 60;
       thumbprints =

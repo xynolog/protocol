@@ -99,7 +99,7 @@ let v =
               settles = "sent";
               returns = None;
               fails = None;
-              abandoned = Some true;
+              abandoned = Some ();
             };
           Closed { closed = "held" };
           Quiet { quiet = 300 };

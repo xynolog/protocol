@@ -37,7 +37,6 @@ let v =
                 "a highlighting job that states nothing but its motivation, \
                  over the short text";
               name = "highlighting";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -92,14 +91,12 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5284; num_ctx = 5785; temperature = 0. };
                     };
                   Anthropic
                     {
-                      provider = "anthropic";
                       max_input_tokens = 200000;
                       max_output_tokens = 64000;
                       max_tokens = 10666;
@@ -107,7 +104,6 @@ let v =
                     };
                   Anthropic
                     {
-                      provider = "anthropic";
                       max_input_tokens = 30000;
                       max_output_tokens = 20000;
                       max_tokens = 10666;
@@ -115,7 +111,6 @@ let v =
                     };
                   Anthropic
                     {
-                      provider = "anthropic";
                       max_input_tokens = 8192;
                       max_output_tokens = 6000;
                       max_tokens = 6000;
@@ -123,7 +118,6 @@ let v =
                     };
                   Anthropic
                     {
-                      provider = "anthropic";
                       max_input_tokens = 200000;
                       max_output_tokens = 4096;
                       max_tokens = 4096;
@@ -136,7 +130,6 @@ let v =
               why =
                 "a highlighting job with a density and the language of its text";
               name = "highlighting-dense";
-              job = "mark";
               params =
                 `Assoc
                   [
@@ -198,7 +191,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5279; num_ctx = 5789; temperature = 0. };
@@ -211,7 +203,6 @@ let v =
                 "a highlighting job with instructions, which its prompt \
                  follows with its density";
               name = "highlighting-instructed";
-              job = "mark";
               params =
                 `Assoc
                   [
@@ -267,7 +258,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5352; num_ctx = 5731; temperature = 0. };
@@ -280,7 +270,6 @@ let v =
                 "a commenting job with instructions, a tone, a density and \
                  both languages";
               name = "commenting";
-              job = "mark";
               params =
                 `Assoc
                   [
@@ -341,7 +330,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5320; num_ctx = 5756; temperature = 0. };
@@ -354,7 +342,6 @@ let v =
                 "a commenting job that states nothing but its motivation: it \
                  asks for comments that explain";
               name = "commenting-plain";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "commenting") ];
               schema = None;
               asks = "commenting";
@@ -416,7 +403,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5246; num_ctx = 5816; temperature = 0. };
@@ -429,7 +415,6 @@ let v =
                 "a commenting job with a tone, a density and both languages, \
                  and no instructions";
               name = "commenting-toned";
-              job = "mark";
               params =
                 `Assoc
                   [
@@ -501,7 +486,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5228; num_ctx = 5831; temperature = 0. };
@@ -514,7 +498,6 @@ let v =
                 "a commenting job over a text with characters outside the \
                  Basic Multilingual Plane, whose budget counts code points";
               name = "code-points-commenting";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "commenting") ];
               schema = None;
               asks = "commenting";
@@ -574,7 +557,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5246; num_ctx = 5793; temperature = 0. };
@@ -585,7 +567,6 @@ let v =
             {
               why = "an assessing job with a tone and no instructions";
               name = "assessing";
-              job = "mark";
               params =
                 `Assoc
                   [
@@ -659,7 +640,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5219; num_ctx = 5838; temperature = 0. };
@@ -672,7 +652,6 @@ let v =
                 "an assessing job that states nothing but its motivation: it \
                  asks for assessments that evaluate";
               name = "assessing-plain";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "assessing") ];
               schema = None;
               asks = "assessing";
@@ -740,7 +719,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5227; num_ctx = 5830; temperature = 0. };
@@ -753,7 +731,6 @@ let v =
                 "an assessing job with instructions, a tone, a density and \
                  both languages";
               name = "assessing-instructed";
-              job = "mark";
               params =
                 `Assoc
                   [
@@ -814,7 +791,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5315; num_ctx = 5760; temperature = 0. };
@@ -827,7 +803,6 @@ let v =
                 "the extraction a linking job asks of a piece for one entity \
                  type, names only";
               name = "linking-person";
-              job = "mark";
               params =
                 `Assoc
                   [
@@ -882,14 +857,12 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5318; num_ctx = 5758; temperature = 0. };
                     };
                   Anthropic
                     {
-                      provider = "anthropic";
                       max_input_tokens = 200000;
                       max_output_tokens = 64000;
                       max_tokens = 10666;
@@ -903,7 +876,6 @@ let v =
                 "the extraction a linking job asks of a piece for another \
                  entity type";
               name = "linking-place";
-              job = "mark";
               params =
                 `Assoc
                   [
@@ -958,14 +930,12 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5318; num_ctx = 5758; temperature = 0. };
                     };
                   Anthropic
                     {
-                      provider = "anthropic";
                       max_input_tokens = 200000;
                       max_output_tokens = 64000;
                       max_tokens = 10666;
@@ -979,7 +949,6 @@ let v =
                 "the extraction of a linking job that takes descriptive \
                  references, with the language of its text";
               name = "linking-descriptive";
-              job = "mark";
               params =
                 `Assoc
                   [
@@ -1058,7 +1027,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5179; num_ctx = 5869; temperature = 0. };
@@ -1072,7 +1040,6 @@ let v =
                  extraction, in the same words whatever the extraction was \
                  asked";
               name = "linking-person-count";
-              job = "mark";
               params =
                 `Assoc
                   [
@@ -1111,14 +1078,12 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 32; num_ctx = 272; temperature = 0. };
                     };
                   Anthropic
                     {
-                      provider = "anthropic";
                       max_input_tokens = 200000;
                       max_output_tokens = 64000;
                       max_tokens = 32;
@@ -1130,7 +1095,6 @@ let v =
             {
               why = "the count of another entity type";
               name = "linking-place-count";
-              job = "mark";
               params =
                 `Assoc
                   [
@@ -1168,14 +1132,12 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 32; num_ctx = 272; temperature = 0. };
                     };
                   Anthropic
                     {
-                      provider = "anthropic";
                       max_input_tokens = 200000;
                       max_output_tokens = 64000;
                       max_tokens = 32;
@@ -1189,7 +1151,6 @@ let v =
                 "a tagging job of one category: its prompt states the schema \
                  and the category";
               name = "tagging-claim";
-              job = "mark";
               params =
                 `Assoc
                   [
@@ -1295,7 +1256,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5242; num_ctx = 5819; temperature = 0. };
@@ -1306,7 +1266,6 @@ let v =
             {
               why = "a tagging job of a category with several examples";
               name = "tagging-evidence";
-              job = "mark";
               params =
                 `Assoc
                   [
@@ -1413,7 +1372,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5237; num_ctx = 5822; temperature = 0. };
@@ -1424,7 +1382,6 @@ let v =
             {
               why = "a tagging job with the language of its text";
               name = "tagging-language";
-              job = "mark";
               params =
                 `Assoc
                   [
@@ -1532,7 +1489,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5237; num_ctx = 5823; temperature = 0. };
@@ -1545,7 +1501,6 @@ let v =
                 "piece 1 of 4 of the long text, cut at paragraph ends with an \
                  overlap, for a model whose window cuts it";
               name = "chunks-1";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -1616,7 +1571,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1200;
                       options =
                         { num_predict = 622; num_ctx = 1200; temperature = 0. };
@@ -1629,7 +1583,6 @@ let v =
                 "piece 2 of 4 of the long text, cut at paragraph ends with an \
                  overlap, for a model whose window cuts it";
               name = "chunks-2";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -1710,7 +1663,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1200;
                       options =
                         { num_predict = 622; num_ctx = 1200; temperature = 0. };
@@ -1723,7 +1675,6 @@ let v =
                 "piece 3 of 4 of the long text, cut at paragraph ends with an \
                  overlap, for a model whose window cuts it";
               name = "chunks-3";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -1804,7 +1755,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1200;
                       options =
                         { num_predict = 622; num_ctx = 1200; temperature = 0. };
@@ -1817,7 +1767,6 @@ let v =
                 "piece 4 of 4 of the long text, cut at paragraph ends with an \
                  overlap, for a model whose window cuts it";
               name = "chunks-4";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -1898,7 +1847,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1200;
                       options =
                         { num_predict = 622; num_ctx = 1200; temperature = 0. };
@@ -1911,7 +1859,6 @@ let v =
                 "piece 1 of 4 of a long text with characters outside the Basic \
                  Multilingual Plane, cut by code points";
               name = "code-points-1";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -1994,7 +1941,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1200;
                       options =
                         { num_predict = 622; num_ctx = 1200; temperature = 0. };
@@ -2007,7 +1953,6 @@ let v =
                 "piece 2 of 4 of a long text with characters outside the Basic \
                  Multilingual Plane, cut by code points";
               name = "code-points-2";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -2092,7 +2037,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1200;
                       options =
                         { num_predict = 622; num_ctx = 1200; temperature = 0. };
@@ -2105,7 +2049,6 @@ let v =
                 "piece 3 of 4 of a long text with characters outside the Basic \
                  Multilingual Plane, cut by code points";
               name = "code-points-3";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -2190,7 +2133,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1200;
                       options =
                         { num_predict = 622; num_ctx = 1200; temperature = 0. };
@@ -2203,7 +2145,6 @@ let v =
                 "piece 4 of 4 of a long text with characters outside the Basic \
                  Multilingual Plane, cut by code points";
               name = "code-points-4";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -2288,7 +2229,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1200;
                       options =
                         { num_predict = 622; num_ctx = 1200; temperature = 0. };
@@ -2301,7 +2241,6 @@ let v =
                 "the first piece of the long text, whose answer the model was \
                  cut off in";
               name = "halved-first";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -2388,7 +2327,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1467;
                       options =
                         { num_predict = 800; num_ctx = 1467; temperature = 0. };
@@ -2401,7 +2339,6 @@ let v =
                 "piece 1 of the cut-off piece asked again in pieces of half \
                  its size";
               name = "halved-half-1";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -2456,7 +2393,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1467;
                       options =
                         { num_predict = 800; num_ctx = 1329; temperature = 0. };
@@ -2469,7 +2405,6 @@ let v =
                 "piece 2 of the cut-off piece asked again in pieces of half \
                  its size";
               name = "halved-half-2";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -2532,7 +2467,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1467;
                       options =
                         { num_predict = 800; num_ctx = 1382; temperature = 0. };
@@ -2545,7 +2479,6 @@ let v =
                 "piece 3 of the cut-off piece asked again in pieces of half \
                  its size";
               name = "halved-half-3";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -2608,7 +2541,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1467;
                       options =
                         { num_predict = 800; num_ctx = 1382; temperature = 0. };
@@ -2621,7 +2553,6 @@ let v =
                 "piece 4 of the cut-off piece asked again in pieces of half \
                  its size";
               name = "halved-half-4";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -2674,7 +2605,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1467;
                       options =
                         { num_predict = 800; num_ctx = 1310; temperature = 0. };
@@ -2687,7 +2617,6 @@ let v =
                 "piece 1 of the rest of the long text, cut at the size the \
                  halves came back whole at";
               name = "halved-rest-1";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -2750,7 +2679,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1467;
                       options =
                         { num_predict = 800; num_ctx = 1382; temperature = 0. };
@@ -2763,7 +2691,6 @@ let v =
                 "piece 2 of the rest of the long text, cut at the size the \
                  halves came back whole at";
               name = "halved-rest-2";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -2826,7 +2753,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1467;
                       options =
                         { num_predict = 800; num_ctx = 1382; temperature = 0. };
@@ -2839,7 +2765,6 @@ let v =
                 "piece 3 of the rest of the long text, cut at the size the \
                  halves came back whole at";
               name = "halved-rest-3";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -2892,7 +2817,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1467;
                       options =
                         { num_predict = 800; num_ctx = 1310; temperature = 0. };
@@ -2905,7 +2829,6 @@ let v =
                 "piece 4 of the rest of the long text, cut at the size the \
                  halves came back whole at";
               name = "halved-rest-4";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -2968,7 +2891,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1467;
                       options =
                         { num_predict = 800; num_ctx = 1382; temperature = 0. };
@@ -2981,7 +2903,6 @@ let v =
                 "piece 5 of the rest of the long text, cut at the size the \
                  halves came back whole at";
               name = "halved-rest-5";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -3044,7 +2965,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1467;
                       options =
                         { num_predict = 800; num_ctx = 1382; temperature = 0. };
@@ -3057,7 +2977,6 @@ let v =
                 "piece 6 of the rest of the long text, cut at the size the \
                  halves came back whole at";
               name = "halved-rest-6";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -3110,7 +3029,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1467;
                       options =
                         { num_predict = 800; num_ctx = 1310; temperature = 0. };
@@ -3123,7 +3041,6 @@ let v =
                 "piece 7 of the rest of the long text, cut at the size the \
                  halves came back whole at";
               name = "halved-rest-7";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -3186,7 +3103,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1467;
                       options =
                         { num_predict = 800; num_ctx = 1382; temperature = 0. };
@@ -3199,7 +3115,6 @@ let v =
                 "piece 8 of the rest of the long text, cut at the size the \
                  halves came back whole at";
               name = "halved-rest-8";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -3250,7 +3165,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1467;
                       options =
                         { num_predict = 800; num_ctx = 1286; temperature = 0. };
@@ -3263,7 +3177,6 @@ let v =
                 "piece 1 of what is left of the long text after a checkpoint, \
                  cut smaller than the attempt that died cut it";
               name = "resume-1";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -3328,7 +3241,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1200;
                       options =
                         { num_predict = 622; num_ctx = 1200; temperature = 0. };
@@ -3341,7 +3253,6 @@ let v =
                 "piece 2 of what is left of the long text after a checkpoint, \
                  cut smaller than the attempt that died cut it";
               name = "resume-2";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -3406,7 +3317,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1200;
                       options =
                         { num_predict = 622; num_ctx = 1200; temperature = 0. };
@@ -3419,7 +3329,6 @@ let v =
                 "piece 3 of what is left of the long text after a checkpoint, \
                  cut smaller than the attempt that died cut it";
               name = "resume-3";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -3484,7 +3393,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1200;
                       options =
                         { num_predict = 622; num_ctx = 1200; temperature = 0. };
@@ -3497,7 +3405,6 @@ let v =
                 "piece 4 of what is left of the long text after a checkpoint, \
                  cut smaller than the attempt that died cut it";
               name = "resume-4";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -3562,7 +3469,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 1200;
                       options =
                         { num_predict = 622; num_ctx = 1200; temperature = 0. };
@@ -3575,7 +3481,6 @@ let v =
                 "the first half of the short text, asked when the answer about \
                  all of it could not be read";
               name = "unreadable-half";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -3618,7 +3523,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5284; num_ctx = 5704; temperature = 0. };
@@ -3631,7 +3535,6 @@ let v =
                 "the first half of that half, asked when the answer about it \
                  could not be read either";
               name = "unreadable-quarter";
-              job = "mark";
               params = `Assoc [ ("motivation", `String "highlighting") ];
               schema = None;
               asks = "highlighting";
@@ -3672,7 +3575,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 5284; num_ctx = 5687; temperature = 0. };
@@ -3685,7 +3587,6 @@ let v =
                 "a yield job for a Markdown resource of prose, focused on a \
                  resource, citing its sources, with a temperature and a length";
               name = "yield-markdown";
-              job = "yield";
               params =
                 `Assoc
                   [
@@ -3806,21 +3707,18 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 300; num_ctx = 837; temperature = 0.2 };
                     };
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 694;
                       options =
                         { num_predict = 300; num_ctx = 694; temperature = 0.2 };
                     };
                   Anthropic
                     {
-                      provider = "anthropic";
                       max_input_tokens = 200000;
                       max_output_tokens = 64000;
                       max_tokens = 300;
@@ -3828,7 +3726,6 @@ let v =
                     };
                   Anthropic
                     {
-                      provider = "anthropic";
                       max_input_tokens = 400;
                       max_output_tokens = 300;
                       max_tokens = 300;
@@ -3842,7 +3739,6 @@ let v =
                 "a yield job whose length an Anthropic engine asks for as one \
                  message";
               name = "yield-21333";
-              job = "yield";
               params =
                 `Assoc
                   [
@@ -3962,7 +3858,6 @@ let v =
                 [
                   Anthropic
                     {
-                      provider = "anthropic";
                       max_input_tokens = 200000;
                       max_output_tokens = 64000;
                       max_tokens = 21333;
@@ -3976,7 +3871,6 @@ let v =
                 "a yield job long enough that an Anthropic engine asks for it \
                  as a stream";
               name = "yield-21334";
-              job = "yield";
               params =
                 `Assoc
                   [
@@ -4096,7 +3990,6 @@ let v =
                 [
                   Anthropic
                     {
-                      provider = "anthropic";
                       max_input_tokens = 200000;
                       max_output_tokens = 64000;
                       max_tokens = 21334;
@@ -4110,7 +4003,6 @@ let v =
                 "a yield job of plain text in German, focused on an annotation \
                  with a hint from its author";
               name = "yield-annotation";
-              job = "yield";
               params =
                 `Assoc
                   [
@@ -4245,7 +4137,6 @@ let v =
                 [
                   Ollama
                     {
-                      provider = "ollama";
                       context_length = 8192;
                       options =
                         { num_predict = 500; num_ctx = 762; temperature = 0.7 };

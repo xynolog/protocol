@@ -61,7 +61,7 @@ let v =
             follows = [ Resources ];
             cursors = [ ("res-1", 1) ];
             with_no_cursor = From_the_first;
-            steps = [ Start { start = true } ];
+            steps = [ Start ];
             taken =
               [
                 ( "res-1",
@@ -89,7 +89,7 @@ let v =
             with_no_cursor = From_the_first;
             steps =
               [
-                Start { start = true };
+                Start;
                 Record { record = { log = "res-1"; type_ = "mark:added" } };
                 Deliver { deliver = { log = "res-1"; sequence = 3 } };
               ];
@@ -114,7 +114,7 @@ let v =
             with_no_cursor = From_the_first;
             steps =
               [
-                Start { start = true };
+                Start;
                 Record { record = { log = "res-1"; type_ = "mark:removed" } };
                 Deliver { deliver = { log = "res-1"; sequence = 3 } };
                 Deliver { deliver = { log = "res-1"; sequence = 3 } };
@@ -154,10 +154,7 @@ let v =
             cursors = [ ("res-1", 4) ];
             with_no_cursor = From_the_first;
             steps =
-              [
-                Deliver { deliver = { log = "res-1"; sequence = 7 } };
-                Start { start = true };
-              ];
+              [ Deliver { deliver = { log = "res-1"; sequence = 7 } }; Start ];
             taken =
               [
                 ( "res-1",
@@ -188,7 +185,7 @@ let v =
             with_no_cursor = From_the_first;
             steps =
               [
-                Start { start = true };
+                Start;
                 Record { record = { log = "res-1"; type_ = "mark:added" } };
                 Record { record = { log = "res-1"; type_ = "yield:updated" } };
                 Record { record = { log = "res-1"; type_ = "mark:added" } };
@@ -226,11 +223,11 @@ let v =
             with_no_cursor = From_the_first;
             steps =
               [
-                Start { start = true };
-                Drop { drop = true };
+                Start;
+                Drop;
                 Record { record = { log = "res-1"; type_ = "mark:added" } };
                 Record { record = { log = "res-2"; type_ = "yield:updated" } };
-                Reopen { reopen = true };
+                Reopen;
               ];
             taken =
               [
@@ -256,7 +253,7 @@ let v =
             follows = [ Resources ];
             cursors = [ ("res-1", 1) ];
             with_no_cursor = From_the_first;
-            steps = [ Start { start = true } ];
+            steps = [ Start ];
             taken =
               [
                 ( "res-1",
@@ -287,11 +284,11 @@ let v =
             with_no_cursor = From_the_first;
             steps =
               [
-                Start { start = true };
+                Start;
                 Record { record = { log = "res-1"; type_ = "mark:added" } };
                 Deliver { deliver = { log = "res-1"; sequence = 4 } };
-                Drop { drop = true };
-                Reopen { reopen = true };
+                Drop;
+                Reopen;
               ];
             taken =
               [
@@ -323,11 +320,11 @@ let v =
             with_no_cursor = From_the_first;
             steps =
               [
-                Start { start = true };
+                Start;
                 Record { record = { log = "res-1"; type_ = "mark:added" } };
                 Deliver { deliver = { log = "res-1"; sequence = 2 } };
-                Drop { drop = true };
-                Reopen { reopen = true };
+                Drop;
+                Reopen;
               ];
             taken = [ ("res-1", [ { sequence = 2; how = Applied } ]) ];
             cursors_after = [ ("res-1", 2) ];
@@ -354,7 +351,7 @@ let v =
             with_no_cursor = From_the_first;
             steps =
               [
-                Start { start = true };
+                Start;
                 Record { record = { log = "res-1"; type_ = "mark:added" } };
                 Deliver { deliver = { log = "res-1"; sequence = 3 } };
                 Record { record = { log = "res-2"; type_ = "mark:added" } };
@@ -391,7 +388,7 @@ let v =
             with_no_cursor = From_the_first;
             steps =
               [
-                Start { start = true };
+                Start;
                 Record
                   {
                     record =
@@ -430,7 +427,7 @@ let v =
             with_no_cursor = From_the_first;
             steps =
               [
-                Start { start = true };
+                Start;
                 Record
                   {
                     record =
@@ -469,7 +466,7 @@ let v =
             follows = [ Resources ];
             cursors = [];
             with_no_cursor = From_the_first;
-            steps = [ Start { start = true } ];
+            steps = [ Start ];
             taken =
               [
                 ( "res-1",
@@ -499,7 +496,7 @@ let v =
             with_no_cursor = Own_start;
             steps =
               [
-                Start { start = true };
+                Start;
                 Record { record = { log = "res-1"; type_ = "mark:added" } };
                 Deliver { deliver = { log = "res-1"; sequence = 3 } };
               ];
@@ -524,7 +521,7 @@ let v =
             with_no_cursor = Own_start;
             steps =
               [
-                Start { start = true };
+                Start;
                 Record { record = { log = "res-2"; type_ = "yield:created" } };
                 Record { record = { log = "res-2"; type_ = "mark:added" } };
                 Deliver { deliver = { log = "res-2"; sequence = 2 } };

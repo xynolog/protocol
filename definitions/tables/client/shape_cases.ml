@@ -65,7 +65,6 @@ let v =
                     ("resources", `Assoc []);
                     ("external", `String "db.example.org:5432");
                   ];
-              refused = true;
               member = "";
               reason = Malformed;
             };
@@ -82,7 +81,6 @@ let v =
                     ("resources", `Assoc []);
                     ("external", `Null);
                   ];
-              refused = true;
               member = "";
               reason = Malformed;
             };
@@ -93,7 +91,6 @@ let v =
                  fault is its first variant's: it lacks its resources";
               schema = "Runner";
               value = `Assoc [ ("image", `String "postgres:16") ];
-              refused = true;
               member = "resources";
               reason = Lacks;
             };
@@ -122,7 +119,6 @@ let v =
               value =
                 `Assoc
                   [ ("kind", `String "local"); ("repo", `String "acme/kb") ];
-              refused = true;
               member = "";
               reason = Malformed;
             };
@@ -134,7 +130,6 @@ let v =
                  local";
               schema = "Target";
               value = `Assoc [ ("kind", `String "codespace") ];
-              refused = true;
               member = "kind";
               reason = Malformed;
             };
@@ -148,7 +143,6 @@ let v =
                   [
                     ("kind", `String "codespace"); ("repo", `String "acme/kb/x");
                   ];
-              refused = true;
               member = "repo";
               reason = Malformed;
             };
@@ -174,7 +168,6 @@ let v =
                 "a name that ends in a hyphen is of no reading of its pattern";
               schema = "Metadata";
               value = `Assoc [ ("name", `String "kb-") ];
-              refused = true;
               member = "name";
               reason = Malformed;
             };
@@ -185,7 +178,6 @@ let v =
                  pattern";
               schema = "Metadata";
               value = `Assoc [ ("name", `String "-kb") ];
-              refused = true;
               member = "name";
               reason = Malformed;
             };
@@ -196,7 +188,6 @@ let v =
                  string: the namespace is malformed";
               schema = "Metadata";
               value = `Assoc [ ("name", `String "kb"); ("namespace", `Null) ];
-              refused = true;
               member = "namespace";
               reason = Malformed;
             };
@@ -217,7 +208,6 @@ let v =
               why = "a request id is no number with a fractional part";
               schema = "RequestId";
               value = `Float 1.5;
-              refused = true;
               member = "";
               reason = Malformed;
             };
@@ -226,7 +216,6 @@ let v =
               why = "a request id is no boolean";
               schema = "RequestId";
               value = `Bool true;
-              refused = true;
               member = "";
               reason = Malformed;
             };
@@ -246,7 +235,6 @@ let v =
                  it is malformed";
               schema = "RequestId";
               value = `Int (-9007199254740993);
-              refused = true;
               member = "";
               reason = Malformed;
             };
@@ -279,7 +267,6 @@ let v =
                     ("attempt", `Int 0);
                     ("error", `String "the provider is gone");
                   ];
-              refused = true;
               member = "attempt";
               reason = Malformed;
             };
@@ -335,7 +322,6 @@ let v =
                               [ ("jobs", `Assoc []); ("actors", `Assoc []) ] );
                         ] );
                   ];
-              refused = true;
               member = "spec.providers";
               reason = Malformed;
             };
@@ -362,7 +348,6 @@ let v =
                               [ ("jobs", `Assoc []); ("actors", `Assoc []) ] );
                         ] );
                   ];
-              refused = true;
               member = "spec.providers.acme";
               reason = Malformed;
             };
@@ -390,7 +375,6 @@ let v =
                               [ ("jobs", `Assoc []); ("actors", `Assoc []) ] );
                         ] );
                   ];
-              refused = true;
               member = "spec.providers.acme";
               reason = Malformed;
             };
@@ -408,7 +392,6 @@ let v =
                       `Assoc [ ("providers", `Assoc [ ("acme", `Assoc []) ]) ]
                     );
                   ];
-              refused = true;
               member = "spec.engines";
               reason = Lacks;
             };
@@ -442,7 +425,6 @@ let v =
                     ("offset", `Int 0);
                     ("limit", `Int 50);
                   ];
-              refused = true;
               member = "total";
               reason = Malformed;
             };
@@ -460,7 +442,6 @@ let v =
                     ("offset", `Int 0);
                     ("limit", `Int 0);
                   ];
-              refused = true;
               member = "limit";
               reason = Malformed;
             };
@@ -487,7 +468,6 @@ let v =
               value =
                 `Assoc
                   [ ("code", `String "bus.timeout"); ("retryable", `Bool true) ];
-              refused = true;
               member = "code";
               reason = Malformed;
             };
@@ -506,7 +486,6 @@ let v =
                  is a code of neither vocabulary it names: it is malformed";
               schema = "RequestFailureCode";
               value = `String "control.failed";
-              refused = true;
               member = "";
               reason = Malformed;
             };

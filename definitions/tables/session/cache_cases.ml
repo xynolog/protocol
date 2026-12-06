@@ -37,7 +37,6 @@ let v =
           Resource
             {
               name = "a resource's document";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -102,7 +101,6 @@ let v =
           Annotations
             {
               name = "an annotations document";
-              query = "annotations";
               stored =
                 Some
                   (`Assoc
@@ -178,7 +176,6 @@ let v =
           Annotation
             {
               name = "an annotation's document";
-              query = "annotation";
               stored =
                 Some
                   (`Assoc
@@ -261,7 +258,6 @@ let v =
           Entity_types
             {
               name = "the entity types' document";
-              query = "entityTypes";
               stored =
                 Some
                   (`Assoc
@@ -284,7 +280,6 @@ let v =
           Tag_schemas
             {
               name = "the tag schemas' document";
-              query = "tagSchemas";
               stored =
                 Some
                   (`Assoc
@@ -371,7 +366,6 @@ let v =
           Resource
             {
               name = "an empty document";
-              query = "resource";
               stored =
                 Some (`Assoc [ ("version", `Int 1); ("entries", `List []) ]);
               stored_text = None;
@@ -380,7 +374,6 @@ let v =
           Resource
             {
               name = "a member the document does not state is no part of it";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -423,7 +416,6 @@ let v =
           Resource
             {
               name = "text that is no JSON";
-              query = "resource";
               stored = None;
               stored_text = Some "{\"version\":1,\"entries\":[";
               kept = [];
@@ -431,7 +423,6 @@ let v =
           Resource
             {
               name = "a document that is no object";
-              query = "resource";
               stored =
                 Some
                   (`List
@@ -455,7 +446,6 @@ let v =
           Resource
             {
               name = "a document of another version";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -484,7 +474,6 @@ let v =
           Resource
             {
               name = "a document with no version";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -512,7 +501,6 @@ let v =
           Resource
             {
               name = "a version that is text";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -541,7 +529,6 @@ let v =
           Resource
             {
               name = "entries that are no list";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -566,7 +553,6 @@ let v =
           Resource
             {
               name = "an entry that is no list drops the document";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -609,7 +595,6 @@ let v =
           Resource
             {
               name = "an entry of two items drops the document";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -649,7 +634,6 @@ let v =
           Resource
             {
               name = "an entry of four items drops the document";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -691,7 +675,6 @@ let v =
           Resource
             {
               name = "a stamp that is text drops the document";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -732,7 +715,6 @@ let v =
           Resource
             {
               name = "a negative stamp drops the document";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -773,7 +755,6 @@ let v =
           Resource
             {
               name = "a stamp that is no whole number drops the document";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -814,7 +795,6 @@ let v =
           Resource
             {
               name = "a value that is not the query's is skipped";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -862,7 +842,6 @@ let v =
           Resource
             {
               name = "a null value is skipped";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -905,7 +884,6 @@ let v =
           Resource
             {
               name = "a key that is no resource's id is skipped";
-              query = "resource";
               stored =
                 Some
                   (`Assoc
@@ -959,7 +937,6 @@ let v =
           Annotation
             {
               name = "a key that is no annotation's id is skipped";
-              query = "annotation";
               stored =
                 Some
                   (`Assoc
@@ -1032,7 +1009,6 @@ let v =
           Annotations
             {
               name = "the annotation list alone is not what annotations keeps";
-              query = "annotations";
               stored =
                 Some
                   (`Assoc
@@ -1073,7 +1049,6 @@ let v =
             {
               name =
                 "a query per nothing keeps its entry under the whole key alone";
-              query = "entityTypes";
               stored =
                 Some
                   (`Assoc
@@ -1097,7 +1072,6 @@ let v =
             {
               name =
                 "an entry of a query per nothing under another text is skipped";
-              query = "entityTypes";
               stored =
                 Some
                   (`Assoc
@@ -1128,7 +1102,6 @@ let v =
               name =
                 "a number is its value: a version written 1.0 and a stamp \
                  written 1e3";
-              query = "entityTypes";
               stored = None;
               stored_text =
                 Some
@@ -1138,7 +1111,6 @@ let v =
           Resource
             {
               name = "a stamp written with a zero fraction is a whole number";
-              query = "resource";
               stored = None;
               stored_text =
                 Some
@@ -1163,7 +1135,6 @@ let v =
           Tag_schemas
             {
               name = "tag schemas that are not the query's are skipped";
-              query = "tagSchemas";
               stored =
                 Some
                   (`Assoc
@@ -1189,7 +1160,6 @@ let v =
           Resource
             {
               name = "a resource";
-              query = "resource";
               held =
                 [
                   {
@@ -1248,7 +1218,6 @@ let v =
           Annotations
             {
               name = "a resource's annotations";
-              query = "annotations";
               held =
                 [
                   {
@@ -1315,7 +1284,6 @@ let v =
           Annotation
             {
               name = "an annotation";
-              query = "annotation";
               held =
                 [
                   {
@@ -1358,7 +1326,6 @@ let v =
           Entity_types
             {
               name = "the entity types";
-              query = "entityTypes";
               held = [ { key = "_"; value = [ "Person"; "Place" ] } ];
               written =
                 {
@@ -1369,7 +1336,6 @@ let v =
           Tag_schemas
             {
               name = "the tag schemas";
-              query = "tagSchemas";
               held =
                 [
                   {
@@ -1451,7 +1417,6 @@ let v =
           Entity_types
             {
               name = "the entity types, whose first write the storage refuses";
-              query = "entityTypes";
               held = [ { key = "_"; value = [ "Person"; "Place" ] } ];
               written =
                 {
@@ -1462,7 +1427,6 @@ let v =
           Resource
             {
               name = "a resource, whose first write the storage refuses";
-              query = "resource";
               held =
                 [
                   {

@@ -106,7 +106,7 @@ let v =
                 payload = `Assoc [];
                 scope = None;
               };
-            id = Ephemeral { ephemeral = true };
+            id = Ephemeral;
           };
           {
             why =
@@ -119,7 +119,7 @@ let v =
                 payload = `Assoc [];
                 scope = Some "res-1";
               };
-            id = Ephemeral { ephemeral = true };
+            id = Ephemeral;
           };
         ];
     }

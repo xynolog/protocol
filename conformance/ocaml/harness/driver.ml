@@ -94,7 +94,7 @@ let take t line =
                (shown line))
       | Ok said -> (
           match said with
-          | Ready _ -> t.ready <- true
+          | Ready -> t.ready <- true
           | Ok { id; ok } -> settle t id (Returned ok) line
           | Failed { id; error } -> settle t id (Failure error) line
           | Abandoned { id; _ } -> settle t id Abandoned line
@@ -117,7 +117,7 @@ let take t line =
               Dynarray.add_last
                 (entry t.emissions observer)
                 (match state with
-                | Pending _ -> Pending
+                | Pending -> Pending
                 | Ready { value; _ } -> Ready value
                 | Failed { error; _ } -> Failed error)
           | Completed { completed } -> t.completed <- completed :: t.completed

@@ -454,7 +454,6 @@ let v =
                              ("exact", `String "purple");
                            ]);
                     window = { before = 6; after = 4 };
-                    refused = true;
                   };
             };
           Around
@@ -466,7 +465,6 @@ let v =
                     text = "The quick brown fox jumps";
                     selector = None;
                     window = { before = 6; after = 4 };
-                    refused = true;
                   };
             };
           Gathered
@@ -803,7 +801,6 @@ let v =
                              ("end", `Int 15);
                            ]);
                     window = 99;
-                    refused = true;
                   };
             };
           Gathered
@@ -824,7 +821,6 @@ let v =
                              ("end", `Int 15);
                            ]);
                     window = 5001;
-                    refused = true;
                   };
             };
           Gathered

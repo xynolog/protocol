@@ -635,22 +635,31 @@ and named context decls name v =
           if not (List.exists (fun (f : Model.field) -> f.key = key) fields)
           then fail "holds %s, which %s has no field for" key name)
         members;
-      record
-        (List.map
-           (fun (f : Model.field) ->
-             match (List.assoc_opt f.key members, f.required) with
-             | Some v, true -> (f.label, value context decls f.ty v)
-             | Some v, false ->
-                 (f.label, "(Some " ^ value context decls f.ty v ^ ")")
-             | None, false -> (f.label, "None")
-             | None, true -> fail "lacks %s, which %s requires" f.key name)
-           fields)
+      let held =
+        List.filter_map
+          (fun (f : Model.field) ->
+            match (List.assoc_opt f.key members, f.ty, f.required) with
+            | Some v, Constant c, true when Yojson.Safe.equal c v -> None
+            | Some v, Constant c, false when Yojson.Safe.equal c v ->
+                Some (f.label, "(Some ())")
+            | Some _, Constant _, _ -> fail "is not %s's constant" f.key
+            | Some v, _, true -> Some (f.label, value context decls f.ty v)
+            | Some v, _, false ->
+                Some (f.label, "(Some " ^ value context decls f.ty v ^ ")")
+            | None, _, false -> Some (f.label, "None")
+            | None, _, true -> fail "lacks %s, which %s requires" f.key name)
+          fields
+      in
+      if held = [] then "()" else record held
   | Enum _, `String key -> enum_constructor decls name key
   | Variant (_, cases), v -> (
       let c = case_of cases v in
       match c.payload with
       | Constant expected when Yojson.Safe.equal expected v -> c.name
       | Constant _ -> fail "is not %s's constant" c.name
+      | payload when Model.holds_nothing decls payload ->
+          ignore (value context decls payload v : string);
+          c.name
       | payload -> "(" ^ c.name ^ " " ^ value context decls payload v ^ ")")
   | _ -> fail "holds %s where %s is" (kind v) name
 

@@ -97,7 +97,6 @@ let v =
                  the annotation's motivation, the name of its resource, and \
                  the candidates; a candidate with no entity types is listed \
                  with `none`";
-              prompt = "score";
               from =
                 {
                   selected = Some "Zeus";
@@ -137,7 +136,6 @@ let v =
               why =
                 "each candidate is a numbered line with its name, its id and \
                  its entity types";
-              prompt = "score";
               from =
                 {
                   selected = Some "the thunderer";
@@ -189,7 +187,6 @@ let v =
               why =
                 "with a hint and no selected text, the hint is the passage and \
                  the search term";
-              prompt = "score";
               from =
                 {
                   selected = None;
@@ -229,7 +226,6 @@ let v =
               why =
                 "with selected text and a hint, the passage has an em dash \
                  between them and the search term a space";
-              prompt = "score";
               from =
                 {
                   selected = Some "Zeus";
@@ -267,7 +263,6 @@ let v =
           Score
             {
               why = "a comment's text is a line, after the name of the resource";
-              prompt = "score";
               from =
                 {
                   selected = Some "Zeus";
@@ -306,7 +301,6 @@ let v =
           Score
             {
               why = "an assessment's text is a line too, under its own label";
-              prompt = "score";
               from =
                 {
                   selected = Some "Zeus";
@@ -345,7 +339,6 @@ let v =
           Score
             {
               why = "a comment with no body has no comment line";
-              prompt = "score";
               from =
                 {
                   selected = Some "Zeus";
@@ -385,7 +378,6 @@ let v =
               why =
                 "the text of a body is a line only for a comment or an \
                  assessment: a reference whose body has text has none";
-              prompt = "score";
               from =
                 {
                   selected = Some "Zeus";
@@ -423,7 +415,6 @@ let v =
           Score
             {
               why = "the annotation's entity types are a line";
-              prompt = "score";
               from =
                 {
                   selected = Some "Zeus";
@@ -464,7 +455,6 @@ let v =
               why =
                 "the resources its resource is connected to are a line of \
                  their names";
-              prompt = "score";
               from =
                 {
                   selected = Some "Zeus";
@@ -503,7 +493,6 @@ let v =
           Score
             {
               why = "of six connected resources the first five are named";
-              prompt = "score";
               from =
                 {
                   selected = Some "Zeus";
@@ -547,7 +536,6 @@ let v =
               why =
                 "the relationship sentence gathered for the annotation is a \
                  line";
-              prompt = "score";
               from =
                 {
                   selected = Some "Zeus";
@@ -593,7 +581,6 @@ let v =
                 "with every line present they come in this order: motivation, \
                  resource, comment, entity types, connected resources, \
                  relationship";
-              prompt = "score";
               from =
                 {
                   selected = Some "Zeus";
@@ -653,7 +640,6 @@ let v =
               why =
                 "twenty candidates at most are listed: of these twenty-one, \
                  none a better match than another, the last is left out";
-              prompt = "score";
               from =
                 {
                   selected = Some "Zeus";
@@ -776,7 +762,6 @@ let v =
               why =
                 "the least a relationship prompt holds: the passage, between \
                  the request and the word `Summary:`";
-              prompt = "relationship";
               from =
                 {
                   passage = "the treaty of 1804";
@@ -801,7 +786,6 @@ let v =
               why =
                 "the resources its resource is connected to are a line of \
                  their names";
-              prompt = "relationship";
               from =
                 {
                   passage = "the treaty of 1804";
@@ -826,7 +810,6 @@ let v =
             {
               why =
                 "the resources that cite its resource are a line of their names";
-              prompt = "relationship";
               from =
                 {
                   passage = "the treaty of 1804";
@@ -852,7 +835,6 @@ let v =
               why =
                 "the entity types of the other annotations on its resource are \
                  a line";
-              prompt = "relationship";
               from =
                 {
                   passage = "the treaty of 1804";
@@ -878,7 +860,6 @@ let v =
               why =
                 "the annotation's own entity types are a line, and are not \
                  among its siblings'";
-              prompt = "relationship";
               from =
                 {
                   passage = "the treaty of 1804";
@@ -905,7 +886,6 @@ let v =
                 "with every line present they come in this order: passage, \
                  connected resources, cited by, sibling entity types, \
                  annotation entity types";
-              prompt = "relationship";
               from =
                 {
                   passage = "the treaty of 1804";
@@ -932,7 +912,6 @@ let v =
           Relationship
             {
               why = "of eleven connected resources the first ten are named";
-              prompt = "relationship";
               from =
                 {
                   passage = "the treaty of 1804";
@@ -970,7 +949,6 @@ let v =
           Relationship
             {
               why = "of six resources that cite it the first five are named";
-              prompt = "relationship";
               from =
                 {
                   passage = "the treaty of 1804";
@@ -1002,7 +980,6 @@ let v =
           Relationship
             {
               why = "of eleven sibling entity types the first ten are named";
-              prompt = "relationship";
               from =
                 {
                   passage = "the treaty of 1804";
@@ -1042,7 +1019,6 @@ let v =
               why =
                 "the annotation's own entity types are all named, eleven of \
                  them here";
-              prompt = "relationship";
               from =
                 {
                   passage = "the treaty of 1804";
@@ -1082,7 +1058,6 @@ let v =
               why =
                 "a resource's summary is asked for with its name, its entity \
                  types and its content";
-              prompt = "resource-summary";
               from =
                 {
                   name = "Black Hawk War";
@@ -1111,7 +1086,6 @@ let v =
               why =
                 "with no entity types their line is empty and still there: two \
                  empty lines follow the first line";
-              prompt = "resource-summary";
               from =
                 {
                   name = "Black Hawk War";
@@ -1137,7 +1111,6 @@ let v =
           Resource_summary
             {
               why = "a content of 2,000 is whole, and nothing follows it";
-              prompt = "resource-summary";
               from =
                 {
                   name = "Black Hawk War";
@@ -1168,7 +1141,6 @@ let v =
               why =
                 "a content of 2,001 is cut to its first 2,000, and three full \
                  stops follow it";
-              prompt = "resource-summary";
               from =
                 {
                   name = "Black Hawk War";
@@ -1197,7 +1169,6 @@ let v =
           Reference_suggestions
             {
               why = "the least a suggestions prompt holds: the title";
-              prompt = "reference-suggestions";
               from = { title = "Black Hawk"; entity_type = None; stub = None };
               text =
                 String
@@ -1210,7 +1181,6 @@ let v =
           Reference_suggestions
             {
               why = "an entity type follows the title, in brackets";
-              prompt = "reference-suggestions";
               from =
                 {
                   title = "Black Hawk";
@@ -1229,7 +1199,6 @@ let v =
           Reference_suggestions
             {
               why = "a stub follows the title, in quotes";
-              prompt = "reference-suggestions";
               from =
                 {
                   title = "Black Hawk";
@@ -1248,7 +1217,6 @@ let v =
           Reference_suggestions
             {
               why = "with both, the entity type comes before the stub";
-              prompt = "reference-suggestions";
               from =
                 {
                   title = "Black Hawk";
@@ -1268,7 +1236,6 @@ let v =
           Reference_suggestions
             {
               why = "an entity type that is the empty string is absent";
-              prompt = "reference-suggestions";
               from =
                 { title = "Black Hawk"; entity_type = Some ""; stub = None };
               text =
@@ -1282,7 +1249,6 @@ let v =
           Reference_suggestions
             {
               why = "a stub that is the empty string is absent";
-              prompt = "reference-suggestions";
               from =
                 {
                   title = "Black Hawk";
@@ -1300,7 +1266,6 @@ let v =
           Reference_suggestions
             {
               why = "a stub of 500 is whole";
-              prompt = "reference-suggestions";
               from =
                 {
                   title = "Black Hawk";
@@ -1329,7 +1294,6 @@ let v =
             {
               why =
                 "a stub of 501 is cut to its first 500, and nothing follows it";
-              prompt = "reference-suggestions";
               from =
                 {
                   title = "Black Hawk";
@@ -1360,7 +1324,6 @@ let v =
                 "an annotation's summary is asked for with the text before the \
                  passage, the passage, the text after, the name of the \
                  resource and the annotation's entity types";
-              prompt = "annotation-summary";
               from =
                 {
                   resource = "Black Hawk War";
@@ -1387,7 +1350,6 @@ let v =
               why =
                 "with no entity types the last line is still there, and ends \
                  with the space after its colon";
-              prompt = "annotation-summary";
               from =
                 {
                   resource = "Black Hawk War";
@@ -1415,7 +1377,6 @@ let v =
                 "a passage that is the whole of its resource has nothing \
                  before it and nothing after: both are empty between their \
                  quotes";
-              prompt = "annotation-summary";
               from =
                 {
                   resource = "Black Hawk War";
@@ -1438,7 +1399,6 @@ let v =
           Annotation_summary
             {
               why = "200 before the passage and 200 after it are whole";
-              prompt = "annotation-summary";
               from =
                 {
                   resource = "Black Hawk War";
@@ -1469,7 +1429,6 @@ let v =
               why =
                 "of 201 before the passage the last 200 are in the prompt, and \
                  of 201 after it the first 200";
-              prompt = "annotation-summary";
               from =
                 {
                   resource = "Black Hawk War";
@@ -1502,7 +1461,6 @@ let v =
               why =
                 "of a long text on each side, the 200 nearest the passage are \
                  in the prompt";
-              prompt = "annotation-summary";
               from =
                 {
                   resource = "Black Hawk War";

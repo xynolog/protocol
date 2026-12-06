@@ -42,7 +42,7 @@ let v =
                renews itself, and, for a codespace's, whether its forward to \
                this machine is up.";
             calls = [];
-            read_only = Some true;
+            read_only = Some ();
             destructive = None;
             arguments = [];
             result =
@@ -136,7 +136,7 @@ let v =
                page at a time: `limit` resources from `offset` on. The \
                answer's `total` says how many match.";
             calls = [ "match.resources" ];
-            read_only = Some true;
+            read_only = Some ();
             destructive = None;
             arguments =
               [
@@ -181,7 +181,7 @@ let v =
                `limit` resources from `offset` on. The answer's `total` says \
                how many there are.";
             calls = [ "browse.resources" ];
-            read_only = Some true;
+            read_only = Some ();
             destructive = None;
             arguments =
               [
@@ -219,7 +219,7 @@ let v =
               "A resource's descriptor, and its text when `withText` asks for \
                it.";
             calls = [ "browse.resource"; "browse.resourceContent" ];
-            read_only = Some true;
+            read_only = Some ();
             destructive = None;
             arguments =
               [
@@ -268,7 +268,7 @@ let v =
             title = "List a resource's annotations";
             description = "Every annotation on a resource, each in full.";
             calls = [ "browse.annotations" ];
-            read_only = Some true;
+            read_only = Some ();
             destructive = None;
             arguments =
               [
@@ -302,7 +302,7 @@ let v =
                source's and the target's contexts are included; whatever it \
                leaves out takes its default.";
             calls = [ "gather.annotation" ];
-            read_only = Some true;
+            read_only = Some ();
             destructive = None;
             arguments =
               [
@@ -334,7 +334,7 @@ let v =
               "The context around a whole resource: the resource and what it \
                links to and what cites it, out to `options.depth` links.";
             calls = [ "gather.resource" ];
-            read_only = Some true;
+            read_only = Some ();
             destructive = None;
             arguments =
               [
@@ -374,7 +374,7 @@ let v =
               "What a resource links to and is linked from, and the \
                annotations elsewhere that refer to it.";
             calls = [ "browse.resourceGraph"; "gather.referencedBy" ];
-            read_only = Some true;
+            read_only = Some ();
             destructive = None;
             arguments =
               [
@@ -443,7 +443,7 @@ let v =
             description = "Delete one annotation from a resource.";
             calls = [ "mark.delete" ];
             read_only = None;
-            destructive = Some true;
+            destructive = Some ();
             arguments =
               [
                 Component
@@ -469,7 +469,7 @@ let v =
                archived resources.";
             calls = [ "mark.archive" ];
             read_only = None;
-            destructive = Some true;
+            destructive = Some ();
             arguments =
               [
                 Argument_member
@@ -513,7 +513,7 @@ let v =
                grounded in the annotation's gathered context, which `gather` \
                shapes as gather_annotation's `options` does.";
             calls = [ "gather.annotation"; "match.search" ];
-            read_only = Some true;
+            read_only = Some ();
             destructive = None;
             arguments =
               [
@@ -740,7 +740,7 @@ let v =
             title = "The vocabulary";
             description = "The knowledge base's entity types and tag schemas.";
             calls = [ "browse.entityTypes"; "browse.tagSchemas" ];
-            read_only = Some true;
+            read_only = Some ();
             destructive = None;
             arguments = [];
             result =
@@ -815,7 +815,7 @@ let v =
                A job that is not the caller's, or that the queue no longer \
                keeps, is unknown.";
             calls = [ "job.status"; "auth.me" ];
-            read_only = Some true;
+            read_only = Some ();
             destructive = None;
             arguments =
               [

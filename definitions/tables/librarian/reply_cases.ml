@@ -43,7 +43,6 @@ let v =
               why =
                 "each element that gives a candidate's number and a score is \
                  read";
-              reader = "scores";
               elements =
                 [
                   `Assoc [ ("candidate", `Int 1); ("score", `Float 0.8) ];
@@ -61,7 +60,6 @@ let v =
           Scores
             {
               why = "a reply with no element gives no score";
-              reader = "scores";
               elements = [];
               candidates = 3;
               scores = [];
@@ -71,7 +69,6 @@ let v =
               why =
                 "a candidate the reply leaves out has no score, and the others \
                  have theirs";
-              reader = "scores";
               elements =
                 [ `Assoc [ ("candidate", `Int 3); ("score", `Float 0.5) ] ];
               candidates = 3;
@@ -80,7 +77,6 @@ let v =
           Scores
             {
               why = "the scores 0 and 1 are read: both ends are included";
-              reader = "scores";
               elements =
                 [
                   `Assoc [ ("candidate", `Int 1); ("score", `Int 0) ];
@@ -93,7 +89,6 @@ let v =
           Scores
             {
               why = "a score above 1 and one below 0 give nothing";
-              reader = "scores";
               elements =
                 [
                   `Assoc [ ("candidate", `Int 1); ("score", `Float 1.5) ];
@@ -108,7 +103,6 @@ let v =
               why =
                 "a number that is none of the candidates' gives nothing: 0, \
                  and one more than were listed";
-              reader = "scores";
               elements =
                 [
                   `Assoc [ ("candidate", `Int 0); ("score", `Float 0.5) ];
@@ -121,7 +115,6 @@ let v =
           Scores
             {
               why = "a candidate's number that is not whole names no candidate";
-              reader = "scores";
               elements =
                 [
                   `Assoc [ ("candidate", `Float 1.5); ("score", `Float 0.5) ];
@@ -135,7 +128,6 @@ let v =
               why =
                 "a whole number written with a fraction of nothing is the \
                  candidate's number";
-              reader = "scores";
               elements =
                 [ `Assoc [ ("candidate", `Int 2); ("score", `Float 0.75) ] ];
               candidates = 3;
@@ -144,7 +136,6 @@ let v =
           Scores
             {
               why = "where two elements score one candidate, the later is read";
-              reader = "scores";
               elements =
                 [
                   `Assoc [ ("candidate", `Int 1); ("score", `Float 0.25) ];
@@ -156,7 +147,6 @@ let v =
           Scores
             {
               why = "a score written as text is no number, and gives nothing";
-              reader = "scores";
               elements =
                 [
                   `Assoc [ ("candidate", `Int 1); ("score", `String "0.8") ];
@@ -168,7 +158,6 @@ let v =
           Scores
             {
               why = "a candidate's number written as text names no candidate";
-              reader = "scores";
               elements =
                 [ `Assoc [ ("candidate", `String "1"); ("score", `Float 0.8) ] ];
               candidates = 2;
@@ -179,7 +168,6 @@ let v =
               why =
                 "true and false are no numbers: neither is a candidate's \
                  number or a score";
-              reader = "scores";
               elements =
                 [
                   `Assoc [ ("candidate", `Bool true); ("score", `Float 0.5) ];
@@ -192,7 +180,6 @@ let v =
             {
               why =
                 "an element that lacks its candidate or its score gives nothing";
-              reader = "scores";
               elements =
                 [
                   `Assoc [ ("candidate", `Int 1) ];
@@ -207,7 +194,6 @@ let v =
               why =
                 "an element that is no object gives nothing, and the elements \
                  beside it are read";
-              reader = "scores";
               elements =
                 [
                   `String "1. 0.8";
@@ -224,7 +210,6 @@ let v =
               why =
                 "what an element states beside its candidate and its score is \
                  not read";
-              reader = "scores";
               elements =
                 [
                   `Assoc
@@ -240,7 +225,6 @@ let v =
           Suggestions
             {
               why = "each element's suggestion is read, in the reply's order";
-              reader = "suggestions";
               elements =
                 [
                   `Assoc [ ("suggestion", `String "Read the treaty of 1804") ];
@@ -259,7 +243,6 @@ let v =
           Suggestions
             {
               why = "the first three suggestions are read, and no more";
-              reader = "suggestions";
               elements =
                 [
                   `Assoc [ ("suggestion", `String "One") ];
@@ -272,7 +255,6 @@ let v =
           Suggestions
             {
               why = "a reply with no element gives no suggestions at all";
-              reader = "suggestions";
               elements = [];
               suggestions = None;
             };
@@ -281,7 +263,6 @@ let v =
               why =
                 "the white space at the two ends of a suggestion is dropped, \
                  and what is inside it is kept";
-              reader = "suggestions";
               elements =
                 [ `Assoc [ ("suggestion", `String "  Read the  treaty\n") ] ];
               suggestions = Some [ "Read the  treaty" ];
@@ -291,7 +272,6 @@ let v =
               why =
                 "a suggestion of white space alone, and an empty one, are \
                  dropped, and do not count toward the three";
-              reader = "suggestions";
               elements =
                 [
                   `Assoc [ ("suggestion", `String "") ];
@@ -307,7 +287,6 @@ let v =
               why =
                 "a reply whose every suggestion is empty gives none at all, \
                  and not an empty list";
-              reader = "suggestions";
               elements =
                 [
                   `Assoc [ ("suggestion", `String "") ];
@@ -320,7 +299,6 @@ let v =
               why =
                 "a suggestion is its text as written: a bullet or a number a \
                  model wrote before it is kept";
-              reader = "suggestions";
               elements =
                 [
                   `Assoc [ ("suggestion", `String "- Read the treaty") ];
@@ -338,7 +316,6 @@ let v =
           Suggestions
             {
               why = "a suggestion that is no text gives nothing";
-              reader = "suggestions";
               elements =
                 [
                   `Assoc [ ("suggestion", `Int 7) ];
@@ -353,7 +330,6 @@ let v =
               why =
                 "an element that is no object, and one with no suggestion, \
                  give nothing, and the elements beside them are read";
-              reader = "suggestions";
               elements =
                 [
                   `String "Read the treaty";
@@ -367,7 +343,6 @@ let v =
           Suggestions
             {
               why = "what an element states beside its suggestion is not read";
-              reader = "suggestions";
               elements =
                 [
                   `Assoc

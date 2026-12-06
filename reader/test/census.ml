@@ -45,7 +45,7 @@ let refused specs ~why change expected =
 (* The cases whose refusal a rules module, Validate or a check of what
    Protocol says raises, each a change to the model; a change to how a file
    is spelled stays a copy's. *)
-let classified_on_the_model = 281
+let classified_on_the_model = 280
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -199,8 +199,7 @@ let wire_member index change =
       })
 
 let signature change : Surface.gives -> Surface.gives = function
-  | Function f ->
-      Function { f with signature = some "signature" change f.signature }
+  | Function f -> Function { signature = some "signature" change f.signature }
   | _ -> failwith "no function"
 
 let parameter_schema change : Surface.parameters_item -> Surface.parameters_item
@@ -762,12 +761,7 @@ let () =
     (worker_member 1 0 (fun (m : Surface.members_item) ->
          match m.gives with
          | Value g ->
-             {
-               m with
-               gives =
-                 Watched
-                   { form = "watched"; schema = g.schema; absent = g.absent };
-             }
+             { m with gives = Watched { schema = g.schema; absent = g.absent } }
          | _ -> failwith "jobId is no value"))
     "/worker/1/members/0/gives: is not \
      {\"form\":\"value\",\"schema\":{\"$ref\":\"https://xynolog.org/protocol/HeldJobRecord.json#/properties/jobId\"}}, \
@@ -780,7 +774,6 @@ let () =
            gives =
              Function
                {
-                 form = "function";
                  signature =
                    Some { parameters = []; returns = None; absent = None };
                };
@@ -2081,23 +2074,6 @@ let () =
       })
     "/components/parameters/Tracestate/$ref: names \
      components/parameters/Tracestate.json, which Protocol does not have";
-  refuses ~why:"has a row state a constant no case states" "retry/cases.json"
-    (tables (fun (t : Tables.t) ->
-         {
-           t with
-           retry_cases =
-             {
-               t.retry_cases with
-               rules =
-                 nth 0
-                   (function
-                     | Tables.Retry_cases.Boot row ->
-                         Tables.Retry_cases.Boot { row with rule = "nowhere" }
-                     | _ -> failwith "rule 0 is no boot rule")
-                   t.retry_cases.rules;
-             };
-         }))
-    "/rules/0: is none of the oneOf";
   refuses ~why:"has a list its schema bounds below emptied" "bus/registry.json"
     (tables (fun (t : Tables.t) ->
          {
@@ -3567,7 +3543,7 @@ let () =
                        (fun (member : Surface.modules_item_members_item) :
                             Surface.modules_item_members_item ->
                          match member with
-                         | Reader r -> Reader { r with member = "commentBody" }
+                         | Reader _ -> Reader { member = "commentBody" }
                          | _ -> failwith "the fourth member is no reader")
                        m.members;
                  })

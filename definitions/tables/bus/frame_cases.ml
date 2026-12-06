@@ -159,7 +159,6 @@ let v =
               frame =
                 `Assoc
                   [ ("payload", `Assoc [ ("resourceId", `String "res-1") ]) ];
-              refused = true;
               member = "channel";
               reason = Lacks;
               told = Failure_report;
@@ -178,7 +177,6 @@ let v =
                     ("channel", `Int 7);
                     ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                   ];
-              refused = true;
               member = "channel";
               reason = Malformed;
               told = Failure_report;
@@ -192,11 +190,9 @@ let v =
                 "a line that is no JSON is refused as malformed, and names no \
                  reader";
               data = "{\"channel\": \"beckon:focus\", \"payload\": {";
-              refused = true;
               member = "";
               reason = Malformed;
               told = Failure_report;
-              payload = "none";
               correlation_id = None;
               request = None;
             };
@@ -212,7 +208,6 @@ let v =
                     ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                     ("addedByALaterGateway", `Bool true);
                   ];
-              refused = true;
               member = "addedByALaterGateway";
               reason = Malformed;
               told = Readers;
@@ -232,7 +227,6 @@ let v =
                     ("payload", `Assoc [ ("resourceId", `String "res-1") ]);
                     ("scope", `String "not an id");
                   ];
-              refused = true;
               member = "scope";
               reason = Malformed;
               told = Failure_report;
@@ -257,7 +251,6 @@ let v =
                         ] );
                     ("scope", `Int 7);
                   ];
-              refused = true;
               member = "scope";
               reason = Malformed;
               told = Failure_report;
@@ -282,7 +275,6 @@ let v =
                         ] );
                     ("scope", `String "");
                   ];
-              refused = true;
               member = "scope";
               reason = Malformed;
               told = Failure_report;
@@ -308,7 +300,6 @@ let v =
                         ] );
                     ("scope", `Null);
                   ];
-              refused = true;
               member = "scope";
               reason = Malformed;
               told = Failure_report;
@@ -334,7 +325,6 @@ let v =
                         ] );
                     ("scope", `String "not an id");
                   ];
-              refused = true;
               member = "correlationId";
               reason = Malformed;
               told = Failure_report;
@@ -359,7 +349,6 @@ let v =
                           ("annotationId", `String "a-1");
                         ] );
                   ];
-              refused = true;
               member = "correlationId";
               reason = Malformed;
               told = Readers;
@@ -384,7 +373,6 @@ let v =
                           ("annotationId", `String "a-1");
                         ] );
                   ];
-              refused = true;
               member = "correlationId";
               reason = Malformed;
               told = Readers;
@@ -398,7 +386,6 @@ let v =
                 "a frame that carries no payload is refused, naming the \
                  payload, and told to its channel's readers";
               frame = `Assoc [ ("channel", `String "beckon:focus") ];
-              refused = true;
               member = "payload";
               reason = Lacks;
               told = Readers;
@@ -417,7 +404,6 @@ let v =
                     ("channel", `String "beckon:focus");
                     ("payload", `String "res-1");
                   ];
-              refused = true;
               member = "payload";
               reason = Malformed;
               told = Readers;
@@ -437,7 +423,6 @@ let v =
                     ("channel", `String "beckon:focus");
                     ("payload", `Assoc [ ("annotationId", `String "a-1") ]);
                   ];
-              refused = true;
               member = "payload.resourceId";
               reason = Lacks;
               told = Readers;
@@ -461,7 +446,6 @@ let v =
                           ("resourceId", `Int 7); ("annotationId", `String "a-1");
                         ] );
                   ];
-              refused = true;
               member = "payload.resourceId";
               reason = Malformed;
               told = Readers;
@@ -481,7 +465,6 @@ let v =
                     ("payload", `Assoc [ ("annotationId", `String "a-1") ]);
                     ("addedByALaterGateway", `Bool true);
                   ];
-              refused = true;
               member = "addedByALaterGateway";
               reason = Malformed;
               told = Readers;
@@ -501,7 +484,6 @@ let v =
                     ("correlationId", `String "c-1");
                     ("payload", `String "res-1");
                   ];
-              refused = true;
               member = "payload";
               reason = Malformed;
               told = Readers;
@@ -521,7 +503,6 @@ let v =
                     ("correlationId", `String "c-1");
                     ("payload", `Assoc [ ("annotationId", `String "a-1") ]);
                   ];
-              refused = true;
               member = "payload.resourceId";
               reason = Lacks;
               told = Readers;
@@ -543,7 +524,6 @@ let v =
                     ("payload", `Assoc [ ("response", `Assoc []) ]);
                     ("addedByALaterGateway", `Bool true);
                   ];
-              refused = true;
               member = "addedByALaterGateway";
               reason = Malformed;
               told = Readers;
@@ -564,7 +544,6 @@ let v =
                     ("correlationId", `Int 7);
                     ("payload", `Assoc [ ("response", `Assoc []) ]);
                   ];
-              refused = true;
               member = "correlationId";
               reason = Malformed;
               told = Readers;
@@ -703,11 +682,9 @@ let v =
                  once, and fails";
               data =
                 "{\"channel\":\"browse:resource-result\",\"correlationId\":\"c-1\",\"payload\":{\"response\":{\"lastSequence\":1e400}}}";
-              refused = true;
               member = "payload.response.lastSequence";
               reason = Malformed;
               told = Readers;
-              payload = "none";
               correlation_id = Some "c-1";
               request = Some Fails;
             };
@@ -720,11 +697,9 @@ let v =
               data =
                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
                  resource is gone\",\"percentage\":1e400}}";
-              refused = true;
               member = "payload.percentage";
               reason = Malformed;
               told = Readers;
-              payload = "none";
               correlation_id = None;
               request = None;
             };
@@ -734,11 +709,9 @@ let v =
               data =
                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
                  resource is gone\",\"percentage\":-1e400}}";
-              refused = true;
               member = "payload.percentage";
               reason = Malformed;
               told = Readers;
-              payload = "none";
               correlation_id = None;
               request = None;
             };
@@ -750,11 +723,9 @@ let v =
               data =
                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
                  resource is gone\",\"percentages\":[1,1e400]}}";
-              refused = true;
               member = "payload.percentages";
               reason = Malformed;
               told = Readers;
-              payload = "none";
               correlation_id = None;
               request = None;
             };
@@ -768,11 +739,9 @@ let v =
                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
                  resource is \
                  gone\",\"items\":[{\"share\":0.5},{\"share\":1e400}]}}";
-              refused = true;
               member = "payload.items.share";
               reason = Malformed;
               told = Readers;
-              payload = "none";
               correlation_id = None;
               request = None;
             };
@@ -785,11 +754,9 @@ let v =
                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
                  resource is \
                  gone\",\"percentage\":1e400},\"addedByALaterGateway\":true}";
-              refused = true;
               member = "addedByALaterGateway";
               reason = Malformed;
               told = Readers;
-              payload = "none";
               correlation_id = None;
               request = None;
             };
@@ -801,11 +768,9 @@ let v =
               data =
                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
                  resource is gone\",\"percentage\":1e400,\"count\":-1e400}}";
-              refused = true;
               member = "payload.percentage";
               reason = Malformed;
               told = Readers;
-              payload = "none";
               correlation_id = None;
               request = None;
             };
@@ -818,11 +783,9 @@ let v =
                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
                  resource is \
                  gone\",\"count\":1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}}";
-              refused = true;
               member = "payload.count";
               reason = Malformed;
               told = Readers;
-              payload = "none";
               correlation_id = None;
               request = None;
             };
@@ -834,11 +797,9 @@ let v =
               data =
                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
                  resource is gone\",\"percentage\":1e9223372036854775808}}";
-              refused = true;
               member = "payload.percentage";
               reason = Malformed;
               told = Readers;
-              payload = "none";
               correlation_id = None;
               request = None;
             };
@@ -850,11 +811,9 @@ let v =
               data =
                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
                  resource is gone\",\"percentage\":1e18446744073709551617}}";
-              refused = true;
               member = "payload.percentage";
               reason = Malformed;
               told = Readers;
-              payload = "none";
               correlation_id = None;
               request = None;
             };
@@ -865,11 +824,9 @@ let v =
               data =
                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
                  resource is gone\",\"percentage\":NaN}}";
-              refused = true;
               member = "";
               reason = Malformed;
               told = Failure_report;
-              payload = "none";
               correlation_id = None;
               request = None;
             };
@@ -881,11 +838,9 @@ let v =
               data =
                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
                  resource is gone\",\"percentage\":Infinity}}";
-              refused = true;
               member = "";
               reason = Malformed;
               told = Failure_report;
-              payload = "none";
               correlation_id = None;
               request = None;
             };
@@ -897,11 +852,9 @@ let v =
               data =
                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
                  resource is gone\",\"percentage\":-Infinity}}";
-              refused = true;
               member = "";
               reason = Malformed;
               told = Failure_report;
-              payload = "none";
               correlation_id = None;
               request = None;
             };
@@ -913,11 +866,9 @@ let v =
               data =
                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
                  resource is gone\",\"percentage\":undefined}}";
-              refused = true;
               member = "";
               reason = Malformed;
               told = Failure_report;
-              payload = "none";
               correlation_id = None;
               request = None;
             };
@@ -929,11 +880,9 @@ let v =
                  goes on awaiting its reply";
               data =
                 "{\"channel\":\"browse:resource-result\",\"correlationId\":\"c-1\",\"payload\":{\"response\":{\"lastSequence\":NaN}}}";
-              refused = true;
               member = "";
               reason = Malformed;
               told = Failure_report;
-              payload = "none";
               correlation_id = None;
               request = Some Waits;
             };
