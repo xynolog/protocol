@@ -29,5 +29,6 @@ let v =
                ~description:"The edge's flag, false where it states none."
                ~type_:[ Boolean ] () );
          ]
-       ~required:[ "resourceId"; "resourceName"; "entityTypes"; "bidirectional" ]
+       ~required:
+         [ "resourceId"; "resourceName"; "entityTypes"; "bidirectional" ]
        ~additional_properties:(Boolean_schema false) ())

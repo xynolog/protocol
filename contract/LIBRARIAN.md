@@ -508,8 +508,10 @@ it. The reference search reads the first two from the context it is given,
 and the relationship prompt is made from all three. The Worker's generation
 prompt reads all three through a reader of its own, held to the same table
 but for a connection's `bidirectional` flag, which that prompt does not state.
-The three are
-[`KnowledgeGraphViews`](../specs/src/components/schemas/KnowledgeGraphViews.json),
+The three are `KnowledgeGraphViews`, written in
+[`knowledge_graph_views.ml`](../definitions/schemas/components/schemas/knowledge_graph_views.ml)
+and printed as
+[`KnowledgeGraphViews.json`](../specs/src/components/schemas/KnowledgeGraphViews.json),
 which no message carries: each reader derives them from the graph. Every SDK
 reads them through its own code, and its runner of the table is
 `sdk/typescript/core/src/__tests__/derive-views-cases.test.ts`, `sdk/ocaml/sdk/test/derive_views_cases.ml`, `sdk/swift/sdk/Tests/XynologTests/DeriveViewsCasesTests.swift`, `sdk/rust/sdk/tests/derive_views_cases.rs`, `sdk/kotlin/sdk/src/test/kotlin/xynolog/librarian/DeriveViewsTest.kt`, `sdk/haskell/sdk/test/DeriveViewsCases.hs`, `sdk/csharp/sdk/tests/Xynolog.Tests/DeriveViewsCasesTests.cs`, `sdk/go/api/knowledge_graph_views_test.go` and `sdk/python/sdk/tests/test_derive_views.py`.
