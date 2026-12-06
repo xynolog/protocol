@@ -1,0 +1,382 @@
+open Xynolog_protocol_schema
+open Xynolog_protocol.Tables.Librarian_reply_cases
+
+let v =
+  Author.table "librarian" "reply-cases" ~stamp
+    {
+      comment =
+        "What the Librarian reads from a model's reply, as every \
+         implementation of the Librarian must read it. Every Librarian runs \
+         every case and fails on a difference, in whatever language it is \
+         written. Two prompts are asked for elements: the reply to each is an \
+         array, and a provider holds every element of it to a JSON Schema, \
+         which specs/src/librarian/prompt-cases.json states. A schema of that \
+         kind says an element's shape and no more: not that a number is whole, \
+         or from 0 to 1, or the number of a candidate that was shown. So there \
+         are two readers, and a case's `reader` says which it is of. \
+         `elements` is the array a model answered. An element that is not what \
+         was asked for gives nothing, and is no error. THE READER OF `scores` \
+         reads the reply to a score prompt, which listed `candidates` \
+         candidates, numbered from 1. `scores` is what is read: each item is \
+         the number of a `candidate` and the `score` read for it. A candidate \
+         that is not in `scores` has no score read. The rule: an element gives \
+         a score when it is an object whose `candidate` is a whole number from \
+         1 to `candidates`, written with a fraction of nothing or with none, \
+         and whose `score` is a number from 0 to 1, both ends included. Where \
+         two elements give a score for one candidate, the later is the one \
+         read. THE READER OF `suggestions` reads the reply to a \
+         reference-suggestions prompt. `suggestions` is the list read, or null \
+         where nothing is read. The rule: an element gives a suggestion when \
+         it is an object whose `suggestion` is a text with something in it \
+         other than white space, which is what Unicode gives the White_Space \
+         property; the suggestion is that text without the white space at its \
+         two ends. The first three are read, in the reply's order. A reply \
+         that gives none answers null, and the gathered context then states no \
+         suggestions: an empty list is never answered. A REPLY THAT IS NO \
+         ARRAY, and one cut off at the token limit, are not read at all: each \
+         is a failure of the request of the model, and is no case here. Add a \
+         case here before changing an implementation.";
+      cases =
+        [
+          Scores
+            {
+              why =
+                "each element that gives a candidate's number and a score is \
+                 read";
+              reader = "scores";
+              elements =
+                [
+                  `Assoc [ ("candidate", `Int 1); ("score", `Float 0.8) ];
+                  `Assoc [ ("candidate", `Int 2); ("score", `Float 0.2) ];
+                  `Assoc [ ("candidate", `Int 3); ("score", `Float 0.6) ];
+                ];
+              candidates = 3;
+              scores =
+                [
+                  { candidate = 1; score = 0.8 };
+                  { candidate = 2; score = 0.2 };
+                  { candidate = 3; score = 0.6 };
+                ];
+            };
+          Scores
+            {
+              why = "a reply with no element gives no score";
+              reader = "scores";
+              elements = [];
+              candidates = 3;
+              scores = [];
+            };
+          Scores
+            {
+              why =
+                "a candidate the reply leaves out has no score, and the others \
+                 have theirs";
+              reader = "scores";
+              elements =
+                [ `Assoc [ ("candidate", `Int 3); ("score", `Float 0.5) ] ];
+              candidates = 3;
+              scores = [ { candidate = 3; score = 0.5 } ];
+            };
+          Scores
+            {
+              why = "the scores 0 and 1 are read: both ends are included";
+              reader = "scores";
+              elements =
+                [
+                  `Assoc [ ("candidate", `Int 1); ("score", `Int 0) ];
+                  `Assoc [ ("candidate", `Int 2); ("score", `Int 1) ];
+                ];
+              candidates = 2;
+              scores =
+                [ { candidate = 1; score = 0. }; { candidate = 2; score = 1. } ];
+            };
+          Scores
+            {
+              why = "a score above 1 and one below 0 give nothing";
+              reader = "scores";
+              elements =
+                [
+                  `Assoc [ ("candidate", `Int 1); ("score", `Float 1.5) ];
+                  `Assoc [ ("candidate", `Int 2); ("score", `Float (-0.25)) ];
+                  `Assoc [ ("candidate", `Int 3); ("score", `Float 0.5) ];
+                ];
+              candidates = 3;
+              scores = [ { candidate = 3; score = 0.5 } ];
+            };
+          Scores
+            {
+              why =
+                "a number that is none of the candidates' gives nothing: 0, \
+                 and one more than were listed";
+              reader = "scores";
+              elements =
+                [
+                  `Assoc [ ("candidate", `Int 0); ("score", `Float 0.5) ];
+                  `Assoc [ ("candidate", `Int 4); ("score", `Float 0.5) ];
+                  `Assoc [ ("candidate", `Int 3); ("score", `Float 0.25) ];
+                ];
+              candidates = 3;
+              scores = [ { candidate = 3; score = 0.25 } ];
+            };
+          Scores
+            {
+              why = "a candidate's number that is not whole names no candidate";
+              reader = "scores";
+              elements =
+                [
+                  `Assoc [ ("candidate", `Float 1.5); ("score", `Float 0.5) ];
+                  `Assoc [ ("candidate", `Int 2); ("score", `Float 0.5) ];
+                ];
+              candidates = 3;
+              scores = [ { candidate = 2; score = 0.5 } ];
+            };
+          Scores
+            {
+              why =
+                "a whole number written with a fraction of nothing is the \
+                 candidate's number";
+              reader = "scores";
+              elements =
+                [ `Assoc [ ("candidate", `Int 2); ("score", `Float 0.75) ] ];
+              candidates = 3;
+              scores = [ { candidate = 2; score = 0.75 } ];
+            };
+          Scores
+            {
+              why = "where two elements score one candidate, the later is read";
+              reader = "scores";
+              elements =
+                [
+                  `Assoc [ ("candidate", `Int 1); ("score", `Float 0.25) ];
+                  `Assoc [ ("candidate", `Int 1); ("score", `Float 0.75) ];
+                ];
+              candidates = 2;
+              scores = [ { candidate = 1; score = 0.75 } ];
+            };
+          Scores
+            {
+              why = "a score written as text is no number, and gives nothing";
+              reader = "scores";
+              elements =
+                [
+                  `Assoc [ ("candidate", `Int 1); ("score", `String "0.8") ];
+                  `Assoc [ ("candidate", `Int 2); ("score", `Float 0.5) ];
+                ];
+              candidates = 2;
+              scores = [ { candidate = 2; score = 0.5 } ];
+            };
+          Scores
+            {
+              why = "a candidate's number written as text names no candidate";
+              reader = "scores";
+              elements =
+                [ `Assoc [ ("candidate", `String "1"); ("score", `Float 0.8) ] ];
+              candidates = 2;
+              scores = [];
+            };
+          Scores
+            {
+              why =
+                "true and false are no numbers: neither is a candidate's \
+                 number or a score";
+              reader = "scores";
+              elements =
+                [
+                  `Assoc [ ("candidate", `Bool true); ("score", `Float 0.5) ];
+                  `Assoc [ ("candidate", `Int 1); ("score", `Bool true) ];
+                ];
+              candidates = 2;
+              scores = [];
+            };
+          Scores
+            {
+              why =
+                "an element that lacks its candidate or its score gives nothing";
+              reader = "scores";
+              elements =
+                [
+                  `Assoc [ ("candidate", `Int 1) ];
+                  `Assoc [ ("score", `Float 0.5) ];
+                  `Assoc [ ("candidate", `Int 2); ("score", `Float 0.5) ];
+                ];
+              candidates = 2;
+              scores = [ { candidate = 2; score = 0.5 } ];
+            };
+          Scores
+            {
+              why =
+                "an element that is no object gives nothing, and the elements \
+                 beside it are read";
+              reader = "scores";
+              elements =
+                [
+                  `String "1. 0.8";
+                  `Float 0.5;
+                  `Null;
+                  `List [ `Int 1; `Float 0.5 ];
+                  `Assoc [ ("candidate", `Int 1); ("score", `Float 0.5) ];
+                ];
+              candidates = 2;
+              scores = [ { candidate = 1; score = 0.5 } ];
+            };
+          Scores
+            {
+              why =
+                "what an element states beside its candidate and its score is \
+                 not read";
+              reader = "scores";
+              elements =
+                [
+                  `Assoc
+                    [
+                      ("candidate", `Int 1);
+                      ("score", `Float 0.5);
+                      ("reason", `String "it names the same person");
+                    ];
+                ];
+              candidates = 1;
+              scores = [ { candidate = 1; score = 0.5 } ];
+            };
+          Suggestions
+            {
+              why = "each element's suggestion is read, in the reply's order";
+              reader = "suggestions";
+              elements =
+                [
+                  `Assoc [ ("suggestion", `String "Read the treaty of 1804") ];
+                  `Assoc
+                    [
+                      ("suggestion", `String "Map the crossing at Yellow Banks");
+                    ];
+                ];
+              suggestions =
+                Some
+                  [
+                    "Read the treaty of 1804";
+                    "Map the crossing at Yellow Banks";
+                  ];
+            };
+          Suggestions
+            {
+              why = "the first three suggestions are read, and no more";
+              reader = "suggestions";
+              elements =
+                [
+                  `Assoc [ ("suggestion", `String "One") ];
+                  `Assoc [ ("suggestion", `String "Two") ];
+                  `Assoc [ ("suggestion", `String "Three") ];
+                  `Assoc [ ("suggestion", `String "Four") ];
+                ];
+              suggestions = Some [ "One"; "Two"; "Three" ];
+            };
+          Suggestions
+            {
+              why = "a reply with no element gives no suggestions at all";
+              reader = "suggestions";
+              elements = [];
+              suggestions = None;
+            };
+          Suggestions
+            {
+              why =
+                "the white space at the two ends of a suggestion is dropped, \
+                 and what is inside it is kept";
+              reader = "suggestions";
+              elements =
+                [ `Assoc [ ("suggestion", `String "  Read the  treaty\n") ] ];
+              suggestions = Some [ "Read the  treaty" ];
+            };
+          Suggestions
+            {
+              why =
+                "a suggestion of white space alone, and an empty one, are \
+                 dropped, and do not count toward the three";
+              reader = "suggestions";
+              elements =
+                [
+                  `Assoc [ ("suggestion", `String "") ];
+                  `Assoc [ ("suggestion", `String " \t ") ];
+                  `Assoc [ ("suggestion", `String "One") ];
+                  `Assoc [ ("suggestion", `String "Two") ];
+                  `Assoc [ ("suggestion", `String "Three") ];
+                ];
+              suggestions = Some [ "One"; "Two"; "Three" ];
+            };
+          Suggestions
+            {
+              why =
+                "a reply whose every suggestion is empty gives none at all, \
+                 and not an empty list";
+              reader = "suggestions";
+              elements =
+                [
+                  `Assoc [ ("suggestion", `String "") ];
+                  `Assoc [ ("suggestion", `String "   ") ];
+                ];
+              suggestions = None;
+            };
+          Suggestions
+            {
+              why =
+                "a suggestion is its text as written: a bullet or a number a \
+                 model wrote before it is kept";
+              reader = "suggestions";
+              elements =
+                [
+                  `Assoc [ ("suggestion", `String "- Read the treaty") ];
+                  `Assoc [ ("suggestion", `String "2. Compare the accounts") ];
+                  `Assoc [ ("suggestion", `String "**Map** the crossing") ];
+                ];
+              suggestions =
+                Some
+                  [
+                    "- Read the treaty";
+                    "2. Compare the accounts";
+                    "**Map** the crossing";
+                  ];
+            };
+          Suggestions
+            {
+              why = "a suggestion that is no text gives nothing";
+              reader = "suggestions";
+              elements =
+                [
+                  `Assoc [ ("suggestion", `Int 7) ];
+                  `Assoc [ ("suggestion", `Null) ];
+                  `Assoc [ ("suggestion", `List [ `String "Read the treaty" ]) ];
+                  `Assoc [ ("suggestion", `String "One") ];
+                ];
+              suggestions = Some [ "One" ];
+            };
+          Suggestions
+            {
+              why =
+                "an element that is no object, and one with no suggestion, \
+                 give nothing, and the elements beside them are read";
+              reader = "suggestions";
+              elements =
+                [
+                  `String "Read the treaty";
+                  `Null;
+                  `Assoc [];
+                  `Assoc [ ("idea", `String "Compare the accounts") ];
+                  `Assoc [ ("suggestion", `String "One") ];
+                ];
+              suggestions = Some [ "One" ];
+            };
+          Suggestions
+            {
+              why = "what an element states beside its suggestion is not read";
+              reader = "suggestions";
+              elements =
+                [
+                  `Assoc
+                    [
+                      ("suggestion", `String "One");
+                      ("why", `String "it is the nearest");
+                    ];
+                ];
+              suggestions = Some [ "One" ];
+            };
+        ];
+    }

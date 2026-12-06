@@ -1,0 +1,6 @@
+; index.exe writes definitions/'s index (definitions/dune) from its files.
+(executable
+ (name index)
+ (flags
+  (:standard -open Xynolog_protocol_schema))
+ (libraries xynolog_protocol_schema))

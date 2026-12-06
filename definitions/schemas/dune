@@ -1,0 +1,9 @@
+; Each JSON Schema of specs/src, written with Author: a module named by its
+; file's stem (Places.module_of), which its $id makes Protocol's only one of
+; that name, in its area's directory, in snake case.
+(include_subdirs unqualified)
+
+(library
+ (name definitions_schemas)
+ (public_name xynolog-protocol.definitions.schemas)
+ (libraries xynolog_protocol_schema))

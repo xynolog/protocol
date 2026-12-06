@@ -1,0 +1,180 @@
+open Xynolog_protocol_schema
+
+let v =
+  Author.component "ResourceDescriptor"
+    (Author.schema
+       ~description:
+         "Metadata about a resource (1:1 with its URI). JSON-LD subject is \
+          @id. Link to concrete bytes via representations."
+       ~type_:[ Object ]
+       ~properties:
+         [
+           ( "@context",
+             Author.schema
+               ~description:"JSON-LD context; URI, object, or array of these."
+               ~one_of:
+                 [
+                   Author.schema ~type_:[ String ] ~format:Uri ();
+                   Author.schema ~type_:[ Object ]
+                     ~additional_properties:(Boolean_schema true) ();
+                   Author.schema ~type_:[ Array ]
+                     ~items:
+                       (Author.schema
+                          ~one_of:
+                            [
+                              Author.schema ~type_:[ String ] ~format:Uri ();
+                              Author.schema ~type_:[ Object ]
+                                ~additional_properties:(Boolean_schema true) ();
+                            ]
+                          ())
+                     ();
+                 ]
+               () );
+           ( "@id",
+             Author.schema ~ref_:(Author.ref Resource_id.v)
+               ~description:"The id of the resource being described." () );
+           ( "@type",
+             Author.schema
+               ~ref_:(Author.ref One_or_more_strings.v)
+               ~description:
+                 "Type(s) of the resource (IRIs/CURIEs via @context)."
+               () );
+           ("name", Author.schema ~type_:[ String ] ());
+           ("description", Author.schema ~type_:[ String ] ());
+           ( "identifier",
+             Author.schema
+               ~description:"Persistent identifiers (e.g., DOI, URN)."
+               ~one_of:
+                 [
+                   Author.schema ~type_:[ String ] ();
+                   Author.schema ~type_:[ Array ]
+                     ~items:(Author.schema ~type_:[ String ] ())
+                     ~min_items:1 ();
+                   Author.schema ~type_:[ Object ]
+                     ~properties:
+                       [
+                         ("@id", Author.schema ~type_:[ String ] ~format:Uri ());
+                         ("value", Author.schema ~type_:[ String ] ());
+                         ("scheme", Author.schema ~type_:[ String ] ());
+                       ]
+                     ~additional_properties:(Boolean_schema true) ();
+                 ]
+               () );
+           ( "about",
+             Author.schema
+               ~ref_:(Author.ref One_or_more_strings.v)
+               ~description:"Topics (IRIs or strings)." () );
+           ( "sameAs",
+             Author.schema ~description:"Equivalent/authoritative references."
+               ~type_:[ Array ]
+               ~items:(Author.schema ~type_:[ String ] ~format:Uri ())
+               () );
+           ( "isPartOf",
+             Author.schema ~type_:[ Array ]
+               ~items:(Author.schema ~type_:[ String ] ~format:Uri ())
+               () );
+           ( "hasPart",
+             Author.schema ~type_:[ Array ]
+               ~items:(Author.schema ~type_:[ String ] ~format:Uri ())
+               () );
+           ("license", Author.schema ~type_:[ String ] ~format:Uri ());
+           ("version", Author.schema ~type_:[ String ] ());
+           ("dateCreated", Author.schema ~type_:[ String ] ~format:Date_time ());
+           ("dateModified", Author.schema ~type_:[ String ] ~format:Date_time ());
+           ( "wasDerivedFrom",
+             Author.schema
+               ~description:
+                 "W3C PROV: the resource, or resources, this one was derived \
+                  from, each by its id"
+               ~one_of:
+                 [
+                   Author.schema ~ref_:(Author.ref Resource_id.v) ();
+                   Author.schema ~type_:[ Array ]
+                     ~items:(Author.schema ~ref_:(Author.ref Resource_id.v) ())
+                     ();
+                 ]
+               () );
+           ( "wasAttributedTo",
+             Author.schema
+               ~ref_:(Author.ref One_or_more_agents.v)
+               ~description:
+                 "W3C PROV — every party responsible for this resource, \
+                  derived by the knowledge base at creation from verified \
+                  identities: `[requester, generator]` for a resource a job \
+                  produced, collapsed to the one agent when the requester \
+                  produced it. Never accepted from an emitter."
+               () );
+           ( "generator",
+             Author.schema
+               ~ref_:(Author.ref One_or_more_agents.v)
+               ~description:
+                 "Software peer that produced this resource (W3C Web \
+                  Annotation model). Its identity is the verified emitter of \
+                  the create; the parameters are the producer's to state."
+               () );
+           ( "conformsTo",
+             Author.schema
+               ~ref_:(Author.ref One_or_more_uris.v)
+               ~description:
+                 "Profile/shape URI this resource description conforms to."
+               () );
+           ( "availableFormats",
+             Author.schema
+               ~description:
+                 "Convenience set summarizing media types across \
+                  representations."
+               ~type_:[ Array ]
+               ~items:(Author.schema ~type_:[ String ] ())
+               () );
+           ( "representations",
+             Author.schema
+               ~description:
+                 "Managed or referenced byte-level renditions of this resource."
+               ~one_of:
+                 [
+                   Author.schema ~ref_:(Author.ref Representation.v) ();
+                   Author.schema ~type_:[ Array ]
+                     ~items:
+                       (Author.schema ~ref_:(Author.ref Representation.v) ())
+                     ();
+                 ]
+               () );
+           ( "archived",
+             Author.schema
+               ~description:
+                 "Application-specific: Whether this resource is archived"
+               ~type_:[ Boolean ] () );
+           ( "entityTypes",
+             Author.schema
+               ~description:
+                 "Application-specific: Entity types for this resource"
+               ~type_:[ Array ]
+               ~items:(Author.schema ~type_:[ String ] ())
+               () );
+           ( "isDraft",
+             Author.schema
+               ~description:
+                 "Application-specific: Whether this resource is a draft"
+               ~type_:[ Boolean ] () );
+           ( "sourceAnnotationId",
+             Author.schema
+               ~ref_:(Author.ref Annotation_id.v)
+               ~description:
+                 "Application-specific: ID of annotation that triggered \
+                  generation"
+               () );
+           ( "sourceResourceId",
+             Author.schema ~ref_:(Author.ref Resource_id.v)
+               ~description:
+                 "Application-specific: ID of source resource for \
+                  clones/derivatives"
+               () );
+           ( "originatedFrom",
+             Author.schema
+               ~description:
+                 "Original URI from a source knowledge base when this resource \
+                  was imported"
+               ~type_:[ String ] ~format:Uri () );
+         ]
+       ~required:[ "@context"; "@id"; "name"; "representations" ]
+       ~additional_properties:(Boolean_schema true) ())

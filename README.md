@@ -9,6 +9,7 @@ CLI, Desktop app, and independent implementations.
 | --- | --- |
 | [`contract/`](contract/README.md) | Normative behavior and compatibility rules, in prose. |
 | [`specs/src/`](specs/README.md) | Normative machine-readable definitions: the gateway's and Archivist's OpenAPI documents, the launcher's control API, schemas, registries, configuration formats, and language-neutral case tables. |
+| [`definitions/`](definitions/) | Protocol written as OCaml values: a module for each file of `specs/src` and each case of the conformance corpus, from which the reader lowers the `Spec` it reads of `specs/src`. |
 | [`reader/`](reader/README.md) | The reader, Protocol's one reader of itself, in OCaml: it reads `specs/src` into a typed model, holds it to its rules, and bundles the OpenAPI documents. Consumers read Protocol through it. |
 | [`conformance/`](conformance/README.md) | Black-box suites that hold an implementation to Protocol, run by one OCaml program, `xynolog-conformance`, and the case files of the SDK and worker suites. |
 | `build-tools/` | A Git submodule, [xynolog/build-tools](https://github.com/xynolog/build-tools): the OCaml toolchain's image, the container runtime's detection, and the scripts CI shares with the other repositories. |

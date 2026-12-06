@@ -163,3 +163,17 @@
   (source_tree %{project_root}/conformance/sdk))
  (action
   (run %{test} %{project_root})))
+
+; What definitions/ writes of Protocol is what the reader reads of its files.
+(test
+ (name defined)
+ (modules defined)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries definitions xynolog_protocol)
+ (deps
+  (source_tree %{project_root}/specs/src)
+  (source_tree %{project_root}/conformance/sdk)
+  (source_tree %{project_root}/conformance/worker))
+ (action
+  (run %{test} %{project_root})))

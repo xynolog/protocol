@@ -265,3 +265,31 @@ let ids root =
              | _ -> None)
          | _ -> None)
        (json_files root ""))
+
+(* [name], a file's stem or a directory's name, in snake case: the words of a
+   name in PascalCase or in kebab case, joined by underscores. *)
+let snake name =
+  let upper c = c >= 'A' && c <= 'Z' in
+  let lower c = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') in
+  let length = String.length name in
+  let spelled = Buffer.create (length + 8) in
+  String.iteri
+    (fun i c ->
+      if c = '-' then Buffer.add_char spelled '_'
+      else (
+        if
+          upper c && i > 0
+          && (lower name.[i - 1]
+             || upper name.[i - 1]
+                && i + 1 < length
+                && name.[i + 1] >= 'a'
+                && name.[i + 1] <= 'z')
+        then Buffer.add_char spelled '_';
+        Buffer.add_char spelled (Char.lowercase_ascii c)))
+    name;
+  Buffer.contents spelled
+
+(* The name of the OCaml module that holds what the file at [path] holds: its
+   stem, in snake case and capitalized. *)
+let module_of path =
+  String.capitalize_ascii (snake (stem (Filename.basename path)))

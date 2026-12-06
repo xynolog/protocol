@@ -1,0 +1,52 @@
+open Xynolog_protocol_schema
+open Xynolog_protocol.Tables.Sign_in_store_owner_only
+
+let v =
+  Author.table "sign-in-store" "owner-only" ~stamp
+    {
+      comment =
+        "AUTHORITY for how a writer of tokens.json keeps <stateDir> and its \
+         files to its owner (README.md, Where it is), and how the launcher \
+         keeps its state home and its own files there: a mode and an access \
+         list for a directory, and a mode and an access list for a file, which \
+         every writer gives what it makes. A mode or a list restated in each \
+         language is one that differs in one of them unseen.";
+      directory_mode =
+        {
+          value = "0700";
+          docs =
+            "The directory's mode, in octal, on a system that has modes: its \
+             owner reads, writes and enters it, and nobody else does.";
+        };
+      file_mode =
+        {
+          value = "0600";
+          docs =
+            "The mode, in octal, on a system that has modes, that a writer \
+             makes tokens.json's temporary file and its lock with, and the \
+             launcher its own files in its state home: its owner reads and \
+             writes each, and nobody else does.";
+        };
+      directory_access_list =
+        {
+          value = "D:PAI(A;OICI;FA;;;{owner})(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
+          docs =
+            "The directory's access list on Windows, where a mode keeps nobody \
+             out, in SDDL, with `{owner}` where the SID of the user the writer \
+             runs as goes (its process token's user): full access for that \
+             user, the system and the administrators, and nobody else. It is \
+             handed down to everything made in the directory, and protected, \
+             so nothing is inherited from above.";
+        };
+      file_access_list =
+        {
+          value = "D:PAI(A;;FA;;;{owner})(A;;FA;;;SY)(A;;FA;;;BA)";
+          docs =
+            "A file's access list on Windows, which the launcher gives each \
+             file it keeps to its owner, in SDDL, with `{owner}` where the SID \
+             of the user it runs as goes: the directory's list, with nothing \
+             handed down, since a file has nothing beneath it. Full access for \
+             that user, the system and the administrators, and nobody else, \
+             protected, so nothing is inherited from above.";
+        };
+    }

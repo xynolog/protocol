@@ -1,0 +1,12 @@
+open Xynolog_protocol_schema
+
+let v =
+  Author.component "ReplyEventId"
+    (Author.schema
+       ~description:
+         "`e-<channel>:<correlationId>` — the id of a frame that carries a \
+          correlationId. Deterministic: the same reply has the same id on \
+          every connection, so a copy arriving on two connections (a reconnect \
+          overlap, or a replay of a retained reply) dedups. Never a resumption \
+          watermark."
+       ~type_:[ String ] ~pattern:"^e-[^:]+:[^:]+:.+$" ())

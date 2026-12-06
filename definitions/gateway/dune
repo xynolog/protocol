@@ -1,0 +1,9 @@
+; The gateway's OpenAPI document, written with Author, and its path items,
+; parameters and responses: a module of each, named by its file's stem
+; (Places.module_of), in its directory of specs/src, in snake case.
+(include_subdirs unqualified)
+
+(library
+ (name definitions_gateway)
+ (public_name xynolog-protocol.definitions.gateway)
+ (libraries definitions_schemas xynolog_protocol_schema))

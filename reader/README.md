@@ -32,8 +32,10 @@ the run. `make reader` runs `check`, `make bundle` runs `bundle`,
 | [`lib/`](lib/) | `xynolog-protocol` | `Spec`, the whole of `specs/src` read into the model, or lowered from what `Author` places; `Tables`, every table's model, derived at build time; the rules a schema cannot state, one module each (`*_rules.ml`, `Reply_bounds`, `Offset_units`, `Client_surface`); `Corpus`, the conformance case files; `Bundle`; `Print`, each JSON file of `specs/src` and each corpus case printed from the model, as a value and as its file's text; and `Repository`, where Protocol's files are and how a JSON value is spelled. |
 | [`model/`](model/) | `xynolog-protocol.model` | `Model`, each table's model derived from its schema, read from its file or given as a value, as data: its records, enums and variants, in the order they are written; and `Tables_ml`, which writes the models as OCaml. |
 | [`derive/`](derive/) | | `derive.exe`, which writes `Model` as OCaml (`Tables_ml`), `Tables`, each model's types, decoders, encoders and stampers: a dune rule in `lib/dune` runs it whenever `specs/src` changes, so no derived model is committed. |
+| [`convert/`](convert/) | | `convert.exe`, which writes `definitions/` from what the reader reads of `specs/src` and the corpus: each file a module of values written with `Author`, each reference written to the value it names. |
+| [`index/`](index/) | | `index.exe`, which writes `definitions/`'s index from its files, each value listed by its kind: a dune rule in `definitions/dune` runs it, so no index is committed. |
 | [`bin/`](bin/) | | The `xynolog-protocol` program. |
-| [`test/`](test/) | | The reader's own tests, among them a census that the model reads every file of `specs/src` and refuses copies of it changed, and in `test/authored/` files of Protocol written with `Author` and built in stages: their schemas, then the models derived from them, then their rows. |
+| [`test/`](test/) | | The reader's own tests, among them a census that the model reads every file of `specs/src` and refuses copies of it changed, and in `test/authored/` files of Protocol written with `Author` and built in stages: their schemas, then the models derived from them, then their rows; and that what `definitions/` writes is what the reader reads (`defined`). |
 
 ## Reading Protocol from another repository
 
