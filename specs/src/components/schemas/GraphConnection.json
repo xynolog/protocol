@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xynolog.org/protocol/GraphConnection.json",
+  "description": "An edge out of a knowledge graph's main resource that is no citation, and the node at its other end.",
+  "type": "object",
+  "properties": {
+    "resourceId": {
+      "$ref": "https://xynolog.org/protocol/ResourceId.json"
+    },
+    "resourceName": {
+      "type": "string",
+      "description": "The name of the edge's target: its node's label, or its id where the graph has no node for it."
+    },
+    "entityTypes": {
+      "type": "array",
+      "description": "The entity types of the target's node, none where it has no node or its node states none.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "bidirectional": {
+      "type": "boolean",
+      "description": "The edge's flag, false where it states none."
+    }
+  },
+  "required": [
+    "resourceId",
+    "resourceName",
+    "entityTypes",
+    "bidirectional"
+  ],
+  "additionalProperties": false
+}
