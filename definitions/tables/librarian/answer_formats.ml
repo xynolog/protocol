@@ -5,9 +5,9 @@ let v =
   Author.table "librarian" "answer-formats" ~stamp
     {
       comment =
-        "AUTHORITY for what the Librarian asks a model to answer in \
-         (LIBRARIAN.md § The prompts): the JSON Schema of one element of the \
-         array a prompt asks for. `formats` has one row for each prompt \
+        "What the Librarian asks a model to answer in (LIBRARIAN.md § The \
+         prompts): the JSON Schema of one element of the array a prompt asks \
+         for. `formats` has one row for each prompt \
          librarian/prompt-cases.json's `elements` names, named by it. Each \
          `element` is the schema `elements` names for its prompt \
          (librarian/elements/) without its `$schema` and `$id`: a provider is \

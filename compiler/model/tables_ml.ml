@@ -366,7 +366,7 @@ let print_module buffer ~about printers m =
 let write { tables; harness } =
   let buffer = Buffer.create (1 lsl 20) in
   Buffer.add_string buffer
-    "(* Every table's model, derived from its schema by reader/derive. *)\n\n";
+    "(* Every table's model, derived from its schema by compiler/derive. *)\n\n";
   List.iter
     (fun m ->
       print_module buffer

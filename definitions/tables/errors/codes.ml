@@ -5,11 +5,11 @@ let v =
   Author.table "errors" "codes" ~stamp
     {
       comment =
-        "AUTHORITY for the error codes a Xynolog client reports. Every SDK \
-         generates its code types and its classifiers from this file, so a \
-         code means one thing in every language. A code belongs here only when \
-         something produces it: a member nothing emits promises a distinction \
-         the system does not make.";
+        "The error codes a Xynolog client reports. Every SDK generates its \
+         code types and its classifiers from this table, so a code means one \
+         thing in every language. A code belongs here only when something \
+         produces it: a member nothing emits promises a distinction the system \
+         does not make.";
       bus_request =
         {
           docs =

@@ -186,7 +186,7 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option)
                   match schema_at place with
                   | None ->
                       refuse file (row_at / "parameter")
-                        "has no schema the reader can read"
+                        "has no schema the compiler can read"
                   | Some schema ->
                       let checked, within =
                         match option with

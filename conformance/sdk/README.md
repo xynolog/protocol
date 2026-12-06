@@ -3,9 +3,11 @@
 A black-box suite for the SDKs. Each SDK is put through one corpus of cases
 against a real gateway, and must do on the wire, and report to its caller,
 what every other SDK does. The corpus is data: a case is a JSON file, the
-same file for every language. What differs per language is a **driver**, a
-small program that turns the suite's operations into calls on that SDK's
-public API and writes back what happened.
+same file for every language, which the compiler prints from its value in
+[`../../definitions/corpus/sdk`](../../definitions/corpus/sdk) (`make generate`).
+What differs per language is a **driver**, a small program that turns the
+suite's operations into calls on that SDK's public API and writes back what
+happened.
 
 The suite imports nothing from an SDK. What names one is its entry in `sdks`
 in the run's [implementations file](../README.md#implementation-manifest):
@@ -214,7 +216,7 @@ Its `timing` overrides `busRequestTimeoutMs`, `invalidationWindowMs`,
 `open`'s `timing` overrides entries of
 [`specs/src/client/timing.json`](../../specs/src/client/timing.json) by
 name, so a case does not wait out a production delay. Only a row with a
-`record` or a `member` there can be named: the reader refuses a case that
+`record` or a `member` there can be named: the compiler refuses a case that
 names another. The wire cases override
 `reconnectMs`, `lazyRemoveMs`, `lingerMs` and `emitRetry`; a driver must honour
 all four, and answers `misuse` to a name it cannot override. A row a case does
@@ -261,10 +263,10 @@ every metric row arrived, as `recorded` does, and no span did. A case's
 [`specs/src/conformance/ConformanceCase.json`](../../specs/src/conformance/ConformanceCase.json)
 is the format, and its steps are
 [`ConformanceStep.json`](../../specs/src/conformance/ConformanceStep.json)'s.
-The reader reads every case of the corpus through it (`make validate`), and
+The compiler holds every case of the corpus to it (`make validate`), and
 holds what a case names to the spec: each operation of the gateway's API to
 the gateway's document, and each channel and request on the bus to the
-registry. A case's name is its file's, and its text is what the reader's
+registry. A case's name is its file's, and its text is what the compiler's
 printer writes of it (`make generate`).
 
 Steps run in order, each waiting for what it states:
@@ -371,7 +373,7 @@ or `{"readWithout": ["code"]}`, one it reads without the members named (each
 by the names of the members it is within and its own, joined by dots), which
 hold no value it recognizes, as a failure's code no client knows. Every
 SDK's corpus walk reads the marker, and reads every payload it does not mark
-whole. The reader refuses the marker on any other directive.
+whole. The compiler refuses the marker on any other directive.
 
 ## Cases built from a table
 

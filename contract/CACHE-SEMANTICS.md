@@ -731,7 +731,9 @@ what is shown.
 
 ## What refreshes what
 
-[`specs/src/client/refresh.json`](../specs/src/client/refresh.json)
+The refresh table, written in
+[`definitions/tables/client/refresh.ml`](../definitions/tables/client/refresh.ml)
+and printed as [`specs/src/client/refresh.json`](../specs/src/client/refresh.json),
 is the authority: a row per trigger, saying which live queries it acts on,
 and where in the trigger's event the keys and the value it acts with are.
 A trigger is a channel of the bus; `reopened`, the stream open again after

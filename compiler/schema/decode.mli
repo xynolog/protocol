@@ -53,8 +53,8 @@ val names : ids -> reference -> (string * string) option
     schema states. *)
 
 val resolve : ids -> reference -> string * string
-(** {!val:names}, of a reference the reader has read: one that names an ["$id"]
-    no schema states is a bug, raised as [Invalid_argument]. *)
+(** {!val:names}, of a reference the compiler has read: one that names an
+    ["$id"] no schema states is a bug, raised as [Invalid_argument]. *)
 
 val run : file:string -> Yojson.Safe.t -> (cursor -> 'a) -> ('a, error) result
 (** Decode a file's JSON. *)

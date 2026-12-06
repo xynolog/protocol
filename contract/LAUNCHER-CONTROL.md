@@ -111,7 +111,7 @@ checks that a path named here exists.
   `pathFirst` and `ports`, each empty when it has none, and names one of the
   seven Xynolog services
   ([`RunService.json`](../specs/src/control/RunService.json), which the
-  reader holds to `service-telemetry/telemetry.json`'s).
+  compiler holds to `service-telemetry/telemetry.json`'s).
   *Held by `specs/src/control/request-cases.json`.*
 
 ## Answers and errors

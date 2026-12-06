@@ -134,7 +134,7 @@ let empty : schema =
    keywords are written here, given the tokens of its place under [layer]:
    ["properties"; name], ["items"], ["allOf"; index] and so on, as JSON
    Pointer tokens, unescaped. A [$ref] holds none: it names a schema, and what
-   that is is the reader's to resolve. The pattern names every field, so a
+   that is is the compiler's to resolve. The pattern names every field, so a
    keyword the model learns is one this must place. *)
 let map_at f
     {

@@ -5,14 +5,14 @@ let v =
   Author.table "client" "testing" ~stamp
     {
       comment =
-        "AUTHORITY for the testing kit every SDK ships (surface.json's testing \
-         module): what a faulty transport does to a request, how a liveness \
-         check draws a schedule of it and how much room it gives a case, the \
-         steps an exactly-once delivery check interleaves, and the members of \
-         the kit's records. A fault's `name` is its type's, `kind` the word \
-         that names it in a request log, and `holds` the whole numbers it \
-         carries; a record's members are named as surface.json names members, \
-         each SDK spelling them its language's way.";
+        "The testing kit every SDK ships (surface.json's testing module): what \
+         a faulty transport does to a request, how a liveness check draws a \
+         schedule of it and how much room it gives a case, the steps an \
+         exactly-once delivery check interleaves, and the members of the kit's \
+         records. A fault's `name` is its type's, `kind` the word that names \
+         it in a request log, and `holds` the whole numbers it carries; a \
+         record's members are named as surface.json names members, each SDK \
+         spelling them its language's way.";
       fault_actions =
         [
           {

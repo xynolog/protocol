@@ -9,7 +9,7 @@ If you only want to *use* the protocol from a script, you don't need this doc �
 - Debugging a bus-mediated round-trip with the [bus log](https://github.com/xynolog/images/tree/main/e2e/docs/bus-logging.md)
 - Adding a new channel to the EventMap
 
-The authority is **[`specs/src/bus/registry.json`](../specs/src/bus/registry.json)**; [`sdk/typescript/core/src/bus-protocol.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/bus-protocol.ts) (the `EventMap` type and `CHANNEL_SCHEMAS` map) and the Go and Rust equivalents are GENERATED from it — see "The registry is the authority" below. This doc is the prose explanation; the registry is the truth.
+The authority is the bus registry, written in **[`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml)** and printed as [`specs/src/bus/registry.json`](../specs/src/bus/registry.json); [`sdk/typescript/core/src/bus-protocol.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/bus-protocol.ts) (the `EventMap` type and `CHANNEL_SCHEMAS` map) and the Go and Rust equivalents are GENERATED from it — see "The registry is the authority" below. This doc is the prose explanation; the registry is the truth.
 
 ## What rides the bus, and the six things that deliberately do not
 
@@ -245,7 +245,7 @@ Three layers, deliberately, because each catches what the others structurally ca
 
 | Layer | Where | Catches |
 |---|---|---|
-| **Source** | [the reader's registry rules](../reader/lib/registry_rules.ml), which `make validate` runs and every generator meets through the reader | undeclared operation channels, a reply owned by two operations, a non-emittable request, and a reply channel also given an `audience` (the double-delivery shape) — reported against the registry line you typed |
+| **Source** | [the compiler's registry rules](../compiler/lib/registry_rules.ml), which `make validate` runs and every generator meets through the compiler | undeclared operation channels, a reply owned by two operations, a non-emittable request, and a reply channel also given an `audience` (the double-delivery shape) — reported against the registry line you typed |
 | **Compile time** | `satisfies` clauses in the generated TypeScript | an unknown channel, a missing payload binding, a schema name that isn't in the OpenAPI types |
 | **Test time** | [bus-invariants.test.ts](https://github.com/xynolog/sdk/tree/main/typescript/core/src/__tests__/bus-invariants.test.ts) and [bridged_test.go](https://github.com/xynolog/sdk/tree/main/go/bus/bridged_test.go) | duplicates in the bridged set, the frozen-snapshot equality, bridged ∩ persisted, and — in Go, which has no `satisfies` — the reply-is-bridged and request-is-emittable properties |
 
@@ -320,12 +320,14 @@ The paths are documented end-to-end (with code shapes and call-site examples) in
 ## The registry is the authority; every language is generated
 
 `bus-protocol.ts` and `bus-operations.ts` are **generated files** — do not edit
-them. The authority is **[`specs/src/bus/registry.json`](../specs/src/bus/registry.json)**:
-every channel, the payload it carries, and the request/reply operation triples.
-This repository's reader, in [`reader/`](../reader), refuses a registry that
-breaks the bus's rules
-([`registry_rules.ml`](../reader/lib/registry_rules.ml)). sdk's generator
-reads the registry through that reader, so it writes no SDK's file from a
+them. The authority is the registry, written in
+**[`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml)** and printed as
+[`specs/src/bus/registry.json`](../specs/src/bus/registry.json): every channel, the
+payload it carries, and the request/reply operation triples.
+This repository's compiler, in [`compiler/`](../compiler), refuses a registry
+that breaks the bus's rules
+([`registry_rules.ml`](../compiler/lib/registry_rules.ml)). sdk's generator
+reads the registry through that compiler, so it writes no SDK's file from a
 registry the rules refuse:
 
 | Output | Writer |
@@ -439,14 +441,14 @@ generator writes from the registry.
 
 The compile-time discipline is strict by design. A new channel requires changes in two places (the registry and the OpenAPI schema), plus an SDK method to call it:
 
-1. **The registry** ([`specs/src/bus/registry.json`](../specs/src/bus/registry.json)) — add the channel with its payload: a `shape` (`schema`, `envelope`, `storedEvent`, `void` or `empty`) and the OpenAPI schema it names (`schema`, or `payload` for a stored event — one that mutates an annotation also takes `"enriched": true`, and one that belongs to no resource `"system": true`), and its `validate` entry: the schema the `/bus/emit` route enforces, or `null` for non-validated. Then run `make generate` in the sdk repository, whose generator writes every SDK's bus files from the registry, the `EventMap` and `CHANNEL_SCHEMAS` entries among them. The generated `satisfies Record<EventName, ...>` clause still fails the typecheck if the two maps disagree, and the [registry's schema](../specs/src/bus/BusRegistry.json), which this repository's reader holds the registry to, refuses a payload stated any other way. This repository's `make validate` refuses the file unless it is as `make generate` writes it.
+1. **The registry** ([`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml), printed as [`specs/src/bus/registry.json`](../specs/src/bus/registry.json)) — add the channel with its payload: a `shape` (`schema`, `envelope`, `storedEvent`, `void` or `empty`) and the OpenAPI schema it names (`schema`, or `payload` for a stored event — one that mutates an annotation also takes `"enriched": true`, and one that belongs to no resource `"system": true`), and its `validate` entry: the schema the `/bus/emit` route enforces, or `null` for non-validated. Then run `make generate` in this repository, which prints the registry, and `make generate` in the sdk repository, whose generator writes every SDK's bus files from the registry, the `EventMap` and `CHANNEL_SCHEMAS` entries among them. The generated `satisfies Record<EventName, ...>` clause still fails the typecheck if the two maps disagree, and the [registry's schema](../specs/src/bus/BusRegistry.json), which this repository's compiler holds the registry to, refuses a payload stated any other way.
 2. **The routing**, for SSE delivery: a request/reply operation is declared as an `operations` entry in the **registry** (generated into `BUS_OPERATIONS`) (which *derives* its reply channels into `BRIDGED_CHANNELS`); a non-request/reply broadcast that should reach every client is declared **`audience: everyone`** in the registry (and one that should reach only viewers of a resource, `audience: scoped`). You never hand-edit `BRIDGED_CHANNELS` — replies are derived, and broadcasts are registry data. Each list has its own completeness check, an equality test pins the derived bridged set, and [sdk's generator](https://github.com/xynolog/sdk/tree/main/codegen/lib/bus/registry.ml) refuses a broadcast entry that is really an operation's reply.
 
 Then for the OpenAPI schema:
 
-3. Add the schema file to `specs/src/components/schemas/`.
-4. Reference it from the right path file under `specs/src/paths/` (if the channel has an HTTP entry point too).
-5. Run `make validate`, which reads the specifications and bundles them.
+3. Add the schema to `definitions/schemas/components/schemas/`, as a module whose value is an `Author.component`, and list it in the gateway document's `components.schemas` ([`definitions/gateway/openapi.ml`](../definitions/gateway/openapi.ml)).
+4. Reference it from the right path item in `definitions/gateway/paths/` (if the channel has an HTTP entry point too).
+5. Run `make generate`, which prints `specs/src`, the bundles and the conformance corpus from `definitions/`, and `make validate`, which holds Protocol to its rules and refuses a printed file that is not as `make generate` writes it.
 6. Run `make generate` in the sdk repository, which writes every SDK's generated files from the Protocol it pins.
 
 And for the SDK:
@@ -462,7 +464,7 @@ Skipping any step is caught at build time — `CHANNEL_SCHEMAS`'s `satisfies` cl
 - **[JOBS.md](./JOBS.md)** — the job protocol: the job record and its states, the `job:*` channels the dispatcher answers, claims, retries, cancellation.
 - **[TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md)** — abstract `ITransport` behavioral guarantees every transport must honor.
 - **[TRANSPORT-HTTP.md](./TRANSPORT-HTTP.md)** — HTTP+SSE wire format; the `/bus/emit` and `/bus/subscribe` contract.
-- **[`specs/src/bus/registry.json`](../specs/src/bus/registry.json)** — the authority: channels, payloads, operations.
+- **[`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml)** — the authority: channels, payloads, operations. Printed as [`specs/src/bus/registry.json`](../specs/src/bus/registry.json).
 - **[`sdk/typescript/core/src/bus-protocol.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/bus-protocol.ts)** — GENERATED `EventMap` and `CHANNEL_SCHEMAS`.
 - **`sdk/go/bus/`** — GENERATED Go channels, each a value typed by its payload, the operations with their replies, and the bridged and scoped lists; `typed.go` holds the types they are values of.
 - **[`sdk/typescript/core/src/event-bus.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/event-bus.ts)** — the in-process `EventBus` and `ScopedEventBus` implementation.

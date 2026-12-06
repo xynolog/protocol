@@ -5,17 +5,16 @@ let v =
   Author.table "dispatcher" "messages" ~stamp
     {
       comment =
-        "AUTHORITY for the words of the dispatcher's own refusals (JOBS.md § \
-         Channels): for each situation it refuses an operation in itself, the \
-         operation, the `message` of the CommandError it replies with on the \
-         operation's failure channel, and its `code` where it carries one, \
-         word for word. A refusal the dispatcher relays carries the relayed \
-         words, not these: a vocabulary read's failure (for an Archivist that \
-         is not connected, gateway/messages.json's failure \
-         `peer-unavailable`), and the store's error. A text's `{name}` is \
-         filled as the row's `situation` says. `errors` is each error the \
-         dispatcher writes into a job's record on its own, with its failure \
-         class.";
+        "The words of the dispatcher's own refusals (JOBS.md § Channels): for \
+         each situation it refuses an operation in itself, the operation, the \
+         `message` of the CommandError it replies with on the operation's \
+         failure channel, and its `code` where it carries one, word for word. \
+         A refusal the dispatcher relays carries the relayed words, not these: \
+         a vocabulary read's failure (for an Archivist that is not connected, \
+         gateway/messages.json's failure `peer-unavailable`), and the store's \
+         error. A text's `{name}` is filled as the row's `situation` says. \
+         `errors` is each error the dispatcher writes into a job's record on \
+         its own, with its failure class.";
       refusals =
         [
           {
