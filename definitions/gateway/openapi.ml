@@ -435,6 +435,9 @@ let v =
                 Author.ref Definitions_schemas.Graph_annotation_node.v );
               ( "GraphResourceNode",
                 Author.ref Definitions_schemas.Graph_resource_node.v );
+              ( "GraphConnection",
+                Author.ref Definitions_schemas.Graph_connection.v );
+              ("GraphCiter", Author.ref Definitions_schemas.Graph_citer.v);
               ( "JobCancelRequest",
                 Author.ref Definitions_schemas.Job_cancel_request.v );
               ( "JobCancelCommand",
@@ -527,6 +530,8 @@ let v =
                 Author.ref Definitions_schemas.New_knowledge_base.v );
               ( "KnowledgeGraph",
                 Author.ref Definitions_schemas.Knowledge_graph.v );
+              ( "KnowledgeGraphViews",
+                Author.ref Definitions_schemas.Knowledge_graph_views.v );
               ( "ListResourcesResponse",
                 Author.ref Definitions_schemas.List_resources_response.v );
               ( "MarkArchiveCommand",

@@ -6,9 +6,9 @@ let v =
        ~description:
          "Knowledge graph gathered for an LLM context — a shared backbone in \
           which resources AND annotations are typed nodes, connected by typed \
-          (optionally bidirectional) edges. Flattened views the \
-          matcher/generation read (connections, citedBy, siblings) are derived \
-          from these nodes/edges."
+          (optionally bidirectional) edges. The flat views the matcher and \
+          generation read, KnowledgeGraphViews, are derived from these nodes \
+          and edges."
        ~type_:[ Object ]
        ~properties:
          [

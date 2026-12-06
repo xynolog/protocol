@@ -510,6 +510,12 @@
       "GraphResourceNode": {
         "$ref": "https://xynolog.org/protocol/GraphResourceNode.json"
       },
+      "GraphConnection": {
+        "$ref": "https://xynolog.org/protocol/GraphConnection.json"
+      },
+      "GraphCiter": {
+        "$ref": "https://xynolog.org/protocol/GraphCiter.json"
+      },
       "JobCancelRequest": {
         "$ref": "https://xynolog.org/protocol/JobCancelRequest.json"
       },
@@ -659,6 +665,9 @@
       },
       "KnowledgeGraph": {
         "$ref": "https://xynolog.org/protocol/KnowledgeGraph.json"
+      },
+      "KnowledgeGraphViews": {
+        "$ref": "https://xynolog.org/protocol/KnowledgeGraphViews.json"
       },
       "ListResourcesResponse": {
         "$ref": "https://xynolog.org/protocol/ListResourcesResponse.json"
