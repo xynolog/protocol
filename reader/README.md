@@ -16,7 +16,7 @@ it: sdk's generator, and the conformance harness in
 | Command | What it does |
 | --- | --- |
 | `xynolog-protocol check ROOT` | Holds Protocol as `definitions/` writes it to every rule of `lib/`, every table through its schema's model; holds the conformance corpus and `contract/ARCHIVIST.md` to the spec; and refuses a JSON file of `specs/src` or of the corpus (`conformance/sdk`, `conformance/worker`) that the model does not place, one the printer writes that is not there, and one whose text is not what the printer writes. |
-| `xynolog-protocol bundle ROOT` | Reads `specs/src`, then writes each OpenAPI document as one file: `specs/openapi.json` and `specs/archivist.openapi.json`. |
+| `xynolog-protocol bundle ROOT` | Writes each OpenAPI document, as `definitions/` writes it, as one file: `specs/openapi.json` and `specs/archivist.openapi.json`. |
 | `xynolog-protocol generate ROOT` | Writes each JSON file of `specs/src` and each case of the corpus as the printer writes it of `definitions/`, and prints each file's path. |
 
 Each refusal is printed with its file and JSON pointer, and any refusal fails

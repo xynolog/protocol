@@ -22,7 +22,7 @@ esac
 # conformance harness, a dune project of its own in conformance/ocaml,
 # builds, its layout is ocamlformat's, and its cases that need no store
 # pass, the census among them. "bundle": it builds, and bundles each OpenAPI
-# document of specs/src into specs/. "generate": it builds, and writes each
+# document of definitions/ into specs/. "generate": it builds, and writes each
 # JSON file of specs/src and each case of the corpus as the printer writes
 # it of definitions/. Bundles and written files reach the checkout as a
 # tar stream on standard output, its progress on standard error, so they are

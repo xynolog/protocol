@@ -6,8 +6,8 @@
    file it does not place (Corpus); and each JSON file of specs/src and each
    case of the corpus is as the printer writes it (Print).
 
-   xynolog-protocol bundle ROOT: specs/src read into the model, and each
-   OpenAPI document of it bundled into specs/ (Bundle).
+   xynolog-protocol bundle ROOT: each OpenAPI document of Protocol, as
+   definitions/ writes it, bundled into specs/ at ROOT (Bundle).
 
    xynolog-protocol generate ROOT: each JSON file of specs/src and each case
    of the corpus written at ROOT as the printer writes it of definitions/
@@ -24,12 +24,11 @@ let () =
   match Sys.argv with
   | [| _; "bundle"; root |] -> (
       match
-        Result.bind
-          (Spec.load (Filename.concat root Repository.specs))
-          (fun (spec : Spec.t) ->
-            match Bundle.write ~root ~ids:spec.ids with
-            | [] -> Ok ()
-            | e -> Error e)
+        Result.bind Definitions.spec (fun (spec : Spec.t) ->
+            Result.bind (Spec.printed spec) (fun files ->
+                match Bundle.write ~root ~ids:spec.ids ~files with
+                | [] -> Ok ()
+                | e -> Error e))
       with
       | Ok () ->
           List.iter

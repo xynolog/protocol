@@ -40,28 +40,16 @@ let trace_members () =
 
 (* ── Schemas ─────────────────────────────────────────────────────────── *)
 
-let printed = lazy (Spec.files (spec ()))
-let files = Hashtbl.create 64
+let printed =
+  lazy
+    (match Spec.printed (spec ()) with
+    | Ok files -> files
+    | Error refusals ->
+        failwith (String.concat "\n" (List.map Decode.error_to_string refusals)))
 
 (* The JSON a file of specs/src holds, by its path from specs/src: the
    model's value there as the printer spells it, read again. *)
-let json_of file =
-  match Hashtbl.find_opt files file with
-  | Some json -> json
-  | None ->
-      let json =
-        Option.map
-          (fun value ->
-            match Repository.canonical value with
-            | Ok text -> Yojson.Safe.from_string text
-            | Error what ->
-                failwith
-                  (Printf.sprintf "%s holds %s, which the printer cannot spell"
-                     file what))
-          (List.assoc_opt file (Lazy.force printed))
-      in
-      Hashtbl.replace files file json;
-      json
+let json_of file = List.assoc_opt file (Lazy.force printed)
 
 (* The schema at a place of specs/src, as the model holds it. *)
 let schema_at place = Spec.schema_at (spec ()) place

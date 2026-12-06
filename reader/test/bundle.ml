@@ -1,19 +1,8 @@
-(* bundle.exe SPECS: Bundle bundles every OpenAPI document of Protocol's
-   specs/src, each to one that names nothing outside itself; a small specs
-   tree, its schemas named by their [$id]s, bundles as Redocly bundles the
-   same tree named by path, with no [$schema] or [$id] in it; and the
-   bundler refuses a tree it would bundle otherwise. *)
-
-let write specs (file, json) =
-  let path = Filename.concat specs file in
-  let rec directory d =
-    if not (Sys.file_exists d) then (
-      directory (Filename.dirname d);
-      Sys.mkdir d 0o755)
-  in
-  directory (Filename.dirname path);
-  Out_channel.with_open_bin path (fun out ->
-      Out_channel.output_string out (Yojson.Safe.to_string json))
+(* bundle.exe: Bundle bundles every OpenAPI document of Protocol, as
+   definitions/ writes it, each to one that names nothing outside itself; a
+   small specs tree, its schemas named by their [$id]s, bundles as Redocly
+   bundles the same tree named by path, with no [$schema] or [$id] in it; and
+   the bundler refuses a tree it would bundle otherwise. *)
 
 let id name = Decode.base ^ name
 
@@ -183,12 +172,26 @@ let bundled =
           ] );
     ]
 
-(* The tree, with [changes] written over it, bundled. *)
+(* The tree, with [changes] written over it, bundled: each schema named by the
+   [$id] its file states at its root. *)
 let bundle changes =
-  let specs = Filename.temp_dir "bundle" "" in
-  List.iter (write specs) tree;
-  List.iter (write specs) changes;
-  Bundle.document ~specs ~ids:(Result.get_ok (Places.ids specs)) "openapi.json"
+  let files =
+    changes
+    @ List.filter (fun (file, _) -> not (List.mem_assoc file changes)) tree
+  in
+  let ids =
+    Decode.ids
+      (List.filter_map
+         (fun (file, json) ->
+           match json with
+           | `Assoc members -> (
+               match List.assoc_opt "$id" members with
+               | Some (`String id) -> Some (id, file)
+               | _ -> None)
+           | _ -> None)
+         files)
+  in
+  Bundle.document ~ids:(Result.get_ok ids) ~files "openapi.json"
 
 let rec sorted : Yojson.Safe.t -> Yojson.Safe.t = function
   | `Assoc members ->
@@ -249,35 +252,35 @@ let names_within document json =
   walk json
 
 let () =
-  let specs =
-    match Sys.argv with
-    | [| _; specs |] -> specs
-    | _ ->
-        prerr_endline "usage: bundle.exe SPECS";
-        exit 2
+  let spec =
+    match Definitions.spec with
+    | Ok spec -> spec
+    | Error errors ->
+        List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
+        exit 1
   in
-  let rec documents dir =
-    List.concat_map
-      (fun name ->
-        let path = if dir = "" then name else dir ^ "/" ^ name in
-        if Sys.is_directory (Filename.concat specs path) then documents path
-        else if name = "openapi.json" then [ path ]
-        else [])
-      (List.sort compare
-         (Array.to_list (Sys.readdir (Filename.concat specs dir))))
+  let files =
+    match Spec.printed spec with
+    | Ok files -> files
+    | Error errors ->
+        List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
+        exit 1
+  in
+  let documents =
+    List.filter
+      (fun file -> Filename.basename file = "openapi.json")
+      (List.map fst files)
   in
   if
-    List.sort compare (documents "")
+    List.sort compare documents
     <> List.sort compare (List.map fst Bundle.documents)
   then
-    fail "specs/src's OpenAPI documents are %s, and Bundle bundles %s"
-      (String.concat ", " (documents ""))
+    fail "Protocol's OpenAPI documents are %s, and Bundle bundles %s"
+      (String.concat ", " documents)
       (String.concat ", " (List.map fst Bundle.documents));
   List.iter
     (fun (document, _) ->
-      match
-        Bundle.document ~specs ~ids:(Result.get_ok (Places.ids specs)) document
-      with
+      match Bundle.document ~ids:spec.ids ~files document with
       | Ok json -> names_within document json
       | Error error ->
           fail "%s is refused: %s" document (Decode.error_to_string error))
@@ -391,8 +394,9 @@ let () =
     "names ../responses/Answered.json as a schema, and it is responses/Answered";
   if !failures > 0 then exit 1;
   print_endline
-    "Bundle bundles every OpenAPI document of specs/src, each to one that \
-     names nothing outside itself, a tree named by $id bundles as Redocly \
-     bundles it named by path, and the bundler refuses a reference within a \
-     file or into one, a constrained reference, a schema it cannot name, one \
-     name for two files, two names for one, and a schema that names a response"
+    "Bundle bundles every OpenAPI document of Protocol, as definitions/ writes \
+     it, each to one that names nothing outside itself, a tree named by $id \
+     bundles as Redocly bundles it named by path, and the bundler refuses a \
+     reference within a file or into one, a constrained reference, a schema it \
+     cannot name, one name for two files, two names for one, and a schema that \
+     names a response"

@@ -341,6 +341,14 @@ let files (spec : t) =
     @ each Schema.encode spec.schemas
     @ Tables.encode spec.tables)
 
+(* Each JSON file of specs/src, as the printer spells [spec]'s value there and
+   a reader reads it again: a number is an integer or not as the file writes
+   it. Or each value [Repository.canonical] cannot spell. *)
+let printed spec =
+  Result.map
+    (List.map (fun (file, text) -> (file, Yojson.Safe.from_string text)))
+    (Repository.spelled (files spec))
+
 (* The JSON Schema at [place] in [spec]: none where no schema it holds is
    there. *)
 let schema_at (spec : t) ({ file; pointer } : Validate.place) =

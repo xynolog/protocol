@@ -13,12 +13,12 @@ help:
 	@awk -f build-tools/make-help.awk Makefile Makefile
 
 ##@ Validate
-## validate: Everything reader does, then bundle specs/src into specs/openapi.json and specs/archivist.openapi.json
+## validate: Everything reader does, then bundle each OpenAPI document of definitions/ into specs/openapi.json and specs/archivist.openapi.json
 validate:
 	bash scripts/make-target.sh validate
 
 ##@ Steps
-## bundle: Bundle specs/src into specs/openapi.json and specs/archivist.openapi.json with the reader
+## bundle: Bundle each OpenAPI document of definitions/ into specs/openapi.json and specs/archivist.openapi.json with the reader
 bundle:
 	bash scripts/make-target.sh bundle
 
