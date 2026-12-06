@@ -45,7 +45,7 @@ let refused specs ~why change expected =
 (* The cases whose refusal a rules module, Validate or a check of what
    Protocol says raises, each a change to the model; a change to how a file
    is spelled stays a copy's. *)
-let classified_on_the_model = 276
+let classified_on_the_model = 281
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -2081,6 +2081,70 @@ let () =
       })
     "/components/parameters/Tracestate/$ref: names \
      components/parameters/Tracestate.json, which Protocol does not have";
+  refuses ~why:"has a row state a constant no case states" "retry/cases.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           retry_cases =
+             {
+               t.retry_cases with
+               rules =
+                 nth 0
+                   (function
+                     | Tables.Retry_cases.Boot row ->
+                         Tables.Retry_cases.Boot { row with rule = "nowhere" }
+                     | _ -> failwith "rule 0 is no boot rule")
+                   t.retry_cases.rules;
+             };
+         }))
+    "/rules/0: is none of the oneOf";
+  refuses ~why:"has a list its schema bounds below emptied" "bus/registry.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           bus_registry =
+             {
+               t.bus_registry with
+               docs = { t.bus_registry.docs with event_name = [] };
+             };
+         }))
+    "/docs/eventName: has fewer than 1 items";
+  refuses ~why:"has a path item no document names"
+    "paths/get-health-at-root.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        gateway = { spec.gateway with paths = without "/" spec.gateway.paths };
+      })
+    "/: is a path item nothing names";
+  refuses ~why:"has a parameter nothing names"
+    "components/parameters/Unnamed.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        parameters =
+          spec.parameters
+          @ [
+              ( "components/parameters/Unnamed.json",
+                List.assoc "components/parameters/Tracestate.json"
+                  spec.parameters );
+            ];
+      })
+    "/: is a parameter nothing names";
+  refuses ~why:"has a response nothing names"
+    "components/responses/Unnamed.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        responses =
+          spec.responses
+          @ [
+              ( "components/responses/Unnamed.json",
+                List.assoc "components/responses/AtCapacity.json" spec.responses
+              );
+            ];
+      })
+    "/: is a response nothing names";
   refuses ~why:"has a component schema that refers into a service's area"
     "components/schemas/Stray.json"
     (fun (spec : Spec.t) ->
