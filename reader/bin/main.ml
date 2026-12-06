@@ -43,7 +43,8 @@ let () =
         | _ :: _ as errors -> errors
         | [] ->
             let cases = Definitions.cases in
-            Archivist_rules.contract ~root spec.tables.bus_registry
+            Archivist_rules.contract ~root ~archivist:spec.archivist
+              ~table_files:spec.table_files spec.tables.bus_registry
             @ Corpus.refusals spec cases @ Corpus.layout ~root cases
             @ Print.unprinted ~root spec cases
       in

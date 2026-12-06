@@ -15,9 +15,9 @@
      is the dispatcher's, word for word (dispatcher/messages.json).
    - contract/ARCHIVIST.md names each record schema but the anchored-text
      entries, ArchivistConfig, each table of archivist/, every persisted
-     event of the bus and every route of Archivist's HTTP surface. That one
-     reads outside specs/src, so the repository's check holds it, not
-     [Spec.load]. *)
+     event of the bus and every route of Archivist's HTTP surface, as the
+     model holds them. That one reads contract/, outside the model, so the
+     repository's check holds it ([contract]), not [Spec.refusals]. *)
 
 let record_schemas =
   [
@@ -263,8 +263,11 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
   List.rev !found
 
 (* contract/ARCHIVIST.md, under the repository's [root], names what the
-   Archivist keeps and answers. *)
-let contract ~root (registry : Tables.Bus_registry.t) =
+   Archivist keeps and answers: each route of [archivist], its document, each
+   table of [table_files] in archivist/, and each persisted event of
+   [registry], as the model holds them. *)
+let contract ~root ~(archivist : Openapi.document) ~table_files
+    (registry : Tables.Bus_registry.t) =
   let path = Filename.concat root protocol in
   let refuse message = { Decode.file = protocol; pointer = ""; message } in
   if not (Sys.file_exists path) then [ refuse "is missing" ]
@@ -286,23 +289,13 @@ let contract ~root (registry : Tables.Bus_registry.t) =
           match c with Stored_event { channel; _ } -> Some channel | _ -> None)
         registry.channels
     in
-    let routes =
-      match
-        Decode.at_pointer "/paths"
-          (Yojson.Safe.from_file
-             (Filename.concat root "specs/src/archivist/openapi.json"))
-      with
-      | Some (`Assoc paths) -> List.map fst paths
-      | _ -> []
-    in
+    let routes = List.map fst archivist.paths in
     List.concat_map (named "the schema")
       (List.filter (fun name -> not (anchored_entry name)) record_schemas
       @ [ "ArchivistConfig" ])
     @ List.concat_map
         (fun table -> named "the table" (Filename.basename table))
-        (List.filter
-           (String.starts_with ~prefix:"archivist/")
-           (Places.tables (Filename.concat root "specs/src")))
+        (List.filter (String.starts_with ~prefix:"archivist/") table_files)
     @ (if persisted = [] then
          [
            refuse

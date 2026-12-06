@@ -4,10 +4,16 @@
 
 let root = Sys.argv.(1)
 
-let registry =
+let spec =
   match Spec.load (Filename.concat root "specs/src") with
-  | Ok spec -> spec.tables.bus_registry
+  | Ok spec -> spec
   | Error _ -> failwith "Protocol's specs/src does not load"
+
+let registry = spec.tables.bus_registry
+
+let contract ~root =
+  Archivist_rules.contract ~root ~archivist:spec.archivist
+    ~table_files:spec.table_files
 
 let prose =
   In_channel.with_open_bin
@@ -16,39 +22,23 @@ let prose =
 
 let messages errors = List.map Decode.error_to_string errors
 
-(* A root whose ARCHIVIST.md is [text], beside Protocol's own Archivist
-   API and tables. *)
+(* A root whose ARCHIVIST.md is [text], and that holds nothing else: the
+   Archivist's API and tables are the model's. *)
 let rooted text =
   let copied = Filename.temp_dir "archivist" "" in
-  List.iter
-    (fun dir -> Sys.mkdir (Filename.concat copied dir) 0o755)
-    [ "contract"; "specs"; "specs/src"; "specs/src/archivist" ];
-  let write path text =
-    Out_channel.with_open_bin (Filename.concat copied path) (fun out ->
-        Out_channel.output_string out text)
-  in
-  Option.iter (write Archivist_rules.protocol) text;
-  List.iter
-    (fun file ->
-      write file
-        (In_channel.with_open_bin
-           (Filename.concat root file)
-           In_channel.input_all))
-    ("specs/src/archivist/openapi.json"
-    :: List.filter_map
-         (fun table ->
-           if String.starts_with ~prefix:"archivist/" table then
-             Some ("specs/src/" ^ table)
-           else None)
-         (Places.tables (Filename.concat root "specs/src")));
+  Sys.mkdir (Filename.concat copied "contract") 0o755;
+  Option.iter
+    (fun text ->
+      Out_channel.with_open_bin
+        (Filename.concat copied Archivist_rules.protocol) (fun out ->
+          Out_channel.output_string out text))
+    text;
   copied
 
 let without term = Re.replace_string (Re.compile (Re.str term)) ~by:"" prose
 
 let refused ~why text registry expected =
-  let found =
-    messages (Archivist_rules.contract ~root:(rooted text) registry)
-  in
+  let found = messages (contract ~root:(rooted text) registry) in
   if not (List.mem ("contract/ARCHIVIST.md: /: " ^ expected) found) then (
     Printf.eprintf
       "An ARCHIVIST.md that %s was not refused with:\n  %s\nbut with:\n" why
@@ -64,7 +54,7 @@ let persisted =
   |> Option.get
 
 let () =
-  (match messages (Archivist_rules.contract ~root registry) with
+  (match messages (contract ~root registry) with
   | [] -> ()
   | found ->
       prerr_endline "Protocol's ARCHIVIST.md is refused:";
