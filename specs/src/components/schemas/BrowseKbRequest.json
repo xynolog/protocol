@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BrowseKbRequest.json",
-  "type": "object",
   "description": "Request for the knowledge base's description of itself",
+  "type": "object",
   "properties": {}
 }

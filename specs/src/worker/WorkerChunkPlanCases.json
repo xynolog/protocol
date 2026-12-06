@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerChunkPlanCases.json",
   "description": "worker/chunk-plan-cases.json: the budget a unit opens with, the step that sizes the next piece, the walk over a text, and the descent into a piece whose reply failed.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -15,20 +10,20 @@
       "type": "object",
       "properties": {
         "growBelow": {
-          "type": "number",
-          "description": "A share of the output budget under which the next piece grows."
+          "description": "A share of the output budget under which the next piece grows.",
+          "type": "number"
         },
         "shrinkAbove": {
-          "type": "number",
-          "description": "A share of the output budget over which the next piece shrinks."
+          "description": "A share of the output budget over which the next piece shrinks.",
+          "type": "number"
         },
         "growFactor": {
-          "type": "number",
-          "description": "What a piece that grows is multiplied by."
+          "description": "What a piece that grows is multiplied by.",
+          "type": "number"
         },
         "shrinkFactor": {
-          "type": "number",
-          "description": "What a piece that shrinks is multiplied by."
+          "description": "What a piece that shrinks is multiplied by.",
+          "type": "number"
         }
       },
       "required": [
@@ -68,10 +63,10 @@
                     "$ref": "https://xynolog.org/protocol/InferenceLimits.json#/properties/maxOutputTokens"
                   },
                   "outputTokensPerHour": {
+                    "description": "How many output tokens the provider answers in an hour.",
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "description": "How many output tokens the provider answers in an hour."
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
@@ -81,50 +76,50 @@
                 "additionalProperties": false
               },
               "scaffoldTokens": {
+                "description": "The tokens of the prompt around the text.",
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "The tokens of the prompt around the text."
+                "maximum": 9007199254740991
               },
               "typesPerCall": {
+                "description": "How many families of span one call asks for.",
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 9007199254740991,
-                "description": "How many families of span one call asks for."
+                "maximum": 9007199254740991
               },
               "budget": {
                 "description": "What a unit opens with.",
                 "type": "object",
                 "properties": {
                   "size": {
+                    "description": "The size the first piece is cut at, in tokens.",
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991,
-                    "description": "The size the first piece is cut at, in tokens."
+                    "maximum": 9007199254740991
                   },
                   "overlap": {
+                    "description": "What each cut keeps of the piece before, in tokens.",
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991,
-                    "description": "What each cut keeps of the piece before, in tokens."
+                    "maximum": 9007199254740991
                   },
                   "floor": {
+                    "description": "The least a piece is cut at.",
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991,
-                    "description": "The least a piece is cut at."
+                    "maximum": 9007199254740991
                   },
                   "ceiling": {
+                    "description": "The most a piece is cut at.",
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991,
-                    "description": "The most a piece is cut at."
+                    "maximum": 9007199254740991
                   },
                   "outputBudget": {
+                    "description": "The most one call may answer.",
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991,
-                    "description": "The most one call may answer."
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
@@ -199,10 +194,10 @@
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
               },
               "size": {
+                "description": "The size the last piece was cut at.",
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 9007199254740991,
-                "description": "The size the last piece was cut at."
+                "maximum": 9007199254740991
               },
               "outcome": {
                 "description": "What the last piece cost.",
@@ -212,25 +207,25 @@
                     "description": "What the piece's descent recovered it at: a size, or `uncut`.",
                     "oneOf": [
                       {
+                        "description": "The size the descent recovered the piece at.",
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 9007199254740991,
-                        "description": "The size the descent recovered the piece at."
+                        "maximum": 9007199254740991
                       },
                       {
+                        "description": "The descent accepted the piece itself.",
                         "type": "string",
                         "enum": [
                           "uncut"
-                        ],
-                        "description": "The descent accepted the piece itself."
+                        ]
                       }
                     ]
                   },
                   "outputTokens": {
+                    "description": "What the provider counted over the piece's calls.",
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991,
-                    "description": "What the provider counted over the piece's calls."
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [],
@@ -258,10 +253,10 @@
                 "additionalProperties": false
               },
               "nextSize": {
+                "description": "The size of the next piece.",
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "The size of the next piece."
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -289,15 +284,15 @@
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
               },
               "text": {
-                "type": "string",
-                "description": "The text."
+                "description": "The text.",
+                "type": "string"
               },
               "budget": {
                 "$ref": "#/properties/cases/items/oneOf/0/properties/budget"
               },
               "outcomes": {
-                "type": "array",
                 "description": "What the runner answers for each piece in turn.",
+                "type": "array",
                 "items": {
                   "description": "What the runner answers for a piece.",
                   "type": "object",
@@ -320,34 +315,34 @@
                 }
               },
               "pieces": {
-                "type": "array",
                 "description": "The pieces the walk hands out.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
                     "at": {
+                      "description": "Where the piece was cut, in code points.",
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 9007199254740991,
-                      "description": "Where the piece was cut, in code points."
+                      "maximum": 9007199254740991
                     },
                     "to": {
+                      "description": "Where it ran to, in code points.",
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 9007199254740991,
-                      "description": "Where it ran to, in code points."
+                      "maximum": 9007199254740991
                     },
                     "size": {
+                      "description": "The size it was cut at.",
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 9007199254740991,
-                      "description": "The size it was cut at."
+                      "maximum": 9007199254740991
                     },
                     "next": {
+                      "description": "Where the next piece is cut, in code points.",
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 9007199254740991,
-                      "description": "Where the next piece is cut, in code points."
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -360,8 +355,8 @@
                 }
               },
               "completes": {
-                "type": "boolean",
-                "description": "Whether the walk reached the end of the text."
+                "description": "Whether the walk reached the end of the text.",
+                "type": "boolean"
               },
               "resume": {
                 "$ref": "https://xynolog.org/protocol/UnitCursor.json"
@@ -393,15 +388,15 @@
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
               },
               "piece": {
+                "description": "The piece.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The piece."
+                "minLength": 1
               },
               "overlap": {
+                "description": "The overlap the piece was cut with, in tokens.",
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "The overlap the piece was cut with, in tokens."
+                "maximum": 9007199254740991
               },
               "replies": {
                 "$ref": "#/properties/cases/items/oneOf/5/properties/replies"
@@ -414,8 +409,8 @@
                 "type": "object",
                 "properties": {
                   "items": {
-                    "type": "array",
                     "description": "The items of every accepted piece, in order.",
+                    "type": "array",
                     "items": {
                       "type": "string"
                     }
@@ -424,14 +419,14 @@
                     "$ref": "#/properties/cases/items/oneOf/2/properties/outcome/properties/recovered"
                   },
                   "outputTokens": {
+                    "description": "The sum over the calls that answered.",
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991,
-                    "description": "The sum over the calls that answered."
+                    "maximum": 9007199254740991
                   },
                   "counted": {
-                    "type": "array",
                     "description": "The count of each accepted piece that had one.",
+                    "type": "array",
                     "items": {
                       "type": "integer",
                       "minimum": 0,
@@ -439,8 +434,8 @@
                     }
                   },
                   "underReported": {
-                    "type": "array",
                     "description": "The verdict of each collapse accepted.",
+                    "type": "array",
                     "items": {
                       "$ref": "https://xynolog.org/protocol/WorkerFailureClassCases.json#/properties/cases/items/properties/failure/oneOf/0/properties/verdict"
                     }
@@ -486,9 +481,8 @@
                 "$ref": "#/properties/cases/items/oneOf/4/properties/overlap"
               },
               "replies": {
-                "type": "array",
-                "minItems": 1,
                 "description": "What the runner answers to each call in turn.",
+                "type": "array",
                 "items": {
                   "oneOf": [
                     {
@@ -497,23 +491,23 @@
                       "type": "object",
                       "properties": {
                         "items": {
-                          "type": "array",
                           "description": "What the reply found.",
+                          "type": "array",
                           "items": {
                             "type": "string"
                           }
                         },
                         "outputTokens": {
+                          "description": "What the provider counted.",
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 9007199254740991,
-                          "description": "What the provider counted."
+                          "maximum": 9007199254740991
                         },
                         "counted": {
+                          "description": "The mentions the call priced.",
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 9007199254740991,
-                          "description": "The mentions the call priced."
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
@@ -536,27 +530,27 @@
                       "additionalProperties": false
                     }
                   ]
-                }
+                },
+                "minItems": 1
               },
               "asked": {
-                "type": "array",
-                "minItems": 1,
                 "description": "The calls that must have been made.",
+                "type": "array",
                 "items": {
                   "description": "The span of the piece a call asked about.",
                   "type": "object",
                   "properties": {
                     "from": {
+                      "description": "Where the span starts, in code points.",
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 9007199254740991,
-                      "description": "Where the span starts, in code points."
+                      "maximum": 9007199254740991
                     },
                     "to": {
+                      "description": "Where it ends, in code points.",
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 9007199254740991,
-                      "description": "Where it ends, in code points."
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -564,13 +558,14 @@
                     "to"
                   ],
                   "additionalProperties": false
-                }
+                },
+                "minItems": 1
               },
               "raises": {
+                "description": "The index in `replies` of the failure the descent ends with.",
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "The index in `replies` of the failure the descent ends with."
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -592,5 +587,10 @@
     "sizing",
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

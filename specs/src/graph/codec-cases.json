@@ -323,8 +323,8 @@
           "type": "SpecificResource",
           "motivation": "linking",
           "created": "2020-03-04T05:06:07.000Z",
-          "source": "res-2",
-          "modified": "2021-01-02T03:04:05.000Z"
+          "modified": "2021-01-02T03:04:05.000Z",
+          "source": "res-2"
         },
         "json": {
           "creator": {
@@ -461,8 +461,8 @@
           "motivation": "linking",
           "created": "2020-03-04T05:06:07.000Z",
           "source": "res-2",
-          "selector": "{\"type\": \"TextQuoteSelector\", \"exact\": \"Black Hawk\", \"prefix\": \"Chief \", \"suffix\": \" led\"}",
           "exact": "Black Hawk",
+          "selector": "{\"type\": \"TextQuoteSelector\", \"exact\": \"Black Hawk\", \"prefix\": \"Chief \", \"suffix\": \" led\"}",
           "creator": "{\"@type\": \"Person\", \"@id\": \"did:web:example.org:users:ada\"}"
         },
         "tags": [
@@ -987,8 +987,8 @@
           ]
         },
         "updates": {
-          "id": "ann-other",
-          "body": []
+          "body": [],
+          "id": "ann-other"
         },
         "annotation": {
           "@context": "http://www.w3.org/ns/anno.jsonld",

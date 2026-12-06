@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BindInitiateCommand.json",
-  "type": "object",
   "description": "Command payload sent on the bind:initiate bus channel to start a bind flow.",
+  "type": "object",
   "properties": {
     "annotationId": {
       "$ref": "https://xynolog.org/protocol/AnnotationId.json",
@@ -13,15 +13,15 @@
       "description": "Branded ResourceId of the resource being bound to"
     },
     "defaultTitle": {
-      "type": "string",
-      "description": "Default title for the bound annotation"
+      "description": "Default title for the bound annotation",
+      "type": "string"
     },
     "entityTypes": {
+      "description": "Entity types to associate with the annotation",
       "type": "array",
       "items": {
         "type": "string"
-      },
-      "description": "Entity types to associate with the annotation"
+      }
     }
   },
   "required": [

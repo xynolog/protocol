@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BrowseEventsResult.json",
-  "type": "object",
   "description": "Result of browsing events for a resource",
+  "type": "object",
   "properties": {
     "response": {
       "$ref": "https://xynolog.org/protocol/GetEventsResponse.json"

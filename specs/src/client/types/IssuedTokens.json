@@ -2,16 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/IssuedTokens.json",
   "title": "IssuedTokens",
-  "type": "object",
   "description": "The tokens an issuer issued at the end of a sign-in.",
+  "type": "object",
   "properties": {
     "access": {
-      "type": "string",
-      "description": "The access token: short-lived, sent as a Bearer token."
+      "description": "The access token: short-lived, sent as a Bearer token.",
+      "type": "string"
     },
     "refresh": {
-      "type": "string",
-      "description": "The refresh token: what renews the access token without another sign-in."
+      "description": "The refresh token: what renews the access token without another sign-in.",
+      "type": "string"
     }
   },
   "required": [

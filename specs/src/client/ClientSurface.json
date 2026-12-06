@@ -12,49 +12,49 @@
       "type": "object",
       "properties": {
         "promise": {
+          "description": "What a `promise` method returns.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `promise` method returns."
+          "pattern": "\\S"
         },
         "stream": {
+          "description": "What a `stream` method returns.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `stream` method returns."
+          "pattern": "\\S"
         },
         "delegation": {
+          "description": "What a `delegation` method returns.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `delegation` method returns."
+          "pattern": "\\S"
         },
         "upload": {
+          "description": "What a `upload` method returns.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `upload` method returns."
+          "pattern": "\\S"
         },
         "cache": {
+          "description": "What a `cache` method returns.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `cache` method returns."
+          "pattern": "\\S"
         },
         "signal": {
+          "description": "What a `signal` method returns.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `signal` method returns."
+          "pattern": "\\S"
         },
         "count": {
+          "description": "What a `count` method returns.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `count` method returns."
+          "pattern": "\\S"
         },
         "events": {
+          "description": "What a `events` method returns.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `events` method returns."
+          "pattern": "\\S"
         },
         "claims": {
+          "description": "What a `claims` method returns.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `claims` method returns."
+          "pattern": "\\S"
         }
       },
       "required": [
@@ -75,34 +75,34 @@
       "type": "object",
       "properties": {
         "request": {
+          "description": "What a `request` method does first.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `request` method does first."
+          "pattern": "\\S"
         },
         "emit": {
+          "description": "What a `emit` method does first.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `emit` method does first."
+          "pattern": "\\S"
         },
         "local": {
+          "description": "What a `local` method does first.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `local` method does first."
+          "pattern": "\\S"
         },
         "content": {
+          "description": "What a `content` method does first.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `content` method does first."
+          "pattern": "\\S"
         },
         "gateway": {
+          "description": "What a `gateway` method does first.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `gateway` method does first."
+          "pattern": "\\S"
         },
         "observes": {
+          "description": "What a `observes` method does first.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What a `observes` method does first."
+          "pattern": "\\S"
         }
       },
       "required": [
@@ -133,35 +133,34 @@
       "additionalProperties": false
     },
     "namespaces": {
-      "type": "array",
-      "minItems": 1,
       "description": "Every namespace of a client.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "namespace": {
+            "description": "The namespace, in camelCase.",
             "type": "string",
-            "minLength": 1,
-            "description": "The namespace, in camelCase."
+            "minLength": 1
           },
           "docs": {
+            "description": "What the namespace is.",
             "type": "string",
-            "pattern": "\\S",
-            "description": "What the namespace is."
+            "pattern": "\\S"
           },
           "methods": {
-            "type": "array",
-            "minItems": 1,
             "description": "The namespace's methods.",
+            "type": "array",
             "items": {
               "type": "object",
               "properties": {
                 "method": {
+                  "description": "The method, in camelCase.",
                   "type": "string",
-                  "minLength": 1,
-                  "description": "The method, in camelCase."
+                  "minLength": 1
                 },
                 "shape": {
+                  "description": "What the method returns: a key of `shapes`.",
                   "type": "string",
                   "enum": [
                     "promise",
@@ -173,8 +172,7 @@
                     "count",
                     "events",
                     "claims"
-                  ],
-                  "description": "What the method returns: a key of `shapes`."
+                  ]
                 },
                 "via": {
                   "description": "What the method does first: one key of `via`.",
@@ -223,9 +221,9 @@
                       "type": "object",
                       "properties": {
                         "content": {
+                          "description": "An operation of the content transport.",
                           "type": "string",
-                          "minLength": 1,
-                          "description": "An operation of the content transport."
+                          "minLength": 1
                         }
                       },
                       "required": [
@@ -238,9 +236,9 @@
                       "type": "object",
                       "properties": {
                         "gateway": {
+                          "description": "One of the gateway's own operations.",
                           "type": "string",
-                          "minLength": 1,
-                          "description": "One of the gateway's own operations."
+                          "minLength": 1
                         }
                       },
                       "required": [
@@ -264,8 +262,8 @@
                   ]
                 },
                 "parameters": {
-                  "type": "array",
                   "description": "What the method takes, in order: each parameter by its name, the name a case's `args` give it, with what it is, and whether a caller must give it. Empty when the method takes nothing.",
+                  "type": "array",
                   "items": {
                     "oneOf": [
                       {
@@ -273,9 +271,9 @@
                         "type": "object",
                         "properties": {
                           "parameter": {
+                            "description": "The parameter, in camelCase.",
                             "type": "string",
-                            "pattern": "^[a-z][A-Za-z]*$",
-                            "description": "The parameter, in camelCase."
+                            "pattern": "^[a-z][A-Za-z]*$"
                           },
                           "schema": {
                             "description": "What the parameter is. Left out where it is the SDK's own: its error, which no schema states.",
@@ -285,14 +283,13 @@
                                 "type": "object",
                                 "properties": {
                                   "$ref": {
+                                    "description": "The $id of a component, a member within one, or a client type of specs/src/client/types: an object is always one of these, so that it is named.",
                                     "type": "string",
-                                    "pattern": "^https://xynolog\\.org/protocol/[A-Z][A-Za-z]*\\.json(#(/properties/[a-z][A-Za-z]*)+)?$",
-                                    "description": "The $id of a component, a member within one, or a client type of specs/src/client/types: an object is always one of these, so that it is named."
+                                    "pattern": "^https://xynolog\\.org/protocol/[A-Z][A-Za-z]*\\.json(#(/properties/[a-z][A-Za-z]*)+)?$"
                                   },
                                   "typeArguments": {
-                                    "type": "object",
-                                    "minProperties": 1,
                                     "description": "What each of the client type's type parameters is here, by its name: a type parameter of the unit it is given in, or a schema a value decides; one for each the client type's x-xynolog-typeParameters states, and only where it states any.",
+                                    "type": "object",
                                     "additionalProperties": {
                                       "oneOf": [
                                         {
@@ -302,7 +299,8 @@
                                           "$ref": "#/properties/namespaces/items/properties/methods/items/properties/parameters/items/oneOf/0/properties/schema/oneOf/3"
                                         }
                                       ]
-                                    }
+                                    },
+                                    "minProperties": 1
                                   }
                                 },
                                 "required": [
@@ -315,37 +313,37 @@
                                 "type": "object",
                                 "properties": {
                                   "type": {
+                                    "description": "The value's type, where no component states one.",
                                     "type": "string",
                                     "enum": [
                                       "integer",
                                       "string",
                                       "boolean"
-                                    ],
-                                    "description": "The value's type, where no component states one."
+                                    ]
                                   },
                                   "minimum": {
+                                    "description": "The least an integer may be.",
                                     "type": "integer",
                                     "minimum": -9007199254740991,
-                                    "maximum": 9007199254740991,
-                                    "description": "The least an integer may be."
+                                    "maximum": 9007199254740991
                                   },
                                   "maximum": {
+                                    "description": "The most an integer may be.",
                                     "type": "integer",
                                     "minimum": -9007199254740991,
-                                    "maximum": 9007199254740991,
-                                    "description": "The most an integer may be."
+                                    "maximum": 9007199254740991
                                   },
                                   "format": {
+                                    "description": "The string's format, where it has one: `date-time` is an RFC 3339 time.",
                                     "type": "string",
                                     "enum": [
                                       "date-time"
-                                    ],
-                                    "description": "The string's format, where it has one: `date-time` is an RFC 3339 time."
+                                    ]
                                   },
                                   "description": {
+                                    "description": "What the value is.",
                                     "type": "string",
-                                    "pattern": "\\S",
-                                    "description": "What the value is."
+                                    "pattern": "\\S"
                                   }
                                 },
                                 "required": [
@@ -359,9 +357,9 @@
                                 "type": "object",
                                 "properties": {
                                   "typeParameter": {
+                                    "description": "A type parameter of the state unit the member is of, by its name: what it is, the unit's maker says.",
                                     "type": "string",
-                                    "pattern": "^[A-Z][A-Za-z]*$",
-                                    "description": "A type parameter of the state unit the member is of, by its name: what it is, the unit's maker says."
+                                    "pattern": "^[A-Z][A-Za-z]*$"
                                   }
                                 },
                                 "required": [
@@ -374,8 +372,8 @@
                                 "type": "object",
                                 "properties": {
                                   "decided": {
-                                    "type": "object",
                                     "description": "What a value decides: the schema a table names for it.",
+                                    "type": "object",
                                     "properties": {
                                       "by": {
                                         "description": "What decides it.",
@@ -385,9 +383,9 @@
                                             "type": "object",
                                             "properties": {
                                               "member": {
+                                                "description": "A member beside the function, whose value is of an enum: the schema is what the function's `takes` names for it.",
                                                 "type": "string",
-                                                "minLength": 1,
-                                                "description": "A member beside the function, whose value is of an enum: the schema is what the function's `takes` names for it."
+                                                "minLength": 1
                                               }
                                             },
                                             "required": [
@@ -400,9 +398,9 @@
                                             "type": "object",
                                             "properties": {
                                               "parameter": {
+                                                "description": "Another parameter of the function, whose value names a channel or an operation of bus/registry.json: the schema is what the registry states the channel, or the operation's request or result, carries.",
                                                 "type": "string",
-                                                "pattern": "^[a-z][A-Za-z]*$",
-                                                "description": "Another parameter of the function, whose value names a channel or an operation of bus/registry.json: the schema is what the registry states the channel, or the operation's request or result, carries."
+                                                "pattern": "^[a-z][A-Za-z]*$"
                                               }
                                             },
                                             "required": [
@@ -413,14 +411,14 @@
                                         ]
                                       },
                                       "in": {
+                                        "description": "The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.",
                                         "type": "string",
                                         "enum": [
                                           "takes",
                                           "channels",
                                           "request",
                                           "result"
-                                        ],
-                                        "description": "The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries."
+                                        ]
                                       }
                                     },
                                     "required": [
@@ -438,12 +436,12 @@
                             ]
                           },
                           "required": {
-                            "type": "boolean",
-                            "description": "Whether a caller must give it. A parameter a caller need not give is left out; null is a value, which a caller gives only where the parameter is absent."
+                            "description": "Whether a caller must give it. A parameter a caller need not give is left out; null is a value, which a caller gives only where the parameter is absent.",
+                            "type": "boolean"
                           },
                           "absent": {
-                            "type": "boolean",
-                            "description": "Whether a caller may give null, for nothing: apart from `required`, which says whether it may be left out. Left out, it is false."
+                            "description": "Whether a caller may give null, for nothing: apart from `required`, which says whether it may be left out. Left out, it is false.",
+                            "type": "boolean"
                           },
                           "refused": {
                             "$ref": "#/properties/namespaces/items/properties/methods/items/properties/parameters/items/oneOf/0/properties/schema/oneOf/0",
@@ -461,19 +459,20 @@
                         "type": "object",
                         "properties": {
                           "parameter": {
+                            "description": "The parameter, in camelCase.",
                             "type": "string",
-                            "pattern": "^[a-z][A-Za-z]*$",
-                            "description": "The parameter, in camelCase."
+                            "pattern": "^[a-z][A-Za-z]*$"
                           },
                           "calls": {
                             "$ref": "#/properties/namespaces/items/properties/methods/items/properties/parameters/items/oneOf/0/properties/schema",
                             "$comment": "What the callback is handed, each time it is called."
                           },
                           "required": {
-                            "type": "boolean",
-                            "description": "Whether a caller must give it."
+                            "description": "Whether a caller must give it.",
+                            "type": "boolean"
                           },
                           "returns": {
+                            "$comment": "What the callback gives back each time it is called: null when it gives nothing.",
                             "anyOf": [
                               {
                                 "$ref": "#/properties/namespaces/items/properties/methods/items/properties/parameters/items/oneOf/0/properties/schema"
@@ -481,8 +480,7 @@
                               {
                                 "type": "null"
                               }
-                            ],
-                            "$comment": "What the callback gives back each time it is called: null when it gives nothing."
+                            ]
                           }
                         },
                         "required": [
@@ -508,9 +506,8 @@
                   ]
                 },
                 "cases": {
-                  "type": "array",
-                  "minItems": 1,
                   "description": "What calling the method does.",
+                  "type": "array",
                   "items": {
                     "type": "object",
                     "properties": {
@@ -527,9 +524,8 @@
                         "$comment": "What what it sent is answered with, or null: JSON, as it is given."
                       },
                       "then": {
-                        "type": "array",
-                        "minItems": 1,
                         "description": "What the call sends next, in order.",
+                        "type": "array",
                         "items": {
                           "oneOf": [
                             {
@@ -554,9 +550,9 @@
                               "type": "object",
                               "properties": {
                                 "content": {
+                                  "description": "An operation of the content transport.",
                                   "type": "string",
-                                  "minLength": 1,
-                                  "description": "An operation of the content transport."
+                                  "minLength": 1
                                 },
                                 "sends": {
                                   "$comment": "What it sends: JSON, as it is given."
@@ -569,12 +565,13 @@
                               "additionalProperties": false
                             }
                           ]
-                        }
+                        },
+                        "minItems": 1
                       },
                       "correlationId": {
+                        "description": "The correlation id the call carries.",
                         "type": "string",
-                        "minLength": 1,
-                        "description": "The correlation id the call carries."
+                        "minLength": 1
                       }
                     },
                     "required": [
@@ -582,7 +579,8 @@
                       "sends"
                     ],
                     "additionalProperties": false
-                  }
+                  },
+                  "minItems": 1
                 }
               },
               "required": [
@@ -594,7 +592,8 @@
                 "cases"
               ],
               "additionalProperties": false
-            }
+            },
+            "minItems": 1
           }
         },
         "required": [
@@ -603,53 +602,51 @@
           "methods"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "worker": {
-      "type": "array",
-      "minItems": 1,
       "description": "What a worker is handed.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "handed": {
+            "description": "What a worker is handed.",
             "type": "string",
-            "minLength": 1,
-            "description": "What a worker is handed."
+            "minLength": 1
           },
           "docs": {
+            "description": "What it is.",
             "type": "string",
-            "pattern": "\\S",
-            "description": "What it is."
+            "pattern": "\\S"
           },
           "record": {
+            "description": "The client type, of client/types and by its name, whose properties are what it holds as data: each is one of its members, which are first, in its order, and take nothing. An SDK's handed has the record whole beside them, a value of that type.",
             "type": "string",
-            "pattern": "^[A-Z][A-Za-z0-9]*$",
-            "description": "The client type, of client/types and by its name, whose properties are what it holds as data: each is one of its members, which are first, in its order, and take nothing. An SDK's handed has the record whole beside them, a value of that type."
+            "pattern": "^[A-Z][A-Za-z0-9]*$"
           },
           "members": {
-            "type": "array",
-            "minItems": 1,
             "description": "Its members.",
+            "type": "array",
             "items": {
               "type": "object",
               "properties": {
                 "member": {
+                  "description": "The member, by its name.",
                   "type": "string",
-                  "minLength": 1,
-                  "description": "The member, by its name."
+                  "minLength": 1
                 },
                 "named": {
-                  "type": "object",
-                  "minProperties": 1,
                   "description": "Each SDK whose ecosystem names the member, with its name and why.",
+                  "type": "object",
                   "additionalProperties": {
                     "type": "object",
                     "properties": {
                       "name": {
+                        "description": "The SDK's name for the member.",
                         "type": "string",
-                        "minLength": 1,
-                        "description": "The SDK's name for the member."
+                        "minLength": 1
                       },
                       "why": {
                         "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
@@ -660,15 +657,16 @@
                       "why"
                     ],
                     "additionalProperties": false
-                  }
+                  },
+                  "minProperties": 1
                 },
                 "takes": {
-                  "type": "object",
-                  "minProperties": 1,
                   "description": "Each verb whose job the member is of, with the schema of what it takes or gives.",
+                  "type": "object",
                   "additionalProperties": {
                     "$ref": "https://xynolog.org/protocol/BusRegistry.json#/properties/channels/items/oneOf/0/properties/schema"
-                  }
+                  },
+                  "minProperties": 1
                 },
                 "gives": {
                   "description": "What the member gives its reader, whatever the SDK spells it as: a property or a call, a promise or a callback, a watched value or an observable. The schema it names is Protocol's; the form, the type each SDK holds it in.",
@@ -677,19 +675,19 @@
                       "type": "object",
                       "properties": {
                         "form": {
+                          "description": "Read when asked.",
                           "type": "string",
                           "enum": [
                             "value"
-                          ],
-                          "description": "Read when asked."
+                          ]
                         },
                         "schema": {
                           "$ref": "#/properties/namespaces/items/properties/methods/items/properties/parameters/items/oneOf/0/properties/schema",
                           "$comment": "What it holds. Absent when it is the SDK's own: its client, its error."
                         },
                         "absent": {
-                          "type": "boolean",
-                          "description": "Whether it may hold nothing yet: the SDK's null, or its absent value. Left out when it always holds one."
+                          "description": "Whether it may hold nothing yet: the SDK's null, or its absent value. Left out when it always holds one.",
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -701,19 +699,19 @@
                       "type": "object",
                       "properties": {
                         "form": {
+                          "description": "A current value, and each change told to its readers.",
                           "type": "string",
                           "enum": [
                             "watched"
-                          ],
-                          "description": "A current value, and each change told to its readers."
+                          ]
                         },
                         "schema": {
                           "$ref": "#/properties/namespaces/items/properties/methods/items/properties/parameters/items/oneOf/0/properties/schema",
                           "$comment": "What it holds. Absent when it is the SDK's own: its client, its error."
                         },
                         "absent": {
-                          "type": "boolean",
-                          "description": "Whether it may hold nothing yet: the SDK's null, or its absent value. Left out when it always holds one."
+                          "description": "Whether it may hold nothing yet: the SDK's null, or its absent value. Left out when it always holds one.",
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -725,11 +723,11 @@
                       "type": "object",
                       "properties": {
                         "form": {
+                          "description": "Each of what it tells, as it tells it, with no current value.",
                           "type": "string",
                           "enum": [
                             "stream"
-                          ],
-                          "description": "Each of what it tells, as it tells it, with no current value."
+                          ]
                         },
                         "schema": {
                           "$ref": "#/properties/namespaces/items/properties/methods/items/properties/parameters/items/oneOf/0/properties/schema",
@@ -745,11 +743,11 @@
                       "type": "object",
                       "properties": {
                         "form": {
+                          "description": "Settles once, giving nothing.",
                           "type": "string",
                           "enum": [
                             "settles"
-                          ],
-                          "description": "Settles once, giving nothing."
+                          ]
                         }
                       },
                       "required": [
@@ -761,11 +759,11 @@
                       "type": "object",
                       "properties": {
                         "form": {
+                          "description": "Tells its reader a cancellation, in the SDK's own type of one.",
                           "type": "string",
                           "enum": [
                             "cancels"
-                          ],
-                          "description": "Tells its reader a cancellation, in the SDK's own type of one."
+                          ]
                         }
                       },
                       "required": [
@@ -777,15 +775,15 @@
                       "type": "object",
                       "properties": {
                         "form": {
+                          "description": "A call that takes what it is given.",
                           "type": "string",
                           "enum": [
                             "function"
-                          ],
-                          "description": "A call that takes what it is given."
+                          ]
                         },
                         "signature": {
-                          "type": "object",
                           "description": "What it takes and what it gives back. Left out, both are the SDK's to type (a cache's persister and its queries), and stated nowhere.",
+                          "type": "object",
                           "properties": {
                             "parameters": {
                               "$ref": "#/properties/namespaces/items/properties/methods/items/properties/parameters",
@@ -811,9 +809,9 @@
                                   "type": "object",
                                   "properties": {
                                     "handed": {
+                                      "description": "The handed of `worker` it gives.",
                                       "type": "string",
-                                      "pattern": "^[a-z][A-Za-z]*$",
-                                      "description": "The handed of `worker` it gives."
+                                      "pattern": "^[a-z][A-Za-z]*$"
                                     }
                                   },
                                   "required": [
@@ -826,9 +824,9 @@
                                   "type": "object",
                                   "properties": {
                                     "function": {
+                                      "description": "The member beside it whose function it gives, which takes and returns what that member's does.",
                                       "type": "string",
-                                      "pattern": "^[a-z][A-Za-z]*$",
-                                      "description": "The member beside it whose function it gives, which takes and returns what that member's does."
+                                      "pattern": "^[a-z][A-Za-z]*$"
                                     }
                                   },
                                   "required": [
@@ -874,8 +872,8 @@
                               ]
                             },
                             "absent": {
-                              "type": "boolean",
-                              "description": "Whether what it returns may be nothing. Left out, it is false: a function that returns nothing at all says so by its null returns."
+                              "description": "Whether what it returns may be nothing. Left out, it is false: a function that returns nothing at all says so by its null returns.",
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -898,7 +896,8 @@
                 "gives"
               ],
               "additionalProperties": false
-            }
+            },
+            "minItems": 1
           }
         },
         "required": [
@@ -907,59 +906,58 @@
           "members"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "stateUnits": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each state unit.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "unit": {
+            "description": "The unit.",
             "type": "string",
-            "minLength": 1,
-            "description": "The unit."
+            "minLength": 1
           },
           "docs": {
+            "description": "What the unit is.",
             "type": "string",
-            "pattern": "\\S",
-            "description": "What the unit is."
+            "pattern": "\\S"
           },
           "made": {
-            "type": "object",
-            "minProperties": 1,
             "description": "What each SDK makes it as.",
+            "type": "object",
             "additionalProperties": {
               "type": "string",
               "minLength": 1
-            }
+            },
+            "minProperties": 1
           },
           "madeBy": {
-            "type": "object",
-            "minProperties": 1,
             "description": "Each SDK whose public function makes the unit, where its constructor does not.",
+            "type": "object",
             "additionalProperties": {
               "type": "string",
               "minLength": 1
-            }
+            },
+            "minProperties": 1
           },
           "typeParameters": {
-            "type": "array",
-            "minItems": 1,
             "description": "What its maker decides for it, each a type it is generic over, which its members name as a typeParameter.",
+            "type": "array",
             "items": {
               "type": "object",
               "properties": {
                 "name": {
+                  "description": "The type parameter, by its name.",
                   "type": "string",
-                  "pattern": "^[A-Z][A-Za-z]*$",
-                  "description": "The type parameter, by its name."
+                  "pattern": "^[A-Z][A-Za-z]*$"
                 },
                 "docs": {
+                  "description": "What it is.",
                   "type": "string",
-                  "pattern": "\\S",
-                  "description": "What it is."
+                  "pattern": "\\S"
                 }
               },
               "required": [
@@ -967,18 +965,19 @@
                 "docs"
               ],
               "additionalProperties": false
-            }
+            },
+            "minItems": 1
           },
           "members": {
-            "type": "array",
             "description": "Its members.",
+            "type": "array",
             "items": {
               "type": "object",
               "properties": {
                 "member": {
+                  "description": "The member, by its name.",
                   "type": "string",
-                  "minLength": 1,
-                  "description": "The member, by its name."
+                  "minLength": 1
                 },
                 "gives": {
                   "$ref": "#/properties/worker/items/properties/members/items/properties/gives"
@@ -1000,37 +999,37 @@
           "members"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "wire": {
       "description": "The typed bus over a client's transport.",
       "type": "object",
       "properties": {
         "docs": {
+          "description": "What the bus is.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What the bus is."
+          "pattern": "\\S"
         },
         "made": {
-          "type": "object",
-          "minProperties": 1,
           "description": "What each SDK makes it as.",
+          "type": "object",
           "additionalProperties": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "minProperties": 1
         },
         "members": {
-          "type": "array",
-          "minItems": 1,
           "description": "Its members.",
+          "type": "array",
           "items": {
             "type": "object",
             "properties": {
               "member": {
+                "description": "The member, by its name.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The member, by its name."
+                "minLength": 1
               },
               "gives": {
                 "$ref": "#/properties/worker/items/properties/members/items/properties/gives"
@@ -1041,7 +1040,8 @@
               "gives"
             ],
             "additionalProperties": false
-          }
+          },
+          "minItems": 1
         }
       },
       "required": [
@@ -1056,37 +1056,37 @@
       "type": "object",
       "properties": {
         "docs": {
+          "description": "What the storage is.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "What the storage is."
+          "pattern": "\\S"
         },
         "made": {
-          "type": "object",
-          "minProperties": 1,
           "description": "What each SDK makes it as.",
+          "type": "object",
           "additionalProperties": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "minProperties": 1
         },
         "members": {
-          "type": "array",
-          "minItems": 1,
           "description": "Its members.",
+          "type": "array",
           "items": {
             "type": "object",
             "properties": {
               "member": {
+                "description": "The member, by its name.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The member, by its name."
+                "minLength": 1
               }
             },
             "required": [
               "member"
             ],
             "additionalProperties": false
-          }
+          },
+          "minItems": 1
         }
       },
       "required": [
@@ -1097,35 +1097,33 @@
       "additionalProperties": false
     },
     "modules": {
-      "type": "array",
-      "minItems": 1,
       "description": "What each SDK has beside its namespaces.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "module": {
+            "description": "The module.",
             "type": "string",
-            "minLength": 1,
-            "description": "The module."
+            "minLength": 1
           },
           "docs": {
+            "description": "What the module is.",
             "type": "string",
-            "pattern": "\\S",
-            "description": "What the module is."
+            "pattern": "\\S"
           },
           "members": {
-            "type": "array",
-            "minItems": 1,
             "description": "The module's members.",
+            "type": "array",
             "items": {
               "oneOf": [
                 {
                   "type": "object",
                   "properties": {
                     "member": {
+                      "description": "The member, as the table spells it.",
                       "type": "string",
-                      "minLength": 1,
-                      "description": "The member, as the table spells it."
+                      "minLength": 1
                     },
                     "kind": {
                       "type": "string",
@@ -1144,9 +1142,9 @@
                   "type": "object",
                   "properties": {
                     "member": {
+                      "description": "The member, as the table spells it.",
                       "type": "string",
-                      "minLength": 1,
-                      "description": "The member, as the table spells it."
+                      "minLength": 1
                     },
                     "kind": {
                       "type": "string",
@@ -1155,13 +1153,13 @@
                       ]
                     },
                     "named": {
-                      "type": "object",
-                      "minProperties": 1,
                       "description": "Each SDK, with its own name for it.",
+                      "type": "object",
                       "additionalProperties": {
                         "type": "string",
                         "minLength": 1
-                      }
+                      },
+                      "minProperties": 1
                     }
                   },
                   "required": [
@@ -1174,9 +1172,9 @@
                   "type": "object",
                   "properties": {
                     "member": {
+                      "description": "The member, as the table spells it.",
                       "type": "string",
-                      "minLength": 1,
-                      "description": "The member, as the table spells it."
+                      "minLength": 1
                     },
                     "kind": {
                       "type": "string",
@@ -1185,34 +1183,34 @@
                       ]
                     },
                     "named": {
-                      "type": "object",
-                      "minProperties": 1,
                       "description": "Each SDK, with its own name for it.",
+                      "type": "object",
                       "additionalProperties": {
                         "type": "string",
                         "minLength": 1
-                      }
+                      },
+                      "minProperties": 1
                     },
                     "fieldsNamed": {
-                      "type": "object",
-                      "minProperties": 1,
                       "description": "Each SDK, with its own name for some fields.",
+                      "type": "object",
                       "additionalProperties": {
                         "type": "object",
                         "additionalProperties": {
                           "type": "string",
                           "minLength": 1
                         }
-                      }
+                      },
+                      "minProperties": 1
                     },
                     "fields": {
-                      "type": "array",
-                      "minItems": 1,
                       "description": "The type's fields.",
+                      "type": "array",
                       "items": {
                         "type": "string",
                         "minLength": 1
-                      }
+                      },
+                      "minItems": 1
                     }
                   },
                   "required": [
@@ -1225,9 +1223,9 @@
                   "type": "object",
                   "properties": {
                     "member": {
+                      "description": "The member, as the table spells it.",
                       "type": "string",
-                      "minLength": 1,
-                      "description": "The member, as the table spells it."
+                      "minLength": 1
                     },
                     "kind": {
                       "type": "string",
@@ -1236,36 +1234,36 @@
                       ]
                     },
                     "named": {
-                      "type": "object",
-                      "minProperties": 1,
                       "description": "Each SDK, with its own name for it.",
+                      "type": "object",
                       "additionalProperties": {
                         "type": "string",
                         "minLength": 1
-                      }
+                      },
+                      "minProperties": 1
                     },
                     "names": {
-                      "type": "object",
                       "description": "For a constant that is the channels a stream names: the reply channels of each operation of `repliesOf`, then each channel of `channels`, each of bus/registry.json.",
+                      "type": "object",
                       "properties": {
                         "repliesOf": {
-                          "type": "array",
-                          "minItems": 1,
-                          "uniqueItems": true,
                           "description": "Each operation, by its request channel, whose reply channels it names.",
+                          "type": "array",
                           "items": {
                             "type": "string",
                             "minLength": 1
-                          }
+                          },
+                          "minItems": 1,
+                          "uniqueItems": true
                         },
                         "channels": {
-                          "type": "array",
-                          "uniqueItems": true,
                           "description": "Each other channel it names; none when it names only replies.",
+                          "type": "array",
                           "items": {
                             "type": "string",
                             "minLength": 1
-                          }
+                          },
+                          "uniqueItems": true
                         }
                       },
                       "required": [
@@ -1285,7 +1283,8 @@
                   "additionalProperties": false
                 }
               ]
-            }
+            },
+            "minItems": 1
           }
         },
         "required": [
@@ -1294,55 +1293,55 @@
           "members"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "clock": {
-      "type": "array",
-      "minItems": 1,
       "description": "What a caller controls of an SDK's time and chance.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "source": {
+            "description": "The source.",
             "type": "string",
-            "minLength": 1,
-            "description": "The source."
+            "minLength": 1
           },
           "docs": {
+            "description": "What the source is.",
             "type": "string",
-            "pattern": "\\S",
-            "description": "What the source is."
+            "pattern": "\\S"
           },
           "typeWords": {
-            "type": "array",
-            "minItems": 1,
             "description": "The words a type of the source is named by.",
+            "type": "array",
             "items": {
               "type": "string",
               "minLength": 1
-            }
+            },
+            "minItems": 1
           },
           "outside": {
-            "type": "object",
             "description": "Each SDK whose caller controls the source from outside it, with how.",
+            "type": "object",
             "additionalProperties": {
+              "description": "How.",
               "type": "string",
-              "pattern": "\\S",
-              "description": "How."
+              "pattern": "\\S"
             }
           },
           "takes": {
-            "type": "object",
             "description": "Each SDK, with each public maker that takes the source and the types it takes it as.",
+            "type": "object",
             "additionalProperties": {
               "type": "object",
               "additionalProperties": {
                 "type": "array",
-                "minItems": 1,
                 "items": {
                   "type": "string",
                   "minLength": 1
-                }
+                },
+                "minItems": 1
               }
             }
           }
@@ -1355,7 +1354,8 @@
           "takes"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

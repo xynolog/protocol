@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JanusGraphConfig.json",
-  "type": "object",
   "description": "A graph kept in a JanusGraph server, asked in Gremlin. No service has been run against one.",
+  "type": "object",
   "properties": {
     "type": {
       "type": "string",
@@ -11,15 +11,15 @@
       ]
     },
     "host": {
+      "description": "The server's host.",
       "type": "string",
-      "minLength": 1,
-      "description": "The server's host."
+      "minLength": 1
     },
     "port": {
+      "description": "The port its Gremlin endpoint listens on.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 65535,
-      "description": "The port its Gremlin endpoint listens on."
+      "maximum": 65535
     }
   },
   "required": [

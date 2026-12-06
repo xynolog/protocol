@@ -8,11 +8,11 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "replies": {
-      "type": "object",
       "description": "Each operation, by its request's channel.",
+      "type": "object",
       "additionalProperties": {
-        "type": "object",
         "description": "Each list or map of the reply, by its path.",
+        "type": "object",
         "additionalProperties": {
           "oneOf": [
             {
@@ -21,9 +21,9 @@
               "type": "object",
               "properties": {
                 "by": {
+                  "description": "The member of the request that bounds it: an array, or an integer with a maximum.",
                   "type": "string",
-                  "pattern": "^[a-z][A-Za-z]*$",
-                  "description": "The member of the request that bounds it: an array, or an integer with a maximum."
+                  "pattern": "^[a-z][A-Za-z]*$"
                 }
               },
               "required": [
@@ -37,9 +37,9 @@
               "type": "object",
               "properties": {
                 "grows": {
+                  "description": "What it grows with.",
                   "type": "string",
-                  "pattern": "^with \\S",
-                  "description": "What it grows with."
+                  "pattern": "^with \\S"
                 }
               },
               "required": [

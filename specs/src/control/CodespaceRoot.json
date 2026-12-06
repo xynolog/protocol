@@ -2,30 +2,30 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/CodespaceRoot.json",
   "title": "CodespaceRoot",
-  "type": "object",
   "description": "A codespace root: a codespace stack recorded on this machine.",
+  "type": "object",
   "properties": {
     "placement": {
+      "description": "Its stack runs in a GitHub codespace whose knowledge base is forwarded here.",
       "type": "string",
       "enum": [
         "codespace"
-      ],
-      "description": "Its stack runs in a GitHub codespace whose knowledge base is forwarded here."
+      ]
     },
     "repo": {
       "$ref": "https://xynolog.org/protocol/DiscoveredKB.json#/properties/repo"
     },
     "codespace": {
-      "type": "string",
-      "description": "The codespace's name."
+      "description": "The codespace's name.",
+      "type": "string"
     },
     "registered": {
-      "type": "boolean",
-      "description": "Whether the registry (roots.json) records it."
+      "description": "Whether the registry (roots.json) records it.",
+      "type": "boolean"
     },
     "running": {
-      "type": "boolean",
-      "description": "Whether a stack of it is recorded on this machine."
+      "description": "Whether a stack of it is recorded on this machine.",
+      "type": "boolean"
     },
     "did": {
       "$ref": "https://xynolog.org/protocol/DiscoveredKB.json#/properties/did"
@@ -34,22 +34,22 @@
       "$ref": "https://xynolog.org/protocol/DiscoveredKB.json#/properties/siteName"
     },
     "codespaceState": {
-      "type": "string",
-      "description": "GitHub's word for the codespace's state (Available, Shutdown), when gh answered."
+      "description": "GitHub's word for the codespace's state (Available, Shutdown), when gh answered.",
+      "type": "string"
     },
     "forwardPort": {
+      "description": "The port on this machine its knowledge base is forwarded to, when one is recorded.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 9007199254740991,
-      "description": "The port on this machine its knowledge base is forwarded to, when one is recorded."
+      "maximum": 9007199254740991
     },
     "forwarded": {
-      "type": "boolean",
-      "description": "Whether the recorded forward is alive."
+      "description": "Whether the recorded forward is alive.",
+      "type": "boolean"
     },
     "reachable": {
-      "type": "boolean",
-      "description": "Whether its knowledge base answers through the forward."
+      "description": "Whether its knowledge base answers through the forward.",
+      "type": "boolean"
     }
   },
   "required": [

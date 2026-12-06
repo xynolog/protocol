@@ -2,9 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/CreateFromTokenOptions.json",
   "title": "CreateFromTokenOptions",
-  "type": "object",
-  "additionalProperties": false,
   "description": "What creating a resource from a clone token is told: the token, the clone's name and text, and whether the source is archived once the clone exists.",
+  "type": "object",
   "properties": {
     "token": {
       "$ref": "https://xynolog.org/protocol/YieldCloneCreateCommand.json#/properties/token"
@@ -13,8 +12,8 @@
       "$ref": "https://xynolog.org/protocol/YieldCloneCreateCommand.json#/properties/name"
     },
     "content": {
-      "type": "string",
-      "description": "The clone's text, uploaded as its content."
+      "description": "The clone's text, uploaded as its content.",
+      "type": "string"
     },
     "archiveOriginal": {
       "$ref": "https://xynolog.org/protocol/YieldCloneCreateCommand.json#/properties/archiveOriginal"
@@ -24,5 +23,6 @@
     "token",
     "name",
     "content"
-  ]
+  ],
+  "additionalProperties": false
 }

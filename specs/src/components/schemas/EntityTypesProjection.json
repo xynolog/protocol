@@ -1,16 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/EntityTypesProjection.json",
-  "type": "object",
   "description": "The knowledge base's entity-type vocabulary: the file `projections/__system__/entitytypes.json` under the state directory, the sum of the `frame:entity-type-added` events. Written as JSON indented by two spaces.",
+  "type": "object",
   "properties": {
     "entityTypes": {
+      "description": "Every entity type added, each once, sorted.",
       "type": "array",
       "items": {
         "type": "string"
       },
-      "uniqueItems": true,
-      "description": "Every entity type added, each once, sorted."
+      "uniqueItems": true
     }
   },
   "required": [

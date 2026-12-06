@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/VectorsPayloadCases.json",
   "description": "vectors/payload-cases.json: what a point of the vector index is, as every implementation of the index writes it and reads it.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -19,15 +14,15 @@
           "type": "object",
           "properties": {
             "distance": {
+              "description": "The distance its vectors are compared by, in Qdrant's word: the cosine of the angle between them.",
               "type": "string",
               "enum": [
                 "Cosine"
-              ],
-              "description": "The distance its vectors are compared by, in Qdrant's word: the cosine of the angle between them."
+              ]
             },
             "indexes": {
-              "type": "object",
               "description": "The payload members Qdrant is asked to index, and as what, in Qdrant's word.",
+              "type": "object",
               "additionalProperties": {
                 "type": "string",
                 "minLength": 1
@@ -48,20 +43,20 @@
           "type": "object",
           "properties": {
             "distance": {
+              "description": "The dot product, since a vector of 0 has no length to keep.",
               "type": "string",
               "enum": [
                 "Dot"
-              ],
-              "description": "The dot product, since a vector of 0 has no length to keep."
+              ]
             },
             "size": {
+              "description": "How wide its vectors are: one number, 0, which says nothing.",
               "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991,
               "enum": [
                 1
               ],
-              "description": "How wide its vectors are: one number, 0, which says nothing."
+              "minimum": 0,
+              "maximum": 9007199254740991
             },
             "indexes": {
               "$ref": "#/properties/collections/properties/resources/properties/indexes"
@@ -107,21 +102,21 @@
                       "type": "object",
                       "properties": {
                         "index": {
+                          "description": "The chunk's place among the resource's chunks, from 0.",
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 9007199254740991,
-                          "description": "The chunk's place among the resource's chunks, from 0."
+                          "maximum": 9007199254740991
                         },
                         "text": {
                           "$ref": "#/properties/cases/items/oneOf/0/properties/resourceStored/properties/points/items/properties/payload/properties/text"
                         },
                         "embedding": {
-                          "type": "array",
-                          "minItems": 1,
                           "description": "The vector a model made of the text.",
+                          "type": "array",
                           "items": {
                             "type": "number"
-                          }
+                          },
+                          "minItems": 1
                         }
                       },
                       "required": [
@@ -133,14 +128,14 @@
                     }
                   },
                   "contentChecksum": {
+                    "description": "The checksum of the bytes the text came from, as it is given.",
                     "type": "string",
-                    "minLength": 1,
-                    "description": "The checksum of the bytes the text came from, as it is given."
+                    "minLength": 1
                   },
                   "mediaType": {
+                    "description": "The media type the bytes were read as, with whatever parameters it states, as it is given.",
                     "type": "string",
-                    "minLength": 1,
-                    "description": "The media type the bytes were read as, with whatever parameters it states, as it is given."
+                    "minLength": 1
                   },
                   "entityTypes": {
                     "description": "The entity types, in the order given.",
@@ -151,8 +146,8 @@
                     }
                   },
                   "machineRead": {
-                    "type": "boolean",
-                    "description": "Whether the caller says the text was read from pixels."
+                    "description": "Whether the caller says the text was read from pixels.",
+                    "type": "boolean"
                   },
                   "points": {
                     "description": "The points the chunks become, in the chunks' order.",
@@ -161,9 +156,9 @@
                       "type": "object",
                       "properties": {
                         "qdrantId": {
+                          "description": "The id Qdrant keys the point by: the MD5 of its key, in a UUID's groups.",
                           "type": "string",
-                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
-                          "description": "The id Qdrant keys the point by: the MD5 of its key, in a UUID's groups."
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
                         },
                         "payload": {
                           "description": "A point of the resources' payload, whole.",
@@ -176,8 +171,8 @@
                               "$ref": "#/properties/cases/items/oneOf/0/properties/resourceStored/properties/chunks/items/properties/index"
                             },
                             "text": {
-                              "type": "string",
-                              "description": "The text, carried and never counted."
+                              "description": "The text, carried and never counted.",
+                              "type": "string"
                             },
                             "contentChecksum": {
                               "$ref": "#/properties/cases/items/oneOf/0/properties/resourceStored/properties/contentChecksum"
@@ -189,11 +184,11 @@
                               "$ref": "#/properties/cases/items/oneOf/0/properties/resourceStored/properties/entityTypes"
                             },
                             "machineRead": {
+                              "description": "Present, and true, where the point's text was read from pixels: never false.",
                               "type": "boolean",
                               "enum": [
                                 true
-                              ],
-                              "description": "Present, and true, where the point's text was read from pixels: never false."
+                              ]
                             }
                           },
                           "required": [
@@ -211,10 +206,10 @@
                           "type": "object",
                           "properties": {
                             "score": {
+                              "description": "The cosine of the angle between the two vectors, to six decimal places.",
                               "type": "number",
                               "minimum": -1,
-                              "maximum": 1,
-                              "description": "The cosine of the angle between the two vectors, to six decimal places."
+                              "maximum": 1
                             },
                             "resourceId": {
                               "$ref": "https://xynolog.org/protocol/ResourceId.json"
@@ -439,9 +434,9 @@
                     "$ref": "#/properties/cases/items/oneOf/0/properties/resourceStored/properties/mediaType"
                   },
                   "reason": {
+                    "description": "Why the bytes gave no text, as it is given.",
                     "type": "string",
-                    "minLength": 1,
-                    "description": "Why the bytes gave no text, as it is given."
+                    "minLength": 1
                   },
                   "point": {
                     "description": "The one point of the declined it becomes; nothing searches it.",
@@ -658,12 +653,12 @@
                 "type": "object",
                 "properties": {
                   "collection": {
+                    "description": "The word of the collection the point is in.",
                     "type": "string",
                     "enum": [
                       "resources",
                       "annotations"
-                    ],
-                    "description": "The word of the collection the point is in."
+                    ]
                   },
                   "payload": {
                     "description": "The point's payload.",
@@ -814,5 +809,10 @@
     "collections",
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

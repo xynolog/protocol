@@ -1,16 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/Profile.json",
-  "type": "object",
   "description": "What a principal last said it is called, and when: the profile a `principal:profiled` event gives.",
+  "type": "object",
   "properties": {
     "name": {
-      "type": "string",
-      "description": "The name the principal last gave."
+      "description": "The name the principal last gave.",
+      "type": "string"
     },
     "since": {
-      "type": "string",
-      "description": "The timestamp of the event that gave it."
+      "description": "The timestamp of the event that gave it.",
+      "type": "string"
     }
   },
   "required": [

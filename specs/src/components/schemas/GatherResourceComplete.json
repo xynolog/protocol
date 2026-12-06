@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/GatherResourceComplete.json",
-  "type": "object",
   "description": "Completion payload emitted on the gather:resource-complete bus channel when resource context gathering finishes.",
+  "type": "object",
   "properties": {
     "resourceId": {
       "$ref": "https://xynolog.org/protocol/ResourceId.json",

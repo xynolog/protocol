@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/VectorStore.json",
   "title": "VectorStore",
-  "type": "object",
   "description": "The vector store the launcher runs for the knowledge bases on a machine, each knowledge base's index in collections of its own. It belongs to no knowledge base, so its document is kept in the launcher's state home, in `stack/vectors.yaml`, not in a knowledge base's repository. A knowledge base keeps its index in it by naming `shared` at `spec.vectors`.",
+  "type": "object",
   "properties": {
     "apiVersion": {
       "$ref": "https://xynolog.org/protocol/StackApiVersion.json"
@@ -16,13 +16,13 @@
       "$ref": "https://xynolog.org/protocol/Metadata.json"
     },
     "spec": {
-      "type": "object",
       "description": "The vector store, and where it is published.",
+      "type": "object",
       "properties": {
         "type": {
+          "description": "The vector store's driver: `qdrant`.",
           "type": "string",
-          "minLength": 1,
-          "description": "The vector store's driver: `qdrant`."
+          "minLength": 1
         },
         "image": {
           "$ref": "https://xynolog.org/protocol/Image.json"
@@ -31,10 +31,10 @@
           "$ref": "https://xynolog.org/protocol/Resources.json"
         },
         "port": {
+          "description": "The port the vector store is published on, on this machine, where every knowledge base's Smelter and Librarian reach it.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 65535,
-          "description": "The port the vector store is published on, on this machine, where every knowledge base's Smelter and Librarian reach it."
+          "maximum": 65535
         }
       },
       "required": [

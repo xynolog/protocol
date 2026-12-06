@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/LogLevel.json",
+  "description": "How much a service logs: the least severe level it writes, from error, the most severe, to debug.",
   "type": "string",
   "enum": [
     "error",
@@ -8,6 +9,5 @@
     "info",
     "http",
     "debug"
-  ],
-  "description": "How much a service logs: the least severe level it writes, from error, the most severe, to debug."
+  ]
 }

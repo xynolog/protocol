@@ -3,12 +3,10 @@
   "$id": "https://xynolog.org/protocol/ReconciledSpan.json",
   "title": "ReconciledSpan",
   "description": "Where a quoted selection was found in a text, and how it was found, told apart by `anchorMethod`, one of AnchorMethod's words: a fuzzy match also names its search, `matchQuality`, and no other states one.",
-  "discriminator": {
-    "propertyName": "anchorMethod"
-  },
   "oneOf": [
     {
       "description": "The text has the words in exactly one place.",
+      "unevaluatedProperties": false,
       "allOf": [
         {
           "$ref": "https://xynolog.org/protocol/TextSpan.json#/$defs/Members"
@@ -27,11 +25,11 @@
             "anchorMethod"
           ]
         }
-      ],
-      "unevaluatedProperties": false
+      ]
     },
     {
       "description": "The text has the words in more than one place, and the span is the first that fits every hint the quote gave.",
+      "unevaluatedProperties": false,
       "allOf": [
         {
           "$ref": "https://xynolog.org/protocol/TextSpan.json#/$defs/Members"
@@ -50,11 +48,11 @@
             "anchorMethod"
           ]
         }
-      ],
-      "unevaluatedProperties": false
+      ]
     },
     {
       "description": "The text has the words in more than one place, and the span is the first, since the quote gave no hint or none fits.",
+      "unevaluatedProperties": false,
       "allOf": [
         {
           "$ref": "https://xynolog.org/protocol/TextSpan.json#/$defs/Members"
@@ -73,11 +71,11 @@
             "anchorMethod"
           ]
         }
-      ],
-      "unevaluatedProperties": false
+      ]
     },
     {
       "description": "The text has the words nowhere, and a looser search found the span: `matchQuality` names which.",
+      "unevaluatedProperties": false,
       "allOf": [
         {
           "$ref": "https://xynolog.org/protocol/TextSpan.json#/$defs/Members"
@@ -100,8 +98,10 @@
             "matchQuality"
           ]
         }
-      ],
-      "unevaluatedProperties": false
+      ]
     }
-  ]
+  ],
+  "discriminator": {
+    "propertyName": "anchorMethod"
+  }
 }

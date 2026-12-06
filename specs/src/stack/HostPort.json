@@ -2,19 +2,19 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/HostPort.json",
   "title": "HostPort",
-  "type": "object",
   "description": "Where somebody else's daemon listens.",
+  "type": "object",
   "properties": {
     "host": {
+      "description": "A host name or address the stack's containers can reach.",
       "type": "string",
-      "minLength": 1,
-      "description": "A host name or address the stack's containers can reach."
+      "minLength": 1
     },
     "port": {
+      "description": "The port it listens on.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 65535,
-      "description": "The port it listens on."
+      "maximum": 65535
     }
   },
   "required": [

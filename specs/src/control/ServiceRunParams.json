@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ServiceRunParams.json",
   "title": "ServiceRunParams",
-  "type": "object",
   "description": "service.run's params: one instance of one of a knowledge base's own services, run once from the image the target's stack documents name, unsupervised, on the caller's document, arguments and environment. contract/LAUNCHER-CONTROL.md, R1-R8.",
+  "type": "object",
   "properties": {
     "apiVersion": {
       "$ref": "https://xynolog.org/protocol/ApiVersion.json",
@@ -25,47 +25,47 @@
       "$ref": "https://xynolog.org/protocol/RunInstance.json"
     },
     "document": {
-      "type": "string",
-      "description": "The configuration document's text, written as it is, at the path the image's own arguments name: it need not be JSON. Absent: no file is at that path."
+      "description": "The configuration document's text, written as it is, at the path the image's own arguments name: it need not be JSON. Absent: no file is at that path.",
+      "type": "string"
     },
     "args": {
+      "description": "The arguments the image's program is given in place of the image's own (--config and the document's path). Absent: the image's own.",
       "type": "array",
       "items": {
         "type": "string"
-      },
-      "description": "The arguments the image's program is given in place of the image's own (--config and the document's path). Absent: the image's own."
+      }
     },
     "environment": {
+      "description": "Every variable the instance is given beside the image's own, by name: nothing of the launcher's is added (R2). Empty: none.",
       "type": "object",
       "additionalProperties": {
         "type": "string"
-      },
-      "description": "Every variable the instance is given beside the image's own, by name: nothing of the launcher's is added (R2). Empty: none."
+      }
     },
     "mounts": {
+      "description": "Directories of this machine, each mounted read-write at its own path, so that a path the document names is the same inside the instance and out (R4). Empty: none.",
       "type": "array",
       "items": {
         "type": "string",
         "pattern": "^/"
-      },
-      "description": "Directories of this machine, each mounted read-write at its own path, so that a path the document names is the same inside the instance and out (R4). Empty: none."
+      }
     },
     "pathFirst": {
+      "description": "Directories put before the image's PATH, in order, each mounted at its own path. Empty: the image's PATH as it is.",
       "type": "array",
       "items": {
         "type": "string",
         "pattern": "^/"
-      },
-      "description": "Directories put before the image's PATH, in order, each mounted at its own path. Empty: the image's PATH as it is."
+      }
     },
     "ports": {
+      "description": "The ports the instance listens on, each published at the same number on the host address (R3). Empty: none.",
       "type": "array",
       "items": {
         "type": "integer",
         "minimum": 1,
         "maximum": 9007199254740991
-      },
-      "description": "The ports the instance listens on, each published at the same number on the host address (R3). Empty: none."
+      }
     }
   },
   "required": [

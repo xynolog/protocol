@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/GraphResourceNode.json",
-  "type": "object",
   "description": "A resource's presence in the gathered knowledge graph.",
+  "type": "object",
   "properties": {
     "id": {
       "$ref": "https://xynolog.org/protocol/ResourceId.json",
@@ -15,15 +15,15 @@
       ]
     },
     "label": {
-      "type": "string",
-      "description": "The resource's display name — its raw id when the resource's view was missing at build time"
+      "description": "The resource's display name — its raw id when the resource's view was missing at build time",
+      "type": "string"
     },
     "entityTypes": {
+      "description": "Entity types on the resource",
       "type": "array",
       "items": {
         "type": "string"
-      },
-      "description": "Entity types on the resource"
+      }
     },
     "metadata": {
       "type": "object",

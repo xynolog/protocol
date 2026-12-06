@@ -2,20 +2,20 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/IdentityUser.json",
   "title": "IdentityUser",
-  "type": "object",
   "description": "An account in a knowledge base's launcher-managed identity realm. Passwords and tokens are never included.",
+  "type": "object",
   "properties": {
     "email": {
-      "type": "string",
-      "description": "The account's sign-in name, normally its email address."
+      "description": "The account's sign-in name, normally its email address.",
+      "type": "string"
     },
     "identity": {
-      "type": "string",
-      "description": "The identity the account acts under in Xynolog."
+      "description": "The identity the account acts under in Xynolog.",
+      "type": "string"
     },
     "enabled": {
-      "type": "boolean",
-      "description": "Whether the identity provider currently allows this account to sign in."
+      "description": "Whether the identity provider currently allows this account to sign in.",
+      "type": "boolean"
     }
   },
   "required": [

@@ -1,19 +1,19 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/NewKnowledgeBase.json",
-  "type": "object",
   "description": "What registering a knowledge base takes: everything a registered one holds but its id, which the client's list makes. It has a did, because registering follows a sign-in: the knowledge base has already said what it is.",
+  "type": "object",
   "properties": {
     "label": {
-      "type": "string",
-      "description": "What a person reads the knowledge base as. Once the knowledge base has described itself, its own name."
+      "description": "What a person reads the knowledge base as. Once the knowledge base has described itself, its own name.",
+      "type": "string"
     },
     "endpoint": {
       "$ref": "https://xynolog.org/protocol/KbEndpoint.json"
     },
     "did": {
-      "type": "string",
-      "description": "The did the knowledge base reported of itself."
+      "description": "The did the knowledge base reported of itself.",
+      "type": "string"
     },
     "lastRead": {
       "$ref": "https://xynolog.org/protocol/KbRead.json",

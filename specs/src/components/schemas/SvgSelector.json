@@ -10,8 +10,8 @@
       ]
     },
     "value": {
-      "type": "string",
-      "description": "SVG markup defining the region (must include xmlns attribute)"
+      "description": "SVG markup defining the region (must include xmlns attribute)",
+      "type": "string"
     }
   },
   "required": [

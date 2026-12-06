@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/Selector.json",
+  "description": "One W3C selector: a way of finding a segment of a resource. Tell them apart by `type`, which is required on each and single-valued.",
   "oneOf": [
     {
       "$ref": "https://xynolog.org/protocol/TextPositionSelector.json"
@@ -23,6 +24,5 @@
       "SvgSelector": "https://xynolog.org/protocol/SvgSelector.json",
       "FragmentSelector": "https://xynolog.org/protocol/FragmentSelector.json"
     }
-  },
-  "description": "One W3C selector: a way of finding a segment of a resource. Tell them apart by `type`, which is required on each and single-valued."
+  }
 }

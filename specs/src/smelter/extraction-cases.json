@@ -145,9 +145,6 @@
       "fixture": "mixed.pdf",
       "pdfClass": "C",
       "method": "pdf-text-layer",
-      "unreadPages": [
-        2
-      ],
       "pagesWithItems": 1,
       "words": [
         "native",
@@ -156,7 +153,10 @@
       ],
       "onPage": {
         "native": 1
-      }
+      },
+      "unreadPages": [
+        2
+      ]
     },
     {
       "why": "an empty page, with no text and no image, is declined as having no text layer",

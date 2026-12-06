@@ -1,29 +1,29 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerEngineConfig.json",
-  "type": "object",
   "description": "One engine a worker runs: which it is, the jobs the worker claims to do with it, and where its provider is reached.",
+  "type": "object",
   "properties": {
     "engine": {
       "$ref": "https://xynolog.org/protocol/Engine.json"
     },
     "jobs": {
-      "type": "array",
-      "minItems": 1,
       "description": "The jobs the worker claims to do with this engine, as a claim names them (`job:claim`'s `accepts`): it claims with these filters and no other.",
+      "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/JobFilter.json"
-      }
+      },
+      "minItems": 1
     },
     "baseUrl": {
+      "description": "The address the provider's API is reached at.",
       "type": "string",
-      "minLength": 1,
-      "description": "The address the provider's API is reached at."
+      "minLength": 1
     },
     "apiKeyEnv": {
+      "description": "The environment variable holding the provider's API key, when the provider requires one.",
       "type": "string",
-      "minLength": 1,
-      "description": "The environment variable holding the provider's API key, when the provider requires one."
+      "minLength": 1
     }
   },
   "required": [

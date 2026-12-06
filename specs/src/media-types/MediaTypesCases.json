@@ -2,18 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/MediaTypesCases.json",
   "description": "media-types/cases.json: the rules every SDK reads from the media-type registry.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
     "cloneFormat": {
       "description": "The format a clone of a resource takes.",
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "properties": {
@@ -21,11 +15,11 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "source": {
+            "description": "The source's media type as given, or null for none.",
             "type": [
               "string",
               "null"
-            ],
-            "description": "The source's media type as given, or null for none."
+            ]
           },
           "format": {
             "$ref": "https://xynolog.org/protocol/SupportedMediaType.json"
@@ -37,12 +31,12 @@
           "format"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "storageFileName": {
       "description": "The name a resource's content is stored under.",
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "properties": {
@@ -50,16 +44,16 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "name": {
-            "type": "string",
-            "description": "The resource's title."
+            "description": "The resource's title.",
+            "type": "string"
           },
           "format": {
             "$ref": "https://xynolog.org/protocol/SupportedMediaType.json"
           },
           "fileName": {
+            "description": "The name its content is stored under.",
             "type": "string",
-            "minLength": 1,
-            "description": "The name its content is stored under."
+            "minLength": 1
           }
         },
         "required": [
@@ -69,12 +63,12 @@
           "fileName"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "textSource": {
       "description": "Where the text of a resource of a format comes from.",
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "properties": {
@@ -82,13 +76,13 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "format": {
-            "type": "string",
-            "description": "A format as given, with any parameters and in any case."
+            "description": "A format as given, with any parameters and in any case.",
+            "type": "string"
           },
           "textSource": {
+            "description": "Where the format's text comes from, as the registry names it.",
             "type": "string",
-            "pattern": "\\S",
-            "description": "Where the format's text comes from, as the registry names it."
+            "pattern": "\\S"
           },
           "yieldsGeometry": {
             "type": "boolean"
@@ -105,7 +99,8 @@
           "derivesText"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [
@@ -113,5 +108,10 @@
     "storageFileName",
     "textSource"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

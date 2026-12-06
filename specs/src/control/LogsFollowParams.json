@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/LogsFollowParams.json",
   "title": "LogsFollowParams",
-  "type": "object",
   "description": "logs.follow's params.",
+  "type": "object",
   "properties": {
     "apiVersion": {
       "$ref": "https://xynolog.org/protocol/ApiVersion.json",
@@ -18,8 +18,8 @@
       "description": "Keep to the local stacks, as --runtime does."
     },
     "service": {
-      "type": "string",
       "description": "Just this service's container, as --service names it. Absent: each Xynolog service the stack runs.",
+      "type": "string",
       "minLength": 1
     }
   },

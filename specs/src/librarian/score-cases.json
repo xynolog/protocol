@@ -988,13 +988,13 @@
           "res-fort": "absent"
         }
       },
-      "views": {
-        "res-fort": "held"
-      },
       "vectors": {
         "hits": []
       },
       "term": "Black Hawk",
+      "views": {
+        "res-fort": "held"
+      },
       "results": [
         {
           "id": "res-fort",
@@ -1086,13 +1086,13 @@
           "res-keokuk": "fails"
         }
       },
-      "views": {
-        "res-keokuk": "held"
-      },
       "vectors": {
         "hits": []
       },
       "term": "Black Hawk",
+      "views": {
+        "res-keokuk": "held"
+      },
       "results": [
         {
           "id": "res-keokuk",
@@ -1170,13 +1170,13 @@
           "res-gone": "absent"
         }
       },
-      "views": {
-        "res-gone": "absent"
-      },
       "vectors": {
         "hits": []
       },
       "term": "Black Hawk",
+      "views": {
+        "res-gone": "absent"
+      },
       "results": []
     },
     {
@@ -1265,10 +1265,6 @@
           "res-gone": "absent"
         }
       },
-      "views": {
-        "res-rock": "held",
-        "res-gone": "absent"
-      },
       "vectors": {
         "hits": [
           {
@@ -1286,6 +1282,10 @@
         ]
       },
       "term": "Black Hawk",
+      "views": {
+        "res-rock": "held",
+        "res-gone": "absent"
+      },
       "results": [
         {
           "id": "res-saukenuk",
@@ -2652,6 +2652,7 @@
       "vectors": {
         "hits": []
       },
+      "term": "Black Hawk",
       "model": {
         "shown": [
           "res-bh",
@@ -2673,7 +2674,6 @@
           }
         ]
       },
-      "term": "Black Hawk",
       "results": [
         {
           "id": "res-bh",
@@ -2793,6 +2793,7 @@
       "vectors": {
         "hits": []
       },
+      "term": "Black Hawk",
       "model": {
         "shown": [
           "res-bh",
@@ -2814,7 +2815,6 @@
           }
         ]
       },
-      "term": "Black Hawk",
       "results": [
         {
           "id": "res-auto",
@@ -2934,6 +2934,7 @@
       "vectors": {
         "hits": []
       },
+      "term": "Black Hawk",
       "model": {
         "shown": [
           "res-bh",
@@ -2942,7 +2943,6 @@
         ],
         "fails": true
       },
-      "term": "Black Hawk",
       "results": [
         {
           "id": "res-bh",
@@ -3062,6 +3062,7 @@
       "vectors": {
         "hits": []
       },
+      "term": "Black Hawk",
       "model": {
         "shown": [
           "res-bh",
@@ -3070,7 +3071,6 @@
         ],
         "answers": []
       },
-      "term": "Black Hawk",
       "results": [
         {
           "id": "res-bh",
@@ -3633,6 +3633,7 @@
       "vectors": {
         "hits": []
       },
+      "term": "the treaty of 1804",
       "model": {
         "shown": [
           "res-treaty-01",
@@ -3667,7 +3668,6 @@
           }
         ]
       },
-      "term": "the treaty of 1804",
       "results": [
         {
           "id": "res-treaty-20",
@@ -4491,6 +4491,7 @@
       "vectors": {
         "hits": []
       },
+      "term": "Black Hawk",
       "model": {
         "shown": [
           "res-hawk"
@@ -4502,7 +4503,6 @@
           }
         ]
       },
-      "term": "Black Hawk",
       "results": [
         {
           "id": "res-hawk",
@@ -4864,6 +4864,7 @@
       "vectors": {
         "hits": []
       },
+      "term": "Fox",
       "model": {
         "shown": [
           "res-fox-01",
@@ -4894,7 +4895,6 @@
           }
         ]
       },
-      "term": "Fox",
       "results": [
         {
           "id": "res-fox-01",

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/QdrantVectorsConfig.json",
-  "type": "object",
   "description": "A vector index kept in a Qdrant server, asked over its REST API with a token.",
+  "type": "object",
   "properties": {
     "type": {
       "type": "string",
@@ -11,20 +11,20 @@
       ]
     },
     "host": {
+      "description": "The server's host.",
       "type": "string",
-      "minLength": 1,
-      "description": "The server's host."
+      "minLength": 1
     },
     "port": {
+      "description": "The port its REST API listens on.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 65535,
-      "description": "The port its REST API listens on."
+      "maximum": 65535
     },
     "tokenEnv": {
+      "description": "The environment variable holding the token the service presents to the server on every request, which says what of the index it may read and write. The token is never a value here.",
       "type": "string",
-      "minLength": 1,
-      "description": "The environment variable holding the token the service presents to the server on every request, which says what of the index it may read and write. The token is never a value here."
+      "minLength": 1
     }
   },
   "required": [

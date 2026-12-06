@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/TextChunkCases.json",
   "description": "text/chunk-cases.json: how the worker cuts a text into chunks under a chunking, and the chunkings it refuses.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -22,46 +17,46 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "text": {
-            "type": "string",
-            "description": "The text."
+            "description": "The text.",
+            "type": "string"
           },
           "estimatedTokens": {
+            "description": "Its length in code points divided by four, rounded up.",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991,
-            "description": "Its length in code points divided by four, rounded up."
+            "maximum": 9007199254740991
           },
           "chunking": {
             "$ref": "https://xynolog.org/protocol/SmelterChunking.json"
           },
           "chunks": {
-            "type": "array",
             "description": "The text's chunks under the chunking.",
+            "type": "array",
             "items": {
               "type": "string"
             }
           },
           "cuts": {
-            "type": "array",
             "description": "The walk of cuts from 0.",
+            "type": "array",
             "items": {
               "type": "object",
               "properties": {
                 "at": {
+                  "description": "The offset the cut is made at, in code points.",
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "The offset the cut is made at, in code points."
+                  "maximum": 9007199254740991
                 },
                 "piece": {
-                  "type": "string",
-                  "description": "The text from `at` to the cut, trimmed."
+                  "description": "The text from `at` to the cut, trimmed.",
+                  "type": "string"
                 },
                 "next": {
+                  "description": "Where the next cut starts, in code points.",
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "Where the next cut starts, in code points."
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -85,9 +80,8 @@
       }
     },
     "refused": {
-      "type": "array",
-      "minItems": 1,
       "description": "Chunkings refused when they are made.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
@@ -121,7 +115,8 @@
           "chunking"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [
@@ -129,5 +124,10 @@
     "cases",
     "refused"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

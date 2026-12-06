@@ -69,10 +69,10 @@
         },
         {
           "key": "content.stream",
+          "only": "on a read taken as a stream",
           "values": [
             true
-          ],
-          "only": "on a read taken as a stream"
+          ]
         },
         {
           "key": "thread.id",

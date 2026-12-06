@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AnnotationsIdCases.json",
   "description": "annotations/id-cases.json: what an annotation a worker makes is, and the id derived from it.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -25,8 +20,8 @@
             "$ref": "https://xynolog.org/protocol/Motivation.json"
           },
           "anchor": {
-            "type": "string",
-            "description": "Where on the resource the annotation is, as a builder makes it; the empty string for the resource as a whole."
+            "description": "Where on the resource the annotation is, as a builder makes it; the empty string for the resource as a whole.",
+            "type": "string"
           },
           "body": {
             "$comment": "The annotation's body or bodies, as JSON: every member goes into the id, those no body schema states among them."
@@ -49,5 +44,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

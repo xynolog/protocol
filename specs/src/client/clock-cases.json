@@ -120,9 +120,6 @@
     {
       "subject": "refusedStream",
       "case": "a refusal's Retry-After is a floor on the wait before the stream is opened again",
-      "given": {
-        "retryAfterSeconds": 10
-      },
       "steps": [
         {
           "counted": 1
@@ -139,7 +136,10 @@
         {
           "counted": 2
         }
-      ]
+      ],
+      "given": {
+        "retryAfterSeconds": 10
+      }
     },
     {
       "subject": "unansweredStream",
@@ -184,9 +184,6 @@
     {
       "subject": "degradedStream",
       "case": "a stream that has been reconnecting for degradedThresholdMs is degraded",
-      "given": {
-        "retryAfterSeconds": 10
-      },
       "steps": [
         {
           "counted": 0
@@ -206,7 +203,10 @@
         {
           "counted": 1
         }
-      ]
+      ],
+      "given": {
+        "retryAfterSeconds": 10
+      }
     },
     {
       "subject": "scopeTaken",
@@ -299,9 +299,6 @@
     {
       "subject": "renewal",
       "case": "a token that lives fifteen seconds is renewed after minRefreshDelayMs, the floor, and so is each one after it",
-      "given": {
-        "lifetimeSeconds": 15
-      },
       "steps": [
         {
           "counted": 0
@@ -336,14 +333,14 @@
         {
           "counted": 2
         }
-      ]
+      ],
+      "given": {
+        "lifetimeSeconds": 15
+      }
     },
     {
       "subject": "renewal",
       "case": "a token that lives an hour is renewed refreshBeforeExpMs before it expires, and not two seconds sooner: its claims are whole seconds, so it may have been issued up to a second before now, and the wall clock its expiry is read against moves on while the case runs",
-      "given": {
-        "lifetimeSeconds": 3600
-      },
       "steps": [
         {
           "counted": 0
@@ -364,16 +361,14 @@
         {
           "counted": 1
         }
-      ]
+      ],
+      "given": {
+        "lifetimeSeconds": 3600
+      }
     },
     {
       "subject": "deviceGrant",
       "case": "an issuer that states no interval is asked every devicePollMs, the first time too",
-      "given": {
-        "answers": [
-          "authorization_pending"
-        ]
-      },
       "steps": [
         {
           "counted": 0
@@ -408,17 +403,16 @@
         {
           "counted": 2
         }
-      ]
+      ],
+      "given": {
+        "answers": [
+          "authorization_pending"
+        ]
+      }
     },
     {
       "subject": "deviceGrant",
       "case": "an issuer that states an interval of none is asked no oftener than devicePollFloorMs",
-      "given": {
-        "intervalSeconds": 0,
-        "answers": [
-          "authorization_pending"
-        ]
-      },
       "steps": [
         {
           "counted": 0
@@ -438,17 +432,17 @@
         {
           "counted": 1
         }
-      ]
+      ],
+      "given": {
+        "intervalSeconds": 0,
+        "answers": [
+          "authorization_pending"
+        ]
+      }
     },
     {
       "subject": "deviceGrant",
       "case": "slow_down lengthens the wait by deviceSlowDownMs, for every ask after it",
-      "given": {
-        "answers": [
-          "slow_down",
-          "authorization_pending"
-        ]
-      },
       "steps": [
         {
           "pass": {
@@ -498,7 +492,13 @@
         {
           "counted": 3
         }
-      ]
+      ],
+      "given": {
+        "answers": [
+          "slow_down",
+          "authorization_pending"
+        ]
+      }
     },
     {
       "subject": "heldJobStall",
@@ -847,9 +847,6 @@
     {
       "subject": "refusedBusRequest",
       "case": "a bus request's emit the gateway refuses is made again once the refusal's Retry-After has passed, and given up when the request's deadline falls due at busRequestTimeoutMs: the attempt the next Retry-After puts after the deadline is never made, nor any after it",
-      "given": {
-        "retryAfterSeconds": 20
-      },
       "steps": [
         {
           "counted": 1
@@ -887,14 +884,14 @@
         {
           "counted": 2
         }
-      ]
+      ],
+      "given": {
+        "retryAfterSeconds": 20
+      }
     },
     {
       "subject": "timedOutBusRequest",
       "case": "a bus request whose emit the gateway refuses fails as timed out at busRequestTimeoutMs, while its emit still has attempts left: the request's deadline covers its emit",
-      "given": {
-        "retryAfterSeconds": 20
-      },
       "steps": [
         {
           "counted": 0
@@ -914,7 +911,10 @@
         {
           "counted": 1
         }
-      ]
+      ],
+      "given": {
+        "retryAfterSeconds": 20
+      }
     },
     {
       "subject": "jobPoll",
@@ -982,9 +982,6 @@
     {
       "subject": "refusedAgentSignIn",
       "case": "a gateway that answers an agent's naming request with 503 is asked once, after one grant, and neither is made again after requestRetryPauseMs",
-      "given": {
-        "status": 503
-      },
       "steps": [
         {
           "counted": 2
@@ -998,14 +995,14 @@
         {
           "counted": 2
         }
-      ]
+      ],
+      "given": {
+        "status": 503
+      }
     },
     {
       "subject": "refusedAgentSignIn",
       "case": "a gateway that refuses the token an agent was just granted is asked once, and no token is granted again to ask it with",
-      "given": {
-        "status": 401
-      },
       "steps": [
         {
           "counted": 2
@@ -1019,7 +1016,10 @@
         {
           "counted": 2
         }
-      ]
+      ],
+      "given": {
+        "status": 401
+      }
     },
     {
       "subject": "unreachableAgentSignIn",
@@ -1042,9 +1042,6 @@
     {
       "subject": "refusedAgentGrant",
       "case": "an issuer that answers an agent's grant with 503 is asked once, and the gateway is not asked",
-      "given": {
-        "status": 503
-      },
       "steps": [
         {
           "counted": 1
@@ -1058,7 +1055,10 @@
         {
           "counted": 1
         }
-      ]
+      ],
+      "given": {
+        "status": 503
+      }
     }
   ]
 }

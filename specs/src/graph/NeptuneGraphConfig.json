@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/NeptuneGraphConfig.json",
-  "type": "object",
   "description": "A graph kept in Amazon Neptune, asked in Gremlin. No service has been run against one.",
+  "type": "object",
   "properties": {
     "type": {
       "type": "string",
@@ -11,15 +11,15 @@
       ]
     },
     "endpoint": {
+      "description": "The cluster's endpoint: its host name.",
       "type": "string",
-      "minLength": 1,
-      "description": "The cluster's endpoint: its host name."
+      "minLength": 1
     },
     "port": {
+      "description": "The port its Gremlin endpoint listens on.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 65535,
-      "description": "The port its Gremlin endpoint listens on."
+      "maximum": 65535
     }
   },
   "required": [

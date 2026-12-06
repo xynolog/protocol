@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SmelterHealth.json",
-  "type": "object",
   "description": "The Smelter's health answer (SMELTER.md § Health): seven members, each from what the Smelter holds, for it asks nothing of the gateway, its embedding provider or its vector database to answer. `status` is `ok` whenever it answers, and says what else is so in the members beside it.",
+  "type": "object",
   "properties": {
     "status": {
       "type": "string",
@@ -23,14 +23,14 @@
       "description": "How far it has followed the record. Its sweep is also `due` where its start's reconcile failed."
     },
     "eventsProcessed": {
+      "description": "How many events it has applied since it started: events of the kinds that do something, and not refused. Neither an event taken as nothing nor the work of a reconcile or a rebuild is counted.",
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991,
-      "description": "How many events it has applied since it started: events of the kinds that do something, and not refused. Neither an event taken as nothing nor the work of a reconcile or a rebuild is counted."
+      "maximum": 9007199254740991
     },
     "reconcile": {
-      "type": "object",
       "description": "How far the latest reconcile has got: the pass's `summary` when it is done, or its `error` when it failed.",
+      "type": "object",
       "properties": {
         "phase": {
           "type": "string",
@@ -46,8 +46,8 @@
           "description": "What the pass came to."
         },
         "error": {
-          "type": "string",
-          "description": "Why it failed."
+          "description": "Why it failed.",
+          "type": "string"
         }
       },
       "required": [
@@ -56,16 +56,16 @@
       "additionalProperties": false
     },
     "index": {
-      "type": "object",
       "description": "What the Smelter holds its index to, and what this start did for that.",
+      "type": "object",
       "properties": {
         "stamp": {
-          "type": "object",
           "description": "The model and the cut it makes an index by.",
+          "type": "object",
           "properties": {
             "embedding": {
-              "type": "object",
               "description": "The embedding provider's kind and model.",
+              "type": "object",
               "properties": {
                 "type": {
                   "type": "string",
@@ -93,8 +93,8 @@
           "additionalProperties": false
         },
         "madeAnew": {
-          "type": "boolean",
-          "description": "Whether this start made the index again, as it does where the index stated another stamp, or none."
+          "description": "Whether this start made the index again, as it does where the index stated another stamp, or none.",
+          "type": "boolean"
         }
       },
       "required": [

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/MarkCreateRequest.json",
-  "type": "object",
   "description": "Raw annotation creation intent — bus handler assembles the W3C annotation",
+  "type": "object",
   "properties": {
     "resourceId": {
       "$ref": "https://xynolog.org/protocol/ResourceId.json"

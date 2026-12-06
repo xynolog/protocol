@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ServiceAddress.json",
-  "type": "object",
   "description": "The host and port a service listens at.",
+  "type": "object",
   "properties": {
     "host": {
       "type": "string",

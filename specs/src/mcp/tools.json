@@ -1,8 +1,8 @@
 {
   "$comment": "The tools `xynolog mcp` serves: a curated set, named by Xynolog's verbs, in the order tools/list gives them. Each tool names the client methods it calls, as client/surface.json names them, and its arguments and result by where the spec states them; each SDK carries every tool resolved, its schemas self-contained. An argument is a member of a component (`from` and `member`), required when the component requires it, unless `optional` says why the tool leaves it out; or, by `name` with `required`, a whole component (`schema`), a list of a component or of a member of one (`listOf`), or the tool's own (`own`: the MCP layer's schema, not the spec's). `kb` is the argument added to every tool that calls a client method. A member whose name starts with `_` is the gateway's (protocol/contract/EVENT-BUS.md) and is never an argument. A result is a whole component (`component`), or an object of members (`members`), each `required` or not and named as an argument is; a tool with no result answers in text alone. `leftOut` is every method of client/surface.json no tool calls, with its reason: the reader holds the tools and it to client/surface.json both ways.",
   "kb": {
-    "type": "string",
-    "description": "The knowledge base the call is for, by the key knowledge_bases gives it: `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out when exactly one knowledge base is signed in."
+    "description": "The knowledge base the call is for, by the key knowledge_bases gives it: `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out when exactly one knowledge base is signed in.",
+    "type": "string"
   },
   "tools": [
     {
@@ -20,41 +20,41 @@
               "type": "array",
               "items": {
                 "type": "object",
+                "properties": {
+                  "kb": {
+                    "description": "The key a tool's `kb` names it by: `local:<did-key>` (the knowledge base's did:web domain, `local:example.org-my-kb` for `did:web:example.org:my-kb`), or `codespace:<owner>/<name>`.",
+                    "type": "string"
+                  },
+                  "did": {
+                    "description": "The knowledge base's did:web, when the launcher recorded it.",
+                    "type": "string"
+                  },
+                  "root": {
+                    "description": "A local knowledge base's directory.",
+                    "type": "string"
+                  },
+                  "repo": {
+                    "description": "A codespace knowledge base's repository.",
+                    "type": "string"
+                  },
+                  "signedInAs": {
+                    "description": "Whom `xynolog login` signed in: the address their token named. Absent when it named none.",
+                    "type": "string"
+                  },
+                  "renews": {
+                    "description": "Whether the sign-in renews itself. One that does not ends when its access token does.",
+                    "type": "boolean"
+                  },
+                  "forwardUp": {
+                    "description": "A codespace knowledge base's: whether its forward to this machine is up. When it is down, `xynolog status --repo <repo>` re-establishes it.",
+                    "type": "boolean"
+                  }
+                },
                 "required": [
                   "kb",
                   "renews"
                 ],
-                "additionalProperties": false,
-                "properties": {
-                  "kb": {
-                    "type": "string",
-                    "description": "The key a tool's `kb` names it by: `local:<did-key>` (the knowledge base's did:web domain, `local:example.org-my-kb` for `did:web:example.org:my-kb`), or `codespace:<owner>/<name>`."
-                  },
-                  "did": {
-                    "type": "string",
-                    "description": "The knowledge base's did:web, when the launcher recorded it."
-                  },
-                  "root": {
-                    "type": "string",
-                    "description": "A local knowledge base's directory."
-                  },
-                  "repo": {
-                    "type": "string",
-                    "description": "A codespace knowledge base's repository."
-                  },
-                  "signedInAs": {
-                    "type": "string",
-                    "description": "Whom `xynolog login` signed in: the address their token named. Absent when it named none."
-                  },
-                  "renews": {
-                    "type": "boolean",
-                    "description": "Whether the sign-in renews itself. One that does not ends when its access token does."
-                  },
-                  "forwardUp": {
-                    "type": "boolean",
-                    "description": "A codespace knowledge base's: whether its forward to this machine is up. When it is down, `xynolog status --repo <repo>` re-establishes it."
-                  }
-                }
+                "additionalProperties": false
               }
             }
           }
@@ -143,8 +143,8 @@
           "name": "withText",
           "required": false,
           "own": {
-            "type": "boolean",
-            "description": "Also give the resource's text."
+            "description": "Also give the resource's text.",
+            "type": "boolean"
           }
         }
       ],
@@ -157,8 +157,8 @@
           "text": {
             "required": false,
             "own": {
-              "type": "string",
-              "description": "The resource's text, when `withText` asked for it."
+              "description": "The resource's text, when `withText` asked for it.",
+              "type": "string"
             }
           }
         }
@@ -175,8 +175,8 @@
       "arguments": [
         {
           "name": "resourceId",
-          "schema": "ResourceId",
-          "required": true
+          "required": true,
+          "schema": "ResourceId"
         }
       ],
       "result": {
@@ -254,8 +254,8 @@
       "arguments": [
         {
           "name": "resourceId",
-          "schema": "ResourceId",
-          "required": true
+          "required": true,
+          "schema": "ResourceId"
         }
       ],
       "result": {
@@ -265,9 +265,9 @@
             "schema": "GetResourceResponse"
           },
           "referencedBy": {
-            "required": true,
             "from": "GetReferencedByResponse",
-            "member": "referencedBy"
+            "member": "referencedBy",
+            "required": true
           }
         }
       }
@@ -308,8 +308,8 @@
       "arguments": [
         {
           "name": "resourceId",
-          "schema": "ResourceId",
-          "required": true
+          "required": true,
+          "schema": "ResourceId"
         },
         {
           "from": "MarkDeleteCommand",
@@ -342,13 +342,13 @@
       "arguments": [
         {
           "name": "resourceId",
-          "schema": "ResourceId",
-          "required": true
+          "required": true,
+          "schema": "ResourceId"
         },
         {
           "name": "params",
-          "schema": "MarkJobParams",
-          "required": true
+          "required": true,
+          "schema": "MarkJobParams"
         }
       ],
       "result": {
@@ -375,8 +375,8 @@
         },
         {
           "name": "gather",
-          "schema": "GatherAnnotationOptions",
-          "required": false
+          "required": false,
+          "schema": "GatherAnnotationOptions"
         },
         {
           "from": "MatchSearchRequest",
@@ -470,8 +470,8 @@
         },
         {
           "name": "gather",
-          "schema": "GatherAnnotationOptions",
-          "required": false
+          "required": false,
+          "schema": "GatherAnnotationOptions"
         },
         {
           "from": "GenerationJobRequest",
@@ -621,8 +621,8 @@
           "statusMessage": {
             "required": false,
             "own": {
-              "type": "string",
-              "description": "The job's last progress."
+              "description": "The job's last progress.",
+              "type": "string"
             }
           },
           "result": {
@@ -680,10 +680,10 @@
           "reached": {
             "required": false,
             "own": {
+              "description": "How many Browsers the beckon reached; absent when the gateway kept no count.",
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "How many Browsers the beckon reached; absent when the gateway kept no count."
+              "maximum": 9007199254740991
             }
           }
         }

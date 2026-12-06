@@ -8,9 +8,8 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "states": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each state, in ConnectionState's order, what it means, and the states it can move to.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
@@ -18,17 +17,17 @@
             "$ref": "https://xynolog.org/protocol/ConnectionState.json"
           },
           "meaning": {
+            "description": "What the state is, in prose.",
             "type": "string",
-            "minLength": 1,
-            "description": "What the state is, in prose."
+            "minLength": 1
           },
           "moves": {
-            "type": "array",
-            "uniqueItems": true,
             "description": "The states it can move to, in ConnectionState's order; none for a terminal state.",
+            "type": "array",
             "items": {
               "$ref": "https://xynolog.org/protocol/ConnectionState.json"
-            }
+            },
+            "uniqueItems": true
           }
         },
         "required": [
@@ -37,7 +36,8 @@
           "moves"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

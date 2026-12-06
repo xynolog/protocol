@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WeaverFoldCases.json",
   "description": "weaver/fold-cases.json: what the Weaver's fold leaves in the graph, from a history of recorded events.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -19,16 +14,16 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "history": {
-            "type": "array",
-            "minItems": 1,
             "description": "The events as the Weaver is given them, in the order they are delivered.",
+            "type": "array",
             "items": {
               "$ref": "https://xynolog.org/protocol/StoredEventResponse.json"
-            }
+            },
+            "minItems": 1
           },
           "graph": {
-            "type": "object",
             "description": "What the graph then holds, as a store answers it.",
+            "type": "object",
             "properties": {
               "resources": {
                 "type": "array",
@@ -37,8 +32,8 @@
                 }
               },
               "annotations": {
-                "type": "array",
                 "description": "Each as the graph's annotation codec says the graph holds it.",
+                "type": "array",
                 "items": {
                   "$ref": "https://xynolog.org/protocol/Annotation.json"
                 }
@@ -51,8 +46,8 @@
             "additionalProperties": false
           },
           "applied": {
-            "type": "object",
             "description": "For each resource, the sequence of the last event of its log the Weaver has taken.",
+            "type": "object",
             "additionalProperties": {
               "type": "integer",
               "minimum": 1,
@@ -60,10 +55,10 @@
             }
           },
           "refused": {
+            "description": "How many events the graph could not take as recorded, where there are any.",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991,
-            "description": "How many events the graph could not take as recorded, where there are any."
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -79,5 +74,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

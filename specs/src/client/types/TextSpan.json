@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/TextSpan.json",
+  "$ref": "#/$defs/Members",
   "title": "TextSpan",
   "description": "A span of a text: the code points from `start` up to but not including `end`, the words they are, and maybe the text just before and just after them.",
-  "$ref": "#/$defs/Members",
   "unevaluatedProperties": false,
   "$defs": {
     "Members": {
@@ -13,16 +13,16 @@
           "type": "object",
           "properties": {
             "start": {
+              "description": "The offset the span starts at, in Unicode code points from the text's start.",
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "The offset the span starts at, in Unicode code points from the text's start."
+              "maximum": 9007199254740991
             },
             "end": {
+              "description": "The offset just past the span, in Unicode code points from the text's start.",
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "The offset just past the span, in Unicode code points from the text's start."
+              "maximum": 9007199254740991
             }
           },
           "required": [

@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/PendingAnnotation.json",
   "title": "PendingAnnotation",
-  "type": "object",
   "description": "The annotation a mark state unit is composing, from the selection a request asked for, until it is submitted or cancelled.",
+  "type": "object",
   "properties": {
     "selector": {
       "$ref": "https://xynolog.org/protocol/AnnotationSelector.json"

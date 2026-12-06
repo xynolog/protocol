@@ -8,9 +8,8 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "queries": {
-      "type": "array",
-      "minItems": 1,
       "description": "The live queries.",
+      "type": "array",
       "items": {
         "oneOf": [
           {
@@ -19,37 +18,37 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "A query, by its name.",
                 "type": "string",
-                "pattern": "^[a-z][A-Za-z]*$",
-                "description": "A query, by its name."
+                "pattern": "^[a-z][A-Za-z]*$"
               },
               "per": {
+                "description": "What one is kept per; absent, the knowledge base has one.",
                 "type": "string",
                 "enum": [
                   "resource",
                   "annotation",
                   "filters"
-                ],
-                "description": "What one is kept per; absent, the knowledge base has one."
+                ]
               },
               "asks": {
                 "$ref": "https://xynolog.org/protocol/BusRegistry.json#/properties/operations/items/properties/request"
               },
               "persisted": {
+                "description": "Its answers are kept across a client's lives.",
                 "type": "boolean",
                 "enum": [
                   true
-                ],
-                "description": "Its answers are kept across a client's lives."
+                ]
               },
               "value": {
                 "description": "A reference to the schema of its value.",
                 "type": "object",
                 "properties": {
                   "$ref": {
+                    "description": "The $id of the schema of what its cache holds for a key: a component, or a member within one.",
                     "type": "string",
-                    "pattern": "^https://xynolog\\.org/protocol/[A-Z][A-Za-z]*\\.json(#(/properties/[a-z][A-Za-z]*)+)?$",
-                    "description": "The $id of the schema of what its cache holds for a key: a component, or a member within one."
+                    "pattern": "^https://xynolog\\.org/protocol/[A-Z][A-Za-z]*\\.json(#(/properties/[a-z][A-Za-z]*)+)?$"
                   }
                 },
                 "required": [
@@ -58,9 +57,9 @@
                 "additionalProperties": false
               },
               "docs": {
+                "description": "What it is, in prose.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What it is, in prose."
+                "minLength": 1
               }
             },
             "required": [
@@ -77,39 +76,39 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "A query, by its name.",
                 "type": "string",
-                "pattern": "^[a-z][A-Za-z]*$",
-                "description": "A query, by its name."
+                "pattern": "^[a-z][A-Za-z]*$"
               },
               "per": {
+                "description": "What one is kept per; absent, the knowledge base has one.",
                 "type": "string",
                 "enum": [
                   "resource",
                   "annotation",
                   "filters"
-                ],
-                "description": "What one is kept per; absent, the knowledge base has one."
+                ]
               },
               "reads": {
+                "description": "The GET of the gateway's API it reads.",
                 "type": "string",
-                "pattern": "^GET /[^ ]+$",
-                "description": "The GET of the gateway's API it reads."
+                "pattern": "^GET /[^ ]+$"
               },
               "persisted": {
+                "description": "Its answers are kept across a client's lives.",
                 "type": "boolean",
                 "enum": [
                   true
-                ],
-                "description": "Its answers are kept across a client's lives."
+                ]
               },
               "value": {
                 "description": "A reference to the schema of its value.",
                 "type": "object",
                 "properties": {
                   "$ref": {
+                    "description": "The $id of the schema of what its cache holds for a key: a component, or a member within one.",
                     "type": "string",
-                    "pattern": "^https://xynolog\\.org/protocol/[A-Z][A-Za-z]*\\.json(#(/properties/[a-z][A-Za-z]*)+)?$",
-                    "description": "The $id of the schema of what its cache holds for a key: a component, or a member within one."
+                    "pattern": "^https://xynolog\\.org/protocol/[A-Z][A-Za-z]*\\.json(#(/properties/[a-z][A-Za-z]*)+)?$"
                   }
                 },
                 "required": [
@@ -118,9 +117,9 @@
                 "additionalProperties": false
               },
               "docs": {
+                "description": "What it is, in prose.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What it is, in prose."
+                "minLength": 1
               }
             },
             "required": [
@@ -132,12 +131,12 @@
             "additionalProperties": false
           }
         ]
-      }
+      },
+      "minItems": 1
     },
     "refresh": {
-      "type": "array",
-      "minItems": 1,
       "description": "A row per trigger.",
+      "type": "array",
       "items": {
         "oneOf": [
           {
@@ -149,81 +148,81 @@
                 "$ref": "https://xynolog.org/protocol/BusRegistry.json#/properties/channels/items/oneOf/0/properties/channel"
               },
               "when": {
+                "description": "Which of a channel's two ways of event the row is for.",
                 "type": "string",
                 "enum": [
                   "enriched",
                   "unenriched"
-                ],
-                "description": "Which of a channel's two ways of event the row is for."
+                ]
               },
               "reach": {
+                "description": "Which keys the row reaches: the event's subject, or every key held.",
                 "type": "string",
                 "enum": [
                   "subject",
                   "held"
-                ],
-                "description": "Which keys the row reaches: the event's subject, or every key held."
+                ]
               },
               "names": {
                 "description": "Where in the event a subject row finds the resource and the annotation it names.",
                 "type": "object",
                 "properties": {
                   "resource": {
+                    "description": "A way into the event's payload: the names of the members it passes through and of its own, joined by dots.",
                     "type": "string",
-                    "pattern": "^[a-z][A-Za-z]*(\\.[a-z][A-Za-z]*)*$",
-                    "description": "A way into the event's payload: the names of the members it passes through and of its own, joined by dots."
+                    "pattern": "^[a-z][A-Za-z]*(\\.[a-z][A-Za-z]*)*$"
                   },
                   "annotation": {
+                    "description": "A way into the event's payload: the names of the members it passes through and of its own, joined by dots.",
                     "type": "string",
-                    "pattern": "^[a-z][A-Za-z]*(\\.[a-z][A-Za-z]*)*$",
-                    "description": "A way into the event's payload: the names of the members it passes through and of its own, joined by dots."
+                    "pattern": "^[a-z][A-Za-z]*(\\.[a-z][A-Za-z]*)*$"
                   }
                 },
                 "required": [],
                 "additionalProperties": false
               },
               "carries": {
+                "description": "A way into the event's payload: the names of the members it passes through and of its own, joined by dots.",
                 "type": "string",
-                "pattern": "^[a-z][A-Za-z]*(\\.[a-z][A-Za-z]*)*$",
-                "description": "A way into the event's payload: the names of the members it passes through and of its own, joined by dots."
+                "pattern": "^[a-z][A-Za-z]*(\\.[a-z][A-Za-z]*)*$"
               },
               "refetches": {
-                "type": "array",
-                "minItems": 1,
-                "uniqueItems": true,
                 "description": "The queries asked again.",
+                "type": "array",
                 "items": {
+                  "description": "A query, by its name.",
                   "type": "string",
-                  "pattern": "^[a-z][A-Za-z]*$",
-                  "description": "A query, by its name."
-                }
+                  "pattern": "^[a-z][A-Za-z]*$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
               },
               "writes": {
-                "type": "array",
-                "minItems": 1,
-                "uniqueItems": true,
                 "description": "The queries whose new value the event carries.",
+                "type": "array",
                 "items": {
+                  "description": "A query, by its name.",
                   "type": "string",
-                  "pattern": "^[a-z][A-Za-z]*$",
-                  "description": "A query, by its name."
-                }
+                  "pattern": "^[a-z][A-Za-z]*$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
               },
               "removes": {
-                "type": "array",
-                "minItems": 1,
-                "uniqueItems": true,
                 "description": "The queries whose entity the event says is gone.",
+                "type": "array",
                 "items": {
+                  "description": "A query, by its name.",
                   "type": "string",
-                  "pattern": "^[a-z][A-Za-z]*$",
-                  "description": "A query, by its name."
-                }
+                  "pattern": "^[a-z][A-Za-z]*$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
               },
               "docs": {
+                "description": "What it is, in prose.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What it is, in prose."
+                "minLength": 1
               }
             },
             "required": [
@@ -238,12 +237,12 @@
             "type": "object",
             "properties": {
               "stream": {
+                "description": "`reopened`, the stream open again after a drop; or `unreadable`, an event that cannot be read.",
                 "type": "string",
                 "enum": [
                   "reopened",
                   "unreadable"
-                ],
-                "description": "`reopened`, the stream open again after a drop; or `unreadable`, an event that cannot be read."
+                ]
               },
               "reach": {
                 "$ref": "#/properties/refresh/items/oneOf/0/properties/reach"
@@ -262,7 +261,8 @@
             "additionalProperties": false
           }
         ]
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

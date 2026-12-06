@@ -8,9 +8,6 @@
         "serviceAccount": []
       }
     ],
-    "x-xynolog-limits": {
-      "maxEvents": 1000
-    },
     "parameters": [
       {
         "name": "resourceId",
@@ -67,6 +64,9 @@
           }
         }
       }
+    },
+    "x-xynolog-limits": {
+      "maxEvents": 1000
     }
   }
 }

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JobProgressAnalyzingTags.json",
-  "type": "object",
   "description": "Analyzing the content against the tag schema.",
+  "type": "object",
   "properties": {
     "code": {
       "type": "string",

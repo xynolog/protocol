@@ -2,42 +2,42 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AboutResult.json",
   "title": "AboutResult",
-  "type": "object",
   "description": "What the launcher is. A client asks this first, to learn whether it speaks to the launcher it found.",
+  "type": "object",
   "properties": {
     "version": {
-      "type": "string",
-      "description": "The version stamped into the launcher at build. Absent from a development build, which states none."
+      "description": "The version stamped into the launcher at build. Absent from a development build, which states none.",
+      "type": "string"
     },
     "development": {
-      "type": "boolean",
-      "description": "Whether this is a development build: one with no version stamped."
+      "description": "Whether this is a development build: one with no version stamped.",
+      "type": "boolean"
     },
     "commit": {
-      "type": "string",
-      "description": "The commit it was built from, when stamped."
+      "description": "The commit it was built from, when stamped.",
+      "type": "string"
     },
     "built": {
-      "type": "string",
-      "description": "When it was built, when stamped."
+      "description": "When it was built, when stamped.",
+      "type": "string"
     },
     "apiVersions": {
+      "description": "Each version of the control API it speaks. A client that speaks none of them stops here.",
       "type": "array",
       "items": {
         "type": "string"
-      },
-      "description": "Each version of the control API it speaks. A client that speaks none of them stops here."
+      }
     },
     "imageRegistry": {
-      "type": "string",
-      "description": "The registry its catalog's images come from."
+      "description": "The registry its catalog's images come from.",
+      "type": "string"
     },
     "runtimes": {
+      "description": "Each container runtime it drives, in the order it prefers them, and whether this machine has it.",
       "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/RuntimeState.json"
-      },
-      "description": "Each container runtime it drives, in the order it prefers them, and whether this machine has it."
+      }
     }
   },
   "required": [

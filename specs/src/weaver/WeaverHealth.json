@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WeaverHealth.json",
-  "type": "object",
   "description": "The Weaver's health answer (WEAVER.md § Health). `status` is `ok` whenever the Weaver answers: it says nothing of whether the Weaver can reach the gateway or the graph.",
+  "type": "object",
   "properties": {
     "status": {
       "type": "string",
@@ -18,8 +18,8 @@
       "$ref": "https://xynolog.org/protocol/FollowerFollowing.json"
     },
     "reconcile": {
-      "type": "object",
       "description": "How far the reconcile its first sweep is followed by has got (WEAVER.md § Reconcile): the pass's `summary` when it is done, or its `error` when it failed.",
+      "type": "object",
       "properties": {
         "phase": {
           "type": "string",
@@ -31,38 +31,38 @@
           ]
         },
         "summary": {
-          "type": "object",
           "description": "What the pass found and did.",
+          "type": "object",
           "properties": {
             "resourcesChecked": {
+              "description": "How many resources it checked.",
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "How many resources it checked."
+              "maximum": 9007199254740991
             },
             "divergent": {
+              "description": "How many of them were divergent: the graph held them otherwise than the record.",
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "How many of them were divergent: the graph held them otherwise than the record."
+              "maximum": 9007199254740991
             },
             "healed": {
+              "description": "How many divergent resources it rebuilt.",
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "How many divergent resources it rebuilt."
+              "maximum": 9007199254740991
             },
             "healFailures": {
+              "description": "How many it did not heal, because the rebuild stopped at an event it could not apply.",
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "How many it did not heal, because the rebuild stopped at an event it could not apply."
+              "maximum": 9007199254740991
             },
             "orphaned": {
+              "description": "How many orphaned views it found: resources the catalog lists and the record holds no events for. Each is counted, and not healed.",
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "How many orphaned views it found: resources the catalog lists and the record holds no events for. Each is counted, and not healed."
+              "maximum": 9007199254740991
             }
           },
           "required": [
@@ -75,8 +75,8 @@
           "additionalProperties": false
         },
         "error": {
-          "type": "string",
-          "description": "Why it failed."
+          "description": "Why it failed.",
+          "type": "string"
         }
       },
       "required": [

@@ -8,26 +8,25 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "rolesClaim": {
+      "description": "The claim whose value is a flat array of the account's roles.",
       "type": "string",
-      "minLength": 1,
-      "description": "The claim whose value is a flat array of the account's roles."
+      "minLength": 1
     },
     "roles": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each role the gateway reads.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "role": {
+            "description": "The role, as the token carries it.",
             "type": "string",
-            "pattern": "^[a-z]+(-[a-z]+)*$",
-            "description": "The role, as the token carries it."
+            "pattern": "^[a-z]+(-[a-z]+)*$"
           },
           "docs": {
+            "description": "What it grants, in prose.",
             "type": "string",
-            "minLength": 1,
-            "description": "What it grants, in prose."
+            "minLength": 1
           }
         },
         "required": [
@@ -35,17 +34,18 @@
           "docs"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "kindClaim": {
+      "description": "The claim that says what kind of account the token's is.",
       "type": "string",
-      "minLength": 1,
-      "description": "The claim that says what kind of account the token's is."
+      "minLength": 1
     },
     "agentKind": {
+      "description": "What the kind claim holds on an agent's account. A person's account carries any other value, or none.",
       "type": "string",
-      "minLength": 1,
-      "description": "What the kind claim holds on an agent's account. A person's account carries any other value, or none."
+      "minLength": 1
     }
   },
   "required": [

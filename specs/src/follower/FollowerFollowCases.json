@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/FollowerFollowCases.json",
   "description": "follower/follow-cases.json: how a follower of the record takes each log it follows.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -19,14 +14,14 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "record": {
-            "type": "object",
             "description": "Each log of the record, by the resource it is of or `__system__`, and the type of each of its events, in order: the first is its event 1.",
+            "type": "object",
             "additionalProperties": {
               "type": "array",
               "items": {
+                "description": "An event's type.",
                 "type": "string",
-                "pattern": "^\\S+$",
-                "description": "An event's type."
+                "pattern": "^\\S+$"
               }
             }
           },
@@ -52,10 +47,10 @@
                       "$ref": "https://xynolog.org/protocol/ResourceId.json"
                     },
                     "sequence": {
+                      "description": "The event's place in its log, from 1.",
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 9007199254740991,
-                      "description": "The event's place in its log, from 1."
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -78,10 +73,10 @@
                       "$ref": "#/properties/cases/items/properties/fold/properties/refuses/items/properties/sequence"
                     },
                     "times": {
+                      "description": "How many takings of it fail before one succeeds.",
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 9007199254740991,
-                      "description": "How many takings of it fail before one succeeds."
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -103,32 +98,32 @@
           "follows": {
             "description": "The logs followed: every resource's, and the system's where it is named.",
             "type": "array",
-            "uniqueItems": true,
             "items": {
               "type": "string",
               "enum": [
                 "resources",
                 "__system__"
               ]
-            }
+            },
+            "uniqueItems": true
           },
           "cursors": {
-            "type": "object",
             "description": "Each log's cursor at the start.",
+            "type": "object",
             "additionalProperties": {
+              "description": "The sequence of the last event taken of the log.",
               "type": "integer",
               "minimum": 1,
-              "maximum": 9007199254740991,
-              "description": "The sequence of the last event taken of the log."
+              "maximum": 9007199254740991
             }
           },
           "withNoCursor": {
+            "description": "How the projector starts a log that has no cursor at the start.",
             "type": "string",
             "enum": [
               "from-the-first",
               "own-start"
-            ],
-            "description": "How the projector starts a log that has no cursor at the start."
+            ]
           },
           "steps": {
             "description": "What is done, in order, each let settle before the next.",
@@ -232,8 +227,8 @@
             }
           },
           "taken": {
-            "type": "object",
             "description": "For each log something was taken of, every event taken, in order.",
+            "type": "object",
             "additionalProperties": {
               "type": "array",
               "items": {
@@ -260,8 +255,8 @@
             }
           },
           "cursorsAfter": {
-            "type": "object",
             "description": "Each log's cursor at the end.",
+            "type": "object",
             "additionalProperties": {
               "$ref": "#/properties/cases/items/properties/cursors/additionalProperties"
             }
@@ -301,5 +296,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

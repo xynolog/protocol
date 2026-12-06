@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ResourceUpdatedPayload.json",
-  "type": "object",
   "description": "Payload for yield:updated domain event",
+  "type": "object",
   "properties": {
     "contentChecksum": {
-      "type": "string",
-      "description": "SHA-256 of new content"
+      "description": "SHA-256 of new content",
+      "type": "string"
     },
     "contentByteSize": {
       "type": "integer",

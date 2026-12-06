@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/EngineLimits.json",
-  "type": "object",
   "description": "The discovered limits of one engine.",
+  "type": "object",
   "properties": {
     "engine": {
       "$ref": "https://xynolog.org/protocol/Engine.json"

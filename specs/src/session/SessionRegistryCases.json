@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionRegistryCases.json",
   "description": "session/registry-cases.json: whether two endpoints are one place, the order a registry shows a knowledge base's open resources in, what activating a knowledge base does, what signing out of one and removing one do, and what a registry does when another context writes what it keeps.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -25,8 +20,8 @@
             "$ref": "https://xynolog.org/protocol/KbEndpoint.json"
           },
           "samePlace": {
-            "type": "boolean",
-            "description": "Whether the two are one place."
+            "description": "Whether the two are one place.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -39,9 +34,8 @@
       }
     },
     "openResourceOrder": {
-      "type": "array",
-      "minItems": 1,
       "description": "How a registry orders a knowledge base's open resources.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
@@ -49,15 +43,15 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "open": {
-            "type": "array",
             "description": "The resources open in the knowledge base, each as stored.json's `openResource` keeps it.",
+            "type": "array",
             "items": {
               "$ref": "https://xynolog.org/protocol/OpenResource.json"
             }
           },
           "shown": {
-            "type": "array",
             "description": "The resources' ids, in the order the registry shows them.",
+            "type": "array",
             "items": {
               "$ref": "https://xynolog.org/protocol/ResourceId.json"
             }
@@ -69,12 +63,12 @@
           "shown"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "activations": {
-      "type": "array",
-      "minItems": 1,
       "description": "What activating a knowledge base does, by whether the registry holds an entry of it.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
@@ -82,38 +76,38 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "registered": {
-            "type": "array",
             "description": "The ids of the knowledge bases the registry holds, in its order.",
+            "type": "array",
             "items": {
+              "description": "A knowledge base's id, as the registry keeps it.",
               "type": "string",
-              "minLength": 1,
-              "description": "A knowledge base's id, as the registry keeps it."
+              "minLength": 1
             }
           },
           "active": {
+            "description": "The active knowledge base's id, as the registry keeps it under `activeKey`, or null when none is active.",
             "type": [
               "string",
               "null"
             ],
-            "minLength": 1,
-            "description": "The active knowledge base's id, as the registry keeps it under `activeKey`, or null when none is active."
+            "minLength": 1
           },
           "activates": {
+            "description": "A knowledge base's id, as the registry keeps it.",
             "type": "string",
-            "minLength": 1,
-            "description": "A knowledge base's id, as the registry keeps it."
+            "minLength": 1
           },
           "refused": {
-            "type": "boolean",
-            "description": "Whether the activation is refused, with the SDK's own error, which names the id."
+            "description": "Whether the activation is refused, with the SDK's own error, which names the id.",
+            "type": "boolean"
           },
           "activeAfter": {
+            "description": "The active knowledge base's id, as the registry keeps it under `activeKey`, or null when none is active.",
             "type": [
               "string",
               "null"
             ],
-            "minLength": 1,
-            "description": "The active knowledge base's id, as the registry keeps it under `activeKey`, or null when none is active."
+            "minLength": 1
           }
         },
         "required": [
@@ -125,12 +119,12 @@
           "activeAfter"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "forgets": {
-      "type": "array",
-      "minItems": 1,
       "description": "What signing out of a knowledge base, and removing one, does, by whether the registry holds an entry of it and whether a sign-in is stored for it.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
@@ -138,73 +132,73 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "by": {
+            "description": "The way it is forgotten: `signOut`, the registry signing out of it; `removal`, the registry removing it.",
             "type": "string",
             "enum": [
               "signOut",
               "removal"
-            ],
-            "description": "The way it is forgotten: `signOut`, the registry signing out of it; `removal`, the registry removing it."
+            ]
           },
           "registered": {
-            "type": "array",
             "description": "The ids of the knowledge bases the registry holds, in its order.",
+            "type": "array",
             "items": {
+              "description": "A knowledge base's id, as the registry keeps it.",
               "type": "string",
-              "minLength": 1,
-              "description": "A knowledge base's id, as the registry keeps it."
+              "minLength": 1
             }
           },
           "stored": {
-            "type": "array",
             "description": "The ids a sign-in is stored for, each under `sessionKeyPrefix` and the id, in name order.",
+            "type": "array",
             "items": {
+              "description": "A knowledge base's id, as the registry keeps it.",
               "type": "string",
-              "minLength": 1,
-              "description": "A knowledge base's id, as the registry keeps it."
+              "minLength": 1
             }
           },
           "active": {
+            "description": "The active knowledge base's id, as the registry keeps it under `activeKey`, or null when none is active.",
             "type": [
               "string",
               "null"
             ],
-            "minLength": 1,
-            "description": "The active knowledge base's id, as the registry keeps it under `activeKey`, or null when none is active."
+            "minLength": 1
           },
           "forgets": {
+            "description": "A knowledge base's id, as the registry keeps it.",
             "type": "string",
-            "minLength": 1,
-            "description": "A knowledge base's id, as the registry keeps it."
+            "minLength": 1
           },
           "refused": {
-            "type": "boolean",
-            "description": "Whether it is refused, with the SDK's own error, which names the id."
+            "description": "Whether it is refused, with the SDK's own error, which names the id.",
+            "type": "boolean"
           },
           "registeredAfter": {
-            "type": "array",
             "description": "The ids of the knowledge bases the registry holds after, in its order.",
+            "type": "array",
             "items": {
+              "description": "A knowledge base's id, as the registry keeps it.",
               "type": "string",
-              "minLength": 1,
-              "description": "A knowledge base's id, as the registry keeps it."
+              "minLength": 1
             }
           },
           "storedAfter": {
-            "type": "array",
             "description": "The ids a sign-in is stored for after, in name order.",
+            "type": "array",
             "items": {
+              "description": "A knowledge base's id, as the registry keeps it.",
               "type": "string",
-              "minLength": 1,
-              "description": "A knowledge base's id, as the registry keeps it."
+              "minLength": 1
             }
           },
           "activeAfter": {
+            "description": "The active knowledge base's id, as the registry keeps it under `activeKey`, or null when none is active.",
             "type": [
               "string",
               "null"
             ],
-            "minLength": 1,
-            "description": "The active knowledge base's id, as the registry keeps it under `activeKey`, or null when none is active."
+            "minLength": 1
           }
         },
         "required": [
@@ -220,12 +214,12 @@
           "activeAfter"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "writtenElsewhere": {
-      "type": "array",
-      "minItems": 1,
       "description": "What a registry holds once another context has written the knowledge bases, their sign-ins or the active one.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
@@ -233,86 +227,86 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "registered": {
-            "type": "array",
             "description": "The ids of the knowledge bases storage holds before, in its order.",
+            "type": "array",
             "items": {
+              "description": "A knowledge base's id, as the registry keeps it.",
               "type": "string",
-              "minLength": 1,
-              "description": "A knowledge base's id, as the registry keeps it."
+              "minLength": 1
             }
           },
           "stored": {
-            "type": "array",
             "description": "The ids a sign-in is stored for before, each under `sessionKeyPrefix` and the id, in name order.",
+            "type": "array",
             "items": {
+              "description": "A knowledge base's id, as the registry keeps it.",
               "type": "string",
-              "minLength": 1,
-              "description": "A knowledge base's id, as the registry keeps it."
+              "minLength": 1
             }
           },
           "active": {
+            "description": "The id kept under `activeKey` before, the one the registry is made active with, or null when none is active.",
             "type": [
               "string",
               "null"
             ],
-            "minLength": 1,
-            "description": "The id kept under `activeKey` before, the one the registry is made active with, or null when none is active."
+            "minLength": 1
           },
           "registeredThen": {
-            "type": "array",
             "description": "The ids of the knowledge bases another context leaves in storage, in its order.",
+            "type": "array",
             "items": {
+              "description": "A knowledge base's id, as the registry keeps it.",
               "type": "string",
-              "minLength": 1,
-              "description": "A knowledge base's id, as the registry keeps it."
+              "minLength": 1
             }
           },
           "storedThen": {
-            "type": "array",
             "description": "The ids another context leaves a sign-in stored for, in name order.",
+            "type": "array",
             "items": {
+              "description": "A knowledge base's id, as the registry keeps it.",
               "type": "string",
-              "minLength": 1,
-              "description": "A knowledge base's id, as the registry keeps it."
+              "minLength": 1
             }
           },
           "activeThen": {
+            "description": "The id another context leaves under `activeKey`, or null when it leaves none there.",
             "type": [
               "string",
               "null"
             ],
-            "minLength": 1,
-            "description": "The id another context leaves under `activeKey`, or null when it leaves none there."
+            "minLength": 1
           },
           "rewritten": {
-            "type": "array",
             "description": "The ids among `storedThen` whose sign-in another context writes anew, in name order.",
+            "type": "array",
             "items": {
+              "description": "A knowledge base's id, as the registry keeps it.",
               "type": "string",
-              "minLength": 1,
-              "description": "A knowledge base's id, as the registry keeps it."
+              "minLength": 1
             }
           },
           "registeredAfter": {
-            "type": "array",
             "description": "The ids of the knowledge bases the registry holds after, in its order.",
+            "type": "array",
             "items": {
+              "description": "A knowledge base's id, as the registry keeps it.",
               "type": "string",
-              "minLength": 1,
-              "description": "A knowledge base's id, as the registry keeps it."
+              "minLength": 1
             }
           },
           "activeAfter": {
+            "description": "The id of the knowledge base the registry holds active after, or null when none is.",
             "type": [
               "string",
               "null"
             ],
-            "minLength": 1,
-            "description": "The id of the knowledge base the registry holds active after, or null when none is."
+            "minLength": 1
           },
           "sessionAfter": {
-            "type": "boolean",
-            "description": "Whether the registry holds a session of the knowledge base it holds active after."
+            "description": "Whether the registry holds a session of the knowledge base it holds active after.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -329,12 +323,12 @@
           "sessionAfter"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "openWrittenElsewhere": {
-      "type": "array",
-      "minItems": 1,
       "description": "What a registry shows open in a knowledge base once another context has written what is open.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
@@ -342,22 +336,22 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "open": {
-            "type": "array",
             "description": "The resources open in kb-a before, each as stored.json's `openResource` keeps it.",
+            "type": "array",
             "items": {
               "$ref": "https://xynolog.org/protocol/OpenResource.json"
             }
           },
           "written": {
+            "description": "The text another context writes under the key, or null when it deletes the key.",
             "type": [
               "string",
               "null"
-            ],
-            "description": "The text another context writes under the key, or null when it deletes the key."
+            ]
           },
           "shown": {
-            "type": "array",
             "description": "The ids of the resources the registry shows open in kb-a after, in the order it shows them.",
+            "type": "array",
             "items": {
               "$ref": "https://xynolog.org/protocol/ResourceId.json"
             }
@@ -370,12 +364,12 @@
           "shown"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "viewedWrittenElsewhere": {
-      "type": "array",
-      "minItems": 1,
       "description": "What a registry holds as last viewed in a knowledge base once another context has written where the person was.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
@@ -383,6 +377,7 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "viewed": {
+            "description": "The resource last viewed in kb-a before, or null for none.",
             "anyOf": [
               {
                 "$ref": "https://xynolog.org/protocol/ResourceId.json"
@@ -390,17 +385,17 @@
               {
                 "type": "null"
               }
-            ],
-            "description": "The resource last viewed in kb-a before, or null for none."
+            ]
           },
           "written": {
+            "description": "The text another context writes under the key, or null when it deletes the key.",
             "type": [
               "string",
               "null"
-            ],
-            "description": "The text another context writes under the key, or null when it deletes the key."
+            ]
           },
           "viewedAfter": {
+            "description": "The resource the registry holds as last viewed in kb-a after, or null for none.",
             "anyOf": [
               {
                 "$ref": "https://xynolog.org/protocol/ResourceId.json"
@@ -408,8 +403,7 @@
               {
                 "type": "null"
               }
-            ],
-            "description": "The resource the registry holds as last viewed in kb-a after, or null for none."
+            ]
           }
         },
         "required": [
@@ -419,7 +413,8 @@
           "viewedAfter"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [
@@ -431,5 +426,10 @@
     "openWrittenElsewhere",
     "viewedWrittenElsewhere"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/RepresentationRemovedPayload.json",
-  "type": "object",
   "description": "Payload for yield:representation-removed domain event",
+  "type": "object",
   "properties": {
     "checksum": {
-      "type": "string",
-      "description": "Checksum of the representation to remove"
+      "description": "Checksum of the representation to remove",
+      "type": "string"
     }
   },
   "required": [

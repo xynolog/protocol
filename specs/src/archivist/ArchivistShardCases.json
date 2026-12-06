@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ArchivistShardCases.json",
   "description": "archivist/shard-cases.json: the shard a key is filed under.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -19,13 +14,13 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "key": {
-            "type": "string",
-            "description": "The key: a resource id, a storage URI or a content checksum. It may be empty."
+            "description": "The key: a resource id, a storage URI or a content checksum. It may be empty.",
+            "type": "string"
           },
           "shard": {
+            "description": "The two directory levels the key is filed under, `<ab>/<cd>`.",
             "type": "string",
-            "pattern": "^[0-9a-f]{2}/[0-9a-f]{2}$",
-            "description": "The two directory levels the key is filed under, `<ab>/<cd>`."
+            "pattern": "^[0-9a-f]{2}/[0-9a-f]{2}$"
           }
         },
         "required": [
@@ -40,5 +35,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

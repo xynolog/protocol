@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ServiceOutput.json",
   "title": "ServiceOutput",
-  "type": "object",
   "description": "notifications/serviceOutput: one line a run's instance wrote, from its start, every line, in the order of its stream, as the instance wrote it. The launcher gives an instance none of its own secrets (R2), and keeps no copy.",
+  "type": "object",
   "properties": {
     "requestId": {
       "$ref": "https://xynolog.org/protocol/RequestId.json"
@@ -15,8 +15,8 @@
       "$ref": "https://xynolog.org/protocol/OutputStream.json"
     },
     "line": {
-      "type": "string",
-      "description": "The line, without its newline."
+      "description": "The line, without its newline.",
+      "type": "string"
     }
   },
   "required": [

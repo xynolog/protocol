@@ -2,24 +2,19 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SmelterExtractionCases.json",
   "description": "smelter/extraction-cases.json: what deriving a PDF's text comes to, document by document.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
     "fixtures": {
+      "description": "The directory the fixtures are in, from the root of the repository.",
       "type": "string",
-      "minLength": 1,
-      "description": "The directory the fixtures are in, from the root of the repository."
+      "minLength": 1
     },
     "largestPdfBytes": {
+      "description": "The most bytes a document is read of.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 9007199254740991,
-      "description": "The most bytes a document is read of."
+      "maximum": 9007199254740991
     },
     "cases": {
       "type": "array",
@@ -34,11 +29,12 @@
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
               },
               "fixture": {
+                "description": "A file in the directory `fixtures`.",
                 "type": "string",
-                "pattern": "^[a-z0-9-]+\\.pdf$",
-                "description": "A file in the directory `fixtures`."
+                "pattern": "^[a-z0-9-]+\\.pdf$"
               },
               "pdfClass": {
+                "description": "The class the document is sorted into.",
                 "type": "string",
                 "enum": [
                   "A",
@@ -46,17 +42,16 @@
                   "C",
                   "D",
                   "E"
-                ],
-                "description": "The class the document is sorted into."
+                ]
               },
               "method": {
                 "$ref": "https://xynolog.org/protocol/ExtractionMethod.json"
               },
               "pagesWithItems": {
+                "description": "How many pages have a run of the text placed on them.",
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "How many pages have a run of the text placed on them."
+                "maximum": 9007199254740991
               },
               "words": {
                 "description": "Words the text has.",
@@ -67,8 +62,8 @@
                 }
               },
               "onPage": {
-                "type": "object",
                 "description": "The page an item with each word is on, by the word.",
+                "type": "object",
                 "additionalProperties": {
                   "type": "integer",
                   "minimum": 1,
@@ -150,8 +145,8 @@
                     "type": "object",
                     "properties": {
                       "utf8": {
-                        "type": "string",
-                        "description": "A text whose UTF-8 bytes are the document."
+                        "description": "A text whose UTF-8 bytes are the document.",
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -164,10 +159,10 @@
                     "type": "object",
                     "properties": {
                       "length": {
+                        "description": "A document of this many bytes, whatever they are.",
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 9007199254740991,
-                        "description": "A document of this many bytes, whatever they are."
+                        "maximum": 9007199254740991
                       }
                     },
                     "required": [
@@ -197,5 +192,10 @@
     "largestPdfBytes",
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

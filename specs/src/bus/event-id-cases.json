@@ -20,12 +20,12 @@
       "why": "A persisted frame is persisted even when it carries a correlationId.",
       "frame": {
         "channel": "mark:added",
+        "correlationId": "c-1",
         "payload": {
           "metadata": {
             "sequenceNumber": 8
           }
         },
-        "correlationId": "c-1",
         "scope": "res-1"
       },
       "id": {
@@ -51,8 +51,8 @@
       "why": "A frame with a correlationId and no scope: a reply.",
       "frame": {
         "channel": "browse:resource-result",
-        "payload": {},
-        "correlationId": "c-2"
+        "correlationId": "c-2",
+        "payload": {}
       },
       "id": {
         "reply": "e-browse:resource-result:c-2"
@@ -62,8 +62,8 @@
       "why": "A scoped frame without a sequence, with a correlationId: a reply.",
       "frame": {
         "channel": "mark:create-ok",
-        "payload": {},
         "correlationId": "c-3",
+        "payload": {},
         "scope": "res-1"
       },
       "id": {
@@ -74,12 +74,12 @@
       "why": "A sequence on a frame with no scope does not persist it: a reply.",
       "frame": {
         "channel": "mark:added",
+        "correlationId": "c-4",
         "payload": {
           "metadata": {
             "sequenceNumber": 3
           }
-        },
-        "correlationId": "c-4"
+        }
       },
       "id": {
         "reply": "e-mark:added:c-4"

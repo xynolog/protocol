@@ -2,23 +2,17 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/RetryCases.json",
   "description": "retry/cases.json: whether a failed request is worth another attempt, by each of the five rules, and the wait a `Retry-After` header states.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
     "rules": {
-      "type": "array",
-      "minItems": 1,
       "description": "What each rule answers, told apart by `rule`.",
+      "type": "array",
       "items": {
         "oneOf": [
           {
-            "type": "object",
             "description": "A boot pass or a bus request, asked about a response's status.",
+            "type": "object",
             "properties": {
               "why": {
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
@@ -45,8 +39,8 @@
             "additionalProperties": false
           },
           {
-            "type": "object",
             "description": "A job's retry budget, asked about a response's status.",
+            "type": "object",
             "properties": {
               "why": {
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
@@ -73,8 +67,8 @@
             "additionalProperties": false
           },
           {
-            "type": "object",
             "description": "An HTTP client's request, asked about a response's status, the request's method, and whether it carries an `Idempotency-Key`. A status or method left out is unstated.",
+            "type": "object",
             "properties": {
               "why": {
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
@@ -89,13 +83,13 @@
                 "$ref": "https://xynolog.org/protocol/HttpStatus.json"
               },
               "method": {
+                "description": "The request's method, read in any case.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The request's method, read in any case."
+                "minLength": 1
               },
               "keyed": {
-                "type": "boolean",
-                "description": "Whether the request carries an `Idempotency-Key`. Left out, it carries none."
+                "description": "Whether the request carries an `Idempotency-Key`. Left out, it carries none.",
+                "type": "boolean"
               },
               "retries": {
                 "type": "boolean"
@@ -109,8 +103,8 @@
             "additionalProperties": false
           },
           {
-            "type": "object",
             "description": "Exchanging a refresh token at its issuer, asked about the issuer's answer. A status left out is no response at all.",
+            "type": "object",
             "properties": {
               "why": {
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
@@ -136,8 +130,8 @@
             "additionalProperties": false
           },
           {
-            "type": "object",
             "description": "A job's follower's ask for the job's status, asked about the code the ask failed with.",
+            "type": "object",
             "properties": {
               "why": {
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
@@ -164,12 +158,12 @@
             "additionalProperties": false
           }
         ]
-      }
+      },
+      "minItems": 1
     },
     "retryAfter": {
-      "type": "array",
-      "minItems": 1,
       "description": "The wait a `Retry-After` header states.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
@@ -177,20 +171,20 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "header": {
+            "description": "The header's value as received, or null when the response has none.",
             "type": [
               "string",
               "null"
-            ],
-            "description": "The header's value as received, or null when the response has none."
+            ]
           },
           "ms": {
+            "description": "The wait it states, in milliseconds, or null when it states none.",
             "type": [
               "integer",
               "null"
             ],
             "minimum": 0,
-            "maximum": 9007199254740991,
-            "description": "The wait it states, in milliseconds, or null when it states none."
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -199,12 +193,18 @@
           "ms"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [
     "rules",
     "retryAfter"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

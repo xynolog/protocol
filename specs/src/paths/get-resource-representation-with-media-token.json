@@ -35,19 +35,19 @@
         "description": "The stored representation's bytes, verbatim, with the stored media type as Content-Type (`application/octet-stream` when none is recorded).",
         "headers": {
           "Link": {
+            "description": "`</resources/{id}/jsonld>; rel=\"describedby\"; type=\"application/ld+json\"` — where the resource's JSON-LD description is.",
             "schema": {
               "type": "string"
-            },
-            "description": "`</resources/{id}/jsonld>; rel=\"describedby\"; type=\"application/ld+json\"` — where the resource's JSON-LD description is."
+            }
           },
           "Cache-Control": {
+            "description": "Content is immutable; `public` is safe because the `?token=` is part of the cache key.",
             "schema": {
               "type": "string",
               "enum": [
                 "public, max-age=31536000, immutable"
               ]
-            },
-            "description": "Content is immutable; `public` is safe because the `?token=` is part of the cache key."
+            }
           }
         },
         "content": {

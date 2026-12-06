@@ -1,16 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AnchoredText.json",
-  "type": "object",
   "description": "Text paired with the geometry that indexes it — the minimum needed to turn a range of the text, two offsets counted in Unicode code points, into a selection, or a rectangle into a quote. Whole-resource: a producer iterates page by page, but every consumer wants one map.",
+  "type": "object",
   "properties": {
     "text": {
-      "type": "string",
-      "description": "Reading-order text of the whole resource."
+      "description": "Reading-order text of the whole resource.",
+      "type": "string"
     },
     "items": {
-      "type": "array",
       "description": "Positioned runs indexing `text`, roughly one per word.",
+      "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/PdfTextItem.json"
       }

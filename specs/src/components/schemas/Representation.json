@@ -1,29 +1,25 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/Representation.json",
-  "type": "object",
   "description": "A specific, byte-addressable rendition of a resource (file/asset/variant).",
-  "required": [
-    "mediaType"
-  ],
-  "additionalProperties": true,
+  "type": "object",
   "properties": {
     "@id": {
+      "description": "Stable ID for this representation.",
       "type": "string",
-      "format": "uri",
-      "description": "Stable ID for this representation."
+      "format": "uri"
     },
     "@type": {
-      "description": "Type(s), e.g., schema:MediaObject.",
-      "$ref": "https://xynolog.org/protocol/OneOrMoreStrings.json"
+      "$ref": "https://xynolog.org/protocol/OneOrMoreStrings.json",
+      "description": "Type(s), e.g., schema:MediaObject."
     },
     "mediaType": {
-      "type": "string",
-      "description": "MIME/media type (e.g., text/markdown, image/png)."
+      "description": "MIME/media type (e.g., text/markdown, image/png).",
+      "type": "string"
     },
     "storageUri": {
-      "type": "string",
-      "description": "Working-tree URI identifying where this rendition's bytes live. Only file:// is supported (e.g. file://docs/overview.md). The single home of the storage location: maintained across moves (yield:moved relocates it), absent when the resource has no stored bytes."
+      "description": "Working-tree URI identifying where this rendition's bytes live. Only file:// is supported (e.g. file://docs/overview.md). The single home of the storage location: maintained across moves (yield:moved relocates it), absent when the resource has no stored bytes.",
+      "type": "string"
     },
     "filename": {
       "type": "string"
@@ -39,29 +35,29 @@
       "type": "string"
     },
     "encoding": {
-      "type": "string",
-      "description": "Compression/transfer encoding if applicable."
+      "description": "Compression/transfer encoding if applicable.",
+      "type": "string"
     },
     "language": {
-      "type": "string",
-      "description": "IETF BCP 47 language tag (e.g., en, es-ES)."
+      "description": "IETF BCP 47 language tag (e.g., en, es-ES).",
+      "type": "string"
     },
     "width": {
+      "description": "Pixels (images/video).",
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991,
-      "description": "Pixels (images/video)."
+      "maximum": 9007199254740991
     },
     "height": {
+      "description": "Pixels (images/video).",
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991,
-      "description": "Pixels (images/video)."
+      "maximum": 9007199254740991
     },
     "duration": {
+      "description": "Seconds (audio/video).",
       "type": "number",
-      "minimum": 0,
-      "description": "Seconds (audio/video)."
+      "minimum": 0
     },
     "created": {
       "type": "string",
@@ -72,8 +68,8 @@
       "format": "date-time"
     },
     "conformsTo": {
-      "description": "Profile/shape the bytes conform to (e.g., a JSON profile or SVG profile).",
-      "$ref": "https://xynolog.org/protocol/OneOrMoreUris.json"
+      "$ref": "https://xynolog.org/protocol/OneOrMoreUris.json",
+      "description": "Profile/shape the bytes conform to (e.g., a JSON profile or SVG profile)."
     },
     "tags": {
       "type": "array",
@@ -93,5 +89,9 @@
         "other"
       ]
     }
-  }
+  },
+  "required": [
+    "mediaType"
+  ],
+  "additionalProperties": true
 }

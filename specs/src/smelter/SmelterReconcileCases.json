@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SmelterReconcileCases.json",
   "description": "smelter/reconcile-cases.json: the work a Smelter plans when it starts, from what its vector index, the catalog and its anchored-text store hold.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -33,23 +28,23 @@
                       "$ref": "https://xynolog.org/protocol/ResourceId.json"
                     },
                     "checksum": {
+                      "description": "The checksum of bytes: of those the points were made from, here.",
                       "type": "string",
-                      "minLength": 1,
-                      "description": "The checksum of bytes: of those the points were made from, here."
+                      "minLength": 1
                     },
                     "mediaType": {
+                      "description": "A media type as it is written, with whatever parameters it states. It need not be one the registry lists.",
                       "type": "string",
-                      "minLength": 1,
-                      "description": "A media type as it is written, with whatever parameters it states. It need not be one the registry lists."
+                      "minLength": 1
                     },
                     "entityTypes": {
+                      "description": "Entity types, each once, in no order.",
                       "type": "array",
-                      "uniqueItems": true,
                       "items": {
                         "type": "string",
                         "minLength": 1
                       },
-                      "description": "Entity types, each once, in no order."
+                      "uniqueItems": true
                     }
                   },
                   "required": [
@@ -149,8 +144,8 @@
                         "$ref": "https://xynolog.org/protocol/AnnotationId.json"
                       },
                       "quote": {
-                        "type": "string",
-                        "description": "The text its target quotes: the empty string when it quotes none."
+                        "description": "The text its target quotes: the empty string when it quotes none.",
+                        "type": "string"
                       },
                       "entityTypes": {
                         "$ref": "#/properties/cases/items/properties/index/properties/resources/items/properties/entityTypes"
@@ -344,5 +339,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

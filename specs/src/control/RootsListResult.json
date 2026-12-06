@@ -2,22 +2,22 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/RootsListResult.json",
   "title": "RootsListResult",
-  "type": "object",
   "description": "Every knowledge base this machine knows, as xynolog roots lists them: the local roots first, then the codespace stacks.",
+  "type": "object",
   "properties": {
     "roots": {
+      "description": "Each root.",
       "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/Root.json"
-      },
-      "description": "Each root."
+      }
     },
     "warnings": {
+      "description": "What xynolog roots warns of without failing: an invalid XYNOLOG_ROOT, a clone whose project file is refused.",
       "type": "array",
       "items": {
         "type": "string"
-      },
-      "description": "What xynolog roots warns of without failing: an invalid XYNOLOG_ROOT, a clone whose project file is refused."
+      }
     }
   },
   "required": [

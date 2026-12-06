@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ClientShapeCases.json",
   "description": "client/shape-cases.json: what every SDK's reading of a value finds of it, as a value of a schema Protocol states.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -23,9 +18,9 @@
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
               },
               "schema": {
+                "description": "The schema the value is read as: the stem of its file under specs/src.",
                 "type": "string",
-                "pattern": "^[A-Z][A-Za-z0-9]*$",
-                "description": "The schema the value is read as: the stem of its file under specs/src."
+                "pattern": "^[A-Z][A-Za-z0-9]*$"
               },
               "value": {
                 "$comment": "The value read: JSON, as it is given."
@@ -83,5 +78,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

@@ -2,27 +2,21 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AnnotationsReaderCases.json",
   "description": "annotations/reader-cases.json: what each annotation reader answers of an annotation.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
     "readers": {
-      "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
       "description": "Each reader, by the name every SDK spells in its own convention.",
+      "type": "array",
       "items": {
         "type": "string",
         "pattern": "^[a-z][A-Za-z]*$"
-      }
+      },
+      "minItems": 1,
+      "uniqueItems": true
     },
     "cases": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "properties": {
@@ -157,12 +151,18 @@
           "reads"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [
     "readers",
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

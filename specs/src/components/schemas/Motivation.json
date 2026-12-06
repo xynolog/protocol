@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/Motivation.json",
+  "description": "Xynolog-supported W3C Web Annotation motivations - https://www.w3.org/TR/annotation-vocab/#motivation",
   "type": "string",
   "enum": [
     "assessing",
@@ -8,6 +9,5 @@
     "highlighting",
     "linking",
     "tagging"
-  ],
-  "description": "Xynolog-supported W3C Web Annotation motivations - https://www.w3.org/TR/annotation-vocab/#motivation"
+  ]
 }

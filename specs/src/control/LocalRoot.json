@@ -2,43 +2,43 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/LocalRoot.json",
   "title": "LocalRoot",
-  "type": "object",
   "description": "A local root: a clone of a knowledge base on this machine, registered, running, or both.",
+  "type": "object",
   "properties": {
     "placement": {
+      "description": "Its stack runs on this machine.",
       "type": "string",
       "enum": [
         "local"
-      ],
-      "description": "Its stack runs on this machine."
+      ]
     },
     "path": {
-      "type": "string",
-      "description": "The clone's path."
+      "description": "The clone's path.",
+      "type": "string"
     },
     "present": {
-      "type": "boolean",
-      "description": "Whether the directory exists. A registered root whose directory is gone is kept, and says so."
+      "description": "Whether the directory exists. A registered root whose directory is gone is kept, and says so.",
+      "type": "boolean"
     },
     "current": {
-      "type": "string",
       "description": "How the control server's own directory selects it, when it does — standing in it (cwd), or XYNOLOG_ROOT.",
+      "type": "string",
       "enum": [
         "cwd",
         "xynolog-root"
       ]
     },
     "registered": {
-      "type": "boolean",
-      "description": "Whether the registry (roots.json) records it."
+      "description": "Whether the registry (roots.json) records it.",
+      "type": "boolean"
     },
     "running": {
-      "type": "boolean",
-      "description": "Whether a stack of it is recorded on this machine."
+      "description": "Whether a stack of it is recorded on this machine.",
+      "type": "boolean"
     },
     "lastUsed": {
-      "type": "string",
-      "description": "When a command last used it, in RFC 3339, as the registry records it."
+      "description": "When a command last used it, in RFC 3339, as the registry records it.",
+      "type": "string"
     },
     "did": {
       "$ref": "https://xynolog.org/protocol/DiscoveredKB.json#/properties/did"
@@ -47,19 +47,19 @@
       "$ref": "https://xynolog.org/protocol/DiscoveredKB.json#/properties/siteName"
     },
     "identityError": {
-      "type": "string",
-      "description": "Why its identity could not be read from its clone, when it could not."
+      "description": "Why its identity could not be read from its clone, when it could not.",
+      "type": "string"
     },
     "config": {
-      "type": "string",
-      "description": "The Inference document a start of it runs, as the registry records it."
+      "description": "The Inference document a start of it runs, as the registry records it.",
+      "type": "string"
     },
     "configs": {
+      "description": "When its directory is present: the Inference documents its clone has, as start --config names them.",
       "type": "array",
       "items": {
         "type": "string"
-      },
-      "description": "When its directory is present: the Inference documents its clone has, as start --config names them."
+      }
     }
   },
   "required": [

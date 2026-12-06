@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/IdentityUseraddParams.json",
   "title": "IdentityUseraddParams",
-  "type": "object",
   "description": "Create one account in the launcher-managed Keycloak realm for a specific local knowledge base.",
+  "type": "object",
   "properties": {
     "apiVersion": {
       "$ref": "https://xynolog.org/protocol/ApiVersion.json"
@@ -12,18 +12,18 @@
       "$ref": "https://xynolog.org/protocol/LocalTarget.json"
     },
     "email": {
+      "description": "The email address that will sign in to this knowledge base.",
       "type": "string",
-      "minLength": 3,
-      "description": "The email address that will sign in to this knowledge base."
+      "minLength": 3
     },
     "password": {
+      "description": "The user's password. Secret: carried only in this local control request, never in progress, diagnostics, or persistent state.",
       "type": "string",
-      "minLength": 1,
-      "description": "The user's password. Secret: carried only in this local control request, never in progress, diagnostics, or persistent state."
+      "minLength": 1
     },
     "generatePassword": {
-      "type": "boolean",
-      "description": "Generate a random password in the launcher and return it once in the result."
+      "description": "Generate a random password in the launcher and return it once in the result.",
+      "type": "boolean"
     }
   },
   "required": [
@@ -35,14 +35,14 @@
   "additionalProperties": false,
   "oneOf": [
     {
-      "required": [
-        "password"
-      ],
       "properties": {
         "generatePassword": {
           "const": false
         }
-      }
+      },
+      "required": [
+        "password"
+      ]
     },
     {
       "properties": {

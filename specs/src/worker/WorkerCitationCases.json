@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerCitationCases.json",
   "description": "worker/citation-cases.json: how a worker resolves the citation tokens of a text it generated, and which ids a gathered context makes citable.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -19,43 +14,43 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "text": {
-            "type": "string",
-            "description": "The text the model wrote, with its tokens."
+            "description": "The text the model wrote, with its tokens.",
+            "type": "string"
           },
           "format": {
+            "description": "The media type the text is written in.",
             "type": "string",
             "enum": [
               "text/plain",
               "text/markdown",
               "application/pdf"
-            ],
-            "description": "The media type the text is written in."
+            ]
           },
           "contextResourceIds": {
-            "type": "array",
-            "uniqueItems": true,
             "description": "What the context makes citable as a resource: the ids it holds, as it holds them, some of which may be no ResourceId.",
+            "type": "array",
             "items": {
               "type": "string",
               "minLength": 1
-            }
+            },
+            "uniqueItems": true
           },
           "contextAnnotationIds": {
-            "type": "array",
-            "uniqueItems": true,
             "description": "What the context makes citable as an annotation: the ids it holds, as it holds them, some of which may be no AnnotationId.",
+            "type": "array",
             "items": {
               "type": "string",
               "minLength": 1
-            }
+            },
+            "uniqueItems": true
           },
           "contextNames": {
-            "type": "object",
             "description": "The name the context gives each resource, by its id.",
+            "type": "object",
             "additionalProperties": {
+              "description": "A resource's name.",
               "type": "string",
-              "minLength": 1,
-              "description": "A resource's name."
+              "minLength": 1
             }
           },
           "resolved": {
@@ -63,12 +58,12 @@
             "type": "object",
             "properties": {
               "text": {
-                "type": "string",
-                "description": "The text with its tokens taken out."
+                "description": "The text with its tokens taken out.",
+                "type": "string"
               },
               "citations": {
-                "type": "array",
                 "description": "Each citation, in order.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -79,21 +74,21 @@
                       "$ref": "https://xynolog.org/protocol/AnnotationId.json"
                     },
                     "start": {
+                      "description": "Its start in the resolved text, in code points.",
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 9007199254740991,
-                      "description": "Its start in the resolved text, in code points."
+                      "maximum": 9007199254740991
                     },
                     "end": {
+                      "description": "Its end in the resolved text, in code points.",
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 9007199254740991,
-                      "description": "Its end in the resolved text, in code points."
+                      "maximum": 9007199254740991
                     },
                     "exact": {
+                      "description": "The text between them.",
                       "type": "string",
-                      "minLength": 1,
-                      "description": "The text between them."
+                      "minLength": 1
                     }
                   },
                   "required": [
@@ -113,8 +108,8 @@
             "additionalProperties": false
           },
           "dropped": {
-            "type": "array",
             "description": "The first id of each dropped citation, in order.",
+            "type": "array",
             "items": {
               "type": "string",
               "minLength": 1
@@ -135,9 +130,8 @@
       }
     },
     "contexts": {
-      "type": "array",
-      "minItems": 1,
       "description": "Which ids a gathered context makes citable, and the names it gives them.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
@@ -155,20 +149,20 @@
             ]
           },
           "resourceIds": {
-            "type": "array",
-            "uniqueItems": true,
             "description": "The resources the context makes citable.",
+            "type": "array",
             "items": {
               "$ref": "https://xynolog.org/protocol/ResourceId.json"
-            }
+            },
+            "uniqueItems": true
           },
           "annotationIds": {
-            "type": "array",
-            "uniqueItems": true,
             "description": "The annotations the context makes citable.",
+            "type": "array",
             "items": {
               "$ref": "https://xynolog.org/protocol/AnnotationId.json"
-            }
+            },
+            "uniqueItems": true
           },
           "names": {
             "$ref": "#/properties/cases/items/properties/contextNames"
@@ -182,12 +176,18 @@
           "names"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [
     "cases",
     "contexts"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

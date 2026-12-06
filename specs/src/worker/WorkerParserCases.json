@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerParserCases.json",
   "description": "worker/parser-cases.json: a model's reply to one call for items, and the items a worker reads from it or the failure it is refused with.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -26,18 +21,18 @@
                 "$ref": "https://xynolog.org/protocol/Motivation.json"
               },
               "text": {
-                "type": "string",
-                "description": "The text asked about."
+                "description": "The text asked about.",
+                "type": "string"
               },
               "category": {
+                "description": "The category the tagging call was for.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The category the tagging call was for."
+                "minLength": 1
               },
               "entityType": {
+                "description": "The entity type the linking call asked for.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The entity type the linking call asked for."
+                "minLength": 1
               },
               "reply": {
                 "oneOf": [
@@ -47,8 +42,8 @@
                     "type": "object",
                     "properties": {
                       "elements": {
-                        "type": "array",
                         "description": "The reply's array.",
+                        "type": "array",
                         "items": {
                           "$comment": "An element of the reply's array, as the model wrote it: JSON."
                         }
@@ -69,8 +64,8 @@
                     "type": "object",
                     "properties": {
                       "text": {
-                        "type": "string",
-                        "description": "The reply's text."
+                        "description": "The reply's text.",
+                        "type": "string"
                       },
                       "stopReason": {
                         "$ref": "https://xynolog.org/protocol/WorkerFailureClassCases.json#/properties/cases/items/properties/failure/oneOf/0/properties/stopReason"
@@ -112,24 +107,24 @@
                 ]
               },
               "countCalls": {
+                "description": "How many count calls were made.",
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "How many count calls were made."
+                "maximum": 9007199254740991
               },
               "calls": {
+                "description": "How many times the model was asked for items.",
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 9007199254740991,
-                "description": "How many times the model was asked for items."
+                "maximum": 9007199254740991
               },
               "read": {
                 "description": "What the worker read.",
                 "type": "object",
                 "properties": {
                   "items": {
-                    "type": "array",
                     "description": "What the worker hands on.",
+                    "type": "array",
                     "items": {
                       "oneOf": [
                         {
@@ -138,40 +133,40 @@
                           "type": "object",
                           "properties": {
                             "exact": {
-                              "type": "string",
-                              "description": "The passage as the text has it."
+                              "description": "The passage as the text has it.",
+                              "type": "string"
                             },
                             "start": {
+                              "description": "Its start, in code points.",
                               "type": "integer",
                               "minimum": 0,
-                              "maximum": 9007199254740991,
-                              "description": "Its start, in code points."
+                              "maximum": 9007199254740991
                             },
                             "end": {
+                              "description": "Its end, in code points.",
                               "type": "integer",
                               "minimum": 0,
-                              "maximum": 9007199254740991,
-                              "description": "Its end, in code points."
+                              "maximum": 9007199254740991
                             },
                             "prefix": {
-                              "type": "string",
-                              "description": "The text before it."
+                              "description": "The text before it.",
+                              "type": "string"
                             },
                             "suffix": {
-                              "type": "string",
-                              "description": "The text after it."
+                              "description": "The text after it.",
+                              "type": "string"
                             },
                             "comment": {
-                              "type": "string",
-                              "description": "The comment, as written."
+                              "description": "The comment, as written.",
+                              "type": "string"
                             },
                             "assessment": {
-                              "type": "string",
-                              "description": "The assessment, as written."
+                              "description": "The assessment, as written.",
+                              "type": "string"
                             },
                             "category": {
-                              "type": "string",
-                              "description": "The category the tagging call was for."
+                              "description": "The category the tagging call was for.",
+                              "type": "string"
                             }
                           },
                           "required": [
@@ -187,20 +182,20 @@
                           "type": "object",
                           "properties": {
                             "exact": {
-                              "type": "string",
-                              "description": "The mention as the model wrote it."
+                              "description": "The mention as the model wrote it.",
+                              "type": "string"
                             },
                             "entityType": {
-                              "type": "string",
-                              "description": "Its entity type."
+                              "description": "Its entity type.",
+                              "type": "string"
                             },
                             "prefix": {
-                              "type": "string",
-                              "description": "The text before it, as the model wrote it."
+                              "description": "The text before it, as the model wrote it.",
+                              "type": "string"
                             },
                             "suffix": {
-                              "type": "string",
-                              "description": "The text after it, as the model wrote it."
+                              "description": "The text after it, as the model wrote it.",
+                              "type": "string"
                             }
                           },
                           "required": [
@@ -213,14 +208,14 @@
                     }
                   },
                   "dropped": {
+                    "description": "The passages or mentions that could not be anchored.",
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991,
-                    "description": "The passages or mentions that could not be anchored."
+                    "maximum": 9007199254740991
                   },
                   "counted": {
-                    "type": "array",
                     "description": "The count of each piece whose items were accepted.",
+                    "type": "array",
                     "items": {
                       "type": "integer",
                       "minimum": 0,
@@ -228,14 +223,14 @@
                     }
                   },
                   "unchecked": {
+                    "description": "The pieces whose check did not run.",
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991,
-                    "description": "The pieces whose check did not run."
+                    "maximum": 9007199254740991
                   },
                   "underReported": {
-                    "type": "array",
                     "description": "The verdict of each collapse accepted.",
+                    "type": "array",
                     "items": {
                       "$ref": "https://xynolog.org/protocol/WorkerFailureClassCases.json#/properties/cases/items/properties/failure/oneOf/0/properties/verdict"
                     }
@@ -311,5 +306,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

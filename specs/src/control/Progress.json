@@ -2,15 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/Progress.json",
   "title": "Progress",
-  "type": "object",
   "description": "One line of what an operation is doing, as the command line would tell a person, without colour. A secret value the launcher generated or read never appears in one.",
+  "type": "object",
   "properties": {
     "requestId": {
       "$ref": "https://xynolog.org/protocol/RequestId.json"
     },
     "kind": {
-      "type": "string",
       "description": "What the line is: narration (log, note), an outcome (ok, warn, fail), a heading (banner, section), a timestamp (stamp), a runtime command about to run (command), or text the operation printed (output).",
+      "type": "string",
       "enum": [
         "log",
         "note",
@@ -25,8 +25,8 @@
       ]
     },
     "text": {
-      "type": "string",
-      "description": "The line."
+      "description": "The line.",
+      "type": "string"
     }
   },
   "required": [

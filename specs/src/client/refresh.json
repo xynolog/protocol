@@ -183,12 +183,12 @@
         "annotation": "annotation.id"
       },
       "carries": "annotation",
+      "refetches": [
+        "events"
+      ],
       "writes": [
         "annotations",
         "annotation"
-      ],
-      "refetches": [
-        "events"
       ],
       "docs": "An annotation's body changed, and the event carries the annotation as it now is."
     },

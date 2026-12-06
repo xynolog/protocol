@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/RepresentationAddedPayload.json",
-  "type": "object",
   "description": "Payload for yield:representation-added domain event",
+  "type": "object",
   "properties": {
     "representation": {
       "$ref": "https://xynolog.org/protocol/Representation.json"

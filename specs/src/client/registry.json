@@ -3,9 +3,8 @@
   "types": {
     "ConnectionIdentity": {
       "title": "ConnectionIdentity",
-      "type": "object",
       "description": "Who the knowledge base at an address says it is, asked with a token just issued, before any entry is made for it.",
-      "additionalProperties": false,
+      "type": "object",
       "properties": {
         "did": {
           "$ref": "https://xynolog.org/protocol/UserId.json",
@@ -19,13 +18,13 @@
       "required": [
         "did",
         "description"
-      ]
+      ],
+      "additionalProperties": false
     },
     "SignedIn": {
       "title": "SignedIn",
-      "type": "object",
       "description": "What a completed sign-in learned, as a registry is handed it to record: where it was, who the knowledge base there says it is, the tokens, and what the person believed they were signing in to.",
-      "additionalProperties": false,
+      "type": "object",
       "properties": {
         "endpoint": {
           "$ref": "https://xynolog.org/protocol/KbEndpoint.json",
@@ -40,32 +39,32 @@
           "description": "The tokens, as a registry keeps them."
         },
         "kbId": {
-          "type": "string",
-          "description": "The registered knowledge base the person signed in to again. Absent when it is none."
+          "description": "The registered knowledge base the person signed in to again. Absent when it is none.",
+          "type": "string"
         },
         "expectedDid": {
-          "type": "string",
-          "description": "The did of what the person believed they clicked. Absent when they named nothing."
+          "description": "The did of what the person believed they clicked. Absent when they named nothing.",
+          "type": "string"
         },
         "expectedName": {
-          "type": "string",
-          "description": "The name of what the person believed they clicked. Absent when they named nothing."
+          "description": "The name of what the person believed they clicked. Absent when they named nothing.",
+          "type": "string"
         }
       },
       "required": [
         "endpoint",
         "description",
         "session"
-      ]
+      ],
+      "additionalProperties": false
     },
     "Expected": {
       "$ref": "https://xynolog.org/protocol/Expected.json"
     },
     "SignInOutcome": {
       "title": "SignInOutcome",
-      "type": "object",
       "description": "The entry a sign-in landed on, and what the person believed, so a host can set the two against each other and say when they differ. The sign-in stands either way: the knowledge base that answered is the one reached.",
-      "additionalProperties": false,
+      "type": "object",
       "properties": {
         "kb": {
           "$ref": "https://xynolog.org/protocol/KnowledgeBase.json",
@@ -78,7 +77,8 @@
       },
       "required": [
         "kb"
-      ]
+      ],
+      "additionalProperties": false
     },
     "KbReadKind": {
       "$ref": "https://xynolog.org/protocol/KbReadKind.json"
@@ -86,81 +86,81 @@
     "KbReadVerdict": {
       "title": "KbReadVerdict",
       "description": "What a knowledge base said when it was asked to describe itself, read against the entry it was asked as.",
-      "discriminator": {
-        "propertyName": "kind"
-      },
       "oneOf": [
         {
-          "type": "object",
           "description": "It answered as that entry, and its name and branch are on the entry now.",
-          "additionalProperties": false,
+          "type": "object",
           "properties": {
             "kind": {
+              "enum": [
+                "recorded"
+              ],
               "allOf": [
                 {
                   "$ref": "https://xynolog.org/protocol/KbReadKind.json"
                 }
-              ],
-              "enum": [
-                "recorded"
               ]
             }
           },
           "required": [
             "kind"
-          ]
+          ],
+          "additionalProperties": false
         },
         {
-          "type": "object",
           "description": "A different knowledge base answered. Its did and the name it gave itself are here and nowhere else: the entry is as it was.",
-          "additionalProperties": false,
+          "type": "object",
           "properties": {
             "kind": {
+              "enum": [
+                "conflict"
+              ],
               "allOf": [
                 {
                   "$ref": "https://xynolog.org/protocol/KbReadKind.json"
                 }
-              ],
-              "enum": [
-                "conflict"
               ]
             },
             "observedDid": {
-              "type": "string",
-              "description": "The did the knowledge base that answered reported."
+              "description": "The did the knowledge base that answered reported.",
+              "type": "string"
             },
             "observedName": {
-              "type": "string",
-              "description": "The name the knowledge base that answered gave itself."
+              "description": "The name the knowledge base that answered gave itself.",
+              "type": "string"
             }
           },
           "required": [
             "kind",
             "observedDid",
             "observedName"
-          ]
+          ],
+          "additionalProperties": false
         },
         {
-          "type": "object",
           "description": "It did not answer, or could not say who it is. Evidence of nothing.",
-          "additionalProperties": false,
+          "type": "object",
           "properties": {
             "kind": {
+              "enum": [
+                "no-verdict"
+              ],
               "allOf": [
                 {
                   "$ref": "https://xynolog.org/protocol/KbReadKind.json"
                 }
-              ],
-              "enum": [
-                "no-verdict"
               ]
             }
           },
           "required": [
             "kind"
-          ]
+          ],
+          "additionalProperties": false
         }
-      ]
+      ],
+      "discriminator": {
+        "propertyName": "kind"
+      }
     },
     "TabVerdict": {
       "$ref": "https://xynolog.org/protocol/TabVerdict.json"
@@ -168,85 +168,85 @@
     "TabCheck": {
       "title": "TabCheck",
       "description": "What checking one open resource against its knowledge base concluded. `gone` is the only verdict that closes it, and it means the knowledge base said the resource does not exist, not that the check failed: a failed transport, a timeout and a peer that is down are each `unknown`, and an unknown resource stays open.",
-      "discriminator": {
-        "propertyName": "verdict"
-      },
       "oneOf": [
         {
-          "type": "object",
           "description": "The knowledge base said the resource does not exist.",
-          "additionalProperties": false,
+          "type": "object",
           "properties": {
             "verdict": {
+              "enum": [
+                "gone"
+              ],
               "allOf": [
                 {
                   "$ref": "https://xynolog.org/protocol/TabVerdict.json"
                 }
-              ],
-              "enum": [
-                "gone"
               ]
             }
           },
           "required": [
             "verdict"
-          ]
+          ],
+          "additionalProperties": false
         },
         {
-          "type": "object",
           "description": "The knowledge base has the resource, and said what it is called now.",
-          "additionalProperties": false,
+          "type": "object",
           "properties": {
             "verdict": {
+              "enum": [
+                "ready"
+              ],
               "allOf": [
                 {
                   "$ref": "https://xynolog.org/protocol/TabVerdict.json"
                 }
-              ],
-              "enum": [
-                "ready"
               ]
             },
             "name": {
-              "type": "string",
-              "description": "The name the knowledge base gave the resource."
+              "description": "The name the knowledge base gave the resource.",
+              "type": "string"
             },
             "mediaType": {
-              "type": "string",
-              "description": "The media type of its primary representation. Absent when it said none."
+              "description": "The media type of its primary representation. Absent when it said none.",
+              "type": "string"
             }
           },
           "required": [
             "verdict",
             "name"
-          ]
+          ],
+          "additionalProperties": false
         },
         {
-          "type": "object",
           "description": "The check found out nothing.",
-          "additionalProperties": false,
+          "type": "object",
           "properties": {
             "verdict": {
+              "enum": [
+                "unknown"
+              ],
               "allOf": [
                 {
                   "$ref": "https://xynolog.org/protocol/TabVerdict.json"
                 }
-              ],
-              "enum": [
-                "unknown"
               ]
             }
           },
           "required": [
             "verdict"
-          ]
+          ],
+          "additionalProperties": false
         }
-      ]
+      ],
+      "discriminator": {
+        "propertyName": "verdict"
+      }
     },
     "KbSessionStatus": {
       "title": "KbSessionStatus",
-      "type": "string",
       "description": "What the credential stored for a knowledge base says, read without asking anyone: `authenticated`, a token is stored and has not expired; `expired`, a token is stored and has expired; `signed-out`, nothing is stored.",
+      "type": "string",
       "enum": [
         "authenticated",
         "expired",

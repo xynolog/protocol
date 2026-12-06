@@ -5,47 +5,47 @@
   "type": "object",
   "properties": {
     "about": {
+      "description": "What the case holds a client to, in a sentence.",
       "type": "string",
-      "minLength": 1,
-      "description": "What the case holds a client to, in a sentence."
+      "minLength": 1
     },
     "source": {
+      "description": "Where the protocol or the spec states it.",
       "type": "string",
-      "minLength": 1,
-      "description": "Where the protocol or the spec states it."
+      "minLength": 1
     },
     "planes": {
+      "description": "The signal planes the case runs on. Absent, it runs on both.",
       "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
       "items": {
         "$ref": "https://xynolog.org/protocol/GatewayConfig.json#/properties/signal/properties/type"
       },
-      "description": "The signal planes the case runs on. Absent, it runs on both."
+      "minItems": 1,
+      "uniqueItems": true
     },
     "tier": {
+      "description": "A live case's tier: `fleet`, what every SDK with a live layer does, or `parity`, what one that implements all of CACHE-SEMANTICS does.",
       "type": "string",
       "enum": [
         "fleet",
         "parity"
-      ],
-      "description": "A live case's tier: `fleet`, what every SDK with a live layer does, or `parity`, what one that implements all of CACHE-SEMANTICS does."
+      ]
     },
     "telemetry": {
+      "description": "Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer installed. `recorded`: its sampler records every span, and once the client has exited what it exported is held to specs/src/sdk-telemetry/telemetry.json; a worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has exported the table's metrics and no span. Absent, the client runs with no tracer installed and exports nothing.",
       "type": "string",
       "enum": [
         "recorded",
         "dropped"
-      ],
-      "description": "Run the client exporting to an OTLP receiver, with an OpenTelemetry tracer installed. `recorded`: its sampler records every span, and once the client has exited what it exported is held to specs/src/sdk-telemetry/telemetry.json; a worker case also holds the worker to a trace of its own for each job it ran (conformance/worker/README.md). `dropped`: its sampler drops every span (OTEL_TRACES_SAMPLER `always_off`), and once the client has exited it has exported the table's metrics and no span. Absent, the client runs with no tracer installed and exports nothing."
+      ]
     },
     "steps": {
+      "description": "The steps, run in order.",
       "type": "array",
-      "minItems": 1,
       "items": {
         "$ref": "https://xynolog.org/protocol/ConformanceStep.json"
       },
-      "description": "The steps, run in order."
+      "minItems": 1
     }
   },
   "required": [

@@ -8,47 +8,46 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "services": {
-      "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
       "description": "The services that refuse to start so.",
+      "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/ServiceTelemetryTelemetry.json#/properties/spans/items/properties/services/items"
-      }
+      },
+      "minItems": 1,
+      "uniqueItems": true
     },
     "line": {
+      "description": "The one line the service writes to stderr, its refusal in place of `{refusal}`, before it exits.",
       "type": "string",
-      "minLength": 1,
-      "description": "The one line the service writes to stderr, its refusal in place of `{refusal}`, before it exits."
+      "minLength": 1
     },
     "exitCode": {
+      "description": "The status it exits with.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 255,
-      "description": "The status it exits with."
+      "maximum": 255
     },
     "refusals": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each refusal.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The situation's name.",
             "type": "string",
             "minLength": 1,
-            "description": "The situation's name.",
             "pattern": "^[a-z][a-z-]*[a-z]$"
           },
           "situation": {
+            "description": "When it is written, and what fills each `{name}` of its text.",
             "type": "string",
-            "minLength": 1,
-            "description": "When it is written, and what fills each `{name}` of its text."
+            "minLength": 1
           },
           "refusal": {
+            "description": "Its text. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.",
             "type": "string",
-            "minLength": 1,
-            "description": "Its text. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+            "minLength": 1
           }
         },
         "required": [
@@ -57,30 +56,30 @@
           "refusal"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "members": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each line of the refusal `invalid`: one for each way the document is not its schema's.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The situation's name.",
             "type": "string",
             "minLength": 1,
-            "description": "The situation's name.",
             "pattern": "^[a-z][a-z-]*[a-z]$"
           },
           "situation": {
+            "description": "When it is written, and what fills each `{name}` of its text.",
             "type": "string",
-            "minLength": 1,
-            "description": "When it is written, and what fills each `{name}` of its text."
+            "minLength": 1
           },
           "line": {
+            "description": "The line, filled as the row's `situation` says.",
             "type": "string",
-            "minLength": 1,
-            "description": "The line, filled as the row's `situation` says."
+            "minLength": 1
           }
         },
         "required": [
@@ -89,7 +88,8 @@
           "line"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

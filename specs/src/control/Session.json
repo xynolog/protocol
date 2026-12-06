@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/Session.json",
   "title": "Session",
-  "type": "object",
   "description": "The launcher's own stored sign-in for a stack (xynolog login), never Desktop's. No token is in it.",
+  "type": "object",
   "properties": {
     "state": {
-      "type": "string",
       "description": "valid: the stack's gateway accepts the stored token. expired: it refuses it (a refresh, or xynolog login, renews it). unverified: the stack did not answer. none: nothing is stored.",
+      "type": "string",
       "enum": [
         "valid",
         "expired",
@@ -16,8 +16,8 @@
       ]
     },
     "email": {
-      "type": "string",
-      "description": "The email the session was signed in as, when the store records one."
+      "description": "The email the session was signed in as, when the store records one.",
+      "type": "string"
     }
   },
   "required": [

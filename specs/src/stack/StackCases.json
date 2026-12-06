@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/StackCases.json",
   "description": "stack/cases.json: a launcher document, read against the schema each case names, and whether it is accepted or where and why it is refused.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -23,6 +18,7 @@
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
               },
               "schema": {
+                "description": "The schema the document is read against.",
                 "type": "string",
                 "enum": [
                   "Browser",
@@ -33,13 +29,12 @@
                   "StackKnowledgeBase",
                   "VectorStore",
                   "WorkerPool"
-                ],
-                "description": "The schema the document is read against."
+                ]
               },
               "base": {
+                "description": "A file of the launcher's fixtures.",
                 "type": "string",
-                "pattern": "^\\S+\\.yaml$",
-                "description": "A file of the launcher's fixtures."
+                "pattern": "^\\S+\\.yaml$"
               },
               "patch": {
                 "$comment": "A JSON merge patch (RFC 7396) applied to the base: JSON, as it is given."
@@ -84,11 +79,12 @@
                 ]
               },
               "at": {
+                "description": "The JSON pointer of the value refused.",
                 "type": "string",
-                "pattern": "^(/([^~/]|~[01])*)+$",
-                "description": "The JSON pointer of the value refused."
+                "pattern": "^(/([^~/]|~[01])*)+$"
               },
               "reason": {
+                "description": "Why the value is refused.",
                 "type": "string",
                 "enum": [
                   "unknown-field",
@@ -96,8 +92,7 @@
                   "wrong-type",
                   "not-allowed",
                   "exactly-one"
-                ],
-                "description": "Why the value is refused."
+                ]
               }
             },
             "required": [
@@ -123,9 +118,9 @@
                 "$ref": "#/properties/cases/items/oneOf/0/properties/schema"
               },
               "document": {
+                "description": "The document, as YAML text.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The document, as YAML text."
+                "minLength": 1
               },
               "verdict": {
                 "type": "string",
@@ -186,5 +181,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }
