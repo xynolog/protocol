@@ -209,6 +209,8 @@ let v =
                     ("unitCursors", `Assoc [ ("$var", `String "cursors") ]);
                     ("retryCount", `Int 2);
                     ("maxRetries", `Int 3);
+                    ( "description",
+                      `Assoc [ ("motivation", `String "highlighting") ] );
                   ];
             };
           Quiet { quiet = 200 };

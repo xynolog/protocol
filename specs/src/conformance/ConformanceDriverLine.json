@@ -343,8 +343,8 @@
       "type": "object",
       "properties": {
         "claimed": {
-          "$ref": "https://xynolog.org/protocol/HeldJobRecord.json",
-          "description": "The job, as the worker read the record."
+          "$ref": "https://xynolog.org/protocol/ConformanceHeldJob.json",
+          "description": "The job the worker holds."
         }
       },
       "required": [

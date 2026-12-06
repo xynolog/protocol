@@ -177,6 +177,8 @@ let v =
                     ("unitCursors", `Assoc []);
                     ("retryCount", `Int 0);
                     ("maxRetries", `Int 3);
+                    ( "description",
+                      `Assoc [ ("motivation", `String "highlighting") ] );
                   ];
             };
           Backend

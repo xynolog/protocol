@@ -182,7 +182,10 @@
         "completedUnits": [],
         "unitCursors": {},
         "retryCount": 0,
-        "maxRetries": 3
+        "maxRetries": 3,
+        "description": {
+          "motivation": "highlighting"
+        }
       }
     },
     {
@@ -258,7 +261,10 @@
         "completedUnits": [],
         "unitCursors": {},
         "retryCount": 3,
-        "maxRetries": 3
+        "maxRetries": 3,
+        "description": {
+          "motivation": "highlighting"
+        }
       }
     },
     {
@@ -332,7 +338,10 @@
         "completedUnits": [],
         "unitCursors": {},
         "retryCount": 1,
-        "maxRetries": 3
+        "maxRetries": 3,
+        "description": {
+          "motivation": "highlighting"
+        }
       }
     },
     {

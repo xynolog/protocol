@@ -132,7 +132,10 @@
         "completedUnits": [],
         "unitCursors": {},
         "retryCount": 0,
-        "maxRetries": 1
+        "maxRetries": 1,
+        "description": {
+          "motivation": "highlighting"
+        }
       }
     },
     {

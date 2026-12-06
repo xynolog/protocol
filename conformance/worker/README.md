@@ -116,7 +116,7 @@ It writes, as they happen, beside the transport's `state` and `error` lines:
 
 | Line | Meaning |
 |---|---|
-| `{"claimed": {...}}` | the worker holds a job: its [`HeldJobRecord`](../../specs/src/client/types/HeldJobRecord.json), every member of it, as the worker read it from the claimed record |
+| `{"claimed": {...}}` | the worker holds a job: its [`HeldJobRecord`](../../specs/src/client/types/HeldJobRecord.json), every member of it, as the worker read it from the claimed record, and its `description`, the params the worker hands out as its verb's ([`ConformanceHeldJob`](../../specs/src/conformance/ConformanceHeldJob.json)) |
 | `{"refused": {"code": "...", "detail": "..."}}` | a claim was refused; `code` is absent when the worker refused the reply itself |
 | `{"signalled": "<jobId>"}` | a cancellation of the held job was signalled to the work |
 | `{"stalled": "<jobId>"}` | the held job has stalled |
@@ -162,7 +162,7 @@ that is quiet has told the suite nothing the case has not read.
 
 | Case | Rules of the contract |
 |---|---|
-| `claim-on-start` | S1, C1, R1 |
+| `claim-on-start` | S1, C1, R1, R3 |
 | `claim-on-announcement` | C1, C5 |
 | `claim-on-reopen` | C1 |
 | `one-claim-in-flight` | C2, C3 |
@@ -174,8 +174,8 @@ that is quiet has told the suite nothing the case has not read.
 | `claim-timeout` | C10 |
 | `checkpoint-read` | R2 |
 | `malformed-params` | C9, R3 |
-| `lifecycle` | C1, L1, L2, L3, L5, L6, L7 |
-| `anchored-job` | L1, L2 |
+| `lifecycle` | C1, R3, L1, L2, L3, L5, L6, L7 |
+| `anchored-job` | R3, L1, L2 |
 | `fail-will-retry`, `fail-final` | L4 |
 | `cancel` | X1, X2 |
 | `vitals` | V1 |

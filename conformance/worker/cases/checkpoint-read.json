@@ -162,7 +162,10 @@
           "$var": "cursors"
         },
         "retryCount": 2,
-        "maxRetries": 3
+        "maxRetries": 3,
+        "description": {
+          "motivation": "highlighting"
+        }
       }
     },
     {

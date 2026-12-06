@@ -294,9 +294,8 @@ let v =
                [
                  ( "claimed",
                    Author.schema
-                     ~ref_:(Author.ref Held_job_record.v)
-                     ~description:"The job, as the worker read the record." ()
-                 );
+                     ~ref_:(Author.ref Conformance_held_job.v)
+                     ~description:"The job the worker holds." () );
                ]
              ~required:[ "claimed" ]
              ~additional_properties:(Boolean_schema false) ();
