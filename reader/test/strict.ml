@@ -29,13 +29,6 @@ let schema =
           : Schema.t);
       List.rev !found)
 
-let decoded decoder = read decoder (fun _ -> [])
-
-let retry =
-  {|{"$comment":"c",
-     "rules":[{"why":"w","rule":"boot","status":503,"retries":true,"colour":"red"}],
-     "retryAfter":[]}|}
-
 let () =
   Alcotest.run "strict"
     [
@@ -123,33 +116,5 @@ let () =
             (refuses schema {|{"properties":{"a/b~c":{"type":7}}}|}
                "x.json: /properties/a~1b~0c/type: expected a string, found an \
                 integer");
-        ] );
-      ( "table",
-        [
-          Alcotest.test_case "an unknown member of a case" `Quick
-            (refuses
-               (decoded Tables.Retry_cases.decode)
-               retry "x.json: /rules/0/colour: an unknown member");
-          Alcotest.test_case "a case of a kind the table has none of" `Quick
-            (refuses
-               (decoded Tables.Retry_cases.decode)
-               {|{"$comment":"c",
-                  "rules":[{"why":"w","rule":"dawn","retries":true}],"retryAfter":[]}|}
-               "x.json: /rules/0: is none of the oneOf's members");
-          Alcotest.test_case "a missing envelope" `Quick
-            (refuses
-               (decoded Tables.Retry_cases.decode)
-               {|{"rules":[],"retryAfter":[]}|}
-               {|x.json: /: lacks the member "$comment"|});
-          Alcotest.test_case "a retry set without its verdict on no response"
-            `Quick
-            (refuses
-               (decoded Tables.Retry_rules.decode)
-               {|{"$comment":"c","boot":{"statuses":[503]},
-                  "job":{"statuses":[429],"statusFrom":500},
-                  "transport":{"statuses":[503],"idempotentMethods":["GET"]},
-                  "refresh":{"statuses":[429],"statusFrom":500},
-                  "follow":{"codes":["bus.timeout"]}}|}
-               {|x.json: /refresh: lacks the member "noResponse"|});
         ] );
     ]

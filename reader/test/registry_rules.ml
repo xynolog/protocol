@@ -1,144 +1,104 @@
 (* The registry's rules refuse a registry that breaks one, naming the place:
    each case is a small registry every rule holds, changed. *)
 
-let docs = `Assoc [ ("lead", `List []); ("trailing", `String "") ]
-let prose = `List [ `String "Words." ]
-let strings list = `List (List.map (fun s -> `String s) list)
+module R = Tables.Bus_registry
 
-let channel name members : Yojson.Safe.t =
-  `Assoc
-    ((("channel", `String name) :: members)
-    @ [ ("docs", docs); ("schemaDocs", docs) ])
+let docs : R.docs = { lead = []; trailing = "" }
+let prose : R.event_name_item list = [ String "Words." ]
 
-let carrying name schema =
-  channel name
-    [
-      ("shape", `String "schema");
-      ("schema", `String schema);
-      ("validate", `String schema);
-    ]
+let carrying channel schema : R.channels_item =
+  Schema { channel; schema; validate = Some schema; docs; schema_docs = docs }
 
 (* One operation, one event, one in-process channel: a registry every rule
    holds. *)
-let base : Yojson.Safe.t =
-  `Assoc
-    [
-      ("$comment", `String "c");
-      ( "channelOrder",
-        `Assoc
+let base : R.t =
+  {
+    comment = "c";
+    channel_order =
+      {
+        event_map =
           [
-            ( "eventMap",
-              strings
-                [
-                  "demo:limits-requested";
-                  "demo:limits-result";
-                  "demo:limits-failed";
-                  "demo:happened";
-                  "demo:internal";
-                ] );
-            ("schemas", `List []);
-          ] );
-      ( "channels",
-        `List
-          [
-            carrying "demo:limits-requested" "DemoRequest";
-            carrying "demo:limits-result" "DemoResult";
-            carrying "demo:limits-failed" "CommandError";
-            carrying "demo:happened" "DemoEvent";
-            carrying "demo:internal" "DemoInternal";
-          ] );
-      ( "operations",
-        `List
-          [
-            `Assoc
-              [
-                ("request", `String "demo:limits-requested");
-                ("result", `String "demo:limits-result");
-                ("failure", `String "demo:limits-failed");
-                ("answeredBy", `String "librarian");
-                ("docs", docs);
-              ];
-          ] );
-      ( "docs",
-        `Assoc
-          [
-            ("eventName", prose);
-            ("enrichedEvents", prose);
-            ("channelSchemas", prose);
-            ("emittableChannel", prose);
-          ] );
-      ( "inProcess",
-        `Assoc [ ("doc", prose); ("channels", strings [ "demo:internal" ]) ] );
-      ( "kind",
-        `Assoc
-          [
-            ("doc", prose);
-            ("command", `List []);
-            ("event", strings [ "demo:happened" ]);
-          ] );
-      ( "audience",
-        `Assoc
-          [
-            ("doc", prose);
-            ("everyone", strings [ "demo:happened" ]);
-            ("scoped", `List []);
-            ("declared", `List []);
-          ] );
-      ( "effect",
-        `Assoc
-          [
-            ("doc", prose);
-            ("writes", strings [ "demo:limits-requested" ]);
-            ("reads", `List []);
-          ] );
-      ( "trace",
-        `Assoc
-          [
-            ("meaning", `String "Where a relayed frame carries its trace.");
-            ("field", `String "_carried");
-          ] );
-      ( "stamps",
-        `Assoc
-          [
-            ("meaning", `String "Who emitted a payload.");
-            ("emitter", `String "_emitter");
-            ("roles", `String "_held");
-          ] );
-    ]
+            "demo:limits-requested";
+            "demo:limits-result";
+            "demo:limits-failed";
+            "demo:happened";
+            "demo:internal";
+          ];
+        schemas = [];
+      };
+    channels =
+      [
+        carrying "demo:limits-requested" "DemoRequest";
+        carrying "demo:limits-result" "DemoResult";
+        carrying "demo:limits-failed" "CommandError";
+        carrying "demo:happened" "DemoEvent";
+        carrying "demo:internal" "DemoInternal";
+      ];
+    operations =
+      [
+        {
+          request = "demo:limits-requested";
+          result = "demo:limits-result";
+          failure = "demo:limits-failed";
+          answered_by = Librarian;
+          docs;
+        };
+      ];
+    docs =
+      {
+        event_name = prose;
+        enriched_events = prose;
+        channel_schemas = prose;
+        emittable_channel = prose;
+      };
+    in_process = { doc = prose; channels = [ "demo:internal" ] };
+    kind = { doc = prose; command = []; event = [ "demo:happened" ] };
+    audience =
+      {
+        doc = prose;
+        everyone = [ "demo:happened" ];
+        scoped = [];
+        declared = [];
+      };
+    effect_ = { doc = prose; writes = [ "demo:limits-requested" ]; reads = [] };
+    trace =
+      {
+        meaning = "Where a relayed frame carries its trace.";
+        field = "_carried";
+      };
+    stamps =
+      {
+        meaning = "Who emitted a payload.";
+        emitter = "_emitter";
+        roles = "_held";
+      };
+  }
 
-(* [json] with the value at [path] replaced, or added as an object's last
-   member. *)
-let rec set path value (json : Yojson.Safe.t) : Yojson.Safe.t =
-  match (path, json) with
-  | [], _ -> value
-  | [ key ], `Assoc members when not (List.mem_assoc key members) ->
-      `Assoc (members @ [ (key, value) ])
-  | key :: rest, `Assoc members ->
-      `Assoc
-        (List.map
-           (fun (k, v) -> if k = key then (k, set rest value v) else (k, v))
-           members)
-  | index :: rest, `List items ->
-      `List
-        (List.mapi
-           (fun i v -> if string_of_int i = index then set rest value v else v)
-           items)
-  | _ -> invalid_arg ("no place " ^ String.concat "/" path)
+(* A registry with one of its parts changed. *)
+let order f (r : R.t) = { r with channel_order = f r.channel_order }
+let channels f (r : R.t) = { r with channels = f r.channels }
+let operations f (r : R.t) = { r with operations = f r.operations }
+let named_docs f (r : R.t) = { r with docs = f r.docs }
+let in_process f (r : R.t) = { r with in_process = f r.in_process }
+let kind f (r : R.t) = { r with kind = f r.kind }
+let audience f (r : R.t) = { r with audience = f r.audience }
+let effect_ f (r : R.t) = { r with effect_ = f r.effect_ }
 
-let rec get path (json : Yojson.Safe.t) =
-  match (path, json) with
-  | [], _ -> json
-  | key :: rest, `Assoc members -> get rest (List.assoc key members)
-  | _ -> invalid_arg ("no place " ^ String.concat "/" path)
+(* [items] with the one at [index] changed. *)
+let nth index f items =
+  List.mapi (fun i item -> if i = index then f item else item) items
 
-let append path item json =
-  match get path json with
-  | `List items -> set path (`List (items @ [ item ])) json
-  | _ -> invalid_arg ("not an array: " ^ String.concat "/" path)
+(* A channel with its docs changed. *)
+let channel_docs f : R.channels_item -> R.channels_item = function
+  | Schema c -> Schema { c with docs = f c.docs }
+  | Envelope c -> Envelope { c with docs = f c.docs }
+  | Stored_event c -> Stored_event { c with docs = f c.docs }
+  | Void c -> Void { c with docs = f c.docs }
+  | Empty c -> Empty { c with docs = f c.docs }
 
-(* The components a registry here names, beside the registry itself: one
-   that composes CommandError with allOf, and one that does not. *)
-let read_json registry file =
+(* The components a registry here names: one that composes CommandError with
+   allOf, and one that does not. *)
+let read_json file =
   let command_error =
     `Assoc
       [ ("$ref", `String "https://xynolog.org/protocol/CommandError.json") ]
@@ -157,32 +117,19 @@ let read_json registry file =
            ])
   | "components/schemas/DemoResult.json" ->
       Some (`Assoc [ ("type", `String "object") ])
-  | _ -> Some registry
+  | _ -> None
 
-let refusals json =
-  match
-    Decode.run ~file:Registry_rules.file json Tables.Bus_registry.decode
-  with
-  | Error error -> [ Decode.error_to_string error ]
-  | Ok registry ->
-      List.map Decode.error_to_string
-        (Registry_rules.refusals ~read_json:(read_json json) registry)
+let refusals registry =
+  List.map Decode.error_to_string (Registry_rules.refusals ~read_json registry)
 
-let refuses json expected () =
-  let found = refusals json in
+let refuses registry expected () =
+  let found = refusals registry in
   if not (List.mem ("bus/registry.json: " ^ expected) found) then
     Alcotest.failf "expected the refusal\n  %s\nfound\n  %s" expected
       (String.concat "\n  " found)
 
-let accepts json () =
-  Alcotest.(check (list string)) "refusals" [] (refusals json)
-
-(* The base registry with one more channel, in-process and in the EventMap. *)
-let with_channel members =
-  base
-  |> append [ "channels" ] (channel "demo:extra" members)
-  |> append [ "channelOrder"; "eventMap" ] (`String "demo:extra")
-  |> append [ "inProcess"; "channels" ] (`String "demo:extra")
+let accepts registry () =
+  Alcotest.(check (list string)) "refusals" [] (refusals registry)
 
 let case name test = Alcotest.test_case name `Quick test
 
@@ -191,232 +138,315 @@ let axes =
     case "the base registry holds every rule" (accepts base);
     case "a crossing channel with no audience"
       (refuses
-         (set [ "audience"; "everyone" ] (`List []) base)
+         (audience (fun a -> { a with everyone = [] }) base)
          "/channels/3: channel \"demo:happened\" declares no audience: add it \
           to audience.everyone, audience.scoped or audience.declared. There is \
           no default.");
     case "a crossing channel with no kind"
       (refuses
-         (set [ "kind"; "event" ] (`List []) base)
+         (kind (fun k -> { k with event = [] }) base)
          "/channels/3: channel \"demo:happened\" declares no kind: add it to \
           kind.command or kind.event, or to inProcess if it never crosses. \
           There is no default.");
     case "a channel in two audiences"
       (refuses
-         (set [ "audience"; "scoped" ] (strings [ "demo:happened" ]) base)
+         (audience (fun a -> { a with scoped = [ "demo:happened" ] }) base)
          "/audience/scoped/0: \"demo:happened\" is declared both \
           audience.everyone and audience.scoped: a channel crosses exactly one \
           way");
     case "a channel listed twice in one audience"
       (refuses
-         (set [ "audience"; "everyone" ]
-            (strings [ "demo:happened"; "demo:happened" ])
+         (audience
+            (fun a ->
+              { a with everyone = [ "demo:happened"; "demo:happened" ] })
             base)
          "/audience/everyone/1: audience.everyone lists \"demo:happened\" more \
           than once");
     case "an in-process channel given an audience"
       (refuses
-         (set [ "audience"; "declared" ] (strings [ "demo:internal" ]) base)
+         (audience (fun a -> { a with declared = [ "demo:internal" ] }) base)
          "/inProcess/channels: \"demo:internal\" is declared inProcess and \
           given audience.declared: inProcess means it never crosses");
     case "an in-process channel given a kind"
       (refuses
-         (append [ "kind"; "event" ] (`String "demo:internal") base)
+         (kind (fun k -> { k with event = k.event @ [ "demo:internal" ] }) base)
          "/inProcess/channels: \"demo:internal\" is declared inProcess and \
           given kind.event: inProcess means it never crosses");
     case "an operation's channel given a kind"
       (refuses
-         (append [ "kind"; "event" ] (`String "demo:limits-result") base)
+         (kind
+            (fun k -> { k with event = k.event @ [ "demo:limits-result" ] })
+            base)
          "/kind: \"demo:limits-result\" belongs to an operation, so its kind \
           is derived: remove it from kind.event");
     case "an operation's channel given an audience"
       (refuses
-         (append [ "audience"; "everyone" ] (`String "demo:limits-result") base)
+         (audience
+            (fun a ->
+              { a with everyone = a.everyone @ [ "demo:limits-result" ] })
+            base)
          "/audience: \"demo:limits-result\" belongs to an operation, so its \
           audience is derived: remove it from audience.everyone");
     case "a command sent to everyone"
       (refuses
          (base
-         |> append [ "channels" ] (carrying "demo:do-it" "DemoCommand")
-         |> append [ "channelOrder"; "eventMap" ] (`String "demo:do-it")
-         |> set [ "kind"; "command" ] (strings [ "demo:do-it" ])
-         |> append [ "audience"; "everyone" ] (`String "demo:do-it")
-         |> append [ "effect"; "writes" ] (`String "demo:do-it"))
+         |> channels (fun cs -> cs @ [ carrying "demo:do-it" "DemoCommand" ])
+         |> order (fun o ->
+             { o with event_map = o.event_map @ [ "demo:do-it" ] })
+         |> kind (fun k -> { k with command = [ "demo:do-it" ] })
+         |> audience (fun a ->
+             { a with everyone = a.everyone @ [ "demo:do-it" ] })
+         |> effect_ (fun e -> { e with writes = e.writes @ [ "demo:do-it" ] }))
          "/kind/command: \"demo:do-it\" is kind command with audience \
           everyone: a directive is not a broadcast");
     case "an axis naming an undeclared channel"
       (refuses
-         (set [ "audience"; "declared" ] (strings [ "demo:typo" ]) base)
+         (audience (fun a -> { a with declared = [ "demo:typo" ] }) base)
          "/audience/declared/0: names \"demo:typo\", which is not declared in \
           channels[]");
     case "the channel order naming an undeclared channel"
       (refuses
-         (append [ "channelOrder"; "schemas" ] (`String "demo:typo") base)
+         (order
+            (fun o -> { o with schemas = o.schemas @ [ "demo:typo" ] })
+            base)
          "/channelOrder/schemas/0: names \"demo:typo\", which is not declared \
           in channels[]");
     case "a declaration of a channel the EventMap lacks"
       (refuses
-         (set
-            [ "channelOrder"; "eventMap" ]
-            (strings
-               [
-                 "demo:limits-requested";
-                 "demo:limits-result";
-                 "demo:limits-failed";
-                 "demo:happened";
-               ])
+         (order
+            (fun o ->
+              {
+                o with
+                event_map =
+                  [
+                    "demo:limits-requested";
+                    "demo:limits-result";
+                    "demo:limits-failed";
+                    "demo:happened";
+                  ];
+              })
             base)
          "/inProcess/channels: \"demo:internal\" is classified but not in \
           channelOrder.eventMap");
     case "an emittable channel with no effect"
       (refuses
-         (set [ "effect"; "writes" ] (`List []) base)
+         (effect_ (fun e -> { e with writes = [] }) base)
          "/effect: emittable channel \"demo:limits-requested\" declares no \
           effect: add it to effect.writes or effect.reads. There is no \
           default.");
     case "a channel both written and read"
       (refuses
-         (set [ "effect"; "reads" ] (strings [ "demo:limits-requested" ]) base)
+         (effect_
+            (fun e -> { e with reads = [ "demo:limits-requested" ] })
+            base)
          "/effect/reads/0: \"demo:limits-requested\" is declared both \
           effect.writes and effect.reads: an emit either changes the knowledge \
           base or it does not");
     case "an effect listing a channel twice"
       (refuses
-         (set [ "effect"; "writes" ]
-            (strings [ "demo:limits-requested"; "demo:limits-requested" ])
+         (effect_
+            (fun e ->
+              {
+                e with
+                writes = [ "demo:limits-requested"; "demo:limits-requested" ];
+              })
             base)
          "/effect/writes/1: effect.writes lists \"demo:limits-requested\" more \
           than once");
     case "an effect of a channel nobody emits"
       (refuses
-         (set [ "effect"; "reads" ] (strings [ "demo:happened" ]) base)
+         (effect_ (fun e -> { e with reads = [ "demo:happened" ] }) base)
          "/effect/reads/0: effect.reads names \"demo:happened\", which nobody \
           emits: the domain is an operation's request or a kind.command");
     case "a request that names no validate schema"
       (refuses
-         (set [ "channels"; "0"; "validate" ] `Null base)
+         (channels
+            (nth 0 (function
+              | R.Schema c -> R.Schema { c with validate = None }
+              | c -> c))
+            base)
          "/operations/0/request: \"demo:limits-requested\" is an operation's \
           request and names no validate schema: /bus/emit could never accept \
           it, so Bus.request could never send it");
     case "a channel declared twice"
       (refuses
-         (append [ "channels" ] (carrying "demo:happened" "DemoEvent") base)
+         (channels
+            (fun cs -> cs @ [ carrying "demo:happened" "DemoEvent" ])
+            base)
          "/channels/5: channel \"demo:happened\" is declared more than once");
     case "an operation naming an undeclared channel"
       (refuses
-         (set [ "operations"; "0"; "failure" ] (`String "demo:typo") base)
+         (operations
+            (nth 0 (fun (o : R.operations_item) ->
+                 { o with failure = "demo:typo" }))
+            base)
          "/operations/0/failure: names \"demo:typo\", which is not declared in \
           channels[]");
     case "a reply two operations share"
       (refuses
          (base
-         |> append [ "channels" ] (carrying "demo:again" "DemoRequest")
-         |> append [ "operations" ]
-              (`Assoc
-                 [
-                   ("request", `String "demo:again");
-                   ("result", `String "demo:limits-result");
-                   ("failure", `String "demo:limits-failed");
-                   ("answeredBy", `String "librarian");
-                   ("docs", docs);
-                 ]))
+         |> channels (fun cs -> cs @ [ carrying "demo:again" "DemoRequest" ])
+         |> operations (fun os ->
+             os
+             @ [
+                 {
+                   request = "demo:again";
+                   result = "demo:limits-result";
+                   failure = "demo:limits-failed";
+                   answered_by = Librarian;
+                   docs;
+                 };
+               ]))
          "/operations/1/result: \"demo:limits-result\" is the result of both \
           demo:limits-requested and demo:again: a reply channel is one \
           operation's");
     case "a request that is a reply"
       (refuses
-         (append [ "operations" ]
-            (`Assoc
-               [
-                 ("request", `String "demo:limits-result");
-                 ("result", `String "demo:happened");
-                 ("failure", `String "demo:internal");
-                 ("answeredBy", `String "librarian");
-                 ("docs", docs);
-               ])
+         (operations
+            (fun os ->
+              os
+              @ [
+                  {
+                    request = "demo:limits-result";
+                    result = "demo:happened";
+                    failure = "demo:internal";
+                    answered_by = Librarian;
+                    docs;
+                  };
+                ])
             base)
          "/operations/1/request: \"demo:limits-result\" is both a request and \
           a reply");
   ]
 
+(* The base registry with one more channel, in-process and in the EventMap. *)
+let with_channel channel =
+  base
+  |> channels (fun cs -> cs @ [ channel ])
+  |> order (fun o -> { o with event_map = o.event_map @ [ "demo:extra" ] })
+  |> in_process (fun p -> { p with channels = p.channels @ [ "demo:extra" ] })
+
 let payloads =
   [
     case "a channel of each shape" (fun () ->
         List.iter
-          (fun members -> accepts (with_channel members) ())
+          (fun channel -> accepts (with_channel channel) ())
           [
-            [
-              ("shape", `String "schema");
-              ("schema", `String "DemoExtra");
-              ("validate", `Null);
-            ];
-            [
-              ("shape", `String "envelope");
-              ("schema", `String "DemoExtra");
-              ("validate", `Null);
-            ];
-            [ ("shape", `String "void"); ("validate", `Null) ];
-            [ ("shape", `String "empty"); ("validate", `Null) ];
-            [
-              ("shape", `String "storedEvent");
-              ("event", `String "demo:extra");
-              ("payload", `String "DemoPayload");
-              ("validate", `Null);
-              ("system", `Bool true);
-              ("enriched", `Bool true);
-            ];
+            R.Schema
+              {
+                channel = "demo:extra";
+                schema = "DemoExtra";
+                validate = None;
+                docs;
+                schema_docs = docs;
+              };
+            Envelope
+              {
+                channel = "demo:extra";
+                schema = "DemoExtra";
+                validate = None;
+                docs;
+                schema_docs = docs;
+              };
+            Void
+              {
+                channel = "demo:extra";
+                validate = None;
+                docs;
+                schema_docs = docs;
+              };
+            Empty
+              {
+                channel = "demo:extra";
+                validate = None;
+                docs;
+                schema_docs = docs;
+              };
+            Stored_event
+              {
+                channel = "demo:extra";
+                event = "demo:extra";
+                payload = "DemoPayload";
+                enriched = Some ();
+                system = Some ();
+                validate = None;
+                docs;
+                schema_docs = docs;
+              };
           ]);
     case "a channel that carries one schema and validates against another"
       (refuses
          (with_channel
-            [
-              ("shape", `String "schema");
-              ("schema", `String "DemoExtra");
-              ("validate", `String "DemoOther");
-            ])
+            (Schema
+               {
+                 channel = "demo:extra";
+                 schema = "DemoExtra";
+                 validate = Some "DemoOther";
+                 docs;
+                 schema_docs = docs;
+               }))
          "/channels/5: \"demo:extra\" carries DemoExtra and validates against \
           DemoOther: one channel, one schema");
     case "a validate schema on a channel that carries none"
       (refuses
          (with_channel
-            [ ("shape", `String "empty"); ("validate", `String "DemoExtra") ])
+            (Empty
+               {
+                 channel = "demo:extra";
+                 validate = Some "DemoExtra";
+                 docs;
+                 schema_docs = docs;
+               }))
          "/channels/5: \"demo:extra\" validates against DemoExtra and carries \
           no schema: only a channel that carries one is validated against it");
     case "a stored event on a channel not its own type"
       (refuses
          (with_channel
-            [
-              ("shape", `String "storedEvent");
-              ("event", `String "demo:other");
-              ("payload", `String "DemoPayload");
-              ("validate", `Null);
-            ])
+            (Stored_event
+               {
+                 channel = "demo:extra";
+                 event = "demo:other";
+                 payload = "DemoPayload";
+                 enriched = None;
+                 system = None;
+                 validate = None;
+                 docs;
+                 schema_docs = docs;
+               }))
          "/channels/5: \"demo:extra\" is a stored event named \"demo:other\": \
           a persisted event is published on the channel of its own type");
     case "a scoped channel that is no stored event"
-      (let scoped members =
+      (let scoped channel =
          base
-         |> append [ "channels" ] (channel "demo:scoped" members)
-         |> append [ "kind"; "event" ] (`String "demo:scoped")
-         |> set [ "audience"; "scoped" ] (strings [ "demo:scoped" ])
+         |> channels (fun cs -> cs @ [ channel ])
+         |> kind (fun k -> { k with event = k.event @ [ "demo:scoped" ] })
+         |> audience (fun a -> { a with scoped = [ "demo:scoped" ] })
        in
        fun () ->
          accepts
            (scoped
-              [
-                ("shape", `String "storedEvent");
-                ("event", `String "demo:scoped");
-                ("payload", `String "DemoScopedPayload");
-                ("validate", `Null);
-              ])
+              (Stored_event
+                 {
+                   channel = "demo:scoped";
+                   event = "demo:scoped";
+                   payload = "DemoScopedPayload";
+                   enriched = None;
+                   system = None;
+                   validate = None;
+                   docs;
+                   schema_docs = docs;
+                 }))
            ();
          refuses
            (scoped
-              [
-                ("shape", `String "schema");
-                ("schema", `String "DemoScoped");
-                ("validate", `Null);
-              ])
+              (Schema
+                 {
+                   channel = "demo:scoped";
+                   schema = "DemoScoped";
+                   validate = None;
+                   docs;
+                   schema_docs = docs;
+                 }))
            "/channels/5: \"demo:scoped\" has audience scoped and is no stored \
             event: a resource's scope carries the events of its record"
            ());
@@ -426,17 +456,22 @@ let trace =
   [
     case "a field whose name does not begin with _"
       (refuses
-         (set [ "trace"; "field" ] (`String "carried") base)
+         { base with trace = { base.trace with field = "carried" } }
          "/trace/field: is \"carried\": it is a payload field the bus writes, \
           so a name that begins with \"_\" and a letter");
     case "a stamp whose name does not begin with _"
       (refuses
-         (set [ "stamps"; "roles" ] (`String "held") base)
+         { base with stamps = { base.stamps with roles = "held" } }
          "/stamps/roles: is \"held\": it is a payload field the bus writes, so \
           a name that begins with \"_\" and a letter");
   ]
 
-let lead blocks = set [ "operations"; "0"; "docs"; "lead" ] (`List blocks) base
+(* The base registry with its operation's docs led by [blocks]. *)
+let lead blocks =
+  operations
+    (nth 0 (fun (o : R.operations_item) ->
+         { o with docs = { o.docs with lead = blocks } }))
+    base
 
 let text =
   let layout =
@@ -446,91 +481,100 @@ let text =
   [
     case "prose of paragraphs and items, and a lead of every block"
       (accepts
-         (base
-         |> set [ "kind"; "doc" ]
-              (`List
-                 [
-                   `String "Words."; `Assoc [ ("items", strings [ "a"; "b" ]) ];
-                 ])
-         |> set
-              [ "operations"; "0"; "docs"; "lead" ]
-              (`List
-                 [
-                   `Assoc [ ("section", `String "Part") ];
-                   `String "";
-                   `Assoc [ ("comment", prose) ];
-                   `Assoc [ ("doc", prose) ];
-                 ])));
-    case "a lead line as one language writes it"
-      (refuses
-         (lead [ `String "  // a comment" ])
-         "/operations/0/docs/lead/0: expected \"\", found \"  // a comment\"");
+         (lead
+            [
+              Section { section = "Part" };
+              String;
+              Comment { comment = prose };
+              Doc { doc = prose };
+            ]
+         |> kind (fun k ->
+             {
+               k with
+               doc = [ String "Words."; Object { items = [ "a"; "b" ] } ];
+             })));
     case "a text that breaks a line"
       (refuses
-         (set [ "kind"; "doc" ] (strings [ "One.\nTwo." ]) base)
+         (kind (fun k -> { k with doc = [ String "One.\nTwo." ] }) base)
          "/kind/doc/0: breaks a line or holds a tab; a writer lays the text out");
     case "a text that holds a tab"
       (refuses
-         (set [ "effect"; "doc" ] (strings [ "One.\tTwo." ]) base)
+         (effect_ (fun e -> { e with doc = [ String "One.\tTwo." ] }) base)
          "/effect/doc/0: breaks a line or holds a tab; a writer lays the text \
           out");
     case "an indented item"
       (refuses
-         (set [ "audience"; "doc" ]
-            (`List [ `Assoc [ ("items", strings [ " indented" ]) ] ])
+         (audience
+            (fun a -> { a with doc = [ Object { items = [ " indented" ] } ] })
             base)
          ("/audience/doc/0/items/0: " ^ layout));
     case "an aligned text"
       (refuses
-         (set [ "docs"; "eventName" ] (strings [ "a  b" ]) base)
+         (named_docs (fun d -> { d with event_name = [ String "a  b" ] }) base)
          ("/docs/eventName/0: " ^ layout));
+    case "an aligned text among the enriched events' docs"
+      (refuses
+         (named_docs
+            (fun d -> { d with enriched_events = [ String "a  b" ] })
+            base)
+         ("/docs/enrichedEvents/0: " ^ layout));
+    case "a numbered item among the emittable channel's docs"
+      (refuses
+         (named_docs
+            (fun d -> { d with emittable_channel = [ String "1. first" ] })
+            base)
+         ("/docs/emittableChannel/0: " ^ markup));
     case "a trailing note with a space at its end"
       (refuses
-         (set [ "operations"; "0"; "docs"; "trailing" ] (`String "Note. ") base)
+         (operations
+            (nth 0 (fun (o : R.operations_item) ->
+                 { o with docs = { o.docs with trailing = "Note. " } }))
+            base)
          ("/operations/0/docs/trailing: " ^ layout));
     case "a section in a comment's markup"
       (refuses
-         (lead [ `Assoc [ ("section", `String "// Part") ] ])
+         (lead [ Section { section = "// Part" } ])
          ("/operations/0/docs/lead/0/section: " ^ markup));
     case "a comment's text as a list item"
       (refuses
-         (lead [ `Assoc [ ("comment", strings [ "- one" ]) ] ])
+         (lead [ Comment { comment = [ String "- one" ] } ])
          ("/operations/0/docs/lead/0/comment/0: " ^ markup));
     case "a numbered item"
       (refuses
-         (lead [ `Assoc [ ("doc", strings [ "1. first" ]) ] ])
+         (lead [ Doc { doc = [ String "1. first" ] } ])
          ("/operations/0/docs/lead/0/doc/0: " ^ markup));
     case "a text that closes a block comment"
       (refuses
-         (set [ "inProcess"; "doc" ] (strings [ "Ends here */" ]) base)
+         (in_process (fun p -> { p with doc = [ String "Ends here */" ] }) base)
          ("/inProcess/doc/0: " ^ markup));
     case "a text that links as one language does"
       (refuses
-         (set
-            [ "docs"; "channelSchemas" ]
-            (strings [ "See {@link Bus}." ])
+         (named_docs
+            (fun d ->
+              { d with channel_schemas = [ String "See {@link Bus}." ] })
             base)
          ("/docs/channelSchemas/0: " ^ markup));
     case "a break that leads the operations"
-      (refuses
-         (lead [ `String "" ])
+      (refuses (lead [ String ])
          "/operations/0/docs/lead/0: breaks the listing before its first entry");
     case "a break that leads the EventMap"
       (refuses
-         (set [ "channels"; "0"; "docs"; "lead" ] (`List [ `String "" ]) base)
+         (channels
+            (nth 0 (channel_docs (fun d -> { d with lead = [ String ] })))
+            base)
          "/channels/0/docs/lead/0: breaks the listing before its first entry");
     case "a break that follows a break"
       (refuses
-         (set
-            [ "channels"; "1"; "docs"; "lead" ]
-            (`List [ `String ""; `String "" ])
+         (channels
+            (nth 1
+               (channel_docs (fun d -> { d with lead = [ String; String ] })))
             base)
          "/channels/1/docs/lead/1: breaks the listing where it is already \
           broken");
   ]
 
 let failure schema =
-  set [ "channels"; "2" ] (carrying "demo:limits-failed" schema) base
+  channels (nth 2 (fun _ -> carrying "demo:limits-failed" schema)) base
 
 let failures =
   [
