@@ -8,9 +8,6 @@
         "serviceAccount": []
       }
     ],
-    "x-xynolog-limits": {
-      "maxBodyBytes": 4096
-    },
     "requestBody": {
       "required": true,
       "content": {
@@ -44,6 +41,9 @@
       "500": {
         "$ref": "../../components/responses/InternalError.json"
       }
+    },
+    "x-xynolog-limits": {
+      "maxBodyBytes": 4096
     }
   }
 }

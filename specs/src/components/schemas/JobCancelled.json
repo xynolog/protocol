@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JobCancelled.json",
-  "type": "object",
   "description": "A job cancelled before it concluded.",
+  "type": "object",
   "properties": {
     "status": {
       "type": "string",
@@ -17,12 +17,12 @@
       "$ref": "https://xynolog.org/protocol/JobParams.json"
     },
     "startedAt": {
-      "type": "string",
-      "description": "When its claim was made; absent when it was cancelled while pending."
+      "description": "When its claim was made; absent when it was cancelled while pending.",
+      "type": "string"
     },
     "completedAt": {
-      "type": "string",
-      "description": "When it was cancelled."
+      "description": "When it was cancelled.",
+      "type": "string"
     }
   },
   "required": [

@@ -8,13 +8,13 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "entityTypes": {
-      "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
       "description": "The default entity types, in seed order.",
+      "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/EntityTypeAddedPayload.json#/properties/entityType"
-      }
+      },
+      "minItems": 1,
+      "uniqueItems": true
     }
   },
   "required": [

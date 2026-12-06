@@ -3,7 +3,9 @@
     the types each one's values have, as data. [derive.exe] writes them as OCaml
     ([Tables]); another reader of Protocol writes them as what it writes. Names
     are OCaml's: a label or a type is the snake case of what it is written as, a
-    constructor that capitalized. *)
+    constructor that capitalized. A type that would be named as a keyword, or as
+    a module's own decoder, encoder or stamper ([decode], [encode], [stamp]), is
+    named with [_] after. *)
 
 (** The type a node derives. *)
 type ty =
@@ -58,10 +60,15 @@ type model = {
 
 type t = { tables : model list; harness : model list }
 
-val derive : string -> (t, string list) result
-(** [derive specs]: every model of [specs], a [specs/src] directory, in
-    [Places.tables]' order and then [Places.harness_models]'; or every refusal,
-    each with its file and JSON pointer. *)
+val holds_value : field -> bool
+(** Whether a record holds [field]'s value: a constant it requires it does not,
+    as its decoder checks it and its encoder writes it; one it may leave out it
+    holds as whether it is stated. *)
+
+val holds_nothing : decl list -> ty -> bool
+(** [holds_nothing decls ty]: whether a value of [ty] holds nothing, as a
+    constant does not, nor a record of [decls] that holds no field's value. A
+    variant's case whose payload holds nothing is a constructor of none. *)
 
 val of_schemas :
   tables:string list ->
@@ -70,5 +77,13 @@ val of_schemas :
   (t, string list) result
 (** [of_schemas ~tables ~harness schemas]: every model of [tables], in their
     order, and then of [harness], the harness's models' schemas, derived from
-    [schemas], each a JSON Schema and its path from specs/src, as [derive]
-    derives them from the files; or every refusal. *)
+    [schemas], each a JSON Schema and its path from specs/src; or every refusal.
+*)
+
+val of_placed :
+  harness:string list ->
+  Xynolog_protocol_schema.Schema.t Xynolog_protocol_schema.Author.placed list ->
+  (t, string list) result
+(** [of_placed ~harness schemas]: [of_schemas] of [schemas], each placed by
+    Author: its tables, in their files' order, each named by its schema's place
+    ([Places.Table_schema]). *)

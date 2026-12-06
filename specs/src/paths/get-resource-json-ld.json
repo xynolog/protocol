@@ -32,13 +32,13 @@
         "description": "The resource's JSON-LD description",
         "headers": {
           "Cache-Control": {
+            "description": "Annotations and references change, so a cache must revalidate.",
             "schema": {
               "type": "string",
               "enum": [
                 "no-cache"
               ]
-            },
-            "description": "Annotations and references change, so a cache must revalidate."
+            }
           }
         },
         "content": {

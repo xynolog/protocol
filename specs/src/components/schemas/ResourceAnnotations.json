@@ -1,28 +1,28 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ResourceAnnotations.json",
-  "type": "object",
   "description": "The annotations on one resource, as its materialized view holds them.",
+  "type": "object",
   "properties": {
     "resourceId": {
       "$ref": "https://xynolog.org/protocol/ResourceId.json"
     },
     "annotations": {
+      "description": "Each annotation as the `mark:added` event that recorded it carried it, with the body changes recorded since applied. In the order they were first recorded.",
       "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/Annotation.json"
-      },
-      "description": "Each annotation as the `mark:added` event that recorded it carried it, with the body changes recorded since applied. In the order they were first recorded."
+      }
     },
     "version": {
+      "description": "How many of the resource's events the view has applied.",
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991,
-      "description": "How many of the resource's events the view has applied."
+      "maximum": 9007199254740991
     },
     "updatedAt": {
-      "type": "string",
-      "description": "The timestamp of the last event applied; the empty string before any."
+      "description": "The timestamp of the last event applied; the empty string before any.",
+      "type": "string"
     }
   },
   "required": [

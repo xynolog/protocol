@@ -20,7 +20,6 @@
         "codes": {
           "description": "Each code, and the wire's `CommandError.code` it restates, where it restates one.",
           "type": "array",
-          "minItems": 1,
           "items": {
             "type": "object",
             "properties": {
@@ -39,7 +38,8 @@
               "docs"
             ],
             "additionalProperties": false
-          }
+          },
+          "minItems": 1
         }
       },
       "required": [
@@ -62,7 +62,6 @@
         "codes": {
           "description": "Each code, and the HTTP statuses it is read from.",
           "type": "array",
-          "minItems": 1,
           "items": {
             "oneOf": [
               {
@@ -80,10 +79,8 @@
                     "$ref": "https://xynolog.org/protocol/HttpStatus.json"
                   },
                   "limitRefusals": {
-                    "type": "array",
-                    "minItems": 1,
-                    "uniqueItems": true,
                     "description": "The limit refusals read as this code and not as the code of their status: each a status and the LimitRefusal `code` it carries, as a row of gateway/messages.json states them.",
+                    "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
@@ -99,7 +96,9 @@
                         "code"
                       ],
                       "additionalProperties": false
-                    }
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
                   }
                 },
                 "required": [
@@ -150,7 +149,8 @@
                 "additionalProperties": false
               }
             ]
-          }
+          },
+          "minItems": 1
         }
       },
       "required": [
@@ -165,20 +165,19 @@
       "type": "object",
       "properties": {
         "docs": {
+          "description": "Its documentation, in prose: what a generated type or member says of it.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "Its documentation, in prose: what a generated type or member says of it."
+          "pattern": "\\S"
         },
         "codes": {
           "type": "array",
-          "minItems": 1,
           "items": {
             "type": "object",
             "properties": {
               "code": {
+                "description": "The code, as every SDK names it.",
                 "type": "string",
-                "pattern": "^[a-z]+([.-][a-z]+)*$",
-                "description": "The code, as every SDK names it."
+                "pattern": "^[a-z]+([.-][a-z]+)*$"
               },
               "docs": {
                 "$ref": "#/properties/job/properties/docs"
@@ -189,7 +188,8 @@
               "docs"
             ],
             "additionalProperties": false
-          }
+          },
+          "minItems": 1
         }
       },
       "required": [
@@ -219,7 +219,6 @@
         },
         "codes": {
           "type": "array",
-          "minItems": 1,
           "items": {
             "type": "object",
             "properties": {
@@ -234,8 +233,8 @@
                 "description": "The JSON-RPC error's code an answer carries it under: a number of control/rpc-codes.json."
               },
               "retryable": {
-                "type": "boolean",
-                "description": "Whether the same request can succeed sent again unchanged, once something outside it changes (contract/LAUNCHER-CONTROL.md E3): what ErrorData's retryable says of it when it is answered under its rpc. Under a code of control/rpc-codes.json that states its data, the data is that row's."
+                "description": "Whether the same request can succeed sent again unchanged, once something outside it changes (contract/LAUNCHER-CONTROL.md E3): what ErrorData's retryable says of it when it is answered under its rpc. Under a code of control/rpc-codes.json that states its data, the data is that row's.",
+                "type": "boolean"
               }
             },
             "required": [
@@ -245,7 +244,8 @@
               "retryable"
             ],
             "additionalProperties": false
-          }
+          },
+          "minItems": 1
         }
       },
       "required": [

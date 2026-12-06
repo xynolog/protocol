@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/EnrichedResourceEvent.json",
-  "type": "object",
   "description": "Wire format for persisted events delivered over the bus SSE stream (GET /bus/subscribe). Extends StoredEventResponse with optional enrichment fields the EventStore populates from the materialized view at publish time (persistence → view → enrich → notification). Subscribers read the enrichment fields directly to update local caches without an additional fetch.",
+  "type": "object",
   "allOf": [
     {
       "$ref": "https://xynolog.org/protocol/StoredEventResponse.json"

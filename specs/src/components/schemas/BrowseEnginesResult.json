@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BrowseEnginesResult.json",
-  "type": "object",
   "description": "The knowledge base's engines: those its Inference document names, and the jobs it has each used for",
+  "type": "object",
   "properties": {
     "response": {
       "type": "object",

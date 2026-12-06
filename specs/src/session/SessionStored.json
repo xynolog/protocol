@@ -8,26 +8,25 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "keys": {
-      "type": "array",
-      "minItems": 1,
       "description": "The fixed keys.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "member": {
+            "description": "The constant's name, as specs/src/client/surface.json names it.",
             "type": "string",
-            "minLength": 1,
-            "description": "The constant's name, as specs/src/client/surface.json names it."
+            "minLength": 1
           },
           "key": {
+            "description": "The key.",
             "type": "string",
-            "minLength": 1,
-            "description": "The key."
+            "minLength": 1
           },
           "docs": {
+            "description": "Its documentation, in prose.",
             "type": "string",
-            "pattern": "\\S",
-            "description": "Its documentation, in prose."
+            "pattern": "\\S"
           }
         },
         "required": [
@@ -36,21 +35,22 @@
           "docs"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "sessionKeyPrefix": {
       "description": "What begins the key a knowledge base's stored session is kept under.",
       "type": "object",
       "properties": {
         "prefix": {
+          "description": "The prefix.",
           "type": "string",
-          "minLength": 1,
-          "description": "The prefix."
+          "minLength": 1
         },
         "docs": {
+          "description": "Its documentation, in prose.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "Its documentation, in prose."
+          "pattern": "\\S"
         }
       },
       "required": [
@@ -64,31 +64,31 @@
       "type": "object",
       "properties": {
         "prefix": {
+          "description": "The prefix.",
           "type": "string",
-          "minLength": 1,
-          "description": "The prefix."
+          "minLength": 1
         },
         "docs": {
+          "description": "Its documentation, in prose.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "Its documentation, in prose."
+          "pattern": "\\S"
         },
         "example": {
           "description": "One key, worked out.",
           "type": "object",
           "properties": {
             "kbId": {
+              "description": "A knowledge base's id.",
               "type": "string",
-              "minLength": 1,
-              "description": "A knowledge base's id."
+              "minLength": 1
             },
             "did": {
               "$ref": "https://xynolog.org/protocol/UserId.json"
             },
             "key": {
+              "description": "The key they make.",
               "type": "string",
-              "minLength": 1,
-              "description": "The key they make."
+              "minLength": 1
             }
           },
           "required": [
@@ -111,36 +111,36 @@
       "type": "object",
       "properties": {
         "prefix": {
+          "description": "The prefix.",
           "type": "string",
-          "minLength": 1,
-          "description": "The prefix."
+          "minLength": 1
         },
         "docs": {
+          "description": "Its documentation, in prose.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "Its documentation, in prose."
+          "pattern": "\\S"
         },
         "example": {
           "description": "One key, worked out.",
           "type": "object",
           "properties": {
             "kbId": {
+              "description": "A knowledge base's id.",
               "type": "string",
-              "minLength": 1,
-              "description": "A knowledge base's id."
+              "minLength": 1
             },
             "did": {
               "$ref": "https://xynolog.org/protocol/UserId.json"
             },
             "query": {
+              "description": "A query's name.",
               "type": "string",
-              "minLength": 1,
-              "description": "A query's name."
+              "minLength": 1
             },
             "key": {
+              "description": "The key they make.",
               "type": "string",
-              "minLength": 1,
-              "description": "The key they make."
+              "minLength": 1
             }
           },
           "required": [
@@ -164,14 +164,14 @@
       "type": "object",
       "properties": {
         "key": {
+          "description": "The key.",
           "type": "string",
-          "minLength": 1,
-          "description": "The key."
+          "minLength": 1
         },
         "docs": {
+          "description": "Its documentation, in prose.",
           "type": "string",
-          "pattern": "\\S",
-          "description": "Its documentation, in prose."
+          "pattern": "\\S"
         }
       },
       "required": [

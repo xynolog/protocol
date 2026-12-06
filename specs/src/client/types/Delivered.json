@@ -2,16 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/Delivered.json",
   "title": "Delivered",
-  "type": "object",
-  "additionalProperties": false,
   "description": "A frame delivered on a channel, its payload a P, what the channel carries: with its envelope, who emitted it and the trace its reader's work continues, each absent where there is none.",
-  "x-xynolog-typeParameters": [
-    "P"
-  ],
+  "type": "object",
   "properties": {
     "payload": {
-      "x-xynolog-typeParameter": "P",
-      "description": "The frame's payload, as its channel's typed read gives it."
+      "description": "The frame's payload, as its channel's typed read gives it.",
+      "x-xynolog-typeParameter": "P"
     },
     "correlationId": {
       "$ref": "https://xynolog.org/protocol/BusFrame.json#/properties/correlationId"
@@ -31,5 +27,9 @@
   },
   "required": [
     "payload"
+  ],
+  "additionalProperties": false,
+  "x-xynolog-typeParameters": [
+    "P"
   ]
 }

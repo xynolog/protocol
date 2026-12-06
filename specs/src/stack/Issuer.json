@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/Issuer.json",
   "title": "Issuer",
-  "type": "object",
   "description": "The issuer the launcher runs for the knowledge bases on a machine, with a realm for each, and the database it keeps their realms in. It belongs to no knowledge base, so its document is kept in the launcher's state home, in `stack/issuer.yaml`, not in a knowledge base's repository. A knowledge base trusts it by naming `shared`; one trusting somebody else's issuer names it at `external`.",
+  "type": "object",
   "properties": {
     "apiVersion": {
       "$ref": "https://xynolog.org/protocol/StackApiVersion.json"
@@ -16,13 +16,13 @@
       "$ref": "https://xynolog.org/protocol/Metadata.json"
     },
     "spec": {
-      "type": "object",
       "description": "The issuer, where it is published, and the database it keeps its realms in.",
+      "type": "object",
       "properties": {
         "type": {
+          "description": "The issuer's driver: `keycloak`.",
           "type": "string",
-          "minLength": 1,
-          "description": "The issuer's driver: `keycloak`."
+          "minLength": 1
         },
         "image": {
           "$ref": "https://xynolog.org/protocol/Image.json"
@@ -31,29 +31,29 @@
           "$ref": "https://xynolog.org/protocol/Resources.json"
         },
         "port": {
+          "description": "The port the issuer is published on, on this machine: the origin of every realm's `iss`, so the one number wherever the issuer is reached.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 65535,
-          "description": "The port the issuer is published on, on this machine: the origin of every realm's `iss`, so the one number wherever the issuer is reached."
+          "maximum": 65535
         },
         "database": {
-          "type": "object",
           "description": "The database the issuer keeps its realms in.",
+          "type": "object",
           "properties": {
             "type": {
+              "description": "The database's driver: `postgres`.",
               "type": "string",
-              "minLength": 1,
-              "description": "The database's driver: `postgres`."
+              "minLength": 1
             },
             "name": {
+              "description": "The database the issuer keeps its realms in: a lowercase PostgreSQL identifier, as PostgreSQL itself names an unquoted one. On a PostgreSQL the launcher runs, the launcher creates it; on one somebody else runs (`external`), it must already exist there.",
               "type": "string",
-              "pattern": "^[a-z_][a-z0-9_]{0,62}$",
-              "description": "The database the issuer keeps its realms in: a lowercase PostgreSQL identifier, as PostgreSQL itself names an unquoted one. On a PostgreSQL the launcher runs, the launcher creates it; on one somebody else runs (`external`), it must already exist there."
+              "pattern": "^[a-z_][a-z0-9_]{0,62}$"
             },
             "user": {
+              "description": "The user the issuer signs in as.",
               "type": "string",
-              "minLength": 1,
-              "description": "The user the issuer signs in as."
+              "minLength": 1
             },
             "image": {
               "$ref": "https://xynolog.org/protocol/Image.json"
@@ -62,25 +62,25 @@
               "$ref": "https://xynolog.org/protocol/Resources.json"
             },
             "port": {
+              "description": "The port a PostgreSQL the launcher runs is published on, on this machine, where the issuer reaches it. One somebody else runs is reached at `external`.",
               "type": "integer",
               "minimum": 1,
-              "maximum": 65535,
-              "description": "The port a PostgreSQL the launcher runs is published on, on this machine, where the issuer reaches it. One somebody else runs is reached at `external`."
+              "maximum": 65535
             },
             "external": {
-              "type": "object",
               "description": "A database somebody else runs.",
+              "type": "object",
               "properties": {
                 "host": {
+                  "description": "A host name or address the issuer can reach.",
                   "type": "string",
-                  "minLength": 1,
-                  "description": "A host name or address the issuer can reach."
+                  "minLength": 1
                 },
                 "port": {
+                  "description": "The port it listens on.",
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 65535,
-                  "description": "The port it listens on."
+                  "maximum": 65535
                 },
                 "password": {
                   "$ref": "https://xynolog.org/protocol/SecretRef.json"
@@ -99,6 +99,7 @@
             "name",
             "user"
           ],
+          "additionalProperties": false,
           "allOf": [
             {
               "$ref": "https://xynolog.org/protocol/Runner.json"
@@ -127,8 +128,7 @@
                 }
               ]
             }
-          ],
-          "additionalProperties": false
+          ]
         }
       },
       "required": [

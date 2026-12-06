@@ -1,0 +1,39 @@
+; Protocol, written as OCaml values with Author (reader/schema/author.mli),
+; each file of it a module of one of the libraries below, named as Places
+; names it:
+; - schemas/: every JSON Schema of specs/src;
+; - gateway/ and archivist/: each OpenAPI document, its path items, its
+;   parameters and its responses;
+; - tables/: every table, its rows of the types Tables gives;
+; - corpus/: every case of the conformance corpus.
+; This library lowers them all: Spec, and the corpus's cases. Its index is
+; written from the libraries' files, so a value no index lists cannot be
+; written.
+(library
+ (name definitions)
+ (public_name xynolog-protocol.definitions)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries
+  definitions_schemas
+  definitions_gateway
+  definitions_archivist
+  definitions_tables
+  definitions_corpus
+  xynolog_protocol
+  xynolog_protocol_schema))
+
+(rule
+ (targets index.ml)
+ (deps
+  (source_tree gateway)
+  (source_tree archivist)
+  (source_tree tables)
+  (source_tree corpus))
+ (action
+  (with-stdout-to
+   index.ml
+   (run
+    %{exe:../reader/index/index.exe}
+    definitions
+    %{project_root}/definitions))))

@@ -38,26 +38,10 @@ let is_table name =
   && name <> "openapi.json"
   && is_kebab (stem name)
 
-let sorted_entries directory =
-  Sys.readdir directory |> Array.to_list |> List.sort compare
-
-(* The areas of specs/src at [root]: each directory at its top named in kebab
-   case (D5), but components/ and paths/. Spec refuses a directory otherwise
-   named. *)
-let areas root =
-  sorted_entries root
-  |> List.filter (fun area ->
-      area <> "components" && area <> "paths" && is_kebab area
-      && Sys.is_directory (Filename.concat root area))
-
-(* Every table of specs/src at [root], as a path from it, in order. *)
-let tables root =
-  List.concat_map
-    (fun area ->
-      sorted_entries (Filename.concat root area)
-      |> List.filter is_table
-      |> List.map (fun name -> area ^ "/" ^ name))
-    (areas root)
+(* Whether [name] names an area of specs/src: a directory at its top named in
+   kebab case (D5), but components/ and paths/. Spec refuses a directory
+   otherwise named. *)
+let is_area name = name <> "components" && name <> "paths" && is_kebab name
 
 let area_and_stem table =
   match String.split_on_char '/' table with
@@ -110,15 +94,24 @@ let service_schemas ~tables files =
       |> List.sort compare)
     services
 
-(* The conformance corpus (conformance/sdk/README.md, "A case"): each
-   directory of case files, as a path from the repository's root, every JSON
-   file in it one case, named by its file's stem. A case is what
-   [corpus_case] says, and a line a driver writes what [driver_line] says;
-   each schema, from specs/src, is read in the table dialect and has a model,
-   named as its file's stem in snake case (Conformance_case), though neither
-   is a table's. *)
-let corpus =
-  [ "conformance/sdk/wire"; "conformance/sdk/live"; "conformance/worker/cases" ]
+(* The conformance corpus (conformance/sdk/README.md, "A case"): a directory
+   of case files for each layer a suite puts a driver through, every JSON file
+   in it one case, named by its file's stem. A case is what [corpus_case]
+   says, and a line a driver writes what [driver_line] says; each schema, from
+   specs/src, is read in the table dialect and has a model, named as its
+   file's stem in snake case (Conformance_case), though neither is a
+   table's. *)
+
+(* The layer a directory's cases are of: what its runner reads. *)
+type layer = Wire | Live | Worker
+
+let corpus = [ Wire; Live; Worker ]
+
+(* The directory of [layer]'s cases, as a path from the repository's root. *)
+let layer_directory = function
+  | Wire -> "conformance/sdk/wire"
+  | Live -> "conformance/sdk/live"
+  | Worker -> "conformance/worker/cases"
 
 let corpus_case = "conformance/ConformanceCase.json"
 let driver_line = "conformance/ConformanceDriverLine.json"
@@ -178,8 +171,9 @@ type place =
   | Table_schema of string * string
       (** The JSON Schema of the table of an area and a stem. *)
   | Table of string * string  (** A table, by its area and stem. *)
-  | Case of string * string
-      (** A case of the corpus: its directory ([corpus]) and its name. *)
+  | Case of layer * string
+      (** A case of the corpus: its layer, whose directory holds it, and its
+          name. *)
 
 let document_directory = function Gateway -> "" | Archivist -> "archivist/"
 
@@ -198,7 +192,8 @@ let file = function
   | Schema_file ("", name) -> name ^ ".json"
   | Schema_file (directory, name) -> directory ^ "/" ^ name ^ ".json"
   | Table_schema (area, stem) -> schema_of (area ^ "/" ^ stem ^ ".json")
-  | Table (area, stem) | Case (area, stem) -> area ^ "/" ^ stem ^ ".json"
+  | Table (area, stem) -> area ^ "/" ^ stem ^ ".json"
+  | Case (layer, name) -> layer_directory layer ^ "/" ^ name ^ ".json"
 
 (* The [$id] of what is at [place], if it is a JSON Schema. *)
 let id place =
@@ -208,60 +203,30 @@ let id place =
   | Document _ | Path_item _ | Parameter _ | Response _ | Table _ | Case _ ->
       None
 
-(* The place of the file at [path] from specs/src, among [tables]: what [file]
-   places there; none for a file nothing is placed at. *)
-let of_file ~tables path =
-  let name file = stem (Filename.basename file) in
-  match String.split_on_char '/' path with
-  | [ "openapi.json" ] -> Some (Document Gateway)
-  | [ "archivist"; "openapi.json" ] -> Some (Document Archivist)
-  | [ "paths"; file ] -> Some (Path_item (Gateway, name file))
-  | [ "archivist"; "paths"; file ] -> Some (Path_item (Archivist, name file))
-  | [ "components"; "parameters"; file ] ->
-      Some (Parameter (Gateway, name file))
-  | [ "archivist"; "parameters"; file ] ->
-      Some (Parameter (Archivist, name file))
-  | [ "components"; "responses"; file ] -> Some (Response (Gateway, name file))
-  | [ "archivist"; "responses"; file ] -> Some (Response (Archivist, name file))
-  | _ when List.mem path tables ->
-      let area, stem = area_and_stem path in
-      Some (Table (area, stem))
-  | _ when Filename.check_suffix path ".json" -> (
-      match List.find_opt (fun table -> schema_of table = path) tables with
-      | Some table ->
-          let area, stem = area_and_stem table in
-          Some (Table_schema (area, stem))
-      | None -> (
-          match (Filename.basename path).[0] with
-          | 'A' .. 'Z' ->
-              let directory =
-                match Filename.dirname path with "." -> "" | d -> d
-              in
-              Some (Schema_file (directory, name path))
-          | _ -> None))
-  | _ -> None
+(* [name], a file's stem or a directory's name, in snake case: the words of a
+   name in PascalCase or in kebab case, joined by underscores. *)
+let snake name =
+  let upper c = c >= 'A' && c <= 'Z' in
+  let lower c = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') in
+  let length = String.length name in
+  let spelled = Buffer.create (length + 8) in
+  String.iteri
+    (fun i c ->
+      if c = '-' then Buffer.add_char spelled '_'
+      else (
+        if
+          upper c && i > 0
+          && (lower name.[i - 1]
+             || upper name.[i - 1]
+                && i + 1 < length
+                && name.[i + 1] >= 'a'
+                && name.[i + 1] <= 'z')
+        then Buffer.add_char spelled '_';
+        Buffer.add_char spelled (Char.lowercase_ascii c)))
+    name;
+  Buffer.contents spelled
 
-(* Every JSON file under [root], as a path from it. *)
-let rec json_files root relative =
-  let path = Filename.concat root relative in
-  if Sys.is_directory path then
-    List.concat_map
-      (fun name ->
-        json_files root (if relative = "" then name else relative ^ "/" ^ name))
-      (sorted_entries path)
-  else if Filename.check_suffix relative ".json" then [ relative ]
-  else []
-
-(* Each schema's [$id], as the JSON files under [root] state them at their
-   roots ([Decode.ids]). Which files state one, and what, the reader holds. *)
-let ids root =
-  Decode.ids
-    (List.filter_map
-       (fun file ->
-         match Decode.parse_file ~root file with
-         | Ok (`Assoc members) -> (
-             match List.assoc_opt "$id" members with
-             | Some (`String id) -> Some (id, file)
-             | _ -> None)
-         | _ -> None)
-       (json_files root ""))
+(* The name of the OCaml module that holds what the file at [path] holds: its
+   stem, in snake case and capitalized. *)
+let module_of path =
+  String.capitalize_ascii (snake (stem (Filename.basename path)))

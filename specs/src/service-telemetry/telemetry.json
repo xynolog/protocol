@@ -245,14 +245,14 @@
         },
         {
           "key": "job.motivation",
+          "only": "on a mark job",
           "values": [
             "highlighting",
             "commenting",
             "assessing",
             "linking",
             "tagging"
-          ],
-          "only": "on a mark job"
+          ]
         },
         {
           "key": "job.id"
@@ -404,14 +404,14 @@
       ],
       "instrument": "counter",
       "when": "traffic",
+      "planes": [
+        "in-process"
+      ],
       "meaning": "Requests no participant could answer; only a plane that can count subscribers counts them.",
       "attributes": [
         {
           "key": "bus.channel"
         }
-      ],
-      "planes": [
-        "in-process"
       ]
     },
     {
@@ -686,14 +686,14 @@
         },
         {
           "key": "job.motivation",
+          "only": "on a mark job",
           "values": [
             "highlighting",
             "commenting",
             "assessing",
             "linking",
             "tagging"
-          ],
-          "only": "on a mark job"
+          ]
         },
         {
           "key": "job.outcome",
@@ -726,14 +726,14 @@
         },
         {
           "key": "job.motivation",
+          "only": "on a mark job",
           "values": [
             "highlighting",
             "commenting",
             "assessing",
             "linking",
             "tagging"
-          ],
-          "only": "on a mark job"
+          ]
         },
         {
           "key": "job.outcome",

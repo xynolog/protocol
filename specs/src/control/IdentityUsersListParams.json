@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/IdentityUsersListParams.json",
   "title": "IdentityUsersListParams",
-  "type": "object",
   "description": "List accounts in one local knowledge base's launcher-managed Keycloak realm.",
+  "type": "object",
   "properties": {
     "apiVersion": {
       "$ref": "https://xynolog.org/protocol/ApiVersion.json"

@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/VectorsStoreCases.json",
   "description": "vectors/store-cases.json: what the vector index answers after a history of writes.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -19,8 +14,8 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "writes": {
-            "type": "array",
             "description": "Done in order, on an index that holds nothing and states no stamp.",
+            "type": "array",
             "items": {
               "oneOf": [
                 {
@@ -42,10 +37,10 @@
                         "type": "object",
                         "properties": {
                           "index": {
+                            "description": "The chunk's place in the resource's text, from 0.",
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 9007199254740991,
-                            "description": "The chunk's place in the resource's text, from 0."
+                            "maximum": 9007199254740991
                           },
                           "text": {
                             "$ref": "https://xynolog.org/protocol/VectorsPayloadCases.json#/properties/cases/items/oneOf/0/properties/resourceStored/properties/points/items/properties/payload/properties/text"
@@ -279,8 +274,8 @@
                       ]
                     },
                     "stamp": {
-                      "type": "object",
                       "description": "The stamp the index then states: what made its points, as whoever writes the index says it. The index keeps it whole and reads nothing of it.",
+                      "type": "object",
                       "additionalProperties": {
                         "$comment": "A member of the stamp, any JSON value: the index reads nothing of it."
                       }
@@ -296,9 +291,8 @@
             }
           },
           "reads": {
-            "type": "array",
-            "minItems": 1,
             "description": "Made after the writes, in order; none changes anything.",
+            "type": "array",
             "items": {
               "oneOf": [
                 {
@@ -315,10 +309,10 @@
                       "$ref": "#/properties/cases/items/properties/writes/items/oneOf/0/properties/chunks/items/properties/embedding"
                     },
                     "limit": {
+                      "description": "The most results answered, after the filter and the threshold. No case's is 0.",
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 9007199254740991,
-                      "description": "The most results answered, after the filter and the threshold. No case's is 0."
+                      "maximum": 9007199254740991
                     },
                     "scoreThreshold": {
                       "$ref": "https://xynolog.org/protocol/VectorsPayloadCases.json#/properties/cases/items/oneOf/0/properties/resourceStored/properties/points/items/properties/result/properties/score"
@@ -344,6 +338,7 @@
                       "additionalProperties": false
                     },
                     "answers": {
+                      "description": "One result for each chunk found, best first.",
                       "type": "array",
                       "items": {
                         "description": "A result of a search of the resources.",
@@ -372,8 +367,7 @@
                           "entityTypes"
                         ],
                         "additionalProperties": false
-                      },
-                      "description": "One result for each chunk found, best first."
+                      }
                     }
                   },
                   "required": [
@@ -427,8 +421,8 @@
                       "additionalProperties": false
                     },
                     "answers": {
-                      "type": "array",
                       "description": "Best first.",
+                      "type": "array",
                       "items": {
                         "description": "A result of a search of the annotations.",
                         "type": "object",
@@ -494,11 +488,11 @@
                       "$ref": "#/properties/cases/items/properties/reads/items/oneOf/0/properties/filter"
                     },
                     "answers": {
+                      "description": "One result for each resource found, best first, never the resource searched by.",
                       "type": "array",
                       "items": {
                         "$ref": "#/properties/cases/items/properties/reads/items/oneOf/0/properties/answers/items"
-                      },
-                      "description": "One result for each resource found, best first, never the resource searched by."
+                      }
                     }
                   },
                   "required": [
@@ -519,10 +513,10 @@
                       ]
                     },
                     "answers": {
+                      "description": "The number of points in both collections together.",
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 9007199254740991,
-                      "description": "The number of points in both collections together."
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -541,8 +535,8 @@
                       ]
                     },
                     "answers": {
-                      "type": "object",
                       "description": "The stamp of every resource that has points, by its id: a set.",
+                      "type": "object",
                       "additionalProperties": {
                         "description": "A resource's stamp: what its points carry.",
                         "type": "object",
@@ -608,8 +602,8 @@
                       ]
                     },
                     "answers": {
-                      "type": "object",
                       "description": "The stamp of every annotation that has a point, by its id: a set.",
+                      "type": "object",
                       "additionalProperties": {
                         "type": "object",
                         "properties": {
@@ -644,8 +638,8 @@
                       ]
                     },
                     "answers": {
-                      "type": "object",
                       "description": "What the index remembers of every declined resource, by its id: a set.",
+                      "type": "object",
                       "additionalProperties": {
                         "type": "object",
                         "properties": {
@@ -694,7 +688,8 @@
                   "additionalProperties": false
                 }
               ]
-            }
+            },
+            "minItems": 1
           }
         },
         "required": [
@@ -709,5 +704,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

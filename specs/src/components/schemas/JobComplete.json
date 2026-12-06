@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JobComplete.json",
-  "type": "object",
   "description": "A job its worker completed.",
+  "type": "object",
   "properties": {
     "status": {
       "type": "string",
@@ -17,12 +17,12 @@
       "$ref": "https://xynolog.org/protocol/JobParams.json"
     },
     "startedAt": {
-      "type": "string",
-      "description": "When the claim that completed it was made."
+      "description": "When the claim that completed it was made.",
+      "type": "string"
     },
     "completedAt": {
-      "type": "string",
-      "description": "When it completed."
+      "description": "When it completed.",
+      "type": "string"
     },
     "result": {
       "$ref": "https://xynolog.org/protocol/JobStoredResult.json"

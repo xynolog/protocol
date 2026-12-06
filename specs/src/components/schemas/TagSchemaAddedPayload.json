@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/TagSchemaAddedPayload.json",
-  "type": "object",
   "description": "Payload for frame:tag-schema-added domain event (system-level, no resourceId — fan-out is global to the KB).",
+  "type": "object",
   "properties": {
     "schema": {
       "$ref": "https://xynolog.org/protocol/TagSchema.json"

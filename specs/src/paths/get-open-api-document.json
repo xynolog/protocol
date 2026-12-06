@@ -22,11 +22,6 @@
           "application/json": {
             "schema": {
               "type": "object",
-              "required": [
-                "openapi",
-                "info",
-                "paths"
-              ],
               "properties": {
                 "openapi": {
                   "type": "string"
@@ -37,7 +32,12 @@
                 "paths": {
                   "type": "object"
                 }
-              }
+              },
+              "required": [
+                "openapi",
+                "info",
+                "paths"
+              ]
             }
           }
         }

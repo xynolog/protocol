@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/StackApiVersion.json",
   "title": "StackApiVersion",
+  "description": "The group and version of Xynolog's kinds. The group names who defines a kind, under the domain the knowledge bases' DIDs use; which knowledge base a document is about is said inside it.",
   "type": "string",
-  "const": "xynolog.org/v1alpha1",
-  "description": "The group and version of Xynolog's kinds. The group names who defines a kind, under the domain the knowledge bases' DIDs use; which knowledge base a document is about is said inside it."
+  "const": "xynolog.org/v1alpha1"
 }

@@ -8,32 +8,31 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "refusals": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each refusal of an operation, on the operation's failure channel.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The situation's name.",
             "type": "string",
             "minLength": 1,
-            "description": "The situation's name.",
             "pattern": "^[a-z][a-z-]*[a-z]$"
           },
           "operation": {
-            "type": "string",
             "description": "The operation it refuses: a request of bus/registry.json's operations that the Smelter answers.",
+            "type": "string",
             "pattern": "^[a-z]+:[a-z][a-z-]*[a-z]$"
           },
           "situation": {
+            "description": "When it is written, and what fills each `{name}` of its text.",
             "type": "string",
-            "minLength": 1,
-            "description": "When it is written, and what fills each `{name}` of its text."
+            "minLength": 1
           },
           "message": {
+            "description": "The failure's `message`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.",
             "type": "string",
-            "minLength": 1,
-            "description": "The failure's `message`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+            "minLength": 1
           }
         },
         "required": [
@@ -43,51 +42,51 @@
           "message"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "logged": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each message the Smelter logs that a reader of its output relies on.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The situation's name.",
             "type": "string",
             "minLength": 1,
-            "description": "The situation's name.",
             "pattern": "^[a-z][a-z-]*[a-z]$"
           },
           "level": {
             "$ref": "https://xynolog.org/protocol/LogLevel.json"
           },
           "situation": {
+            "description": "When it is written, what fills each `{name}` of its fields, and what each fact it carries says.",
             "type": "string",
-            "minLength": 1,
-            "description": "When it is written, what fills each `{name}` of its fields, and what each fact it carries says."
+            "minLength": 1
           },
           "message": {
+            "description": "The line's message, word for word.",
             "type": "string",
-            "minLength": 1,
-            "description": "The line's message, word for word."
+            "minLength": 1
           },
           "fields": {
-            "type": "object",
             "description": "The facts the line is logged with whose form is stated, by name: each a text whose `{name}` is filled as the row's `situation` says. A fact that is a number is its decimal digits.",
+            "type": "object",
             "additionalProperties": {
+              "description": "The fact's value. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.",
               "type": "string",
-              "minLength": 1,
-              "description": "The fact's value. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+              "minLength": 1
             }
           },
           "carries": {
-            "type": "array",
-            "uniqueItems": true,
             "description": "The facts the line is logged with beside `fields`, whose value the row's `situation` says and whose form is not stated. The line may carry others.",
+            "type": "array",
             "items": {
               "type": "string",
               "pattern": "^[a-z][A-Za-z]*$"
-            }
+            },
+            "uniqueItems": true
           }
         },
         "required": [
@@ -99,7 +98,8 @@
           "carries"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

@@ -1,0 +1,9 @@
+; Each case of the conformance corpus, written with Author, of the type the
+; case's model gives (Corpus.Case): a module at its file's path from
+; conformance/, in snake case.
+(include_subdirs qualified)
+
+(library
+ (name definitions_corpus)
+ (public_name xynolog-protocol.definitions.corpus)
+ (libraries xynolog_protocol xynolog_protocol_schema))

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerActiveJob.json",
-  "type": "object",
   "description": "The job an engine holds: which it is, of what type, and since when.",
+  "type": "object",
   "properties": {
     "jobId": {
       "$ref": "https://xynolog.org/protocol/JobId.json"
@@ -11,9 +11,9 @@
       "$ref": "https://xynolog.org/protocol/JobType.json"
     },
     "since": {
+      "description": "When it was handed the job.",
       "type": "string",
-      "format": "date-time",
-      "description": "When it was handed the job."
+      "format": "date-time"
     }
   },
   "required": [

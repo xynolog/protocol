@@ -1,18 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AnnotationBodies.json",
+  "description": "What an annotation's `body` holds: one body, or a non-empty list of them. There is no empty list: an annotation with nothing to say has no `body`.",
   "oneOf": [
     {
       "$ref": "https://xynolog.org/protocol/AnnotationBody.json"
     },
     {
+      "description": "Non-empty array of mixed TextualBody (tagging) and SpecificResource (linking) bodies",
       "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/AnnotationBody.json"
       },
-      "minItems": 1,
-      "description": "Non-empty array of mixed TextualBody (tagging) and SpecificResource (linking) bodies"
+      "minItems": 1
     }
-  ],
-  "description": "What an annotation's `body` holds: one body, or a non-empty list of them. There is no empty list: an annotation with nothing to say has no `body`."
+  ]
 }

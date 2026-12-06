@@ -128,8 +128,10 @@ let rec sweep file pointer (json : Yojson.Safe.t) =
           fields
   | _ -> []
 
-let refusals ~root ~read_json files =
-  let table_schemas = List.map Places.schema_of (Places.tables root) in
+(* [tables] and [areas] are the model's, and [text] is the printer's text of a
+   file it holds. *)
+let refusals ~tables ~areas ~text ~read_json files =
+  let table_schemas = List.map Places.schema_of tables in
   let listed =
     List.concat_map
       (fun (file, pointer) ->
@@ -153,7 +155,7 @@ let refusals ~root ~read_json files =
   let swept =
     List.concat_map
       (fun file -> Option.fold ~none:[] ~some:(sweep file "") (read_json file))
-      (swept ~areas:(Places.areas root) ~table_schemas files)
+      (swept ~areas ~table_schemas files)
   in
   let counted =
     List.filter_map
@@ -161,18 +163,17 @@ let refusals ~root ~read_json files =
         let refusal message =
           Some { Decode.file = table; pointer = ""; message }
         in
-        let path = Filename.concat root table in
-        if not (Sys.file_exists path) then
-          refusal
-            "is listed as counting offsets or lengths of text, and is not there"
-        else if
-          outside_the_bmp (In_channel.with_open_bin path In_channel.input_all)
-        then None
-        else
-          refusal
-            "counts offsets or lengths of text and has no character outside \
-             the Basic Multilingual Plane to tell code points from UTF-16 code \
-             units or bytes")
+        match text table with
+        | None ->
+            refusal
+              "is listed as counting offsets or lengths of text, and is not \
+               there"
+        | Some text when outside_the_bmp text -> None
+        | Some _ ->
+            refusal
+              "counts offsets or lengths of text and has no character outside \
+               the Basic Multilingual Plane to tell code points from UTF-16 \
+               code units or bytes")
       counting_tables
   in
   listed @ swept @ counted

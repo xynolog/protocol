@@ -894,23 +894,23 @@
       "resultRead": {
         "collection": "annotations",
         "payload": {
-          "annotationId": "ann-1",
           "resourceId": "res-1",
-          "motivation": "highlighting",
+          "text": "Black Hawk",
           "entityTypes": [
             "Person"
           ],
-          "text": "Black Hawk"
+          "annotationId": "ann-1",
+          "motivation": "highlighting"
         },
         "score": 0.5,
         "result": {
           "score": 0.5,
           "resourceId": "res-1",
-          "annotationId": "ann-1",
           "text": "Black Hawk",
           "entityTypes": [
             "Person"
-          ]
+          ],
+          "annotationId": "ann-1"
         }
       }
     },

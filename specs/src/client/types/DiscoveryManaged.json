@@ -12,11 +12,11 @@
       ]
     },
     "kbs": {
+      "description": "Each knowledge base, as the document lists it.",
       "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/DiscoveredKB.json"
-      },
-      "description": "Each knowledge base, as the document lists it."
+      }
     }
   },
   "required": [

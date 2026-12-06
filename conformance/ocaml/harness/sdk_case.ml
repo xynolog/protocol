@@ -159,7 +159,7 @@ type started = {
 type owed = { what : string; channel : string; delivered_in : string }
 
 type run = {
-  layer : Corpus.layer;
+  layer : Places.layer;
   telemetry : Conformance.telemetry option;
       (** The tracer the client runs with: none, one that records every span, or
           one whose sampler drops every span. *)
@@ -1476,7 +1476,7 @@ let step run (step : Conformance.conformance_step) =
       run.pending <- List.remove_assoc settles run.pending;
       judge run op
         (outcome run id (Printf.sprintf "%s (%s)" op settles))
-        { returns; fails; abandoned = abandoned = Some true }
+        { returns; fails; abandoned = Option.is_some abandoned }
   | Wire w -> wire run w
   | Carried { carried; is } ->
       let stream = named run carried in
@@ -1968,7 +1968,8 @@ let traces run (otlp : Otlp.t option) =
 
 (* Run [case] against the driver [command] starts, on [world]'s gateway.
    Fails on the first thing a conforming client would not have done. *)
-let run_case world command (case : Corpus.case) layer =
+let run_case world command (case : Corpus.case) =
+  let layer = case.layer in
   let proxy = Client_proxy.start (World.origin world) in
   let otlp = Option.map (fun _ -> Otlp.start ()) case.case.telemetry in
   let driver =
@@ -2127,13 +2128,9 @@ let run_case world command (case : Corpus.case) layer =
       in
       failf "%s, at %s: %s\n%s" case.name where why (account run)
 
-(* Every case of the corpus [directory], read through the case's model. *)
-let corpus directory =
-  match Corpus.load ~root:"." directory with
-  | Ok cases -> cases
-  | Error refusals ->
-      failf "the corpus %s does not read: %s" directory
-        (String.concat "; " (List.map Decode.error_to_string refusals))
+(* Every case of the corpus's [layer], as definitions/ writes it. *)
+let corpus layer =
+  List.filter (fun (c : Corpus.case) -> c.layer = layer) Definitions.cases
 
 (* Whether [case] runs on [plane]: one that names its planes runs on those
    alone. *)
@@ -2158,7 +2155,7 @@ let has needle text =
    [title], against the driver [command] starts, on the world [make] makes
    for the plane. [exempt] says why a case is one the driver cannot be put
    through. *)
-let tests ~make ~world ~close ?(exempt = []) title command corpus layer =
+let tests ~make ~world ~close ?(exempt = []) title command corpus =
   List.concat_map
     (fun plane ->
       World.each_plane ~planes:[ plane ] ~make ~world ~close title
@@ -2171,7 +2168,7 @@ let tests ~make ~world ~close ?(exempt = []) title command corpus layer =
                    Some
                      (Case.case
                         (c.name ^ ": " ^ c.case.about)
-                        (fun shared -> run_case (world shared) command c layer))
+                        (fun shared -> run_case (world shared) command c))
                | Some why ->
                    (* An exemption is held, not taken on trust: the driver
                       must say it cannot do what the case asks. One that can
@@ -2180,7 +2177,7 @@ let tests ~make ~world ~close ?(exempt = []) title command corpus layer =
                      (Case.case
                         (c.name ^ ": exempt, because " ^ why)
                         (fun shared ->
-                          match run_case (world shared) command c layer with
+                          match run_case (world shared) command c with
                           | () ->
                               failf
                                 "%s passed, so the driver is not exempt from it"

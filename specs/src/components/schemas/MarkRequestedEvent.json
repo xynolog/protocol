@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/MarkRequestedEvent.json",
-  "type": "object",
   "description": "Emitted when the user requests a new mark (annotation) on a resource",
+  "type": "object",
   "properties": {
     "source": {
       "$ref": "https://xynolog.org/protocol/ResourceId.json",

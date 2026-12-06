@@ -2,41 +2,35 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionClientAssertionCases.json",
   "description": "session/client-assertion-cases.json: the client assertion a service account that holds a key signs in with.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
     "form": {
-      "type": "array",
-      "minItems": 1,
       "description": "The form's fields, in order.",
+      "type": "array",
       "items": {
         "type": "string",
         "minLength": 1
-      }
+      },
+      "minItems": 1
     },
     "grantType": {
       "$ref": "https://xynolog.org/protocol/ClientSecretForm.json#/properties/grant_type"
     },
     "assertionType": {
+      "description": "The assertion's type, the form's `client_assertion_type`.",
       "type": "string",
-      "minLength": 1,
-      "description": "The assertion's type, the form's `client_assertion_type`."
+      "minLength": 1
     },
     "lifetimeSeconds": {
+      "description": "How long an assertion is good for, in seconds.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 9007199254740991,
-      "description": "How long an assertion is good for, in seconds."
+      "maximum": 9007199254740991
     },
     "thumbprints": {
-      "type": "array",
-      "minItems": 1,
       "description": "Keys and their thumbprints.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
@@ -48,19 +42,19 @@
             "type": "object",
             "properties": {
               "kty": {
+                "description": "The key's type.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The key's type."
+                "minLength": 1
               },
               "n": {
+                "description": "The modulus, as base64url.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The modulus, as base64url."
+                "minLength": 1
               },
               "e": {
+                "description": "The exponent, as base64url.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The exponent, as base64url."
+                "minLength": 1
               }
             },
             "required": [
@@ -71,9 +65,9 @@
             "additionalProperties": false
           },
           "thumbprint": {
+            "description": "The key's thumbprint (RFC 7638), as base64url.",
             "type": "string",
-            "minLength": 1,
-            "description": "The key's thumbprint (RFC 7638), as base64url."
+            "minLength": 1
           }
         },
         "required": [
@@ -82,7 +76,8 @@
           "thumbprint"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "cases": {
       "type": "array",
@@ -96,39 +91,39 @@
             "$ref": "#/properties/thumbprints/items/properties/jwk"
           },
           "clientId": {
+            "description": "The service account's client id.",
             "type": "string",
-            "minLength": 1,
-            "description": "The service account's client id."
+            "minLength": 1
           },
           "tokenEndpoint": {
+            "description": "The issuer's token endpoint.",
             "type": "string",
-            "minLength": 1,
-            "description": "The issuer's token endpoint."
+            "minLength": 1
           },
           "issuedAt": {
+            "description": "When the assertion is made, in seconds since the Unix epoch.",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991,
-            "description": "When the assertion is made, in seconds since the Unix epoch."
+            "maximum": 9007199254740991
           },
           "jti": {
+            "description": "A value never sent twice.",
             "type": "string",
-            "minLength": 1,
-            "description": "A value never sent twice."
+            "minLength": 1
           },
           "header": {
             "description": "The assertion's JOSE header.",
             "type": "object",
             "properties": {
               "alg": {
+                "description": "The signature's algorithm.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The signature's algorithm."
+                "minLength": 1
               },
               "kid": {
+                "description": "The key's id: its thumbprint.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The key's id: its thumbprint."
+                "minLength": 1
               }
             },
             "required": [
@@ -201,5 +196,10 @@
     "thumbprints",
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

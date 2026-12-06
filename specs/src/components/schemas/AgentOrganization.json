@@ -3,7 +3,6 @@
   "$id": "https://xynolog.org/protocol/AgentOrganization.json",
   "description": "An organization — the Organization branch of Agent.",
   "type": "object",
-  "additionalProperties": true,
   "properties": {
     "@type": {
       "type": "string",
@@ -25,5 +24,6 @@
   "required": [
     "@type",
     "name"
-  ]
+  ],
+  "additionalProperties": true
 }

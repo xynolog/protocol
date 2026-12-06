@@ -18,8 +18,6 @@ val unescape : string -> string
 
 type cursor
 
-val pointer : cursor -> string
-
 val refuse : cursor -> string -> 'a
 (** Refuse the value at the cursor. Only {!val:run} handles a refusal. *)
 
@@ -27,7 +25,7 @@ type reference = { target : string; file : string; pointer : string }
 (** A ["$ref"]: what it names, and where it was written. *)
 
 val reference : cursor -> reference
-(** Decode a ["$ref"]'s string. {!val:run} returns every reference decoded. *)
+(** Decode a ["$ref"]'s string, written where the cursor is. *)
 
 val base : string
 (** What every schema's ["$id"] is under: [https://xynolog.org/protocol/]. A
@@ -58,12 +56,8 @@ val resolve : ids -> reference -> string * string
 (** {!val:names}, of a reference the reader has read: one that names an ["$id"]
     no schema states is a bug, raised as [Invalid_argument]. *)
 
-val run :
-  file:string ->
-  Yojson.Safe.t ->
-  (cursor -> 'a) ->
-  ('a * reference list, error) result
-(** Decode a file's JSON, returning its references in the order decoded. *)
+val run : file:string -> Yojson.Safe.t -> (cursor -> 'a) -> ('a, error) result
+(** Decode a file's JSON. *)
 
 val parse_file : root:string -> string -> (Yojson.Safe.t, error) result
 (** [parse_file ~root relative] reads and parses [root/relative]. *)
@@ -74,14 +68,11 @@ val at_pointer : string -> Yojson.Safe.t -> Yojson.Safe.t option
 (** {1 Scalars} *)
 
 val string : cursor -> string
-val non_empty_string : cursor -> string
 val bool : cursor -> bool
 val int : cursor -> int
 
 val number : cursor -> float
 (** A JSON number, written with or without a fraction. *)
-
-val null : cursor -> unit
 
 val literal : string -> cursor -> unit
 (** A string that must be exactly the one given. *)
@@ -95,7 +86,15 @@ val constant : Yojson.Safe.t -> cursor -> unit
 (** {1 Shapes} *)
 
 val list : (cursor -> 'a) -> cursor -> 'a list
-val non_empty_list : (cursor -> 'a) -> cursor -> 'a list
+
+val empty_list : string -> 'a list -> (string * string) list
+(** [empty_list pointer values]: a refusal at [pointer], a JSON Pointer under
+    the place of [values], if they are none, where Protocol holds a list to name
+    something. A decoder admits it. *)
+
+val empty_string : string -> string -> (string * string) list
+(** [empty_string pointer value]: a refusal at [pointer] if [value] is empty,
+    where Protocol holds a string to name something. A decoder admits it. *)
 
 val nullable : (cursor -> 'a) -> cursor -> 'a option
 (** [null] or the value. A member that may be absent is {!val:optional}. *)
@@ -109,32 +108,11 @@ val map_by : (cursor -> 'k) -> (cursor -> 'a) -> cursor -> ('k * 'a) list
 val enum : (string * 'a) list -> cursor -> 'a
 (** A string naming one of a closed set. *)
 
-val pair : (cursor -> 'a) -> (cursor -> 'b) -> cursor -> 'a * 'b
-(** An array of exactly two elements, each of its own type. *)
-
-type nothing = |
-
-val nothing : cursor -> nothing
-(** A place Protocol has only ever left empty, such as the element of an array
-    every instance of which is empty. Any value there is refused until the model
-    knows what it is. *)
-
 type kind = Null | Bool | Int | Number | String | Array | Object
 
 val kind : cursor -> kind
 (** What JSON kind the value is. A decoder of a union reads it to choose its
     case, rather than trying one case and then another. *)
-
-val has_member : string -> cursor -> bool
-(** Whether the value is an object with the member, for choosing a case. *)
-
-val variant : string -> (string * (cursor -> 'a)) list -> cursor -> 'a
-(** An object whose case a member names: [variant "type" cases] reads the string
-    member [type] and decodes the whole object with that case's decoder, which
-    reads the member too. *)
-
-val keyed : (string * (cursor -> 'a)) list -> cursor -> 'a
-(** An object whose case is the one member it has of a closed set. *)
 
 (** {1 Objects} *)
 
@@ -146,9 +124,6 @@ val obj : (members -> 'a) -> cursor -> 'a
 
 val required : members -> string -> (cursor -> 'a) -> 'a
 val optional : members -> string -> (cursor -> 'a) -> 'a option
-
-val at : members -> cursor
-(** The object's own cursor, for refusing it as a whole. *)
 
 type 'a member = {
   required : string list;

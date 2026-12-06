@@ -8,35 +8,34 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "refusals": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each refusal the dispatcher makes itself, on the operation's failure channel.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The situation's name.",
             "type": "string",
             "minLength": 1,
-            "description": "The situation's name.",
             "pattern": "^[a-z][a-z-]*[a-z]$"
           },
           "operation": {
+            "description": "The operation it refuses: a request of bus/registry.json's operations that the dispatcher answers.",
             "type": "string",
-            "pattern": "^job:[a-z][a-z-]*[a-z]$",
-            "description": "The operation it refuses: a request of bus/registry.json's operations that the dispatcher answers."
+            "pattern": "^job:[a-z][a-z-]*[a-z]$"
           },
           "code": {
             "$ref": "https://xynolog.org/protocol/CommandError.json#/properties/code"
           },
           "situation": {
+            "description": "When it is written, and what fills each `{name}` of its text.",
             "type": "string",
-            "minLength": 1,
-            "description": "When it is written, and what fills each `{name}` of its text."
+            "minLength": 1
           },
           "message": {
+            "description": "The failure's `message`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.",
             "type": "string",
-            "minLength": 1,
-            "description": "The failure's `message`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+            "minLength": 1
           }
         },
         "required": [
@@ -46,30 +45,30 @@
           "message"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "errors": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each error the dispatcher writes into a job on its own, as a `job:fail` would.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The situation's name.",
             "type": "string",
             "minLength": 1,
-            "description": "The situation's name.",
             "pattern": "^[a-z][a-z-]*[a-z]$"
           },
           "situation": {
+            "description": "When it is written, and what fills each `{name}` of its text.",
             "type": "string",
-            "minLength": 1,
-            "description": "When it is written, and what fills each `{name}` of its text."
+            "minLength": 1
           },
           "error": {
+            "description": "The `error` it writes into the job. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.",
             "type": "string",
-            "minLength": 1,
-            "description": "The `error` it writes into the job. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+            "minLength": 1
           },
           "failureClass": {
             "$ref": "https://xynolog.org/protocol/FailureClass.json"
@@ -82,7 +81,8 @@
           "failureClass"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

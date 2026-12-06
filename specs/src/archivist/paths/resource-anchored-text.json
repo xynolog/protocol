@@ -8,9 +8,6 @@
         "serviceAccount": []
       }
     ],
-    "x-xynolog-limits": {
-      "settleWaitSeconds": 15
-    },
     "parameters": [
       {
         "name": "id",
@@ -39,6 +36,9 @@
       "500": {
         "$ref": "../../components/responses/InternalError.json"
       }
+    },
+    "x-xynolog-limits": {
+      "settleWaitSeconds": 15
     }
   },
   "put": {
@@ -50,9 +50,6 @@
         "serviceAccount": []
       }
     ],
-    "x-xynolog-limits": {
-      "maxBodyBytes": 268435456
-    },
     "parameters": [
       {
         "name": "id",
@@ -117,6 +114,9 @@
       "500": {
         "$ref": "../../components/responses/InternalError.json"
       }
+    },
+    "x-xynolog-limits": {
+      "maxBodyBytes": 268435456
     }
   }
 }

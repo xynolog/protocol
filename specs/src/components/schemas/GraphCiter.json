@@ -8,8 +8,8 @@
       "$ref": "https://xynolog.org/protocol/ResourceId.json"
     },
     "resourceName": {
-      "type": "string",
-      "description": "Its node's label, or its id where the graph has no node for it."
+      "description": "Its node's label, or its id where the graph has no node for it.",
+      "type": "string"
     }
   },
   "required": [

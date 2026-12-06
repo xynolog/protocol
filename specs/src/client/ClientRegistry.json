@@ -8,13 +8,13 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "types": {
-      "type": "object",
-      "minProperties": 1,
       "description": "Each record, by its type name.",
+      "type": "object",
       "additionalProperties": {
         "$ref": "https://xynolog.org/protocol/JsonSchema.json",
         "$comment": "The record's JSON Schema, by the type name surface.json's `registry` module gives it: JSON, as it is given."
-      }
+      },
+      "minProperties": 1
     }
   },
   "required": [

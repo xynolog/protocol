@@ -8,19 +8,19 @@
       "$ref": "https://xynolog.org/protocol/ResourceId.json"
     },
     "resourceName": {
-      "type": "string",
-      "description": "The name of the edge's target: its node's label, or its id where the graph has no node for it."
+      "description": "The name of the edge's target: its node's label, or its id where the graph has no node for it.",
+      "type": "string"
     },
     "entityTypes": {
-      "type": "array",
       "description": "The entity types of the target's node, none where it has no node or its node states none.",
+      "type": "array",
       "items": {
         "type": "string"
       }
     },
     "bidirectional": {
-      "type": "boolean",
-      "description": "The edge's flag, false where it states none."
+      "description": "The edge's flag, false where it states none.",
+      "type": "boolean"
     }
   },
   "required": [

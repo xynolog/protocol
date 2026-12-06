@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/MarkJobQueuedEvent.json",
-  "type": "object",
   "description": "A pending `mark` job, announced with its parameters as it was created.",
+  "type": "object",
   "properties": {
     "jobId": {
       "$ref": "https://xynolog.org/protocol/JobId.json"

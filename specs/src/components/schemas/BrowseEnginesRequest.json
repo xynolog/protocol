@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BrowseEnginesRequest.json",
-  "type": "object",
   "description": "Request for the knowledge base's engines: those its Inference document names",
+  "type": "object",
   "properties": {}
 }

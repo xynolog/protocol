@@ -2,23 +2,17 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/PrincipalsCases.json",
   "description": "principals/cases.json: the DID the gateway names a person and an agent by.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
     "person": {
+      "description": "How a person is named, with `{domain}` and `{subject}` where each goes.",
       "type": "string",
-      "pattern": "\\S",
-      "description": "How a person is named, with `{domain}` and `{subject}` where each goes."
+      "pattern": "\\S"
     },
     "people": {
       "description": "How a person is named, case by case.",
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "properties": {
@@ -29,9 +23,9 @@
             "$ref": "https://xynolog.org/protocol/ProjectConfig.json#/properties/site/properties/domain"
           },
           "subject": {
+            "description": "The subject the principal's issuer asserted.",
             "type": "string",
-            "minLength": 1,
-            "description": "The subject the principal's issuer asserted."
+            "minLength": 1
           },
           "did": {
             "$ref": "https://xynolog.org/protocol/UserId.json"
@@ -44,20 +38,21 @@
           "did"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "agent": {
+      "description": "How an agent is named, with `{domain}` and `{subject}` where each goes.",
       "type": "string",
-      "pattern": "\\S",
-      "description": "How an agent is named, with `{domain}` and `{subject}` where each goes."
+      "pattern": "\\S"
     },
     "agents": {
       "description": "How an agent is named, case by case.",
       "type": "array",
-      "minItems": 1,
       "items": {
         "$ref": "#/properties/people/items"
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [
@@ -66,5 +61,10 @@
     "agent",
     "agents"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

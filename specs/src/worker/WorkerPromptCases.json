@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerPromptCases.json",
   "description": "worker/prompt-cases.json: each prompt a Worker service sends a model, what job asks it and what it carries, and each request it is sent in.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -23,9 +18,9 @@
                 "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
               },
               "name": {
+                "description": "The prompt's name, unique in the table.",
                 "type": "string",
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                "description": "The prompt's name, unique in the table."
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
               },
               "job": {
                 "type": "string",
@@ -42,29 +37,28 @@
                 "description": "The tag schema the Dispatcher hands a tagging job beside its params. On a tagging job, and on no other."
               },
               "asks": {
+                "description": "The row of worker/answer-formats.json the answer is asked for in.",
                 "type": "string",
-                "pattern": "^[a-z]+$",
-                "description": "The row of worker/answer-formats.json the answer is asked for in."
+                "pattern": "^[a-z]+$"
               },
               "about": {
+                "description": "The one entity type a linking prompt asks of, or the one category a tagging prompt does.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The one entity type a linking prompt asks of, or the one category a tagging prompt does."
+                "minLength": 1
               },
               "piece": {
+                "description": "The text the prompt carries.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The text the prompt carries."
+                "minLength": 1
               },
               "prompt": {
+                "description": "The prompt, lines parted by a line feed, with no line feed at its end.",
                 "type": "string",
-                "minLength": 1,
-                "description": "The prompt, lines parted by a line feed, with no line feed at its end."
+                "minLength": 1
               },
               "requests": {
-                "type": "array",
-                "minItems": 1,
                 "description": "Each request the prompt is sent in, by the engine it is sent to.",
+                "type": "array",
                 "items": {
                   "oneOf": [
                     {
@@ -78,10 +72,10 @@
                           ]
                         },
                         "contextLength": {
+                          "description": "The context length `/api/show` reports for the model.",
                           "type": "integer",
                           "minimum": 1,
-                          "maximum": 9007199254740991,
-                          "description": "The context length `/api/show` reports for the model."
+                          "maximum": 9007199254740991
                         },
                         "options": {
                           "description": "The `options` of the generation, exactly.",
@@ -128,26 +122,26 @@
                           ]
                         },
                         "maxInputTokens": {
+                          "description": "The `max_input_tokens` the Models API reports for the model.",
                           "type": "integer",
                           "minimum": 1,
-                          "maximum": 9007199254740991,
-                          "description": "The `max_input_tokens` the Models API reports for the model."
+                          "maximum": 9007199254740991
                         },
                         "maxOutputTokens": {
+                          "description": "The `max_tokens` the Models API reports for the model.",
                           "type": "integer",
                           "minimum": 1,
-                          "maximum": 9007199254740991,
-                          "description": "The `max_tokens` the Models API reports for the model."
+                          "maximum": 9007199254740991
                         },
                         "maxTokens": {
+                          "description": "The request's `max_tokens`.",
                           "type": "integer",
                           "minimum": 1,
-                          "maximum": 9007199254740991,
-                          "description": "The request's `max_tokens`."
+                          "maximum": 9007199254740991
                         },
                         "stream": {
-                          "type": "boolean",
-                          "description": "Whether the request asks for a stream."
+                          "description": "Whether the request asks for a stream.",
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -160,7 +154,8 @@
                       "additionalProperties": false
                     }
                   ]
-                }
+                },
+                "minItems": 1
               }
             },
             "required": [
@@ -224,5 +219,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

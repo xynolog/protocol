@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AnnotationBody.json",
+  "description": "An annotation's body: a TextualBody carries text the annotation states (entity tags, descriptions, comments), a SpecificResource points at what it links to. Tell them apart by `type`, which is required on both and single-valued — a consumer never has to probe for which fields happen to be present.",
   "oneOf": [
     {
       "$ref": "https://xynolog.org/protocol/TextualBody.json"
@@ -15,6 +16,5 @@
       "TextualBody": "https://xynolog.org/protocol/TextualBody.json",
       "SpecificResource": "https://xynolog.org/protocol/SpecificResource.json"
     }
-  },
-  "description": "An annotation's body: a TextualBody carries text the annotation states (entity tags, descriptions, comments), a SpecificResource points at what it links to. Tell them apart by `type`, which is required on both and single-valued — a consumer never has to probe for which fields happen to be present."
+  }
 }

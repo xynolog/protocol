@@ -2,14 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/FileEntry.json",
   "type": "object",
-  "required": [
-    "type",
-    "name",
-    "path",
-    "size",
-    "mtime",
-    "tracked"
-  ],
   "properties": {
     "type": {
       "type": "string",
@@ -18,49 +10,57 @@
       ]
     },
     "name": {
-      "type": "string",
-      "description": "Entry name (basename)"
+      "description": "Entry name (basename)",
+      "type": "string"
     },
     "path": {
-      "type": "string",
-      "description": "Path relative to project root"
+      "description": "Path relative to project root",
+      "type": "string"
     },
     "size": {
+      "description": "File size in bytes",
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991,
-      "description": "File size in bytes"
+      "maximum": 9007199254740991
     },
     "mtime": {
+      "description": "Last modified time (ISO 8601)",
       "type": "string",
-      "format": "date-time",
-      "description": "Last modified time (ISO 8601)"
+      "format": "date-time"
     },
     "tracked": {
-      "type": "boolean",
-      "description": "True if this file is a tracked resource in the Knowledge Base"
+      "description": "True if this file is a tracked resource in the Knowledge Base",
+      "type": "boolean"
     },
     "resourceId": {
       "$ref": "https://xynolog.org/protocol/ResourceId.json",
       "description": "Resource ID (only when tracked is true)"
     },
     "entityTypes": {
+      "description": "Entity types assigned to this resource (only when tracked is true)",
       "type": "array",
       "items": {
         "type": "string"
-      },
-      "description": "Entity types assigned to this resource (only when tracked is true)"
+      }
     },
     "annotationCount": {
+      "description": "Number of annotations on this resource (only when tracked is true)",
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991,
-      "description": "Number of annotations on this resource (only when tracked is true)"
+      "maximum": 9007199254740991
     },
     "creator": {
-      "type": "string",
-      "description": "DID of the resource's creator — the first of its derived `wasAttributedTo`, the requester as the knowledge base recorded it (only when tracked is true)"
+      "description": "DID of the resource's creator — the first of its derived `wasAttributedTo`, the requester as the knowledge base recorded it (only when tracked is true)",
+      "type": "string"
     }
   },
+  "required": [
+    "type",
+    "name",
+    "path",
+    "size",
+    "mtime",
+    "tracked"
+  ],
   "additionalProperties": false
 }

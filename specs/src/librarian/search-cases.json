@@ -37,6 +37,18 @@
           "search": "hawk"
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-a",
+              "name": "Black Hawk",
+              "representations": []
+            }
+          ],
+          "total": 1,
+          "matchKind": "lexical"
+        },
         "graph": {
           "asked": {
             "search": "hawk",
@@ -54,7 +66,16 @@
             ],
             "total": 1
           }
+        }
+      }
+    },
+    {
+      "why": "the spaces before and after the text are not searched for",
+      "search": {
+        "filters": {
+          "search": "  black hawk  "
         },
+        "semanticFloor": 0.5,
         "page": {
           "resources": [
             {
@@ -66,16 +87,7 @@
           ],
           "total": 1,
           "matchKind": "lexical"
-        }
-      }
-    },
-    {
-      "why": "the spaces before and after the text are not searched for",
-      "search": {
-        "filters": {
-          "search": "  black hawk  "
         },
-        "semanticFloor": 0.5,
         "graph": {
           "asked": {
             "search": "black hawk",
@@ -93,18 +105,6 @@
             ],
             "total": 1
           }
-        },
-        "page": {
-          "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-a",
-              "name": "Black Hawk",
-              "representations": []
-            }
-          ],
-          "total": 1,
-          "matchKind": "lexical"
         }
       }
     },
@@ -119,15 +119,31 @@
           "limit": 10
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-c",
+              "name": "The Treaty of 1804",
+              "entityTypes": [
+                "Document"
+              ],
+              "archived": false,
+              "representations": []
+            }
+          ],
+          "total": 42,
+          "matchKind": "lexical"
+        },
         "graph": {
           "asked": {
             "search": "treaty",
+            "offset": 20,
+            "limit": 10,
             "archived": false,
             "entityTypes": [
               "Document"
-            ],
-            "offset": 20,
-            "limit": 10
+            ]
           },
           "answers": {
             "resources": [
@@ -144,22 +160,6 @@
             ],
             "total": 42
           }
-        },
-        "page": {
-          "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-c",
-              "name": "The Treaty of 1804",
-              "entityTypes": [
-                "Document"
-              ],
-              "archived": false,
-              "representations": []
-            }
-          ],
-          "total": 42,
-          "matchKind": "lexical"
         }
       }
     },
@@ -171,12 +171,25 @@
           "archived": true
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-c",
+              "name": "The Treaty of 1804",
+              "archived": true,
+              "representations": []
+            }
+          ],
+          "total": 1,
+          "matchKind": "lexical"
+        },
         "graph": {
           "asked": {
             "search": "treaty",
-            "archived": true,
             "offset": 0,
-            "limit": 50
+            "limit": 50,
+            "archived": true
           },
           "answers": {
             "resources": [
@@ -190,19 +203,6 @@
             ],
             "total": 1
           }
-        },
-        "page": {
-          "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-c",
-              "name": "The Treaty of 1804",
-              "archived": true,
-              "representations": []
-            }
-          ],
-          "total": 1,
-          "matchKind": "lexical"
         }
       }
     },
@@ -215,6 +215,11 @@
           "limit": 50
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [],
+          "total": 3,
+          "matchKind": "lexical"
+        },
         "graph": {
           "asked": {
             "search": "hawk",
@@ -225,11 +230,6 @@
             "resources": [],
             "total": 3
           }
-        },
-        "page": {
-          "resources": [],
-          "total": 3,
-          "matchKind": "lexical"
         }
       }
     },
@@ -242,6 +242,11 @@
           "limit": 10
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [],
+          "total": 0,
+          "matchKind": "lexical"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -252,11 +257,6 @@
             "resources": [],
             "total": 0
           }
-        },
-        "page": {
-          "resources": [],
-          "total": 0,
-          "matchKind": "lexical"
         }
       }
     },
@@ -267,6 +267,19 @@
           "search": " ouranos "
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-a",
+              "name": "Black Hawk",
+              "representations": [],
+              "content": "the sky, as the Greeks named it"
+            }
+          ],
+          "total": 1,
+          "matchKind": "semantic"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -316,20 +329,7 @@
               }
             }
           }
-        ],
-        "page": {
-          "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-a",
-              "name": "Black Hawk",
-              "representations": [],
-              "content": "the sky, as the Greeks named it"
-            }
-          ],
-          "total": 1,
-          "matchKind": "semantic"
-        }
+        ]
       }
     },
     {
@@ -340,14 +340,30 @@
           "entityType": "Person"
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-a",
+              "name": "Black Hawk",
+              "entityTypes": [
+                "Person"
+              ],
+              "representations": [],
+              "content": "the sky, as the Greeks named it"
+            }
+          ],
+          "total": 1,
+          "matchKind": "semantic"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
+            "offset": 0,
+            "limit": 50,
             "entityTypes": [
               "Person"
-            ],
-            "offset": 0,
-            "limit": 50
+            ]
           },
           "answers": {
             "resources": [],
@@ -398,23 +414,7 @@
               }
             }
           }
-        ],
-        "page": {
-          "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-a",
-              "name": "Black Hawk",
-              "entityTypes": [
-                "Person"
-              ],
-              "representations": [],
-              "content": "the sky, as the Greeks named it"
-            }
-          ],
-          "total": 1,
-          "matchKind": "semantic"
-        }
+        ]
       }
     },
     {
@@ -425,22 +425,22 @@
           "archived": true
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [],
+          "total": 0,
+          "matchKind": "lexical"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
-            "archived": true,
             "offset": 0,
-            "limit": 50
+            "limit": 50,
+            "archived": true
           },
           "answers": {
             "resources": [],
             "total": 0
           }
-        },
-        "page": {
-          "resources": [],
-          "total": 0,
-          "matchKind": "lexical"
         }
       }
     },
@@ -452,12 +452,17 @@
           "archived": false
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [],
+          "total": 0,
+          "matchKind": "semantic"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
-            "archived": false,
             "offset": 0,
-            "limit": 50
+            "limit": 50,
+            "archived": false
           },
           "answers": {
             "resources": [],
@@ -483,12 +488,7 @@
           },
           "answers": []
         },
-        "hydrated": [],
-        "page": {
-          "resources": [],
-          "total": 0,
-          "matchKind": "semantic"
-        }
+        "hydrated": []
       }
     },
     {
@@ -498,6 +498,11 @@
           "search": "ouranos"
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [],
+          "total": 0,
+          "matchKind": "semantic"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -528,12 +533,7 @@
           },
           "answers": []
         },
-        "hydrated": [],
-        "page": {
-          "resources": [],
-          "total": 0,
-          "matchKind": "semantic"
-        }
+        "hydrated": []
       }
     },
     {
@@ -543,6 +543,26 @@
           "search": "ouranos"
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-a",
+              "name": "Black Hawk",
+              "representations": [],
+              "content": "the best chunk of a"
+            },
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-b",
+              "name": "Keokuk",
+              "representations": [],
+              "content": "the only chunk of b"
+            }
+          ],
+          "total": 2,
+          "matchKind": "semantic"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -621,27 +641,7 @@
               }
             }
           }
-        ],
-        "page": {
-          "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-a",
-              "name": "Black Hawk",
-              "representations": [],
-              "content": "the best chunk of a"
-            },
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-b",
-              "name": "Keokuk",
-              "representations": [],
-              "content": "the only chunk of b"
-            }
-          ],
-          "total": 2,
-          "matchKind": "semantic"
-        }
+        ]
       }
     },
     {
@@ -651,6 +651,19 @@
           "search": "ouranos"
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-a",
+              "name": "Black Hawk",
+              "representations": [],
+              "content": "answered first"
+            }
+          ],
+          "total": 1,
+          "matchKind": "semantic"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -706,20 +719,7 @@
               }
             }
           }
-        ],
-        "page": {
-          "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-a",
-              "name": "Black Hawk",
-              "representations": [],
-              "content": "answered first"
-            }
-          ],
-          "total": 1,
-          "matchKind": "semantic"
-        }
+        ]
       }
     },
     {
@@ -730,6 +730,33 @@
           "limit": 3
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-a",
+              "name": "Black Hawk",
+              "representations": [],
+              "content": "a passage of a"
+            },
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-b",
+              "name": "Keokuk",
+              "representations": [],
+              "content": "a passage of b"
+            },
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-c",
+              "name": "The Treaty of 1804",
+              "representations": [],
+              "content": "a passage of c"
+            }
+          ],
+          "total": 5,
+          "matchKind": "semantic"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -825,34 +852,7 @@
               }
             }
           }
-        ],
-        "page": {
-          "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-a",
-              "name": "Black Hawk",
-              "representations": [],
-              "content": "a passage of a"
-            },
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-b",
-              "name": "Keokuk",
-              "representations": [],
-              "content": "a passage of b"
-            },
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-c",
-              "name": "The Treaty of 1804",
-              "representations": [],
-              "content": "a passage of c"
-            }
-          ],
-          "total": 5,
-          "matchKind": "semantic"
-        }
+        ]
       }
     },
     {
@@ -863,6 +863,19 @@
           "limit": 1
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-b",
+              "name": "Keokuk",
+              "representations": [],
+              "content": "the only chunk of b"
+            }
+          ],
+          "total": 2,
+          "matchKind": "semantic"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -930,20 +943,7 @@
               }
             }
           }
-        ],
-        "page": {
-          "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-b",
-              "name": "Keokuk",
-              "representations": [],
-              "content": "the only chunk of b"
-            }
-          ],
-          "total": 2,
-          "matchKind": "semantic"
-        }
+        ]
       }
     },
     {
@@ -953,6 +953,26 @@
           "search": "ouranos"
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-a",
+              "name": "Black Hawk",
+              "representations": [],
+              "content": "above the floor"
+            },
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-b",
+              "name": "Keokuk",
+              "representations": [],
+              "content": "at the floor"
+            }
+          ],
+          "total": 2,
+          "matchKind": "semantic"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -1025,27 +1045,7 @@
               }
             }
           }
-        ],
-        "page": {
-          "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-a",
-              "name": "Black Hawk",
-              "representations": [],
-              "content": "above the floor"
-            },
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-b",
-              "name": "Keokuk",
-              "representations": [],
-              "content": "at the floor"
-            }
-          ],
-          "total": 2,
-          "matchKind": "semantic"
-        }
+        ]
       }
     },
     {
@@ -1055,6 +1055,19 @@
           "search": "ouranos"
         },
         "semanticFloor": 0.75,
+        "page": {
+          "resources": [
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-a",
+              "name": "Black Hawk",
+              "representations": [],
+              "content": "at the floor"
+            }
+          ],
+          "total": 1,
+          "matchKind": "semantic"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -1110,20 +1123,7 @@
               }
             }
           }
-        ],
-        "page": {
-          "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-a",
-              "name": "Black Hawk",
-              "representations": [],
-              "content": "at the floor"
-            }
-          ],
-          "total": 1,
-          "matchKind": "semantic"
-        }
+        ]
       }
     },
     {
@@ -1133,6 +1133,11 @@
           "search": "ouranos"
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [],
+          "total": 0,
+          "matchKind": "semantic"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -1176,12 +1181,7 @@
             }
           ]
         },
-        "hydrated": [],
-        "page": {
-          "resources": [],
-          "total": 0,
-          "matchKind": "semantic"
-        }
+        "hydrated": []
       }
     },
     {
@@ -1191,6 +1191,36 @@
           "search": "ouranos"
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-a",
+              "name": "Black Hawk",
+              "dateCreated": "2026-01-01T00:00:00.000Z",
+              "representations": [],
+              "content": "a passage of a"
+            },
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-c",
+              "name": "The Treaty of 1804",
+              "dateCreated": "2026-02-01T00:00:00.000Z",
+              "representations": [],
+              "content": "a passage of c"
+            },
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-b",
+              "name": "Keokuk",
+              "dateCreated": "2026-03-01T00:00:00.000Z",
+              "representations": [],
+              "content": "a passage of b"
+            }
+          ],
+          "total": 3,
+          "matchKind": "semantic"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -1277,37 +1307,7 @@
               }
             }
           }
-        ],
-        "page": {
-          "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-a",
-              "name": "Black Hawk",
-              "dateCreated": "2026-01-01T00:00:00.000Z",
-              "representations": [],
-              "content": "a passage of a"
-            },
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-c",
-              "name": "The Treaty of 1804",
-              "dateCreated": "2026-02-01T00:00:00.000Z",
-              "representations": [],
-              "content": "a passage of c"
-            },
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-b",
-              "name": "Keokuk",
-              "dateCreated": "2026-03-01T00:00:00.000Z",
-              "representations": [],
-              "content": "a passage of b"
-            }
-          ],
-          "total": 3,
-          "matchKind": "semantic"
-        }
+        ]
       }
     },
     {
@@ -1317,6 +1317,19 @@
           "search": "ouranos"
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-b",
+              "name": "Keokuk",
+              "representations": [],
+              "content": "a passage of b"
+            }
+          ],
+          "total": 2,
+          "matchKind": "semantic"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -1381,20 +1394,7 @@
               }
             }
           }
-        ],
-        "page": {
-          "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-b",
-              "name": "Keokuk",
-              "representations": [],
-              "content": "a passage of b"
-            }
-          ],
-          "total": 2,
-          "matchKind": "semantic"
-        }
+        ]
       }
     },
     {
@@ -1404,68 +1404,6 @@
           "search": "ouranos"
         },
         "semanticFloor": 0.5,
-        "graph": {
-          "asked": {
-            "search": "ouranos",
-            "offset": 0,
-            "limit": 50
-          },
-          "answers": {
-            "resources": [],
-            "total": 0
-          }
-        },
-        "embedding": {
-          "asked": "ouranos",
-          "answers": [
-            0.5,
-            0.25,
-            0.125
-          ]
-        },
-        "index": {
-          "asked": {
-            "embedding": [
-              0.5,
-              0.25,
-              0.125
-            ],
-            "limit": 200
-          },
-          "answers": [
-            {
-              "id": "point-a-0",
-              "resourceId": "res-a",
-              "score": 0.75,
-              "text": "a passage of a"
-            }
-          ]
-        },
-        "hydrated": [
-          {
-            "resource": "res-a",
-            "graph": {
-              "answers": null
-            },
-            "view": {
-              "answers": {
-                "resource": {
-                  "@context": "https://schema.org/",
-                  "@id": "res-a",
-                  "name": "Black Hawk, as the view holds it",
-                  "representations": []
-                },
-                "annotations": {
-                  "resourceId": "res-a",
-                  "annotations": [],
-                  "version": 1,
-                  "updatedAt": "2026-01-01T00:00:00.000Z"
-                },
-                "lastSequence": 1
-              }
-            }
-          }
-        ],
         "page": {
           "resources": [
             {
@@ -1478,7 +1416,69 @@
           ],
           "total": 1,
           "matchKind": "semantic"
-        }
+        },
+        "graph": {
+          "asked": {
+            "search": "ouranos",
+            "offset": 0,
+            "limit": 50
+          },
+          "answers": {
+            "resources": [],
+            "total": 0
+          }
+        },
+        "embedding": {
+          "asked": "ouranos",
+          "answers": [
+            0.5,
+            0.25,
+            0.125
+          ]
+        },
+        "index": {
+          "asked": {
+            "embedding": [
+              0.5,
+              0.25,
+              0.125
+            ],
+            "limit": 200
+          },
+          "answers": [
+            {
+              "id": "point-a-0",
+              "resourceId": "res-a",
+              "score": 0.75,
+              "text": "a passage of a"
+            }
+          ]
+        },
+        "hydrated": [
+          {
+            "resource": "res-a",
+            "graph": {
+              "answers": null
+            },
+            "view": {
+              "answers": {
+                "resource": {
+                  "@context": "https://schema.org/",
+                  "@id": "res-a",
+                  "name": "Black Hawk, as the view holds it",
+                  "representations": []
+                },
+                "annotations": {
+                  "resourceId": "res-a",
+                  "annotations": [],
+                  "version": 1,
+                  "updatedAt": "2026-01-01T00:00:00.000Z"
+                },
+                "lastSequence": 1
+              }
+            }
+          }
+        ]
       }
     },
     {
@@ -1488,6 +1488,26 @@
           "search": "ouranos"
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-a",
+              "name": "Black Hawk, as the view holds it",
+              "representations": [],
+              "content": "a passage of a"
+            },
+            {
+              "@context": "https://schema.org/",
+              "@id": "res-b",
+              "name": "Keokuk",
+              "representations": [],
+              "content": "a passage of b"
+            }
+          ],
+          "total": 2,
+          "matchKind": "semantic"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -1566,16 +1586,18 @@
               }
             }
           }
-        ],
+        ]
+      }
+    },
+    {
+      "why": "a view that fails is read past: its resource is left out of the page, the hit after it is read back, and the total still counts both",
+      "search": {
+        "filters": {
+          "search": "ouranos"
+        },
+        "semanticFloor": 0.5,
         "page": {
           "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-a",
-              "name": "Black Hawk, as the view holds it",
-              "representations": [],
-              "content": "a passage of a"
-            },
             {
               "@context": "https://schema.org/",
               "@id": "res-b",
@@ -1586,16 +1608,7 @@
           ],
           "total": 2,
           "matchKind": "semantic"
-        }
-      }
-    },
-    {
-      "why": "a view that fails is read past: its resource is left out of the page, the hit after it is read back, and the total still counts both",
-      "search": {
-        "filters": {
-          "search": "ouranos"
         },
-        "semanticFloor": 0.5,
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -1660,20 +1673,7 @@
               }
             }
           }
-        ],
-        "page": {
-          "resources": [
-            {
-              "@context": "https://schema.org/",
-              "@id": "res-b",
-              "name": "Keokuk",
-              "representations": [],
-              "content": "a passage of b"
-            }
-          ],
-          "total": 2,
-          "matchKind": "semantic"
-        }
+        ]
       }
     },
     {
@@ -1683,6 +1683,11 @@
           "search": "ouranos"
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [],
+          "total": 0,
+          "matchKind": "lexical"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -1697,11 +1702,6 @@
         "embedding": {
           "asked": "ouranos",
           "fails": true
-        },
-        "page": {
-          "resources": [],
-          "total": 0,
-          "matchKind": "lexical"
         }
       }
     },
@@ -1712,6 +1712,11 @@
           "search": "ouranos"
         },
         "semanticFloor": 0.5,
+        "page": {
+          "resources": [],
+          "total": 0,
+          "matchKind": "lexical"
+        },
         "graph": {
           "asked": {
             "search": "ouranos",
@@ -1742,12 +1747,7 @@
           },
           "fails": true
         },
-        "hydrated": [],
-        "page": {
-          "resources": [],
-          "total": 0,
-          "matchKind": "lexical"
-        }
+        "hydrated": []
       }
     },
     {

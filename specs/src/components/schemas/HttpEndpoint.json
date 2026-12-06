@@ -1,33 +1,33 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/HttpEndpoint.json",
-  "type": "object",
   "description": "A knowledge base reached through its gateway, over HTTP. The gateway's origin is the protocol, the host in lowercase and the port; a host that is not a host's name is refused before it is put into a URL (specs/src/session/gateway-url-cases.json).",
+  "type": "object",
   "properties": {
     "kind": {
+      "description": "Discriminant: the endpoint is a gateway reached over HTTP.",
       "type": "string",
       "enum": [
         "http"
-      ],
-      "description": "Discriminant: the endpoint is a gateway reached over HTTP."
+      ]
     },
     "host": {
-      "type": "string",
-      "description": "The gateway's host, as a person or a discovery document gave it."
+      "description": "The gateway's host, as a person or a discovery document gave it.",
+      "type": "string"
     },
     "port": {
+      "description": "The gateway's port.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 65535,
-      "description": "The gateway's port."
+      "maximum": 65535
     },
     "protocol": {
+      "description": "What the gateway is reached over.",
       "type": "string",
       "enum": [
         "http",
         "https"
-      ],
-      "description": "What the gateway is reached over."
+      ]
     }
   },
   "required": [

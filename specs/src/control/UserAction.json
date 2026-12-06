@@ -2,27 +2,27 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/UserAction.json",
   "title": "UserAction",
-  "type": "object",
   "description": "A sign-in waits for a person: open the verification page and enter the code. The code is sent here and nowhere else — in no progress line, no log record and no diagnostic.",
+  "type": "object",
   "properties": {
     "requestId": {
       "$ref": "https://xynolog.org/protocol/RequestId.json"
     },
     "verificationUri": {
-      "type": "string",
-      "description": "The page where the person enters the code."
+      "description": "The page where the person enters the code.",
+      "type": "string"
     },
     "verificationUriComplete": {
-      "type": "string",
-      "description": "The page with the code already in it, when the issuer offers one."
+      "description": "The page with the code already in it, when the issuer offers one.",
+      "type": "string"
     },
     "userCode": {
-      "type": "string",
-      "description": "The code the person enters."
+      "description": "The code the person enters.",
+      "type": "string"
     },
     "expiresInSeconds": {
-      "type": "integer",
       "description": "How long the code is good for, from when it was issued.",
+      "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991
     }

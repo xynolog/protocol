@@ -2,17 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AnnotationsReconcileCases.json",
   "description": "annotations/reconcile-cases.json: where a quoted span is in a text, reconciled, or null where it is refused.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
     "cases": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "properties": {
@@ -20,8 +14,8 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "text": {
-            "type": "string",
-            "description": "The real text."
+            "description": "The real text.",
+            "type": "string"
           },
           "quoted": {
             "$ref": "https://xynolog.org/protocol/QuotedText.json"
@@ -44,11 +38,17 @@
           "reconciled"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

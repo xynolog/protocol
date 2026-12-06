@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JobCheckpointCommand.json",
-  "type": "object",
   "description": "Command to persist a running job's completed-unit checkpoint AT unit completion. Distinct from JobFailCommand's checkpoint, which lands only on a clean failure: a worker that dies (crash/OOM/kill) never emits job:fail, so this durable, unthrottled write is what lets the janitor's stale-running recovery resume a dead worker's job rather than redo its finished units.",
+  "type": "object",
   "properties": {
     "_userId": {
       "$ref": "https://xynolog.org/protocol/UserId.json",
@@ -12,18 +12,18 @@
       "$ref": "https://xynolog.org/protocol/JobId.json"
     },
     "completedUnits": {
+      "description": "Entity-type units whose annotations have been fully emitted so far. Unioned into the running job's metadata checkpoint; a retry after recovery skips them.",
       "type": "array",
       "items": {
         "type": "string"
-      },
-      "description": "Entity-type units whose annotations have been fully emitted so far. Unioned into the running job's metadata checkpoint; a retry after recovery skips them."
+      }
     },
     "unitCursors": {
+      "description": "The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward.",
       "type": "object",
       "additionalProperties": {
         "$ref": "https://xynolog.org/protocol/UnitCursor.json"
-      },
-      "description": "The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward."
+      }
     }
   },
   "required": [

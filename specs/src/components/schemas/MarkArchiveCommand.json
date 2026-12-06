@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/MarkArchiveCommand.json",
-  "type": "object",
   "description": "Bus command to archive a resource and optionally remove its file.",
+  "type": "object",
   "properties": {
     "_userId": {
       "$ref": "https://xynolog.org/protocol/UserId.json",
@@ -12,8 +12,8 @@
       "$ref": "https://xynolog.org/protocol/ResourceId.json"
     },
     "storageUri": {
-      "type": "string",
-      "description": "Optional: where the resource's bytes live, so the archive can act on the file. An instruction to this handler, not a copy of the stored fact (that lives on the primary Representation). Working-tree URI, only file:// is supported."
+      "description": "Optional: where the resource's bytes live, so the archive can act on the file. An instruction to this handler, not a copy of the stored fact (that lives on the primary Representation). Working-tree URI, only file:// is supported.",
+      "type": "string"
     },
     "keepFile": {
       "type": "boolean"

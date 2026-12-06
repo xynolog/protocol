@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BusAnswerCases.json",
   "description": "bus/answer-cases.json: what a service's answer to one request of an operation sends, for the frame its transport carried and what its handler does.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -60,9 +55,9 @@
                 "type": "object",
                 "properties": {
                   "raises": {
+                    "description": "The message of an error of its language's own, which is no CommandError, that it fails with.",
                     "type": "string",
-                    "minLength": 1,
-                    "description": "The message of an error of its language's own, which is no CommandError, that it fails with."
+                    "minLength": 1
                   }
                 },
                 "required": [
@@ -97,5 +92,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ServiceSignalParams.json",
   "title": "ServiceSignalParams",
-  "type": "object",
   "description": "service.signal's params: a signal for a run's instance.",
+  "type": "object",
   "properties": {
     "apiVersion": {
       "$ref": "https://xynolog.org/protocol/ApiVersion.json",
@@ -21,12 +21,12 @@
       "$ref": "https://xynolog.org/protocol/RunInstance.json"
     },
     "signal": {
+      "description": "term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled.",
       "type": "string",
       "enum": [
         "term",
         "kill"
-      ],
-      "description": "term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled."
+      ]
     }
   },
   "required": [

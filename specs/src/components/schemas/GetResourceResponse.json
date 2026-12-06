@@ -7,11 +7,11 @@
       "$ref": "https://xynolog.org/protocol/ResourceDescriptor.json"
     },
     "annotations": {
+      "description": "All annotations for the resource (highlights, references, assessments, etc.)",
       "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/Annotation.json"
-      },
-      "description": "All annotations for the resource (highlights, references, assessments, etc.)"
+      }
     }
   },
   "required": [

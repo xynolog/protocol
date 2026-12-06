@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/OneOrMoreStrings.json",
+  "description": "One string, or a non-empty list of them: a JSON-LD term that may take one value or several.",
   "oneOf": [
     {
       "type": "string"
@@ -12,6 +13,5 @@
       },
       "minItems": 1
     }
-  ],
-  "description": "One string, or a non-empty list of them: a JSON-LD term that may take one value or several."
+  ]
 }

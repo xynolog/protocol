@@ -2,9 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/HeldJobStall.json",
   "title": "HeldJobStall",
-  "type": "object",
-  "additionalProperties": false,
   "description": "A held job that showed no activity for `heldJobStallMs` (contract/WORKER-CONTRACT.md V2): what a worker's claims say on `stalled`. What its host does then is the host's.",
+  "type": "object",
   "properties": {
     "jobId": {
       "$ref": "https://xynolog.org/protocol/JobId.json"
@@ -13,26 +12,26 @@
       "$ref": "https://xynolog.org/protocol/JobType.json"
     },
     "heldSince": {
+      "description": "When the worker was handed the job.",
       "type": "string",
-      "format": "date-time",
-      "description": "When the worker was handed the job."
+      "format": "date-time"
     },
     "lastActivityAt": {
+      "description": "When the job last showed activity: its claim, a progress report, a checkpoint or a commit.",
       "type": "string",
-      "format": "date-time",
-      "description": "When the job last showed activity: its claim, a progress report, a checkpoint or a commit."
+      "format": "date-time"
     },
     "silentForMs": {
+      "description": "How long it has shown none, in milliseconds.",
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991,
-      "description": "How long it has shown none, in milliseconds."
+      "maximum": 9007199254740991
     },
     "thresholdMs": {
+      "description": "The `heldJobStallMs` it was held to, in milliseconds.",
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991,
-      "description": "The `heldJobStallMs` it was held to, in milliseconds."
+      "maximum": 9007199254740991
     }
   },
   "required": [
@@ -42,5 +41,6 @@
     "lastActivityAt",
     "silentForMs",
     "thresholdMs"
-  ]
+  ],
+  "additionalProperties": false
 }

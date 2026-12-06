@@ -1,17 +1,17 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/KbRead.json",
-  "type": "object",
   "description": "When a knowledge base last described itself, and what it said beyond its name. A client shows it as current only while a session to the knowledge base is live, and as of `at` otherwise.",
+  "type": "object",
   "properties": {
     "at": {
+      "description": "When the description arrived.",
       "type": "string",
-      "format": "date-time",
-      "description": "When the description arrived."
+      "format": "date-time"
     },
     "gitBranch": {
-      "type": "string",
-      "description": "The branch of the knowledge base's working tree then. Absent when the working tree was not a git checkout."
+      "description": "The branch of the knowledge base's working tree then. Absent when the working tree was not a git checkout.",
+      "type": "string"
     }
   },
   "required": [

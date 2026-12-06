@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/MarkSubmitEvent.json",
-  "type": "object",
   "description": "Emitted when a mark is submitted with its annotation body",
+  "type": "object",
   "properties": {
     "source": {
       "$ref": "https://xynolog.org/protocol/ResourceId.json",

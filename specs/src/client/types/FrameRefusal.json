@@ -2,14 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/FrameRefusal.json",
   "title": "FrameRefusal",
-  "type": "object",
-  "additionalProperties": false,
   "description": "A frame refused, given to its readers in its place: by its transport, for its first fault as BusFrame, or by its channel's typed read, for its payload's first fault as its channel's (contract/TRANSPORT-CONTRACT.md § Frames). A transport's own, never on the wire.",
+  "type": "object",
   "properties": {
     "channel": {
+      "description": "The channel the frame names.",
       "type": "string",
-      "minLength": 1,
-      "description": "The channel the frame names."
+      "minLength": 1
     },
     "member": {
       "$ref": "https://xynolog.org/protocol/Fault.json#/properties/member",
@@ -34,5 +33,6 @@
     "channel",
     "member",
     "reason"
-  ]
+  ],
+  "additionalProperties": false
 }

@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerFailureClassCases.json",
   "description": "worker/failure-class-cases.json: a job's failure, described as data, and the class a worker reports for it.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -26,14 +21,14 @@
                 "type": "object",
                 "properties": {
                   "name": {
+                    "description": "The failure's name: one the worker or its inference drivers declare.",
                     "type": "string",
-                    "pattern": "^([A-Z][A-Za-z]*)?Error$",
-                    "description": "The failure's name: one the worker or its inference drivers declare."
+                    "pattern": "^([A-Z][A-Za-z]*)?Error$"
                   },
                   "stopReason": {
+                    "description": "The stop reason of the reply that could not be read.",
                     "type": "string",
-                    "pattern": "^[a-z_]+$",
-                    "description": "The stop reason of the reply that could not be read."
+                    "pattern": "^[a-z_]+$"
                   },
                   "aborted": {
                     "type": "boolean",
@@ -48,14 +43,14 @@
                         "description": "The HTTP status the failure carries."
                       },
                       {
-                        "type": "string",
-                        "description": "A status written as text, which is no status."
+                        "description": "A status written as text, which is no status.",
+                        "type": "string"
                       }
                     ]
                   },
                   "salvage": {
-                    "type": "array",
                     "description": "What a YieldCollapseError's reply did find.",
+                    "type": "array",
                     "items": {
                       "type": "string"
                     }
@@ -65,22 +60,22 @@
                     "type": "object",
                     "properties": {
                       "found": {
+                        "description": "The items the reply found.",
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 9007199254740991,
-                        "description": "The items the reply found."
+                        "maximum": 9007199254740991
                       },
                       "counted": {
+                        "description": "The mentions the count call counted.",
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 9007199254740991,
-                        "description": "The mentions the count call counted."
+                        "maximum": 9007199254740991
                       },
                       "pieceChars": {
+                        "description": "The piece's length, in code points.",
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 9007199254740991,
-                        "description": "The piece's length, in code points."
+                        "maximum": 9007199254740991
                       }
                     },
                     "required": [
@@ -95,8 +90,8 @@
                 "additionalProperties": false
               },
               {
-                "type": "string",
-                "description": "Something thrown that is text."
+                "description": "Something thrown that is text.",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -126,5 +121,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

@@ -2,16 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SettingsListParams.json",
   "title": "SettingsListParams",
-  "type": "object",
   "description": "settings.list's params.",
+  "type": "object",
   "properties": {
     "apiVersion": {
       "$ref": "https://xynolog.org/protocol/ApiVersion.json",
       "description": "The version of the control API the request is written to."
     },
     "root": {
-      "type": "string",
       "description": "A knowledge base's clone, by path or by the basename of a registered root, as --root takes it. Absent: the clone the control server was started in.",
+      "type": "string",
       "minLength": 1
     }
   },

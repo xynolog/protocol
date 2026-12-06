@@ -5,46 +5,46 @@
   "type": "object",
   "properties": {
     "launcher": {
+      "description": "How the launcher's control API is served: the xynolog command, run with control. A command and its arguments, as the harness starts it. An argument that starts with ./ or ../ is a path, resolved against the manifest's own directory; every other is passed as written.",
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "string",
         "minLength": 1
       },
-      "description": "How the launcher's control API is served: the xynolog command, run with control. A command and its arguments, as the harness starts it. An argument that starts with ./ or ../ is a path, resolved against the manifest's own directory; every other is passed as written."
+      "minItems": 1
     },
     "target": {
       "$ref": "https://xynolog.org/protocol/LocalTarget.json",
       "description": "The knowledge base whose stack documents name each service's image, and whose stack runs the record and index the suites need. A relative root is resolved against the manifest's own directory."
     },
     "sdks": {
-      "type": "object",
       "description": "Each SDK's drivers, by the SDK's name: the programs the SDK and worker suites talk to in its place (conformance/sdk/README.md, \"The driver protocol\").",
+      "type": "object",
       "additionalProperties": {
-        "type": "object",
         "description": "One SDK's drivers.",
+        "type": "object",
         "properties": {
           "wire": {
+            "description": "How its wire driver is started. A command and its arguments, as the harness starts it. An argument that starts with ./ or ../ is a path, resolved against the manifest's own directory; every other is passed as written.",
             "type": "array",
-            "minItems": 1,
             "items": {
               "type": "string",
               "minLength": 1
             },
-            "description": "How its wire driver is started. A command and its arguments, as the harness starts it. An argument that starts with ./ or ../ is a path, resolved against the manifest's own directory; every other is passed as written."
+            "minItems": 1
           },
           "live": {
-            "type": "object",
             "description": "How its live driver is started, and the tier of the live corpus the SDK is held to.",
+            "type": "object",
             "properties": {
               "command": {
+                "description": "How its live driver is started. A command and its arguments, as the harness starts it. An argument that starts with ./ or ../ is a path, resolved against the manifest's own directory; every other is passed as written.",
                 "type": "array",
-                "minItems": 1,
                 "items": {
                   "type": "string",
                   "minLength": 1
                 },
-                "description": "How its live driver is started. A command and its arguments, as the harness starts it. An argument that starts with ./ or ../ is a path, resolved against the manifest's own directory; every other is passed as written."
+                "minItems": 1
               },
               "tier": {
                 "$ref": "https://xynolog.org/protocol/ConformanceCase.json#/properties/tier"
@@ -57,17 +57,17 @@
             "additionalProperties": false
           },
           "worker": {
+            "description": "How its worker driver is started, when the SDK has a worker's surface (conformance/worker/README.md). A command and its arguments, as the harness starts it. An argument that starts with ./ or ../ is a path, resolved against the manifest's own directory; every other is passed as written.",
             "type": "array",
-            "minItems": 1,
             "items": {
               "type": "string",
               "minLength": 1
             },
-            "description": "How its worker driver is started, when the SDK has a worker's surface (conformance/worker/README.md). A command and its arguments, as the harness starts it. An argument that starts with ./ or ../ is a path, resolved against the manifest's own directory; every other is passed as written."
+            "minItems": 1
           },
           "exempt": {
-            "type": "object",
             "description": "The wire cases its driver cannot be put through, by the case's name, each with why. The suite holds an exemption as it holds a case: the driver must answer unsupported to what the case asks, or the exemption is stale.",
+            "type": "object",
             "additionalProperties": {
               "type": "string",
               "minLength": 1
@@ -78,9 +78,9 @@
       }
     },
     "modelCatalogue": {
+      "description": "The model catalogue the implementation supplies, by its path; a relative one is resolved against the manifest's own directory. The Librarian's and the worker service's documents name one, so a run of either suite without it refuses to start.",
       "type": "string",
-      "minLength": 1,
-      "description": "The model catalogue the implementation supplies, by its path; a relative one is resolved against the manifest's own directory. The Librarian's and the worker service's documents name one, so a run of either suite without it refuses to start."
+      "minLength": 1
     }
   },
   "required": [

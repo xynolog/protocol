@@ -2,27 +2,27 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BeginAuthorizationOptions.json",
   "title": "BeginAuthorizationOptions",
-  "type": "object",
   "description": "What starting an authorization-code grant is told: the knowledge base to sign in to, where the issuer sends the person back, and, re-authenticating, which registered knowledge base it is and what the person believed they chose.",
+  "type": "object",
   "properties": {
     "target": {
       "$ref": "https://xynolog.org/protocol/HttpEndpoint.json"
     },
     "redirectUri": {
-      "type": "string",
-      "description": "Where the issuer sends the person back to."
+      "description": "Where the issuer sends the person back to.",
+      "type": "string"
     },
     "kbId": {
-      "type": "string",
-      "description": "The registered knowledge base being re-authenticated, rather than a new address connected to."
+      "description": "The registered knowledge base being re-authenticated, rather than a new address connected to.",
+      "type": "string"
     },
     "expectedDid": {
-      "type": "string",
-      "description": "The knowledge base's DID the person believed they chose: verified after, never assumed."
+      "description": "The knowledge base's DID the person believed they chose: verified after, never assumed.",
+      "type": "string"
     },
     "expectedName": {
-      "type": "string",
-      "description": "The knowledge base's name the person believed they chose: verified after, never assumed."
+      "description": "The knowledge base's name the person believed they chose: verified after, never assumed.",
+      "type": "string"
     }
   },
   "required": [

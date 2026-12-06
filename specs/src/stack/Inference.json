@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/Inference.json",
   "title": "Inference",
-  "type": "object",
   "description": "The engines a machine uses for a knowledge base: the providers it reaches, and the provider and model each job and each Librarian actor is done with. A knowledge base's repository may carry several, one for each provider, and a machine chooses one.",
+  "type": "object",
   "properties": {
     "apiVersion": {
       "$ref": "https://xynolog.org/protocol/StackApiVersion.json"
@@ -16,17 +16,17 @@
       "$ref": "https://xynolog.org/protocol/Metadata.json"
     },
     "spec": {
-      "type": "object",
       "description": "The providers, and the engine for each job and each Librarian actor.",
+      "type": "object",
       "properties": {
         "providers": {
-          "type": "object",
           "description": "Each provider an engine names, and how it is reached.",
-          "propertyNames": {
-            "$ref": "https://xynolog.org/protocol/InferenceProvider.json"
-          },
+          "type": "object",
           "additionalProperties": {
             "$ref": "https://xynolog.org/protocol/Provider.json"
+          },
+          "propertyNames": {
+            "$ref": "https://xynolog.org/protocol/InferenceProvider.json"
           },
           "minProperties": 1
         },

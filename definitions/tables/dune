@@ -1,0 +1,8 @@
+; Each table of specs/src, written with Author, its rows of the types its
+; schema's model gives (Tables): a module at its file's path, in snake case.
+(include_subdirs qualified)
+
+(library
+ (name definitions_tables)
+ (public_name xynolog-protocol.definitions.tables)
+ (libraries definitions_schemas xynolog_protocol xynolog_protocol_schema))

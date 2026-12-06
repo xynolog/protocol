@@ -12,9 +12,9 @@
       "type": "object",
       "properties": {
         "value": {
+          "description": "The mode, in octal.",
           "type": "string",
-          "pattern": "^0[0-7]{3}$",
-          "description": "The mode, in octal."
+          "pattern": "^0[0-7]{3}$"
         },
         "docs": {
           "type": "string",
@@ -35,9 +35,9 @@
       "type": "object",
       "properties": {
         "value": {
+          "description": "The access list in SDDL, with `{owner}` where the owner's SID goes.",
           "type": "string",
-          "pattern": "^D:\\S+$",
-          "description": "The access list in SDDL, with `{owner}` where the owner's SID goes."
+          "pattern": "^D:\\S+$"
         },
         "docs": {
           "type": "string",

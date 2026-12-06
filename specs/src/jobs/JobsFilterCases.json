@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JobsFilterCases.json",
   "description": "jobs/filter-cases.json: whether a job matches a filter.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -22,8 +17,8 @@
             "$ref": "https://xynolog.org/protocol/JobFilter.json"
           },
           "job": {
-            "type": "object",
             "description": "The job description as it is announced or held. It may be partial, as a description a filter is compared with can be, so it requires nothing of its parameters.",
+            "type": "object",
             "properties": {
               "jobType": {
                 "$ref": "https://xynolog.org/protocol/JobType.json"
@@ -94,5 +89,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

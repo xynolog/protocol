@@ -1,20 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ErrorResponse.json",
-  "type": "object",
   "description": "The body of every error the gateway answers, whatever the status and whatever the route — including a path it does not serve.",
+  "type": "object",
   "properties": {
     "error": {
-      "type": "string",
-      "description": "What went wrong, in a sentence."
+      "description": "What went wrong, in a sentence.",
+      "type": "string"
     },
     "code": {
-      "type": "string",
-      "description": "A machine-readable class, when the route defines one."
+      "description": "A machine-readable class, when the route defines one.",
+      "type": "string"
     },
     "hint": {
-      "type": "string",
-      "description": "What the caller can do about it, when there is something to say."
+      "description": "What the caller can do about it, when there is something to say.",
+      "type": "string"
     },
     "details": {}
   },

@@ -267,13 +267,12 @@ let delete_points_of index word resource_id =
                 ]))))
 
 (* What a collection's vectors are compared by, in Qdrant's word, as the
-   table states it. *)
+   table's schema states it. *)
 let distance word =
-  let c = (Protocol.tables ()).vectors_payload_cases.collections in
+  let module C = Xynolog_protocol.Tables.Vectors_payload_cases in
   match word with
-  | "resources" -> c.resources.distance
-  | "annotations" -> c.annotations.distance
-  | "declined" -> c.declined.distance
+  | "resources" | "annotations" -> C.resources_distance
+  | "declined" -> C.declined_distance
   | other -> failwith ("the harness reads no collection " ^ other)
 
 (* Make a collection that is not there, [size] numbers wide and compared as

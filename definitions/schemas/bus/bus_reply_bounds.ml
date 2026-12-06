@@ -1,0 +1,66 @@
+open Xynolog_protocol_schema
+
+let v =
+  Author.table_schema "bus" "reply-bounds"
+    (Author.schema
+       ~description:
+         "bus/reply-bounds.json: each list or map an operation's reply carries \
+          that its own schema does not bound, and what bounds it."
+       ~type_:[ Object ]
+       ~properties:
+         [
+           ( "$comment",
+             Author.schema
+               ~ref_:(Author.ref_at Case_table.v "/properties/$comment")
+               () );
+           ( "replies",
+             Author.schema
+               ~description:"Each operation, by its request's channel."
+               ~type_:[ Object ]
+               ~additional_properties:
+                 (Author.schema
+                    ~description:"Each list or map of the reply, by its path."
+                    ~type_:[ Object ]
+                    ~additional_properties:
+                      (Author.schema
+                         ~one_of:
+                           [
+                             Author.schema ~title:"By"
+                               ~description:
+                                 "A list or map bounded by a member of the \
+                                  request."
+                               ~type_:[ Object ]
+                               ~properties:
+                                 [
+                                   ( "by",
+                                     Author.schema
+                                       ~description:
+                                         "The member of the request that \
+                                          bounds it: an array, or an integer \
+                                          with a maximum."
+                                       ~type_:[ String ]
+                                       ~pattern:"^[a-z][A-Za-z]*$" () );
+                                 ]
+                               ~required:[ "by" ]
+                               ~additional_properties:(Boolean_schema false) ();
+                             Author.schema ~title:"Grows"
+                               ~description:
+                                 "A list or map not yet bounded, which grows."
+                               ~type_:[ Object ]
+                               ~properties:
+                                 [
+                                   ( "grows",
+                                     Author.schema
+                                       ~description:"What it grows with."
+                                       ~type_:[ String ] ~pattern:"^with \\S" ()
+                                   );
+                                 ]
+                               ~required:[ "grows" ]
+                               ~additional_properties:(Boolean_schema false) ();
+                           ]
+                         ())
+                    ())
+               () );
+         ]
+       ~required:[ "$comment"; "replies" ]
+       ~additional_properties:(Boolean_schema false) ())

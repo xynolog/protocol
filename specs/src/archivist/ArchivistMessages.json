@@ -8,27 +8,26 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "boot": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each refusal to start of the Archivist's own, written in service-environment/boot-refusals.json's `line`.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The situation's name.",
             "type": "string",
             "minLength": 1,
-            "description": "The situation's name.",
             "pattern": "^[a-z][a-z-]*[a-z]$"
           },
           "situation": {
+            "description": "When it is written, and what fills each `{name}` of its text.",
             "type": "string",
-            "minLength": 1,
-            "description": "When it is written, and what fills each `{name}` of its text."
+            "minLength": 1
           },
           "refusal": {
+            "description": "The refusal, in place of the line's `{refusal}`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.",
             "type": "string",
-            "minLength": 1,
-            "description": "The refusal, in place of the line's `{refusal}`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+            "minLength": 1
           }
         },
         "required": [
@@ -37,30 +36,30 @@
           "refusal"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "unsent": {
-      "type": "array",
-      "minItems": 1,
       "description": "The failure a reply that cannot be sent is answered with instead, on the operation's failure channel.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The situation's name.",
             "type": "string",
             "minLength": 1,
-            "description": "The situation's name.",
             "pattern": "^[a-z][a-z-]*[a-z]$"
           },
           "situation": {
+            "description": "When it is written, and what fills each `{name}` of its text.",
             "type": "string",
-            "minLength": 1,
-            "description": "When it is written, and what fills each `{name}` of its text."
+            "minLength": 1
           },
           "message": {
+            "description": "The failure's `message`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.",
             "type": "string",
-            "minLength": 1,
-            "description": "The failure's `message`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+            "minLength": 1
           }
         },
         "required": [
@@ -69,43 +68,43 @@
           "message"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "refusals": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each refusal of an operation, on the operation's failure channel.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The situation's name.",
             "type": "string",
             "minLength": 1,
-            "description": "The situation's name.",
             "pattern": "^[a-z][a-z-]*[a-z]$"
           },
           "operations": {
-            "type": "array",
-            "minItems": 1,
-            "uniqueItems": true,
             "description": "The operations it refuses: requests of bus/registry.json's operations that the Archivist answers. `{channel}` in the message is the one refused.",
+            "type": "array",
             "items": {
               "type": "string",
               "pattern": "^[a-z]+:[a-z][a-z-]*[a-z]$"
-            }
+            },
+            "minItems": 1,
+            "uniqueItems": true
           },
           "code": {
             "$ref": "https://xynolog.org/protocol/CommandError.json#/properties/code"
           },
           "situation": {
+            "description": "When it is written, and what fills each `{name}` of its text.",
             "type": "string",
-            "minLength": 1,
-            "description": "When it is written, and what fills each `{name}` of its text."
+            "minLength": 1
           },
           "message": {
+            "description": "The failure's `message`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.",
             "type": "string",
-            "minLength": 1,
-            "description": "The failure's `message`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+            "minLength": 1
           }
         },
         "required": [
@@ -115,29 +114,30 @@
           "message"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "unauthorized": {
-      "type": "object",
       "description": "The refusal of every route of the HTTP surface but `/health`: a token that is missing, or not of the knowledge base's issuer and audience, or without the service role.",
+      "type": "object",
       "properties": {
         "status": {
           "$ref": "https://xynolog.org/protocol/HttpStatus.json"
         },
         "error": {
+          "description": "The body's `error`.",
           "type": "string",
-          "minLength": 1,
-          "description": "The body's `error`."
+          "minLength": 1
         },
         "presented": {
+          "description": "The `WWW-Authenticate` header when a token was presented.",
           "type": "string",
-          "minLength": 1,
-          "description": "The `WWW-Authenticate` header when a token was presented."
+          "minLength": 1
         },
         "absent": {
+          "description": "The `WWW-Authenticate` header when none was.",
           "type": "string",
-          "minLength": 1,
-          "description": "The `WWW-Authenticate` header when none was."
+          "minLength": 1
         }
       },
       "required": [
@@ -149,49 +149,48 @@
       "additionalProperties": false
     },
     "http": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each other error a route of the HTTP surface answers with.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The situation's name.",
             "type": "string",
             "minLength": 1,
-            "description": "The situation's name.",
             "pattern": "^[a-z][a-z-]*[a-z]$"
           },
           "method": {
+            "description": "The route's method.",
             "type": "string",
             "enum": [
               "GET",
               "PUT",
               "POST"
-            ],
-            "description": "The route's method."
+            ]
           },
           "route": {
+            "description": "The route, as the Archivist's API names its path.",
             "type": "string",
-            "pattern": "^/",
-            "description": "The route, as the Archivist's API names its path."
+            "pattern": "^/"
           },
           "status": {
             "$ref": "https://xynolog.org/protocol/HttpStatus.json"
           },
           "code": {
+            "description": "The body's `code`, where it carries one.",
             "type": "string",
-            "pattern": "^[a-z][a-z-]*[a-z]$",
-            "description": "The body's `code`, where it carries one."
+            "pattern": "^[a-z][a-z-]*[a-z]$"
           },
           "situation": {
+            "description": "When it is written, and what fills each `{name}` of its text.",
             "type": "string",
-            "minLength": 1,
-            "description": "When it is written, and what fills each `{name}` of its text."
+            "minLength": 1
           },
           "error": {
+            "description": "The body's `error`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.",
             "type": "string",
-            "minLength": 1,
-            "description": "The body's `error`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+            "minLength": 1
           }
         },
         "required": [
@@ -203,41 +202,41 @@
           "error"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     },
     "logged": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each message the Archivist logs that a reader of its output relies on.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The situation's name.",
             "type": "string",
             "minLength": 1,
-            "description": "The situation's name.",
             "pattern": "^[a-z][a-z-]*[a-z]$"
           },
           "level": {
             "$ref": "https://xynolog.org/protocol/LogLevel.json"
           },
           "situation": {
+            "description": "When it is written, and what fills each `{name}` of its text.",
             "type": "string",
-            "minLength": 1,
-            "description": "When it is written, and what fills each `{name}` of its text."
+            "minLength": 1
           },
           "message": {
+            "description": "The line's message, word for word.",
             "type": "string",
-            "minLength": 1,
-            "description": "The line's message, word for word."
+            "minLength": 1
           },
           "fields": {
-            "type": "object",
             "description": "The fields the line is logged with whose form is stated, by name: each a text whose `{name}` is filled as the row's `situation` says. The line may carry others.",
+            "type": "object",
             "additionalProperties": {
+              "description": "The field's value. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.",
               "type": "string",
-              "minLength": 1,
-              "description": "The field's value. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies."
+              "minLength": 1
             }
           }
         },
@@ -249,7 +248,8 @@
           "fields"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

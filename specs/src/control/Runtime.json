@@ -2,11 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/Runtime.json",
   "title": "Runtime",
+  "description": "A container runtime the launcher drives, as --runtime names it: Apple container, Docker or Podman.",
   "type": "string",
   "enum": [
     "container",
     "docker",
     "podman"
-  ],
-  "description": "A container runtime the launcher drives, as --runtime names it: Apple container, Docker or Podman."
+  ]
 }

@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/Browser.json",
   "title": "Browser",
-  "type": "object",
   "description": "The shared Browser: one viewer for every knowledge base the machine reaches. It belongs to no knowledge base, so its document is kept in the launcher's state home, in `stack/browser.yaml`, not in a knowledge base's repository.",
+  "type": "object",
   "properties": {
     "apiVersion": {
       "$ref": "https://xynolog.org/protocol/StackApiVersion.json"
@@ -16,8 +16,8 @@
       "$ref": "https://xynolog.org/protocol/Metadata.json"
     },
     "spec": {
-      "type": "object",
       "description": "How the Browser runs.",
+      "type": "object",
       "properties": {
         "image": {
           "$ref": "https://xynolog.org/protocol/Image.json"
@@ -26,10 +26,10 @@
           "$ref": "https://xynolog.org/protocol/Resources.json"
         },
         "port": {
+          "description": "The port the Browser is published on, on this machine's loopback: where a person opens it, and the origin the issuer's realm allows its sign-in from.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 65535,
-          "description": "The port the Browser is published on, on this machine's loopback: where a person opens it, and the origin the issuer's realm allows its sign-in from."
+          "maximum": 65535
         }
       },
       "required": [

@@ -2,14 +2,105 @@
   "about": "a client with no tracer installed delivers a frame sent in no trace in none, and a frame sent in a trace in that trace, its context as it was sent",
   "source": "contract/EVENT-BUS.md § Trace context on a relayed frame; specs/src/client/types/Delivered.json",
   "steps": [
-    {"driver": "open", "with": {"channels": ["beckon:focus"], "timing": {"reconnectMs": 50, "lazyRemoveMs": 50}}},
-    {"wire": "POST /bus/subscribe", "status": 200, "at": "live", "body": {"clientId": {"$var": "clientId"}, "global": ["beckon:focus"], "scoped": [], "pendingReplies": []}},
-    {"state": "open"},
-    {"driver": "listen", "with": {"channel": "beckon:focus"}},
-
-    {"backend": "emit", "with": {"channel": "beckon:focus", "payload": {"annotationId": "a-1", "resourceId": "res-1"}}},
-    {"frame": "beckon:focus", "is": {"payload": {"annotationId": "a-1", "resourceId": "res-1", "_userId": {"$var": "participant"}, "_roles": {"$var": "participantRoles"}}}},
-    {"backend": "carry", "with": {"frame": {"channel": "beckon:focus", "payload": {"annotationId": "a-2", "resourceId": "res-1", "_userId": {"$var": "participant"}, "_roles": {"$var": "participantRoles"}, "_trace": {"traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"}}}}},
-    {"frame": "beckon:focus", "is": {"payload": {"annotationId": "a-2", "resourceId": "res-1", "_userId": {"$var": "participant"}, "_roles": {"$var": "participantRoles"}}, "trace": {"traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"}}}
+    {
+      "driver": "open",
+      "with": {
+        "channels": [
+          "beckon:focus"
+        ],
+        "timing": {
+          "reconnectMs": 50,
+          "lazyRemoveMs": 50
+        }
+      }
+    },
+    {
+      "wire": "POST /bus/subscribe",
+      "at": "live",
+      "status": 200,
+      "body": {
+        "clientId": {
+          "$var": "clientId"
+        },
+        "global": [
+          "beckon:focus"
+        ],
+        "scoped": [],
+        "pendingReplies": []
+      }
+    },
+    {
+      "state": "open"
+    },
+    {
+      "driver": "listen",
+      "with": {
+        "channel": "beckon:focus"
+      }
+    },
+    {
+      "backend": "emit",
+      "with": {
+        "channel": "beckon:focus",
+        "payload": {
+          "annotationId": "a-1",
+          "resourceId": "res-1"
+        }
+      }
+    },
+    {
+      "frame": "beckon:focus",
+      "is": {
+        "payload": {
+          "annotationId": "a-1",
+          "resourceId": "res-1",
+          "_userId": {
+            "$var": "participant"
+          },
+          "_roles": {
+            "$var": "participantRoles"
+          }
+        }
+      }
+    },
+    {
+      "backend": "carry",
+      "with": {
+        "frame": {
+          "channel": "beckon:focus",
+          "payload": {
+            "annotationId": "a-2",
+            "resourceId": "res-1",
+            "_userId": {
+              "$var": "participant"
+            },
+            "_roles": {
+              "$var": "participantRoles"
+            },
+            "_trace": {
+              "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+            }
+          }
+        }
+      }
+    },
+    {
+      "frame": "beckon:focus",
+      "is": {
+        "payload": {
+          "annotationId": "a-2",
+          "resourceId": "res-1",
+          "_userId": {
+            "$var": "participant"
+          },
+          "_roles": {
+            "$var": "participantRoles"
+          }
+        },
+        "trace": {
+          "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+        }
+      }
+    }
   ]
 }

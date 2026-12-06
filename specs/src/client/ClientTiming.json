@@ -8,24 +8,23 @@
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "timing": {
-      "type": "array",
-      "minItems": 1,
       "description": "Each timing.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "The timing's name: a duration's ends in Ms, a retry budget's in Retry, a count's in Count.",
             "type": "string",
-            "pattern": "^[a-z][A-Za-z]*(Ms|Retry|Count)$",
-            "description": "The timing's name: a duration's ends in Ms, a retry budget's in Retry, a count's in Count."
+            "pattern": "^[a-z][A-Za-z]*(Ms|Retry|Count)$"
           },
           "value": {
             "oneOf": [
               {
+                "description": "A duration in milliseconds, or a count.",
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 9007199254740991,
-                "description": "A duration in milliseconds, or a count."
+                "maximum": 9007199254740991
               },
               {
                 "$ref": "https://xynolog.org/protocol/RetryBudget.json"
@@ -33,22 +32,22 @@
             ]
           },
           "record": {
+            "description": "The record a caller may override it in: `client` is the client's own timing record, `transport` the transport's. A row states this or `member`, not both; with neither, the timing is fixed: every client keeps it.",
             "type": "string",
             "enum": [
               "client",
               "transport"
-            ],
-            "description": "The record a caller may override it in: `client` is the client's own timing record, `transport` the transport's. A row states this or `member`, not both; with neither, the timing is fixed: every client keeps it."
+            ]
           },
           "member": {
+            "description": "Where a caller may override it otherwise, as `Owner.member`: a member of the client type Owner (specs/src/client/types), or a parameter of a state unit or of a function client/surface.json lists.",
             "type": "string",
-            "pattern": "^[A-Za-z][A-Za-z]*\\.[a-z][A-Za-z]*$",
-            "description": "Where a caller may override it otherwise, as `Owner.member`: a member of the client type Owner (specs/src/client/types), or a parameter of a state unit or of a function client/surface.json lists."
+            "pattern": "^[A-Za-z][A-Za-z]*\\.[a-z][A-Za-z]*$"
           },
           "docs": {
+            "description": "What it is, in prose.",
             "type": "string",
-            "minLength": 1,
-            "description": "What it is, in prose."
+            "minLength": 1
           }
         },
         "required": [
@@ -56,14 +55,15 @@
           "value",
           "docs"
         ],
+        "additionalProperties": false,
         "not": {
           "required": [
             "record",
             "member"
           ]
-        },
-        "additionalProperties": false
-      }
+        }
+      },
+      "minItems": 1
     }
   },
   "required": [

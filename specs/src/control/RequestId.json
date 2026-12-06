@@ -2,11 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/RequestId.json",
   "title": "RequestId",
+  "description": "The request a notification is about: the JSON-RPC id its client gave it, as the client gave it.",
   "type": [
     "string",
     "integer"
   ],
   "minimum": -9007199254740991,
-  "maximum": 9007199254740991,
-  "description": "The request a notification is about: the JSON-RPC id its client gave it, as the client gave it."
+  "maximum": 9007199254740991
 }

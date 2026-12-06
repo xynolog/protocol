@@ -1,7 +1,0 @@
-; The second stage: the models of the fixtures' table schemas, derived from
-; them as values.
-(executable
- (name derive)
- (flags
-  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol_model))
- (libraries authored_schemas xynolog_protocol_model))

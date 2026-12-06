@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/OneOrMoreAgents.json",
+  "description": "One Agent, or a non-empty list of them: the parties PROV-O and the Web Annotation model let a resource or an annotation name in one place, as one agent or several.",
   "oneOf": [
     {
       "$ref": "https://xynolog.org/protocol/Agent.json"
@@ -12,6 +13,5 @@
       },
       "minItems": 1
     }
-  ],
-  "description": "One Agent, or a non-empty list of them: the parties PROV-O and the Web Annotation model let a resource or an annotation name in one place, as one agent or several."
+  ]
 }

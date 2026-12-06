@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JsonNumberCases.json",
   "description": "json/number-cases.json: the text a `number` member is written as, for the text it was read as.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -19,14 +14,14 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "read": {
+            "description": "A JSON number as a member states it: its text, as JSON's grammar writes one.",
             "type": "string",
-            "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?$",
-            "description": "A JSON number as a member states it: its text, as JSON's grammar writes one."
+            "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
           },
           "written": {
+            "description": "The text the member is written as: the double nearest `read`, as ECMA-262's Number::toString writes it.",
             "type": "string",
-            "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?(e[+-][1-9][0-9]*)?$",
-            "description": "The text the member is written as: the double nearest `read`, as ECMA-262's Number::toString writes it."
+            "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?(e[+-][1-9][0-9]*)?$"
           }
         },
         "required": [
@@ -41,5 +36,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

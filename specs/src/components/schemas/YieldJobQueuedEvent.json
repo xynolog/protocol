@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/YieldJobQueuedEvent.json",
-  "type": "object",
   "description": "A pending `yield` job, announced with what it is asked to make and without its `context`.",
+  "type": "object",
   "properties": {
     "jobId": {
       "$ref": "https://xynolog.org/protocol/JobId.json"

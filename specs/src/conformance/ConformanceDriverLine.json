@@ -9,9 +9,9 @@
       "type": "object",
       "properties": {
         "ready": {
+          "description": "Written once.",
           "type": "boolean",
-          "const": true,
-          "description": "Written once."
+          "const": true
         }
       },
       "required": [
@@ -25,10 +25,10 @@
       "type": "object",
       "properties": {
         "id": {
+          "description": "The operation's id.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "The operation's id."
+          "maximum": 9007199254740991
         },
         "ok": {
           "$comment": "What it returned, `null` when there is nothing to return: JSON by nature."
@@ -46,10 +46,10 @@
       "type": "object",
       "properties": {
         "id": {
+          "description": "The operation's id.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "The operation's id."
+          "maximum": 9007199254740991
         },
         "error": {
           "$ref": "https://xynolog.org/protocol/ConformanceFailure.json",
@@ -68,15 +68,15 @@
       "type": "object",
       "properties": {
         "id": {
+          "description": "The operation's id.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "The operation's id."
+          "maximum": 9007199254740991
         },
         "abandoned": {
+          "description": "It was abandoned.",
           "type": "boolean",
-          "const": true,
-          "description": "It was abandoned."
+          "const": true
         }
       },
       "required": [
@@ -91,15 +91,15 @@
       "type": "object",
       "properties": {
         "id": {
+          "description": "The operation's id.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "The operation's id."
+          "maximum": 9007199254740991
         },
         "unsupported": {
+          "description": "It has none.",
           "type": "boolean",
-          "const": true,
-          "description": "It has none."
+          "const": true
         }
       },
       "required": [
@@ -114,14 +114,14 @@
       "type": "object",
       "properties": {
         "id": {
+          "description": "The operation's id.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "The operation's id."
+          "maximum": 9007199254740991
         },
         "misuse": {
-          "type": "string",
-          "description": "What made no sense."
+          "description": "What made no sense.",
+          "type": "string"
         }
       },
       "required": [
@@ -136,8 +136,8 @@
       "type": "object",
       "properties": {
         "state": {
-          "type": "string",
-          "description": "The state it is in now: one a case's `state` step names (ConformanceStep.json), or another the case never waits for."
+          "description": "The state it is in now: one a case's `state` step names (ConformanceStep.json), or another the case never waits for.",
+          "type": "string"
         }
       },
       "required": [
@@ -151,18 +151,19 @@
       "type": "object",
       "properties": {
         "frame": {
+          "description": "The frame.",
           "type": "object",
           "properties": {
             "channel": {
-              "type": "string",
-              "description": "The channel."
+              "description": "The channel.",
+              "type": "string"
             },
             "payload": {
               "$comment": "The frame's payload: JSON by nature."
             },
             "correlationId": {
-              "type": "string",
-              "description": "The frame's correlation id, when it has one."
+              "description": "The frame's correlation id, when it has one.",
+              "type": "string"
             },
             "scope": {
               "$ref": "https://xynolog.org/protocol/ResourceId.json",
@@ -176,8 +177,7 @@
           "required": [
             "channel"
           ],
-          "additionalProperties": false,
-          "description": "The frame."
+          "additionalProperties": false
         }
       },
       "required": [
@@ -206,33 +206,33 @@
       "type": "object",
       "properties": {
         "progress": {
+          "description": "The report.",
           "type": "object",
           "properties": {
             "upload": {
+              "description": "The `upload` operation's id.",
               "type": "integer",
               "minimum": 1,
-              "maximum": 9007199254740991,
-              "description": "The `upload` operation's id."
+              "maximum": 9007199254740991
             },
             "bytesUploaded": {
+              "description": "How many bytes it has sent.",
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "How many bytes it has sent."
+              "maximum": 9007199254740991
             },
             "totalBytes": {
+              "description": "How many it will send. Absent for an upload whose source states no length.",
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "How many it will send. Absent for an upload whose source states no length."
+              "maximum": 9007199254740991
             }
           },
           "required": [
             "upload",
             "bytesUploaded"
           ],
-          "additionalProperties": false,
-          "description": "The report."
+          "additionalProperties": false
         }
       },
       "required": [
@@ -246,21 +246,23 @@
       "type": "object",
       "properties": {
         "emission": {
+          "description": "The emission.",
           "type": "object",
           "properties": {
             "observer": {
-              "type": "string",
-              "description": "The observer."
+              "description": "The observer.",
+              "type": "string"
             },
             "state": {
+              "description": "The state.",
               "oneOf": [
                 {
                   "type": "object",
                   "properties": {
                     "status": {
+                      "description": "Nothing to show yet.",
                       "type": "string",
-                      "const": "pending",
-                      "description": "Nothing to show yet."
+                      "const": "pending"
                     }
                   },
                   "required": [
@@ -272,9 +274,9 @@
                   "type": "object",
                   "properties": {
                     "status": {
+                      "description": "A value to show.",
                       "type": "string",
-                      "const": "ready",
-                      "description": "A value to show."
+                      "const": "ready"
                     },
                     "value": {
                       "$comment": "The value: JSON by nature."
@@ -290,9 +292,9 @@
                   "type": "object",
                   "properties": {
                     "status": {
+                      "description": "The query failed.",
                       "type": "string",
-                      "const": "failed",
-                      "description": "The query failed."
+                      "const": "failed"
                     },
                     "error": {
                       "$ref": "https://xynolog.org/protocol/ConformanceFailure.json",
@@ -305,16 +307,14 @@
                   ],
                   "additionalProperties": false
                 }
-              ],
-              "description": "The state."
+              ]
             }
           },
           "required": [
             "observer",
             "state"
           ],
-          "additionalProperties": false,
-          "description": "The emission."
+          "additionalProperties": false
         }
       },
       "required": [
@@ -328,8 +328,8 @@
       "type": "object",
       "properties": {
         "completed": {
-          "type": "string",
-          "description": "The observer."
+          "description": "The observer.",
+          "type": "string"
         }
       },
       "required": [
@@ -373,8 +373,8 @@
       "type": "object",
       "properties": {
         "signalled": {
-          "type": "string",
-          "description": "The job's id."
+          "description": "The job's id.",
+          "type": "string"
         }
       },
       "required": [
@@ -388,8 +388,8 @@
       "type": "object",
       "properties": {
         "stalled": {
-          "type": "string",
-          "description": "The job's id."
+          "description": "The job's id.",
+          "type": "string"
         }
       },
       "required": [

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BrowseResourceResult.json",
-  "type": "object",
   "description": "A resource's descriptor, and the sequence number of the last of its events the descriptor reflects. Its annotations are not here: their number follows the document's, so they are read over HTTP (`GET /resources/{id}/annotations`).",
+  "type": "object",
   "properties": {
     "response": {
       "type": "object",
@@ -11,10 +11,10 @@
           "$ref": "https://xynolog.org/protocol/ResourceDescriptor.json"
         },
         "lastSequence": {
+          "description": "The sequence number of the resource's last event. A graph read that follows a write waits for the graph projection to reach it.",
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991,
-          "description": "The sequence number of the resource's last event. A graph read that follows a write waits for the graph projection to reach it."
+          "maximum": 9007199254740991
         }
       },
       "required": [

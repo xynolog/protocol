@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionCacheCases.json",
   "description": "session/cache-cases.json: what a client keeps of its queries and of its stream in a SessionStorage, and what it keeps of what another client wrote there.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -19,9 +14,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -33,12 +28,12 @@
                 "$comment": "The document kept under the query's key, as stored.json's `cacheDocument` would have it or as no such document: JSON, as it is given."
               },
               "storedText": {
-                "type": "string",
-                "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`."
+                "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`.",
+                "type": "string"
               },
               "kept": {
-                "type": "array",
                 "description": "Every entry the load keeps, compared as a map.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -69,9 +64,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -83,12 +78,12 @@
                 "$comment": "The document kept under the query's key, as stored.json's `cacheDocument` would have it or as no such document: JSON, as it is given."
               },
               "storedText": {
-                "type": "string",
-                "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`."
+                "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`.",
+                "type": "string"
               },
               "kept": {
-                "type": "array",
                 "description": "Every entry the load keeps, compared as a map.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -119,9 +114,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -133,12 +128,12 @@
                 "$comment": "The document kept under the query's key, as stored.json's `cacheDocument` would have it or as no such document: JSON, as it is given."
               },
               "storedText": {
-                "type": "string",
-                "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`."
+                "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`.",
+                "type": "string"
               },
               "kept": {
-                "type": "array",
                 "description": "Every entry the load keeps, compared as a map.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -169,9 +164,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -183,19 +178,19 @@
                 "$comment": "The document kept under the query's key, as stored.json's `cacheDocument` would have it or as no such document: JSON, as it is given."
               },
               "storedText": {
-                "type": "string",
-                "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`."
+                "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`.",
+                "type": "string"
               },
               "kept": {
-                "type": "array",
                 "description": "Every entry the load keeps, compared as a map.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
                     "key": {
+                      "description": "stored.json's `wholeKey`.",
                       "type": "string",
-                      "minLength": 1,
-                      "description": "stored.json's `wholeKey`."
+                      "minLength": 1
                     },
                     "value": {
                       "$ref": "https://xynolog.org/protocol/GetEntityTypesResponse.json#/properties/entityTypes"
@@ -221,9 +216,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -235,19 +230,19 @@
                 "$comment": "The document kept under the query's key, as stored.json's `cacheDocument` would have it or as no such document: JSON, as it is given."
               },
               "storedText": {
-                "type": "string",
-                "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`."
+                "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`.",
+                "type": "string"
               },
               "kept": {
-                "type": "array",
                 "description": "Every entry the load keeps, compared as a map.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
                     "key": {
+                      "description": "stored.json's `wholeKey`.",
                       "type": "string",
-                      "minLength": 1,
-                      "description": "stored.json's `wholeKey`."
+                      "minLength": 1
                     },
                     "value": {
                       "$ref": "https://xynolog.org/protocol/GetTagSchemasResponse.json#/properties/tagSchemas"
@@ -272,9 +267,8 @@
       }
     },
     "writes": {
-      "type": "array",
-      "minItems": 1,
       "description": "Saves.",
+      "type": "array",
       "items": {
         "oneOf": [
           {
@@ -282,9 +276,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -293,8 +287,8 @@
                 ]
               },
               "held": {
-                "type": "array",
                 "description": "What the query's cache holds once its answers came.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -317,14 +311,14 @@
                 "type": "object",
                 "properties": {
                   "version": {
+                    "description": "The document's version, stored.json's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "description": "The document's version, stored.json's `cacheDocument`'s."
+                    "maximum": 9007199254740991
                   },
                   "entries": {
-                    "type": "array",
                     "description": "The document's entries, each without its stamp, compared as a map.",
+                    "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
@@ -363,9 +357,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -374,8 +368,8 @@
                 ]
               },
               "held": {
-                "type": "array",
                 "description": "What the query's cache holds once its answers came.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -398,14 +392,14 @@
                 "type": "object",
                 "properties": {
                   "version": {
+                    "description": "The document's version, stored.json's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "description": "The document's version, stored.json's `cacheDocument`'s."
+                    "maximum": 9007199254740991
                   },
                   "entries": {
-                    "type": "array",
                     "description": "The document's entries, each without its stamp, compared as a map.",
+                    "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
@@ -444,9 +438,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -455,8 +449,8 @@
                 ]
               },
               "held": {
-                "type": "array",
                 "description": "What the query's cache holds once its answers came.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -479,14 +473,14 @@
                 "type": "object",
                 "properties": {
                   "version": {
+                    "description": "The document's version, stored.json's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "description": "The document's version, stored.json's `cacheDocument`'s."
+                    "maximum": 9007199254740991
                   },
                   "entries": {
-                    "type": "array",
                     "description": "The document's entries, each without its stamp, compared as a map.",
+                    "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
@@ -525,9 +519,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -536,15 +530,15 @@
                 ]
               },
               "held": {
-                "type": "array",
                 "description": "What the query's cache holds once its answers came.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
                     "key": {
+                      "description": "stored.json's `wholeKey`.",
                       "type": "string",
-                      "minLength": 1,
-                      "description": "stored.json's `wholeKey`."
+                      "minLength": 1
                     },
                     "value": {
                       "$ref": "https://xynolog.org/protocol/GetEntityTypesResponse.json#/properties/entityTypes"
@@ -562,21 +556,21 @@
                 "type": "object",
                 "properties": {
                   "version": {
+                    "description": "The document's version, stored.json's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "description": "The document's version, stored.json's `cacheDocument`'s."
+                    "maximum": 9007199254740991
                   },
                   "entries": {
-                    "type": "array",
                     "description": "The document's entries, each without its stamp, compared as a map.",
+                    "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "key": {
+                          "description": "stored.json's `wholeKey`.",
                           "type": "string",
-                          "minLength": 1,
-                          "description": "stored.json's `wholeKey`."
+                          "minLength": 1
                         },
                         "value": {
                           "$ref": "https://xynolog.org/protocol/GetEntityTypesResponse.json#/properties/entityTypes"
@@ -610,9 +604,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -621,15 +615,15 @@
                 ]
               },
               "held": {
-                "type": "array",
                 "description": "What the query's cache holds once its answers came.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
                     "key": {
+                      "description": "stored.json's `wholeKey`.",
                       "type": "string",
-                      "minLength": 1,
-                      "description": "stored.json's `wholeKey`."
+                      "minLength": 1
                     },
                     "value": {
                       "$ref": "https://xynolog.org/protocol/GetTagSchemasResponse.json#/properties/tagSchemas"
@@ -647,21 +641,21 @@
                 "type": "object",
                 "properties": {
                   "version": {
+                    "description": "The document's version, stored.json's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "description": "The document's version, stored.json's `cacheDocument`'s."
+                    "maximum": 9007199254740991
                   },
                   "entries": {
-                    "type": "array",
                     "description": "The document's entries, each without its stamp, compared as a map.",
+                    "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "key": {
+                          "description": "stored.json's `wholeKey`.",
                           "type": "string",
-                          "minLength": 1,
-                          "description": "stored.json's `wholeKey`."
+                          "minLength": 1
                         },
                         "value": {
                           "$ref": "https://xynolog.org/protocol/GetTagSchemasResponse.json#/properties/tagSchemas"
@@ -691,12 +685,12 @@
             "additionalProperties": false
           }
         ]
-      }
+      },
+      "minItems": 1
     },
     "refusedWrites": {
-      "type": "array",
-      "minItems": 1,
       "description": "Saves over a storage that refuses the first write of the query's document.",
+      "type": "array",
       "items": {
         "oneOf": [
           {
@@ -704,9 +698,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -715,8 +709,8 @@
                 ]
               },
               "held": {
-                "type": "array",
                 "description": "What the query's cache holds once its answers came.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -739,14 +733,14 @@
                 "type": "object",
                 "properties": {
                   "version": {
+                    "description": "The document's version, stored.json's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "description": "The document's version, stored.json's `cacheDocument`'s."
+                    "maximum": 9007199254740991
                   },
                   "entries": {
-                    "type": "array",
                     "description": "The document's entries, each without its stamp, compared as a map.",
+                    "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
@@ -785,9 +779,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -796,8 +790,8 @@
                 ]
               },
               "held": {
-                "type": "array",
                 "description": "What the query's cache holds once its answers came.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -820,14 +814,14 @@
                 "type": "object",
                 "properties": {
                   "version": {
+                    "description": "The document's version, stored.json's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "description": "The document's version, stored.json's `cacheDocument`'s."
+                    "maximum": 9007199254740991
                   },
                   "entries": {
-                    "type": "array",
                     "description": "The document's entries, each without its stamp, compared as a map.",
+                    "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
@@ -866,9 +860,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -877,8 +871,8 @@
                 ]
               },
               "held": {
-                "type": "array",
                 "description": "What the query's cache holds once its answers came.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
@@ -901,14 +895,14 @@
                 "type": "object",
                 "properties": {
                   "version": {
+                    "description": "The document's version, stored.json's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "description": "The document's version, stored.json's `cacheDocument`'s."
+                    "maximum": 9007199254740991
                   },
                   "entries": {
-                    "type": "array",
                     "description": "The document's entries, each without its stamp, compared as a map.",
+                    "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
@@ -947,9 +941,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -958,15 +952,15 @@
                 ]
               },
               "held": {
-                "type": "array",
                 "description": "What the query's cache holds once its answers came.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
                     "key": {
+                      "description": "stored.json's `wholeKey`.",
                       "type": "string",
-                      "minLength": 1,
-                      "description": "stored.json's `wholeKey`."
+                      "minLength": 1
                     },
                     "value": {
                       "$ref": "https://xynolog.org/protocol/GetEntityTypesResponse.json#/properties/entityTypes"
@@ -984,21 +978,21 @@
                 "type": "object",
                 "properties": {
                   "version": {
+                    "description": "The document's version, stored.json's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "description": "The document's version, stored.json's `cacheDocument`'s."
+                    "maximum": 9007199254740991
                   },
                   "entries": {
-                    "type": "array",
                     "description": "The document's entries, each without its stamp, compared as a map.",
+                    "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "key": {
+                          "description": "stored.json's `wholeKey`.",
                           "type": "string",
-                          "minLength": 1,
-                          "description": "stored.json's `wholeKey`."
+                          "minLength": 1
                         },
                         "value": {
                           "$ref": "https://xynolog.org/protocol/GetEntityTypesResponse.json#/properties/entityTypes"
@@ -1032,9 +1026,9 @@
             "type": "object",
             "properties": {
               "name": {
+                "description": "What the case shows.",
                 "type": "string",
-                "minLength": 1,
-                "description": "What the case shows."
+                "minLength": 1
               },
               "query": {
                 "type": "string",
@@ -1043,15 +1037,15 @@
                 ]
               },
               "held": {
-                "type": "array",
                 "description": "What the query's cache holds once its answers came.",
+                "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
                     "key": {
+                      "description": "stored.json's `wholeKey`.",
                       "type": "string",
-                      "minLength": 1,
-                      "description": "stored.json's `wholeKey`."
+                      "minLength": 1
                     },
                     "value": {
                       "$ref": "https://xynolog.org/protocol/GetTagSchemasResponse.json#/properties/tagSchemas"
@@ -1069,21 +1063,21 @@
                 "type": "object",
                 "properties": {
                   "version": {
+                    "description": "The document's version, stored.json's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "description": "The document's version, stored.json's `cacheDocument`'s."
+                    "maximum": 9007199254740991
                   },
                   "entries": {
-                    "type": "array",
                     "description": "The document's entries, each without its stamp, compared as a map.",
+                    "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "key": {
+                          "description": "stored.json's `wholeKey`.",
                           "type": "string",
-                          "minLength": 1,
-                          "description": "stored.json's `wholeKey`."
+                          "minLength": 1
                         },
                         "value": {
                           "$ref": "https://xynolog.org/protocol/GetTagSchemasResponse.json#/properties/tagSchemas"
@@ -1113,26 +1107,26 @@
             "additionalProperties": false
           }
         ]
-      }
+      },
+      "minItems": 1
     },
     "places": {
-      "type": "array",
-      "minItems": 1,
       "description": "Loads of the stream's places.",
+      "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "name": {
+            "description": "What the case shows.",
             "type": "string",
-            "minLength": 1,
-            "description": "What the case shows."
+            "minLength": 1
           },
           "stored": {
             "$comment": "The places kept under the stream's key, as stored.json's `lastEventIds` would have them or as no such value: JSON, as it is given."
           },
           "storedText": {
-            "type": "string",
-            "description": "The text kept under the stream's key, as it is. Absent when the row gives `stored`."
+            "description": "The text kept under the stream's key, as it is. Absent when the row gives `stored`.",
+            "type": "string"
           },
           "kept": {
             "description": "The places the load keeps: each scope's id, and its place.",
@@ -1147,7 +1141,8 @@
           "kept"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [
@@ -1156,5 +1151,10 @@
     "refusedWrites",
     "places"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

@@ -1,23 +1,23 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BusFrame.json",
-  "type": "object",
   "description": "One frame of the bus stream, as the `data` line of a `bus-event` message carries it (JSON-serialised on one line). `payload` is the channel's payload as its registry entry declares it. A frame on a scoped subscription carries the scope it was published on; a correlated reply carries the `correlationId` of the request it answers.",
+  "type": "object",
   "properties": {
     "channel": {
+      "description": "A channel of the bus registry (specs/src/bus/registry.json).",
       "type": "string",
-      "minLength": 1,
-      "description": "A channel of the bus registry (specs/src/bus/registry.json)."
+      "minLength": 1
     },
     "correlationId": {
+      "description": "The request this frame answers. Present on correlated replies; absent otherwise.",
       "type": "string",
-      "minLength": 1,
-      "description": "The request this frame answers. Present on correlated replies; absent otherwise."
+      "minLength": 1
     },
     "payload": {
+      "description": "The channel's payload. A replayed persisted event is the stored event itself, whose `metadata.sequenceNumber` the message id carries.",
       "type": "object",
-      "additionalProperties": true,
-      "description": "The channel's payload. A replayed persisted event is the stored event itself, whose `metadata.sequenceNumber` the message id carries."
+      "additionalProperties": true
     },
     "scope": {
       "$ref": "https://xynolog.org/protocol/ResourceId.json",

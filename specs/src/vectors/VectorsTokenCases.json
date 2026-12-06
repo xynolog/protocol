@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/VectorsTokenCases.json",
   "description": "vectors/token-cases.json: the claims of the tokens a Qdrant is presented.",
-  "allOf": [
-    {
-      "$ref": "https://xynolog.org/protocol/CaseTable.json"
-    }
-  ],
   "type": "object",
   "properties": {
     "$comment": true,
@@ -30,11 +25,11 @@
                 "type": "object",
                 "properties": {
                   "access": {
+                    "description": "Global manage.",
                     "type": "string",
                     "enum": [
                       "m"
-                    ],
-                    "description": "Global manage."
+                    ]
                   }
                 },
                 "required": [
@@ -48,21 +43,20 @@
                 "properties": {
                   "access": {
                     "type": "array",
-                    "minItems": 1,
                     "items": {
                       "type": "object",
                       "properties": {
                         "collection": {
+                          "description": "A collection of the knowledge base's vector index.",
                           "type": "string",
-                          "pattern": "^[0-9a-f]{64}-(resources|annotations|declined)$",
-                          "description": "A collection of the knowledge base's vector index."
+                          "pattern": "^[0-9a-f]{64}-(resources|annotations|declined)$"
                         },
                         "access": {
+                          "description": "Read.",
                           "type": "string",
                           "enum": [
                             "r"
-                          ],
-                          "description": "Read."
+                          ]
                         }
                       },
                       "required": [
@@ -70,7 +64,8 @@
                         "access"
                       ],
                       "additionalProperties": false
-                    }
+                    },
+                    "minItems": 1
                   }
                 },
                 "required": [
@@ -98,5 +93,10 @@
   "required": [
     "cases"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$ref": "https://xynolog.org/protocol/CaseTable.json"
+    }
+  ]
 }

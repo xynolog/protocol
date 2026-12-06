@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/LibrarianHealth.json",
-  "type": "object",
   "description": "The Librarian's health answer (LIBRARIAN.md § Health). Its port opens last, after it has begun to take requests from the bus, so a Librarian whose health answers is answering.",
+  "type": "object",
   "properties": {
     "status": {
       "type": "string",
@@ -15,8 +15,8 @@
       "description": "The DID of the knowledge base it serves: the one its document names, which that knowledge base said it is before the Librarian reached its stores."
     },
     "actors": {
-      "type": "array",
       "description": "The two actors it runs, `matcher` and `gatherer`.",
+      "type": "array",
       "items": {
         "type": "string",
         "enum": [
@@ -24,8 +24,8 @@
           "gatherer"
         ]
       },
-      "uniqueItems": true,
-      "minItems": 2
+      "minItems": 2,
+      "uniqueItems": true
     }
   },
   "required": [

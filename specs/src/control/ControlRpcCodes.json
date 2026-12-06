@@ -9,25 +9,24 @@
     },
     "codes": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "properties": {
           "number": {
+            "description": "The JSON-RPC error's code.",
             "type": "integer",
             "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "The JSON-RPC error's code."
+            "maximum": 9007199254740991
           },
           "name": {
+            "description": "Its name, as every SDK names it.",
             "type": "string",
-            "pattern": "^[a-z]+(-[a-z]+)*$",
-            "description": "Its name, as every SDK names it."
+            "pattern": "^[a-z]+(-[a-z]+)*$"
           },
           "docs": {
+            "description": "When the launcher answers with it, in prose, by the contract's rules.",
             "type": "string",
-            "pattern": "\\S",
-            "description": "When the launcher answers with it, in prose, by the contract's rules."
+            "pattern": "\\S"
           },
           "data": {
             "$ref": "https://xynolog.org/protocol/ErrorData.json",
@@ -40,7 +39,8 @@
           "docs"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

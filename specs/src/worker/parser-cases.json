@@ -473,8 +473,8 @@
         "text": "",
         "stopReason": "unknown"
       },
-      "calls": 1,
       "countCalls": 0,
+      "calls": 1,
       "refused": {
         "name": "StructuredReadError",
         "stopReason": "unknown"
@@ -496,8 +496,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 0,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -509,8 +509,8 @@
         ],
         "dropped": 0,
         "counted": [],
-        "underReported": [],
-        "unchecked": 0
+        "unchecked": 0,
+        "underReported": []
       }
     },
     {
@@ -527,8 +527,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 0,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -538,8 +538,8 @@
         ],
         "dropped": 0,
         "counted": [],
-        "underReported": [],
-        "unchecked": 0
+        "unchecked": 0,
+        "underReported": []
       }
     },
     {
@@ -576,8 +576,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 0,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -587,8 +587,8 @@
         ],
         "dropped": 0,
         "counted": [],
-        "underReported": [],
-        "unchecked": 0
+        "unchecked": 0,
+        "underReported": []
       }
     },
     {
@@ -613,8 +613,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 2,
       "countCalls": 0,
+      "calls": 2,
       "refused": {
         "name": "DeterministicJobError"
       }
@@ -645,8 +645,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -662,8 +662,8 @@
         "counted": [
           3
         ],
-        "underReported": [],
-        "unchecked": 0
+        "unchecked": 0,
+        "underReported": []
       }
     },
     {
@@ -692,8 +692,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -709,8 +709,8 @@
         "counted": [
           4
         ],
-        "underReported": [],
-        "unchecked": 0
+        "unchecked": 0,
+        "underReported": []
       }
     },
     {
@@ -739,8 +739,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -756,14 +756,14 @@
         "counted": [
           5
         ],
+        "unchecked": 0,
         "underReported": [
           {
             "found": 2,
             "counted": 5,
             "pieceChars": 37
           }
-        ],
-        "unchecked": 0
+        ]
       }
     },
     {
@@ -792,8 +792,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -809,14 +809,14 @@
         "counted": [
           5
         ],
+        "unchecked": 0,
         "underReported": [
           {
             "found": 2,
             "counted": 5,
             "pieceChars": 39
           }
-        ],
-        "unchecked": 0
+        ]
       }
     },
     {
@@ -837,8 +837,8 @@
         "text": "I cannot count them.",
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -848,8 +848,8 @@
         ],
         "dropped": 0,
         "counted": [],
-        "underReported": [],
-        "unchecked": 1
+        "unchecked": 1,
+        "underReported": []
       }
     },
     {
@@ -869,8 +869,8 @@
       "count": {
         "fails": true
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -880,8 +880,8 @@
         ],
         "dropped": 0,
         "counted": [],
-        "underReported": [],
-        "unchecked": 1
+        "unchecked": 1,
+        "underReported": []
       }
     },
     {
@@ -902,8 +902,8 @@
         "text": "There are several mentions of people in this text, including",
         "stopReason": "max_tokens"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -913,8 +913,8 @@
         ],
         "dropped": 0,
         "counted": [],
-        "underReported": [],
-        "unchecked": 1
+        "unchecked": 1,
+        "underReported": []
       }
     },
     {
@@ -939,8 +939,8 @@
         ],
         "stopReason": "max_tokens"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -950,8 +950,8 @@
         ],
         "dropped": 0,
         "counted": [],
-        "underReported": [],
-        "unchecked": 1
+        "unchecked": 1,
+        "underReported": []
       }
     },
     {
@@ -972,8 +972,8 @@
         "elements": [],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -983,8 +983,8 @@
         ],
         "dropped": 0,
         "counted": [],
-        "underReported": [],
-        "unchecked": 1
+        "unchecked": 1,
+        "underReported": []
       }
     },
     {
@@ -1012,8 +1012,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -1023,8 +1023,8 @@
         ],
         "dropped": 0,
         "counted": [],
-        "underReported": [],
-        "unchecked": 1
+        "unchecked": 1,
+        "underReported": []
       }
     },
     {
@@ -1047,8 +1047,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -1058,8 +1058,8 @@
         ],
         "dropped": 0,
         "counted": [],
-        "underReported": [],
-        "unchecked": 1
+        "unchecked": 1,
+        "underReported": []
       }
     },
     {
@@ -1084,8 +1084,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -1095,8 +1095,8 @@
         ],
         "dropped": 0,
         "counted": [],
-        "underReported": [],
-        "unchecked": 1
+        "unchecked": 1,
+        "underReported": []
       }
     },
     {
@@ -1121,8 +1121,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -1132,8 +1132,8 @@
         ],
         "dropped": 0,
         "counted": [],
-        "underReported": [],
-        "unchecked": 1
+        "unchecked": 1,
+        "underReported": []
       }
     },
     {
@@ -1158,8 +1158,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -1169,8 +1169,8 @@
         ],
         "dropped": 0,
         "counted": [],
-        "underReported": [],
-        "unchecked": 1
+        "unchecked": 1,
+        "underReported": []
       }
     },
     {
@@ -1195,8 +1195,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -1206,8 +1206,8 @@
         ],
         "dropped": 0,
         "counted": [],
-        "underReported": [],
-        "unchecked": 1
+        "unchecked": 1,
+        "underReported": []
       }
     },
     {
@@ -1227,16 +1227,16 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 1,
+      "calls": 1,
       "read": {
         "items": [],
         "dropped": 0,
         "counted": [
           0
         ],
-        "underReported": [],
-        "unchecked": 0
+        "unchecked": 0,
+        "underReported": []
       }
     },
     {
@@ -1326,8 +1326,8 @@
         ],
         "stopReason": "end_turn"
       },
-      "calls": 1,
       "countCalls": 0,
+      "calls": 1,
       "read": {
         "items": [
           {
@@ -1337,8 +1337,8 @@
         ],
         "dropped": 2,
         "counted": [],
-        "underReported": [],
-        "unchecked": 0
+        "unchecked": 0,
+        "underReported": []
       }
     }
   ]

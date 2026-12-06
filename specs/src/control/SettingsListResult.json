@@ -2,23 +2,23 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SettingsListResult.json",
   "title": "SettingsListResult",
-  "type": "object",
   "description": "Every setting the launcher keeps: the machine's, then the knowledge base's.",
+  "type": "object",
   "properties": {
     "root": {
-      "type": "string",
-      "description": "The knowledge base whose settings are listed, when one resolved."
+      "description": "The knowledge base whose settings are listed, when one resolved.",
+      "type": "string"
     },
     "unresolved": {
-      "type": "string",
-      "description": "Why no knowledge base resolved, when none did: its settings are not listed."
+      "description": "Why no knowledge base resolved, when none did: its settings are not listed.",
+      "type": "string"
     },
     "settings": {
+      "description": "Each setting.",
       "type": "array",
       "items": {
         "$ref": "https://xynolog.org/protocol/Setting.json"
-      },
-      "description": "Each setting."
+      }
     }
   },
   "required": [

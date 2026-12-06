@@ -9,24 +9,23 @@
     },
     "locales": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "properties": {
           "code": {
+            "description": "The language's code, which names its translation files and its place in a URL.",
             "type": "string",
-            "pattern": "^[a-z]+(-[a-z0-9]+)*$",
-            "description": "The language's code, which names its translation files and its place in a URL."
+            "pattern": "^[a-z]+(-[a-z0-9]+)*$"
           },
           "nativeName": {
+            "description": "What the language calls itself.",
             "type": "string",
-            "pattern": "\\S",
-            "description": "What the language calls itself."
+            "pattern": "\\S"
           },
           "englishName": {
+            "description": "What a model is told a text is written in.",
             "type": "string",
-            "pattern": "\\S",
-            "description": "What a model is told a text is written in."
+            "pattern": "\\S"
           }
         },
         "required": [
@@ -35,7 +34,8 @@
           "englishName"
         ],
         "additionalProperties": false
-      }
+      },
+      "minItems": 1
     }
   },
   "required": [

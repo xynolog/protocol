@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ArchivistHealth.json",
-  "type": "object",
   "description": "The Archivist's liveness answer: it serves, and the actors it hosts.",
+  "type": "object",
   "properties": {
     "status": {
       "type": "string",
@@ -11,6 +11,7 @@
       ]
     },
     "actors": {
+      "description": "The record actors this process hosts: each of the enum's, once, in the order the enum lists them.",
       "type": "array",
       "items": {
         "type": "string",
@@ -22,8 +23,7 @@
       },
       "minItems": 3,
       "maxItems": 3,
-      "uniqueItems": true,
-      "description": "The record actors this process hosts: each of the enum's, once, in the order the enum lists them."
+      "uniqueItems": true
     }
   },
   "required": [

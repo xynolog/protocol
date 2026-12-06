@@ -2,21 +2,21 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JobPollOptions.json",
   "title": "JobPollOptions",
-  "type": "object",
-  "additionalProperties": false,
   "description": "How a job's `pollUntilComplete` asks for the job's status: how long it waits between its asks, and how long it goes on asking. A member left out is client/timing.json's: `jobPollMs` and `jobPollTimeoutMs`.",
+  "type": "object",
   "properties": {
     "everyMs": {
+      "description": "How long it waits between one ask and the next, in milliseconds.",
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991,
-      "description": "How long it waits between one ask and the next, in milliseconds."
+      "maximum": 9007199254740991
     },
     "withinMs": {
+      "description": "How long it goes on asking, from its first ask, before it fails as timed out, in milliseconds.",
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991,
-      "description": "How long it goes on asking, from its first ask, before it fails as timed out, in milliseconds."
+      "maximum": 9007199254740991
     }
-  }
+  },
+  "additionalProperties": false
 }

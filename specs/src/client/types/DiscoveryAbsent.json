@@ -16,9 +16,9 @@
       "description": "Why."
     },
     "diagnostic": {
+      "description": "What was wrong, in words, when there is more to say.",
       "type": "string",
-      "minLength": 1,
-      "description": "What was wrong, in words, when there is more to say."
+      "minLength": 1
     }
   },
   "required": [

@@ -32,13 +32,13 @@
         "description": "The anchored text, a stored decline, or why there is none.",
         "headers": {
           "Cache-Control": {
+            "description": "An answer of `not-yet` becomes the text once the Smelter has read the content, so a cache must revalidate.",
             "schema": {
               "type": "string",
               "enum": [
                 "no-cache"
               ]
-            },
-            "description": "An answer of `not-yet` becomes the text once the Smelter has read the content, so a cache must revalidate."
+            }
           }
         },
         "content": {

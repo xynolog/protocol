@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/MatchSearchRequest.json",
-  "type": "object",
   "description": "Request payload sent on the match:search-request bus channel to find candidate matches.",
+  "type": "object",
   "properties": {
     "resourceId": {
       "$ref": "https://xynolog.org/protocol/ResourceId.json",
@@ -17,15 +17,15 @@
       "description": "Gathered context for the reference annotation"
     },
     "limit": {
+      "description": "Maximum number of candidate results to return",
       "type": "integer",
       "minimum": 1,
-      "maximum": 200,
-      "description": "Maximum number of candidate results to return"
+      "maximum": 200
     },
     "useSemanticScoring": {
+      "description": "Enable semantic similarity scoring in addition to keyword matching",
       "type": "boolean",
-      "default": true,
-      "description": "Enable semantic similarity scoring in addition to keyword matching"
+      "default": true
     }
   },
   "required": [

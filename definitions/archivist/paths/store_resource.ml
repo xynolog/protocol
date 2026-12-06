@@ -1,0 +1,183 @@
+open Xynolog_protocol_schema
+
+let v =
+  Author.path_item Archivist "store-resource"
+    {
+      get = None;
+      put = None;
+      post =
+        Some
+          {
+            operation_id = "storeResource";
+            summary = "Store an upload and record the resource";
+            description =
+              "The gateway's `POST /resources`, forwarded untouched, with the \
+               principal the gateway verified. The Archivist stores the bytes \
+               at `storageUri`, outside git, and records the resource — as a \
+               clone of the token's source when the upload carries \
+               `cloneToken` — attributed to `Xynolog-Principal`. It answers \
+               once the resource is recorded. An upload whose \
+               `Idempotency-Key` the Archivist holds for the same principal \
+               makes nothing new: with the same fields and bytes it is \
+               answered with the resource that key made, and with others it is \
+               refused 422. One that arrives while the first is still being \
+               recorded waits for it. The Archivist holds a key as long as the \
+               resource it made.";
+            tags = None;
+            security = [ [ ("serviceAccount", []) ] ];
+            parameters =
+              Some
+                [
+                  Inline
+                    {
+                      name = "Xynolog-Principal";
+                      in_ = Header;
+                      required = true;
+                      description =
+                        Some
+                          "The DID of the caller the gateway verified. The \
+                           record attributes the resource to it. Believed \
+                           because only a service account can call this route.";
+                      schema = Author.schema ~type_:[ String ] ~min_length:1 ();
+                    };
+                  Inline
+                    {
+                      name = "Xynolog-Roles";
+                      in_ = Header;
+                      required = false;
+                      description =
+                        Some
+                          "That caller's roles, comma-separated; absent when \
+                           it has none. A worker's `xynolog-worker` is what \
+                           obliges its upload to cite a job.";
+                      schema = Author.schema ~type_:[ String ] ();
+                    };
+                  Inline
+                    {
+                      name = "Idempotency-Key";
+                      in_ = Header;
+                      required = true;
+                      description =
+                        Some
+                          "The uploader's name for this upload, as the gateway \
+                           received it: the same on every attempt at one \
+                           upload.";
+                      schema =
+                        Author.schema ~type_:[ String ] ~min_length:1
+                          ~max_length:255 ();
+                    };
+                ];
+            request_body =
+              Some
+                {
+                  required = true;
+                  content =
+                    [
+                      ( "multipart/form-data",
+                        {
+                          schema =
+                            Author.schema
+                              ~ref_:
+                                (Author.ref
+                                   Definitions_schemas.Resource_upload.v)
+                              ();
+                        } );
+                    ];
+                };
+            responses =
+              [
+                ( "200",
+                  Inline
+                    {
+                      description =
+                        "The resource is recorded: by this upload, or by the \
+                         first with its key.";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas
+                                         .Create_resource_response
+                                         .v)
+                                    ();
+                              } );
+                          ];
+                    } );
+                ( "400",
+                  Inline
+                    {
+                      description =
+                        "`Xynolog-Principal` or `Idempotency-Key` is missing; \
+                         the body is not multipart/form-data, or not a \
+                         ResourceUpload; the base media type is not supported; \
+                         or `entityTypes` or `generator` is not what it must \
+                         be. The message names what is wrong.";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas.Error_response.v)
+                                    ();
+                              } );
+                          ];
+                    } );
+                ("401", Ref (Author.file_ref Archivist_unauthorized.v));
+                ( "422",
+                  Inline
+                    {
+                      description =
+                        "The `Idempotency-Key` names a resource its principal \
+                         recorded from other fields or other bytes. Nothing is \
+                         stored or recorded.";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas.Error_response.v)
+                                    ();
+                              } );
+                          ];
+                    } );
+                ( "500",
+                  Inline
+                    {
+                      description =
+                        "The bytes could not be stored, or the record refused \
+                         the resource; the message says why.";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas.Error_response.v)
+                                    ();
+                              } );
+                          ];
+                    } );
+              ];
+            limits = None;
+          };
+    }

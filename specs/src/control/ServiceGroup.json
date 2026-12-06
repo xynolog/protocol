@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ServiceGroup.json",
   "title": "ServiceGroup",
+  "description": "A group of services, as xynolog status reports them and --group names them: a knowledge base's record and its index, the issuer that signs its accounts in, the knowledge workers where people and agents work on it, the providers of its models, and the telemetry that watches them all.",
   "type": "string",
   "enum": [
     "record",
@@ -10,6 +11,5 @@
     "knowledge-workers",
     "providers",
     "telemetry"
-  ],
-  "description": "A group of services, as xynolog status reports them and --group names them: a knowledge base's record and its index, the issuer that signs its accounts in, the knowledge workers where people and agents work on it, the providers of its models, and the telemetry that watches them all."
+  ]
 }

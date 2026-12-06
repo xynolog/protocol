@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BrowsePanelToggleEvent.json",
-  "type": "object",
   "description": "Emitted when a browse panel is toggled",
+  "type": "object",
   "properties": {
     "panel": {
       "type": "string"

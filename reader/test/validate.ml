@@ -16,62 +16,87 @@ let codes = function
   | "failure" -> Some [ "failure.lost"; "failure.late" ]
   | _ -> None
 
-(* The ways [value] is not what x.json's root says, x.json being [document],
-   each as the pointer into the value and why. *)
-let refusals document value =
-  let json = Yojson.Safe.from_string document in
+(* The ways [value] is not what [root], x.json's schema, says, each as the
+   pointer into the value and why. *)
+let refusals root value =
   let schemas ({ file; pointer } : Validate.place) =
-    if file <> "x.json" then None
-    else
-      Option.bind (Decode.at_pointer pointer json) (fun node ->
-          Result.to_option
-            (Result.map fst (Decode.run ~file node Schema.decode)))
+    if file <> "x.json" then None else Schema.at_pointer pointer root
   in
-  match schemas { file = "x.json"; pointer = "" } with
-  | None -> Alcotest.fail "x.json is no schema"
-  | Some schema ->
-      List.map
-        (fun (pointer, message) ->
-          if pointer = "" then message else pointer ^ ": " ^ message)
-        (Validate.errors
-           (Result.get_ok (Decode.ids []))
-           ~codes schemas schema
-           (Yojson.Safe.from_string value)
-           "")
+  List.map
+    (fun (pointer, message) ->
+      if pointer = "" then message else pointer ^ ": " ^ message)
+    (Validate.errors
+       (Result.get_ok (Decode.ids []))
+       ~codes schemas root
+       (Yojson.Safe.from_string value)
+       "")
 
-let holds document value expected () =
-  Alcotest.(check (list string)) value expected (refusals document value)
+let holds root value expected () =
+  Alcotest.(check (list string)) value expected (refusals root value)
 
 let huge = "100000000000000000000"
+let schema = Author.schema
+let text = schema ~type_:[ String ] ()
+let closed = Schema.Boolean_schema false
+
+(* A reference to x.json's [$defs] member [name], written in x.json. *)
+let defined name =
+  { Decode.target = "#/$defs/" ^ name; file = "x.json"; pointer = "" }
 
 let extended =
-  {|{"$defs":{"Members":{"type":"object","properties":{"a":{"type":"string"}}}},
-     "allOf":[{"$ref":"#/$defs/Members"},{"properties":{"b":{"type":"string"}}}],
-     "unevaluatedProperties":false}|}
+  schema
+    ~defs:
+      [ ("Members", schema ~type_:[ Object ] ~properties:[ ("a", text) ] ()) ]
+    ~all_of:
+      [
+        schema ~ref_:(defined "Members") ();
+        schema ~properties:[ ("b", text) ] ();
+      ]
+    ~unevaluated_properties:closed ()
 
 let closed_base =
-  {|{"$defs":{"Base":{"type":"object","properties":{"a":{"type":"string"}},
-                     "unevaluatedProperties":false}},
-     "allOf":[{"$ref":"#/$defs/Base"},{"properties":{"b":{"type":"string"}}}]}|}
+  schema
+    ~defs:
+      [
+        ( "Base",
+          schema ~type_:[ Object ]
+            ~properties:[ ("a", text) ]
+            ~unevaluated_properties:closed () );
+      ]
+    ~all_of:
+      [
+        schema ~ref_:(defined "Base") (); schema ~properties:[ ("b", text) ] ();
+      ]
+    ()
 
 let tagged =
-  {|{"oneOf":[
-      {"properties":{"k":{"enum":["x"]},"x":{"type":"string"}},"required":["k"]},
-      {"properties":{"k":{"enum":["y"]},"y":{"type":"string"}},"required":["k"]}],
-     "unevaluatedProperties":false}|}
+  let tag k =
+    schema
+      ~properties:[ ("k", schema ~enum:[ String_literal k ] ()); (k, text) ]
+      ~required:[ "k" ] ()
+  in
+  schema ~one_of:[ tag "x"; tag "y" ] ~unevaluated_properties:closed ()
 
 let either =
-  {|{"anyOf":[{"properties":{"a":{"type":"string"}}},
-              {"properties":{"b":{"type":"string"}}}],
-     "unevaluatedProperties":false}|}
+  schema
+    ~any_of:
+      [
+        schema ~properties:[ ("a", text) ] ();
+        schema ~properties:[ ("b", text) ] ();
+      ]
+    ~unevaluated_properties:closed ()
 
 let refusing =
-  {|{"properties":{"a":{"type":"string"}},
-     "not":{"properties":{"b":{"type":"integer"}},"required":["b"]},
-     "unevaluatedProperties":false}|}
+  schema
+    ~properties:[ ("a", text) ]
+    ~not_:
+      (schema
+         ~properties:[ ("b", schema ~type_:[ Integer ] ()) ]
+         ~required:[ "b" ] ())
+    ~unevaluated_properties:closed ()
 
-let coded = {|{"type":"string","x-xynolog-codes":["failure"]}|}
-let unstated = {|{"type":"string","x-xynolog-codes":["missing"]}|}
+let coded = schema ~type_:[ String ] ~codes:[ "failure" ] ()
+let unstated = schema ~type_:[ String ] ~codes:[ "missing" ] ()
 
 let () =
   Alcotest.run "validate"
@@ -93,11 +118,13 @@ let () =
       ( "integers",
         [
           case "one past the platform's int is an integer"
-            (holds {|{"type":"integer"}|} huge []);
-          case "and a number" (holds {|{"type":"number","minimum":1}|} huge []);
+            (holds (schema ~type_:[ Integer ] ()) huge []);
+          case "and a number"
+            (holds (schema ~type_:[ Number ] ~minimum:1. ()) huge []);
           case "and is held to a bound"
-            (holds {|{"type":"integer","maximum":65535}|} huge
-               [ "is more than 65535" ]);
+            (holds
+               (schema ~type_:[ Integer ] ~maximum:65535. ())
+               huge [ "is more than 65535" ]);
         ] );
       ( "unevaluatedProperties",
         [

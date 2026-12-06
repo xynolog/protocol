@@ -8,9 +8,9 @@
       "description": "Reference annotation ID"
     },
     "resourceName": {
+      "description": "Name of the resource containing the reference. Absent where no description of that resource is held, and where its name is empty.",
       "type": "string",
-      "minLength": 1,
-      "description": "Name of the resource containing the reference. Absent where no description of that resource is held, and where its name is empty."
+      "minLength": 1
     },
     "target": {
       "type": "object",
@@ -23,8 +23,8 @@
           "type": "object",
           "properties": {
             "exact": {
-              "type": "string",
-              "description": "The selected text that references this resource"
+              "description": "The selected text that references this resource",
+              "type": "string"
             }
           },
           "required": [

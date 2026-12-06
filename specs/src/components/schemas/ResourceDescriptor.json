@@ -1,15 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ResourceDescriptor.json",
-  "type": "object",
   "description": "Metadata about a resource (1:1 with its URI). JSON-LD subject is @id. Link to concrete bytes via representations.",
-  "required": [
-    "@context",
-    "@id",
-    "name",
-    "representations"
-  ],
-  "additionalProperties": true,
+  "type": "object",
   "properties": {
     "@context": {
       "description": "JSON-LD context; URI, object, or array of these.",
@@ -126,6 +119,7 @@
       "format": "date-time"
     },
     "wasDerivedFrom": {
+      "description": "W3C PROV: the resource, or resources, this one was derived from, each by its id",
       "oneOf": [
         {
           "$ref": "https://xynolog.org/protocol/ResourceId.json"
@@ -136,8 +130,7 @@
             "$ref": "https://xynolog.org/protocol/ResourceId.json"
           }
         }
-      ],
-      "description": "W3C PROV: the resource, or resources, this one was derived from, each by its id"
+      ]
     },
     "wasAttributedTo": {
       "$ref": "https://xynolog.org/protocol/OneOrMoreAgents.json",
@@ -173,19 +166,19 @@
       ]
     },
     "archived": {
-      "type": "boolean",
-      "description": "Application-specific: Whether this resource is archived"
+      "description": "Application-specific: Whether this resource is archived",
+      "type": "boolean"
     },
     "entityTypes": {
+      "description": "Application-specific: Entity types for this resource",
       "type": "array",
       "items": {
         "type": "string"
-      },
-      "description": "Application-specific: Entity types for this resource"
+      }
     },
     "isDraft": {
-      "type": "boolean",
-      "description": "Application-specific: Whether this resource is a draft"
+      "description": "Application-specific: Whether this resource is a draft",
+      "type": "boolean"
     },
     "sourceAnnotationId": {
       "$ref": "https://xynolog.org/protocol/AnnotationId.json",
@@ -196,9 +189,16 @@
       "description": "Application-specific: ID of source resource for clones/derivatives"
     },
     "originatedFrom": {
+      "description": "Original URI from a source knowledge base when this resource was imported",
       "type": "string",
-      "format": "uri",
-      "description": "Original URI from a source knowledge base when this resource was imported"
+      "format": "uri"
     }
-  }
+  },
+  "required": [
+    "@context",
+    "@id",
+    "name",
+    "representations"
+  ],
+  "additionalProperties": true
 }
