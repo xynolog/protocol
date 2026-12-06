@@ -6,8 +6,10 @@
    even with whole directories gone, it is refused nowhere. Two values
    written to one file are refused at it. A copy that holds a JSON file the
    model places nowhere, in specs/src or a corpus directory, is refused at
-   it (Spec.layout, Corpus.layout), and so is one with a fixture not named
-   in kebab case. *)
+   it (Spec.layout, Corpus.layout), and so is one with a fixture, or a
+   directory the model places nothing in, not named in kebab case; a
+   directory the model places a file in is the model's to refuse, and the
+   files' layout leaves it. *)
 
 let failures = ref 0
 
@@ -213,10 +215,47 @@ let () =
     specs
     "smelter/fixtures/Stray.pdf: /: is named Stray, and a file that names no \
      component is named in kebab case";
+  laid_out
+    ~why:"has a directory the model places nothing in not named in kebab case"
+    (fun copied ->
+      Sys.mkdir
+        (Filename.concat copied "specs/src/smelter/fixtures/Stray_Dir")
+        0o755;
+      written "specs/src/smelter/fixtures/Stray_Dir/stray.pdf" "" copied)
+    specs
+    "smelter/fixtures/Stray_Dir: /: is a directory named Stray_Dir, and a \
+     directory's name is in kebab case";
   laid_out ~why:"holds a JSON file in a corpus directory no case is placed at"
     (written "conformance/sdk/wire/stray-case.json" "{}\n")
     (fun copied -> Corpus.layout ~root:copied cases)
     "conformance/sdk/wire/stray-case.json: /: a file the model does not know"
+
+(* The model, with librarian/elements' schemas placed under
+   librarian/Elements, and a copy that holds them there: the model refuses
+   that directory's name, and the files' layout refuses nothing. *)
+let () =
+  let from = "librarian/elements" and onto = "librarian/Elements" in
+  let moved =
+    {
+      spec with
+      schemas =
+        List.map
+          (fun (file, schema) ->
+            if Filename.dirname file = from then
+              (Filename.concat onto (Filename.basename file), schema)
+            else (file, schema))
+          spec.schemas;
+    }
+  in
+  let copied = copied () in
+  let source = Filename.concat copied "specs/src" in
+  Sys.rename (Filename.concat source from) (Filename.concat source onto);
+  match Spec.layout ~root:source moved with
+  | [] -> ()
+  | errors ->
+      fail
+        "A copy whose directory the model places files in was laid out as [%s]"
+        (String.concat "; " (List.map Decode.error_to_string errors))
 
 let () =
   if !failures > 0 then (

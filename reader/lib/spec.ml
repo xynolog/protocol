@@ -419,12 +419,33 @@ let fixtures_of (extraction : Tables.Smelter_extraction_cases.t) =
 let is_readme file = Filename.basename file = "README.md"
 let stem file = Filename.remove_extension (Filename.basename file)
 
+(* Each directory [file] is in, from its own up to specs/src's top. *)
+let rec parents file =
+  match Filename.dirname file with
+  | "." -> []
+  | parent -> parent :: parents parent
+
+(* D5: each of [directories] not named in kebab case. *)
+let misnamed_directories directories =
+  List.sort_uniq compare directories
+  |> List.filter_map (fun directory ->
+      let name = Filename.basename directory in
+      if Places.is_kebab name then None
+      else
+        Some
+          (refusal directory ""
+             (Printf.sprintf
+                "is a directory named %s, and a directory's name is in kebab \
+                 case"
+                name)))
+
 (* What of specs/src at [root] is not where the model places what it holds:
    a file the model does not know, but a README.md and a fixture; a fixture
    smelter/extraction-cases.json names that Protocol does not have; a case
-   table off an area's top; and a directory or a file not named in kebab case,
-   but a component's file, which is named in PascalCase, and a README.md, D5's
-   one exception. *)
+   table off an area's top; a directory the model places nothing in not named
+   in kebab case (the model refuses its own: [held_refusals]); and a file not
+   named in kebab case, but a component's file, which is named in PascalCase,
+   and a README.md, D5's one exception. *)
 let layout ~root (spec : t) =
   let on_disk = walk root "" in
   let held = Hashtbl.create 1024 in
@@ -435,24 +456,15 @@ let layout ~root (spec : t) =
       let is_fixture file =
         String.starts_with ~prefix:(fixture_directory ^ "/") file
       in
-      (* D5: every directory is named in kebab case. *)
       let directory_names =
-        let rec parents file =
-          match Filename.dirname file with
-          | "." -> []
-          | parent -> parent :: parents parent
+        let placed =
+          List.sort_uniq compare
+            (Hashtbl.fold (fun file () found -> parents file @ found) held [])
         in
-        List.sort_uniq compare (List.concat_map parents on_disk)
-        |> List.filter_map (fun directory ->
-            let name = Filename.basename directory in
-            if Places.is_kebab name then None
-            else
-              Some
-                (refusal directory ""
-                   (Printf.sprintf
-                      "is a directory named %s, and a directory's name is in \
-                       kebab case"
-                      name)))
+        misnamed_directories
+          (List.filter
+             (fun directory -> not (List.mem directory placed))
+             (List.concat_map parents on_disk))
       in
       let unknown =
         List.filter_map
@@ -1075,6 +1087,11 @@ let held_refusals (spec : t) ~references ~checked =
       decoded []
     |> List.sort compare
   in
+  (* D5: every directory the model places a file in is named in kebab case. *)
+  let directory_names =
+    misnamed_directories
+      (Hashtbl.fold (fun file _ found -> parents file @ found) decoded [])
+  in
   let listed_names =
     List.concat_map
       (fun (document : Openapi.document) ->
@@ -1131,14 +1148,14 @@ let held_refusals (spec : t) ~references ~checked =
       Places.services
   in
   unrefused
-    (orphan_schemas @ untaken @ path_item_names @ component_files @ listed_names
-   @ shared_responses @ empty_services @ validation @ public_api
-   @ client_surface @ mcp_rules @ reply_bounds @ offset_units @ registry_rules
-   @ followed_rules @ jobs_rules @ archivist_rules @ smelter_rules
-   @ identifiers_rules @ client_types_rules @ protocol_rules @ control_rules
-   @ retry_rules @ binary_rules @ worker_rules @ librarian_rules @ graph_rules
-   @ shape_rules @ codes_rules @ telemetry_rules @ logged_rules
-   @ option_defaults @ timing_rules)
+    (orphan_schemas @ untaken @ path_item_names @ component_files
+   @ directory_names @ listed_names @ shared_responses @ empty_services
+   @ validation @ public_api @ client_surface @ mcp_rules @ reply_bounds
+   @ offset_units @ registry_rules @ followed_rules @ jobs_rules
+   @ archivist_rules @ smelter_rules @ identifiers_rules @ client_types_rules
+   @ protocol_rules @ control_rules @ retry_rules @ binary_rules @ worker_rules
+   @ librarian_rules @ graph_rules @ shape_rules @ codes_rules @ telemetry_rules
+   @ logged_rules @ option_defaults @ timing_rules)
 
 (* [spec], each file walked as it holds it ([Author.visit]). *)
 let stamp visit (spec : t) =

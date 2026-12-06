@@ -46,7 +46,7 @@ let refused specs ~why change expected =
 (* The cases whose refusal a rules module, Validate or a check of what
    Protocol says raises, each a change to the model; a change to how a file
    is spelled stays a copy's. *)
-let classified_on_the_model = 315
+let classified_on_the_model = 317
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -1976,6 +1976,23 @@ let () =
         (Filename.concat copied "librarian/Elements"))
     "librarian/Elements: /: is a directory named Elements, and a directory's \
      name is in kebab case";
+  refuses ~why:"has a directory not named in kebab case" "librarian/Elements"
+    (fun (spec : Spec.t) ->
+      let from = "librarian/elements/" in
+      {
+        spec with
+        schemas =
+          List.map
+            (fun (file, schema) ->
+              if String.starts_with ~prefix:from file then
+                ( "librarian/Elements/"
+                  ^ String.sub file (String.length from)
+                      (String.length file - String.length from),
+                  schema )
+              else (file, schema))
+            spec.schemas;
+      })
+    "/: is a directory named Elements, and a directory's name is in kebab case";
   refused specs ~why:"has a case table in an area not named in kebab case"
     (fun copied ->
       Sys.mkdir (Filename.concat copied "Stray_Area") 0o755;
@@ -1984,6 +2001,25 @@ let () =
         (identified "notes-cases.json" {|"type":"object"|}))
     "Stray_Area: /: is a directory named Stray_Area, and a directory's name is \
      in kebab case";
+  refuses ~why:"has an area not named in kebab case" "Stray_Area"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        schemas =
+          spec.schemas
+          @ [
+              ( "Stray_Area/Notes.json",
+                Schema.Schema
+                  {
+                    Schema.empty with
+                    schema = Some ();
+                    id = Some (id "Notes.json");
+                    type_ = Some [ Object ];
+                  } );
+            ];
+      })
+    "/: is a directory named Stray_Area, and a directory's name is in kebab \
+     case";
   refused specs ~why:"names a fixture's file not in kebab case"
     (fun copied ->
       write (Filename.concat copied "smelter/fixtures/Stray.pdf") "")
