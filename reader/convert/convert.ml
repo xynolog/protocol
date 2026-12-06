@@ -238,7 +238,7 @@ let reference context (reference : Decode.reference) =
       match place_of target with
       | (Path_item _ | Parameter _ | Response _) when fragment = "" ->
           ( "(Author.file_ref " ^ module_named context target ^ ".v)",
-            (Author.stamp_reference context.file ""
+            (Author.lowering.reference context.file ""
                { target; file = ""; pointer = "" })
               .target )
       | _ -> fail "names %s by its path, which file_ref cannot" reference.target

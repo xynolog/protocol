@@ -129,7 +129,7 @@ let tables =
       fail "the tables, read moved, are refused";
       spec.tables
   | Ok moved ->
-      let stamped = Tables.stamp moved in
+      let stamped = Tables.stamp Author.lowering moved in
       if stamped <> spec.tables then
         fail "the tables, lowered at their files, are not what the reader read";
       stamped

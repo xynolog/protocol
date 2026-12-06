@@ -1,8 +1,7 @@
 (* census.exe SPECS: the model reads every file of Protocol's specs/src. It
-   refuses itself changed to say what Protocol does not, each change printed
-   as specs/src and read again; and a copy of specs/src laid out, named or
-   spelled otherwise than the model prints it, or that has what the model
-   does not know, or lacks what it names. *)
+   refuses itself changed to say what Protocol does not; and a copy of
+   specs/src laid out, named or spelled otherwise than the model prints it,
+   or that has what the model does not know, or lacks what it names. *)
 
 let rec copy source target =
   if Sys.is_directory source then (
@@ -43,40 +42,18 @@ let refused specs ~why change expected =
   change copied;
   refused_with ~what:"A copy" ~why expected (messages (Spec.load copied))
 
-(* specs/src as the model [spec] prints it: each JSON file the model's, and
-   each other file of [specs] as it is. *)
-let printed specs (spec : Spec.t) =
-  let target = Filename.concat (Filename.temp_dir "census" "") "src" in
-  let rec others source target =
-    if Sys.is_directory source then (
-      Sys.mkdir target 0o755;
-      Array.iter
-        (fun name ->
-          others (Filename.concat source name) (Filename.concat target name))
-        (Sys.readdir source))
-    else if not (Filename.check_suffix source ".json") then copy source target
-  in
-  others specs target;
-  List.iter
-    (fun (file, json) ->
-      match Repository.canonical json with
-      | Ok text -> write (Filename.concat target file) text
-      | Error what -> failwith (file ^ ": cannot be spelled: " ^ what))
-    (Print.files spec);
-  target
-
 (* The cases whose refusal a rules module, Validate or a check of what
    Protocol says raises, each a change to the model; a change to how a file
    is spelled stays a copy's. *)
-let classified_on_the_model = 275
+let classified_on_the_model = 276
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
    gives. *)
-let model_refused specs spec ~why change expected =
+let model_refused spec ~why change expected =
   incr asserted_on_the_model;
   refused_with ~what:"A model" ~why expected
-    (messages (Spec.load (printed specs (change spec))))
+    (List.map Decode.error_to_string (Spec.refusals (change spec)))
 
 let rewrite path change =
   write path (Yojson.Safe.to_string (change (Yojson.Safe.from_file path)))
@@ -138,26 +115,6 @@ let changed specs ~why file place change expected =
 
 let surface specs ~why place change expected =
   changed specs ~why "client/surface.json" place change expected
-
-(* [text] with each character outside the Basic Multilingual Plane written as
-   JSON's escape of its UTF-16 surrogates: the same value, spelled in ASCII. *)
-let escape_astral text =
-  let out = Buffer.create (String.length text) in
-  let rec from i =
-    if i < String.length text then (
-      let decoded = String.get_utf_8_uchar text i in
-      let length = Uchar.utf_decode_length decoded in
-      let code = Uchar.to_int (Uchar.utf_decode_uchar decoded) in
-      if code > 0xFFFF then
-        let v = code - 0x10000 in
-        Printf.bprintf out "\\u%04x\\u%04x"
-          (0xD800 lor (v lsr 10))
-          (0xDC00 lor (v land 0x3FF))
-      else Buffer.add_string out (String.sub text i length);
-      from (i + length))
-  in
-  from 0;
-  Buffer.contents out
 
 (* [items] with the one at [index] changed. *)
 let nth index change items =
@@ -553,7 +510,7 @@ let () =
         exit 1
   in
   let refuses ~why file change expected =
-    model_refused specs spec ~why change (file ^ ": " ^ expected)
+    model_refused spec ~why change (file ^ ": " ^ expected)
   in
   (* A table's value is of the type its schema states, through a reference
      into another table's schema too: content.get's content.stream, which
@@ -2509,14 +2466,28 @@ let () =
             })))
     "/properties/size: speaks of an offset or of characters and does not say \
      \"code points\": \"How many characters the piece was cut at.\"";
-  refused specs ~why:"spells a counting table's astral characters in ASCII"
-    (fun copied ->
-      let path = Filename.concat copied "text/offset-cases.json" in
-      write path
-        (escape_astral (In_channel.with_open_bin path In_channel.input_all)))
-    "text/offset-cases.json: /: counts offsets or lengths of text and has no \
-     character outside the Basic Multilingual Plane to tell code points from \
-     UTF-16 code units or bytes";
+  refuses ~why:"has a counting table hold no astral character"
+    "text/offset-cases.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           text_offset_cases =
+             {
+               t.text_offset_cases with
+               cases =
+                 List.filter
+                   (fun case ->
+                     not
+                       (String.exists
+                          (fun c -> Char.code c >= 0xF0)
+                          (Yojson.Safe.to_string
+                             (Tables.Text_offset_cases.encode_cases_item case))))
+                   t.text_offset_cases.cases;
+             };
+         }))
+    "/: counts offsets or lengths of text and has no character outside the \
+     Basic Multilingual Plane to tell code points from UTF-16 code units or \
+     bytes";
   refuses ~why:"lets a cancellation name more than a job"
     "components/schemas/JobCancelRequest.json"
     (schema "components/schemas/JobCancelRequest.json"

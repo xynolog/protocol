@@ -31,6 +31,19 @@
  (action
   (run %{test} %{project_root}/specs/src)))
 
+; The walk over the model gives each schema and reference where its file
+; holds it, and every reference the files hold.
+(test
+ (name walked)
+ (modules walked)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries xynolog_protocol yojson)
+ (deps
+  (source_tree %{project_root}/specs/src))
+ (action
+  (run %{test} %{project_root}/specs/src)))
+
 (test
  (name registry_rules)
  (modules registry_rules)

@@ -147,3 +147,22 @@ let canonical (json : Yojson.Safe.t) =
               (each members))
   in
   Result.map (fun () -> Buffer.contents out ^ "\n") (value 0 json)
+
+(* Each file of [values], paths, and its text, as [canonical] spells its
+   value; or each file whose value it cannot spell. *)
+let spelled values =
+  let unspellable file what =
+    {
+      Decode.file;
+      pointer = "";
+      message = Printf.sprintf "holds %s, which the printer cannot spell" what;
+    }
+  in
+  List.fold_right
+    (fun (file, value) rest ->
+      match (canonical value, rest) with
+      | Ok text, Ok others -> Ok ((file, text) :: others)
+      | Ok _, Error errors -> Error errors
+      | Error what, Ok _ -> Error [ unspellable file what ]
+      | Error what, Error errors -> Error (unspellable file what :: errors))
+    values (Ok [])

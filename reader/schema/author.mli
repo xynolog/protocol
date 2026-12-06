@@ -3,6 +3,17 @@
     lowered to what the reader reads of its file. A reference is written to the
     value it names, not to its file's name, so what it names is there. *)
 
+type visit = {
+  reference : string -> string -> Decode.reference -> Decode.reference;
+      (** [reference file pointer reference]: the reference written in [file] at
+          [pointer]. *)
+  schema : string -> string -> Schema.t -> unit;
+      (** Given each JSON Schema, every one a value holds, its own and those it
+          holds, with the file and the pointer it is at. *)
+}
+(** What a stamp does at each reference and each JSON Schema a value holds,
+    walking it as its file holds it. *)
+
 type 'a placed
 (** A value, and the place its file is at. *)
 
@@ -106,9 +117,13 @@ val file_ref : 'a placed -> Decode.reference
 (** {1 Tables and corpus cases} *)
 
 val table :
-  string -> string -> stamp:(string -> string -> 'a -> 'a) -> 'a -> 'a placed
+  string ->
+  string ->
+  stamp:(visit -> string -> string -> 'a -> 'a) ->
+  'a ->
+  'a placed
 (** [table area stem ~stamp rows]: the table [stem] of [area].
-    [stamp file pointer] writes each reference its rows hold in [file], under
+    [stamp visit file pointer] walks its rows as [file] holds them, under
     [pointer]: its model's [stamp]. *)
 
 val case : string -> string -> 'a -> 'a placed
@@ -117,10 +132,22 @@ val case : string -> string -> 'a -> 'a placed
 
 (** {1 Writing references} *)
 
-val stamp_schema : string -> string -> Schema.t -> Schema.t
-(** [stamp_schema file pointer schema]: [schema], written in [file] at
-    [pointer], each reference it holds written where it is. *)
+val lowering : visit
+(** Each reference written in its file, naming what it names, as [lower] writes
+    it. *)
 
-val stamp_reference : string -> string -> Decode.reference -> Decode.reference
-(** [stamp_reference file pointer reference]: [reference], naming what it names,
-    written in [file] at [pointer]. *)
+val stamp_schema : visit -> string -> string -> Schema.t -> Schema.t
+(** [stamp_schema visit file pointer schema]: [schema], walked as [file] holds
+    it at [pointer]. *)
+
+val stamp_document :
+  visit -> string -> string -> Openapi.document -> Openapi.document
+
+val stamp_path_item :
+  visit -> string -> string -> Openapi.path_item -> Openapi.path_item
+
+val stamp_parameter :
+  visit -> string -> string -> Openapi.parameter -> Openapi.parameter
+
+val stamp_response :
+  visit -> string -> string -> Openapi.response -> Openapi.response

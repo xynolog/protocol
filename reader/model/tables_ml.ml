@@ -3,11 +3,11 @@
 
    Each table is a module named as its schema (Places.model_of), of types,
    strict decoders, the encoders that write what they read, and [stamp], which
-   writes each reference a value holds where the value is written; its own
-   model [t], [decode], [encode] and [stamp] last. Then [t], every table's
-   model, [load], which decodes each table through its own, [encode], each
-   table's file and the table as it holds it, and [stamp], each table with its
-   references written in its file. *)
+   walks a value as its file holds it ([Author.visit]); its own model [t],
+   [decode], [encode] and [stamp] last. Then [t], every table's model, [load],
+   which decodes each table through its own, [encode], each table's file and
+   the table as it holds it, and [stamp], each table walked as its file holds
+   it. *)
 
 open Xynolog_protocol_schema
 open Model
@@ -226,11 +226,11 @@ let print_decl buffer = function
         cases;
       Buffer.add_string buffer "\n"
 
-(* Stamping. A type's stamper writes each reference a value of it holds
-   where the value is written: its file, and the JSON Pointer of each
-   reference in it. A type holds a reference when it is one, a JSON Schema, or
-   is made of what holds one; a type that holds none has no stamper, but a
-   model's own [t], whose [stamp] is the identity. *)
+(* Stamping. A type's stamper walks a value of it as its file holds it,
+   giving its visit each reference and each JSON Schema it holds, with the
+   file and the JSON Pointer each is at. A type holds a reference when it is
+   one, a JSON Schema, or is made of what holds one; a type that holds none
+   has no stamper, but a model's own [t], whose [stamp] is the identity. *)
 let stamper_name = function "t" -> "stamp" | name -> "stamp_" ^ name
 
 (* Whether a value of a type of [decls] holds a reference: [decls] are each
@@ -257,8 +257,8 @@ let holding decls =
   holds
 
 let rec stamper = function
-  | Reference -> "Author.stamp_reference"
-  | Json_schema -> "Author.stamp_schema"
+  | Reference -> "visit.Author.reference"
+  | Json_schema -> "(Author.stamp_schema visit)"
   | List t ->
       Printf.sprintf
         "(fun file pointer vs -> List.mapi (fun i v -> %s file (pointer ^ \
@@ -272,7 +272,7 @@ let rec stamper = function
   | Nullable t ->
       Printf.sprintf "(fun file pointer -> Option.map (%s file pointer))"
         (stamper t)
-  | Named name -> stamper_name name
+  | Named name -> Printf.sprintf "(%s visit)" (stamper_name name)
   | (String | Int | Float | Bool | Json | Constant _) as ty ->
       invalid_arg
         ("a type that holds no reference has no stamper: " ^ type_expr ty)
@@ -280,7 +280,8 @@ let rec stamper = function
 let print_stamp holds buffer = function
   | Record (name, fields) when List.exists (fun f -> holds f.ty) fields ->
       let held = List.filter (fun f -> holds f.ty) fields in
-      Printf.bprintf buffer "let %s file pointer (v : %s) : %s =\n  { %s"
+      Printf.bprintf buffer
+        "let %s (visit : Author.visit) file pointer (v : %s) : %s =\n  { %s"
         (stamper_name name) name name
         (if List.length held = List.length fields then "" else "v with ");
       List.iter
@@ -297,7 +298,8 @@ let print_stamp holds buffer = function
         held;
       Buffer.add_string buffer "}\n\n"
   | Variant (name, cases) when List.exists (fun c -> holds c.payload) cases ->
-      Printf.bprintf buffer "let %s file pointer : %s -> %s = function\n"
+      Printf.bprintf buffer
+        "let %s (visit : Author.visit) file pointer : %s -> %s = function\n"
         (stamper_name name) name name;
       List.iter
         (fun c ->
@@ -310,7 +312,7 @@ let print_stamp holds buffer = function
       Buffer.add_string buffer "\n"
   | Record ("t", _) | Variant ("t", _) | Enum ("t", _) ->
       Buffer.add_string buffer
-        "let stamp (_ : string) (_ : string) (v : t) = v\n\n"
+        "let stamp (_ : Author.visit) (_ : string) (_ : string) (v : t) = v\n\n"
   | Record _ | Variant _ | Enum _ -> ()
 
 let write { tables; harness } =
@@ -383,12 +385,12 @@ let write { tables; harness } =
   Buffer.add_string buffer "  ]\n";
   Buffer.add_string buffer
     "\n\
-     (* Each table, its references written in its file. *)\n\
-     let stamp tables =\n\
+     (* Each table, walked as its file holds it. *)\n\
+     let stamp visit tables =\n\
     \  {\n";
   List.iter
     (fun (table, model) ->
-      Printf.bprintf buffer "    %s = %s.stamp %S \"\" tables.%s;\n" model
+      Printf.bprintf buffer "    %s = %s.stamp visit %S \"\" tables.%s;\n" model
         (String.capitalize_ascii model)
         table model)
     derived;

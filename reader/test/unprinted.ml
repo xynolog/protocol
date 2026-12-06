@@ -88,11 +88,34 @@ let canonical json =
   | Ok text -> text
   | Error what -> failwith what
 
+(* [text] with each character outside the Basic Multilingual Plane written as
+   JSON's escape of its UTF-16 surrogates: the same value, spelled in ASCII. *)
+let escape_astral text =
+  let out = Buffer.create (String.length text) in
+  let rec from i =
+    if i < String.length text then (
+      let decoded = String.get_utf_8_uchar text i in
+      let length = Uchar.utf_decode_length decoded in
+      let code = Uchar.to_int (Uchar.utf_decode_uchar decoded) in
+      if code > 0xFFFF then
+        let v = code - 0x10000 in
+        Printf.bprintf out "\\u%04x\\u%04x"
+          (0xD800 lor (v lsr 10))
+          (0xDC00 lor (v land 0x3FF))
+      else Buffer.add_string out (String.sub text i length);
+      from (i + length))
+  in
+  from 0;
+  Buffer.contents out
+
 let () =
   refused ~why:"writes a schema's keywords in another order"
     "specs/src/components/schemas/JobId.json" (function
     | `Assoc members -> canonical (`Assoc (List.rev members))
     | _ -> failwith "JobId.json holds no object");
+  refused ~why:"spells a counting table's astral characters in ASCII"
+    "specs/src/text/offset-cases.json" (fun json ->
+      escape_astral (canonical json));
   refused ~why:"writes a corpus case on one line"
     "conformance/sdk/wire/emit-uncounted.json" (fun json ->
       Yojson.Safe.to_string json ^ "\n");

@@ -91,7 +91,7 @@ let () =
       List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
       fail "the reader refuses %s" specs
   | Ok spec -> (
-      let printed = Print.files spec in
+      let printed = Spec.files spec in
       let written = Places.json_files specs "" in
       let named = List.map fst printed in
       List.iter
