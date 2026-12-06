@@ -3,8 +3,11 @@
    with one file whose value is the same and whose members' order or
    spelling is not the printer's is refused at that file, and at no other;
    so is a copy without a file the printer writes; written by the printer,
-   it is refused nowhere. Two values written to one file are refused at
-   it. *)
+   even with whole directories gone, it is refused nowhere. Two values
+   written to one file are refused at it. A copy that holds a JSON file the
+   model places nowhere, in specs/src or a corpus directory, is refused at
+   it (Spec.layout, Corpus.layout), and so is one with a fixture not named
+   in kebab case. *)
 
 let failures = ref 0
 
@@ -55,8 +58,8 @@ let () =
       List.iter prerr_endline files;
       fail "%d files are not as the printer writes them" (List.length files)
 
-(* A copy of ROOT's Protocol with [file]'s value written by [spell]. *)
-let copied_with file spell =
+(* A copy of ROOT's Protocol: its specs/src and its corpus. *)
+let copied () =
   let copied = Filename.temp_dir "unprinted" "" in
   List.iter
     (fun directory ->
@@ -68,6 +71,11 @@ let copied_with file spell =
             (Filename.concat (Filename.concat copied directory) area))
         (if directory = "specs" then [ "src" ] else [ "sdk"; "worker" ]))
     [ "specs"; "conformance" ];
+  copied
+
+(* A copy of ROOT's Protocol with [file]'s value written by [spell]. *)
+let copied_with file spell =
+  let copied = copied () in
   let path = Filename.concat copied file in
   let text =
     spell
@@ -152,11 +160,22 @@ let () =
         (String.concat "; " (List.map Decode.error_to_string errors))
   | Ok _ -> fail "Two cases written to %s were printed" file
 
+let rec removed path =
+  if Sys.is_directory path then (
+    Array.iter
+      (fun name -> removed (Filename.concat path name))
+      (Sys.readdir path);
+    Sys.rmdir path)
+  else Sys.remove path
+
 let () =
   let copied =
     copied_with "conformance/sdk/wire/emit-uncounted.json" (fun json ->
         Yojson.Safe.to_string json ^ "\n")
   in
+  List.iter
+    (fun directory -> removed (Filename.concat copied directory))
+    [ "specs/src/retry"; "conformance/sdk/live" ];
   match Print.write ~root:copied spec cases with
   | Error errors ->
       List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
@@ -167,6 +186,37 @@ let () =
       | files ->
           fail "A copy, written by the printer, was refused at [%s]"
             (String.concat "; " files))
+
+(* A copy with [change] made to its files, refused by [layout] with
+   [expected], among the refusals it gives. *)
+let laid_out ~why change layout expected =
+  let copied = copied () in
+  change copied;
+  let found = List.map Decode.error_to_string (layout copied) in
+  if not (List.mem expected found) then
+    fail "A copy that %s was not refused with:\n  %s\nbut with [%s]" why
+      expected (String.concat "; " found)
+
+let written file text copied =
+  Out_channel.with_open_bin (Filename.concat copied file) (fun out ->
+      Out_channel.output_string out text)
+
+let () =
+  let specs copied =
+    Spec.layout ~root:(Filename.concat copied Repository.specs) spec
+  in
+  laid_out ~why:"holds a JSON file in specs/src the model places nowhere"
+    (written "specs/src/retry/stray.json" "{}\n")
+    specs "retry/stray.json: /: a file the model does not know";
+  laid_out ~why:"names a fixture's file not in kebab case"
+    (written "specs/src/smelter/fixtures/Stray.pdf" "")
+    specs
+    "smelter/fixtures/Stray.pdf: /: is named Stray, and a file that names no \
+     component is named in kebab case";
+  laid_out ~why:"holds a JSON file in a corpus directory no case is placed at"
+    (written "conformance/sdk/wire/stray-case.json" "{}\n")
+    (fun copied -> Corpus.layout ~root:copied cases)
+    "conformance/sdk/wire/stray-case.json: /: a file the model does not know"
 
 let () =
   if !failures > 0 then (
