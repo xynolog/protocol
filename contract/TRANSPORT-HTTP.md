@@ -198,8 +198,8 @@ status 1 before it serves.
   refused 400. A `scope` is a resource's id and is held to the same rule,
   on an emit and in each `scoped` entry of a subscription; so are an
   annotation target's `source`, a reference body's `source`, and a
-  description's `wasDerivedFrom`. The reader's identifier rules
-  (`reader/lib/identifiers_rules.ml`, `make validate`) hold the spec to it: a
+  description's `wasDerivedFrom`. The compiler's identifier rules
+  (`compiler/lib/identifiers_rules.ml`, `make validate`) hold the spec to it: a
   property named for an id that refers to no kind, and a case the rule
   does not agree with, fail them. The gateway is held to it by its suite,
   which sends every string the table says a kind accepts and every one it

@@ -4,7 +4,9 @@ A black-box suite for workers. A worker written on an SDK is put through one
 corpus of cases against a real gateway, with the suite playing the
 dispatcher, and must do on the wire, and report to its author, what
 [the worker contract](../../contract/WORKER-CONTRACT.md) says. The
-corpus is data: a case is a JSON file, the same file for every language.
+corpus is data: a case is a JSON file, the same file for every language,
+which the compiler prints from its value in
+[`../../definitions/corpus/worker`](../../definitions/corpus/worker) (`make generate`).
 What differs per language is a **worker driver**, a small program that turns
 the suite's operations into calls on that SDK's worker surface and writes
 back what happened.
@@ -140,7 +142,7 @@ case does not wait out ten seconds or fifteen minutes. A worker case may name
 only the rows a worker reads: a row of the transport's record (`record`
 `transport`, such as `reconnectMs`, `lazyRemoveMs` and `lingerMs`) and a
 member of `ClaimOptions` (`jobClaimTimeoutMs`, `heldJobStallMs`,
-`heldJobStallCheckMs` and `markCommitTimeoutMs`). The reader refuses a case
+`heldJobStallCheckMs` and `markCommitTimeoutMs`). The compiler refuses a case
 that names another, and a driver applies every one a case names.
 
 ## Steps a worker case adds

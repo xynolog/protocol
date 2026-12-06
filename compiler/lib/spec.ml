@@ -382,7 +382,7 @@ let assemble ~gateway ~archivist ~path_items ~parameters ~responses ~schemas
     ids;
   }
 
-(* Spec, lowered from what Author places: each file the value the reader reads
+(* Spec, lowered from what Author places: each file the value a reader reads
    there, each kind in its files' order. The rules are not run here. *)
 let lower ~gateway ~archivist ~path_items ~parameters ~responses ~schemas tables
     =
@@ -578,7 +578,7 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   let* texts = Repository.spelled (files spec) in
   let files = List.map fst texts in
   let documents = [ spec.gateway; spec.archivist ] in
-  (* What a document, and a path item it names, names: the files the reader
+  (* What a document, and a path item it names, names: the files a reader
      reads as path items, parameters and responses. *)
   let named values references =
     let named = named_files spec.ids files references in

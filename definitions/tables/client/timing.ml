@@ -94,8 +94,9 @@ let v =
                gateway waits for the Archivist as the Archivist's document \
                states (specs/src/archivist/openapi.json): this deadline is \
                longer than its `connectSeconds` and `readSeconds` together, \
-               and the hold is shorter than `readSeconds`, which the reader's \
-               protocol rules (`reader/lib/protocol_rules.ml`) hold.";
+               and the hold is shorter than `readSeconds`, which the \
+               compiler's protocol rules (`compiler/lib/protocol_rules.ml`) \
+               hold.";
           };
           {
             name = "requestRetryPauseMs";

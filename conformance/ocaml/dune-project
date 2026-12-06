@@ -4,8 +4,8 @@
 (license Apache-2.0)
 (package
  (name xynolog-conformance)
- (synopsis "Protocol's conformance harness, on Protocol's reader")
- (description "Launches the implementations a manifest names, stands in for their peers, and holds what they do to what the reader reads of Protocol.")
+ (synopsis "Protocol's conformance harness, on Protocol's compiler")
+ (description "Launches the implementations a manifest names, stands in for their peers, and holds what they do to Protocol as definitions/ writes it.")
  (depends
   (ocaml (= 5.5.2))
   xynolog-protocol

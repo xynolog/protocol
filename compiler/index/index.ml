@@ -134,8 +134,8 @@ let list names =
 
 let schemas () =
   print_string
-    ("(* definitions/schemas/'s index, written by reader/index from its files. \
-      *)\n\n\
+    ("(* definitions/schemas/'s index, written by compiler/index from its \
+      files. *)\n\n\
       let schemas = "
     ^ list (List.map snd (modules "schemas" ~flat:true))
     ^ "\n")
@@ -169,7 +169,8 @@ let definitions () =
   match !refused with
   | [] ->
       print_string
-        ("(* definitions/'s index, written by reader/index from its files. *)\n\n\
+        ("(* definitions/'s index, written by compiler/index from its files. \
+          *)\n\n\
           let gateway = " ^ gateway ^ ".v\nlet archivist = " ^ archivist
        ^ ".v\nlet path_items = "
         ^ list (gateway_items @ archivist_items)

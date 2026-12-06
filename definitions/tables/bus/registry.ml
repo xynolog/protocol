@@ -7,8 +7,9 @@ let v =
       comment =
         "AUTHORITY for the Xynolog event bus: channels, their payloads, and \
          the request/reply operations. Every SDK's channel table is generated \
-         from this file — edit here, then run `make generate` in sdk, whose \
-         consumer-owned generator writes every SDK's. Payload schemas \
+         from this table, which is written in protocol's \
+         definitions/tables/bus/registry.ml: `make generate` in sdk runs the \
+         consumer-owned generator that writes every SDK's. Payload schemas \
          themselves live in the OpenAPI components; `validate` names the one a \
          channel carries on the wire. A channel's delivery class (positioned, \
          correlated or passing: what a subscriber is promised when its stream \
@@ -19,8 +20,8 @@ let v =
          blocks written before the entry (\"\" where the listing breaks, a \
          `section`, a `comment`, or a `doc` of the entry itself), and \
          `trailing`, a note after it on its line; prose is a list of \
-         paragraphs, each a text or a list of `items`. The reader in reader/ \
-         holds it to that.";
+         paragraphs, each a text or a list of `items`. The compiler in \
+         compiler/ holds it to that.";
       channel_order =
         {
           event_map =

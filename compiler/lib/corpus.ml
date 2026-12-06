@@ -21,7 +21,7 @@
      with a [record] or a [member], and a worker case's a row of the
      transport's record or a member of ClaimOptions.
 
-   The reader's check holds the corpus, as definitions/ writes it, with
+   The compiler's check holds the corpus, as definitions/ writes it, with
    [refusals], which reads no file, and its files with [layout]. *)
 
 module Case = Tables.Conformance_case
@@ -345,7 +345,7 @@ let refusals (spec : Spec.t) cases =
                       [
                         refuse (at / member)
                           (Printf.sprintf
-                             "is a member of %s, whose schema the reader \
+                             "is a member of %s, whose schema the compiler \
                               cannot read"
                              record);
                       ]

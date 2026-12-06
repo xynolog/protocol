@@ -1,6 +1,6 @@
 (** Protocol written as OCaml values: each JSON Schema, OpenAPI file, table and
     corpus case, placed by its kind, its area and its name ([Places.place]), and
-    lowered to what the reader reads of its file. A reference is written to the
+    lowered to what a reader reads of its file. A reference is written to the
     value it names, not to its file's name, so what it names is there. *)
 
 type visit = {
@@ -20,8 +20,8 @@ type 'a placed
 val place : 'a placed -> Places.place
 
 val lower : 'a placed -> string * 'a
-(** Its file, and the value as the reader reads it there: each reference it
-    holds written in that file, at its place in it. *)
+(** Its file, and the value as a reader reads it there: each reference it holds
+    written in that file, at its place in it. *)
 
 (** {1 JSON Schemas} *)
 

@@ -16,9 +16,9 @@ let v =
          must give it, and either its `schema` (a component, a member within \
          one, or a client type of specs/src/client/types, so that every object \
          is named; or a scalar where none states it) or, for a callback, the \
-         schema of what each call hands it (`calls`). Protocol's reader holds \
-         each case to its method's `parameters` \
-         (reader/lib/client_surface.ml): a case gives no argument the method \
+         schema of what each call hands it (`calls`). Protocol's compiler \
+         holds each case to its method's `parameters` \
+         (compiler/lib/client_surface.ml): a case gives no argument the method \
          does not take, every one it requires, and each as its parameter's \
          schema says. A null is a value, which a caller gives only where the \
          schema admits it. Every SDK takes each parameter the table states, \

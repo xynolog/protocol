@@ -70,7 +70,7 @@ let v =
          raise are client types: client/types/SessionEnded.json, \
          PermissionDenied.json and KbIdentityConflict.json. \
          specs/src/client/surface.json's `sessionNotices` module says where \
-         each SDK declares them. The reader holds each `expect` to \
+         each SDK declares them. The compiler holds each `expect` to \
          client/surface.json: each value a unit's member holds is what the \
          member's `gives` says, and null only where the member may hold \
          nothing. Nothing holds this table yet to the bus registry or the \

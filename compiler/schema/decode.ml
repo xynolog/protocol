@@ -197,8 +197,8 @@ let resolve ids reference =
   | None ->
       invalid_arg
         (Printf.sprintf
-           "%s, written in %s, names an $id no schema states, which the reader \
-            refuses before it resolves a reference"
+           "%s, written in %s, names an $id no schema states, which the \
+            compiler refuses before it resolves a reference"
            reference.target reference.file)
 
 let child cursor token json =

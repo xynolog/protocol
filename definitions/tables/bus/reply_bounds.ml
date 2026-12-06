@@ -14,8 +14,8 @@ let v =
          with a `maximum`), or as one that `grows`, saying with what. A \
          `grows` entry is an answer not yet bounded. Lists inside a resource's \
          descriptor or an annotation are the record's, bounded by the write \
-         that made them, and are not walked. The reader in reader/ holds the \
-         registry to this table both ways: a list it names that is gone or \
+         that made them, and are not walked. The compiler in compiler/ holds \
+         the registry to this table both ways: a list it names that is gone or \
          bounded fails, and so does a reply's list it does not name.";
       replies =
         [

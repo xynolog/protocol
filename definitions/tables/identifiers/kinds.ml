@@ -10,7 +10,7 @@ let v =
          `properties` are the property names that always carry that kind, \
          wherever they appear in the spec; `accepts` and `refuses` are strings \
          the rule takes and does not, each with why. `others` are properties \
-         named like an id that carry something else. The reader's \
+         named like an id that carry something else. The compiler's \
          Identifiers_rules holds the spec to this file: every property so \
          named refers to its kind, every case agrees with its kind's pattern, \
          and a property whose name ends in `Id` or `Ids` that is in neither \

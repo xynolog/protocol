@@ -256,7 +256,7 @@ let method_refusals ~ids ~codes ~schema_at ~fixtures ~at ~called
         unnamed
         @
         match schema_at place with
-        | None -> [ refusal place.pointer "is no schema the reader can read" ]
+        | None -> [ refusal place.pointer "is no schema the compiler can read" ]
         | Some schema ->
             List.map
               (fun (pointer, message) -> refusal pointer message)
@@ -1056,7 +1056,7 @@ let expect_refusals ~ids ~read_json ~schema_at surface =
                 | None ->
                     [
                       refusal schema_place.pointer
-                        "is no schema the reader can read";
+                        "is no schema the compiler can read";
                     ]
                 | Some schema ->
                     List.map
@@ -1183,7 +1183,7 @@ let expect_refusals ~ids ~read_json ~schema_at surface =
                                   | None ->
                                       [
                                         refusal place.pointer
-                                          "is no schema the reader can read";
+                                          "is no schema the compiler can read";
                                       ]
                                   | Some schema ->
                                       List.map
