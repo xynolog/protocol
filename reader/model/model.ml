@@ -1148,3 +1148,16 @@ let of_schemas ~tables ~harness schemas =
                   Error { Decode.file; pointer; message = "names nothing" })
       end) in
       D.run ()
+
+let of_placed ~harness schemas =
+  let tables =
+    List.sort compare
+      (List.filter_map
+         (fun schema ->
+           match Author.place schema with
+           | Places.Table_schema (area, stem) ->
+               Some (Places.file (Table (area, stem)))
+           | _ -> None)
+         schemas)
+  in
+  of_schemas ~tables ~harness (List.map Author.lower schemas)

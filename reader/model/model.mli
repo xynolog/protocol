@@ -84,3 +84,11 @@ val of_schemas :
     order, and then of [harness], the harness's models' schemas, derived from
     [schemas], each a JSON Schema and its path from specs/src, as [derive]
     derives them from the files; or every refusal. *)
+
+val of_placed :
+  harness:string list ->
+  Xynolog_protocol_schema.Schema.t Xynolog_protocol_schema.Author.placed list ->
+  (t, string list) result
+(** [of_placed ~harness schemas]: [of_schemas] of [schemas], each placed by
+    Author: its tables, in their files' order, each named by its schema's place
+    ([Places.Table_schema]). *)

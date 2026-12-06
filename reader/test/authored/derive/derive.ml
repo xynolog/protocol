@@ -10,19 +10,8 @@ let schemas =
     Gateway.Gateway_media_token.v;
   ]
 
-let tables =
-  List.filter_map
-    (fun schema ->
-      match Author.place schema with
-      | Places.Table_schema (area, stem) ->
-          Some (Places.file (Table (area, stem)))
-      | _ -> None)
-    schemas
-
 let () =
-  match
-    Model.of_schemas ~tables ~harness:[] (List.map Author.lower schemas)
-  with
+  match Model.of_placed ~harness:[] schemas with
   | Ok model -> print_string (Tables_ml.write model)
   | Error refusals ->
       List.iter prerr_endline refusals;

@@ -1,8 +1,9 @@
 (* derived.exe SPECS: Model derives from table schemas given as values what it
    derives from their files. Given every JSON Schema the reader read of SPECS,
-   and its tables, it derives the models it derives from SPECS, and Tables_ml
-   writes the same tables.ml of each, which defines no name twice where the
-   last would hide the first. A schema given as a value is held to
+   and its tables, it derives the models it derives from SPECS; so it does of
+   definitions/' JSON Schemas, placed (Model.of_placed); and Tables_ml writes
+   the same tables.ml of each, which defines no name twice where the last
+   would hide the first. A schema given as a value is held to
    what its decoder admits and Protocol does not, as one read from its file
    is: a table's schema with a oneOf of no schema is refused. *)
 
@@ -79,20 +80,32 @@ let () =
     | Ok model -> Tables_ml.write model
     | Error refusals -> refused refusals "Model refuses the schemas as values"
   in
-  if from_values <> from_files then (
-    let lines = String.split_on_char '\n' in
-    let rec first n = function
-      | a :: rest, b :: rest' when a = b -> first (n + 1) (rest, rest')
-      | a, b ->
-          let line = function [] -> "(the end)" | l :: _ -> l in
-          Printf.eprintf
-            "tables.ml from the schemas as values differs at line %d:\n\
-            \  from the files:  %s\n\
-            \  from the values: %s\n"
-            n (line a) (line b)
-    in
-    first 1 (lines from_files, lines from_values);
-    exit 1);
+  let from_definitions =
+    match
+      Model.of_placed ~harness:Places.harness_models
+        Definitions_schemas.Index.schemas
+    with
+    | Ok model -> Tables_ml.write model
+    | Error refusals -> refused refusals "Model refuses definitions/' schemas"
+  in
+  let differs what text =
+    if text <> from_files then (
+      let lines = String.split_on_char '\n' in
+      let rec first n = function
+        | a :: rest, b :: rest' when a = b -> first (n + 1) (rest, rest')
+        | a, b ->
+            let line = function [] -> "(the end)" | l :: _ -> l in
+            Printf.eprintf
+              "tables.ml from %s differs at line %d:\n\
+              \  from the files: %s\n\
+              \  from %s: %s\n"
+              what n (line a) what (line b)
+      in
+      first 1 (lines from_files, lines text);
+      exit 1)
+  in
+  differs "the schemas as values" from_values;
+  differs "definitions/' schemas" from_definitions;
   (match defined_twice from_files with
   | [] -> ()
   | twice ->

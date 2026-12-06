@@ -26,7 +26,6 @@
 (rule
  (targets index.ml)
  (deps
-  (source_tree schemas)
   (source_tree gateway)
   (source_tree archivist)
   (source_tree tables)
@@ -34,4 +33,7 @@
  (action
   (with-stdout-to
    index.ml
-   (run %{exe:../reader/index/index.exe} %{project_root}/definitions))))
+   (run
+    %{exe:../reader/index/index.exe}
+    definitions
+    %{project_root}/definitions))))

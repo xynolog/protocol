@@ -1,8 +1,8 @@
-(* index.exe DEFINITIONS: the text of definitions/'s index, from the modules
-   of its libraries at DEFINITIONS. Each value is listed by its kind, as
-   Spec.lower and the corpus take them, and each kind is told by the
+(* index.exe definitions DEFINITIONS: the text of definitions/'s index, from
+   the modules of its libraries at DEFINITIONS. Each value is listed by its
+   kind, as Spec.lower and the corpus take them, and each kind is told by the
    directory Places places its files in:
-   - schemas/: every JSON Schema;
+   - schemas/: every JSON Schema, as schemas/' own index lists them;
    - gateway/ and archivist/: each document's OpenAPI document, path items,
      parameters and responses, in their directories of specs/src, less
      archivist/;
@@ -10,13 +10,19 @@
      table with no module, or a module of no table, does not compile;
    - corpus/: each case of the conformance corpus.
    A flat library's module is named by its file; a qualified library's by its
-   directories, then its file. A module elsewhere is refused. *)
+   directories, then its file. A module elsewhere is refused.
 
-let definitions =
+   index.exe schemas DEFINITIONS: the text of schemas/' own index, every JSON
+   Schema, which derive.exe derives the tables' models from before any table
+   is built. A library's index.ml, at its top, is the one index.exe writes of
+   it, and no value. *)
+
+let index, definitions =
   match Sys.argv with
-  | [| _; definitions |] -> definitions
+  | [| _; ("definitions" | "schemas") as index; definitions |] ->
+      (index, definitions)
   | _ ->
-      prerr_endline "usage: index.exe DEFINITIONS";
+      prerr_endline "usage: index.exe (definitions | schemas) DEFINITIONS";
       exit 2
 
 (* Every .ml file under [directory], as a path from it, in order. *)
@@ -36,7 +42,7 @@ let capitalized path =
     (String.split_on_char '/' (Filename.remove_extension path))
 
 (* [library]'s modules: each one's directory from the library's, and its path
-   as another library names it. *)
+   as the library names it. *)
 let modules library ~flat =
   List.map
     (fun path ->
@@ -51,9 +57,13 @@ let modules library ~flat =
           ]
         else capitalized path
       in
-      (directory, String.concat "." (("Definitions_" ^ library) :: named)))
-    (sources (Filename.concat definitions library) "")
+      (directory, String.concat "." named))
+    (List.filter
+       (fun path -> path <> "index.ml")
+       (sources (Filename.concat definitions library) ""))
 
+(* [named], a module of [library], as another library names it. *)
+let qualified library named = "Definitions_" ^ library ^ "." ^ named
 let refused = ref []
 
 let refuse fmt =
@@ -79,7 +89,11 @@ let directory_of ~within place =
    responses, each told by its directory. *)
 let document library document ~within =
   let at place = directory_of ~within place in
-  let found = modules library ~flat:true in
+  let found =
+    List.map
+      (fun (directory, named) -> (directory, qualified library named))
+      (modules library ~flat:true)
+  in
   let of_kind place =
     List.filter_map
       (fun (directory, named) ->
@@ -118,14 +132,21 @@ let list names =
   ^ String.concat "" (List.map (fun named -> "    " ^ named ^ ".v;\n") names)
   ^ "  ]"
 
-let () =
+let schemas () =
+  print_string
+    ("(* definitions/schemas/'s index, written by reader/index from its files. \
+      *)\n\n\
+      let schemas = "
+    ^ list (List.map snd (modules "schemas" ~flat:true))
+    ^ "\n")
+
+let definitions () =
   let gateway, gateway_items, gateway_parameters, gateway_responses =
     document "gateway" Gateway ~within:""
   in
   let archivist, archivist_items, archivist_parameters, archivist_responses =
     document "archivist" Archivist ~within:(Places.document_directory Archivist)
   in
-  let schemas = List.map snd (modules "schemas" ~flat:true) in
   let tables =
     List.map
       (fun (directory, named) ->
@@ -137,10 +158,14 @@ let () =
                   (List.nth (List.rev (String.split_on_char '.' named)) 0);
               ])
         in
-        (field, named))
+        (field, qualified "tables" named))
       (modules "tables" ~flat:false)
   in
-  let cases = List.map snd (modules "corpus" ~flat:false) in
+  let cases =
+    List.map
+      (fun (_, named) -> qualified "corpus" named)
+      (modules "corpus" ~flat:false)
+  in
   match !refused with
   | [] ->
       print_string
@@ -152,7 +177,7 @@ let () =
         ^ list (gateway_parameters @ archivist_parameters)
         ^ "\nlet responses = "
         ^ list (gateway_responses @ archivist_responses)
-        ^ "\nlet schemas = " ^ list schemas
+        ^ "\nlet schemas = Definitions_schemas.Index.schemas"
         ^ "\n\nlet tables : Tables.t =\n  {\n"
         ^ String.concat ""
             (List.map
@@ -163,3 +188,5 @@ let () =
   | refusals ->
       List.iter prerr_endline (List.rev refusals);
       exit 1
+
+let () = if index = "schemas" then schemas () else definitions ()

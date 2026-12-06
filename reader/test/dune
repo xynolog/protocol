@@ -122,8 +122,8 @@
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
  (libraries definitions xynolog_protocol yojson))
 
-; Model derives from table schemas given as values what it derives from their
-; files: derive.exe's value input.
+; Model derives from table schemas given as values, the reader's and
+; definitions/', what it derives from their files: derive.exe's value input.
 (test
  (name derived)
  (modules derived)
@@ -135,7 +135,7 @@
    Xynolog_protocol_model
    -open
    Xynolog_protocol))
- (libraries xynolog_protocol xynolog_protocol_model)
+ (libraries definitions_schemas xynolog_protocol xynolog_protocol_model)
  (deps
   (source_tree %{project_root}/specs/src))
  (action

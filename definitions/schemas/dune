@@ -1,9 +1,22 @@
 ; Each JSON Schema of specs/src, written with Author: a module named by its
 ; file's stem (Places.module_of), which its $id makes Protocol's only one of
-; that name, in its area's directory, in snake case.
+; that name, in its area's directory, in snake case. Its index, written from
+; its files, lists them all: derive.exe derives the tables' models from them.
 (include_subdirs unqualified)
 
 (library
  (name definitions_schemas)
  (public_name xynolog-protocol.definitions.schemas)
  (libraries xynolog_protocol_schema))
+
+(rule
+ (targets index.ml)
+ (deps
+  (source_tree .))
+ (action
+  (with-stdout-to
+   index.ml
+   (run
+    %{exe:../../reader/index/index.exe}
+    schemas
+    %{project_root}/definitions))))
