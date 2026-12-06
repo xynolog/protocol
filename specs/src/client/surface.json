@@ -4924,7 +4924,8 @@
           "kind": "constant",
           "named": {
             "go": "SignInFile",
-            "haskell": "signInFileName"
+            "haskell": "signInFileName",
+            "swift": "signInFileName"
           }
         },
         {

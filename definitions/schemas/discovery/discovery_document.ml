@@ -4,7 +4,7 @@ let v =
   Author.schema_file "discovery" "DiscoveryDocument"
     (Author.schema ~title:"DiscoveryDocument"
        ~description:
-         "The launcher's KB discovery document — the schema authority for \
+         "The launcher's KB discovery document — the schema of \
           <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) \
           regenerates on every stack mutation and the Browser container mounts \
           read-only at /discovery. NOT an API endpoint: a static document \

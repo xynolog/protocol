@@ -7802,7 +7802,11 @@ let v =
                     member = "fileName";
                     named =
                       Some
-                        [ ("go", "SignInFile"); ("haskell", "signInFileName") ];
+                        [
+                          ("go", "SignInFile");
+                          ("haskell", "signInFileName");
+                          ("swift", "signInFileName");
+                        ];
                     names = None;
                     value = None;
                   };
