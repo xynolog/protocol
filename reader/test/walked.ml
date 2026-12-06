@@ -1,5 +1,6 @@
-(* walked.exe SPECS: the walk over the model ([Spec.stamp]) gives each JSON
-   Schema and each reference the model holds where its file holds it. At the
+(* walked.exe: the walk over the model ([Spec.stamp]), as definitions/ writes
+   it, gives each JSON Schema and each reference the model holds where its
+   file holds it. At the
    pointer it is given, the file as the printer writes it holds that schema,
    or that reference's "$ref"; and every "$ref" the files hold is one the walk
    gives. *)
@@ -14,16 +15,11 @@ let fail fmt =
     fmt
 
 let spec =
-  match Sys.argv with
-  | [| _; specs |] -> (
-      match Spec.load specs with
-      | Ok spec -> spec
-      | Error errors ->
-          List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
-          exit 1)
-  | _ ->
-      prerr_endline "usage: walked.exe SPECS";
-      exit 2
+  match Definitions.spec with
+  | Ok spec -> spec
+  | Error errors ->
+      List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
+      exit 1
 
 let printed = Spec.files spec
 let schemas = ref []

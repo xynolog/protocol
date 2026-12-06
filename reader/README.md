@@ -35,7 +35,7 @@ the run. `make reader` runs `check`, `make bundle` runs `bundle`,
 | [`convert/`](convert/) | | `convert.exe`, which writes `definitions/` from what the reader reads of `specs/src` and the corpus: each file a module of values written with `Author`, each reference written to the value it names. |
 | [`index/`](index/) | | `index.exe`, which writes `definitions/`'s index from its files, each value listed by its kind: a dune rule in `definitions/dune` runs it, so no index is committed. |
 | [`bin/`](bin/) | | The `xynolog-protocol` program. |
-| [`test/`](test/) | | The reader's own tests, among them a census that the model reads every file of `specs/src` and refuses itself and copies of its files changed, that the walk over the model gives each schema and reference where its file holds it (`walked`), and in `test/authored/` files of Protocol written with `Author` and built in stages: their schemas, then the models derived from them, then their rows; and that what `definitions/` writes is what the reader reads (`defined`). |
+| [`test/`](test/) | | The reader's own tests, among them a census that the model, as `definitions/` writes it, refuses itself changed, and the reader copies of `specs/src` changed, that the walk over the model gives each schema and reference where its file holds it (`walked`), and in `test/authored/` files of Protocol written with `Author` and built in stages: their schemas, then the models derived from them, then their rows; and that what `definitions/` writes is what the reader reads (`defined`). |
 
 ## Reading Protocol from another repository
 

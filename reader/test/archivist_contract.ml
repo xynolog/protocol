@@ -1,13 +1,15 @@
 (* archivist_contract.exe ROOT: contract/ARCHIVIST.md, under Protocol's ROOT,
-   names what the Archivist keeps and answers, and a copy of it that leaves
-   one of them out is refused. *)
+   names what the Archivist keeps and answers, as definitions/ writes it, and
+   a copy of it that leaves one of them out is refused. *)
 
 let root = Sys.argv.(1)
 
 let spec =
-  match Spec.load (Filename.concat root "specs/src") with
+  match Definitions.spec with
   | Ok spec -> spec
-  | Error _ -> failwith "Protocol's specs/src does not load"
+  | Error errors ->
+      List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
+      exit 1
 
 let registry = spec.tables.bus_registry
 

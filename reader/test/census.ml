@@ -1,7 +1,8 @@
-(* census.exe SPECS: the model reads every file of Protocol's specs/src. It
-   refuses itself changed to say what Protocol does not; and a copy of
-   specs/src laid out, named or spelled otherwise than the model prints it,
-   or that has what the model does not know, or lacks what it names. *)
+(* census.exe SPECS: the model, as definitions/ writes it, refuses itself
+   changed to say what Protocol does not; and the reader of Protocol's
+   specs/src, SPECS, refuses a copy of it laid out, named or spelled
+   otherwise than the model prints it, or that has what the model does not
+   know, or lacks what it names. *)
 
 let rec copy source target =
   if Sys.is_directory source then (
@@ -501,11 +502,11 @@ let () =
         exit 2
   in
   let spec =
-    match Spec.load specs with
+    match Definitions.spec with
     | Ok spec -> spec
     | Error errors ->
         List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
-        Printf.eprintf "Protocol has %d refusals\n" (List.length errors);
+        Printf.eprintf "definitions/ has %d refusals\n" (List.length errors);
         exit 1
   in
   let refuses ~why file change expected =
@@ -4201,27 +4202,27 @@ let () =
     incr failures);
   if !failures > 0 then exit 1;
   print_endline
-    "The model reads every file of Protocol, and refuses itself changed, or a \
-     copy of its files, with a stray file, a missing table, a dangling \
-     reference, a schema without its dialect or its $id, an $id within a file \
-     or twice, a schema named by its path, an unknown keyword, a missing path \
-     item, a table without its schema, a schema without its table, a case \
-     table off an area's top, a value its schema refuses, a component the \
-     gateway does not list, a service's schema it lists, a gateway route or a \
-     component that refers into a service's area, Archivist's own schema among \
-     the components, a client surface case whose arguments are not its \
-     method's parameters, a reply's list neither bounded nor named, an offset \
-     whose unit is unsaid, a job protocol that disagrees with itself, an \
-     Archivist stated short, a graph schema that names what neither it nor the \
-     codec holds, an id nothing checks, a client type that disagrees with what \
-     restates it, a control schema named by other than its $id, a retry row \
-     its rule's sets disagree with, a base64 case RFC 4648 disagrees with, a \
-     channel a service follows or applies that the registry lacks or records \
-     otherwise than its table says, a service's own row of a message every \
-     service logs, a shape case its schema disagrees with, a server URL its \
-     variables disagree with, a malformed or ambiguous path, a path parameter \
-     undeclared or unnamed, a parameter or an operationId twice, a response \
-     keyed by no status, an operation without the 2xx or the 4xx it owes, a \
-     timing overridden where nothing is or where another is, an integer with \
-     no maximum or one past 2^53 - 1, or a protocol fact left to the code; and \
-     it reads each value as the type its schema states"
+    "The model, as definitions/ writes it, refuses itself changed, and the \
+     reader a copy of its files, with a stray file, a missing table, a \
+     dangling reference, a schema without its dialect or its $id, an $id \
+     within a file or twice, a schema named by its path, an unknown keyword, a \
+     missing path item, a table without its schema, a schema without its \
+     table, a case table off an area's top, a value its schema refuses, a \
+     component the gateway does not list, a service's schema it lists, a \
+     gateway route or a component that refers into a service's area, \
+     Archivist's own schema among the components, a client surface case whose \
+     arguments are not its method's parameters, a reply's list neither bounded \
+     nor named, an offset whose unit is unsaid, a job protocol that disagrees \
+     with itself, an Archivist stated short, a graph schema that names what \
+     neither it nor the codec holds, an id nothing checks, a client type that \
+     disagrees with what restates it, a control schema named by other than its \
+     $id, a retry row its rule's sets disagree with, a base64 case RFC 4648 \
+     disagrees with, a channel a service follows or applies that the registry \
+     lacks or records otherwise than its table says, a service's own row of a \
+     message every service logs, a shape case its schema disagrees with, a \
+     server URL its variables disagree with, a malformed or ambiguous path, a \
+     path parameter undeclared or unnamed, a parameter or an operationId \
+     twice, a response keyed by no status, an operation without the 2xx or the \
+     4xx it owes, a timing overridden where nothing is or where another is, an \
+     integer with no maximum or one past 2^53 - 1, or a protocol fact left to \
+     the code; and it reads each value as the type its schema states"

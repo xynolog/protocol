@@ -1,9 +1,10 @@
-(* corpus.exe ROOT: the reader holds the conformance corpus (Corpus), given as
-   values, to its schema and to the spec, ROOT's. A corpus of one case per
-   layer is accepted, and each change below to one of its cases is refused
-   with the refusal it names, among those it gives. Each case is written as
-   its file would hold it and read through the case's model; what the model
-   cannot hold, Corpus.of_json refuses as it reads the JSON. *)
+(* corpus.exe: the reader holds the conformance corpus (Corpus), given as
+   values, to its schema and to the spec, as definitions/ writes it. A corpus
+   of one case per layer is accepted, and each change below to one of its
+   cases is refused with the refusal it names, among those it gives. Each
+   case is written as its file would hold it and read through the case's
+   model; what the model cannot hold, Corpus.of_json refuses as it reads the
+   JSON. *)
 
 let failures = ref 0
 
@@ -15,16 +16,11 @@ let fail fmt =
     fmt
 
 let spec =
-  match Sys.argv with
-  | [| _; root |] -> (
-      match Spec.load (Filename.concat root "specs/src") with
-      | Ok spec -> spec
-      | Error errors ->
-          List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
-          exit 1)
-  | _ ->
-      prerr_endline "usage: corpus.exe ROOT";
-      exit 2
+  match Definitions.spec with
+  | Ok spec -> spec
+  | Error errors ->
+      List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
+      exit 1
 
 (* A case of each layer, each what its layer reads. *)
 let wire =

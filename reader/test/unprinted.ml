@@ -1,6 +1,6 @@
 (* unprinted.exe ROOT: each JSON file of ROOT's specs/src, and each case of its
-   conformance corpus, is as the printer writes what the reader read of it.
-   A copy with one file whose value is the same and whose members' order or
+   conformance corpus, is as the printer writes it of definitions/. A copy
+   with one file whose value is the same and whose members' order or
    spelling is not the printer's is refused at that file, and at no other;
    so is a copy without a file the printer writes; written by the printer,
    it is refused nowhere. Two values written to one file are refused at
@@ -22,17 +22,16 @@ let root =
       prerr_endline "usage: unprinted.exe ROOT";
       exit 2
 
-let read root =
-  match
-    (Spec.load (Filename.concat root Repository.specs), Corpus.all ~root)
-  with
-  | Ok spec, Ok cases -> (spec, cases)
-  | Error errors, _ | _, Error errors ->
+let spec =
+  match Definitions.spec with
+  | Ok spec -> spec
+  | Error errors ->
       List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
       exit 1
 
+let cases = Definitions.cases
+
 let refused_at root =
-  let spec, cases = read root in
   List.map
     (fun (error : Decode.error) -> error.file)
     (Print.unprinted ~root spec cases)
@@ -130,7 +129,6 @@ let () =
   let file = "specs/src/components/schemas/JobId.json" in
   let copied = copied_with file canonical in
   Sys.remove (Filename.concat copied file);
-  let spec, cases = read root in
   match Print.unprinted ~root:copied spec cases with
   | [ { file = refused; message; _ } ]
     when refused = file
@@ -143,7 +141,6 @@ let () =
         (String.concat "; " (List.map Decode.error_to_string errors))
 
 let () =
-  let spec, cases = read root in
   let twice = List.hd cases in
   let file = Corpus.file twice in
   match Print.texts spec (cases @ [ twice ]) with
@@ -160,7 +157,6 @@ let () =
     copied_with "conformance/sdk/wire/emit-uncounted.json" (fun json ->
         Yojson.Safe.to_string json ^ "\n")
   in
-  let spec, cases = read copied in
   match Print.write ~root:copied spec cases with
   | Error errors ->
       List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;

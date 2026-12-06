@@ -19,13 +19,14 @@
   (:standard -open Xynolog_protocol_schema))
  (libraries xynolog_protocol_schema alcotest))
 
-; The model reads every file of specs/src, and refuses copies of it changed.
+; The model, as definitions/ writes it, refuses itself changed; the reader of
+; specs/src refuses copies of it changed.
 (test
  (name census)
  (modules census)
  (flags
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
- (libraries xynolog_protocol yojson)
+ (libraries definitions xynolog_protocol yojson)
  (deps
   (source_tree %{project_root}/specs/src))
  (action
@@ -38,11 +39,7 @@
  (modules walked)
  (flags
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
- (libraries xynolog_protocol yojson)
- (deps
-  (source_tree %{project_root}/specs/src))
- (action
-  (run %{test} %{project_root}/specs/src)))
+ (libraries definitions xynolog_protocol yojson))
 
 (test
  (name registry_rules)
@@ -57,10 +54,8 @@
  (modules archivist_contract)
  (flags
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
- (libraries xynolog_protocol re)
- (deps
-  (source_tree %{project_root}/specs/src)
-  %{project_root}/contract/ARCHIVIST.md)
+ (libraries definitions xynolog_protocol re)
+ (deps %{project_root}/contract/ARCHIVIST.md)
  (action
   (run %{test} %{project_root})))
 
@@ -111,7 +106,7 @@
  (modules unprinted)
  (flags
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
- (libraries xynolog_protocol yojson)
+ (libraries definitions xynolog_protocol yojson)
  (deps
   (source_tree %{project_root}/specs/src)
   (source_tree %{project_root}/conformance/sdk)
@@ -125,11 +120,7 @@
  (modules corpus)
  (flags
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
- (libraries xynolog_protocol yojson)
- (deps
-  (source_tree %{project_root}/specs/src))
- (action
-  (run %{test} %{project_root})))
+ (libraries definitions xynolog_protocol yojson))
 
 ; Model derives from table schemas given as values what it derives from their
 ; files: derive.exe's value input.
