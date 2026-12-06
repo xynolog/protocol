@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "subscribe-matrix"
+  Author.case Places.Wire "subscribe-matrix"
     {
       about =
         "the stream names the client's global channels and one entry per \

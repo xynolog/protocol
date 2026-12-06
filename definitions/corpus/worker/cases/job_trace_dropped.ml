@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "job-trace-dropped"
+  Author.case Places.Worker "job-trace-dropped"
     {
       about =
         "a held job states a trace even where the tracer's sampler drops every \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "cancel"
+  Author.case Places.Worker "cancel"
     {
       about =
         "a cancellation that names the held job is signalled to the work, and \

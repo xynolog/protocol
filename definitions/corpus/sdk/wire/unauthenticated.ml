@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "unauthenticated"
+  Author.case Places.Wire "unauthenticated"
     {
       about =
         "a stream refused as unauthorized is reported, and the refused \

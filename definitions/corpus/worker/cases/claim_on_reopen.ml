@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "claim-on-reopen"
+  Author.case Places.Worker "claim-on-reopen"
     {
       about = "a worker whose stream drops claims when it is open again";
       source = "contract/WORKER-CONTRACT.md § Claiming";

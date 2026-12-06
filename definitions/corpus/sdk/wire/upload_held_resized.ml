@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "upload-held-resized"
+  Author.case Places.Wire "upload-held-resized"
     {
       about =
         "a held file whose size changed after the upload's first sending, \

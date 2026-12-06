@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "request-unsubscribed"
+  Author.case Places.Wire "request-unsubscribed"
     {
       about =
         "a request whose reply channels the client's stream does not carry \

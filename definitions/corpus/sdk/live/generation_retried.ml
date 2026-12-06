@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "generation-retried"
+  Author.case Places.Live "generation-retried"
     {
       about =
         "a generation's setback is not its end: a job:fail the queue will try \

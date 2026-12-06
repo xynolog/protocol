@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "malformed-reply"
+  Author.case Places.Worker "malformed-reply"
     {
       about =
         "a reply to a claim that names no job is refused where it arrives, \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "overlap-dedup"
+  Author.case Places.Wire "overlap-dedup"
     {
       about =
         "while a changed subscription is handed from the old stream to the \

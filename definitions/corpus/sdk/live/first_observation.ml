@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "first-observation"
+  Author.case Places.Live "first-observation"
     {
       about =
         "the first observer of a key sees it pending, costs exactly one \

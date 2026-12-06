@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "claim-on-announcement"
+  Author.case Places.Worker "claim-on-announcement"
     {
       about =
         "an announcement that matches what a worker accepts makes an idle \

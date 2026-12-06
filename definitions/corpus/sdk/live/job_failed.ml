@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "job-failed"
+  Author.case Places.Live "job-failed"
     {
       about =
         "a job's failure reaches the client that follows it as a frame: one \

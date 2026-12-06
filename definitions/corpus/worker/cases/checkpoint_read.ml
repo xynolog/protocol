@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "checkpoint-read"
+  Author.case Places.Worker "checkpoint-read"
     {
       about =
         "a claimed record's finished units and cursors are the checkpoint \

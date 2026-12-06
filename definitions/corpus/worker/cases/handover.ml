@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "handover"
+  Author.case Places.Worker "handover"
     {
       about =
         "a stream that hands over to a new connection without closing has not \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "emit-budget-renewed"
+  Author.case Places.Wire "emit-budget-renewed"
     {
       about =
         "an emit sent again with a renewed credential has an emitRetry budget \

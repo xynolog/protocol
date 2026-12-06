@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "coalescing"
+  Author.case Places.Live "coalescing"
     {
       about =
         "events arriving together refresh an observed key at once for the \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "upload-answer-lost"
+  Author.case Places.Wire "upload-answer-lost"
     {
       about =
         "an upload the gateway answered, whose answer never reached the \

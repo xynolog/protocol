@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "emit-refused"
+  Author.case Places.Wire "emit-refused"
     {
       about =
         "an emit the gateway refuses outright fails with that refusal's code, \

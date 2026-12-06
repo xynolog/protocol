@@ -7,7 +7,7 @@ let texts (spec : Spec.t) (cases : Corpus.case list) =
        (fun (file, value) -> (Filename.concat Repository.specs file, value))
        (Spec.files spec)
     @ List.map
-        (fun (case : Corpus.case) -> (case.file, Corpus.encode case))
+        (fun (case : Corpus.case) -> (Corpus.file case, Corpus.encode case))
         cases)
 
 (* Each file at the repository's [root] whose text is not the printer's. *)

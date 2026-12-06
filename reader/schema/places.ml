@@ -111,15 +111,24 @@ let service_schemas ~tables files =
       |> List.sort compare)
     services
 
-(* The conformance corpus (conformance/sdk/README.md, "A case"): each
-   directory of case files, as a path from the repository's root, every JSON
-   file in it one case, named by its file's stem. A case is what
-   [corpus_case] says, and a line a driver writes what [driver_line] says;
-   each schema, from specs/src, is read in the table dialect and has a model,
-   named as its file's stem in snake case (Conformance_case), though neither
-   is a table's. *)
-let corpus =
-  [ "conformance/sdk/wire"; "conformance/sdk/live"; "conformance/worker/cases" ]
+(* The conformance corpus (conformance/sdk/README.md, "A case"): a directory
+   of case files for each layer a suite puts a driver through, every JSON file
+   in it one case, named by its file's stem. A case is what [corpus_case]
+   says, and a line a driver writes what [driver_line] says; each schema, from
+   specs/src, is read in the table dialect and has a model, named as its
+   file's stem in snake case (Conformance_case), though neither is a
+   table's. *)
+
+(* The layer a directory's cases are of: what its runner reads. *)
+type layer = Wire | Live | Worker
+
+let corpus = [ Wire; Live; Worker ]
+
+(* The directory of [layer]'s cases, as a path from the repository's root. *)
+let layer_directory = function
+  | Wire -> "conformance/sdk/wire"
+  | Live -> "conformance/sdk/live"
+  | Worker -> "conformance/worker/cases"
 
 let corpus_case = "conformance/ConformanceCase.json"
 let driver_line = "conformance/ConformanceDriverLine.json"
@@ -179,8 +188,9 @@ type place =
   | Table_schema of string * string
       (** The JSON Schema of the table of an area and a stem. *)
   | Table of string * string  (** A table, by its area and stem. *)
-  | Case of string * string
-      (** A case of the corpus: its directory ([corpus]) and its name. *)
+  | Case of layer * string
+      (** A case of the corpus: its layer, whose directory holds it, and its
+          name. *)
 
 let document_directory = function Gateway -> "" | Archivist -> "archivist/"
 
@@ -199,7 +209,8 @@ let file = function
   | Schema_file ("", name) -> name ^ ".json"
   | Schema_file (directory, name) -> directory ^ "/" ^ name ^ ".json"
   | Table_schema (area, stem) -> schema_of (area ^ "/" ^ stem ^ ".json")
-  | Table (area, stem) | Case (area, stem) -> area ^ "/" ^ stem ^ ".json"
+  | Table (area, stem) -> area ^ "/" ^ stem ^ ".json"
+  | Case (layer, name) -> layer_directory layer ^ "/" ^ name ^ ".json"
 
 (* The [$id] of what is at [place], if it is a JSON Schema. *)
 let id place =

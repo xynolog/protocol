@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "chunked-stream"
+  Author.case Places.Wire "chunked-stream"
     {
       about =
         "a stream arriving a byte at a time, its lines, its blank lines and \

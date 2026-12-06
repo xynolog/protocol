@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "upload-unsized-unanswered"
+  Author.case Places.Wire "upload-unsized-unanswered"
     {
       about =
         "an upload whose source states no length, and whose connection closed \

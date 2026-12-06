@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "retry-once"
+  Author.case Places.Live "retry-once"
     {
       about =
         "a request that fails is made once more, and no more; the observer \

@@ -57,6 +57,11 @@ let string s =
 
 let int n = if n < 0 then Printf.sprintf "(%d)" n else string_of_int n
 
+let layer : Places.layer -> string = function
+  | Wire -> "Places.Wire"
+  | Live -> "Places.Live"
+  | Worker -> "Places.Worker"
+
 (* The shortest spelling that reads back as [f], with a point or an
    exponent, so OCaml reads it as a float. *)
 let float f =
@@ -723,7 +728,7 @@ let () =
   let encoded = Tables.encode spec.tables in
   List.iter (fun (file, _, library, _) -> register library file) placed;
   List.iter (fun (file, _) -> register tables file) encoded;
-  List.iter (fun (case : Corpus.case) -> register corpus case.file) cases;
+  List.iter (fun case -> register corpus (Corpus.file case)) cases;
   groups_apart tables;
   groups_apart corpus;
   if !refusals = [] then (
@@ -774,12 +779,10 @@ let () =
     in
     List.iter
       (fun (case : Corpus.case) ->
-        converted corpus ~file:case.file
+        converted corpus ~file:(Corpus.file case)
           ~opens:[ "Xynolog_protocol_schema"; "Xynolog_protocol.Corpus.Case" ]
           (fun context ->
-            "Author.case "
-            ^ string (Filename.dirname case.file)
-            ^ " " ^ string case.name ^ " "
+            "Author.case " ^ layer case.layer ^ " " ^ string case.name ^ " "
             ^ value context case_model.decls (Named "t") (Corpus.encode case)))
       cases);
   match List.rev !refusals with

@@ -144,8 +144,9 @@ let () =
 (* Each corpus case, printed from its model. *)
 let () =
   List.iter
-    (fun directory ->
-      match Corpus.load ~root directory with
+    (fun layer ->
+      let directory = Places.layer_directory layer in
+      match Corpus.load ~root layer with
       | Error errors ->
           List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
           fail "%s: the reader refuses it" directory
@@ -154,13 +155,13 @@ let () =
           List.iter
             (fun (case : Corpus.case) ->
               let printed = Corpus.encode case in
-              held_to_file ~path:root case.file printed;
-              match Decode.run ~file:case.file printed Corpus.Case.decode with
+              let file = Corpus.file case in
+              held_to_file ~path:root file printed;
+              match Decode.run ~file printed Corpus.Case.decode with
               | Ok again when again = case.case -> ()
-              | Ok _ ->
-                  fail "%s: read again, it is not what was printed" case.file
+              | Ok _ -> fail "%s: read again, it is not what was printed" file
               | Error e ->
-                  fail "%s: printed, it is refused: %s" case.file
+                  fail "%s: printed, it is refused: %s" file
                     (Decode.error_to_string e))
             cases)
     Places.corpus

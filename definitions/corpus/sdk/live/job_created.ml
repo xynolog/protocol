@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "job-created"
+  Author.case Places.Live "job-created"
     {
       about =
         "a follower names its job before anything else of it: the queue's \

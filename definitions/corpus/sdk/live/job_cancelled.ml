@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "job-cancelled"
+  Author.case Places.Live "job-cancelled"
     {
       about =
         "a job somebody cancels: nothing announces a cancellation, so its \

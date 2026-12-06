@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "stream-credential-renewed"
+  Author.case Places.Wire "stream-credential-renewed"
     {
       about =
         "a stream refused 401 is reported as unauthorized, asks the client's \

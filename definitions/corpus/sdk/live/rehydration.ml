@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "rehydration"
+  Author.case Places.Live "rehydration"
     {
       about =
         "a client that persists its cache gives a returning observer the value \

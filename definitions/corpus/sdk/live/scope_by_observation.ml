@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "scope-by-observation"
+  Author.case Places.Live "scope-by-observation"
     {
       about =
         "a resource's scope is on the stream while anything of that resource \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "write-while-fetching"
+  Author.case Places.Live "write-while-fetching"
     {
       about =
         "an event that carries an annotation writes it while the annotation's \

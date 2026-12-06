@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "emit-rate-limited"
+  Author.case Places.Wire "emit-rate-limited"
     {
       about =
         "an emit refused by a limit is sent again, no sooner than the \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "unreachable"
+  Author.case Places.Wire "unreachable"
     {
       about =
         "with the gateway unreachable, an emit and a read each fail as \

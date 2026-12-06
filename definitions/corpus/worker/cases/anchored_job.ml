@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "anchored-job"
+  Author.case Places.Worker "anchored-job"
     {
       about =
         "a job anchored to an annotation, a yield job whose context is focused \

@@ -26,23 +26,27 @@
 
 module Case = Tables.Conformance_case
 
-(* A case: its name, the file it is in, what it says, and its JSON as
-   written, for a failing case to show a step by. *)
+(* A case: its layer, its name, what it says, and its JSON as written, for a
+   failing case to show a step by. *)
 type case = {
+  layer : Places.layer;
   name : string;
-  file : string;
   case : Case.t;
   json : Yojson.Safe.t;
 }
 
-(* The case files of [directory], from the repository's [root], in order. *)
-let files ~root directory =
-  let path = Filename.concat root directory in
+(* The file [case] is in, as a path from the repository's root. *)
+let file { layer; name; _ } = Places.file (Case (layer, name))
+
+(* The names of [layer]'s case files, from the repository's [root], in their
+   files' order. *)
+let names ~root layer =
+  let path = Filename.concat root (Places.layer_directory layer) in
   if not (Sys.file_exists path && Sys.is_directory path) then []
   else
     Sys.readdir path |> Array.to_list |> List.sort compare
     |> List.filter (fun name -> Filename.check_suffix name ".json")
-    |> List.map (fun name -> directory ^ "/" ^ name)
+    |> List.map Filename.remove_extension
 
 let parsed ~root file =
   match
@@ -53,37 +57,36 @@ let parsed ~root file =
   | Ok json -> Ok json
   | Error error -> Error [ { error with file } ]
 
-let decoded file json =
-  match Decode.run ~file json Case.decode with
-  | Ok case ->
-      Ok
-        {
-          name = Filename.remove_extension (Filename.basename file);
-          file;
-          case;
-          json;
-        }
+let decoded layer name json =
+  match
+    Decode.run ~file:(Places.file (Case (layer, name))) json Case.decode
+  with
+  | Ok case -> Ok { layer; name; case; json }
   | Error error -> Error [ error ]
 
 (* A case as its file holds it, printed from its model. *)
 let encode case = Case.encode case.case
 
-(* Every case of [directory], read through the case's model. *)
-let load ~root directory =
+(* Every case of [layer], read through the case's model. *)
+let load ~root layer =
   List.fold_right
-    (fun file rest ->
-      match (Result.bind (parsed ~root file) (decoded file), rest) with
+    (fun name rest ->
+      match
+        ( Result.bind
+            (parsed ~root (Places.file (Case (layer, name))))
+            (decoded layer name),
+          rest )
+      with
       | Ok case, Ok cases -> Ok (case :: cases)
       | Error e, Ok _ | Ok _, Error e -> Error e
       | Error a, Error b -> Error (a @ b))
-    (files ~root directory) (Ok [])
+    (names ~root layer) (Ok [])
 
-(* Every case of the corpus at the repository's [root], directory by
-   directory. *)
+(* Every case of the corpus at the repository's [root], layer by layer. *)
 let all ~root =
   List.fold_right
-    (fun directory rest ->
-      match (load ~root directory, rest) with
+    (fun layer rest ->
+      match (load ~root layer, rest) with
       | Ok cases, Ok others -> Ok (cases @ others)
       | Error e, Ok _ | Ok _, Error e -> Error e
       | Error a, Error b -> Error (a @ b))
@@ -122,15 +125,6 @@ let requests (registry : Tables.Bus_registry.t) =
   List.map
     (fun (operation : Tables.Bus_registry.operations_item) -> operation.request)
     registry.operations
-
-(* The layer a directory's cases are of: what its runner reads. *)
-type layer = Wire | Live | Worker
-
-let layer_of directory =
-  match Filename.basename directory with
-  | "live" -> Live
-  | "wire" -> Wire
-  | _ -> Worker
 
 (* A value a step expects with an operator of conformance/sdk/README.md's
    "Values" in it, which no schema can hold it to. *)
@@ -181,11 +175,11 @@ let claimed_record ~root (spec : Spec.t) =
       | _ -> invalid_arg (target ^ " states no properties"))
   | _ -> invalid_arg (Places.driver_line ^ pointer ^ " is no $ref")
 
-(* What [case] names of the spec that the spec must have, and how its steps
-   fit its layer, at [file]. *)
-let held ~operations ~channels ~requests ~overridable ~layer ~claimed_as
-    { file; case; _ } =
-  let refuse pointer message = refusal file pointer message in
+(* What [c] names of the spec that the spec must have, and how its steps fit
+   its layer, at its file. *)
+let held ~operations ~channels ~requests ~overridable ~claimed_as
+    ({ layer; case; _ } as c) =
+  let refuse pointer message = refusal (file c) pointer message in
   let operation pointer what named =
     if List.mem named operations then []
     else
@@ -362,20 +356,22 @@ let case_schema ~root =
   | Some schema -> (schema_at, schema)
   | None -> invalid_arg (Places.corpus_case ^ " is no schema")
 
-(* [json], a case [file] states, validated against the case's schema and
-   read through its model. *)
-let validated (spec : Spec.t) (schema_at, schema) file json =
+(* [json], the case [name] of [layer] states, validated against the case's
+   schema and read through its model. *)
+let validated (spec : Spec.t) (schema_at, schema) layer name json =
   match
     List.map
-      (fun (pointer, message) -> refusal file pointer message)
+      (fun (pointer, message) ->
+        refusal (Places.file (Case (layer, name))) pointer message)
       (Validate.errors spec.ids ~codes:spec.codes schema_at schema json "")
   with
   | _ :: _ as invalid -> Error invalid
-  | [] -> decoded file json
+  | [] -> decoded layer name json
 
-(* A case a suite builds, as it builds one from a table: [name]d, and
-   validated and read as a case file is. *)
-let of_json ~root spec ~name json = validated spec (case_schema ~root) name json
+(* A case a suite builds, as it builds one from a table: the case [name] of
+   [layer], validated and read as a case file is. *)
+let of_json ~root spec layer ~name json =
+  validated spec (case_schema ~root) layer name json
 
 (* How the corpus at the repository's [root] is not what the spec says. *)
 let refusals ~root (spec : Spec.t) =
@@ -426,22 +422,22 @@ let refusals ~root (spec : Spec.t) =
     Timing_rules.worker_overridable spec.tables.client_timing
   in
   List.concat_map
-    (fun directory ->
-      let layer = layer_of directory in
-      match files ~root directory with
-      | [] -> [ refusal directory "" "holds no case" ]
+    (fun layer ->
+      match names ~root layer with
+      | [] -> [ refusal (Places.layer_directory layer) "" "holds no case" ]
       | listed ->
           List.concat_map
-            (fun file ->
-              let stem = Filename.remove_extension (Filename.basename file) in
+            (fun name ->
+              let file = Places.file (Case (layer, name)) in
               let named =
-                if Places.is_kebab stem then []
+                if Places.is_kebab name then []
                 else [ refusal file "" "is not named in kebab case" ]
               in
               named
               @
               match
-                Result.bind (parsed ~root file) (validated spec schema file)
+                Result.bind (parsed ~root file)
+                  (validated spec schema layer name)
               with
               | Error e -> e
               | Ok case ->
@@ -449,6 +445,6 @@ let refusals ~root (spec : Spec.t) =
                     ~overridable:
                       (if layer = Worker then worker_overridable
                        else overridable)
-                    ~layer ~claimed_as case)
+                    ~claimed_as case)
             listed)
     Places.corpus

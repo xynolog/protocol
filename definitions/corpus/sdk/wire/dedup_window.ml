@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "dedup-window"
+  Author.case Places.Wire "dedup-window"
     {
       about =
         "a client remembers the ids of the last seenEventIdsCount events it \

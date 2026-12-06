@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "invalidate-while-fetching"
+  Author.case Places.Live "invalidate-while-fetching"
     {
       about =
         "an invalidation while a request for the key is unanswered makes a new \

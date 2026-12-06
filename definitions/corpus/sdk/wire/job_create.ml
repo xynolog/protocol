@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "job-create"
+  Author.case Places.Wire "job-create"
     {
       about =
         "creating a job resolves with the id the dispatcher gave it, and a job \

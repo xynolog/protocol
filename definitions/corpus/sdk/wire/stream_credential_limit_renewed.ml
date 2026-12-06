@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "stream-credential-limit-renewed"
+  Author.case Places.Wire "stream-credential-limit-renewed"
     {
       about =
         "a stream refused 429 refusal-rate is a refused credential: it is \

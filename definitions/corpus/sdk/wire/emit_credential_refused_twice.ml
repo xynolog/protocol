@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "emit-credential-refused-twice"
+  Author.case Places.Wire "emit-credential-refused-twice"
     {
       about =
         "an emit whose renewed token is refused too fails as unauthorized with \

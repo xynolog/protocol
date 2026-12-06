@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "lifecycle"
+  Author.case Places.Worker "lifecycle"
     {
       about =
         "a held job's lifecycle is one start, then progress and checkpoints, \

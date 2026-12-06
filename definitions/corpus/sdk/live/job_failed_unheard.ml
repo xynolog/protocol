@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "job-failed-unheard"
+  Author.case Places.Live "job-failed-unheard"
     {
       about =
         "a job that fails while nothing reaches the client that follows it: \

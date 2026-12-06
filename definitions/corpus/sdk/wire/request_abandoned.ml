@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "request-abandoned"
+  Author.case Places.Wire "request-abandoned"
     {
       about =
         "a request its caller abandons reports nothing more: what it sent \

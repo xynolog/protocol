@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "job-trace"
+  Author.case Places.Worker "job-trace"
     {
       about =
         "each job a worker runs has a trace of its own: no two of its claims \

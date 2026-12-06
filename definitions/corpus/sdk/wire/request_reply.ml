@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "request-reply"
+  Author.case Places.Wire "request-reply"
     {
       about =
         "a request is one emit carrying a correlation id of the client's \

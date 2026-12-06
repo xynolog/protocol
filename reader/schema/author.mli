@@ -126,9 +126,9 @@ val table :
     [stamp visit file pointer] walks its rows as [file] holds them, under
     [pointer]: its model's [stamp]. *)
 
-val case : string -> string -> 'a -> 'a placed
-(** [case directory name case]: a case of the corpus, in one of its directories
-    ([Places.corpus]). *)
+val case : Places.layer -> string -> 'a -> 'a placed
+(** [case layer name case]: a case of the corpus, in the directory of its layer
+    ([Places.layer_directory]). *)
 
 (** {1 Writing references} *)
 

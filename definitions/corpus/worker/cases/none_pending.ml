@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "none-pending"
+  Author.case Places.Worker "none-pending"
     {
       about =
         "nothing pending is not a fault: the worker reports it to nobody and \

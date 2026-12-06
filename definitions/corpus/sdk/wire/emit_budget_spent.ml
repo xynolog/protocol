@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "emit-budget-spent"
+  Author.case Places.Wire "emit-budget-spent"
     {
       about =
         "an emit refused by a limit on every attempt its budget allows fails \

@@ -622,7 +622,7 @@ let built (row : Refresh.refresh_item) all queries =
     ^ String.sub docs 1 (String.length docs - 1)
   in
   match
-    Corpus.of_json ~root:"." (Protocol.spec ()) ~name
+    Corpus.of_json ~root:"." (Protocol.spec ()) Live ~name
       (`Assoc
          [
            ("about", `String about);

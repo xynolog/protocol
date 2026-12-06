@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "job-stalled"
+  Author.case Places.Live "job-stalled"
     {
       about =
         "a generation that says nothing: its follower gives up on it once its \

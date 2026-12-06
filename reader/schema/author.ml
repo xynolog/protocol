@@ -317,5 +317,5 @@ let file_ref placed =
 
 let table area stem ~stamp value = { place = Table (area, stem); value; stamp }
 
-let case directory name value =
-  { place = Case (directory, name); value; stamp = (fun _ _ _ case -> case) }
+let case layer name value =
+  { place = Case (layer, name); value; stamp = (fun _ _ _ case -> case) }

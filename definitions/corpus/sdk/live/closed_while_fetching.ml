@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "closed-while-fetching"
+  Author.case Places.Live "closed-while-fetching"
     {
       about =
         "closing the client while a request is unanswered completes its \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "request-credential-renewed"
+  Author.case Places.Wire "request-credential-renewed"
     {
       about =
         "one of the gateway's own operations refused 401 asks the client's \

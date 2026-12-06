@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "outage"
+  Author.case Places.Wire "outage"
     {
       about =
         "a stream that stays down becomes degraded, and opens again by itself \

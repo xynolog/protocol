@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "request-timeout"
+  Author.case Places.Wire "request-timeout"
     {
       about =
         "a request nobody answers fails as a timeout when its time is up, and \

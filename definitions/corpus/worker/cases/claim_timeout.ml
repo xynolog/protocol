@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "claim-timeout"
+  Author.case Places.Worker "claim-timeout"
     {
       about =
         "a claim nobody answers is given up after the claim's timeout and \

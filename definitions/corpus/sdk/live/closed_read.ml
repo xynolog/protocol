@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "closed-read"
+  Author.case Places.Live "closed-read"
     {
       about =
         "a one-shot read of a closed client fails as a request of a closed bus \

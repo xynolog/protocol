@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "disposal"
+  Author.case Places.Live "disposal"
     {
       about = "closing the client completes every observer's live query (B16)";
       source = "contract/CACHE-SEMANTICS.md B16";

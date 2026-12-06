@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "failure-codes"
+  Author.case Places.Wire "failure-codes"
     {
       about =
         "a request answered on its failure channel fails with the client code \

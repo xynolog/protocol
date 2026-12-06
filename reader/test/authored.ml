@@ -82,13 +82,15 @@ let () =
   let file, case =
     Author.lower Authored_rows.Conformance.Sdk.Wire.Emit_uncounted.v
   in
-  match Corpus.load ~root (Filename.dirname file) with
+  match Corpus.all ~root with
   | Error errors ->
       List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
-      fail "%s: the reader refuses its directory" file
+      fail "%s: the reader refuses the corpus" file
   | Ok cases -> (
       match
-        List.find_opt (fun (read : Corpus.case) -> read.file = file) cases
+        List.find_opt
+          (fun (read : Corpus.case) -> Corpus.file read = file)
+          cases
       with
       | None -> fail "%s: lowered there, and the reader read no case there" file
       | Some read when read.case = case -> ()

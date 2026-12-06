@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "job-trace-untraced"
+  Author.case Places.Worker "job-trace-untraced"
     {
       about =
         "a held job states a trace even where no tracer is installed: each job \

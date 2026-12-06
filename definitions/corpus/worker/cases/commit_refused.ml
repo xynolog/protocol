@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "commit-refused"
+  Author.case Places.Worker "commit-refused"
     {
       about =
         "a commit the record refuses fails with the record's reason; nothing \

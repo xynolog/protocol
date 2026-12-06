@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "claim-on-start"
+  Author.case Places.Worker "claim-on-start"
     {
       about =
         "a worker's stream names its claim's replies and the two broadcasts it \

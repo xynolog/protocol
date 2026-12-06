@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "stop-while-held"
+  Author.case Places.Worker "stop-while-held"
     {
       about =
         "a worker that stops while it holds a job fails the job first, stating \

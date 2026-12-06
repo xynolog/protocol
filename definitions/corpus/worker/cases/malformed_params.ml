@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "malformed-params"
+  Author.case Places.Worker "malformed-params"
     {
       about =
         "a claimed job whose params are not its job type's is never run: the \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "stall"
+  Author.case Places.Worker "stall"
     {
       about =
         "a held job that shows no activity for the stall threshold is reported \

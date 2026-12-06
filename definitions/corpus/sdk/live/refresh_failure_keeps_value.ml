@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "refresh-failure-keeps-value"
+  Author.case Places.Live "refresh-failure-keeps-value"
     {
       about =
         "a refresh that fails, and fails again on its one retry, leaves the \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "emit-credential-renewed"
+  Author.case Places.Wire "emit-credential-renewed"
     {
       about =
         "an emit refused 401 asks the client's refresher once, is sent again \

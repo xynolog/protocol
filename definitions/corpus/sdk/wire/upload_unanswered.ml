@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "upload-unanswered"
+  Author.case Places.Wire "upload-unanswered"
     {
       about =
         "an upload whose connection closed with no answer is sent once more, \

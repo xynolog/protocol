@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "attach-gate"
+  Author.case Places.Wire "attach-gate"
     {
       about =
         "a request is not sent before the stream that carries its reply is \

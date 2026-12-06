@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "read-unanswered"
+  Author.case Places.Wire "read-unanswered"
     {
       about =
         "a read whose connection closed with no answer is sent once more, and \

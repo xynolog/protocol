@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "resumption"
+  Author.case Places.Wire "resumption"
     {
       about =
         "a stream reopened after a drop resumes each scope from the last \

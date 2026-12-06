@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "request-closed"
+  Author.case Places.Wire "request-closed"
     {
       about =
         "a request made of a client that has been closed fails as closed, and \

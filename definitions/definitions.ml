@@ -9,11 +9,9 @@ let spec =
 let cases =
   List.map
     (fun placed ->
-      let file, case = Author.lower placed in
-      {
-        Corpus.name = Filename.remove_extension (Filename.basename file);
-        file;
-        case;
-        json = Corpus.Case.encode case;
-      })
+      match Author.place placed with
+      | Places.Case (layer, name) ->
+          let case = snd (Author.lower placed) in
+          { Corpus.layer; name; case; json = Corpus.Case.encode case }
+      | place -> invalid_arg (Places.file place ^ " is no case of the corpus"))
     Index.cases

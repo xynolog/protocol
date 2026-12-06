@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "content-upload"
+  Author.case Places.Wire "content-upload"
     {
       about =
         "an upload carries its bytes unchanged with each field under its own \

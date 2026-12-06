@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "upload-cancelled"
+  Author.case Places.Wire "upload-cancelled"
     {
       about =
         "an upload its caller cancels before the gateway has answered reports \

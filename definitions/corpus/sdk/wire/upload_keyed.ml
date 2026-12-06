@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "upload-keyed"
+  Author.case Places.Wire "upload-keyed"
     {
       about =
         "every upload carries an Idempotency-Key of its own, never another \

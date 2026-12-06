@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "emit-uncounted"
+  Author.case Places.Wire "emit-uncounted"
     {
       about =
         "an emit the gateway could not count resolves with no count: an \

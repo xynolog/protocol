@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "vitals"
+  Author.case Places.Worker "vitals"
     {
       about =
         "a worker can say when it last heard an announcement, claimed, was \

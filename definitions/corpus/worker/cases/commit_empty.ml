@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "commit-empty"
+  Author.case Places.Worker "commit-empty"
     {
       about =
         "a batch of no annotations is no commit: nothing is sent, and a job \

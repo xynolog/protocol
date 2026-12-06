@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "request-credential-limit-refused-twice"
+  Author.case Places.Wire "request-credential-limit-refused-twice"
     {
       about =
         "one of the gateway's own operations refused 429 refusal-rate is \

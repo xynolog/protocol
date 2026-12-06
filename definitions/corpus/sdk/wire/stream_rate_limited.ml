@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "stream-rate-limited"
+  Author.case Places.Wire "stream-rate-limited"
     {
       about =
         "a stream refused by a limit is reported and opened again, no sooner \

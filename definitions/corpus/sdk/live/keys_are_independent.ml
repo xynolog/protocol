@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "keys-are-independent"
+  Author.case Places.Live "keys-are-independent"
     {
       about =
         "one key failing leaves another untouched: each has its own requests, \

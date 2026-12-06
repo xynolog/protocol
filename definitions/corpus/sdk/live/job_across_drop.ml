@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "job-across-drop"
+  Author.case Places.Live "job-across-drop"
     {
       about =
         "a job's end reaches the client that follows it as a passing frame, \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "concurrent-observations"
+  Author.case Places.Live "concurrent-observations"
     {
       about =
         "two observers that arrive at a key before it has a value cost one \

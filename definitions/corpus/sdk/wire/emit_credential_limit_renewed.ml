@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "emit-credential-limit-renewed"
+  Author.case Places.Wire "emit-credential-limit-renewed"
     {
       about =
         "an emit refused 429 refusal-rate is a refused credential, not a \

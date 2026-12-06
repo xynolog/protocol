@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "commit-ack-lost"
+  Author.case Places.Worker "commit-ack-lost"
     {
       about =
         "when no acknowledgement arrives, the worker asks whether the batch's \

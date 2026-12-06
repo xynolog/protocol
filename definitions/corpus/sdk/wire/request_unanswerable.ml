@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "request-unanswerable"
+  Author.case Places.Wire "request-unanswerable"
     {
       about =
         "a request no service is there to answer fails as peer-unavailable, \

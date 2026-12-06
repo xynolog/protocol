@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "job-cancel-outcomes"
+  Author.case Places.Wire "job-cancel-outcomes"
     {
       about =
         "a cancellation the dispatcher did not act on resolves with \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "fail-will-retry"
+  Author.case Places.Worker "fail-will-retry"
     {
       about =
         "a failure carries its error, its class and its checkpoint, and says \

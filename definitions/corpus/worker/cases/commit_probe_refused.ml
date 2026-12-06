@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "commit-probe-refused"
+  Author.case Places.Worker "commit-probe-refused"
     {
       about =
         "an unacknowledged commit whose last annotation the record says is not \

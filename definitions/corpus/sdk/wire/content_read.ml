@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "content-read"
+  Author.case Places.Wire "content-read"
     {
       about =
         "a resource's bytes are read unchanged with their media type, whole or \

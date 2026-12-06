@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "pending-replies"
+  Author.case Places.Wire "pending-replies"
     {
       about =
         "a client that loses its stream while it awaits a reply names that \

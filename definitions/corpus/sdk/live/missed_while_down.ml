@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "missed-while-down"
+  Author.case Places.Live "missed-while-down"
     {
       about =
         "what every client hears is lost while the stream is down, so a client \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "request-abandoned-waiting"
+  Author.case Places.Wire "request-abandoned-waiting"
     {
       about =
         "a request abandoned while it waits for its stream to open is never \

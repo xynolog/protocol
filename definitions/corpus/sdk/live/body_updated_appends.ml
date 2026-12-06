@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "body-updated-appends"
+  Author.case Places.Live "body-updated-appends"
     {
       about =
         "an event that carries an annotation a resource's annotation list \

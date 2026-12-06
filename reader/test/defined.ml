@@ -47,7 +47,7 @@ let () =
   same "the tables" defined.tables spec.tables;
   same "the table files" defined.table_files spec.table_files;
   let by_file =
-    List.sort (fun (a : Corpus.case) (b : Corpus.case) -> compare a.file b.file)
+    List.sort (fun a b -> compare (Corpus.file a) (Corpus.file b))
   in
   same "the corpus" (by_file Definitions.cases) (by_file cases);
   if !failures > 0 then (

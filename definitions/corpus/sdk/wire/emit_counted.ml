@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "emit-counted"
+  Author.case Places.Wire "emit-counted"
     {
       about =
         "an emit carries its channel, payload and scope beside the client's \

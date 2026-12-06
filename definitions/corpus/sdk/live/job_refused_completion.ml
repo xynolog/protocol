@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "job-refused-completion"
+  Author.case Places.Live "job-refused-completion"
     {
       about =
         "a job's completion that the follower's reading refuses is reported as \

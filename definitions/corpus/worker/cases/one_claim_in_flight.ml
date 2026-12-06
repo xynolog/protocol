@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "one-claim-in-flight"
+  Author.case Places.Worker "one-claim-in-flight"
     {
       about =
         "one claim is in flight at a time: announcements that arrive before it \

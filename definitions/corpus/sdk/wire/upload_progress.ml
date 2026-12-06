@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "upload-progress"
+  Author.case Places.Wire "upload-progress"
     {
       about =
         "an upload reports its progress as it is sent: how much has gone and \

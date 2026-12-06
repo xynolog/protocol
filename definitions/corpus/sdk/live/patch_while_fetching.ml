@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "patch-while-fetching"
+  Author.case Places.Live "patch-while-fetching"
     {
       about =
         "an event that carries an annotation, heard while its resource's \

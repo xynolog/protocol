@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "passing-across-drop"
+  Author.case Places.Wire "passing-across-drop"
     {
       about =
         "a frame with neither a position nor a correlationId that is published \

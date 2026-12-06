@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "claim-on-refused-announcement"
+  Author.case Places.Worker "claim-on-refused-announcement"
     {
       about =
         "an announcement the worker's transport refuses is still one received: \

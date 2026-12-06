@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "telemetry"
+  Author.case Places.Wire "telemetry"
     {
       about =
         "a client that exports sends the spans and the count the SDK telemetry \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "fail-final"
+  Author.case Places.Worker "fail-final"
     {
       about =
         "a failure says it will not be retried when it is deterministic or \

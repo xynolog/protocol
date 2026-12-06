@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "job-trace-traceless"
+  Author.case Places.Worker "job-trace-traceless"
     {
       about =
         "a job whose reply carried no trace has a trace of its own all the \

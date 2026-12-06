@@ -6,7 +6,7 @@ let focus : Yojson.Safe.t =
   `Assoc [ ("annotationId", `String "a-1"); ("resourceId", `String "res-1") ]
 
 let v =
-  Author.case "conformance/sdk/wire" "emit-uncounted"
+  Author.case Places.Wire "emit-uncounted"
     {
       about =
         "an emit the gateway could not count resolves with no count: an \

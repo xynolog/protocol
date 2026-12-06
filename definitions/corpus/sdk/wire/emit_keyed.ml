@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "emit-keyed"
+  Author.case Places.Wire "emit-keyed"
     {
       about =
         "every emit carries an Idempotency-Key: one of its own, never another \

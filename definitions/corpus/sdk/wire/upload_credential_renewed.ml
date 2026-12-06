@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "upload-credential-renewed"
+  Author.case Places.Wire "upload-credential-renewed"
     {
       about =
         "an upload refused 401 asks the client's refresher once and is sent \

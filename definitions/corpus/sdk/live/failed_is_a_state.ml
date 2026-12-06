@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "failed-is-a-state"
+  Author.case Places.Live "failed-is-a-state"
     {
       about =
         "when the retry fails too, a key with no value is failed: a state its \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "reconnect"
+  Author.case Places.Live "reconnect"
     {
       about =
         "a stream that drops and reopens costs no request for what a scope's \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/wire" "emit-answer-lost"
+  Author.case Places.Wire "emit-answer-lost"
     {
       about =
         "a request's emit the gateway accepted, whose answer never reached the \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "second-observation"
+  Author.case Places.Live "second-observation"
     {
       about =
         "an observer arriving at a key that has its value is given it at once, \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/worker/cases" "announcement-while-held"
+  Author.case Places.Worker "announcement-while-held"
     {
       about =
         "an announcement that arrives while a job is held causes no claim; the \

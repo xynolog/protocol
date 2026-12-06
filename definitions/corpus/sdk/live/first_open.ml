@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "first-open"
+  Author.case Places.Live "first-open"
     {
       about =
         "observers that arrive before the stream has first opened wait for it, \

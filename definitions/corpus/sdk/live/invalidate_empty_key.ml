@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "invalidate-empty-key"
+  Author.case Places.Live "invalidate-empty-key"
     {
       about =
         "an invalidation the caller asks for, of a key nothing holds, fetches \

@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "invalidation"
+  Author.case Places.Live "invalidation"
     {
       about =
         "an event on an observed resource makes the client ask again for what \

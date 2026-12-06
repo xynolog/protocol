@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case "conformance/sdk/live" "fresh"
+  Author.case Places.Live "fresh"
     {
       about =
         "a one-shot read always asks: it costs a request though the key has a \
