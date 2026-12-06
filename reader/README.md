@@ -34,7 +34,7 @@ the run. `make reader` runs `check`, `make bundle` runs `bundle`,
 | [`derive/`](derive/) | | `derive.exe`, which writes `Model` as OCaml (`Tables_ml`), `Tables`, each model's types, decoders, encoders and stampers, from `definitions/schemas/`' JSON Schemas as values: a dune rule in `lib/dune` runs it whenever one changes, so no derived model is committed. |
 | [`index/`](index/) | | `index.exe`, which writes `definitions/`'s index from its files, each value listed by its kind, and `definitions/schemas/`' own, every JSON Schema: dune rules in `definitions/dune` and `definitions/schemas/dune` run it, so no index is committed. |
 | [`bin/`](bin/) | | The `xynolog-protocol` program. |
-| [`test/`](test/) | | The reader's own tests, among them a census that the model, as `definitions/` writes it, refuses itself changed, and the reader copies of `specs/src` changed, that the walk over the model gives each schema and reference where its file holds it (`walked`), and in `test/authored/` files of Protocol written with `Author` and built in stages: their schemas, then the models derived from them, then their rows; and that what `definitions/` writes is what the reader reads (`defined`). |
+| [`test/`](test/) | | The reader's own tests, among them a census that the model, as `definitions/` writes it, refuses itself changed, and the reader copies of `specs/src` changed, that the walk over the model gives each schema and reference where its file holds it (`walked`), that each file of `specs/src` and each corpus case is as the printer writes it (`unprinted`), and that what a value cannot be written without, or with, does not compile (`uncompiled.t`). |
 
 ## Reading Protocol from another repository
 

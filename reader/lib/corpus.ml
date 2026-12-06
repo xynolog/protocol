@@ -22,8 +22,7 @@
      transport's record or a member of ClaimOptions.
 
    The reader's check holds the corpus, as definitions/ writes it, with
-   [refusals], which reads no file, and its files with [layout]; [load] and
-   [all] read its files through the case's model. *)
+   [refusals], which reads no file, and its files with [layout]. *)
 
 module Case = Tables.Conformance_case
 
@@ -49,15 +48,6 @@ let names ~root layer =
     |> List.filter (fun name -> Filename.check_suffix name ".json")
     |> List.map Filename.remove_extension
 
-let parsed ~root file =
-  match
-    Decode.parse_file
-      ~root:(Filename.dirname (Filename.concat root file))
-      (Filename.basename file)
-  with
-  | Ok json -> Ok json
-  | Error error -> Error [ { error with file } ]
-
 let decoded layer name json =
   match
     Decode.run ~file:(Places.file (Case (layer, name))) json Case.decode
@@ -67,32 +57,6 @@ let decoded layer name json =
 
 (* A case as its file holds it, printed from its model. *)
 let encode case = Case.encode case.case
-
-(* Every case of [layer], read through the case's model. *)
-let load ~root layer =
-  List.fold_right
-    (fun name rest ->
-      match
-        ( Result.bind
-            (parsed ~root (Places.file (Case (layer, name))))
-            (decoded layer name),
-          rest )
-      with
-      | Ok case, Ok cases -> Ok (case :: cases)
-      | Error e, Ok _ | Ok _, Error e -> Error e
-      | Error a, Error b -> Error (a @ b))
-    (names ~root layer) (Ok [])
-
-(* Every case of the corpus at the repository's [root], layer by layer. *)
-let all ~root =
-  List.fold_right
-    (fun layer rest ->
-      match (load ~root layer, rest) with
-      | Ok cases, Ok others -> Ok (cases @ others)
-      | Error e, Ok _ | Ok _, Error e -> Error e
-      | Error a, Error b -> Error (a @ b))
-    Places.corpus (Ok [])
-
 let refusal file pointer message = { Decode.file; pointer; message }
 let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
 

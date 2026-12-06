@@ -132,10 +132,6 @@ val case : Places.layer -> string -> 'a -> 'a placed
 
 (** {1 Writing references} *)
 
-val lowering : visit
-(** Each reference written in its file, naming what it names, as [lower] writes
-    it. *)
-
 val checking : (Decode.error -> unit) -> visit
 (** [checking found]: the visit that gives [found] what Protocol refuses of each
     JSON Schema and each reference a value holds and their decoders admit, each

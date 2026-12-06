@@ -220,39 +220,6 @@ let id place =
   | Document _ | Path_item _ | Parameter _ | Response _ | Table _ | Case _ ->
       None
 
-(* The place of the file at [path] from specs/src, among [tables]: what [file]
-   places there; none for a file nothing is placed at. *)
-let of_file ~tables path =
-  let name file = stem (Filename.basename file) in
-  match String.split_on_char '/' path with
-  | [ "openapi.json" ] -> Some (Document Gateway)
-  | [ "archivist"; "openapi.json" ] -> Some (Document Archivist)
-  | [ "paths"; file ] -> Some (Path_item (Gateway, name file))
-  | [ "archivist"; "paths"; file ] -> Some (Path_item (Archivist, name file))
-  | [ "components"; "parameters"; file ] ->
-      Some (Parameter (Gateway, name file))
-  | [ "archivist"; "parameters"; file ] ->
-      Some (Parameter (Archivist, name file))
-  | [ "components"; "responses"; file ] -> Some (Response (Gateway, name file))
-  | [ "archivist"; "responses"; file ] -> Some (Response (Archivist, name file))
-  | _ when List.mem path tables ->
-      let area, stem = area_and_stem path in
-      Some (Table (area, stem))
-  | _ when Filename.check_suffix path ".json" -> (
-      match List.find_opt (fun table -> schema_of table = path) tables with
-      | Some table ->
-          let area, stem = area_and_stem table in
-          Some (Table_schema (area, stem))
-      | None -> (
-          match (Filename.basename path).[0] with
-          | 'A' .. 'Z' ->
-              let directory =
-                match Filename.dirname path with "." -> "" | d -> d
-              in
-              Some (Schema_file (directory, name path))
-          | _ -> None))
-  | _ -> None
-
 (* Every JSON file under [root], as a path from it. *)
 let rec json_files root relative =
   let path = Filename.concat root relative in
