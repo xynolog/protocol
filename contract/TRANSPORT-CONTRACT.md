@@ -108,7 +108,7 @@ its `exp` has no `exp`, as one whose `exp` is no number has none. The
 greatest finite double (`1.7976931348623157e308`) is a number, and a
 received text that rounds below the least positive double is 0, whatever
 its exponent (`1e-9223372036854775809`).
-*Held by `specs/src/json/number-cases.json`, `specs/src/bus/frame-cases.json`, `specs/src/session/cases.json`.*
+*Held by `specs/src/json/number-cases.json`, `specs/src/bus/frame-cases.json`, `specs/src/session/cases.json`, `sdk/wire/number-written`.*
 
 The **registry**, written in [`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml) and printed as
 [`specs/src/bus/registry.json`](../specs/src/bus/registry.json), is the authority for channels. It classifies each on independent axes:

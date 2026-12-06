@@ -94,7 +94,7 @@ let requests (registry : Tables.Bus_registry.t) =
 (* A value a step expects with an operator of conformance/sdk/README.md's
    "Values" in it, which no schema can hold it to. *)
 let rec patterned : Yojson.Safe.t -> bool = function
-  | `Assoc [ (("$var" | "$fresh" | "$join"), _) ] -> true
+  | `Assoc [ (("$var" | "$fresh" | "$join" | "$number"), _) ] -> true
   | `Assoc members -> List.exists (fun (_, value) -> patterned value) members
   | `List items -> List.exists patterned items
   | _ -> false

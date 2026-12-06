@@ -40,6 +40,8 @@ type request = {
   path : string;  (** As the client sent it, with its query. *)
   headers : Http.Header.t;
   json : Yojson.Safe.t option;  (** The body, when it is JSON. *)
+  lexical : Yojson.Safe.t option;
+      (** The same, each number as the text the client wrote it as. *)
   mutable status : int option;
       (** None until it has been answered, and for good if the exchange was cut
           first. *)
@@ -456,6 +458,7 @@ let record t (request : Http.Request.t) body =
       path = Http.Request.resource request;
       headers = request.headers;
       json = Call.parsed body;
+      lexical = Call.parsed_lexically body;
       status = None;
       arrived = tick t;
       answered = None;

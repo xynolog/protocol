@@ -266,7 +266,7 @@ let read run (r : Client_proxy.request) =
         params = `Assoc (List.map (fun (k, v) -> (k, `String v)) values);
         body =
           (if name = "POST /bus/subscribe" then Option.map subscription r.json
-           else r.json);
+           else r.lexical);
         token;
       }
 

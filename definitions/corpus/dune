@@ -6,4 +6,4 @@
 (library
  (name definitions_corpus)
  (public_name xynolog-protocol.definitions.corpus)
- (libraries xynolog_protocol xynolog_protocol_schema))
+ (libraries definitions_tables xynolog_protocol xynolog_protocol_schema))

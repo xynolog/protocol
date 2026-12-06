@@ -14,6 +14,23 @@ let parsed text =
   | json -> Some json
   | exception Yojson.Json_error _ -> None
 
+(* The same JSON with each number held as the text it was written as, an
+   [`Intlit] of it, which a number is still compared by its value as
+   (Bindings): what a {"$number": ...} pattern reads. *)
+let rec lexical : Yojson.Raw.t -> Yojson.Safe.t = function
+  | `Intlit text | `Floatlit text -> `Intlit text
+  | `Stringlit literal -> Yojson.Safe.from_string literal
+  | `Bool b -> `Bool b
+  | `Null -> `Null
+  | `List items -> `List (List.map lexical items)
+  | `Assoc members ->
+      `Assoc (List.map (fun (key, value) -> (key, lexical value)) members)
+
+let parsed_lexically text =
+  match Yojson.Raw.from_string text with
+  | json -> Some (lexical json)
+  | exception Yojson.Json_error _ -> None
+
 (* cohttp-eio 6.3.0's client hands back a body flow whose read copies from
    the start of a chunk, not from where the last read stopped, whenever the
    chunk is larger than the buffer it reads into (Reader_flow.single_read,

@@ -320,7 +320,7 @@ order. Every other body is compared as sent.
 ### Values
 
 A value a step expects is JSON, compared exactly: the same scalars, the same
-list, the same keys. Three operators:
+list, the same keys. Four operators:
 
 - `{"$var": "name"}` takes the value found there the first time the name is
   met; every later use must equal it, and a step's arguments use it as that
@@ -328,6 +328,13 @@ list, the same keys. Three operators:
 - `{"$fresh": "name"}` takes a value as `$var` does, and only one no
   variable already holds: a request's key of its own, not the last one's.
 - `{"$join": ["p-", {"$var": "r1"}, "-2"]}` is the text its parts make.
+- `{"$number": "1E2"}` is a number by the text it is written as. In a step's
+  arguments the suite writes it as that text, byte for byte; in a request's
+  body a `wire` step expects, the client must have written it as that text,
+  which its value alone does not say: `1E2` and `100` are one number.
+  `number-written` gives a driver each `read` of
+  [`json/number-cases.json`](../../specs/src/json/number-cases.json) and
+  holds the client to writing its `written`.
 
 The suite binds these before a case begins:
 
