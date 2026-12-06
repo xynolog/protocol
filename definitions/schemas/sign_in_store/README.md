@@ -6,8 +6,7 @@ to, and where an application built on any Xynolog SDK finds it. One sign-in
 serves the launcher's verbs and that application.
 
 It is a contract because programs in nine languages read and write the
-file. Like [discovery](../discovery/README.md), its schema refs nothing
-outside this directory.
+file.
 
 ## The document
 

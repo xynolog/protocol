@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 320
+let classified_on_the_model = 321
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3550,6 +3550,24 @@ let () =
        (property "port" (fun p -> { p with maximum = Some 65536. })))
     "/properties/port/maximum: is 65536, where \
      components/schemas/HttpEndpoint.json states 65535";
+  refuses ~why:"has a discovery schema that refers outside discovery/"
+    "discovery/DiscoveredKB.json"
+    (schema "discovery/DiscoveredKB.json"
+       (property "host" (fun h ->
+            {
+              h with
+              ref_ =
+                Some
+                  {
+                    Decode.target = id "HttpEndpoint.json";
+                    file = "discovery/DiscoveredKB.json";
+                    pointer = "/properties/host/$ref";
+                  };
+            })))
+    "/properties/host/$ref: names \
+     https://xynolog.org/protocol/HttpEndpoint.json, \
+     components/schemas/HttpEndpoint.json, outside discovery/: a discovery \
+     schema refers to discovery's schemas alone";
   refuses ~why:"names a vocabulary errors/codes.json does not state"
     "control/ErrorData.json"
     (schema "control/ErrorData.json"
@@ -4236,20 +4254,21 @@ let () =
      misnamed, a service's area with none of its schemas, a missing path item, \
      a schema without its table, a value its schema refuses, a component the \
      gateway does not list, a service's schema it lists, a gateway route or a \
-     component that refers into a service's area, Archivist's own schema among \
-     the components, a client surface case whose arguments are not its \
-     method's parameters, a reply's list neither bounded nor named, an offset \
-     whose unit is unsaid, a job protocol that disagrees with itself, an \
-     Archivist stated short, a graph schema that names what neither it nor the \
-     codec holds, an id nothing checks, a client type that disagrees with what \
-     restates it, a control schema named by other than its $id, a retry row \
-     its rule's sets disagree with, a base64 case RFC 4648 disagrees with, a \
-     channel a service follows or applies that the registry lacks or records \
-     otherwise than its table says, a service's own row of a message every \
-     service logs, a shape case its schema disagrees with, a server URL its \
-     variables disagree with, a malformed or ambiguous path, a path parameter \
-     undeclared or unnamed, a parameter or an operationId twice, a response \
-     keyed by no status, an operation without the 2xx or the 4xx it owes, a \
-     timing overridden where nothing is or where another is, an integer with \
-     no maximum or one past 2^53 - 1, or a protocol fact left to the code; and \
-     it reads each value as the type its schema states"
+     component that refers into a service's area, a discovery schema that \
+     refers outside discovery/, Archivist's own schema among the components, a \
+     client surface case whose arguments are not its method's parameters, a \
+     reply's list neither bounded nor named, an offset whose unit is unsaid, a \
+     job protocol that disagrees with itself, an Archivist stated short, a \
+     graph schema that names what neither it nor the codec holds, an id \
+     nothing checks, a client type that disagrees with what restates it, a \
+     control schema named by other than its $id, a retry row its rule's sets \
+     disagree with, a base64 case RFC 4648 disagrees with, a channel a service \
+     follows or applies that the registry lacks or records otherwise than its \
+     table says, a service's own row of a message every service logs, a shape \
+     case its schema disagrees with, a server URL its variables disagree with, \
+     a malformed or ambiguous path, a path parameter undeclared or unnamed, a \
+     parameter or an operationId twice, a response keyed by no status, an \
+     operation without the 2xx or the 4xx it owes, a timing overridden where \
+     nothing is or where another is, an integer with no maximum or one past \
+     2^53 - 1, or a protocol fact left to the code; and it reads each value as \
+     the type its schema states"

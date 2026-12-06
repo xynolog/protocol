@@ -1004,6 +1004,21 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
     unlisted @ listed_elsewhere @ leaves_components @ route_leaves
     @ archivists_alone
   in
+  let leaves_discovery =
+    let in_discovery = String.starts_with ~prefix:Places.discovery in
+    List.filter_map
+      (fun (reference : Decode.reference) ->
+        if in_discovery reference.file && not (in_discovery (target reference))
+        then
+          Some
+            (refused_at reference
+               (Printf.sprintf
+                  "names %s, %s, outside discovery/: a discovery schema refers \
+                   to discovery's schemas alone"
+                  reference.target (target reference)))
+        else None)
+      references
+  in
   let client_surface =
     Client_surface.refusals ~ids ~read_json ~schema_at
       ~registry:tables.bus_registry tables.client_surface
@@ -1169,8 +1184,8 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   unrefused
     (orphan_schemas @ untaken @ path_item_names @ component_files
    @ directory_names @ listed_names @ shared_responses @ empty_services
-   @ validation @ public_api @ client_surface @ mcp_rules @ reply_bounds
-   @ offset_units @ registry_rules @ followed_rules @ jobs_rules
+   @ validation @ public_api @ leaves_discovery @ client_surface @ mcp_rules
+   @ reply_bounds @ offset_units @ registry_rules @ followed_rules @ jobs_rules
    @ archivist_rules @ smelter_rules @ identifiers_rules @ client_types_rules
    @ protocol_rules @ control_rules @ retry_rules @ binary_rules @ worker_rules
    @ librarian_rules @ graph_rules @ shape_rules @ codes_rules @ telemetry_rules
