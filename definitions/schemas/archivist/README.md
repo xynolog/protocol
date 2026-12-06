@@ -1,16 +1,16 @@
 # archivist — the Archivist's HTTP surface
 
-A second OpenAPI document, beside the gateway's `../openapi.json`: the routes
+A second OpenAPI document, beside the gateway's `specs/src/openapi.json`: the routes
 the Archivist serves over HTTP, which the gateway calls and a gateway in any
 language must call the same way.
 
 ## Why it is its own document
 
-Its routes are not the gateway's. Were they in `../openapi.json`, every
+Its routes are not the gateway's. Were they in `specs/src/openapi.json`, every
 consumer of the gateway's API would believe the gateway serves them, and the
 gateway, which refuses to start unless its routes are exactly its document's,
 would have to. So the paths live here, and so does the one piece of protocol
-that differs: the 401 (`responses/ArchivistUnauthorized.json`), whose challenge names no
+that differs: the 401 (`specs/src/archivist/responses/ArchivistUnauthorized.json`), whose challenge names no
 resource metadata, because the Archivist publishes none.
 
 What is the Archivist's alone is here, beside its document: its health
@@ -18,13 +18,13 @@ answer, its event streams, the anchored-text store's entries, and its
 configuration document (`ArchivistConfig`). Nothing the gateway serves reaches
 them, so the gateway's document does not list them. The shapes the two
 documents share are not repeated: bodies `$ref` the shared
-`../components/schemas/`, which the gateway's document lists. The upload body
+`specs/src/components/schemas/`, which the gateway's document lists. The upload body
 (`ResourceUpload`) is one schema that both documents' `POST /resources` name,
 because the gateway forwards it untouched.
 
 ## What holds each side to it
 
-- The reader's protocol rules (`reader/lib/protocol_rules.ml`, `make reader`)
+- The reader's protocol rules (`reader/lib/protocol_rules.ml`, `make validate`)
   hold this document to the same rules as the gateway's: every operation says
   whether it is public, every response has a body schema, every error is an
   `ErrorResponse`, every 401 carries its challenge, every operation declares a

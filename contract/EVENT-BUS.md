@@ -38,7 +38,7 @@ not an oversight.
 API), datastores (Neo4j, Qdrant, Postgres), `/health` liveness probes, and OTLP telemetry.
 
 What may live on the Archivist's HTTP surface at all is stated once, in
-[the Archivist's API](../specs/src/archivist/README.md): its own OpenAPI document, which the
+[the Archivist's API](../definitions/schemas/archivist/README.md): its own OpenAPI document, which the
 Archivist and the gateway are each held to. This
 table is the system-level view; that document is the gate.
 

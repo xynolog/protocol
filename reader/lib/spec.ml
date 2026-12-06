@@ -9,7 +9,6 @@
      file its name in PascalCase, as a schema's is;
    - a table, each of which the model names here and types in Tables;
    - a fixture, which smelter/extraction-cases.json names;
-   - a README.md;
    - a JSON Schema: every other JSON file.
    Any other file is refused, and every "$ref" must name a file of the kind
    its place calls for. *)
@@ -422,7 +421,6 @@ let fixtures_of (extraction : Tables.Smelter_extraction_cases.t) =
             | Bytes_declined _ -> None)
           extraction.cases )
 
-let is_readme file = Filename.basename file = "README.md"
 let stem file = Filename.remove_extension (Filename.basename file)
 
 (* Each directory [file] is in, from its own up to specs/src's top. *)
@@ -446,12 +444,12 @@ let misnamed_directories directories =
                 name)))
 
 (* What of specs/src at [root] is not where the model places what it holds:
-   a file the model does not know, but a README.md and a fixture; a fixture
-   smelter/extraction-cases.json names that Protocol does not have; a case
-   table off an area's top; a directory the model places nothing in not named
-   in kebab case (the model refuses its own: [held_refusals]); and a file not
-   named in kebab case, but a component's file, which is named in PascalCase,
-   and a README.md, D5's one exception. *)
+   a file the model does not know, but a file of the directory of fixtures
+   smelter/extraction-cases.json names; a fixture it names that Protocol does
+   not have; a case table off an area's top; a directory the model places
+   nothing in not named in kebab case (the model refuses its own:
+   [held_refusals]); and a file not named in kebab case, but a component's
+   file, which is named in PascalCase. *)
 let layout ~root (spec : t) =
   let on_disk = walk root "" in
   let held = Hashtbl.create 1024 in
@@ -475,8 +473,7 @@ let layout ~root (spec : t) =
       let unknown =
         List.filter_map
           (fun file ->
-            if Hashtbl.mem held file || is_readme file || is_fixture file then
-              None
+            if Hashtbl.mem held file || is_fixture file then None
             else Some (refusal file "" "a file the model does not know"))
           on_disk
       in
@@ -511,10 +508,7 @@ let layout ~root (spec : t) =
       let kebab_files =
         List.filter_map
           (fun file ->
-            if
-              List.mem file components || is_readme file
-              || Places.is_kebab (stem file)
-            then None
+            if List.mem file components || Places.is_kebab (stem file) then None
             else
               Some
                 (refusal file ""

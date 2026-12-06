@@ -217,6 +217,9 @@ let () =
   laid_out ~why:"holds a JSON file in specs/src the model places nowhere"
     (written "specs/src/retry/stray.json" "{}\n")
     specs "retry/stray.json: /: a file the model does not know";
+  laid_out ~why:"holds a README.md in specs/src"
+    (written "specs/src/retry/README.md" "# retry\n")
+    specs "retry/README.md: /: a file the model does not know";
   laid_out ~why:"names a fixture's file not in kebab case"
     (written "specs/src/smelter/fixtures/Stray.pdf" "")
     specs
