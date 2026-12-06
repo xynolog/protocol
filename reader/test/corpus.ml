@@ -1,26 +1,32 @@
-(* corpus.exe ROOT: the reader holds the conformance corpus (Corpus) to its
-   schema and to the spec, ROOT's. A corpus of one case per directory is
-   accepted, and each change below to one of its cases is refused with the
-   refusal it names, among those it gives. *)
+(* corpus.exe ROOT: the reader holds the conformance corpus (Corpus), given as
+   values, to its schema and to the spec, ROOT's. A corpus of one case per
+   layer is accepted, and each change below to one of its cases is refused
+   with the refusal it names, among those it gives. Each case is written as
+   its file would hold it and read through the case's model; what the model
+   cannot hold, Corpus.of_json refuses as it reads the JSON. *)
 
-let rec copy source target =
-  if Sys.is_directory source then (
-    Sys.mkdir target 0o755;
-    Array.iter
-      (fun name ->
-        copy (Filename.concat source name) (Filename.concat target name))
-      (Sys.readdir source))
-  else
-    Out_channel.with_open_bin target (fun out ->
-        Out_channel.output_string out
-          (In_channel.with_open_bin source In_channel.input_all))
+let failures = ref 0
 
-let rec mkdirs path =
-  if not (Sys.file_exists path) then (
-    mkdirs (Filename.dirname path);
-    Sys.mkdir path 0o755)
+let fail fmt =
+  Printf.ksprintf
+    (fun message ->
+      prerr_endline message;
+      incr failures)
+    fmt
 
-(* A case of each directory the corpus has, each what its layer reads. *)
+let spec =
+  match Sys.argv with
+  | [| _; root |] -> (
+      match Spec.load (Filename.concat root "specs/src") with
+      | Ok spec -> spec
+      | Error errors ->
+          List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
+          exit 1)
+  | _ ->
+      prerr_endline "usage: corpus.exe ROOT";
+      exit 2
+
+(* A case of each layer, each what its layer reads. *)
 let wire =
   {|{"about": "a", "source": "s", "steps": [{"wire": "POST /bus/emit", "status": 202}, {"backend": "listen", "with": {"channels": ["mark:added"]}}, {"frame": "mark:added", "is": {}}]}|}
 
@@ -36,207 +42,199 @@ let claimed row =
     row
 
 let worker = claimed (held ^ {|, "maxRetries": 3|})
-let base = [ ("wire", wire); ("live", live); ("worker", worker) ]
+let base = [ (Places.Wire, wire); (Live, live); (Worker, worker) ]
 
-let directory = function
-  | "wire" -> "conformance/sdk/wire"
-  | "live" -> "conformance/sdk/live"
-  | _ -> "conformance/worker/cases"
+let layer_name : Places.layer -> string = function
+  | Wire -> "wire"
+  | Live -> "live"
+  | Worker -> "worker"
 
-let failures = ref 0
+(* The case [name] of [layer] [text] states, as the case's model reads it. *)
+let read layer name text =
+  match
+    Decode.run ~file:name (Yojson.Safe.from_string text) Corpus.Case.decode
+  with
+  | Ok case -> { Corpus.layer; name; case; json = Corpus.Case.encode case }
+  | Error e ->
+      failwith
+        (Printf.sprintf "the %s case %s is no case: %s" (layer_name layer) text
+           (Decode.error_to_string e))
 
-(* The corpus of [base], each case [changed] where it names one, at a copy of
-   [root]'s specs: its refusals. *)
-let refusals ~root spec ?(name = "a-case") changed =
-  let copied = Filename.temp_dir "corpus" "" in
-  mkdirs (Filename.concat copied "specs");
-  copy (Filename.concat root "specs/src") (Filename.concat copied "specs/src");
-  List.iter
+(* The corpus of [base], each layer's case [changed] where it names one: none
+   for a layer that holds no case, or the case [name] that text states. *)
+let corpus ?(name = "a-case") changed =
+  List.filter_map
     (fun (layer, text) ->
-      let dir = Filename.concat copied (directory layer) in
-      mkdirs dir;
-      let text = Option.value ~default:text (List.assoc_opt layer changed) in
-      Out_channel.with_open_bin
-        (Filename.concat dir
-           ((if List.mem_assoc layer changed then name else "a-case") ^ ".json"))
-        (fun out -> Out_channel.output_string out text))
-    base;
-  List.map Decode.error_to_string (Corpus.refusals ~root:copied spec)
+      match List.assoc_opt layer changed with
+      | None -> Some (read layer "a-case" text)
+      | Some changed -> Option.map (read layer name) changed)
+    base
 
-let refused ~root spec ~why ?name layer text expected =
-  let found = refusals ~root spec ?name [ (layer, text) ] in
+let refusals cases =
+  List.map Decode.error_to_string (Corpus.refusals spec cases)
+
+let refused ~why ?name layer text expected =
+  let found = refusals (corpus ?name [ (layer, Some text) ]) in
   if not (List.mem expected found) then (
-    Printf.eprintf
-      "A corpus whose %s case %s was not refused with:\n  %s\nbut with:\n" layer
-      why expected;
-    List.iter (Printf.eprintf "  %s\n") found;
-    incr failures)
+    fail "A corpus whose %s case %s was not refused with:\n  %s\nbut with:"
+      (layer_name layer) why expected;
+    List.iter (Printf.eprintf "  %s\n") found)
 
-let () =
-  let root =
-    match Sys.argv with
-    | [| _; root |] -> root
-    | _ ->
-        prerr_endline "usage: corpus.exe ROOT";
-        exit 2
-  in
-  let spec =
-    match Spec.load (Filename.concat root "specs/src") with
-    | Ok spec -> spec
-    | Error errors ->
-        List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
-        exit 1
-  in
-  (match refusals ~root spec [] with
+let accepted ~why layer text =
+  match refusals (corpus [ (layer, Some text) ]) with
   | [] -> ()
   | found ->
-      prerr_endline "The corpus of one case per directory was refused:";
-      List.iter (Printf.eprintf "  %s\n") found;
-      incr failures);
-  let refused = refused ~root spec in
-  let at layer = directory layer ^ "/a-case.json" in
-  refused ~why:"is named otherwise than in kebab case" ~name:"A_case" "wire"
-    wire "conformance/sdk/wire/A_case.json: /: is not named in kebab case";
-  refused ~why:"states a member a case has none of" "wire"
+      fail "A corpus whose %s case %s was refused:" (layer_name layer) why;
+      List.iter (Printf.eprintf "  %s\n") found
+
+(* JSON the case's model cannot hold, which [Corpus.of_json] refuses with
+   [expected], among the refusals it gives. *)
+let unread ~why text expected =
+  match
+    Corpus.of_json spec Wire ~name:"a-case" (Yojson.Safe.from_string text)
+  with
+  | Ok _ -> fail "A case that %s was read" why
+  | Error errors ->
+      let found = List.map Decode.error_to_string errors in
+      if not (List.mem expected found) then (
+        fail "A case that %s was not refused with:\n  %s\nbut with:" why
+          expected;
+        List.iter (Printf.eprintf "  %s\n") found)
+
+let at layer = Places.file (Case (layer, "a-case"))
+
+let () =
+  (match refusals (corpus []) with
+  | [] -> ()
+  | found ->
+      fail "The corpus of one case per layer was refused:";
+      List.iter (Printf.eprintf "  %s\n") found);
+  (let found = refusals (corpus [ (Live, None) ]) in
+   let expected = "conformance/sdk/live: /: holds no case" in
+   if not (List.mem expected found) then (
+     fail
+       "A corpus that holds no live case was not refused with:\n  %s\nbut with:"
+       expected;
+     List.iter (Printf.eprintf "  %s\n") found));
+  refused ~why:"is named otherwise than in kebab case" ~name:"A_case" Wire wire
+    "conformance/sdk/wire/A_case.json: /: is not named in kebab case";
+  unread ~why:"states a member a case has none of"
     {|{"about": "a", "source": "s", "steps": [{"quiet": 1}], "name": "x"}|}
-    (at "wire" ^ ": /name: is a member the schema does not state");
-  refused ~why:"has no steps" "wire"
-    {|{"about": "a", "source": "s", "steps": []}|}
-    (at "wire" ^ ": /steps: has fewer than 1 items");
-  refused ~why:"has a step of no kind" "wire"
+    (at Wire ^ ": /name: is a member the schema does not state");
+  unread ~why:"has a step of no kind"
     {|{"about": "a", "source": "s", "steps": [{"wait": 1}]}|}
-    (at "wire" ^ ": /steps/0: is none of the oneOf");
-  refused ~why:"expects an operation both to return and to fail" "worker"
+    (at Wire ^ ": /steps/0: is none of the oneOf");
+  refused ~why:"has no steps" Wire
+    {|{"about": "a", "source": "s", "steps": []}|}
+    (at Wire ^ ": /steps: has fewer than 1 items");
+  refused ~why:"expects an operation both to return and to fail" Worker
     {|{"about": "a", "source": "s", "steps": [{"driver": "claim", "returns": {}, "fails": {}}]}|}
-    (at "worker" ^ ": /steps/0: is none of the oneOf");
+    (at Worker ^ ": /steps/0: is none of the oneOf");
   List.iter
     (fun (a, b) ->
       refused
         ~why:(Printf.sprintf "settles an operation with both %s and %s" a b)
-        "worker"
+        Worker
         (Printf.sprintf
            {|{"about": "a", "source": "s", "steps": [{"driver": "claim", "as": "c"}, {"settles": "c", "%s": %s, "%s": %s}]}|}
            a
            (if a = "abandoned" then "true" else "{}")
            b
            (if b = "abandoned" then "true" else "{}"))
-        (at "worker" ^ ": /steps/1: is none of the oneOf"))
+        (at Worker ^ ": /steps/1: is none of the oneOf"))
     [ ("returns", "fails"); ("returns", "abandoned"); ("fails", "abandoned") ];
-  refused ~why:"names an operation the gateway does not declare" "wire"
+  refused ~why:"names an operation the gateway does not declare" Wire
     {|{"about": "a", "source": "s", "steps": [{"wire": "POST /bus/shout"}]}|}
-    (at "wire"
+    (at Wire
    ^ ": /steps/0/wire: names the operation POST /bus/shout, which the \
       gateway's document does not declare");
   refused ~why:"scripts an answer to an operation the gateway does not declare"
-    "wire"
+    Wire
     {|{"about": "a", "source": "s", "steps": [{"backend": "refuse", "with": {"wire": "GET /nowhere", "status": 503, "times": 1}}]}|}
-    (at "wire"
+    (at Wire
    ^ ": /steps/0/with/wire: names the operation GET /nowhere, which the \
       gateway's document does not declare");
-  refused ~why:"listens on a channel the registry does not have" "wire"
+  refused ~why:"listens on a channel the registry does not have" Wire
     {|{"about": "a", "source": "s", "steps": [{"backend": "listen", "with": {"channels": ["mark:shouted"]}}]}|}
-    (at "wire"
+    (at Wire
    ^ ": /steps/0/with/channels/0: names the channel mark:shouted, which the \
       bus registry does not have");
-  refused ~why:"reads a frame of a channel the registry does not have" "wire"
+  refused ~why:"reads a frame of a channel the registry does not have" Wire
     {|{"about": "a", "source": "s", "steps": [{"frame": "mark:shouted", "is": {}}]}|}
-    (at "wire"
+    (at Wire
    ^ ": /steps/0/frame: names the channel mark:shouted, which the bus registry \
       does not have");
-  refused ~why:"expects a request no operation of the registry asks" "live"
+  refused ~why:"expects a request no operation of the registry asks" Live
     {|{"about": "a", "source": "s", "tier": "fleet", "steps": [{"fetch": "browse:nothing-requested", "as": "x"}]}|}
-    (at "live"
+    (at Live
    ^ ": /steps/0/fetch: names the request browse:nothing-requested, which no \
       operation of the bus registry asks");
-  refused ~why:"expects a read the gateway does not declare" "live"
+  refused ~why:"expects a read the gateway does not declare" Live
     {|{"about": "a", "source": "s", "tier": "fleet", "steps": [{"fetch": "GET /nowhere"}]}|}
-    (at "live"
+    (at Live
    ^ ": /steps/0/fetch: names the read GET /nowhere, which the gateway's \
       document does not declare");
-  refused ~why:"states no tier" "live"
+  refused ~why:"states no tier" Live
     {|{"about": "a", "source": "s", "steps": [{"quiet": 1}]}|}
-    (at "live" ^ ": /: is a live case, and states no tier");
-  refused ~why:"states a tier" "wire"
+    (at Live ^ ": /: is a live case, and states no tier");
+  refused ~why:"states a tier" Wire
     {|{"about": "a", "source": "s", "tier": "fleet", "steps": [{"quiet": 1}]}|}
-    (at "wire" ^ ": /tier: states a tier, which only a live case has");
-  refused ~why:"has a wire step" "live"
+    (at Wire ^ ": /tier: states a tier, which only a live case has");
+  refused ~why:"has a wire step" Live
     {|{"about": "a", "source": "s", "tier": "fleet", "steps": [{"wire": "POST /bus/emit"}]}|}
-    (at "live"
+    (at Live
    ^ ": /steps/0: is a wire step: a live case accounts for the wire with fetch \
       and scopes");
-  refused ~why:"observes" "wire"
+  refused ~why:"observes" Wire
     {|{"about": "a", "source": "s", "steps": [{"observe": {"query": "resource"}, "as": "one"}]}|}
-    (at "wire"
+    (at Wire
    ^ ": /steps/0: is an observation, which this directory's cases have none of"
     );
-  refused ~why:"hears what a worker reports" "wire"
+  refused ~why:"hears what a worker reports" Wire
     {|{"about": "a", "source": "s", "steps": [{"stalled": "job-1"}]}|}
-    (at "wire"
+    (at Wire
    ^ ": /steps/0: is what a worker reports, which this directory's cases have \
       none of");
-  refused ~why:"expects a claimed row without a member of the record" "worker"
+  refused ~why:"expects a claimed row without a member of the record" Worker
     (claimed held)
-    (at "worker"
+    (at Worker
    ^ ": /steps/1/claimed: lacks maxRetries, a member of HeldJobRecord");
-  refused ~why:"expects a claimed row with a member the record has not" "worker"
+  refused ~why:"expects a claimed row with a member the record has not" Worker
     (claimed (held ^ {|, "maxRetries": 3, "attempt": 1|}))
-    (at "worker" ^ ": /steps/1/claimed/attempt: is no member of HeldJobRecord");
+    (at Worker ^ ": /steps/1/claimed/attempt: is no member of HeldJobRecord");
   refused ~why:"expects a claimed row with a value its member's schema refuses"
-    "worker"
+    Worker
     (claimed (held ^ {|, "maxRetries": -1|}))
-    (at "worker" ^ ": /steps/1/claimed/maxRetries: is less than 0");
-  refused ~why:"overrides a timing client/timing.json fixes" "wire"
+    (at Worker ^ ": /steps/1/claimed/maxRetries: is less than 0");
+  refused ~why:"overrides a timing client/timing.json fixes" Wire
     {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "emitTimeoutMs": 50}}}]}|}
-    (at "wire"
+    (at Wire
    ^ ": /steps/0/with/timing/emitTimeoutMs: overrides emitTimeoutMs, which \
       client/timing.json does not let a caller override");
-  refused ~why:"marks a payload turned away on a directive that is no emit"
-    "wire"
+  refused ~why:"marks a payload turned away on a directive that is no emit" Wire
     {|{"about": "a", "source": "s", "steps": [{"backend": "listen", "with": {"channels": ["mark:added"]}, "turnedAway": "refused"}]}|}
-    (at "wire"
+    (at Wire
    ^ ": /steps/0/turnedAway: marks a payload turned away on a directive that \
       is no emit: only an emit hands a client a payload");
-  refused ~why:"overrides a timing a worker does not read" "worker"
+  refused ~why:"overrides a timing a worker does not read" Worker
     {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "jobSilenceMs": 50}}}]}|}
-    (at "worker"
+    (at Worker
    ^ ": /steps/0/with/timing/jobSilenceMs: overrides jobSilenceMs, which \
       client/timing.json does not let a worker case override: only a row of \
       the transport's record or a member of ClaimOptions");
-  (match
-     refusals ~root spec
-       [
-         ( "worker",
-           {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "jobClaimTimeoutMs": 50}}}]}|}
-         );
-       ]
-   with
-  | [] -> ()
-  | found ->
-      prerr_endline
-        "A worker case that overrides a timing a worker reads was refused:";
-      List.iter (Printf.eprintf "  %s\n") found;
-      incr failures);
-  (match
-     refusals ~root spec
-       [
-         ( "wire",
-           {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "emitRetry": {"attempts": 2, "initialDelayMs": 1, "maxDelayMs": 2}}}}]}|}
-         );
-       ]
-   with
-  | [] -> ()
-  | found ->
-      prerr_endline "A case that overrides a timing a caller may was refused:";
-      List.iter (Printf.eprintf "  %s\n") found;
-      incr failures);
+  accepted ~why:"overrides a timing a worker reads" Worker
+    {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "jobClaimTimeoutMs": 50}}}]}|};
+  accepted ~why:"overrides a timing a caller may" Wire
+    {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "emitRetry": {"attempts": 2, "initialDelayMs": 1, "maxDelayMs": 2}}}}]}|};
   if !failures > 0 then exit 1;
   print_endline
-    "The reader holds the conformance corpus to its schema, refusing a case \
-     named otherwise than in kebab case, a member or a step of no kind, no \
-     steps, an outcome both returned and failed, a settling of two kinds; and \
-     to the spec, refusing an operation the gateway does not declare, a \
+    "The reader holds the conformance corpus, given as values, to its schema, \
+     refusing a layer that holds no case, a case named otherwise than in kebab \
+     case, no steps, an outcome both returned and failed, a settling of two \
+     kinds; to the spec, refusing an operation the gateway does not declare, a \
      channel or a request the registry does not have, a live case without its \
      tier or another with one, a step of another layer, a timing overridden \
      that no caller may or a worker case's that no worker reads, a payload \
      turned away on a directive that is no emit, and a claimed row that is not \
-     the record a driver's claimed line carries"
+     the record a driver's claimed line carries; and reading a case as JSON, \
+     it refuses a member or a step of no kind"

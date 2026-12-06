@@ -341,6 +341,11 @@ let files (spec : t) =
     @ each Schema.encode spec.schemas
     @ Tables.encode spec.tables)
 
+(* The JSON Schema at [place] in [spec]: none where no schema it holds is
+   there. *)
+let schema_at (spec : t) ({ file; pointer } : Validate.place) =
+  Option.bind (List.assoc_opt file spec.schemas) (Schema.at_pointer pointer)
+
 (* The model of what it is given, and what that holds: each schema's [$id],
    the services' schemas, the tables' files and errors/codes.json's codes. Or
    the [$id]s two schemas state. *)

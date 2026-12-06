@@ -1,8 +1,8 @@
 (* The conformance corpus (Places.corpus): the case files the SDK and worker
-   suites put every SDK's drivers through, outside specs/src. Each is read
-   through the case's model and validated against its schema, and held to
-   what it names of the spec:
-   - its file's name is kebab case, as every name of Protocol's (D5);
+   suites put every SDK's drivers through, outside specs/src. Each case, as
+   the case's model holds it, is validated against its schema as the model
+   holds that, and held to what it names of the spec:
+   - its name is kebab case, as every name of Protocol's (D5);
    - each operation of the gateway's API it names, a wire step's and a
      scripted answer's, is one the gateway's document declares, and each
      read a live case expects is a GET of it;
@@ -22,7 +22,7 @@
      transport's record or a member of ClaimOptions.
 
    A harness reads the corpus with [load]; the reader's check holds it with
-   [refusals]. *)
+   [refusals], which reads no file. *)
 
 module Case = Tables.Conformance_case
 
@@ -134,37 +134,35 @@ let rec patterned : Yojson.Safe.t -> bool = function
   | `List items -> List.exists patterned items
   | _ -> false
 
-(* The record a driver's claimed line carries (Places.driver_line): its name,
-   and each of its members with the place of its schema. *)
-let claimed_record ~root (spec : Spec.t) =
-  let specs = Filename.concat root "specs/src" in
-  let json file =
-    match Decode.parse_file ~root:specs file with
-    | Ok json -> json
-    | Error error -> invalid_arg (Decode.error_to_string error)
+(* The record a driver's claimed line carries (Places.driver_line), as the
+   model holds it: its name, and each of its members with the place of its
+   schema. *)
+let claimed_record (spec : Spec.t) =
+  let keywords (place : Validate.place) =
+    match Spec.schema_at spec place with
+    | Some (Schema layer) -> layer
+    | Some (Boolean_schema _) | None ->
+        invalid_arg (place.file ^ place.pointer ^ " is no schema of keywords")
   in
-  let line = json Places.driver_line in
-  let branch =
-    match Decode.at_pointer "/oneOf" line with
-    | Some (`List branches) ->
-        List.find_index
-          (fun branch ->
-            Decode.at_pointer "/title" branch = Some (`String "Claimed"))
-          branches
-    | _ -> None
-  in
+  let line = keywords { file = Places.driver_line; pointer = "" } in
   let pointer =
-    match branch with
+    match
+      Option.bind line.one_of
+        (List.find_index (function
+          | Schema.Schema { title = Some "Claimed"; _ } -> true
+          | Schema _ | Boolean_schema _ -> false))
+    with
     | Some i -> "/oneOf" / string_of_int i / "properties" / "claimed"
     | None -> invalid_arg (Places.driver_line ^ " states no Claimed line")
   in
-  match Decode.at_pointer (pointer / "$ref") line with
-  | Some (`String target) -> (
+  match (keywords { file = Places.driver_line; pointer }).ref_ with
+  | Some reference -> (
       let file, fragment =
-        Decode.resolve spec.ids { target; file = Places.driver_line; pointer }
+        Decode.resolve spec.ids
+          { reference with file = Places.driver_line; pointer }
       in
-      match Decode.at_pointer (fragment / "properties") (json file) with
-      | Some (`Assoc members) ->
+      match (keywords { file; pointer = fragment }).properties with
+      | Some members ->
           ( Filename.remove_extension (Filename.basename file),
             List.map
               (fun (member, _) ->
@@ -172,8 +170,8 @@ let claimed_record ~root (spec : Spec.t) =
                   { Validate.file; pointer = fragment / "properties" / member }
                 ))
               members )
-      | _ -> invalid_arg (target ^ " states no properties"))
-  | _ -> invalid_arg (Places.driver_line ^ pointer ^ " is no $ref")
+      | None -> invalid_arg (reference.target ^ " states no properties"))
+  | None -> invalid_arg (Places.driver_line ^ pointer ^ " is no $ref")
 
 (* What [c] names of the spec that the spec must have, and how its steps fit
    its layer, at its file. *)
@@ -333,50 +331,30 @@ let held ~operations ~channels ~requests ~overridable ~claimed_as
            | _ -> [])
          case.steps)
 
-(* The case's schema, from the repository's [root], and how to read the
-   schemas it names. *)
-let case_schema ~root =
-  let specs = Filename.concat root "specs/src" in
-  let schema_cache = Hashtbl.create 64 in
-  let schema_at ({ file; pointer } : Validate.place) =
-    match Hashtbl.find_opt schema_cache (file, pointer) with
-    | Some found -> found
-    | None ->
-        let found =
-          match Decode.parse_file ~root:specs file with
-          | Error _ -> None
-          | Ok json ->
-              Option.bind (Decode.at_pointer pointer json) (fun node ->
-                  Result.to_option (Decode.run ~file node Schema.decode))
-        in
-        Hashtbl.replace schema_cache (file, pointer) found;
-        found
-  in
+(* What [json], at [file], states that the case's schema, as the model holds
+   it, refuses. *)
+let invalid (spec : Spec.t) file json =
+  let schema_at = Spec.schema_at spec in
   match schema_at { file = Places.corpus_case; pointer = "" } with
-  | Some schema -> (schema_at, schema)
-  | None -> invalid_arg (Places.corpus_case ^ " is no schema")
+  | Some schema ->
+      List.map
+        (fun (pointer, message) -> refusal file pointer message)
+        (Validate.errors spec.ids ~codes:spec.codes schema_at schema json "")
+  | None -> invalid_arg (Places.corpus_case ^ " is no JSON Schema of the model")
 
-(* [json], the case [name] of [layer] states, validated against the case's
-   schema and read through its model. *)
-let validated (spec : Spec.t) (schema_at, schema) layer name json =
-  match
-    List.map
-      (fun (pointer, message) ->
-        refusal (Places.file (Case (layer, name))) pointer message)
-      (Validate.errors spec.ids ~codes:spec.codes schema_at schema json "")
-  with
+(* A case a suite builds, as it builds one from a table: the case [name] of
+   [layer] [json] states, validated against the case's schema and read
+   through its model. *)
+let of_json spec layer ~name json =
+  match invalid spec (Places.file (Case (layer, name))) json with
   | _ :: _ as invalid -> Error invalid
   | [] -> decoded layer name json
 
-(* A case a suite builds, as it builds one from a table: the case [name] of
-   [layer], validated and read as a case file is. *)
-let of_json ~root spec layer ~name json =
-  validated spec (case_schema ~root) layer name json
-
-(* How the corpus at the repository's [root] is not what the spec says. *)
-let refusals ~root (spec : Spec.t) =
-  let schema = case_schema ~root in
-  let record, members = claimed_record ~root spec in
+(* How [cases], the corpus, are not what the spec says: each layer holds a
+   case, and each case is named in kebab case, is what the case's schema
+   says, and holds what it names of the spec ([held]). *)
+let refusals (spec : Spec.t) cases =
+  let record, members = claimed_record spec in
   let claimed_as refuse at : Yojson.Safe.t -> _ = function
     | `Assoc row ->
         List.filter_map
@@ -397,7 +375,7 @@ let refusals ~root (spec : Spec.t) =
                   ]
               | Some _ when patterned value -> []
               | Some place -> (
-                  match fst schema place with
+                  match Spec.schema_at spec place with
                   | None ->
                       [
                         refuse (at / member)
@@ -409,8 +387,8 @@ let refusals ~root (spec : Spec.t) =
                   | Some stated ->
                       List.map
                         (fun (pointer, message) -> refuse pointer message)
-                        (Validate.errors spec.ids ~codes:spec.codes (fst schema)
-                           stated value (at / member))))
+                        (Validate.errors spec.ids ~codes:spec.codes
+                           (Spec.schema_at spec) stated value (at / member))))
             row
     | _ -> [ refuse at (Printf.sprintf "is no object: it is a %s" record) ]
   in
@@ -421,30 +399,24 @@ let refusals ~root (spec : Spec.t) =
   let worker_overridable =
     Timing_rules.worker_overridable spec.tables.client_timing
   in
+  let cases = List.sort (fun a b -> compare (file a) (file b)) cases in
   List.concat_map
     (fun layer ->
-      match names ~root layer with
+      match List.filter (fun (c : case) -> c.layer = layer) cases with
       | [] -> [ refusal (Places.layer_directory layer) "" "holds no case" ]
-      | listed ->
+      | of_layer ->
           List.concat_map
-            (fun name ->
-              let file = Places.file (Case (layer, name)) in
-              let named =
-                if Places.is_kebab name then []
-                else [ refusal file "" "is not named in kebab case" ]
-              in
-              named
+            (fun c ->
+              (if Places.is_kebab c.name then []
+               else [ refusal (file c) "" "is not named in kebab case" ])
               @
-              match
-                Result.bind (parsed ~root file)
-                  (validated spec schema layer name)
-              with
-              | Error e -> e
-              | Ok case ->
+              match invalid spec (file c) (encode c) with
+              | _ :: _ as invalid -> invalid
+              | [] ->
                   held ~operations ~channels ~requests
                     ~overridable:
                       (if layer = Worker then worker_overridable
                        else overridable)
-                    ~claimed_as case)
-            listed)
+                    ~claimed_as c)
+            of_layer)
     Places.corpus

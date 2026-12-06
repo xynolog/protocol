@@ -38,11 +38,11 @@ let () =
   | [| _; "check"; root |] -> (
       let outside spec =
         Archivist_rules.contract ~root spec.Spec.tables.bus_registry
-        @ Corpus.refusals ~root spec
         @
         match Corpus.all ~root with
         | Error errors -> errors
-        | Ok cases -> Print.unprinted ~root spec cases
+        | Ok cases ->
+            Corpus.refusals spec cases @ Print.unprinted ~root spec cases
       in
       match
         Result.bind
