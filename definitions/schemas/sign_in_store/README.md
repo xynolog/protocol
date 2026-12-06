@@ -1,6 +1,6 @@
 # sign-in-store — the sign-ins `xynolog login` keeps
 
-One standalone contract: `<stateDir>/tokens.json`, where the Xynolog CLI
+One standalone contract: the store, a document in `<stateDir>`, where the Xynolog CLI
 (`xynolog/cli`) keeps the session of each stack a person has signed in
 to, and where an application built on any Xynolog SDK finds it. One sign-in
 serves the launcher's verbs and that application.
@@ -79,6 +79,11 @@ document, and each SDK that writes the store runs it.
 Windows, and everything else. Each SDK that reads the store runs them, and the
 launcher finds its state home through the Go SDK's.
 
+The table [`names.ml`](../../tables/sign_in_store/names.ml) states the store's
+name in `<stateDir>` and its lock's, and Protocol prints it as
+[`names.json`](../../../specs/src/sign-in-store/names.json). Every writer, and
+the launcher, generates the names from that table.
+
 The file holds bearer credentials. It is created with the file mode that
 [`owner-only.json`](../../../specs/src/sign-in-store/owner-only.json) states, as its lock is, and written by
 writing a sibling temporary file and renaming it over the old one, so no
@@ -114,7 +119,7 @@ nothing handed down, since a file has nothing beneath it.
 Every change to the document is a read, a change and a write, and more than
 one program makes them: the launcher's `login`, `logout` and each verb's
 renewal, and an SDK session's sign-in, renewal and sign-out. Each holds an exclusive
-lock on `<stateDir>/tokens.lock` (`flock`; on Windows, `LockFileEx`) from
+lock on the lock file beside it (`flock`; on Windows, `LockFileEx`) from
 before its read until after its rename. Without it, two renewals at once would each write
 the document they read, and one stack's new tokens would be lost under the
 other's.
@@ -137,12 +142,12 @@ Every writer takes the lock:
 
 The TypeScript SDK reaches no file itself. It takes the lock, reads, and
 renames through the files its caller gives it (`SignInFiles`), and hands
-them the names, the modes, the directory's access list and the Windows offset
-this contract fixes.
+them the names and the Windows offset that `names.json` states, and the modes
+and the directory's access list that `owner-only.json` states.
 
-On Windows the lock is on one byte of the lock file, far past anything the
-file holds (`OffsetHigh: 0x40000000`), and a writer that locks the whole file
-holds that byte too. Each writer generates its entry from `SignIn.json`.
+On Windows the lock is on the bytes of the lock file that
+[`names.ml`](../../tables/sign_in_store/names.ml) states, far past anything the
+file holds, so a writer that locks the whole file holds them too. Each writer generates its entry from `SignIn.json`.
 
 ## Renewing it
 
