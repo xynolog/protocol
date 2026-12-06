@@ -51,7 +51,10 @@ let rec decoder = function
   | Float -> "Decode.number"
   | Bool -> "Decode.bool"
   | Json -> "Decode.json"
-  | Json_schema -> "Schema.decode"
+  | Json_schema ->
+      invalid_arg
+        "a harness model holds a JSON Schema, which no decoder reads: \
+         Protocol's are written in definitions/"
   | Reference -> "Decode.reference"
   | Constant v -> check v
   | List t -> "(Decode.list " ^ decoder t ^ ")"

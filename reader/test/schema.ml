@@ -1,6 +1,9 @@
 (* The one recursion over a schema: [children] names every schema a layer
    holds, [map] rewrites exactly those in that order, and [cata] and [para]
-   fold over them. Checked over schemas drawn from a seeded generator. *)
+   fold over them. Checked over schemas drawn from a seeded generator.
+
+   And what Protocol refuses of a schema that its type admits, each refusal
+   naming x.json and the JSON Pointer of the keyword refused. *)
 
 let case name test = Alcotest.test_case name `Quick test
 
@@ -68,6 +71,21 @@ let size =
 let rec counted = function
   | Schema.Boolean_schema _ -> 1
   | Schema l -> List.fold_left (fun n c -> n + counted c) 1 (Schema.children l)
+
+(* What Protocol refuses of [schema], at x.json's root. *)
+let refused schema =
+  let found = ref [] in
+  ignore
+    (Author.stamp_schema
+       (Author.checking (fun error -> found := error :: !found))
+       "x.json" "" schema
+      : Schema.t);
+  List.rev_map Decode.error_to_string !found
+
+let refuses schema expected () =
+  Alcotest.(check (list string)) "refused" expected (refused schema)
+
+let schema = Author.schema
 
 let () =
   Alcotest.run "schema"
@@ -171,5 +189,94 @@ let () =
                 "runtime"
                 {|{"const":true,"propertyNames":{"type":"string"},"minProperties":1,"not":{"type":"string"}}|}
                 (Yojson.Safe.to_string (Schema.runtime every)));
+        ] );
+      ( "refusals",
+        [
+          case "an enum value of another type"
+            (refuses
+               (schema ~type_:[ String ]
+                  ~enum:[ String_literal "a"; Int_literal 7 ]
+                  ())
+               [ "x.json: /enum: holds 7, which is none of string" ]);
+          case "a const of none of its types"
+            (refuses
+               (schema ~type_:[ String; Null ] ~const:(Bool_literal true) ())
+               [ "x.json: /const: holds true, which is none of string, null" ]);
+          case "an integer enum value of a number"
+            (refuses (schema ~type_:[ Number ] ~enum:[ Int_literal 1 ] ()) []);
+          case "items under another type"
+            (refuses
+               (schema ~type_:[ Object ] ~items:(schema ()) ())
+               [
+                 "x.json: /items: items under type object: only array has items";
+               ]);
+          case "properties under another type"
+            (refuses
+               (schema ~type_:[ String ] ~properties:[] ())
+               [
+                 "x.json: /properties: properties under type string: only \
+                  object has properties";
+               ]);
+          case "a stream of bytes"
+            (refuses (schema ~type_:[ String ] ~format:Binary ~stream:() ()) []);
+          case "a stream under another type"
+            (refuses
+               (schema ~type_:[ Object ] ~format:Binary ~stream:() ())
+               [
+                 "x.json: /x-xynolog-stream: x-xynolog-stream under type \
+                  object: only string has x-xynolog-stream";
+               ]);
+          case "a stream of no bytes"
+            (refuses
+               (schema ~type_:[ String ] ~stream:() ())
+               [
+                 "x.json: /x-xynolog-stream: x-xynolog-stream without format \
+                  binary: only bytes are a stream";
+               ]);
+          case "codes of no vocabulary"
+            (refuses
+               (schema ~type_:[ String ] ~codes:[] ())
+               [ "x.json: /x-xynolog-codes: expected a non-empty array" ]);
+          case "a source of bytes"
+            (refuses (schema ~type_:[ String ] ~format:Binary ~source:() ()) []);
+          case "a source of no bytes"
+            (refuses
+               (schema ~type_:[ String ] ~source:() ())
+               [
+                 "x.json: /x-xynolog-source: x-xynolog-source without format \
+                  binary: only bytes are a source";
+               ]);
+          case "a source that is a stream"
+            (refuses
+               (schema ~type_:[ String ] ~format:Binary ~stream:() ~source:() ())
+               [
+                 "x.json: /x-xynolog-source: x-xynolog-source beside \
+                  x-xynolog-stream: bytes opened afresh are not bytes read \
+                  once";
+               ]);
+          case "a source its host may hold"
+            (refuses
+               (schema ~type_:[ String ] ~format:Binary ~source:() ~held:() ())
+               []);
+          case "bytes held that are no source"
+            (refuses
+               (schema ~type_:[ String ] ~format:Binary ~held:() ())
+               [
+                 "x.json: /x-xynolog-held: x-xynolog-held without \
+                  x-xynolog-source: only a source of bytes is held by its host";
+               ]);
+          case "a nested place, escaped"
+            (refuses
+               (schema
+                  ~properties:
+                    [
+                      ( "a/b~c",
+                        schema ~type_:[ String ] ~enum:[ Int_literal 7 ] () );
+                    ]
+                  ())
+               [
+                 "x.json: /properties/a~1b~0c/enum: holds 7, which is none of \
+                  string";
+               ]);
         ] );
     ]

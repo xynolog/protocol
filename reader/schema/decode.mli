@@ -18,8 +18,6 @@ val unescape : string -> string
 
 type cursor
 
-val pointer : cursor -> string
-
 val refuse : cursor -> string -> 'a
 (** Refuse the value at the cursor. Only {!val:run} handles a refusal. *)
 
@@ -76,8 +74,6 @@ val int : cursor -> int
 val number : cursor -> float
 (** A JSON number, written with or without a fraction. *)
 
-val null : cursor -> unit
-
 val literal : string -> cursor -> unit
 (** A string that must be exactly the one given. *)
 
@@ -112,32 +108,11 @@ val map_by : (cursor -> 'k) -> (cursor -> 'a) -> cursor -> ('k * 'a) list
 val enum : (string * 'a) list -> cursor -> 'a
 (** A string naming one of a closed set. *)
 
-val pair : (cursor -> 'a) -> (cursor -> 'b) -> cursor -> 'a * 'b
-(** An array of exactly two elements, each of its own type. *)
-
-type nothing = |
-
-val nothing : cursor -> nothing
-(** A place Protocol has only ever left empty, such as the element of an array
-    every instance of which is empty. Any value there is refused until the model
-    knows what it is. *)
-
 type kind = Null | Bool | Int | Number | String | Array | Object
 
 val kind : cursor -> kind
 (** What JSON kind the value is. A decoder of a union reads it to choose its
     case, rather than trying one case and then another. *)
-
-val has_member : string -> cursor -> bool
-(** Whether the value is an object with the member, for choosing a case. *)
-
-val variant : string -> (string * (cursor -> 'a)) list -> cursor -> 'a
-(** An object whose case a member names: [variant "type" cases] reads the string
-    member [type] and decodes the whole object with that case's decoder, which
-    reads the member too. *)
-
-val keyed : (string * (cursor -> 'a)) list -> cursor -> 'a
-(** An object whose case is the one member it has of a closed set. *)
 
 (** {1 Objects} *)
 
@@ -149,9 +124,6 @@ val obj : (members -> 'a) -> cursor -> 'a
 
 val required : members -> string -> (cursor -> 'a) -> 'a
 val optional : members -> string -> (cursor -> 'a) -> 'a option
-
-val at : members -> cursor
-(** The object's own cursor, for refusing it as a whole. *)
 
 type 'a member = {
   required : string list;

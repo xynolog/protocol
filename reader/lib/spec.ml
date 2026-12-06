@@ -545,7 +545,7 @@ let areas files =
    Protocol does not ([checked], and each OpenAPI value's); then a reference
    that names what its place calls for, and an [$id] and a [$schema] where
    only a schema's file states them, at its root; then every other rule. *)
-let held_refusals (spec : t) ~references ~checked =
+let held_refusals (spec : t) ~references ~checked ~schemas =
   let* texts = Repository.spelled (files spec) in
   let files = List.map fst texts in
   let documents = [ spec.gateway; spec.archivist ] in
@@ -677,18 +677,12 @@ let held_refusals (spec : t) ~references ~checked =
                   (refused_at reference
                      (Printf.sprintf "names %s, which is nothing in %s"
                         reference.target (kind_name found)))
-            | Some node -> (
-                match
-                  Decode.run ~file:(target ^ "#" ^ fragment) node Schema.decode
-                with
-                | Ok _ -> None
-                | Error error ->
-                    Some
-                      (refused_at reference
-                         (Printf.sprintf
-                            "names %s, which is not a JSON Schema: %s"
-                            reference.target
-                            (Decode.error_to_string error)))))
+            | Some _ when Hashtbl.mem schemas (target, fragment) -> None
+            | Some _ ->
+                Some
+                  (refused_at reference
+                     (Printf.sprintf "names %s, which is not a JSON Schema"
+                        reference.target)))
         | Some (found, _) ->
             Some
               (refused_at reference
@@ -736,18 +730,8 @@ let held_refusals (spec : t) ~references ~checked =
   (* D1's generic check: every table has its schema, every schema that is
      a table's has its table, and each table is what its schema says. *)
   let read_json file = Option.map snd (Hashtbl.find_opt decoded file) in
-  let schema_cache = Hashtbl.create 256 in
   let schema_at ({ file; pointer } : Validate.place) =
-    match Hashtbl.find_opt schema_cache (file, pointer) with
-    | Some found -> found
-    | None ->
-        let found =
-          Option.bind (read_json file) (fun json ->
-              Option.bind (Decode.at_pointer pointer json) (fun node ->
-                  Result.to_option (Decode.run ~file node Schema.decode)))
-        in
-        Hashtbl.replace schema_cache (file, pointer) found;
-        found
+    Hashtbl.find_opt schemas (file, pointer)
   in
   let names_case_table file (node : Yojson.Safe.t option) =
     match node with
@@ -1177,6 +1161,12 @@ let stamp visit (spec : t) =
   let responses = each Author.stamp_response spec.responses in
   let schemas = each Author.stamp_schema spec.schemas in
   let tables = Tables.stamp visit spec.tables in
+  let given file =
+    List.iter (fun (pointer, schema) -> visit.schema file pointer schema)
+  in
+  given Client_surface.file (Client_surface.schemas tables.client_surface);
+  given Option_defaults.file
+    (Option_defaults.schemas tables.client_option_defaults);
   {
     spec with
     gateway;
@@ -1193,6 +1183,7 @@ let stamp visit (spec : t) =
    and what it holds derived again ([assemble]). *)
 let refusals (spec : t) =
   let references = ref [] and checked = ref [] in
+  let schemas = Hashtbl.create 65536 in
   let checking = Author.checking (fun error -> checked := error :: !checked) in
   let visit =
     {
@@ -1203,7 +1194,10 @@ let refusals (spec : t) =
           in
           references := written :: !references;
           written);
-      schema = checking.schema;
+      schema =
+        (fun file pointer schema ->
+          Hashtbl.replace schemas (file, pointer) schema;
+          checking.schema file pointer schema);
     }
   in
   let walked = stamp visit spec in
@@ -1216,4 +1210,4 @@ let refusals (spec : t) =
          ~responses:walked.responses ~schemas:walked.schemas walked.tables
      in
      held_refusals spec ~references:(List.rev !references)
-       ~checked:(List.rev !checked))
+       ~checked:(List.rev !checked) ~schemas)

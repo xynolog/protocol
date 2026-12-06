@@ -1,8 +1,7 @@
 (* A JSON Schema as Protocol writes them: JSON Schema 2020-12, OpenAPI 3.1's
-   dialect, and only the keywords, types and formats Protocol uses. A keyword outside that set is
-   refused, so a spec that starts using one stops the run until the model
-   knows it. What the decoder admits of a keyword and Protocol does not,
-   which a schema written in OCaml can hold too, [refusals] refuses. *)
+   dialect, and only the keywords, types and formats Protocol uses, so a
+   keyword outside them cannot be written. What a keyword's type admits and
+   Protocol does not, [refusals] refuses. *)
 
 type type_name = String | Object | Integer | Array | Boolean | Number | Null
 type format = Date_time | Uri | Binary
@@ -584,47 +583,14 @@ let encode : t -> Yojson.Safe.t =
              some "x-xynolog-held" stated s.held;
            ]))
 
-let type_name =
-  Decode.enum
-    [
-      ("string", String);
-      ("object", Object);
-      ("integer", Integer);
-      ("array", Array);
-      ("boolean", Boolean);
-      ("number", Number);
-      ("null", Null);
-    ]
-
-let types cursor =
-  match Decode.kind cursor with
-  | Decode.Array -> Decode.list type_name cursor
-  | _ -> [ type_name cursor ]
-
-let format =
-  Decode.enum [ ("date-time", Date_time); ("uri", Uri); ("binary", Binary) ]
-
-let literal cursor =
-  match Decode.kind cursor with
-  | Decode.String -> String_literal (Decode.string cursor)
-  | Decode.Int -> Int_literal (Decode.int cursor)
-  | Decode.Bool -> Bool_literal (Decode.bool cursor)
-  | _ -> Decode.refuse cursor "expected a string, integer or boolean literal"
-
-let discriminator =
-  Decode.obj (fun o ->
-      let property_name = Decode.required o "propertyName" Decode.string in
-      let mapping = Decode.optional o "mapping" (Decode.map Decode.string) in
-      { property_name; mapping })
-
 let of_types types literal =
   match literal with
   | String_literal _ -> List.mem String types
   | Int_literal _ -> List.mem Integer types || List.mem Number types
   | Bool_literal _ -> List.mem Boolean types
 
-(* What Protocol refuses of a schema's own keywords that their decoder
-   admits, each a refusal at a JSON Pointer under the schema; the schemas
+(* What Protocol refuses of a schema's own keywords that their types
+   admit, each a refusal at a JSON Pointer under the schema; the schemas
    [layer] holds are refused as their own. Its [enum] and [const] are of the
    [type] it states, and only an [array] has [items], only an [object]
    [properties] (Redocly's no-enum-type-mismatch and no-schema-type-mismatch)
@@ -733,120 +699,3 @@ let refusals layer =
            held by its host" );
       ]
   | _ -> []
-
-(* A keyword that states true or is left out. *)
-let stated keyword cursor =
-  if not (Decode.bool cursor) then
-    Decode.refuse cursor (keyword ^ " states true or is left out")
-
-let rec decode cursor =
-  match Decode.kind cursor with
-  | Decode.Bool -> Boolean_schema (Decode.bool cursor)
-  | _ -> Schema (schema cursor)
-
-and schema cursor =
-  Decode.obj
-    (fun o ->
-      let schema =
-        Decode.optional o "$schema" (Decode.literal Decode.dialect)
-      in
-      let id = Decode.optional o "$id" Decode.string in
-      let ref_ = Decode.optional o "$ref" Decode.reference in
-      let comment = Decode.optional o "$comment" Decode.string in
-      let title = Decode.optional o "title" Decode.string in
-      let description = Decode.optional o "description" Decode.string in
-      let type_ = Decode.optional o "type" types in
-      let format = Decode.optional o "format" format in
-      let enum = Decode.optional o "enum" (Decode.list literal) in
-      let const = Decode.optional o "const" literal in
-      let default = Decode.optional o "default" literal in
-      let examples = Decode.optional o "examples" (Decode.list Decode.json) in
-      let properties = Decode.optional o "properties" (Decode.map decode) in
-      let required = Decode.optional o "required" (Decode.list Decode.string) in
-      let additional_properties =
-        Decode.optional o "additionalProperties" decode
-      in
-      let unevaluated_properties =
-        Decode.optional o "unevaluatedProperties" decode
-      in
-      let property_names = Decode.optional o "propertyNames" decode in
-      let min_properties = Decode.optional o "minProperties" Decode.int in
-      let max_properties = Decode.optional o "maxProperties" Decode.int in
-      let items = Decode.optional o "items" decode in
-      let min_items = Decode.optional o "minItems" Decode.int in
-      let max_items = Decode.optional o "maxItems" Decode.int in
-      let unique_items = Decode.optional o "uniqueItems" Decode.bool in
-      let min_length = Decode.optional o "minLength" Decode.int in
-      let max_length = Decode.optional o "maxLength" Decode.int in
-      let pattern = Decode.optional o "pattern" Decode.string in
-      let minimum = Decode.optional o "minimum" Decode.number in
-      let maximum = Decode.optional o "maximum" Decode.number in
-      let all_of = Decode.optional o "allOf" (Decode.list decode) in
-      let any_of = Decode.optional o "anyOf" (Decode.list decode) in
-      let one_of = Decode.optional o "oneOf" (Decode.list decode) in
-      let not_ = Decode.optional o "not" decode in
-      let discriminator = Decode.optional o "discriminator" discriminator in
-      let defs = Decode.optional o "$defs" (Decode.map decode) in
-      let codes =
-        Decode.optional o "x-xynolog-codes" (Decode.list Decode.string)
-      in
-      let type_parameters =
-        Decode.optional o "x-xynolog-typeParameters" (Decode.list Decode.string)
-      in
-      let type_parameter =
-        Decode.optional o "x-xynolog-typeParameter" Decode.string
-      in
-      let sdk_error =
-        Decode.optional o "x-xynolog-sdkError" (stated "x-xynolog-sdkError")
-      in
-      let stream =
-        Decode.optional o "x-xynolog-stream" (stated "x-xynolog-stream")
-      in
-      let source =
-        Decode.optional o "x-xynolog-source" (stated "x-xynolog-source")
-      in
-      let held = Decode.optional o "x-xynolog-held" (stated "x-xynolog-held") in
-      {
-        schema;
-        id;
-        ref_;
-        comment;
-        title;
-        description;
-        type_;
-        format;
-        enum;
-        const;
-        default;
-        examples;
-        properties;
-        required;
-        additional_properties;
-        unevaluated_properties;
-        property_names;
-        min_properties;
-        max_properties;
-        items;
-        min_items;
-        max_items;
-        unique_items;
-        min_length;
-        max_length;
-        pattern;
-        minimum;
-        maximum;
-        all_of;
-        any_of;
-        one_of;
-        not_;
-        discriminator;
-        defs;
-        codes;
-        type_parameters;
-        type_parameter;
-        sdk_error;
-        stream;
-        source;
-        held;
-      })
-    cursor

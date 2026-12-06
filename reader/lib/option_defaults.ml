@@ -24,6 +24,44 @@ let members = function Some (`Assoc members) -> members | _ -> []
 let indexed items = List.mapi (fun index item -> (index, item)) items
 let shown = Yojson.Safe.to_string
 
+(* Each row's own schema, with its pointer in [file]: a schema of the
+   surface's, which the table's model copies, as the JSON Schema it is
+   ([Client_surface.json_schema]). *)
+let schemas (table : Tables.Client_option_defaults.t) =
+  List.concat
+    (List.mapi
+       (fun i
+            ({
+               method_ = _;
+               parameter = _;
+               option = _;
+               value = _;
+               schema;
+               sends = _;
+               docs = _;
+             } :
+              Tables.Client_option_defaults.defaults_item) ->
+         let at = "" / "defaults" / string_of_int i / "schema" in
+         match schema with
+         | None
+         | Some
+             ( Reference { ref = _; type_arguments = Some _ }
+             | Type_parameter _ | Decided _ ) ->
+             []
+         | Some (Reference { ref = reference; type_arguments = None }) ->
+             [ (at, Client_surface.referring reference) ]
+         | Some (Scalar { type_; minimum; maximum; format; description }) ->
+             [
+               ( at,
+                 Client_surface.scalar
+                   (match type_ with
+                   | Integer -> Schema.Integer
+                   | String -> Schema.String
+                   | Boolean -> Schema.Boolean)
+                   ~minimum ~maximum ~format ~description );
+             ])
+       table.defaults)
+
 (* The schema node a [$ref] names, by its [$id], written in [file]. *)
 let referenced ~ids ~read_json ~file target =
   Option.bind

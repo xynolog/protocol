@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 317
+let classified_on_the_model = 320
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -493,6 +493,47 @@ let () =
       })
     "/$ref: names https://xynolog.org/protocol/Nowhere.json, an $id no JSON \
      Schema states";
+  (* A schema of its own whose [$ref] names [target]. *)
+  let referring target (spec : Spec.t) =
+    let file = "components/schemas/Fragment.json" in
+    {
+      spec with
+      schemas =
+        spec.schemas
+        @ [
+            ( file,
+              Schema.Schema
+                {
+                  Schema.empty with
+                  schema = Some ();
+                  id = Some (id "Fragment.json");
+                  ref_ = Some { target; file; pointer = "/$ref" };
+                } );
+          ];
+    }
+  in
+  refuses ~why:"has a reference into a schema at a place that holds nothing"
+    "components/schemas/Fragment.json"
+    (referring (id "ErrorResponse.json#/properties/nowhere"))
+    "/$ref: names \
+     https://xynolog.org/protocol/ErrorResponse.json#/properties/nowhere, \
+     which is nothing in a JSON Schema";
+  refuses ~why:"has a reference into a schema at a place that is no schema"
+    "components/schemas/Fragment.json"
+    (referring (id "ErrorResponse.json#/required"))
+    "/$ref: names https://xynolog.org/protocol/ErrorResponse.json#/required, \
+     which is not a JSON Schema";
+  refuses ~why:"has a schema name a property twice"
+    "components/schemas/ErrorResponse.json"
+    (schema "components/schemas/ErrorResponse.json" (fun layer ->
+         {
+           layer with
+           properties =
+             Option.map
+               (fun properties -> properties @ [ List.hd properties ])
+               layer.properties;
+         }))
+    "/: holds the key \"error\", written twice, which the printer cannot spell";
   refuses ~why:"has a schema state no $id" "components/schemas/JobId.json"
     (schema "components/schemas/JobId.json" (fun layer ->
          { layer with id = None }))

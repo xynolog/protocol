@@ -1,11 +1,4 @@
 (test
- (name strict)
- (modules strict)
- (flags
-  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
- (libraries xynolog_protocol yojson alcotest))
-
-(test
  (name schema)
  (modules schema)
  (flags
