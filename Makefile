@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := validate
 
-.PHONY: help bundle reader validate
+.PHONY: help bundle generate reader validate
 
 # `make help` prints the `##` lines below, in order (build-tools/make-help.awk).
 # Every target runs the reader in the OCaml toolchain's container
@@ -21,6 +21,10 @@ validate:
 ## bundle: Bundle specs/src into specs/openapi.json and specs/archivist.openapi.json with the reader
 bundle:
 	bash scripts/make-target.sh bundle
+
+## generate: Write each JSON file of specs/src and each case of the conformance corpus as the reader's printer writes it
+generate:
+	bash scripts/make-target.sh generate
 
 ## reader: Build and test the reader, and read every file of the specifications with it, each table through the model its schema gives, the contract documents that name what they state and the bus registry's spelling, then build the OCaml conformance harness and run its cases that need no store
 reader:

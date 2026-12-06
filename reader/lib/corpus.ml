@@ -78,6 +78,17 @@ let load ~root directory =
       | Error a, Error b -> Error (a @ b))
     (files ~root directory) (Ok [])
 
+(* Every case of the corpus at the repository's [root], directory by
+   directory. *)
+let all ~root =
+  List.fold_right
+    (fun directory rest ->
+      match (load ~root directory, rest) with
+      | Ok cases, Ok others -> Ok (cases @ others)
+      | Error e, Ok _ | Ok _, Error e -> Error e
+      | Error a, Error b -> Error (a @ b))
+    Places.corpus (Ok [])
+
 let refusal file pointer message = { Decode.file; pointer; message }
 let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
 

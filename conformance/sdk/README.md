@@ -264,7 +264,8 @@ is the format, and its steps are
 The reader reads every case of the corpus through it (`make reader`), and
 holds what a case names to the spec: each operation of the gateway's API to
 the gateway's document, and each channel and request on the bus to the
-registry. A case's name is its file's.
+registry. A case's name is its file's, and its text is what the reader's
+printer writes of it (`make generate`).
 
 Steps run in order, each waiting for what it states:
 

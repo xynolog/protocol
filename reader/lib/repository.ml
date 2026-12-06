@@ -1,6 +1,5 @@
-(* What the checkout holds outside the model: how each JSON file of
-   specs/src is spelled. The repository's check holds it; [Spec.load], which
-   its consumers run on copies, does not. *)
+(* Where Protocol's files are, and how a JSON value is spelled as their
+   text. *)
 
 let specs = "specs/src"
 
@@ -148,40 +147,3 @@ let canonical (json : Yojson.Safe.t) =
               (each members))
   in
   Result.map (fun () -> Buffer.contents out ^ "\n") (value 0 json)
-
-(* The JSON files under [dir], below [root]. *)
-let rec json_files root dir =
-  Sys.readdir (Filename.concat root dir)
-  |> Array.to_list |> List.sort compare
-  |> List.concat_map (fun name ->
-      let path = dir ^ "/" ^ name in
-      if Sys.is_directory (Filename.concat root path) then json_files root path
-      else if Filename.check_suffix name ".json" then [ path ]
-      else [])
-
-(* Each JSON file of specs/src, under the repository's [root], is spelled as
-   [JSON.stringify(value, null, 2)] and a newline write it: the tools that
-   edit them spell some characters otherwise, and a one-line change made by
-   another lands as a whole-file diff. *)
-let spelling ~root =
-  List.concat_map
-    (fun file ->
-      let refuse message = [ { Decode.file; pointer = ""; message } ] in
-      let raw =
-        In_channel.with_open_bin
-          (Filename.concat root file)
-          In_channel.input_all
-      in
-      match canonical (Yojson.Safe.from_string raw) with
-      | Error what ->
-          refuse
-            (Printf.sprintf
-               "holds %s, which this check cannot spell as JSON.stringify does"
-               what)
-      | Ok spelled when spelled = raw -> []
-      | Ok _ ->
-          refuse
-            "is not spelled as JSON.stringify(value, null, 2) and a newline \
-             write it: its content may be right, and its bytes (escapes, \
-             indentation, the final newline) are not")
-    (json_files root specs)
