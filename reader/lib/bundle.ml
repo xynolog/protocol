@@ -301,31 +301,3 @@ let services ~ids ~files ~services =
                      services) );
             ] );
       ])
-
-(* Each document's bundle, written under the repository's [root]. *)
-let write ~root ~ids ~files =
-  List.concat_map
-    (fun (source, bundled, json) ->
-      match json with
-      | Error error -> [ error ]
-      | Ok json -> (
-          match Repository.canonical json with
-          | Ok text ->
-              Out_channel.with_open_bin (Filename.concat root bundled)
-                (fun out -> Out_channel.output_string out text);
-              []
-          | Error what ->
-              [
-                {
-                  Decode.file = source;
-                  pointer = "";
-                  message =
-                    Printf.sprintf
-                      "bundles to what holds %s, which cannot be spelled as \
-                       JSON.stringify does"
-                      what;
-                };
-              ]))
-    (List.map
-       (fun (source, bundled) -> (source, bundled, document ~ids ~files source))
-       documents)

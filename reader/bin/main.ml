@@ -3,15 +3,14 @@
    specs/src holds no file the model does not place; what the checkout
    states outside specs/src is held to it; the conformance corpus is what
    its schema says and names what the spec has, and its directories hold no
-   file it does not place (Corpus); and each JSON file of specs/src and each
-   case of the corpus is as the printer writes it (Print).
+   file it does not place (Corpus); and each JSON file of specs/src, each
+   OpenAPI document's bundle and each case of the corpus is as the printer
+   writes it (Print).
 
-   xynolog-protocol bundle ROOT: each OpenAPI document of Protocol, as
-   definitions/ writes it, bundled into specs/ at ROOT (Bundle).
-
-   xynolog-protocol generate ROOT: each JSON file of specs/src and each case
-   of the corpus written at ROOT as the printer writes it of definitions/
-   (Print), its path printed.
+   xynolog-protocol generate ROOT: each JSON file of specs/src, each OpenAPI
+   document bundled of them into specs/, and each case of the corpus, written
+   at ROOT as the printer writes it of definitions/ (Print), its path
+   printed.
 
    Each refusal is printed, and any fails the run. *)
 
@@ -22,19 +21,6 @@ let refused errors =
 
 let () =
   match Sys.argv with
-  | [| _; "bundle"; root |] -> (
-      match
-        Result.bind Definitions.spec (fun (spec : Spec.t) ->
-            Result.bind (Spec.printed spec) (fun files ->
-                match Bundle.write ~root ~ids:spec.ids ~files with
-                | [] -> Ok ()
-                | e -> Error e))
-      with
-      | Ok () ->
-          List.iter
-            (fun bundled -> Printf.printf "Bundled %s\n" bundled)
-            (List.map snd Bundle.documents)
-      | Error errors -> refused errors)
   | [| _; "check"; root |] -> (
       let specs = Filename.concat root Repository.specs in
       let held (spec : Spec.t) =
@@ -56,7 +42,7 @@ let () =
             "Protocol, from definitions/: 2 OpenAPI documents, %d path items, \
              %d responses, %d JSON Schemas (%d of them services'), and %d \
              tables, each what its schema says; and each JSON file of \
-             specs/src and of the corpus as the printer writes it\n"
+             specs/src, its bundles and the corpus as the printer writes it\n"
             (List.length spec.path_items)
             (List.length spec.responses)
             (List.length spec.schemas)
@@ -71,6 +57,5 @@ let () =
       | Ok written -> List.iter print_endline written
       | Error errors -> refused errors)
   | _ ->
-      prerr_endline
-        "usage: xynolog-protocol check ROOT | bundle ROOT | generate ROOT";
+      prerr_endline "usage: xynolog-protocol check ROOT | generate ROOT";
       exit 2

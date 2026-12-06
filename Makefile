@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := validate
 
-.PHONY: help bundle generate reader validate
+.PHONY: help generate validate
 
 # `make help` prints the `##` lines below, in order (build-tools/make-help.awk).
 # Every target runs the reader in the OCaml toolchain's container
@@ -13,19 +13,11 @@ help:
 	@awk -f build-tools/make-help.awk Makefile Makefile
 
 ##@ Validate
-## validate: Everything reader does, then bundle each OpenAPI document of definitions/ into specs/openapi.json and specs/archivist.openapi.json
+## validate: Build and test the reader, and hold Protocol as definitions/ writes it with it, each table through the model its schema gives, the contract documents that name what they state and each JSON file of the specifications, their bundles and the corpus as its printer writes it, then build the OCaml conformance harness and run its cases that need no store
 validate:
 	bash scripts/make-target.sh validate
 
 ##@ Steps
-## bundle: Bundle each OpenAPI document of definitions/ into specs/openapi.json and specs/archivist.openapi.json with the reader
-bundle:
-	bash scripts/make-target.sh bundle
-
-## generate: Write each JSON file of specs/src and each case of the conformance corpus as the reader's printer writes it of definitions/
+## generate: Write each JSON file of specs/src, each OpenAPI document's bundle (specs/openapi.json, specs/archivist.openapi.json) and each case of the conformance corpus as the reader's printer writes it of definitions/
 generate:
 	bash scripts/make-target.sh generate
-
-## reader: Build and test the reader, and hold Protocol as definitions/ writes it with it, each table through the model its schema gives, the contract documents that name what they state and each JSON file of the specifications as its printer writes it, then build the OCaml conformance harness and run its cases that need no store
-reader:
-	bash scripts/make-target.sh reader

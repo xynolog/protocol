@@ -71,7 +71,8 @@
   (:standard -open Xynolog_protocol_schema))
  (libraries xynolog_protocol_schema yojson alcotest))
 
-; Each file of specs/src and each corpus case is as the printer writes it.
+; Each file of specs/src, each bundle and each corpus case is as the printer
+; writes it.
 (test
  (name unprinted)
  (modules unprinted)
@@ -80,6 +81,8 @@
  (libraries definitions xynolog_protocol yojson)
  (deps
   (source_tree %{project_root}/specs/src)
+  %{project_root}/specs/openapi.json
+  %{project_root}/specs/archivist.openapi.json
   (source_tree %{project_root}/conformance/sdk)
   (source_tree %{project_root}/conformance/worker))
  (action

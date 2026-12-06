@@ -1,5 +1,6 @@
-(* unprinted.exe ROOT: each JSON file of ROOT's specs/src, and each case of its
-   conformance corpus, is as the printer writes it of definitions/. A copy
+(* unprinted.exe ROOT: each JSON file of ROOT's specs/src, each OpenAPI
+   document's bundle in its specs/, and each case of its conformance corpus,
+   is as the printer writes it of definitions/. A copy
    with one file whose value is the same and whose members' order or
    spelling is not the printer's is refused at that file, and at no other;
    so is a copy without a file the printer writes; written by the printer,
@@ -60,7 +61,7 @@ let () =
       List.iter prerr_endline files;
       fail "%d files are not as the printer writes them" (List.length files)
 
-(* A copy of ROOT's Protocol: its specs/src and its corpus. *)
+(* A copy of ROOT's Protocol: its specs/src, its bundles and its corpus. *)
 let copied () =
   let copied = Filename.temp_dir "unprinted" "" in
   List.iter
@@ -73,6 +74,10 @@ let copied () =
             (Filename.concat (Filename.concat copied directory) area))
         (if directory = "specs" then [ "src" ] else [ "sdk"; "worker" ]))
     [ "specs"; "conformance" ];
+  List.iter
+    (fun (_, bundled) ->
+      copy (Filename.concat root bundled) (Filename.concat copied bundled))
+    Bundle.documents;
   copied
 
 (* A copy of ROOT's Protocol with [file]'s value written by [spell]. *)
@@ -127,6 +132,8 @@ let () =
   refused ~why:"spells a counting table's astral characters in ASCII"
     "specs/src/text/offset-cases.json" (fun json ->
       escape_astral (canonical json));
+  refused ~why:"writes a bundle on one line" "specs/openapi.json" (fun json ->
+      Yojson.Safe.to_string json ^ "\n");
   refused ~why:"writes a corpus case on one line"
     "conformance/sdk/wire/emit-uncounted.json" (fun json ->
       Yojson.Safe.to_string json ^ "\n");

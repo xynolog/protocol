@@ -32,4 +32,4 @@ The repository's root has a `dune-workspace` too, and dune takes the outermost a
 
 The weaver and librarian suites read the Neo4j named by `NEO4J_HOST` and `NEO4J_PASSWORD`, and the smelter and librarian suites the Qdrant named by `QDRANT_HOST` and `QDRANT_API_KEY`; each suite's README says what it does to them and how many workers it runs. The Neo4j case of `harness-test` reads `NEO4J_HOST` and `NEO4J_PASSWORD` too.
 
-`dune test --root conformance/ocaml` runs every case of `harness-test` that needs no store and no manifest (`-t "not stores"`), the census gates among them; `make reader` and `make validate` run it.
+`dune test --root conformance/ocaml` runs every case of `harness-test` that needs no store and no manifest (`-t "not stores"`), the census gates among them; `make validate` runs it.

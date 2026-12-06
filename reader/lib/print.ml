@@ -1,7 +1,23 @@
+(* Each OpenAPI document of [spec] as one file (Bundle), as a path from the
+   repository's root and its value, bundled of each JSON file of specs/src as
+   the printer writes it. *)
+let bundles (spec : Spec.t) =
+  Result.bind (Spec.printed spec) (fun files ->
+      Spec.all
+        (List.map
+           (fun (source, bundled) ->
+             Result.map_error
+               (fun error -> [ error ])
+               (Result.map
+                  (fun json -> (bundled, json))
+                  (Bundle.document ~ids:spec.ids ~files source)))
+           Bundle.documents))
+
 (* Each file the printer writes, as a path from the repository's root, and its
-   text: each JSON file of specs/src printed from [spec], and each case of the
-   corpus from its model. Or each file two values are written to, and each
-   value [Repository.canonical] cannot spell. *)
+   text: each JSON file of specs/src printed from [spec], each OpenAPI
+   document bundled of them, and each case of the corpus from its model. Or
+   each file two values are written to, and each value
+   [Repository.canonical] cannot spell. *)
 let texts (spec : Spec.t) (cases : Corpus.case list) =
   let values =
     List.map
@@ -20,7 +36,9 @@ let texts (spec : Spec.t) (cases : Corpus.case list) =
     List.sort_uniq compare
       (twice (List.sort (fun (a, _) (b, _) -> compare a b) values))
   with
-  | [] -> Repository.spelled values
+  | [] ->
+      Result.bind (bundles spec) (fun bundles ->
+          Repository.spelled (values @ bundles))
   | files ->
       Error
         (List.map
