@@ -12,8 +12,9 @@ under the state home and as the URL a browser fetches, is
 
 Not because it is a "file format" — no such category exists here. The
 admission criterion is operational: **a binder outside the TypeScript
-pipeline consumes this contract directly** (the launcher's go:generate runs
-go-jsonschema against `DiscoveryDocument.json`), so its ref-closure must
+pipeline consumes this contract directly** (sdk's generator reads
+`DiscoveryDocument.json` on its own: the C# SDK embeds its text, and the
+OCaml SDK takes the document's versions from it), so its ref-closure must
 stay small and closed. Hence the one hard rule:
 
 - **Schemas in this directory may `$ref` only within this directory.** A ref
@@ -21,9 +22,9 @@ stay small and closed. Hence the one hard rule:
   binder. If a shape is shared with the API, the copy here is the authority
   and the API refs INTO this directory — never the reverse.
 
-TypeScript consumers do not bind these files directly: `openapi.json`
-registers them into the bundle by reference, so `@xynolog/core` generates
-their types alongside the API's.
+The Go and TypeScript SDKs do not bind these schemas on their own: the
+gateway's OpenAPI document registers them by reference, so each SDK
+generates their types alongside the API's.
 
 A future standalone contract gets its OWN sibling
 directory and its own deliberate admission — there is deliberately no
