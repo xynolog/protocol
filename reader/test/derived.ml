@@ -3,7 +3,7 @@
    and its tables, it derives the models it derives from SPECS; so it does of
    definitions/' JSON Schemas, placed (Model.of_placed); and Tables_ml writes
    the same tables.ml of each, which defines no name twice where the last
-   would hide the first. A schema given as a value is held to
+   would hide the first. Placed off an area's top, a table's schema stops it. A schema given as a value is held to
    what its decoder admits and Protocol does not, as one read from its file
    is: a table's schema with a oneOf of no schema is refused. *)
 
@@ -164,4 +164,29 @@ let () =
       refused []
         ("Model derives a table's schema with a oneOf of no schema, which it \
           refuses with:\n\
+         \  " ^ expected)
+
+(* A table's schema placed off an area's top places its table where no table
+   may be (Places.area_and_stem): derive.exe, and so the build, stops at it. *)
+let () =
+  let expected =
+    "media-types/nested/extra-cases.json is not <area>/<stem>.json, where a \
+     table is"
+  in
+  match
+    Model.of_placed ~harness:[]
+      [
+        Author.table_schema "media-types/nested" "extra-cases"
+          (Author.schema ());
+      ]
+  with
+  | exception Invalid_argument message when message = expected -> ()
+  | exception Invalid_argument message ->
+      refused [ message ]
+        ("Model stops at a table's schema off an area's top, but not with:\n  "
+       ^ expected)
+  | _ ->
+      refused []
+        ("Model derives a table's schema off an area's top, at which it stops \
+          with:\n\
          \  " ^ expected)

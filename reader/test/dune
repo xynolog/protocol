@@ -187,4 +187,16 @@
  (applies_to uncompiled)
  (deps
   (glob_files ../schema/.xynolog_protocol_schema.objs/byte/*.cmi)
-  (glob_files ../lib/.xynolog_protocol.objs/byte/*.cmi)))
+  (glob_files ../lib/.xynolog_protocol.objs/byte/*.cmi)
+  (glob_files
+   %{project_root}/definitions/schemas/.definitions_schemas.objs/byte/*.cmi)
+  (glob_files
+   %{project_root}/definitions/gateway/.definitions_gateway.objs/byte/*.cmi)
+  (glob_files
+   %{project_root}/definitions/archivist/.definitions_archivist.objs/byte/*.cmi)
+  (glob_files
+   %{project_root}/definitions/tables/.definitions_tables.objs/byte/*.cmi)
+  (glob_files
+   %{project_root}/definitions/corpus/.definitions_corpus.objs/byte/*.cmi)
+  %{project_root}/definitions/index.ml
+  %{project_root}/definitions/tables/media_types/cases.ml))

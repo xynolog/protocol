@@ -1,11 +1,22 @@
 What a value cannot be written without, or with, the compiler refuses: the
 authored form does not compile, and its twin, which differs only there, does.
-The census's copies of specs/src held each of these as the decoder's refusal
+The census's copies of specs/src held each of these as the reader's refusal
 of a file.
 
   $ compile () {
   >   ocamlc -I ../schema/.xynolog_protocol_schema.objs/byte \
   >     -I ../lib/.xynolog_protocol.objs/byte -c "$1"
+  > }
+  $ definitions=../../definitions
+  $ compile_definitions () {
+  >   ocamlc -I ../schema/.xynolog_protocol_schema.objs/byte \
+  >     -I ../lib/.xynolog_protocol.objs/byte \
+  >     -I $definitions/schemas/.definitions_schemas.objs/byte \
+  >     -I $definitions/gateway/.definitions_gateway.objs/byte \
+  >     -I $definitions/archivist/.definitions_archivist.objs/byte \
+  >     -I $definitions/tables/.definitions_tables.objs/byte \
+  >     -I $definitions/corpus/.definitions_corpus.objs/byte \
+  >     -open Xynolog_protocol_schema -open Xynolog_protocol -c "$1"
   > }
 
 A client-surface method states what it returns: None, where it returns nothing.
@@ -65,3 +76,22 @@ it does not.
   > EOF
   $ compile unknown.ml 2>&1 | tail -n 1
   This argument cannot be applied with label ~content_encoding
+
+Every table's schema has its table: definitions/' index assembles Tables.t,
+whose every field is a table its schema's model names, from every table
+module. The index without one table's module does not compile.
+
+  $ cp $definitions/index.ml index.ml
+  $ compile_definitions index.ml
+  $ grep -v "media_types_cases = " index.ml > no_table.ml
+  $ compile_definitions no_table.ml 2>&1 | tail -n 1
+  Error: Some record fields are undefined: media_types_cases
+
+Every table has its schema: a table's rows are of the types its schema's
+model gives, and a table whose schema is gone does not compile.
+
+  $ cp $definitions/tables/media_types/cases.ml table.ml
+  $ compile_definitions table.ml
+  $ sed "s/Tables.Media_types_cases/Tables.Media_types_lost/" table.ml > no_schema.ml
+  $ compile_definitions no_schema.ml 2>&1 | tail -n 1
+  Error: Unbound module Xynolog_protocol.Tables.Media_types_lost
