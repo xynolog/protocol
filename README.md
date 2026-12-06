@@ -8,19 +8,22 @@ CLI, Desktop app, and independent implementations.
 | Path | What it is |
 | --- | --- |
 | [`contract/`](contract/README.md) | Normative behavior and compatibility rules, in prose. |
-| [`specs/src/`](specs/README.md) | Normative machine-readable definitions: the gateway's and Archivist's OpenAPI documents, the launcher's control API, schemas, registries, configuration formats, and language-neutral case tables. |
-| [`definitions/`](definitions/) | Protocol written as OCaml values: a module for each file of `specs/src` and each case of the conformance corpus, from which the reader lowers the `Spec` it reads of `specs/src`. |
-| [`reader/`](reader/README.md) | The reader, Protocol's one reader of itself, in OCaml: it reads `specs/src` into a typed model, holds it to its rules, and bundles the OpenAPI documents. Consumers read Protocol through it. |
-| [`conformance/`](conformance/README.md) | Black-box suites that hold an implementation to Protocol, run by one OCaml program, `xynolog-conformance`, and the case files of the SDK and worker suites. |
+| [`definitions/`](definitions/) | Normative machine-readable definitions, written as OCaml values: the gateway's and Archivist's OpenAPI documents, the launcher's control API, schemas, registries, configuration formats, language-neutral case tables, and each case of the conformance corpus, a module for each file the compiler prints. |
+| [`compiler/`](compiler/README.md) | The compiler, in OCaml: it holds `definitions/` to Protocol's rules, types each table by the model its schema gives, and prints `specs/` and the conformance corpus from it. Consumers read Protocol through it. |
+| [`specs/`](specs/README.md) | Generated: `specs/src/`, a JSON file for each schema, OpenAPI file and table of `definitions/`, and each OpenAPI document's bundle, `specs/openapi.json` and `specs/archivist.openapi.json`. |
+| [`conformance/`](conformance/README.md) | Black-box suites that hold an implementation to Protocol, run by one OCaml program, `xynolog-conformance`, and the case files of the SDK and worker suites, which the compiler prints. |
 | `build-tools/` | A Git submodule, [xynolog/build-tools](https://github.com/xynolog/build-tools): the OCaml toolchain's image, the container runtime's detection, and the scripts CI shares with the other repositories. |
 | `scripts/` | `make-target.sh`, which runs each `make` target in the OCaml toolchain's container. |
 | [`NOTICE`](NOTICE), [`HISTORY-MAP.md`](HISTORY-MAP.md) | Provenance and authorship, and how the history was extracted from its source. |
 
-Only `contract/` and `specs/src/` are normative. The bundles in `specs/`
-(`openapi.json`, `archivist.openapi.json`) are generated from `specs/src/`,
-and Git ignores them. Implementation code, SDK generators, launch commands and
-deployment configuration live in the repositories that own them: sdk, images,
-cli and desktop.
+Only `contract/` and `definitions/` are normative. Every JSON file of
+`specs/` and every case file of the conformance corpus (`conformance/sdk`,
+`conformance/worker`) is generated from `definitions/` and committed; nobody
+edits one, and `make validate` refuses one that is not as the compiler
+prints it.
+Implementation code, SDK generators, launch commands and deployment
+configuration live in the repositories that own them: sdk, images, cli and
+desktop.
 
 ## Work in this repository
 
@@ -36,11 +39,13 @@ responds, or the one `CONTAINER_RUNTIME` names.
 
 | Target | What it does |
 | --- | --- |
-| `make validate` | The default, and what CI runs: builds and tests the reader, holds Protocol as `definitions/` writes it, and each JSON file of `specs/src`, each OpenAPI document's bundle and each case of the corpus, with it (`xynolog-protocol check`), then builds the OCaml conformance harness and runs its cases that need no store. |
-| `make generate` | Writes each JSON file of `specs/src`, the bundles `specs/openapi.json` and `specs/archivist.openapi.json`, and each case of the conformance corpus as the reader's printer writes it of `definitions/` (`xynolog-protocol generate`). `make validate` refuses a file written otherwise. |
+| `make validate` | The default, and what CI runs: builds and tests the compiler, holds Protocol as `definitions/` writes it, and each JSON file of `specs/src`, each OpenAPI document's bundle and each case of the corpus, with it (`xynolog-protocol check`), then builds the OCaml conformance harness and runs its cases that need no store. |
+| `make generate` | Writes each JSON file of `specs/src`, the bundles `specs/openapi.json` and `specs/archivist.openapi.json`, and each case of the conformance corpus as the compiler's printer writes it of `definitions/` (`xynolog-protocol generate`). `make validate` refuses a file written otherwise. |
 | `make help` | Lists the targets and variables. |
 
-To change Protocol, see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+To change Protocol, edit `definitions/` (and `contract/`, for prose), run
+`make generate`, and commit what it writes with the change; `make validate`
+checks it. [`CONTRIBUTING.md`](CONTRIBUTING.md) says what a change carries.
 
 ## Use this repository
 
@@ -56,7 +61,7 @@ git submodule update --init --recursive
 The selected revision is part of the consumer's compatibility contract. Update
 it deliberately, regenerate any owned output, and run that consumer's checks.
 
-An OCaml consumer reads Protocol through the reader's library, the dune
+An OCaml consumer reads Protocol through the compiler's library, the dune
 package `xynolog-protocol`, by vendoring the pinned submodule: sdk's
 generator does this with `(vendored_dirs protocol)`. The library gives each
 table a typed model derived from its schema, so a consumer restates none of
@@ -66,8 +71,8 @@ Protocol's shapes.
 
 1. Start with [`contract/README.md`](contract/README.md) and the relevant
    service or SDK surface.
-2. Generate types and validators from `specs/src/`, or read it through the
-   reader; do not maintain a second authoritative copy.
+2. Generate types and validators from `specs/src/`, or read Protocol through
+   the compiler; do not maintain a second authoritative copy.
 3. Run the language-neutral case tables in your implementation's own tests.
 4. Run the applicable black-box suite with `xynolog-conformance` and an
    implementations manifest that names your build and driver commands.

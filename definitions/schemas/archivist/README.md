@@ -24,7 +24,7 @@ because the gateway forwards it untouched.
 
 ## What holds each side to it
 
-- The reader's protocol rules (`reader/lib/protocol_rules.ml`, `make validate`)
+- The compiler's protocol rules (`compiler/lib/protocol_rules.ml`, `make validate`)
   hold this document to the same rules as the gateway's: every operation says
   whether it is public, every response has a body schema, every error is an
   `ErrorResponse`, every 401 carries its challenge, every operation declares a

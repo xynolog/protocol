@@ -17,6 +17,6 @@
   (with-stdout-to
    index.ml
    (run
-    %{exe:../../reader/index/index.exe}
+    %{exe:../../compiler/index/index.exe}
     schemas
     %{project_root}/definitions))))

@@ -35,8 +35,8 @@ let v =
              the gateway (`httpRequestTimeoutMs`, \
              specs/src/client/timing.json), so a read the gateway makes for a \
              client has failed, and the gateway has answered, before the \
-             client stops waiting. The reader's protocol rules \
-             (`reader/lib/protocol_rules.ml`) hold the order.";
+             client stops waiting. The compiler's protocol rules \
+             (`compiler/lib/protocol_rules.ml`) hold the order.";
           license =
             {
               name = "Apache-2.0";

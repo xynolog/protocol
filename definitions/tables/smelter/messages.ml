@@ -5,13 +5,13 @@ let v =
   Author.table "smelter" "messages" ~stamp
     {
       comment =
-        "AUTHORITY for the words of the Smelter's refusals and of the messages \
-         it logs that a reader of its output relies on (SMELTER.md), word for \
-         word. A text's `{name}` is filled as the row's `situation` says, and \
-         nothing else in it varies. `refusals` is each refusal of an \
-         operation, the `message` of its failure. `logged` is each message the \
-         Smelter logs, at its `level`, with the facts named in `fields`, each \
-         of the form given, and the facts named in `carries` beside them.";
+        "The words of the Smelter's refusals and of the messages it logs that \
+         a reader of its output relies on (SMELTER.md), word for word. A \
+         text's `{name}` is filled as the row's `situation` says, and nothing \
+         else in it varies. `refusals` is each refusal of an operation, the \
+         `message` of its failure. `logged` is each message the Smelter logs, \
+         at its `level`, with the facts named in `fields`, each of the form \
+         given, and the facts named in `carries` beside them.";
       refusals =
         [
           {

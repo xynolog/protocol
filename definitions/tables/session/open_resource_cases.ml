@@ -5,14 +5,13 @@ let v =
   Author.table "session" "open-resource-cases" ~stamp
     {
       comment =
-        "AUTHORITY for what a registry of knowledge bases does with the \
-         resources open in a knowledge base when a session with it becomes \
-         active: it asks the knowledge base to describe itself, reads the \
-         answer against the entry it was asked as \
-         (specs/src/client/registry.json's KbReadVerdict), and checks each \
-         resource open in it (TabCheck). Every SDK runs every case against its \
-         own registry over a scripted knowledge base, and fails on a \
-         difference. A verdict of no verdict (the knowledge base did not \
+        "What a registry of knowledge bases does with the resources open in a \
+         knowledge base when a session with it becomes active: it asks the \
+         knowledge base to describe itself, reads the answer against the entry \
+         it was asked as (specs/src/client/registry.json's KbReadVerdict), and \
+         checks each resource open in it (TabCheck). Every SDK runs every case \
+         against its own registry over a scripted knowledge base, and fails on \
+         a difference. A verdict of no verdict (the knowledge base did not \
          answer, or could not say who it is) is evidence of nothing: every \
          open resource is checked, exactly as when the knowledge base answered \
          as its entry. Only a resource the knowledge base says is gone \

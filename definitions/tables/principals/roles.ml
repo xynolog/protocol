@@ -5,9 +5,9 @@ let v =
   Author.table "principals" "roles" ~stamp
     {
       comment =
-        "AUTHORITY for what an issuer stamps on a token for the gateway to \
-         read (openapi.json's bearerAuth): the claim that holds an account's \
-         roles, each role the gateway reads there, and the claim that marks an \
+        "What an issuer stamps on a token for the gateway to read \
+         (openapi.json's bearerAuth): the claim that holds an account's roles, \
+         each role the gateway reads there, and the claim that marks an \
          agent's account, with what it holds. The issuer the launcher \
          configures stamps them, and the gateway reads them. A role is a \
          capability, granted to people and agents alike; the kind says which \

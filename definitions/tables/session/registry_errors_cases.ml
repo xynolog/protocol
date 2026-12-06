@@ -5,15 +5,15 @@ let v =
   Author.table "session" "registry-errors-cases" ~stamp
     {
       comment =
-        "AUTHORITY for how a registry of knowledge bases reads the errors of \
-         each session it activates (client/surface.json's registry module): it \
-         is their one reader, from the first thing the session said, and a \
-         factory reads none of them. Every SDK runs every case against its own \
-         registry, over a factory that builds a scripted session and reads \
-         none of its errors, and fails on a difference. READING A CASE. `said` \
-         is what the active knowledge base's session says on its errors, in \
-         order: `{\"own\": code}` one of the session's own errors, by its code \
-         in errors/codes.json's session group; `{\"transport\": code, \
+        "How a registry of knowledge bases reads the errors of each session it \
+         activates (client/surface.json's registry module): it is their one \
+         reader, from the first thing the session said, and a factory reads \
+         none of them. Every SDK runs every case against its own registry, \
+         over a factory that builds a scripted session and reads none of its \
+         errors, and fails on a difference. READING A CASE. `said` is what the \
+         active knowledge base's session says on its errors, in order: \
+         `{\"own\": code}` one of the session's own errors, by its code in \
+         errors/codes.json's session group; `{\"transport\": code, \
          \"message\": text}` a failure of its transport, by its code in \
          errors/codes.json's transport group, with that message. `while` is \
          when the session says them: `opening`, as the factory builds it, \

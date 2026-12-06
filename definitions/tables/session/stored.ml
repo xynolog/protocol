@@ -5,26 +5,26 @@ let v =
   Author.table "session" "stored" ~stamp
     {
       comment =
-        "AUTHORITY for what a registry of knowledge bases keeps in a \
-         SessionStorage, and what the sessions it makes keep there: the key \
-         each thing is kept under, the shape of a knowledge base's stored \
-         session, the shape of a resource open in one, the shape of a sign-in \
-         by a page redirect that is under way, and what a client keeps of its \
-         queries and of its stream. A registry in any SDK finds what one in \
-         another wrote, over one storage, only if every SDK says these alike. \
-         READING IT. `keys` are the fixed keys, each named as \
-         specs/src/client/surface.json names its constant. A knowledge base's \
-         session is kept under `sessionKeyPrefix` followed by the knowledge \
-         base's id, and `storedSession` names the schema of what is kept \
-         there, as JSON (session/StoredSession.json): a flat object whose \
-         every member is text. `lastEventIdKeyPrefix` and `cacheKeyPrefix` \
-         begin the keys of what a session keeps of its stream and its queries \
-         for one person, as each one's `docs` says, and each one's `example` \
-         is one key worked out from a knowledge base's id, a person's did and, \
-         for a query, its name. The queries a client keeps across a restart \
-         are those specs/src/client/refresh.json marks `persisted`, each kept \
-         as a `cacheDocument` under `cacheKeyPrefix`, its entries' values what \
-         the query's `value` there says its cache holds. An entry's key is a \
+        "What a registry of knowledge bases keeps in a SessionStorage, and \
+         what the sessions it makes keep there: the key each thing is kept \
+         under, the shape of a knowledge base's stored session, the shape of a \
+         resource open in one, the shape of a sign-in by a page redirect that \
+         is under way, and what a client keeps of its queries and of its \
+         stream. A registry in any SDK finds what one in another wrote, over \
+         one storage, only if every SDK says these alike. READING IT. `keys` \
+         are the fixed keys, each named as specs/src/client/surface.json names \
+         its constant. A knowledge base's session is kept under \
+         `sessionKeyPrefix` followed by the knowledge base's id, and \
+         `storedSession` names the schema of what is kept there, as JSON \
+         (session/StoredSession.json): a flat object whose every member is \
+         text. `lastEventIdKeyPrefix` and `cacheKeyPrefix` begin the keys of \
+         what a session keeps of its stream and its queries for one person, as \
+         each one's `docs` says, and each one's `example` is one key worked \
+         out from a knowledge base's id, a person's did and, for a query, its \
+         name. The queries a client keeps across a restart are those \
+         specs/src/client/refresh.json marks `persisted`, each kept as a \
+         `cacheDocument` under `cacheKeyPrefix`, its entries' values what the \
+         query's `value` there says its cache holds. An entry's key is a \
          resource's id for a query `per` resource, an annotation's id for one \
          `per` annotation, and `wholeKey` for one per nothing; a query per \
          filters is not kept. A load keeps nothing of a document whose \

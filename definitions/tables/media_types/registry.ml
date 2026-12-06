@@ -5,8 +5,8 @@ let v =
   Author.table "media-types" "registry" ~stamp
     {
       comment =
-        "AUTHORITY for the media types a knowledge base admits, and what the \
-         system can do with each. A row's `mediaType` is a member of the \
+        "The media types a knowledge base admits, and what the system can do \
+         with each. A row's `mediaType` is a member of the \
          `SupportedMediaType` schema, and every member has exactly one row: \
          the generators refuse a registry and an enum that disagree. Admission \
          is membership: every row is storable, nameable and uploadable. The \

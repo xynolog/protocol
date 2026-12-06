@@ -12,9 +12,9 @@ let v =
           knowledge base whose documents name its images, and another \
           implementation is another manifest. Each SDK's drivers are programs \
           the harness starts itself, since none is a service. There is no \
-          default manifest. The reader reads this schema in the table dialect \
-          and derives its model (Tables.Conformance_implementations), for the \
-          harness to decode a manifest by."
+          default manifest. The compiler reads this schema in the table \
+          dialect and derives its model (Tables.Conformance_implementations), \
+          for the harness to decode a manifest by."
        ~type_:[ Object ]
        ~properties:
          [

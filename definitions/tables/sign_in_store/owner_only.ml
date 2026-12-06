@@ -5,13 +5,12 @@ let v =
   Author.table "sign-in-store" "owner-only" ~stamp
     {
       comment =
-        "AUTHORITY for how a writer of tokens.json keeps <stateDir> and its \
-         files to its owner (definitions/schemas/sign_in_store/README.md, \
-         Where it is), and how the launcher keeps its state home and its own \
-         files there: a mode and an access list for a directory, and a mode \
-         and an access list for a file, which every writer gives what it \
-         makes. A mode or a list restated in each language is one that differs \
-         in one of them unseen.";
+        "How a writer of tokens.json keeps <stateDir> and its files to its \
+         owner (definitions/schemas/sign_in_store/README.md, Where it is), and \
+         how the launcher keeps its state home and its own files there: a mode \
+         and an access list for a directory, and a mode and an access list for \
+         a file, which every writer gives what it makes. A mode or a list \
+         restated in each language is one that differs in one of them unseen.";
       directory_mode =
         {
           value = "0700";

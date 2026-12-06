@@ -5,10 +5,11 @@ let v =
   Author.table "bus" "registry" ~stamp
     {
       comment =
-        "AUTHORITY for the Xynolog event bus: channels, their payloads, and \
-         the request/reply operations. Every SDK's channel table is generated \
-         from this file — edit here, then run `make generate` in sdk, whose \
-         consumer-owned generator writes every SDK's. Payload schemas \
+        "The Xynolog event bus: channels, their payloads, and the \
+         request/reply operations. Every SDK's channel table is generated from \
+         this table, which is written in protocol's \
+         definitions/tables/bus/registry.ml: `make generate` in sdk runs the \
+         consumer-owned generator that writes every SDK's. Payload schemas \
          themselves live in the OpenAPI components; `validate` names the one a \
          channel carries on the wire. A channel's delivery class (positioned, \
          correlated or passing: what a subscriber is promised when its stream \
@@ -19,8 +20,8 @@ let v =
          blocks written before the entry (\"\" where the listing breaks, a \
          `section`, a `comment`, or a `doc` of the entry itself), and \
          `trailing`, a note after it on its line; prose is a list of \
-         paragraphs, each a text or a list of `items`. The reader in reader/ \
-         holds it to that.";
+         paragraphs, each a text or a list of `items`. The compiler in \
+         compiler/ holds it to that.";
       channel_order =
         {
           event_map =
@@ -3118,8 +3119,7 @@ let v =
             ];
           channel_schemas =
             [
-              String
-                "Authoritative map from bus channel to OpenAPI schema name.";
+              String "The map from each bus channel to its OpenAPI schema name.";
               String
                 "Every `EventName` must appear. The `satisfies` clause below \
                  enforces completeness at compile time — adding a channel to \

@@ -33,7 +33,7 @@
      when it states them. An array states its [items].
    A member a record does not require is an [option]. A string enum that
    states the values of another in the table's module is that one's type. A
-   member named [$ref] is a reference, which the reader resolves.
+   member named [$ref] is a reference, which the compiler resolves.
 
    What a [$ref] names in another table's schema is a node of that schema,
    in the table dialect as its own table's model reads it, and is derived

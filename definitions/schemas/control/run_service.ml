@@ -6,7 +6,7 @@ let v =
        ~description:
          "One of a knowledge base's own services, which service.run runs: the \
           seven Xynolog services, as service-telemetry/telemetry.json names \
-          them. The reader holds the two lists to each other."
+          them. The compiler holds the two lists to each other."
        ~type_:[ String ]
        ~enum:
          [

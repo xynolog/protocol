@@ -1,4 +1,4 @@
-(* corpus.exe: the reader holds the conformance corpus (Corpus), given as
+(* corpus.exe: the compiler holds the conformance corpus (Corpus), given as
    values, to its schema and to the spec, as definitions/ writes it. A corpus
    of one case per layer is accepted, and each change below to one of its
    cases is refused with the refusal it names, among those it gives. Each
@@ -224,13 +224,13 @@ let () =
     {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "emitRetry": {"attempts": 2, "initialDelayMs": 1, "maxDelayMs": 2}}}}]}|};
   if !failures > 0 then exit 1;
   print_endline
-    "The reader holds the conformance corpus, given as values, to its schema, \
-     refusing a layer that holds no case, a case named otherwise than in kebab \
-     case, no steps, an outcome both returned and failed, a settling of two \
-     kinds; to the spec, refusing an operation the gateway does not declare, a \
-     channel or a request the registry does not have, a live case without its \
-     tier or another with one, a step of another layer, a timing overridden \
-     that no caller may or a worker case's that no worker reads, a payload \
-     turned away on a directive that is no emit, and a claimed row that is not \
-     the record a driver's claimed line carries; and reading a case as JSON, \
-     it refuses a member or a step of no kind"
+    "The compiler holds the conformance corpus, given as values, to its \
+     schema, refusing a layer that holds no case, a case named otherwise than \
+     in kebab case, no steps, an outcome both returned and failed, a settling \
+     of two kinds; to the spec, refusing an operation the gateway does not \
+     declare, a channel or a request the registry does not have, a live case \
+     without its tier or another with one, a step of another layer, a timing \
+     overridden that no caller may or a worker case's that no worker reads, a \
+     payload turned away on a directive that is no emit, and a claimed row \
+     that is not the record a driver's claimed line carries; and reading a \
+     case as JSON, it refuses a member or a step of no kind"

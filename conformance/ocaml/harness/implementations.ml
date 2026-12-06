@@ -1,8 +1,8 @@
 (* The implementations a run is held to, read from the JSON file it names:
    [--implementations <manifest>] on the program's command line. There is
    no default. Nothing in specs/src states the file's shape: this decoder
-   is its one statement, and decodes it as strictly as the reader decodes
-   Protocol: an unknown member, a missing one and a wrong type are each
+   is its one statement, and decodes it with the compiler's strict decoder
+   (Decode): an unknown member, a missing one and a wrong type are each
    refused.
 
    Every list of strings in it is the argument list a suite starts a process

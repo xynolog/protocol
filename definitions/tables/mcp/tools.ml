@@ -21,7 +21,7 @@ let v =
          is a whole component (`component`), or an object of members \
          (`members`), each `required` or not and named as an argument is; a \
          tool with no result answers in text alone. `leftOut` is every method \
-         of client/surface.json no tool calls, with its reason: the reader \
+         of client/surface.json no tool calls, with its reason: the compiler \
          holds the tools and it to client/surface.json both ways.";
       kb =
         Author.schema
