@@ -27,7 +27,7 @@ type reference = { target : string; file : string; pointer : string }
 (** A ["$ref"]: what it names, and where it was written. *)
 
 val reference : cursor -> reference
-(** Decode a ["$ref"]'s string. {!val:run} returns every reference decoded. *)
+(** Decode a ["$ref"]'s string, written where the cursor is. *)
 
 val base : string
 (** What every schema's ["$id"] is under: [https://xynolog.org/protocol/]. A
@@ -58,12 +58,8 @@ val resolve : ids -> reference -> string * string
 (** {!val:names}, of a reference the reader has read: one that names an ["$id"]
     no schema states is a bug, raised as [Invalid_argument]. *)
 
-val run :
-  file:string ->
-  Yojson.Safe.t ->
-  (cursor -> 'a) ->
-  ('a * reference list, error) result
-(** Decode a file's JSON, returning its references in the order decoded. *)
+val run : file:string -> Yojson.Safe.t -> (cursor -> 'a) -> ('a, error) result
+(** Decode a file's JSON. *)
 
 val parse_file : root:string -> string -> (Yojson.Safe.t, error) result
 (** [parse_file ~root relative] reads and parses [root/relative]. *)

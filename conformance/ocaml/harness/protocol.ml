@@ -72,7 +72,7 @@ let schema_at ({ file; pointer } : Validate.place) =
         Option.bind (json_of file) (fun json ->
             Option.bind (Decode.at_pointer pointer json) (fun node ->
                 Result.to_option
-                  (Result.map fst (Decode.run ~file node Schema.decode))))
+                  ((Decode.run ~file node Schema.decode))))
       in
       Hashtbl.replace schemas (file, pointer) found;
       found

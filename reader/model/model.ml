@@ -1050,7 +1050,7 @@ let derive root =
               | None ->
                   Error { Decode.file; pointer; message = "names nothing" }
               | Some json ->
-                  Result.map fst (Decode.run ~file json Schema.decode)
+                  Decode.run ~file json Schema.decode
                   |> Result.map_error (fun (error : Decode.error) ->
                       { error with file; pointer = pointer ^ error.pointer }))
       end) in

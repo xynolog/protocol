@@ -47,7 +47,7 @@ let lowered file json decoder author read collect =
   match moved file json decoder with
   | Error e ->
       fail "%s: read moved, it is refused: %s" file (Decode.error_to_string e)
-  | Ok (value, _) -> (
+  | Ok value -> (
       let placed = author value in
       collect placed;
       match read with
@@ -118,10 +118,8 @@ let tables =
           (fun file decoder ->
             match Decode.parse_file ~root:specs file with
             | Error e -> Error [ e ]
-            | Ok json -> (
-                match moved file json decoder with
-                | Ok (value, _) -> Ok value
-                | Error e -> Error [ e ]));
+            | Ok json ->
+                Result.map_error (fun e -> [ e ]) (moved file json decoder));
       }
   with
   | Error errors ->

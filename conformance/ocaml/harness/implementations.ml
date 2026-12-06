@@ -121,7 +121,7 @@ let read file =
   | Error error -> failwith (Decode.error_to_string error)
   | Ok json -> (
       match Decode.run ~file json (decode (Filename.dirname absolute)) with
-      | Ok (implementations, _) -> implementations
+      | Ok implementations -> implementations
       | Error error ->
           failwith
             ("The implementations file is not of the shape \

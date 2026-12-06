@@ -594,7 +594,7 @@ let rec value context decls (ty : Model.ty) (v : Yojson.Safe.t) =
   | Json, v -> json v
   | Json_schema, v -> (
       match Decode.run ~file:context.file v Schema.decode with
-      | Ok (decoded, _) -> schema context decoded
+      | Ok decoded -> schema context decoded
       | Error e -> fail "holds a schema its reader refuses: %s" e.message)
   | Reference, `String target ->
       reference context { target; file = context.file; pointer = "" }

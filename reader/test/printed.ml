@@ -156,7 +156,7 @@ let () =
               let printed = Corpus.encode case in
               held_to_file ~path:root case.file printed;
               match Decode.run ~file:case.file printed Corpus.Case.decode with
-              | Ok (again, _) when again = case.case -> ()
+              | Ok again when again = case.case -> ()
               | Ok _ ->
                   fail "%s: read again, it is not what was printed" case.file
               | Error e ->

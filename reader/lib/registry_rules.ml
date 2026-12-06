@@ -403,7 +403,7 @@ let prose_refusals (reg : R.t) (json : Yojson.Safe.t) =
         List.concat_map
           (fun (member, value) ->
             match Decode.run ~file value (Decode.list R.event_name_item) with
-            | Ok (paragraphs, _) -> prose ("" / "docs" / member) paragraphs
+            | Ok paragraphs -> prose ("" / "docs" / member) paragraphs
             | Error error -> [ error ])
           members
     | _ -> []

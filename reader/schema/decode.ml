@@ -6,13 +6,7 @@ let error_to_string { file; pointer; message } =
     message
 
 type reference = { target : string; file : string; pointer : string }
-
-type cursor = {
-  file : string;
-  tokens : string list;
-  json : Yojson.Safe.t;
-  references : reference list ref;
-}
+type cursor = { file : string; tokens : string list; json : Yojson.Safe.t }
 
 exception Refused of error
 
@@ -54,9 +48,8 @@ let refuse (cursor : cursor) message =
   raise (Refused { file = cursor.file; pointer = pointer cursor; message })
 
 let run ~file json decoder =
-  let references = ref [] in
-  match decoder { file; tokens = []; json; references } with
-  | value -> Ok (value, List.rev !references)
+  match decoder { file; tokens = []; json } with
+  | value -> Ok value
   | exception Refused error -> Error error
 
 let parse_file ~root relative =
@@ -150,15 +143,11 @@ let literal wanted cursor =
     refuse cursor (Printf.sprintf "expected %S, found %S" wanted text)
 
 let reference cursor =
-  let found =
-    {
-      target = non_empty_string cursor;
-      file = cursor.file;
-      pointer = pointer cursor;
-    }
-  in
-  cursor.references := found :: !(cursor.references);
-  found
+  {
+    target = non_empty_string cursor;
+    file = cursor.file;
+    pointer = pointer cursor;
+  }
 
 let base = "https://xynolog.org/protocol/"
 let dialect = "https://json-schema.org/draft/2020-12/schema"

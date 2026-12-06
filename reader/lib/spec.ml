@@ -715,8 +715,7 @@ let held_refusals (spec : t) ~references ~held =
         let found =
           Option.bind (read_json file) (fun json ->
               Option.bind (Decode.at_pointer pointer json) (fun node ->
-                  Result.to_option
-                    (Result.map fst (Decode.run ~file node Schema.decode))))
+                  Result.to_option (Decode.run ~file node Schema.decode)))
         in
         Hashtbl.replace schema_cache (file, pointer) found;
         found
@@ -1193,10 +1192,10 @@ let load root =
     else
       match Decode.parse_file ~root file with
       | Error error -> Error [ error ]
-      | Ok json -> (
-          match Decode.run ~file json decoder with
-          | Error error -> Error [ error ]
-          | Ok (value, _) -> Ok value)
+      | Ok json ->
+          Result.map_error
+            (fun error -> [ error ])
+            (Decode.run ~file json decoder)
   in
   let named decoder file =
     let+ value = decode file decoder in

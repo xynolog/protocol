@@ -92,7 +92,7 @@ let take t line =
             (Printf.sprintf "a line the protocol does not allow (%s): %s"
                (Decode.error_to_string error)
                (shown line))
-      | Ok (said, _) -> (
+      | Ok said -> (
           match said with
           | Ready _ -> t.ready <- true
           | Ok { id; ok } -> settle t id (Returned ok) line

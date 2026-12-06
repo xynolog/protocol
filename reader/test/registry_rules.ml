@@ -164,7 +164,7 @@ let refusals json =
     Decode.run ~file:Registry_rules.file json Tables.Bus_registry.decode
   with
   | Error error -> [ Decode.error_to_string error ]
-  | Ok (registry, _) ->
+  | Ok registry ->
       List.map Decode.error_to_string
         (Registry_rules.refusals ~read_json:(read_json json) registry)
 

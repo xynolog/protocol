@@ -55,7 +55,7 @@ let parsed ~root file =
 
 let decoded file json =
   match Decode.run ~file json Case.decode with
-  | Ok (case, _) ->
+  | Ok case ->
       Ok
         {
           name = Filename.remove_extension (Filename.basename file);
@@ -353,8 +353,7 @@ let case_schema ~root =
           | Error _ -> None
           | Ok json ->
               Option.bind (Decode.at_pointer pointer json) (fun node ->
-                  Result.to_option
-                    (Result.map fst (Decode.run ~file node Schema.decode)))
+                  Result.to_option (Decode.run ~file node Schema.decode))
         in
         Hashtbl.replace schema_cache (file, pointer) found;
         found
