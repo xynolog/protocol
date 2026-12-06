@@ -46,7 +46,7 @@ let refused specs ~why change expected =
 (* The cases whose refusal a rules module, Validate or a check of what
    Protocol says raises, each a change to the model; a change to how a file
    is spelled stays a copy's. *)
-let classified_on_the_model = 311
+let classified_on_the_model = 315
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -550,6 +550,20 @@ let () =
         [ "WeaverConfig.json"; "WeaverHealth.json" ])
     "weaver: /: is a service's area (Places.services) and holds no schema of \
      the service's";
+  refuses ~why:"has a service's area with no schema of the service's" "weaver"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        schemas =
+          List.filter
+            (fun (file, _) ->
+              not
+                (List.mem file
+                   [ "weaver/WeaverConfig.json"; "weaver/WeaverHealth.json" ]))
+            spec.schemas;
+      })
+    "/: is a service's area (Places.services) and holds no schema of the \
+     service's";
   refuses ~why:"has a reference naming nothing"
     "components/schemas/Dangling.json"
     (fun (spec : Spec.t) ->
@@ -1877,6 +1891,58 @@ let () =
         (repoint ~from:("../" ^ from) ~onto:("../" ^ onto)))
     "components/responses/at-capacity.json: /: is named at-capacity, and a \
      response's file is its name in PascalCase";
+  refuses ~why:"names a response's file in kebab case"
+    "components/responses/at-capacity.json"
+    (fun (spec : Spec.t) ->
+      let repoint (reference : Decode.reference) =
+        if Filename.basename reference.target = "AtCapacity.json" then
+          {
+            reference with
+            target =
+              Filename.concat
+                (Filename.dirname reference.target)
+                "at-capacity.json";
+          }
+        else reference
+      in
+      {
+        spec with
+        responses =
+          List.map
+            (function
+              | "components/responses/AtCapacity.json", response ->
+                  ("components/responses/at-capacity.json", response)
+              | named -> named)
+            spec.responses;
+        gateway =
+          {
+            spec.gateway with
+            components =
+              {
+                spec.gateway.components with
+                responses =
+                  Option.map
+                    (List.map (fun (name, reference) ->
+                         (name, repoint reference)))
+                    spec.gateway.components.responses;
+              };
+          };
+      }
+      |> path_item "paths/subscribe-to-bus.json"
+           (operations (fun o ->
+                {
+                  o with
+                  responses =
+                    List.map
+                      (fun (status, (response : Openapi.response Openapi.or_ref))
+                         ->
+                        ( status,
+                          match response with
+                          | Ref reference -> Openapi.Ref (repoint reference)
+                          | response -> response ))
+                      o.responses;
+                })))
+    "/: is named at-capacity, and a response's file is its name in PascalCase";
   refused specs ~why:"names a JSON Schema's file in kebab case"
     (fun copied ->
       write
@@ -1884,6 +1950,25 @@ let () =
         (identified "lower-case.json" {|"type":"string"|}))
     "components/schemas/lower-case.json: /: is named lower-case, and a JSON \
      Schema's file is its name in PascalCase";
+  refuses ~why:"names a JSON Schema's file in kebab case"
+    "components/schemas/lower-case.json"
+    (fun (spec : Spec.t) ->
+      {
+        spec with
+        schemas =
+          spec.schemas
+          @ [
+              ( "components/schemas/lower-case.json",
+                Schema.Schema
+                  {
+                    Schema.empty with
+                    schema = Some ();
+                    id = Some (id "lower-case.json");
+                    type_ = Some [ String ];
+                  } );
+            ];
+      })
+    "/: is named lower-case, and a JSON Schema's file is its name in PascalCase";
   refused specs ~why:"has a directory not named in kebab case"
     (fun copied ->
       Sys.rename
@@ -1952,6 +2037,39 @@ let () =
            {|"allOf":[{"$ref":"https://xynolog.org/protocol/CaseTable.json"}]|}))
     "retry/RetryLost.json: /: is a table's schema, and no table beside it is \
      named for it";
+  refuses ~why:"has a table's schema with no table" "retry/RetryLost.json"
+    (fun (spec : Spec.t) ->
+      let file = "retry/RetryLost.json" in
+      {
+        spec with
+        schemas =
+          spec.schemas
+          @ [
+              ( file,
+                Schema.Schema
+                  {
+                    Schema.empty with
+                    schema = Some ();
+                    id = Some (id "RetryLost.json");
+                    all_of =
+                      Some
+                        [
+                          Schema.Schema
+                            {
+                              Schema.empty with
+                              ref_ =
+                                Some
+                                  {
+                                    target = id "CaseTable.json";
+                                    file;
+                                    pointer = "/allOf/0/$ref";
+                                  };
+                            };
+                        ];
+                  } );
+            ];
+      })
+    "/: is a table's schema, and no table beside it is named for it";
   refused specs ~why:"has a case table off the top of an area"
     (fun copied ->
       write (Filename.concat copied "components/stray-cases.json") "{}")
