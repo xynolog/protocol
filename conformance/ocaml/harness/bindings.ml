@@ -8,10 +8,14 @@
    no variable already holds: "a key of its own, not the last request's".
    {"$join": [...]} is the text its parts make end to end, each a string or a
    variable already bound: a watermark is p-, a scope, - and a sequence
-   number.
+   number. {"$number": "text"} is a number by the text it is written as:
+   the suite writes it as that text, byte for byte, in what it gives a
+   driver, and a request's body is held to writing it as that text, which
+   its value alone does not say: 1E2 and 100 are one number, written two
+   ways.
 
-   JSON's values are compared as JSON means them: a number by its value,
-   whether written 1 or 1.0, and an object's members in any order. *)
+   JSON's values are otherwise compared as JSON means them: a number by its
+   value, whether written 1 or 1.0, and an object's members in any order. *)
 
 type t = { values : (string * Yojson.Safe.t) Dynarray.t }
 
@@ -57,6 +61,13 @@ let operator name = function
   | `Assoc [ (key, `String value) ] when key = name -> Some value
   | _ -> None
 
+(* A request's body holds each number as the text it was written as
+   (Call.parsed_lexically), an [`Intlit]; the suite writes an [`Intlit] as
+   its text. *)
+let written = function
+  | `Assoc [ ("$number", `String text) ] -> Some text
+  | _ -> None
+
 let joined = function
   | `Assoc [ ("$join", `List parts) ] -> Some parts
   | _ -> None
@@ -84,6 +95,7 @@ let text_of : Yojson.Safe.t -> string = function
 let rec resolve t (template : Yojson.Safe.t) : Yojson.Safe.t =
   match (operator "$var" template, joined template, template) with
   | Some name, _, _ -> get t name
+  | _, _, `Assoc [ ("$number", `String text) ] -> `Intlit text
   | _, Some parts, _ ->
       `String
         (String.concat ""
@@ -104,6 +116,16 @@ let rec compare t met (pattern : Yojson.Safe.t) (value : Yojson.Safe.t option)
   match
     (operator "$var" pattern, operator "$fresh" pattern, joined pattern)
   with
+  | _ when Option.is_some (written pattern) -> (
+      let text = Option.get (written pattern) in
+      match value with
+      | Some (`Intlit given) when given = text -> None
+      | Some (`Intlit given) ->
+          Some (Printf.sprintf "%s is written %s, not %s" where given text)
+      | _ ->
+          Some
+            (Printf.sprintf "%s is %s, not a number written %s" where
+               (show value) text))
   | Some "_", _, _ ->
       if value = None then Some (where ^ " is missing") else None
   | Some name, _, _ -> (
