@@ -5,10 +5,10 @@ let v =
   Author.table "client" "state-units" ~stamp
     {
       comment =
-        "AUTHORITY for what a client's state units do: each case builds units \
-         over a scripted transport, drives them, and states what they hold and \
-         what they said. Every SDK runs these cases against its own units, so \
-         a unit means one thing in every SDK; specs/src/client/surface.json's \
+        "What a client's state units do: each case builds units over a \
+         scripted transport, drives them, and states what they hold and what \
+         they said. Every SDK runs these cases against its own units, so a \
+         unit means one thing in every SDK; specs/src/client/surface.json's \
          `stateUnits` names the units and their members, and this table holds \
          what they do. A case names its `unit` (a row of `stateUnits`) and \
          what it is (`case`); an SDK that lacks the unit, as its own \

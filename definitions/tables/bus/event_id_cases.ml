@@ -5,7 +5,7 @@ let v =
   Author.table "bus" "event-id-cases" ~stamp
     {
       comment =
-        "AUTHORITY for the id of each `bus-event` message the gateway writes \
+        "The id of each `bus-event` message the gateway writes \
          (TRANSPORT-HTTP.md § Event ids), which BusEventMessage's `id` admits \
          in three forms. THE RULE takes the first of these that applies. A \
          frame with a `scope` whose payload carries an integer \

@@ -11,7 +11,7 @@ let v =
          wherever they appear in the spec; `accepts` and `refuses` are strings \
          the rule takes and does not, each with why. `others` are properties \
          named like an id that carry something else. The compiler's \
-         Identifiers_rules holds the spec to this file: every property so \
+         Identifiers_rules holds the spec to this table: every property so \
          named refers to its kind, every case agrees with its kind's pattern, \
          and a property whose name ends in `Id` or `Ids` that is in neither \
          list fails. Each SDK's checked constructors run the same cases.";

@@ -1,6 +1,6 @@
 # Contributing
 
-Protocol changes affect independently released consumers. Keep one authoritative definition here, update the relevant language-neutral cases with behavior changes, and link consumer implementation work to the exact protocol commit it supports.
+Protocol changes affect independently released consumers. Keep one authoritative definition, in `definitions/`, update the relevant language-neutral cases with behavior changes, and link consumer implementation work to the exact protocol commit it supports.
 
 ## Change process
 

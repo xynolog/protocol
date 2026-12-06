@@ -110,8 +110,8 @@ received text that rounds below the least positive double is 0, whatever
 its exponent (`1e-9223372036854775809`).
 *Held by `specs/src/json/number-cases.json`, `specs/src/bus/frame-cases.json`, `specs/src/session/cases.json`.*
 
-The **registry** ([`specs/src/bus/registry.json`](../specs/src/bus/registry.json))
-is the authority for channels. It classifies each on independent axes:
+The **registry**, written in [`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml) and printed as
+[`specs/src/bus/registry.json`](../specs/src/bus/registry.json), is the authority for channels. It classifies each on independent axes:
 whether it is half of an operation (a request, its result, its failure);
 otherwise its kind (a command or an event); its audience (every client, the
 clients holding a resource's scope, or only the clients that declare it);

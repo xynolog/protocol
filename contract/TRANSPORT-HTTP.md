@@ -563,8 +563,8 @@ with more than one tenant.
 
 - `gateway/src/routes/bus.rs`, `gateway/src/routes/stream.rs` —
   the `/bus/emit` and `/bus/subscribe` routes.
-- `specs/src/bus/registry.json` — the authority: channels, payloads,
-  operations.
+- `definitions/tables/bus/registry.ml` — the authority: channels, payloads,
+  operations. Printed as `specs/src/bus/registry.json`.
 - `sdk/typescript/http-transport/src/transport/http-transport.ts` — the
   reference client's `ITransport`.
 - `sdk/typescript/http-transport/src/transport/actor-state-unit.ts` — its

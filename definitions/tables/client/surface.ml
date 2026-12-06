@@ -5,13 +5,13 @@ let v =
   Author.table "client" "surface" ~stamp
     {
       comment =
-        "AUTHORITY for the surface of a Xynolog client: every namespace, every \
-         method, the shape of what it returns, and what calling it does first. \
-         Its behaviour is run: each SDK's surface test calls every method as \
-         each of its `cases` states and holds what the call did to the row. \
-         Which methods an SDK has is held by its own surface test, where the \
-         test keeps a census of them; what each takes and returns is held by \
-         no check yet. `parameters` is what a method takes, in order: each \
+        "The surface of a Xynolog client: every namespace, every method, the \
+         shape of what it returns, and what calling it does first. Its \
+         behaviour is run: each SDK's surface test calls every method as each \
+         of its `cases` states and holds what the call did to the row. Which \
+         methods an SDK has is held by its own surface test, where the test \
+         keeps a census of them; what each takes and returns is held by no \
+         check yet. `parameters` is what a method takes, in order: each \
          parameter by the name its cases' `args` give it, whether a caller \
          must give it, and either its `schema` (a component, a member within \
          one, or a client type of specs/src/client/types, so that every object \

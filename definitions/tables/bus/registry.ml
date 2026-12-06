@@ -5,9 +5,9 @@ let v =
   Author.table "bus" "registry" ~stamp
     {
       comment =
-        "AUTHORITY for the Xynolog event bus: channels, their payloads, and \
-         the request/reply operations. Every SDK's channel table is generated \
-         from this table, which is written in protocol's \
+        "The Xynolog event bus: channels, their payloads, and the \
+         request/reply operations. Every SDK's channel table is generated from \
+         this table, which is written in protocol's \
          definitions/tables/bus/registry.ml: `make generate` in sdk runs the \
          consumer-owned generator that writes every SDK's. Payload schemas \
          themselves live in the OpenAPI components; `validate` names the one a \
@@ -3119,8 +3119,7 @@ let v =
             ];
           channel_schemas =
             [
-              String
-                "Authoritative map from bus channel to OpenAPI schema name.";
+              String "The map from each bus channel to its OpenAPI schema name.";
               String
                 "Every `EventName` must appear. The `satisfies` clause below \
                  enforces completeness at compile time — adding a channel to \

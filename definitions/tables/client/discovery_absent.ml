@@ -5,7 +5,7 @@ let v =
   Author.table "client" "discovery-absent" ~stamp
     {
       comment =
-        "AUTHORITY for why a client that read a launcher's discovery document \
+        "Why a client that read a launcher's discovery document \
          (specs/src/discovery/DiscoveryDocument.json) found no launcher: each \
          reason as every SDK spells it, and what it means. A reader shows an \
          absent launcher by its reason, and an absent launcher is not one that \

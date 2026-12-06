@@ -5,13 +5,13 @@ let v =
   Author.table "weaver" "folded" ~stamp
     {
       comment =
-        "AUTHORITY for the events of the record a Weaver's fold applies \
-         (WEAVER.md § The fold). Applying an event is changing the graph as \
-         WEAVER.md § The fold says that event changes it, and as \
-         weaver/fold-cases.json states it. `events` is each event the fold \
-         applies, a recorded event of bus/registry.json (a `storedEvent` \
-         channel). Every other event of a resource's log is taken as nothing: \
-         it changes nothing in the graph, and its cursor passes it.";
+        "The events of the record a Weaver's fold applies (WEAVER.md § The \
+         fold). Applying an event is changing the graph as WEAVER.md § The \
+         fold says that event changes it, and as weaver/fold-cases.json states \
+         it. `events` is each event the fold applies, a recorded event of \
+         bus/registry.json (a `storedEvent` channel). Every other event of a \
+         resource's log is taken as nothing: it changes nothing in the graph, \
+         and its cursor passes it.";
       events =
         [
           "yield:created";

@@ -9,7 +9,7 @@ If you only want to *use* the protocol from a script, you don't need this doc �
 - Debugging a bus-mediated round-trip with the [bus log](https://github.com/xynolog/images/tree/main/e2e/docs/bus-logging.md)
 - Adding a new channel to the EventMap
 
-The authority is **[`specs/src/bus/registry.json`](../specs/src/bus/registry.json)**; [`sdk/typescript/core/src/bus-protocol.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/bus-protocol.ts) (the `EventMap` type and `CHANNEL_SCHEMAS` map) and the Go and Rust equivalents are GENERATED from it — see "The registry is the authority" below. This doc is the prose explanation; the registry is the truth.
+The authority is the bus registry, written in **[`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml)** and printed as [`specs/src/bus/registry.json`](../specs/src/bus/registry.json); [`sdk/typescript/core/src/bus-protocol.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/bus-protocol.ts) (the `EventMap` type and `CHANNEL_SCHEMAS` map) and the Go and Rust equivalents are GENERATED from it — see "The registry is the authority" below. This doc is the prose explanation; the registry is the truth.
 
 ## What rides the bus, and the six things that deliberately do not
 
@@ -320,8 +320,10 @@ The paths are documented end-to-end (with code shapes and call-site examples) in
 ## The registry is the authority; every language is generated
 
 `bus-protocol.ts` and `bus-operations.ts` are **generated files** — do not edit
-them. The authority is **[`specs/src/bus/registry.json`](../specs/src/bus/registry.json)**:
-every channel, the payload it carries, and the request/reply operation triples.
+them. The authority is the registry, written in
+**[`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml)** and printed as
+[`specs/src/bus/registry.json`](../specs/src/bus/registry.json): every channel, the
+payload it carries, and the request/reply operation triples.
 This repository's compiler, in [`compiler/`](../compiler), refuses a registry
 that breaks the bus's rules
 ([`registry_rules.ml`](../compiler/lib/registry_rules.ml)). sdk's generator
@@ -462,7 +464,7 @@ Skipping any step is caught at build time — `CHANNEL_SCHEMAS`'s `satisfies` cl
 - **[JOBS.md](./JOBS.md)** — the job protocol: the job record and its states, the `job:*` channels the dispatcher answers, claims, retries, cancellation.
 - **[TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md)** — abstract `ITransport` behavioral guarantees every transport must honor.
 - **[TRANSPORT-HTTP.md](./TRANSPORT-HTTP.md)** — HTTP+SSE wire format; the `/bus/emit` and `/bus/subscribe` contract.
-- **[`specs/src/bus/registry.json`](../specs/src/bus/registry.json)** — the authority: channels, payloads, operations.
+- **[`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml)** — the authority: channels, payloads, operations. Printed as [`specs/src/bus/registry.json`](../specs/src/bus/registry.json).
 - **[`sdk/typescript/core/src/bus-protocol.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/bus-protocol.ts)** — GENERATED `EventMap` and `CHANNEL_SCHEMAS`.
 - **`sdk/go/bus/`** — GENERATED Go channels, each a value typed by its payload, the operations with their replies, and the bridged and scoped lists; `typed.go` holds the types they are values of.
 - **[`sdk/typescript/core/src/event-bus.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/event-bus.ts)** — the in-process `EventBus` and `ScopedEventBus` implementation.

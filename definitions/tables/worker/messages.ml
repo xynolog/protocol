@@ -5,12 +5,12 @@ let v =
   Author.table "worker" "messages" ~stamp
     {
       comment =
-        "AUTHORITY for the words of a Worker service's refusals to start, of \
-         the errors it fails a job with, and of the messages it logs that a \
-         reader of its output relies on (WORKER-SERVICE.md), word for word. A \
-         text's `{name}` is filled as the row's `situation` says, and nothing \
-         else in it varies; a hole whose words the situation says vary is some \
-         text on one line. `boot` is each refusal to start, written in \
+        "The words of a Worker service's refusals to start, of the errors it \
+         fails a job with, and of the messages it logs that a reader of its \
+         output relies on (WORKER-SERVICE.md), word for word. A text's \
+         `{name}` is filled as the row's `situation` says, and nothing else in \
+         it varies; a hole whose words the situation says vary is some text on \
+         one line. `boot` is each refusal to start, written in \
          service-environment/boot-refusals.json's `line`, once, to stderr, \
          before the service exits with that table's `exitCode`: a row that \
          names `bootRefusal` is that table's refusal of that name, its \
