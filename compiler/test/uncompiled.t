@@ -1,7 +1,6 @@
-What a value cannot be written without, or with, the compiler refuses: the
-authored form does not compile, and its twin, which differs only there, does.
-The census's copies of specs/src held each of these as the reader's refusal
-of a file.
+What a value cannot be written without, or with, OCaml's compiler refuses:
+the authored form does not compile, and its twin, which differs only there,
+does.
 
   $ compile () {
   >   ocamlc -I ../schema/.xynolog_protocol_schema.objs/byte \
@@ -59,9 +58,9 @@ A state unit's member states what it gives.
   Error: Some record fields are undefined: gives
   [2]
 
-A JSON Schema states only the keywords the model knows. The compiler's
-refusal lists every keyword Author.schema takes; its last line names the one
-it does not.
+A JSON Schema states only the keywords the model knows. OCaml's compiler
+refuses another, listing every keyword Author.schema takes; its last line
+names the one it does not.
 
   $ cat > known.ml <<EOF
   > open Xynolog_protocol_schema

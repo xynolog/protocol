@@ -5,14 +5,14 @@ let v =
   Author.table "control" "service-groups" ~stamp
     {
       comment =
-        "AUTHORITY for the group each service role is in (ServiceRole, \
-         ServiceGroup): what xynolog status shows together, and what --group \
-         starts or stops. Each group once, in ServiceGroup's order, and each \
-         role in exactly one group, in the order status reads them; read in \
-         order, the roles are ServiceRole's. A knowledge base is its record \
-         and its index. The issuer signs every knowledge base's accounts in. \
-         The knowledge workers are where people and agents work on it. The \
-         providers serve its models, and the telemetry watches them all.";
+        "The group each service role is in (ServiceRole, ServiceGroup): what \
+         xynolog status shows together, and what --group starts or stops. Each \
+         group once, in ServiceGroup's order, and each role in exactly one \
+         group, in the order status reads them; read in order, the roles are \
+         ServiceRole's. A knowledge base is its record and its index. The \
+         issuer signs every knowledge base's accounts in. The knowledge \
+         workers are where people and agents work on it. The providers serve \
+         its models, and the telemetry watches them all.";
       groups =
         [
           {

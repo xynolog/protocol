@@ -1,4 +1,4 @@
-; Protocol, written as OCaml values with Author (reader/schema/author.mli),
+; Protocol, written as OCaml values with Author (compiler/schema/author.mli),
 ; each file of it a module of one of the libraries below, named as Places
 ; names it:
 ; - schemas/: every JSON Schema of specs/src;
@@ -34,6 +34,6 @@
   (with-stdout-to
    index.ml
    (run
-    %{exe:../reader/index/index.exe}
+    %{exe:../compiler/index/index.exe}
     definitions
     %{project_root}/definitions))))

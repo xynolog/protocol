@@ -5,11 +5,11 @@ let v =
   Author.table "session" "oauth" ~stamp
     {
       comment =
-        "AUTHORITY for how a Xynolog client presents itself to the issuer a \
-         knowledge base trusts. The realm registers these clients (the \
-         launcher writes the registration), and every SDK and the launcher \
-         sign in as them: a client id restated in each language is a sign-in \
-         that fails in one of them the day the registration changes.";
+        "How a Xynolog client presents itself to the issuer a knowledge base \
+         trusts. The realm registers these clients (the launcher writes the \
+         registration), and every SDK and the launcher sign in as them: a \
+         client id restated in each language is a sign-in that fails in one of \
+         them the day the registration changes.";
       clients =
         [
           {

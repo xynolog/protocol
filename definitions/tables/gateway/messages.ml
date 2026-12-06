@@ -5,20 +5,19 @@ let v =
   Author.table "gateway" "messages" ~stamp
     {
       comment =
-        "AUTHORITY for the words of the gateway's own refusals \
-         (TRANSPORT-HTTP.md § Errors): for each situation it refuses a request \
-         in itself, the status, the ErrorResponse's (or LimitRefusal's) \
-         `error`, and its `code` and `hint` where it carries them, word for \
-         word. A refusal the gateway relays from the Archivist carries the \
-         Archivist's words, not these, and a refusal of one of these \
-         situations carries no other text. A text's `{name}` is filled as the \
-         row's `situation` says. What the gateway logs of a refusal is its \
-         own: a refused token is told only that it was refused, and its log \
-         says why. `failures` is each failure frame the gateway delivers \
-         itself on the stream of the client whose request it answers, in place \
-         of an answer nobody can give. `challenges` is the `WWW-Authenticate` \
-         of each 401, in the form the Unauthorized response states; a 429 that \
-         replaces a 401 carries none.";
+        "The words of the gateway's own refusals (TRANSPORT-HTTP.md § Errors): \
+         for each situation it refuses a request in itself, the status, the \
+         ErrorResponse's (or LimitRefusal's) `error`, and its `code` and \
+         `hint` where it carries them, word for word. A refusal the gateway \
+         relays from the Archivist carries the Archivist's words, not these, \
+         and a refusal of one of these situations carries no other text. A \
+         text's `{name}` is filled as the row's `situation` says. What the \
+         gateway logs of a refusal is its own: a refused token is told only \
+         that it was refused, and its log says why. `failures` is each failure \
+         frame the gateway delivers itself on the stream of the client whose \
+         request it answers, in place of an answer nobody can give. \
+         `challenges` is the `WWW-Authenticate` of each 401, in the form the \
+         Unauthorized response states; a 429 that replaces a 401 carries none.";
       messages =
         [
           {

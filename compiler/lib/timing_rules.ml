@@ -7,7 +7,7 @@
      type states, or
    - a parameter of a state unit (client/surface.json's [stateUnits]) or of a
      function of one of its [modules], which surface.json states no
-     parameters of, so that Owner is all the reader can hold it to.
+     parameters of, so that Owner is all the compiler can hold it to.
    No two rows are overridden at the same place.
 
    The conformance corpus's cases override no row without [record] or

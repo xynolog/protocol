@@ -14,7 +14,7 @@ case "$TARGET" in
     ;;
 esac
 
-# The reader, in the OCaml toolchain's image, on a copy of the checkout.
+# The compiler, in the OCaml toolchain's image, on a copy of the checkout.
 # "validate": it builds, its layout is ocamlformat's, its tests pass, and it
 # holds Protocol as definitions/ writes it, each table what its schema says,
 # the contract documents that name what the specs state, and each JSON file
@@ -26,7 +26,7 @@ esac
 # of the corpus as the printer writes it of definitions/. Written files reach
 # the checkout as a tar stream on standard output, its progress on standard
 # error, so they are the checkout's user's.
-reader() {
+compiler() {
   bash "$ROOT/build-tools/ocaml/toolchain-image.sh" "$ROOT" "$ROOT/conformance/ocaml" >&2
   "$RUNTIME" run --rm \
     --volume "$ROOT:/source:ro" \
@@ -38,7 +38,7 @@ reader() {
       mkdir /tmp/protocol
       tar -C /source --exclude=./_build --exclude=./conformance/ocaml/_build -cf - . | tar -C /tmp/protocol -xf -
       cd /tmp/protocol
-      printf "==> Building the reader\n"
+      printf "==> Building the compiler\n"
       dune build @all
       if [[ "$0" == generate ]]; then
         printf "==> Writing each file as the printer writes it\n"
@@ -47,7 +47,7 @@ reader() {
         exit
       fi
       dune build @fmt
-      printf "==> Testing the reader\n"
+      printf "==> Testing the compiler\n"
       dune test
       printf "==> Reading the specifications\n"
       dune exec -- xynolog-protocol check .
@@ -59,6 +59,6 @@ reader() {
 }
 
 case "$TARGET" in
-  generate) reader generate | tar -C "$ROOT" -xf - ;;
-  validate) reader validate ;;
+  generate) compiler generate | tar -C "$ROOT" -xf - ;;
+  validate) compiler validate ;;
 esac

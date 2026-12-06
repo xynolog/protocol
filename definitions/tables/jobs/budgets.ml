@@ -5,10 +5,10 @@ let v =
   Author.table "jobs" "budgets" ~stamp
     {
       comment =
-        "AUTHORITY for the retry budget of each job type (JOBS.md § The \
-         record): the `maxRetries` the dispatcher writes into a new job's \
-         record, by its type. One row for each JobType. Whether a failed \
-         attempt is retried within the budget is jobs/retry-cases.json's.";
+        "The retry budget of each job type (JOBS.md § The record): the \
+         `maxRetries` the dispatcher writes into a new job's record, by its \
+         type. One row for each JobType. Whether a failed attempt is retried \
+         within the budget is jobs/retry-cases.json's.";
       budgets =
         [
           { job_type = Mark; max_retries = 1 };

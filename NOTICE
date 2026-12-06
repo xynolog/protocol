@@ -13,8 +13,8 @@ service configuration, health, and messages; normative protocol contracts;
 registries; and behavioral and conformance cases. The August 26 snapshot
 records an earlier protocol instance. The post-boundary protocol model is
 general enough to represent it. The snapshot does not contain the formal
-model, OCaml reader and validator, or code-generation system built afterward.
-The reader validates the specifications, and the code-generation system
+model, OCaml compiler and validator, or code-generation system built afterward.
+The compiler validates the specifications, and the code-generation system
 produces protocol artifacts for nine SDK languages. This repository specifies
 protocol interfaces and behavior; service runtime implementations and image
 details are maintained in their respective repositories. This post-boundary

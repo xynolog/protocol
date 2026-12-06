@@ -5,12 +5,12 @@ let v =
   Author.table "service-telemetry" "log-lines" ~stamp
     {
       comment =
-        "AUTHORITY for the lines a service writes to its log, and for the \
-         supervisor's line it reads. THE LOGGER of a service whose document \
-         names a LogFormat writes one line to stdout for each thing it logs at \
-         or above its LogLevel. A `json` line is one JSON object: its `first` \
-         members, the level's name in lower case and the message; then the \
-         fields the line was logged with; then `requestId`, the request's id \
+        "The lines a service writes to its log, and the supervisor's line it \
+         reads. THE LOGGER of a service whose document names a LogFormat \
+         writes one line to stdout for each thing it logs at or above its \
+         LogLevel. A `json` line is one JSON object: its `first` members, the \
+         level's name in lower case and the message; then the fields the line \
+         was logged with; then `requestId`, the request's id \
          (gateway/response-headers.json's `requestId`), on a line logged while \
          a request was answered; then the active trace's id and span's id in \
          lower-case hex, 32 and 16 digits, on a line logged inside one; and \

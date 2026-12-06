@@ -14,7 +14,7 @@ let v =
          what a model is told a text is written in. Every language here has a \
          translation file in the TypeScript SDK's React UI and in the browser \
          image's message source, and neither holds a file for a language this \
-         list does not name. @xynolog/core generates its table from this file.";
+         list does not name. @xynolog/core generates its table from this one.";
       locales =
         [
           { code = "ar"; native_name = "العربية"; english_name = "Arabic" };

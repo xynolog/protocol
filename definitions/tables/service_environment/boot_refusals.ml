@@ -5,12 +5,12 @@ let v =
   Author.table "service-environment" "boot-refusals" ~stamp
     {
       comment =
-        "AUTHORITY for what a service that reads a configuration document \
-         writes when it will not start on that document or on its environment: \
-         `line`, once, to stderr, with the refusal in place of `{refusal}`, \
-         and then it exits with `exitCode` without ever serving. `services` is \
-         each service that refuses so; each refusal is one of `refusals`, word \
-         for word, with each `{name}` filled as the row's `situation` says and \
+        "What a service that reads a configuration document writes when it \
+         will not start on that document or on its environment: `line`, once, \
+         to stderr, with the refusal in place of `{refusal}`, and then it \
+         exits with `exitCode` without ever serving. `services` is each \
+         service that refuses so; each refusal is one of `refusals`, word for \
+         word, with each `{name}` filled as the row's `situation` says and \
          nothing else varying. `{service}` is the service's name, as \
          `services` writes it, and `{schema}` its document's schema: \
          `GatewayConfig`, `ArchivistConfig` or `DispatcherConfig`. The \

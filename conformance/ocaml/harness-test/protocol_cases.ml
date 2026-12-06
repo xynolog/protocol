@@ -1,5 +1,5 @@
-(* What the harness reads of Protocol and holds values to: the reader's
-   Validate, over the schemas of specs/src, and a telemetry row's values,
+(* What the harness reads of Protocol and holds values to: the compiler's
+   Validate, over the schemas the model holds, and a telemetry row's values,
    each of the type the table lists it as. *)
 
 open Xynolog_conformance

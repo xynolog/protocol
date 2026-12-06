@@ -15,7 +15,7 @@ type ty =
   | Bool
   | Json  (** JSON by nature, as its [$comment] says. *)
   | Json_schema  (** A JSON Schema, [JsonSchema.json]'s. *)
-  | Reference  (** A member named [$ref]: a reference the reader resolves. *)
+  | Reference  (** A member named [$ref]: a reference the compiler resolves. *)
   | Constant of Yojson.Safe.t  (** One [enum] value or a [const]. *)
   | List of ty
   | Map of ty * ty

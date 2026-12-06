@@ -81,7 +81,7 @@ An annotation's `motivation` says why it was made, and decides its body:
 | `language` | The language the annotations' own text is written in. BCP 47 |
 | `sourceLanguage` | The language of the resource being read. BCP 47 |
 
-The authority for both tables is [`MarkJobParams`](../../specs/src/components/schemas/MarkJobParams.json) and the five schemas it names.
+The authority for both tables is `MarkJobParams`, written in [`mark_job_params.ml`](../../definitions/schemas/components/schemas/mark_job_params.ml) and printed as [`MarkJobParams.json`](../../specs/src/components/schemas/MarkJobParams.json), and the five schemas it names.
 
 A job given a param its motivation does not take is refused when it is created, and so is one whose `entityTypes`, `categories` or `schemaId` is empty. A schema and the entity types must already be in the knowledge base's vocabulary, which is [Frame](FRAME.md)'s; a job that names one that is not is refused too. See [`job:create`](../JOBS.md#jobcreate).
 

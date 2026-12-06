@@ -9,8 +9,8 @@ let v =
           conformance/sdk/live or conformance/worker/cases named by the case. \
           What the client is asked to do, what the backend does around it, and \
           the transcript a conforming client produces. \
-          conformance/sdk/README.md explains each step; the reader reads every \
-          file of the corpus through this schema."
+          conformance/sdk/README.md explains each step; the compiler holds \
+          every case of the corpus to this schema."
        ~type_:[ Object ]
        ~properties:
          [

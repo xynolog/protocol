@@ -5,10 +5,10 @@ let v =
   Author.table "session" "cache-cases" ~stamp
     {
       comment =
-        "AUTHORITY for what a client keeps of its queries and of its stream in \
-         a SessionStorage, and what it keeps of what another client wrote \
-         there: the queries specs/src/client/refresh.json marks `persisted`, \
-         and specs/src/session/stored.json's `wholeKey`, `cacheDocument` and \
+        "What a client keeps of its queries and of its stream in a \
+         SessionStorage, and what it keeps of what another client wrote there: \
+         the queries specs/src/client/refresh.json marks `persisted`, and \
+         specs/src/session/stored.json's `wholeKey`, `cacheDocument` and \
          `lastEventIds`, case by case. Every SDK runs every case through its \
          own persister for the case's query, under the key stored.json gives \
          it for a knowledge base and a person of the runner's choosing \

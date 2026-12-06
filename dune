@@ -1,7 +1,7 @@
-; The reader, its lock, and the specs, contract and conformance corpus it
+; The compiler, its lock, and the specs, contract and conformance corpus it
 ; reads as data. Nothing else here is dune's: the OCaml conformance harness
 ; is a dune project of its own, in conformance/ocaml.
-(dirs reader definitions specs contract conformance dune.lock)
+(dirs compiler definitions specs contract conformance dune.lock)
 (data_only_dirs specs contract)
 
 (subdir
