@@ -8,8 +8,8 @@
 (maintainers "Xynolog maintainers")
 (package
  (name xynolog-protocol)
- (synopsis "Protocol's one reader of itself: its specs, read strictly, and the rules they are held to")
- (description "Reads specs/src into a model that refuses what it does not know, with each table decoded through the model its schema gives.")
+ (synopsis "Protocol written as OCaml values, and the rules they are held to")
+ (description "Protocol's model, written with Author and held to every rule a schema cannot state, and the printer that writes specs/src and the conformance corpus from it.")
  (depends
   (ocaml (= 5.5.2))
   (yojson (>= 3.0.0))

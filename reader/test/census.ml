@@ -1,51 +1,11 @@
-(* census.exe SPECS: the model, as definitions/ writes it, refuses itself
-   changed to say what Protocol does not; and the reader of Protocol's
-   specs/src, SPECS, refuses a copy of it laid out, named or spelled
-   otherwise than the model prints it, or that has what the model does not
-   know, or lacks what it names. *)
-
-let rec copy source target =
-  if Sys.is_directory source then (
-    Sys.mkdir target 0o755;
-    Array.iter
-      (fun name ->
-        copy (Filename.concat source name) (Filename.concat target name))
-      (Sys.readdir source))
-  else
-    Out_channel.with_open_bin target (fun out ->
-        Out_channel.output_string out
-          (In_channel.with_open_bin source In_channel.input_all))
+(* census.exe: the model, as definitions/ writes it, refuses itself changed to
+   say what Protocol does not. *)
 
 let id name = Decode.base ^ name
-
-let write path text =
-  Out_channel.with_open_bin path (fun out -> Out_channel.output_string out text)
-
-let messages = function
-  | Ok _ -> []
-  | Error errors -> List.map Decode.error_to_string errors
-
 let failures = ref 0
 
-let refused_with ~what ~why expected found =
-  if not (List.mem expected found) then (
-    Printf.eprintf "%s that %s was not refused with:\n  %s\nbut with:\n" what
-      why expected;
-    List.iter (Printf.eprintf "  %s\n") found;
-    incr failures)
-
-(* A copy of the specs, changed, must be refused with this refusal among
-   those it gives: a case whose refusal the files' layout or a decoder
-   raises, or that changes how a file is spelled. *)
-let refused specs ~why change expected =
-  let copied = Filename.concat (Filename.temp_dir "census" "") "src" in
-  copy specs copied;
-  change copied;
-  refused_with ~what:"A copy" ~why expected (messages (Spec.load copied))
-
-(* The cases whose refusal a rules module, Validate or a check of what
-   Protocol says raises, each a change to the model; a change to how a file
-   is spelled stays a copy's. *)
+(* The census's cases, each a change to the model; the census asserts each
+   one. *)
 let classified_on_the_model = 317
 let asserted_on_the_model = ref 0
 
@@ -53,34 +13,16 @@ let asserted_on_the_model = ref 0
    gives. *)
 let model_refused spec ~why change expected =
   incr asserted_on_the_model;
-  refused_with ~what:"A model" ~why expected
-    (List.map Decode.error_to_string (Spec.refusals (change spec)))
-
-let rewrite path change =
-  write path (Yojson.Safe.to_string (change (Yojson.Safe.from_file path)))
-
-(* A schema's file named [name]: [members], the inside of a JSON object,
-   after the dialect and the [$id] every schema states. *)
-let identified name members =
-  Printf.sprintf {|{"$schema":"%s","$id":"%s",%s}|} Decode.dialect (id name)
-    members
+  let found = List.map Decode.error_to_string (Spec.refusals (change spec)) in
+  if not (List.mem expected found) then (
+    Printf.eprintf "A model that %s was not refused with:\n  %s\nbut with:\n"
+      why expected;
+    List.iter (Printf.eprintf "  %s\n") found;
+    incr failures)
 
 let members f = function
   | `Assoc members -> `Assoc (f members)
   | _ -> failwith "not an object"
-
-(* Every "$ref" in [json] that names [from] names [onto] instead. *)
-let rec repoint ~from ~onto = function
-  | `Assoc members ->
-      `Assoc
-        (List.map
-           (function
-             | "$ref", `String target when target = from ->
-                 ("$ref", `String onto)
-             | name, value -> (name, repoint ~from ~onto value))
-           members)
-  | `List values -> `List (List.map (repoint ~from ~onto) values)
-  | value -> value
 
 (* [json] with the value at [place], a pointer's tokens, changed. *)
 let rec update place change (json : Yojson.Safe.t) =
@@ -101,21 +43,6 @@ let rec update place change (json : Yojson.Safe.t) =
              else item)
            items)
   | _ -> failwith "no such place"
-
-(* A copy with the value at [place] in [file] changed, refused with
-   [expected] at that file. *)
-let changed specs ~why file place change expected =
-  refused specs ~why
-    (fun copied ->
-      rewrite
-        (Filename.concat copied file)
-        (update
-           (if place = "" then [] else String.split_on_char '/' place)
-           change))
-    (file ^ ": " ^ expected)
-
-let surface specs ~why place change expected =
-  changed specs ~why "client/surface.json" place change expected
 
 (* [items] with the one at [index] changed. *)
 let nth index change items =
@@ -494,13 +421,6 @@ let timing_row index change =
       })
 
 let () =
-  let specs =
-    match Sys.argv with
-    | [| _; specs |] -> specs
-    | _ ->
-        prerr_endline "usage: census.exe SPECS";
-        exit 2
-  in
   let spec =
     match Definitions.spec with
     | Ok spec -> spec
@@ -537,19 +457,6 @@ let () =
         "sdk-telemetry/telemetry.json: content.get's content.stream is not the \
          boolean true";
       exit 1);
-  refused specs ~why:"has a file the model does not know"
-    (fun copied -> write (Filename.concat copied "retry/notes.txt") "")
-    "retry/notes.txt: /: a file the model does not know";
-  refused specs ~why:"lacks a table the model names"
-    (fun copied -> Sys.remove (Filename.concat copied "retry/cases.json"))
-    "retry/cases.json: /: the model reads this file, and Protocol has none";
-  refused specs ~why:"has a service's area with no schema of the service's"
-    (fun copied ->
-      List.iter
-        (fun schema -> Sys.remove (Filename.concat copied ("weaver/" ^ schema)))
-        [ "WeaverConfig.json"; "WeaverHealth.json" ])
-    "weaver: /: is a service's area (Places.services) and holds no schema of \
-     the service's";
   refuses ~why:"has a service's area with no schema of the service's" "weaver"
     (fun (spec : Spec.t) ->
       {
@@ -602,11 +509,6 @@ let () =
          { layer with schema = None }))
     "/: states no $schema: a JSON Schema states \
      https://json-schema.org/draft/2020-12/schema";
-  changed specs ~why:"has a schema of another dialect"
-    "components/schemas/JobId.json" "$schema"
-    (fun _ -> `String "http://json-schema.org/draft-07/schema#")
-    "/$schema: expected \"https://json-schema.org/draft/2020-12/schema\", \
-     found \"http://json-schema.org/draft-07/schema#\"";
   refuses ~why:"has an $id within a schema"
     "components/schemas/JobDeclined.json"
     (schema "components/schemas/JobDeclined.json"
@@ -767,10 +669,6 @@ let () =
          { m with takes = Some [ ("mark", "MarkJobResult") ] }))
     "/worker/1/record: names HeldJobRecord, whose properties are not, in its \
      order, the first members, taking nothing";
-  surface specs ~why:"has a state unit's member give nothing"
-    "stateUnits/0/members/7"
-    (fun _ -> `Assoc [ ("member", `String "cancelPending") ])
-    "/stateUnits/0/members/7: lacks the member \"gives\"";
   refuses ~why:"has a member of a handed's record give what it is not"
     "client/surface.json"
     (worker_member 1 0 (fun (m : Surface.members_item) ->
@@ -1834,13 +1732,6 @@ let () =
             { count with minimum = Some (-9007199254740992.) })))
     "/properties/retryCount: is an integer whose minimum is below \
      -9007199254740991, the least every SDK's numbers hold exactly";
-  refused specs ~why:"has a schema with a keyword the model does not know"
-    (fun copied ->
-      write
-        (Filename.concat copied "components/schemas/Unknown.json")
-        (identified "Unknown.json"
-           {|"type":"string","contentEncoding":"base64"|}))
-    "components/schemas/Unknown.json: /contentEncoding: an unknown member";
   refuses ~why:"lacks a path item a document names" "openapi.json"
     (fun (spec : Spec.t) ->
       { spec with path_items = without "paths/get-health.json" spec.path_items })
@@ -1880,17 +1771,6 @@ let () =
     "/components/schemas/Health/$ref: lists \
      components/schemas/HealthResponse.json as Health, and a document lists a \
      component by its file's name, HealthResponse";
-  refused specs ~why:"names a response's file in kebab case"
-    (fun copied ->
-      let from = "components/responses/AtCapacity.json" in
-      let onto = "components/responses/at-capacity.json" in
-      Sys.rename (Filename.concat copied from) (Filename.concat copied onto);
-      rewrite (Filename.concat copied "openapi.json") (repoint ~from ~onto);
-      rewrite
-        (Filename.concat copied "paths/subscribe-to-bus.json")
-        (repoint ~from:("../" ^ from) ~onto:("../" ^ onto)))
-    "components/responses/at-capacity.json: /: is named at-capacity, and a \
-     response's file is its name in PascalCase";
   refuses ~why:"names a response's file in kebab case"
     "components/responses/at-capacity.json"
     (fun (spec : Spec.t) ->
@@ -1943,13 +1823,6 @@ let () =
                       o.responses;
                 })))
     "/: is named at-capacity, and a response's file is its name in PascalCase";
-  refused specs ~why:"names a JSON Schema's file in kebab case"
-    (fun copied ->
-      write
-        (Filename.concat copied "components/schemas/lower-case.json")
-        (identified "lower-case.json" {|"type":"string"|}))
-    "components/schemas/lower-case.json: /: is named lower-case, and a JSON \
-     Schema's file is its name in PascalCase";
   refuses ~why:"names a JSON Schema's file in kebab case"
     "components/schemas/lower-case.json"
     (fun (spec : Spec.t) ->
@@ -1969,13 +1842,6 @@ let () =
             ];
       })
     "/: is named lower-case, and a JSON Schema's file is its name in PascalCase";
-  refused specs ~why:"has a directory not named in kebab case"
-    (fun copied ->
-      Sys.rename
-        (Filename.concat copied "librarian/elements")
-        (Filename.concat copied "librarian/Elements"))
-    "librarian/Elements: /: is a directory named Elements, and a directory's \
-     name is in kebab case";
   refuses ~why:"has a directory not named in kebab case" "librarian/Elements"
     (fun (spec : Spec.t) ->
       let from = "librarian/elements/" in
@@ -1993,14 +1859,6 @@ let () =
             spec.schemas;
       })
     "/: is a directory named Elements, and a directory's name is in kebab case";
-  refused specs ~why:"has a case table in an area not named in kebab case"
-    (fun copied ->
-      Sys.mkdir (Filename.concat copied "Stray_Area") 0o755;
-      write
-        (Filename.concat copied "Stray_Area/notes-cases.json")
-        (identified "notes-cases.json" {|"type":"object"|}))
-    "Stray_Area: /: is a directory named Stray_Area, and a directory's name is \
-     in kebab case";
   refuses ~why:"has an area not named in kebab case" "Stray_Area"
     (fun (spec : Spec.t) ->
       {
@@ -2020,11 +1878,6 @@ let () =
       })
     "/: is a directory named Stray_Area, and a directory's name is in kebab \
      case";
-  refused specs ~why:"names a fixture's file not in kebab case"
-    (fun copied ->
-      write (Filename.concat copied "smelter/fixtures/Stray.pdf") "")
-    "smelter/fixtures/Stray.pdf: /: is named Stray, and a file that names no \
-     component is named in kebab case";
   refuses ~why:"has two responses of one name"
     "archivist/responses/Unauthorized.json"
     (fun (spec : Spec.t) ->
@@ -2062,17 +1915,6 @@ let () =
     "/: is the response Unauthorized, as \
      components/responses/Unauthorized.json is: a response is named by its \
      file, and no two share a name";
-  refused specs ~why:"lacks a table's schema"
-    (fun copied -> Sys.remove (Filename.concat copied "retry/RetryCases.json"))
-    "retry/cases.json: /: has no schema, which would be retry/RetryCases.json";
-  refused specs ~why:"has a table's schema with no table"
-    (fun copied ->
-      write
-        (Filename.concat copied "retry/RetryLost.json")
-        (identified "RetryLost.json"
-           {|"allOf":[{"$ref":"https://xynolog.org/protocol/CaseTable.json"}]|}))
-    "retry/RetryLost.json: /: is a table's schema, and no table beside it is \
-     named for it";
   refuses ~why:"has a table's schema with no table" "retry/RetryLost.json"
     (fun (spec : Spec.t) ->
       let file = "retry/RetryLost.json" in
@@ -2106,11 +1948,6 @@ let () =
             ];
       })
     "/: is a table's schema, and no table beside it is named for it";
-  refused specs ~why:"has a case table off the top of an area"
-    (fun copied ->
-      write (Filename.concat copied "components/stray-cases.json") "{}")
-    "components/stray-cases.json: /: is a case table, and a table is at the \
-     top of an area";
   refuses ~why:"has a table value its schema refuses" "jobs/retry-cases.json"
     (tables (fun (t : Tables.t) ->
          {
@@ -2276,8 +2113,8 @@ let () =
             ];
       })
     "/: is a response nothing names";
-  (* What a schema's, a reference's or an OpenAPI value's decoder admits and
-     Protocol does not: each a value written in OCaml can hold. *)
+  (* What a schema's, a reference's or an OpenAPI value's type admits and
+     Protocol does not. *)
   let keyword ~why file change expected =
     refuses ~why file (schema file change) expected
   in
@@ -2686,10 +2523,6 @@ let () =
          }))
     "/namespaces/8/methods/4/parameters/1: names jobId, which job.status takes \
      already";
-  surface specs ~why:"has a method say nothing of what it returns"
-    "namespaces/0/methods/0"
-    (members (List.remove_assoc "returns"))
-    "/namespaces/0/methods/0: lacks the member \"returns\"";
   refuses ~why:"has a signal return a value" "client/surface.json"
     (method_ 1 17 (fun (m : Surface.methods_item) ->
          {
@@ -4356,27 +4189,26 @@ let () =
     incr failures);
   if !failures > 0 then exit 1;
   print_endline
-    "The model, as definitions/ writes it, refuses itself changed, and the \
-     reader a copy of its files, with a stray file, a missing table, a \
+    "The model, as definitions/ writes it, refuses itself changed, with a \
      dangling reference, a schema without its dialect or its $id, an $id \
-     within a file or twice, a schema named by its path, an unknown keyword, a \
-     missing path item, a table without its schema, a schema without its \
-     table, a case table off an area's top, a value its schema refuses, a \
-     component the gateway does not list, a service's schema it lists, a \
-     gateway route or a component that refers into a service's area, \
-     Archivist's own schema among the components, a client surface case whose \
-     arguments are not its method's parameters, a reply's list neither bounded \
-     nor named, an offset whose unit is unsaid, a job protocol that disagrees \
-     with itself, an Archivist stated short, a graph schema that names what \
-     neither it nor the codec holds, an id nothing checks, a client type that \
-     disagrees with what restates it, a control schema named by other than its \
-     $id, a retry row its rule's sets disagree with, a base64 case RFC 4648 \
-     disagrees with, a channel a service follows or applies that the registry \
-     lacks or records otherwise than its table says, a service's own row of a \
-     message every service logs, a shape case its schema disagrees with, a \
-     server URL its variables disagree with, a malformed or ambiguous path, a \
-     path parameter undeclared or unnamed, a parameter or an operationId \
-     twice, a response keyed by no status, an operation without the 2xx or the \
-     4xx it owes, a timing overridden where nothing is or where another is, an \
-     integer with no maximum or one past 2^53 - 1, or a protocol fact left to \
-     the code; and it reads each value as the type its schema states"
+     within a file or twice, a schema named by its path, a file or a directory \
+     misnamed, a service's area with none of its schemas, a missing path item, \
+     a schema without its table, a value its schema refuses, a component the \
+     gateway does not list, a service's schema it lists, a gateway route or a \
+     component that refers into a service's area, Archivist's own schema among \
+     the components, a client surface case whose arguments are not its \
+     method's parameters, a reply's list neither bounded nor named, an offset \
+     whose unit is unsaid, a job protocol that disagrees with itself, an \
+     Archivist stated short, a graph schema that names what neither it nor the \
+     codec holds, an id nothing checks, a client type that disagrees with what \
+     restates it, a control schema named by other than its $id, a retry row \
+     its rule's sets disagree with, a base64 case RFC 4648 disagrees with, a \
+     channel a service follows or applies that the registry lacks or records \
+     otherwise than its table says, a service's own row of a message every \
+     service logs, a shape case its schema disagrees with, a server URL its \
+     variables disagree with, a malformed or ambiguous path, a path parameter \
+     undeclared or unnamed, a parameter or an operationId twice, a response \
+     keyed by no status, an operation without the 2xx or the 4xx it owes, a \
+     timing overridden where nothing is or where another is, an integer with \
+     no maximum or one past 2^53 - 1, or a protocol fact left to the code; and \
+     it reads each value as the type its schema states"

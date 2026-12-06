@@ -1078,40 +1078,6 @@ module Derivation (Source : Source) = struct
     | refusals -> Error (List.rev refusals)
 end
 
-(* Every model of specs/src, the directory [root]; or every refusal. *)
-let derive root =
-  match Places.ids root with
-  | Error errors -> Error (List.map Decode.error_to_string errors)
-  | Ok ids ->
-      let files = Hashtbl.create 64 in
-      let file_json file =
-        match Hashtbl.find_opt files file with
-        | Some json -> Ok json
-        | None ->
-            Result.map
-              (fun json ->
-                Hashtbl.replace files file json;
-                json)
-              (Decode.parse_file ~root file)
-      in
-      let module D = Derivation (struct
-        let tables = Places.tables root
-        let harness = Places.harness_models
-        let ids = ids
-        let exists file = Sys.file_exists (Filename.concat root file)
-
-        let schema_at file pointer =
-          Result.bind (file_json file) (fun json ->
-              match Decode.at_pointer pointer json with
-              | None ->
-                  Error { Decode.file; pointer; message = "names nothing" }
-              | Some json ->
-                  Decode.run ~file json Schema.decode
-                  |> Result.map_error (fun (error : Decode.error) ->
-                      { error with file; pointer = pointer ^ error.pointer }))
-      end) in
-      D.run ()
-
 (* Every model of [tables] and [harness], from [schemas], each a JSON Schema
    and its path from specs/src; or every refusal. *)
 let of_schemas ~tables ~harness schemas =

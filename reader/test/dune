@@ -19,18 +19,13 @@
   (:standard -open Xynolog_protocol_schema))
  (libraries xynolog_protocol_schema alcotest))
 
-; The model, as definitions/ writes it, refuses itself changed; the reader of
-; specs/src refuses copies of it changed.
+; The model, as definitions/ writes it, refuses itself changed.
 (test
  (name census)
  (modules census)
  (flags
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
- (libraries definitions xynolog_protocol yojson)
- (deps
-  (source_tree %{project_root}/specs/src))
- (action
-  (run %{test} %{project_root}/specs/src)))
+ (libraries definitions xynolog_protocol yojson))
 
 ; The walk over the model gives each schema and reference where its file
 ; holds it, and every reference the files hold.
@@ -105,8 +100,8 @@
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
  (libraries definitions xynolog_protocol yojson))
 
-; Model derives from table schemas given as values, the reader's and
-; definitions/', what it derives from their files: derive.exe's value input.
+; Model derives the tables from definitions/' JSON Schemas as values:
+; derive.exe's input.
 (test
  (name derived)
  (modules derived)
@@ -118,11 +113,11 @@
    Xynolog_protocol_model
    -open
    Xynolog_protocol))
- (libraries definitions_schemas xynolog_protocol xynolog_protocol_model)
- (deps
-  (source_tree %{project_root}/specs/src))
- (action
-  (run %{test} %{project_root}/specs/src)))
+ (libraries
+  definitions
+  definitions_schemas
+  xynolog_protocol
+  xynolog_protocol_model))
 
 ; What a value cannot be written without, or with, does not compile.
 (cram

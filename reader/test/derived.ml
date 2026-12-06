@@ -1,18 +1,8 @@
-(* derived.exe SPECS: Model derives from table schemas given as values what it
-   derives from their files. Given every JSON Schema the reader read of SPECS,
-   and its tables, it derives the models it derives from SPECS; so it does of
-   definitions/' JSON Schemas, placed (Model.of_placed); and Tables_ml writes
-   the same tables.ml of each, which defines no name twice where the last
-   would hide the first. Placed off an area's top, a table's schema stops it. A schema given as a value is held to
-   what its decoder admits and Protocol does not, as one read from its file
-   is: a table's schema with a oneOf of no schema is refused. *)
-
-let specs =
-  match Sys.argv with
-  | [| _; specs |] -> specs
-  | _ ->
-      prerr_endline "usage: derived.exe SPECS";
-      exit 2
+(* derived.exe: Model derives the tables from definitions/' JSON Schemas,
+   placed (Model.of_placed), and Tables_ml writes of them a tables.ml that
+   defines no name twice where the last would hide the first. A table's
+   schema with a oneOf of no schema is refused, and one placed off an area's
+   top stops it. *)
 
 let refused refusals what =
   List.iter prerr_endline refusals;
@@ -60,57 +50,24 @@ let defined_twice text =
 
 let () =
   let spec =
-    match Spec.load specs with
+    match Definitions.spec with
     | Ok spec -> spec
     | Error errors ->
         refused
           (List.map Decode.error_to_string errors)
-          "the reader refuses SPECS"
+          "definitions/ is refused"
   in
-  let from_files =
-    match Model.derive specs with
-    | Ok model -> Tables_ml.write model
-    | Error refusals -> refused refusals "Model refuses SPECS' files"
-  in
-  let from_values =
-    match
-      Model.of_schemas ~tables:spec.table_files ~harness:Places.harness_models
-        spec.schemas
-    with
-    | Ok model -> Tables_ml.write model
-    | Error refusals -> refused refusals "Model refuses the schemas as values"
-  in
-  let from_definitions =
-    match
-      Model.of_placed ~harness:Places.harness_models
-        Definitions_schemas.Index.schemas
-    with
-    | Ok model -> Tables_ml.write model
-    | Error refusals -> refused refusals "Model refuses definitions/' schemas"
-  in
-  let differs what text =
-    if text <> from_files then (
-      let lines = String.split_on_char '\n' in
-      let rec first n = function
-        | a :: rest, b :: rest' when a = b -> first (n + 1) (rest, rest')
-        | a, b ->
-            let line = function [] -> "(the end)" | l :: _ -> l in
-            Printf.eprintf
-              "tables.ml from %s differs at line %d:\n\
-              \  from the files: %s\n\
-              \  from %s: %s\n"
-              what n (line a) what (line b)
-      in
-      first 1 (lines from_files, lines text);
-      exit 1)
-  in
-  differs "the schemas as values" from_values;
-  differs "definitions/' schemas" from_definitions;
-  (match defined_twice from_files with
-  | [] -> ()
-  | twice ->
-      refused twice
-        "tables.ml defines each of these twice, the last hiding the first");
+  (match
+     Model.of_placed ~harness:Places.harness_models
+       Definitions_schemas.Index.schemas
+   with
+  | Error refusals -> refused refusals "Model refuses definitions/' schemas"
+  | Ok model -> (
+      match defined_twice (Tables_ml.write model) with
+      | [] -> ()
+      | twice ->
+          refused twice
+            "tables.ml defines each of these twice, the last hiding the first"));
   let file = "retry/RetryCases.json" in
   let expected =
     file ^ ": /properties/rules/items/oneOf: expected a non-empty array"

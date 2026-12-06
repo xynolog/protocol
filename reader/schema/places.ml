@@ -38,27 +38,10 @@ let is_table name =
   && name <> "openapi.json"
   && is_kebab (stem name)
 
-let sorted_entries directory =
-  Sys.readdir directory |> Array.to_list |> List.sort compare
-
-(* The areas of specs/src at [root]: each directory at its top named in kebab
-   case (D5), but components/ and paths/. Spec refuses a directory otherwise
-   named. *)
+(* Whether [name] names an area of specs/src: a directory at its top named in
+   kebab case (D5), but components/ and paths/. Spec refuses a directory
+   otherwise named. *)
 let is_area name = name <> "components" && name <> "paths" && is_kebab name
-
-let areas root =
-  sorted_entries root
-  |> List.filter (fun area ->
-      is_area area && Sys.is_directory (Filename.concat root area))
-
-(* Every table of specs/src at [root], as a path from it, in order. *)
-let tables root =
-  List.concat_map
-    (fun area ->
-      sorted_entries (Filename.concat root area)
-      |> List.filter is_table
-      |> List.map (fun name -> area ^ "/" ^ name))
-    (areas root)
 
 let area_and_stem table =
   match String.split_on_char '/' table with
@@ -219,31 +202,6 @@ let id place =
       Some (Decode.base ^ Filename.basename (file place))
   | Document _ | Path_item _ | Parameter _ | Response _ | Table _ | Case _ ->
       None
-
-(* Every JSON file under [root], as a path from it. *)
-let rec json_files root relative =
-  let path = Filename.concat root relative in
-  if Sys.is_directory path then
-    List.concat_map
-      (fun name ->
-        json_files root (if relative = "" then name else relative ^ "/" ^ name))
-      (sorted_entries path)
-  else if Filename.check_suffix relative ".json" then [ relative ]
-  else []
-
-(* Each schema's [$id], as the JSON files under [root] state them at their
-   roots ([Decode.ids]). Which files state one, and what, the reader holds. *)
-let ids root =
-  Decode.ids
-    (List.filter_map
-       (fun file ->
-         match Decode.parse_file ~root file with
-         | Ok (`Assoc members) -> (
-             match List.assoc_opt "$id" members with
-             | Some (`String id) -> Some (id, file)
-             | _ -> None)
-         | _ -> None)
-       (json_files root ""))
 
 (* [name], a file's stem or a directory's name, in snake case: the words of a
    name in PascalCase or in kebab case, joined by underscores. *)

@@ -29,12 +29,6 @@ let schema =
           : Schema.t);
       List.rev !found)
 
-let path_item =
-  read Openapi.path_item (fun item ->
-      List.map
-        (fun (pointer, message) -> { Decode.file = "x.json"; pointer; message })
-        (Openapi.path_item_refusals item))
-
 let decoded decoder = read decoder (fun _ -> [])
 
 let retry =
@@ -129,15 +123,6 @@ let () =
             (refuses schema {|{"properties":{"a/b~c":{"type":7}}}|}
                "x.json: /properties/a~1b~0c/type: expected a string, found an \
                 integer");
-        ] );
-      ( "openapi",
-        [
-          Alcotest.test_case "a missing member" `Quick
-            (refuses path_item
-               {|{"get":{"summary":"s","description":"d","security":[],"responses":{}}}|}
-               {|x.json: /get: lacks the member "operationId"|});
-          Alcotest.test_case "a path item with no operation" `Quick
-            (refuses path_item {|{}|} "x.json: /: a path item with no operation");
         ] );
       ( "table",
         [

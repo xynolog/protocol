@@ -1,7 +1,6 @@
-(* The pinned Protocol's specs/src, every file of it accounted for and every
-   JSON file read into the model ([load]); what the model says that Protocol
-   does not ([refusals]), and what of specs/src is not where the model places
-   it ([layout]). A file is one of:
+(* Protocol's model ([t]): what it says that Protocol does not ([refusals]),
+   and what of specs/src is not where it places it ([layout]). A file of
+   specs/src is one of:
    - the two OpenAPI documents (specs/README.md: "the gateway and Archivist
      OpenAPI documents");
    - a path item, which a document's "paths" names, its file named by its
@@ -12,9 +11,8 @@
    - a fixture, which smelter/extraction-cases.json names;
    - a README.md;
    - a JSON Schema: every other JSON file.
-   Any other file is refused, as is a file the model names that Protocol does
-   not have, and every "$ref" must name a file of the kind its place calls
-   for. *)
+   Any other file is refused, and every "$ref" must name a file of the kind
+   its place calls for. *)
 
 let ( let+ ) result f = Result.map f result
 
@@ -543,7 +541,7 @@ let areas files =
    hold it: [references], each reference it holds written where it is, and
    [checked], what [Author.checking] refuses of each JSON Schema and each
    reference it holds. A refusal is given only once what it rests on holds:
-   a value each file can spell, and what each file's decoder admits and
+   a value each file can spell, and what each value's type admits and
    Protocol does not ([checked], and each OpenAPI value's); then a reference
    that names what its place calls for, and an [$id] and a [$schema] where
    only a schema's file states them, at its root; then every other rule. *)
@@ -1219,83 +1217,3 @@ let refusals (spec : t) =
      in
      held_refusals spec ~references:(List.rev !references)
        ~checked:(List.rev !checked))
-
-let load root =
-  let* ids = Places.ids root in
-  let on_disk = walk root "" in
-  let decode file decoder =
-    if not (List.mem file on_disk) then
-      Error
-        [ refusal file "" "the model reads this file, and Protocol has none" ]
-    else
-      match Decode.parse_file ~root file with
-      | Error error -> Error [ error ]
-      | Ok json ->
-          Result.map_error
-            (fun error -> [ error ])
-            (Decode.run ~file json decoder)
-  in
-  let named decoder file =
-    let+ value = decode file decoder in
-    (file, value)
-  in
-  let* gateway, archivist, tables =
-    let+ gateway = decode "openapi.json" Openapi.document
-    and+ archivist = decode "archivist/openapi.json" Openapi.document
-    and+ tables = Tables.load { table = decode } in
-    (gateway, archivist, tables)
-  in
-  let documents = [ gateway; archivist ] in
-  let* path_items =
-    documents
-    |> List.concat_map (fun (document : Openapi.document) ->
-        List.map snd document.paths)
-    |> named_files ids on_disk
-    |> List.map (named Openapi.path_item)
-    |> all
-  in
-  let* parameters =
-    named_files ids on_disk
-      (List.concat_map component_parameters documents
-      @ List.concat_map (fun (_, item) -> operation_parameters item) path_items
-      )
-    |> List.map (named Openapi.parameter)
-    |> all
-  in
-  let* responses =
-    named_files ids on_disk
-      (List.concat_map component_responses documents
-      @ List.concat_map (fun (_, item) -> operation_responses item) path_items)
-    |> List.map (named Openapi.response)
-    |> all
-  in
-  let* fixture_directory, _ = fixtures_of tables.smelter_extraction_cases in
-  (* Every other JSON file is a JSON Schema, but a fixture. *)
-  let read =
-    ("openapi.json" :: "archivist/openapi.json" :: Tables.files)
-    @ List.map fst path_items @ List.map fst parameters @ List.map fst responses
-  in
-  let decoded_schemas =
-    on_disk
-    |> List.filter (fun file ->
-        Filename.check_suffix file ".json"
-        && (not (List.mem file read))
-        && not (String.starts_with ~prefix:(fixture_directory ^ "/") file))
-    |> List.map (named Schema.decode)
-  in
-  let* spec =
-    assemble ~gateway ~archivist ~path_items ~parameters ~responses
-      ~schemas:(List.filter_map Result.to_option decoded_schemas)
-      tables
-  in
-  (* A file that is no JSON Schema leaves the references to it unresolved, so
-     its refusal is given in their place. *)
-  match
-    List.concat_map
-      (function Error errors -> errors | Ok _ -> [])
-      decoded_schemas
-  with
-  | _ :: _ as errors -> Error (errors @ layout ~root spec)
-  | [] ->
-      let+ () = unrefused (layout ~root spec @ refusals spec) in
-      spec
