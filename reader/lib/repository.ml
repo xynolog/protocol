@@ -6,11 +6,10 @@ let specs = "specs/src"
 
 (* [json] as JavaScript's [JSON.stringify(json, null, 2)] spells what
    [JSON.parse] read: an object's keys like an array index first, in
-   ascending order, then the others as written; a number of at least 10^21
-   or below 10^-6 in magnitude with an exponent, as ECMA-262's
-   Number::toString does. Or why it cannot say: a number between that
-   neither an integer nor a plain decimal spells alike in both, and a key
-   written twice. *)
+   ascending order, then the others as written; a number as ECMA-262's
+   Number::toString spells it, with an exponent only at 10^21 or more, or
+   below 10^-6, in magnitude. Or why it cannot say: a value that is not a
+   number, an integer too large for the model, and a key written twice. *)
 let canonical (json : Yojson.Safe.t) =
   let out = Buffer.create 65536 in
   let string s =
@@ -45,29 +44,39 @@ let canonical (json : Yojson.Safe.t) =
       if n < 4294967295 then Some n else None
     else None
   in
+  (* Number::toString: the fewest digits [s] that read back as [f], [k] of
+     them, and [n], where [f] is [s] times 10^(n - k). *)
   let decimal f =
-    let rec shortest p =
-      let spelled = Printf.sprintf "%.*g" p f in
-      if float_of_string spelled = f || p = 17 then spelled else shortest (p + 1)
-    in
-    let spelled = shortest 1 in
-    if String.contains spelled 'n' || String.contains spelled 'i' then
-      Error (Printf.sprintf "the number %s" spelled)
-    else if not (String.contains spelled 'e') then Ok spelled
-    else if Float.abs f >= 1e21 || Float.abs f < 1e-6 then
-      (* The fewest digits, one before the point, then [e], the sign and the
-         power with no leading zero. *)
+    if not (Float.is_finite f) then Error (Printf.sprintf "the number %h" f)
+    else if f = 0. then Ok "0"
+    else
+      let sign = if f < 0. then "-" else "" and a = Float.abs f in
       let rec fewest p =
-        let spelled = Printf.sprintf "%.*e" p f in
-        if float_of_string spelled = f || p = 16 then spelled else fewest (p + 1)
+        let spelled = Printf.sprintf "%.*e" p a in
+        if float_of_string spelled = a || p = 16 then spelled else fewest (p + 1)
       in
       match String.split_on_char 'e' (fewest 0) with
-      | [ digits; power ] ->
+      | [ mantissa; power ] ->
+          let s = String.concat "" (String.split_on_char '.' mantissa) in
+          let k = String.length s and n = int_of_string power + 1 in
+          let zeros count = String.make count '0' in
           Ok
-            (Printf.sprintf "%se%c%d" digits power.[0]
-               (int_of_string (String.sub power 1 (String.length power - 1))))
-      | _ -> Error (Printf.sprintf "the number %s" spelled)
-    else Error (Printf.sprintf "the number %s" spelled)
+            (sign
+            ^
+            if k <= n && n <= 21 then s ^ zeros (n - k)
+            else if 0 < n && n <= 21 then
+              String.sub s 0 n ^ "." ^ String.sub s n (k - n)
+            else if -6 < n && n <= 0 then "0." ^ zeros (-n) ^ s
+            else
+              let e = n - 1 in
+              let digits =
+                if k = 1 then s
+                else String.sub s 0 1 ^ "." ^ String.sub s 1 (k - 1)
+              in
+              Printf.sprintf "%se%c%d" digits
+                (if e < 0 then '-' else '+')
+                (abs e))
+      | _ -> Error (Printf.sprintf "the number %h" f)
   in
   let rec value depth (json : Yojson.Safe.t) =
     let indent d = Buffer.add_string out (String.make (2 * d) ' ') in

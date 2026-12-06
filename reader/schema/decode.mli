@@ -43,6 +43,10 @@ val ids : (string * string) list -> (ids, error list) result
 (** The ["$id"]s the files state, each with its file. An ["$id"] two files state
     is refused. *)
 
+val relative : string -> string -> string
+(** [relative file path]: [path], as it is written in [file], as a path from
+    where [file]'s own path is from. *)
+
 val names : ids -> reference -> (string * string) option
 (** The file a reference names, relative to the specs root, and the JSON Pointer
     within it, [""] for the whole file. A reference names a schema by its

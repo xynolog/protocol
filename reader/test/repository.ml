@@ -64,8 +64,26 @@ let () =
                \  -1.5e+300,\n\
                \  1e-7\n\
                 ]\n");
-          case
-            "a number %g spells with an exponent that JSON.stringify does not"
-            (unspelled (`Float 1e20));
+          case "a number from 10^-6 to below 10^21 with no exponent"
+            (spelled
+               (`List
+                  [
+                    `Float 1e20;
+                    `Float 100.;
+                    `Float (-40.);
+                    `Float 1.5e7;
+                    `Float 123456789012.5;
+                    `Float 0.000001;
+                  ])
+               "[\n\
+               \  100000000000000000000,\n\
+               \  100,\n\
+               \  -40,\n\
+               \  15000000,\n\
+               \  123456789012.5,\n\
+               \  0.000001\n\
+                ]\n");
+          case "no number for what is not a number"
+            (unspelled (`List [ `Float Float.nan; `Float Float.infinity ]));
         ] );
     ]

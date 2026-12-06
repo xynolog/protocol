@@ -26,12 +26,12 @@ the run. `make reader` runs `check`, `make bundle` runs `bundle`, and
 
 | Directory | Library | What it holds |
 | --- | --- | --- |
-| [`schema/`](schema/) | `xynolog-protocol.schema` | JSON Schema 2020-12 and OpenAPI 3.1 as Protocol writes them (`Schema`, `Openapi`), the strict decoder every model is built on (`Decode`), a value held to a schema (`Validate`), a `pattern` read as ECMA-262 reads it (`Pattern`), and where each table and its schema are (`Places`). |
-| [`lib/`](lib/) | `xynolog-protocol` | `Spec`, the whole of `specs/src` read into the model; `Tables`, every table's model, derived at build time; the rules a schema cannot state, one module each (`*_rules.ml`, `Reply_bounds`, `Offset_units`, `Client_surface`); `Corpus`, the conformance case files; `Bundle`; and `Repository`, how each JSON file is spelled. |
-| [`model/`](model/) | `xynolog-protocol.model` | `Model`, each table's model derived from its schema, as data: its records, enums and variants, in the order they are written. |
-| [`derive/`](derive/) | | `derive.exe`, which writes `Model` as OCaml, `Tables`: a dune rule in `lib/dune` runs it whenever `specs/src` changes, so no derived model is committed. |
+| [`schema/`](schema/) | `xynolog-protocol.schema` | JSON Schema 2020-12 and OpenAPI 3.1 as Protocol writes them (`Schema`, `Openapi`), each with its decoder and encoder, the strict decoder every model is built on (`Decode`), a value held to a schema (`Validate`), a `pattern` read as ECMA-262 reads it (`Pattern`), where each file is placed by its kind, area and name (`Places`), and `Author`, Protocol written as OCaml values, each placed by its kind, area and name and lowered to what the reader reads of its file. |
+| [`lib/`](lib/) | `xynolog-protocol` | `Spec`, the whole of `specs/src` read into the model, or lowered from what `Author` places; `Tables`, every table's model, derived at build time; the rules a schema cannot state, one module each (`*_rules.ml`, `Reply_bounds`, `Offset_units`, `Client_surface`); `Corpus`, the conformance case files; `Bundle`; `Print`, each JSON file of `specs/src` printed from the model; and `Repository`, how each JSON file is spelled. |
+| [`model/`](model/) | `xynolog-protocol.model` | `Model`, each table's model derived from its schema, read from its file or given as a value, as data: its records, enums and variants, in the order they are written; and `Tables_ml`, which writes the models as OCaml. |
+| [`derive/`](derive/) | | `derive.exe`, which writes `Model` as OCaml (`Tables_ml`), `Tables`, each model's types, decoders, encoders and stampers: a dune rule in `lib/dune` runs it whenever `specs/src` changes, so no derived model is committed. |
 | [`bin/`](bin/) | | The `xynolog-protocol` program. |
-| [`test/`](test/) | | The reader's own tests, among them a census that the model reads every file of `specs/src` and refuses copies of it changed. |
+| [`test/`](test/) | | The reader's own tests, among them a census that the model reads every file of `specs/src` and refuses copies of it changed, and in `test/authored/` files of Protocol written with `Author` and built in stages: their schemas, then the models derived from them, then their rows. |
 
 ## Reading Protocol from another repository
 

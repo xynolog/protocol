@@ -1,0 +1,9 @@
+; The third stage: the fixtures' tables, their rows typed by the second
+; stage's models, and a corpus case, typed by the reader's own.
+(include_subdirs qualified)
+
+(library
+ (name authored_rows)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries authored_tables xynolog_protocol))

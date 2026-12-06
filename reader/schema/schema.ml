@@ -130,98 +130,133 @@ let empty : schema =
     held = None;
   }
 
-(* The schemas [layer] holds, in the order its keywords are written here. A
-   [$ref] holds none: it names a schema, and what that is is the reader's to
-   resolve. The pattern names every field, so a keyword the model learns is
-   one this must place. *)
-let children
+(* [layer] with [f] applied to each schema it holds, in the order its
+   keywords are written here, given the tokens of its place under [layer]:
+   ["properties"; name], ["items"], ["allOf"; index] and so on, as JSON
+   Pointer tokens, unescaped. A [$ref] holds none: it names a schema, and what
+   that is is the reader's to resolve. The pattern names every field, so a
+   keyword the model learns is one this must place. *)
+let map_at f
     {
-      schema = _;
-      id = _;
-      ref_ = _;
-      comment = _;
-      title = _;
-      description = _;
-      type_ = _;
-      format = _;
-      enum = _;
-      const = _;
-      default = _;
-      examples = _;
+      schema;
+      id;
+      ref_;
+      comment;
+      title;
+      description;
+      type_;
+      format;
+      enum;
+      const;
+      default;
+      examples;
       properties;
-      required = _;
+      required;
       additional_properties;
       unevaluated_properties;
       property_names;
-      min_properties = _;
-      max_properties = _;
+      min_properties;
+      max_properties;
       items;
-      min_items = _;
-      max_items = _;
-      unique_items = _;
-      min_length = _;
-      max_length = _;
-      pattern = _;
-      minimum = _;
-      maximum = _;
+      min_items;
+      max_items;
+      unique_items;
+      min_length;
+      max_length;
+      pattern;
+      minimum;
+      maximum;
       all_of;
       any_of;
       one_of;
       not_;
-      discriminator = _;
+      discriminator;
       defs;
-      codes = _;
-      type_parameters = _;
-      type_parameter = _;
-      sdk_error = _;
-      stream = _;
-      source = _;
-      held = _;
+      codes;
+      type_parameters;
+      type_parameter;
+      sdk_error;
+      stream;
+      source;
+      held;
     } =
-  let one = Option.to_list and each = Option.value ~default:[] in
-  List.concat
-    [
-      List.map snd (each properties);
-      one additional_properties;
-      one unevaluated_properties;
-      one property_names;
-      one items;
-      each all_of;
-      each any_of;
-      each one_of;
-      one not_;
-      List.map snd (each defs);
-    ]
-
-(* [layer] with [f] applied to each schema it holds, in the order [children]
-   names them. *)
-let map f layer =
-  let one = Option.map f and each = Option.map (List.map f) in
-  let properties =
-    Option.map (List.map (fun (name, s) -> (name, f s))) layer.properties
+  let one keyword = Option.map (f [ keyword ]) in
+  let each keyword =
+    Option.map (List.mapi (fun i s -> f [ keyword; string_of_int i ] s))
   in
-  let additional_properties = one layer.additional_properties in
-  let unevaluated_properties = one layer.unevaluated_properties in
-  let property_names = one layer.property_names in
-  let items = one layer.items in
-  let all_of = each layer.all_of in
-  let any_of = each layer.any_of in
-  let one_of = each layer.one_of in
-  let not_ = one layer.not_ in
-  let defs = Option.map (List.map (fun (name, s) -> (name, f s))) layer.defs in
+  let named keyword =
+    Option.map (List.map (fun (name, s) -> (name, f [ keyword; name ] s)))
+  in
+  let properties = named "properties" properties in
+  let additional_properties =
+    one "additionalProperties" additional_properties
+  in
+  let unevaluated_properties =
+    one "unevaluatedProperties" unevaluated_properties
+  in
+  let property_names = one "propertyNames" property_names in
+  let items = one "items" items in
+  let all_of = each "allOf" all_of in
+  let any_of = each "anyOf" any_of in
+  let one_of = each "oneOf" one_of in
+  let not_ = one "not" not_ in
+  let defs = named "$defs" defs in
   {
-    layer with
+    schema;
+    id;
+    ref_;
+    comment;
+    title;
+    description;
+    type_;
+    format;
+    enum;
+    const;
+    default;
+    examples;
     properties;
+    required;
     additional_properties;
     unevaluated_properties;
     property_names;
+    min_properties;
+    max_properties;
     items;
+    min_items;
+    max_items;
+    unique_items;
+    min_length;
+    max_length;
+    pattern;
+    minimum;
+    maximum;
     all_of;
     any_of;
     one_of;
     not_;
+    discriminator;
     defs;
+    codes;
+    type_parameters;
+    type_parameter;
+    sdk_error;
+    stream;
+    source;
+    held;
   }
+
+(* [layer] with [f] applied to each schema it holds, in [map_at]'s order. *)
+let map f layer = map_at (fun _ -> f) layer
+
+(* The schemas [layer] holds, each with the tokens of its place under it, in
+   [map_at]'s order. *)
+let placed_children layer =
+  let found = ref [] in
+  ignore (map_at (fun tokens s -> found := (tokens, s) :: !found) layer);
+  List.rev !found
+
+(* The schemas [layer] holds, in [map_at]'s order. *)
+let children layer = List.map snd (placed_children layer)
 
 (* [map], for an [f] that may refuse: the layer of its results, or its first
    refusal in [children]'s order. *)
@@ -295,6 +330,30 @@ let rec para ~boolean ~schema = function
   | Boolean_schema b -> boolean b
   | Schema layer ->
       schema (map (fun child -> (child, para ~boolean ~schema child)) layer)
+
+(* The schema at [pointer] in [s]: a JSON Pointer through the schemas [s]
+   holds, as [map_at] places them; none where it names no schema [s] holds. *)
+let at_pointer pointer s =
+  let rec strip place tokens =
+    match (place, tokens) with
+    | [], rest -> Some rest
+    | p :: place, t :: tokens when p = t -> strip place tokens
+    | _ -> None
+  in
+  let rec at tokens s =
+    match (tokens, s) with
+    | [], s -> Some s
+    | _, Boolean_schema _ -> None
+    | tokens, Schema layer ->
+        List.find_map
+          (fun (place, child) ->
+            Option.bind (strip place tokens) (fun rest -> at rest child))
+          (placed_children layer)
+  in
+  match String.split_on_char '/' pointer with
+  | [ "" ] -> Some s
+  | "" :: tokens -> at (List.map Decode.unescape tokens) s
+  | _ -> None
 
 (* The keywords [schema] states, by their names in the spec. The pattern
    names every field, so a keyword the model learns is one this must name. *)
@@ -451,6 +510,77 @@ let runtime : t -> Yojson.Safe.t =
              Option.map (fun v -> ("oneOf", v)) (schemas s.one_of);
              some "not" Fun.id s.not_;
              some "$defs" (fun ds -> `Assoc ds) s.defs;
+           ]))
+
+(* A schema as Protocol writes it: every keyword it states, in the order the
+   model holds them. *)
+let encode : t -> Yojson.Safe.t =
+  cata
+    ~boolean:(fun b -> `Bool b)
+    ~schema:(fun s ->
+      let some name f = Option.map (fun v -> (name, f v)) in
+      let int n = `Int n and string v = `String v and stated () = `Bool true in
+      let strings vs = `List (List.map string vs) in
+      `Assoc
+        (List.filter_map Fun.id
+           [
+             some "$schema" (fun () -> string Decode.dialect) s.schema;
+             some "$id" string s.id;
+             some "$ref" (fun (r : Decode.reference) -> string r.target) s.ref_;
+             some "$comment" string s.comment;
+             some "title" string s.title;
+             some "description" string s.description;
+             some "type"
+               (function
+                 | [ t ] -> string (type_word t)
+                 | ts -> `List (List.map (fun t -> string (type_word t)) ts))
+               s.type_;
+             some "format" (fun f -> string (format_word f)) s.format;
+             some "enum" (fun vs -> `List (List.map literal_json vs)) s.enum;
+             some "const" literal_json s.const;
+             some "default" literal_json s.default;
+             some "examples" (fun vs -> `List vs) s.examples;
+             some "properties" (fun ps -> `Assoc ps) s.properties;
+             some "required" strings s.required;
+             some "additionalProperties" Fun.id s.additional_properties;
+             some "unevaluatedProperties" Fun.id s.unevaluated_properties;
+             some "propertyNames" Fun.id s.property_names;
+             some "minProperties" int s.min_properties;
+             some "maxProperties" int s.max_properties;
+             some "items" Fun.id s.items;
+             some "minItems" int s.min_items;
+             some "maxItems" int s.max_items;
+             some "uniqueItems" (fun b -> `Bool b) s.unique_items;
+             some "minLength" int s.min_length;
+             some "maxLength" int s.max_length;
+             some "pattern" string s.pattern;
+             some "minimum" (fun f -> `Float f) s.minimum;
+             some "maximum" (fun f -> `Float f) s.maximum;
+             some "allOf" (fun vs -> `List vs) s.all_of;
+             some "anyOf" (fun vs -> `List vs) s.any_of;
+             some "oneOf" (fun vs -> `List vs) s.one_of;
+             some "not" Fun.id s.not_;
+             some "discriminator"
+               (fun { property_name; mapping } ->
+                 `Assoc
+                   (("propertyName", string property_name)
+                   :: Option.to_list
+                        (Option.map
+                           (fun pairs ->
+                             ( "mapping",
+                               `Assoc
+                                 (List.map (fun (k, v) -> (k, string v)) pairs)
+                             ))
+                           mapping)))
+               s.discriminator;
+             some "$defs" (fun ds -> `Assoc ds) s.defs;
+             some "x-xynolog-codes" strings s.codes;
+             some "x-xynolog-typeParameters" strings s.type_parameters;
+             some "x-xynolog-typeParameter" string s.type_parameter;
+             some "x-xynolog-sdkError" stated s.sdk_error;
+             some "x-xynolog-stream" stated s.stream;
+             some "x-xynolog-source" stated s.source;
+             some "x-xynolog-held" stated s.held;
            ]))
 
 let type_name =

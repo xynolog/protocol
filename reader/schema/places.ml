@@ -91,22 +91,23 @@ let services =
     "worker";
   ]
 
-(* The services' schemas at [root], as paths from it, in order: each a JSON
-   file at the top of a service's area, named in PascalCase, that is no
-   table's schema. A service's area that is no directory holds none. *)
-let service_schemas root =
-  let tables_schemas = List.map schema_of (tables root) in
+(* The services' schemas among [files], paths from specs/src, in order: each a
+   JSON file at the top of a service's area, named in PascalCase, that is no
+   schema of [tables]'. *)
+let service_schemas ~tables files =
+  let tables_schemas = List.map schema_of tables in
   List.concat_map
     (fun area ->
-      let directory = Filename.concat root area in
-      if not (Sys.file_exists directory && Sys.is_directory directory) then []
-      else
-        sorted_entries directory
-        |> List.filter (fun name ->
-            Filename.check_suffix name ".json"
-            && match name.[0] with 'A' .. 'Z' -> true | _ -> false)
-        |> List.map (fun name -> area ^ "/" ^ name)
-        |> List.filter (fun file -> not (List.mem file tables_schemas)))
+      List.filter
+        (fun file ->
+          Filename.dirname file = area
+          && Filename.check_suffix file ".json"
+          && (match (Filename.basename file).[0] with
+            | 'A' .. 'Z' -> true
+            | _ -> false)
+          && not (List.mem file tables_schemas))
+        files
+      |> List.sort compare)
     services
 
 (* The conformance corpus (conformance/sdk/README.md, "A case"): each
@@ -160,6 +161,85 @@ let corpus_model_of file =
 let model_of table =
   let area, stem = area_and_stem table in
   String.map (function '-' -> '_' | c -> c) (area ^ "_" ^ stem)
+
+(* Where each thing Protocol is written is placed: its file, from specs/src,
+   or from the repository's root for a corpus case, follows from its kind,
+   its area and its name. *)
+type document = Gateway | Archivist
+
+type place =
+  | Document of document  (** An OpenAPI document. *)
+  | Path_item of document * string  (** Its document's path item, by name. *)
+  | Parameter of document * string
+  | Response of document * string
+  | Schema_file of string * string
+      (** A JSON Schema: its directory, [""] at specs/src's top, and its name,
+          its [$id]'s too. *)
+  | Table_schema of string * string
+      (** The JSON Schema of the table of an area and a stem. *)
+  | Table of string * string  (** A table, by its area and stem. *)
+  | Case of string * string
+      (** A case of the corpus: its directory ([corpus]) and its name. *)
+
+let document_directory = function Gateway -> "" | Archivist -> "archivist/"
+
+let component_directory = function
+  | Gateway -> "components/"
+  | Archivist -> "archivist/"
+
+let file = function
+  | Document document -> document_directory document ^ "openapi.json"
+  | Path_item (document, name) ->
+      document_directory document ^ "paths/" ^ name ^ ".json"
+  | Parameter (document, name) ->
+      component_directory document ^ "parameters/" ^ name ^ ".json"
+  | Response (document, name) ->
+      component_directory document ^ "responses/" ^ name ^ ".json"
+  | Schema_file ("", name) -> name ^ ".json"
+  | Schema_file (directory, name) -> directory ^ "/" ^ name ^ ".json"
+  | Table_schema (area, stem) -> schema_of (area ^ "/" ^ stem ^ ".json")
+  | Table (area, stem) | Case (area, stem) -> area ^ "/" ^ stem ^ ".json"
+
+(* The [$id] of what is at [place], if it is a JSON Schema. *)
+let id place =
+  match place with
+  | Schema_file _ | Table_schema _ ->
+      Some (Decode.base ^ Filename.basename (file place))
+  | Document _ | Path_item _ | Parameter _ | Response _ | Table _ | Case _ ->
+      None
+
+(* The place of the file at [path] from specs/src, among [tables]: what [file]
+   places there; none for a file nothing is placed at. *)
+let of_file ~tables path =
+  let name file = stem (Filename.basename file) in
+  match String.split_on_char '/' path with
+  | [ "openapi.json" ] -> Some (Document Gateway)
+  | [ "archivist"; "openapi.json" ] -> Some (Document Archivist)
+  | [ "paths"; file ] -> Some (Path_item (Gateway, name file))
+  | [ "archivist"; "paths"; file ] -> Some (Path_item (Archivist, name file))
+  | [ "components"; "parameters"; file ] ->
+      Some (Parameter (Gateway, name file))
+  | [ "archivist"; "parameters"; file ] ->
+      Some (Parameter (Archivist, name file))
+  | [ "components"; "responses"; file ] -> Some (Response (Gateway, name file))
+  | [ "archivist"; "responses"; file ] -> Some (Response (Archivist, name file))
+  | _ when List.mem path tables ->
+      let area, stem = area_and_stem path in
+      Some (Table (area, stem))
+  | _ when Filename.check_suffix path ".json" -> (
+      match List.find_opt (fun table -> schema_of table = path) tables with
+      | Some table ->
+          let area, stem = area_and_stem table in
+          Some (Table_schema (area, stem))
+      | None -> (
+          match (Filename.basename path).[0] with
+          | 'A' .. 'Z' ->
+              let directory =
+                match Filename.dirname path with "." -> "" | d -> d
+              in
+              Some (Schema_file (directory, name path))
+          | _ -> None))
+  | _ -> None
 
 (* Every JSON file under [root], as a path from it. *)
 let rec json_files root relative =

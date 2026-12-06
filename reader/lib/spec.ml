@@ -1005,7 +1005,7 @@ let load root =
                     (String.concat ", " others))))
       files
   in
-  let services = Places.service_schemas root in
+  let services = Places.service_schemas ~tables:tables_here files in
   let empty_services =
     List.filter_map
       (fun area ->
@@ -1058,3 +1058,37 @@ let load root =
   (* A file that is no JSON Schema leaves the references to it unresolved, so
      its refusal is given in their place. *)
   | Error errors, _ -> Error (errors @ census)
+
+(* Spec, lowered from what Author places: each file the value the reader reads
+   there, each kind in its files' order. The rules are not run here. *)
+let lower ~gateway ~archivist ~path_items ~parameters ~responses ~schemas tables
+    =
+  let lowered placed =
+    List.sort (fun (a, _) (b, _) -> compare a b) (List.map Author.lower placed)
+  in
+  let schemas = lowered schemas in
+  let+ ids =
+    Decode.ids
+      (List.filter_map
+         (fun (file, (schema : Schema.t)) ->
+           match schema with
+           | Schema { id = Some id; _ } -> Some (id, file)
+           | _ -> None)
+         schemas)
+  in
+  let printed = Tables.encode tables in
+  let table_files = List.sort compare (List.map fst printed) in
+  {
+    gateway = snd (Author.lower gateway);
+    archivist = snd (Author.lower archivist);
+    path_items = lowered path_items;
+    parameters = lowered parameters;
+    responses = lowered responses;
+    schemas;
+    services = Places.service_schemas ~tables:table_files (List.map fst schemas);
+    tables;
+    table_files;
+    codes =
+      Codes_rules.codes ~read_json:(fun file -> List.assoc_opt file printed);
+    ids;
+  }

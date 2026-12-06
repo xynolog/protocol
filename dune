@@ -1,5 +1,10 @@
-; The reader, its lock, and the specs and contract it reads as data. Nothing
-; else here is dune's: the OCaml conformance harness is a dune project of its
-; own, in conformance/ocaml.
-(dirs reader specs contract dune.lock)
+; The reader, its lock, and the specs, contract and conformance corpus it
+; reads as data. Nothing else here is dune's: the OCaml conformance harness
+; is a dune project of its own, in conformance/ocaml.
+(dirs reader specs contract conformance dune.lock)
 (data_only_dirs specs contract)
+
+(subdir
+ conformance
+ (dirs sdk worker)
+ (data_only_dirs sdk worker))

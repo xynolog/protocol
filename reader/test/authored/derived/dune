@@ -1,0 +1,13 @@
+; The second stage's output: the fixtures' tables' models, as OCaml.
+(library
+ (name authored_tables)
+ (flags
+  (:standard -open Xynolog_protocol_schema))
+ (libraries xynolog_protocol_schema yojson))
+
+(rule
+ (targets authored_tables.ml)
+ (action
+  (with-stdout-to
+   authored_tables.ml
+   (run %{exe:../derive/derive.exe}))))

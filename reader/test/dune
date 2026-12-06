@@ -78,6 +78,20 @@
   (:standard -open Xynolog_protocol_schema))
  (libraries xynolog_protocol_schema yojson alcotest))
 
+; The model prints each file of specs/src and each corpus case as it is.
+(test
+ (name printed)
+ (modules printed)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries xynolog_protocol yojson)
+ (deps
+  (source_tree %{project_root}/specs/src)
+  (source_tree %{project_root}/conformance/sdk)
+  (source_tree %{project_root}/conformance/worker))
+ (action
+  (run %{test} %{project_root})))
+
 ; The reader holds the conformance corpus to its schema and to the spec.
 (test
  (name corpus)
@@ -87,5 +101,51 @@
  (libraries xynolog_protocol yojson)
  (deps
   (source_tree %{project_root}/specs/src))
+ (action
+  (run %{test} %{project_root})))
+
+; Model derives from table schemas given as values what it derives from their
+; files: derive.exe's value input.
+(test
+ (name derived)
+ (modules derived)
+ (flags
+  (:standard
+   -open
+   Xynolog_protocol_schema
+   -open
+   Xynolog_protocol_model
+   -open
+   Xynolog_protocol))
+ (libraries xynolog_protocol xynolog_protocol_model)
+ (deps
+  (source_tree %{project_root}/specs/src))
+ (action
+  (run %{test} %{project_root}/specs/src)))
+
+; Every file of specs/src, placed and lowered by Author, is what the reader
+; read of it, and Spec lowered from them is the Spec the reader read.
+(test
+ (name lowered)
+ (modules lowered)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries xynolog_protocol yojson)
+ (deps
+  (source_tree %{project_root}/specs/src))
+ (action
+  (run %{test} %{project_root}/specs/src)))
+
+; Protocol written by hand with Author, built in stages (authored/), is the
+; Protocol the reader reads of its files.
+(test
+ (name authored)
+ (modules authored)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries xynolog_protocol authored_schemas authored_tables authored_rows)
+ (deps
+  (source_tree %{project_root}/specs/src)
+  (source_tree %{project_root}/conformance/sdk))
  (action
   (run %{test} %{project_root})))
