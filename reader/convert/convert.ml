@@ -578,13 +578,6 @@ let case_of (cases : Model.case list) (v : Yojson.Safe.t) =
       | Some c -> c
       | None -> fail "is none of its variant's cases")
 
-let constant : Yojson.Safe.t -> string = function
-  | `String s -> string s
-  | `Int n -> int n
-  | `Float f -> float f
-  | `Bool b -> bool b
-  | v -> fail "is the constant %s, of no scalar type" (Yojson.Safe.to_string v)
-
 let rec value context decls (ty : Model.ty) (v : Yojson.Safe.t) =
   match (ty, v) with
   | String, `String s -> string s
@@ -598,7 +591,9 @@ let rec value context decls (ty : Model.ty) (v : Yojson.Safe.t) =
       | Error e -> fail "holds a schema its reader refuses: %s" e.message)
   | Reference, `String target ->
       reference context { target; file = context.file; pointer = "" }
-  | Constant c, v when Yojson.Safe.equal c v -> constant c
+  | Constant c, v ->
+      if Yojson.Safe.equal c v then "()"
+      else fail "is not the constant %s" (Yojson.Safe.to_string c)
   | List ty, `List vs -> list (value context decls ty) vs
   | Map (keys, values), `Assoc members ->
       list
@@ -638,16 +633,17 @@ and named context decls name v =
       let held =
         List.filter_map
           (fun (f : Model.field) ->
-            match (List.assoc_opt f.key members, f.ty, f.required) with
-            | Some v, Constant c, true when Yojson.Safe.equal c v -> None
-            | Some v, Constant c, false when Yojson.Safe.equal c v ->
-                Some (f.label, "(Some ())")
-            | Some _, Constant _, _ -> fail "is not %s's constant" f.key
-            | Some v, _, true -> Some (f.label, value context decls f.ty v)
-            | Some v, _, false ->
+            match List.assoc_opt f.key members with
+            | Some v when not (Model.holds_value f) ->
+                ignore (value context decls f.ty v : string);
+                None
+            | Some v when f.required ->
+                Some (f.label, value context decls f.ty v)
+            | Some v ->
                 Some (f.label, "(Some " ^ value context decls f.ty v ^ ")")
-            | None, _, false -> Some (f.label, "None")
-            | None, _, true -> fail "lacks %s, which %s requires" f.key name)
+            | None when f.required ->
+                fail "lacks %s, which %s requires" f.key name
+            | None -> Some (f.label, "None"))
           fields
       in
       if held = [] then "()" else record held
@@ -655,8 +651,6 @@ and named context decls name v =
   | Variant (_, cases), v -> (
       let c = case_of cases v in
       match c.payload with
-      | Constant expected when Yojson.Safe.equal expected v -> c.name
-      | Constant _ -> fail "is not %s's constant" c.name
       | payload when Model.holds_nothing decls payload ->
           ignore (value context decls payload v : string);
           c.name

@@ -15,17 +15,6 @@ open Model
 (* Printing. A type's decoder has its name, but a table's own, [decode]. *)
 let decoder_name = function "t" -> "decode" | name -> name
 
-(* A constant's type, which holds it. *)
-let constant_type : Yojson.Safe.t -> ty = function
-  | `String _ -> String
-  | `Int _ -> Int
-  | `Float _ -> Float
-  | `Bool _ -> Bool
-  | v ->
-      invalid_arg
-        ("a constant of no scalar type, which no table states: "
-       ^ Yojson.Safe.to_string v)
-
 (* A constant as an OCaml expression of its type. *)
 let constant_expr : Yojson.Safe.t -> string = function
   | `String s -> Printf.sprintf "%S" s
@@ -49,7 +38,7 @@ let rec type_expr = function
   | Json -> "Yojson.Safe.t"
   | Json_schema -> "Schema.t"
   | Reference -> "Decode.reference"
-  | Constant v -> type_expr (constant_type v)
+  | Constant _ -> "unit"
   | List t -> "(" ^ type_expr t ^ ") list"
   | Map (keys, values) ->
       "(" ^ type_expr keys ^ " * " ^ type_expr values ^ ") list"
@@ -64,8 +53,7 @@ let rec decoder = function
   | Json -> "Decode.json"
   | Json_schema -> "Schema.decode"
   | Reference -> "Decode.reference"
-  | Constant v ->
-      Printf.sprintf "(fun cursor -> %s cursor; %s)" (check v) (constant_expr v)
+  | Constant v -> check v
   | List t -> "(Decode.list " ^ decoder t ^ ")"
   | Map (String, values) -> "(Decode.map " ^ decoder values ^ ")"
   | Map (keys, values) ->
@@ -89,7 +77,7 @@ let rec encoder = function
   | Json -> "Fun.id"
   | Json_schema -> "Schema.encode"
   | Reference -> "(fun (r : Decode.reference) -> `String r.target)"
-  | Constant v -> encoder (constant_type v)
+  | Constant v -> "(fun () -> " ^ json_expr v ^ ")"
   | List t -> "(fun vs -> `List (List.map " ^ encoder t ^ " vs))"
   | Map (keys, values) ->
       Printf.sprintf
@@ -115,12 +103,11 @@ let print_decl decls buffer = function
       let checked =
         List.filter_map
           (fun f ->
-            match f.ty with
-            | Constant v when f.required ->
-                Some
-                  (Printf.sprintf "Decode.required o %S %s;\n      " f.key
-                     (check v))
-            | _ -> None)
+            if holds_value f then None
+            else
+              Some
+                (Printf.sprintf "Decode.required o %S %s;\n      " f.key
+                   (decoder f.ty)))
           fields
       in
       if held = [] then
@@ -137,10 +124,8 @@ let print_decl decls buffer = function
         List.iter
           (fun f ->
             Printf.bprintf buffer "  %s : %s;\n" f.label
-              (match f.ty with
-              | Constant _ -> "unit option"
-              | ty when f.required -> type_expr ty
-              | ty -> "(" ^ type_expr ty ^ ") option"))
+              (if f.required then type_expr f.ty
+               else "(" ^ type_expr f.ty ^ ") option"))
           held;
         Printf.bprintf buffer
           "}\n\nlet %s =\n  Decode.obj (fun o : %s ->\n    %s{\n"
@@ -149,8 +134,7 @@ let print_decl decls buffer = function
           (fun f ->
             Printf.bprintf buffer "      %s = Decode.%s o %S %s;\n" f.label
               (if f.required then "required" else "optional")
-              f.key
-              (match f.ty with Constant v -> check v | ty -> decoder ty))
+              f.key (decoder f.ty))
           held;
         Printf.bprintf buffer "    })\n\n");
       Printf.bprintf buffer
@@ -162,12 +146,8 @@ let print_decl decls buffer = function
       List.iter
         (fun f ->
           match f.ty with
-          | Constant v when f.required ->
-              Printf.bprintf buffer "    Some (%S, %s);\n" f.key (json_expr v)
-          | Constant v ->
-              Printf.bprintf buffer
-                "    Option.map (fun () -> (%S, %s)) v.%s;\n" f.key
-                (json_expr v) f.label
+          | ty when not (holds_value f) ->
+              Printf.bprintf buffer "    Some (%S, %s ());\n" f.key (encoder ty)
           | ty when f.required ->
               Printf.bprintf buffer "    Some (%S, %s v.%s);\n" f.key
                 (encoder ty) f.label
@@ -212,8 +192,6 @@ let print_decl decls buffer = function
         cases;
       let build c =
         match c.payload with
-        | Constant v ->
-            Printf.sprintf "(fun cursor -> %s cursor; %s)" (check v) c.name
         | ty when holds_nothing decls ty ->
             Printf.sprintf "(fun cursor -> %s cursor; %s)" (decoder ty) c.name
         | ty ->
@@ -262,8 +240,6 @@ let print_decl decls buffer = function
       List.iter
         (fun c ->
           match c.payload with
-          | Constant v ->
-              Printf.bprintf buffer "  | %s -> %s\n" c.name (json_expr v)
           | ty when holds_nothing decls ty ->
               Printf.bprintf buffer "  | %s -> %s ()\n" c.name (encoder ty)
           | ty -> Printf.bprintf buffer "  | %s v -> %s v\n" c.name (encoder ty))
