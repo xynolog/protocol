@@ -51,6 +51,10 @@ that:
   with one whose sampler drops every span (`telemetry`, below); where its
   tracer records every span, it is delivered sampled, in the context of the
   `bus.recv:{channel}` span with no parent that the client exported;
+- sends an emit made in a span (`continuing`) with a `traceparent` that is
+  not that span's trace, or that names no span, or whose sampled flag is not
+  its tracer's: sampled when the tracer records every span, unsampled when
+  its sampler drops every span;
 - reports a failure with no code, or with one
   [`definitions/tables/errors/codes.ml`](../../definitions/tables/errors/codes.ml) does
   not list;
@@ -139,7 +143,7 @@ before it. Frames and failures are sequences: every one, in order.
 | `listen` | `channel`: report every frame delivered on it | `null` |
 | `subscribe-resource` | `resource`: take one hold on the resource's scope | `null` |
 | `release-resource` | `resource`: let go of one hold | `null` |
-| `emit` | `channel`, `payload`, and `scope`, `correlationId` when given | `{"subscribers": n}`, or `{}` when the gateway gave no count |
+| `emit` | `channel`, `payload`, and `scope`, `correlationId`, `continuing`, `child` when given | `{"subscribers": n}`, or `{}` when the gateway gave no count |
 | `request` | `operation` (a request channel of the registry), `payload`, `timeoutMs` | `{"response": ...}`, or `{}` when the reply carries none |
 | `abandon` | `request`: the `id` of a `request` or an `upload` not yet settled, which its caller now abandons | `null`; that operation then settles as `abandoned` |
 | `put` | `name`, `format`, `storageUri`, `bytes` (base64), given as a source that states its length, and any of `language`, `entityTypes`, `sourceResourceId`, `sourceAnnotationId`, `generationPrompt`, `jobId`, `isDraft` | `{"resourceId": "..."}` |
@@ -157,6 +161,13 @@ before it. Frames and failures are sequences: every one, in order.
 | `sync` | | `null`, after everything the transport reported before it |
 
 One driver holds one client: a second `open` is misuse.
+
+**An `emit` given `continuing` is made in a span**, as code serving
+something else makes it. `continuing` is a W3C `traceparent`: the driver
+opens a span of its own, `caller`, whose parent is that trace context, and
+emits in it. With `child` as well, it opens a child of `caller`, `callee`,
+and emits in that. A case gives `continuing` only where the client runs with
+a tracer (`telemetry`, below).
 
 ### The live driver
 

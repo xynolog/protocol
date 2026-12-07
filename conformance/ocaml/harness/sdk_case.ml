@@ -202,6 +202,9 @@ type run = {
   elsewhere : string Dynarray.t;
       (** In a worker case: the id of each trace a step's [continuing] had its
           driver run a held job's operation in, the trace of no job. *)
+  mutable emitting : string option;
+      (** The id of the trace an [emit] given [continuing] was run in, until the
+          case reads its [POST /bus/emit]. *)
 }
 
 let problem run text = Dynarray.add_last run.problems text
@@ -697,6 +700,11 @@ let finish run =
   if run.pending <> [] then
     failf "the case never settled %s"
       (String.concat ", " (List.rev_map fst run.pending));
+  Option.iter
+    (failf
+       "the case never read the POST /bus/emit of the emit it ran in a span of \
+        the trace %s")
+    run.emitting;
   nothing_unaccounted run ~when_:"by the end of the case";
   Dynarray.iter
     (fun (channel, since) ->
@@ -1143,6 +1151,41 @@ let resolved run = function
       | `Assoc members -> members
       | _ -> assert false)
 
+(* An emit made in a span of [trace] is sent in that span's context, which the
+   [traceparent] header carries (contract/EVENT-BUS.md § Trace context on a
+   relayed frame): in [trace], and sampled exactly when the client's tracer
+   records. Which span id it names is the SDK's to choose, as long as it
+   names one. *)
+let emitted_in run trace header =
+  let sampled = run.telemetry = Some Conformance.Recorded in
+  let hex width text =
+    String.length text = width
+    && String.for_all
+         (function '0' .. '9' | 'a' .. 'f' -> true | _ -> false)
+         text
+  in
+  let what = Printf.sprintf "an emit made in a span of the trace %s" trace in
+  match header with
+  | None -> failf "%s was sent with no traceparent" what
+  | Some sent -> (
+      match String.split_on_char '-' sent with
+      | [ "00"; trace_id; span_id; flags ]
+        when hex 32 trace_id && hex 16 span_id
+             && span_id <> String.make 16 '0'
+             && hex 2 flags ->
+          if trace_id <> trace then
+            failf "%s was sent with the traceparent %s, in another trace" what
+              sent
+          else if int_of_string ("0x" ^ flags) land 1 = 1 <> sampled then
+            failf
+              "%s was sent with the traceparent %s, %s, though the tracer %s"
+              what sent
+              (if sampled then "unsampled" else "sampled")
+              (if sampled then "records every span" else "drops every span")
+      | _ ->
+          failf "%s was sent with %s, which is no W3C traceparent naming a span"
+            what sent)
+
 let operate run (step : Conformance.driver) =
   let args = resolved run step.with_ in
   let args =
@@ -1169,8 +1212,20 @@ let operate run (step : Conformance.driver) =
   (match List.assoc_opt "continuing" args with
   | Some (`String carried) -> (
       match traceparent carried with
-      | Some (trace, _, _) -> Dynarray.add_last run.elsewhere trace
-      | None -> failf "continuing %s is no W3C traceparent" carried)
+      | None -> failf "continuing %s is no W3C traceparent" carried
+      | Some (trace, _, _) when step.driver = "emit" -> (
+          if run.telemetry = None then
+            failf
+              "an emit given continuing runs in a span, and the case installs \
+               no tracer";
+          match run.emitting with
+          | Some earlier ->
+              failf
+                "an emit given continuing is run before the case reads the \
+                 POST /bus/emit of the one run in the trace %s"
+                earlier
+          | None -> run.emitting <- Some trace)
+      | Some (trace, _, _) -> Dynarray.add_last run.elsewhere trace)
   | _ -> ());
   let id = Driver.send run.driver step.driver args in
   match step.as_ with
@@ -1253,6 +1308,11 @@ let wire run (step : Conformance.wire) =
           step.headers );
       ("answer", step.answer, r.answer);
     ];
+  (match run.emitting with
+  | Some trace when step.wire = "POST /bus/emit" ->
+      run.emitting <- None;
+      emitted_in run trace (Client_proxy.header r "traceparent")
+  | _ -> ());
   Option.iter
     (fun earlier_name ->
       let earlier = named run earlier_name in
@@ -2123,6 +2183,7 @@ let run_case world command (case : Corpus.case) =
       handed_traceless = Dynarray.create ();
       recv_traced = Dynarray.create ();
       elsewhere = Dynarray.create ();
+      emitting = None;
     }
   in
   let bind name value = Bindings.bind run.bindings name value in
