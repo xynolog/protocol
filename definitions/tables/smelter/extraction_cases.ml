@@ -64,7 +64,7 @@ let v =
          two line breaks (U+000A), or between a line break and an end of the \
          text. How a row is written on its line is not stated. Add a case here \
          before changing an implementation.";
-      fixtures = "specs/src/smelter/fixtures";
+      fixtures = "definitions/tables/smelter/fixtures";
       held_beside =
         { encrypted = "encrypted.pdf"; legible_scan = "legible-scan.pdf" };
       largest_pdf_bytes = 209715200;

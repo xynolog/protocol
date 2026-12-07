@@ -1,6 +1,7 @@
 (* Protocol's model ([t]): what it says that Protocol does not ([refusals]),
-   and what of specs/src is not where it places it ([layout]). A file of
-   specs/src is one of:
+   what of specs/src is not where it places it ([layout]), and what of the
+   directory of the fixtures is not as smelter/extraction-cases.json names it
+   ([fixtures]). A file of specs/src is one of:
    - the two OpenAPI documents (specs/README.md: "the gateway and Archivist
      OpenAPI documents");
    - a path item, which a document's "paths" names, its file named by its
@@ -8,7 +9,6 @@
    - a response, which a document's components or an operation names, its
      file its name in PascalCase, as a schema's is;
    - a table, each of which the model names here and types in Tables;
-   - a fixture, which smelter/extraction-cases.json names;
    - a JSON Schema: every other JSON file.
    Any other file is refused, and every "$ref" must name a file of the kind
    its place calls for. *)
@@ -398,64 +398,50 @@ let lower ~gateway ~archivist ~path_items ~parameters ~responses ~schemas tables
 let extraction_cases = "smelter/extraction-cases.json"
 
 (* Each fixture smelter/extraction-cases.json names, by its place in the
-   table, as a path within specs/src: in the directory "fixtures" names, from
-   the repository's root, each case's, and each of "heldBeside", which no case
-   names. *)
+   table, as a path from the repository's root: in the directory "fixtures"
+   names, each case's, and each of "heldBeside", which no case names. *)
 let fixtures_of (extraction : Tables.Smelter_extraction_cases.t) =
-  let prefix = "specs/src/" in
-  let directory = extraction.fixtures in
-  if not (String.starts_with ~prefix directory) then
-    Error
-      [
-        refusal extraction_cases "/fixtures"
-          "names a directory outside specs/src";
-      ]
-  else
-    let within name =
-      String.sub directory (String.length prefix)
-        (String.length directory - String.length prefix)
-      ^ "/" ^ name
-    in
-    let cased =
-      List.concat
-        (List.mapi
-           (fun i (case : Tables.Smelter_extraction_cases.cases_item) ->
-             match case with
-             | Read { fixture; _ } | File_declined { fixture; _ } ->
-                 [ (Printf.sprintf "/cases/%d/fixture" i, fixture) ]
-             | Bytes_declined _ -> [])
-           extraction.cases)
-    in
-    let ({ encrypted; legible_scan }
-          : Tables.Smelter_extraction_cases.held_beside) =
-      extraction.held_beside
-    in
-    let beside =
-      [
-        ("/heldBeside/encrypted", encrypted);
-        ("/heldBeside/legibleScan", legible_scan);
-      ]
-    in
-    match
-      List.filter
-        (fun (_, name) -> List.exists (fun (_, cased) -> cased = name) cased)
-        beside
-    with
-    | [] ->
-        Ok
-          (List.map
-             (fun (pointer, name) -> (pointer, within name))
-             (cased @ beside))
-    | also_cased ->
-        Error
-          (List.map
-             (fun (pointer, name) ->
-               refusal extraction_cases pointer
-                 (Printf.sprintf
-                    "names the fixture %s, which a case names, and no case \
-                     names a fixture held beside the table"
-                    name))
-             also_cased)
+  let cased =
+    List.concat
+      (List.mapi
+         (fun i (case : Tables.Smelter_extraction_cases.cases_item) ->
+           match case with
+           | Read { fixture; _ } | File_declined { fixture; _ } ->
+               [ (Printf.sprintf "/cases/%d/fixture" i, fixture) ]
+           | Bytes_declined _ -> [])
+         extraction.cases)
+  in
+  let ({ encrypted; legible_scan }
+        : Tables.Smelter_extraction_cases.held_beside) =
+    extraction.held_beside
+  in
+  let beside =
+    [
+      ("/heldBeside/encrypted", encrypted);
+      ("/heldBeside/legibleScan", legible_scan);
+    ]
+  in
+  match
+    List.filter
+      (fun (_, name) -> List.exists (fun (_, cased) -> cased = name) cased)
+      beside
+  with
+  | [] ->
+      Ok
+        (List.map
+           (fun (pointer, name) ->
+             (pointer, Filename.concat extraction.fixtures name))
+           (cased @ beside))
+  | also_cased ->
+      Error
+        (List.map
+           (fun (pointer, name) ->
+             refusal extraction_cases pointer
+               (Printf.sprintf
+                  "names the fixture %s, which a case names, and no case names \
+                   a fixture held beside the table"
+                  name))
+           also_cased)
 
 let stem file = Filename.remove_extension (Filename.basename file)
 
@@ -480,81 +466,134 @@ let misnamed_directories directories =
                 name)))
 
 (* What of specs/src at [root] is not where the model places what it holds:
-   a file the model does not know, but a fixture smelter/extraction-cases.json
-   names; a fixture it names that Protocol does not have; a case table off an
-   area's top; a directory the model places nothing in not named in kebab
-   case (the model refuses its own: [held_refusals]); and a file not named in
-   kebab case, but a component's file, which is named in PascalCase. *)
+   a file the model does not know; a case table off an area's top; a
+   directory the model places nothing in not named in kebab case (the model
+   refuses its own: [held_refusals]); and a file not named in kebab case, but
+   a component's file, which is named in PascalCase. *)
 let layout ~root (spec : t) =
   let on_disk = walk root "" in
   let held = Hashtbl.create 1024 in
   List.iter (fun (file, _) -> Hashtbl.replace held file ()) (files spec);
-  match fixtures_of spec.tables.smelter_extraction_cases with
-  | Error errors -> errors
-  | Ok fixtures ->
-      let directory_names =
-        let placed =
-          List.sort_uniq compare
-            (Hashtbl.fold (fun file () found -> parents file @ found) held [])
+  let directory_names =
+    let placed =
+      List.sort_uniq compare
+        (Hashtbl.fold (fun file () found -> parents file @ found) held [])
+    in
+    misnamed_directories
+      (List.filter
+         (fun directory -> not (List.mem directory placed))
+         (List.concat_map parents on_disk))
+  in
+  let unknown =
+    List.filter_map
+      (fun file ->
+        if Hashtbl.mem held file then None
+        else Some (refusal file "" "a file the model does not know"))
+      on_disk
+  in
+  let stray_case_tables =
+    List.filter_map
+      (fun file ->
+        if Places.is_case_table file && not (List.mem file spec.table_files)
+        then
+          Some
+            (refusal file ""
+               "is a case table, and a table is at the top of an area")
+        else None)
+      on_disk
+  in
+  let components =
+    List.map fst spec.schemas
+    @ List.map fst spec.parameters
+    @ List.map fst spec.responses
+  in
+  let kebab_files =
+    List.filter_map
+      (fun file ->
+        if List.mem file components || Places.is_kebab (stem file) then None
+        else
+          Some
+            (refusal file ""
+               (Printf.sprintf
+                  "is named %s, and a file that names no component is named in \
+                   kebab case"
+                  (stem file))))
+      on_disk
+  in
+  directory_names @ unknown @ stray_case_tables @ kebab_files
+
+(* What of the directory of the fixtures at [root], the repository's root,
+   is not as smelter/extraction-cases.json names it: a directory the table
+   names other than "fixtures" beside the table's module ([modules], each
+   printed file's module, from the root); a fixture it names that Protocol
+   does not have; and in the directory, a file it does not name, a file not
+   named in kebab case, and a directory. *)
+let fixtures ~root ~modules (spec : t) =
+  let extraction = spec.tables.smelter_extraction_cases in
+  let beside_module =
+    Filename.concat
+      (Filename.dirname
+         (List.assoc
+            (Filename.concat Repository.specs extraction_cases)
+            modules))
+      "fixtures"
+  in
+  if extraction.fixtures <> beside_module then
+    [
+      refusal extraction_cases "/fixtures"
+        (Printf.sprintf
+           "names %s, and the fixtures are kept beside the table's module, in \
+            %s"
+           extraction.fixtures beside_module);
+    ]
+  else
+    match fixtures_of extraction with
+    | Error errors -> errors
+    | Ok named ->
+        let directory = Filename.concat root extraction.fixtures in
+        let kept =
+          if Sys.file_exists directory then
+            Sys.readdir directory |> Array.to_list |> List.sort compare
+            |> List.map (Filename.concat extraction.fixtures)
+          else []
         in
-        misnamed_directories
-          (List.filter
-             (fun directory -> not (List.mem directory placed))
-             (List.concat_map parents on_disk))
-      in
-      let unknown =
-        List.filter_map
-          (fun file ->
-            if
-              Hashtbl.mem held file
-              || List.exists (fun (_, fixture) -> fixture = file) fixtures
-            then None
-            else Some (refusal file "" "a file the model does not know"))
-          on_disk
-      in
-      let missing_fixtures =
-        List.filter_map
-          (fun (pointer, fixture) ->
-            if List.mem fixture on_disk then None
-            else
-              Some
-                (refusal extraction_cases pointer
-                   (Printf.sprintf
-                      "names the fixture %s, which Protocol does not have"
-                      fixture)))
-          fixtures
-      in
-      let stray_case_tables =
-        List.filter_map
-          (fun file ->
-            if Places.is_case_table file && not (List.mem file spec.table_files)
-            then
-              Some
-                (refusal file ""
-                   "is a case table, and a table is at the top of an area")
-            else None)
-          on_disk
-      in
-      let components =
-        List.map fst spec.schemas
-        @ List.map fst spec.parameters
-        @ List.map fst spec.responses
-      in
-      let kebab_files =
-        List.filter_map
-          (fun file ->
-            if List.mem file components || Places.is_kebab (stem file) then None
-            else
-              Some
-                (refusal file ""
-                   (Printf.sprintf
-                      "is named %s, and a file that names no component is \
-                       named in kebab case"
-                      (stem file))))
-          on_disk
-      in
-      directory_names @ unknown @ missing_fixtures @ stray_case_tables
-      @ kebab_files
+        let missing =
+          List.filter_map
+            (fun (pointer, fixture) ->
+              if List.mem fixture kept then None
+              else
+                Some
+                  (refusal extraction_cases pointer
+                     (Printf.sprintf
+                        "names the fixture %s, which Protocol does not have"
+                        fixture)))
+            named
+        in
+        let held =
+          List.concat_map
+            (fun file ->
+              if Sys.is_directory (Filename.concat root file) then
+                [
+                  refusal file ""
+                    "is a directory, and the directory of the fixtures holds \
+                     files alone";
+                ]
+              else
+                (if List.exists (fun (_, fixture) -> fixture = file) named then
+                   []
+                 else [ refusal file "" "a file the model does not know" ])
+                @
+                if Places.is_kebab (stem file) then []
+                else
+                  [
+                    refusal file ""
+                      (Printf.sprintf
+                         "is named %s, and a fixture is named in kebab case"
+                         (stem file));
+                  ])
+            kept
+        in
+        missing @ held
 
 (* The areas [files] are in, paths from specs/src ([Places.is_area]). *)
 let areas files =

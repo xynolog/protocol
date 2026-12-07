@@ -1,6 +1,6 @@
 # Specifications
 
-Every file here but this README and the PDF fixtures the extraction table names (`src/smelter/fixtures/`) is generated: the compiler prints it from [`../definitions`](../definitions/), where Protocol is written as OCaml values, and nobody edits it. `src/` is Protocol in machine-readable form, a JSON file for each schema, OpenAPI file and table of `definitions/`: the gateway and Archivist OpenAPI documents, shared schemas and registries, configuration and identity formats, and language-neutral behavior case tables.
+Every file here but this README is generated: the compiler prints it from [`../definitions`](../definitions/), where Protocol is written as OCaml values, and nobody edits it. `src/` is Protocol in machine-readable form, a JSON file for each schema, OpenAPI file and table of `definitions/`: the gateway and Archivist OpenAPI documents, shared schemas and registries, configuration and identity formats, and language-neutral behavior case tables.
 
 To change a file here, change its module in `../definitions` and, from the repository root, run:
 
