@@ -298,7 +298,10 @@ A dispatcher that exports answers a claim in the trace of the claim
   `job:fail`, a stop's). It is the trace of no claim, of no other job and of
   nothing the worker's code was doing, and a job never sends a message under
   no trace. Every message a held job sends is sent in the job's trace,
-  whatever trace the code that sends it is in. So a held job always states a trace. The OpenTelemetry tracer the
+  whatever trace the code that sends it is in. A span of the job's trace
+  that is active where the code sends it is kept, so a worker's own spans
+  for the job hold its messages; a span of another trace, or none, gives
+  way to the job's. So a held job always states a trace. The OpenTelemetry tracer the
   process has installed begins that fresh trace as the span the SDK reads
   the reply in (`bus.recv:job:claimed`,
   [`specs/src/sdk-telemetry/telemetry.json`](../specs/src/sdk-telemetry/telemetry.json)),

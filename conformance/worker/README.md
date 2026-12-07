@@ -58,7 +58,10 @@ was handed. So it fails a worker that:
 - sends two claims in one trace, or a claim under no trace;
 - sends a claim in the trace of a span opened for a job that claim did not
   hand over;
-- runs a job outside the trace of the claim that handed it over.
+- runs a job outside the trace of the claim that handed it over;
+- sends a message of a job from its driver's span for the job in a span
+  that span does not hold, where the case runs every operation of the job
+  in that span.
 
 A job the backend hands over by `carry`, in a frame that carries no trace,
 has a trace of its own all the same (WORKER-CONTRACT T1), whatever tracer the

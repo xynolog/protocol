@@ -2016,6 +2016,58 @@ let traces run (otlp : Otlp.t option) =
                  trace))
         recorded)
     run.elsewhere;
+  (* A message a worker's code sends from inside its span for a job is sent
+     in a span that span holds, so a worker's spans for a job hold its
+     messages. Held where the tracer records and the case runs every
+     operation of a job in the driver's span for it: none in another trace. *)
+  (match recorded with
+  | Some otlp when Dynarray.length run.elsewhere = 0 ->
+      let exported = Dynarray.to_list otlp.spans in
+      let parent_of id =
+        Option.bind
+          (List.find_opt (fun (s : Otlp.span) -> s.span_id = id) exported)
+          (fun (s : Otlp.span) -> s.parent_span_id)
+      in
+      let opened_for job =
+        List.filter_map
+          (fun (s : Otlp.span) ->
+            match List.assoc_opt "job.id" s.attributes with
+            | Some (Otlp.Text j) when j = job -> Some s.span_id
+            | _ -> None)
+          exported
+      in
+      (* Each span's parent, up to a bound, so a cycle a broken exporter
+         reports cannot hang the suite. *)
+      let rec held_by spans depth id =
+        List.mem id spans
+        || depth > 0
+           &&
+           match parent_of id with
+           | Some parent -> held_by spans (depth - 1) parent
+           | None -> false
+      in
+      List.iter
+        (fun (r : Client_proxy.request) ->
+          match (r.json, sent_in r) with
+          | Some body, Some (_, span, _) -> (
+              match Option.bind (member "payload" body) (member "jobId") with
+              | Some (`String job) -> (
+                  match opened_for job with
+                  | [] -> ()
+                  | spans ->
+                      if not (held_by spans 64 span) then
+                        said
+                          (Printf.sprintf
+                             "sent %s of %s in the span %s, which no span its \
+                              driver opened for the job holds, though the \
+                              driver sent it from that span"
+                             (Option.value ~default:"a message"
+                                (string_member "channel" body))
+                             job span))
+              | _ -> ())
+          | _ -> ())
+        (emits run)
+  | _ -> ());
   Dynarray.to_list against
 
 (* Run [case] against the driver [command] starts, on [world]'s gateway.
