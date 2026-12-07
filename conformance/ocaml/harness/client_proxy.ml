@@ -35,6 +35,12 @@ open Wire
    on the clock [arrived] and [answered] share. *)
 type event = { event : string; id : string option; data : string; at : int }
 
+(* How far an answer has reached its client. *)
+type delivery =
+  | Unwritten  (** Nothing of it yet, or none ever: see [closed]. *)
+  | Streaming  (** A stream, being written as the gateway carries it. *)
+  | Written  (** The whole of it, written and flushed. *)
+
 type request = {
   meth : string;
   path : string;  (** As the client sent it, with its query. *)
@@ -64,6 +70,10 @@ type request = {
   mutable answer_lost : bool;
       (** Whether the gateway's answer, which [status] and [answer] record, was
           kept from the client ([lose_answer]). *)
+  mutable delivery : delivery;
+      (** How far its answer has reached the client. [status] is recorded before
+          the answer is written, so a step that cuts the connection once
+          [status] is set can end an answer the client has not had. *)
 }
 
 type rule = { matches : request -> bool; mutable left : int }
@@ -349,6 +359,8 @@ let pass t client ~keep_alive r body =
   let kind = media_type headers in
   match client with
   | Some oc when kind = "text/event-stream" ->
+      r.delivery <- Streaming;
+      wake t;
       stream t oc r status (passed headers) next;
       false
   | None when kind = "text/event-stream" -> false
@@ -360,7 +372,9 @@ let pass t client ~keep_alive r body =
       Option.iter
         (fun oc ->
           Serve.write_reply oc ~keep_alive
-            { status; headers = passed headers; body = text })
+            { status; headers = passed headers; body = text };
+          r.delivery <- Written;
+          wake t)
         client;
       true
 
@@ -443,6 +457,8 @@ let exchange t ic oc ~keep_alive r body =
       r.answer <- Call.parsed answer.body;
       wake t;
       Serve.write_reply oc ~keep_alive answer;
+      r.delivery <- Written;
+      wake t;
       true
   | None -> (
       if Option.is_some (spend Fun.id t.unanswering r) then raise Serve.Drop;
@@ -469,6 +485,7 @@ let record t (request : Http.Request.t) body =
       events = Dynarray.create ();
       closed = false;
       answer_lost = false;
+      delivery = Unwritten;
     }
   in
   Dynarray.add_last t.requests r;
