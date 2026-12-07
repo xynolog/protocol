@@ -37,7 +37,8 @@ let claimed row =
     {|{"about": "a", "source": "s", "steps": [{"driver": "claim", "returns": {}}, {"claimed": {%s}}]}|}
     row
 
-let worker = claimed (held ^ {|, "maxRetries": 3|})
+let described = {|, "description": {"motivation": "highlighting"}|}
+let worker = claimed (held ^ {|, "maxRetries": 3|} ^ described)
 let base = [ (Places.Wire, wire); (Live, live); (Worker, worker) ]
 
 let layer_name : Places.layer -> string = function
@@ -192,15 +193,29 @@ let () =
    ^ ": /steps/0: is what a worker reports, which this directory's cases have \
       none of");
   refused ~why:"expects a claimed row without a member of the record" Worker
-    (claimed held)
+    (claimed (held ^ described))
     (at Worker
-   ^ ": /steps/1/claimed: lacks maxRetries, a member of HeldJobRecord");
+   ^ ": /steps/1/claimed: lacks maxRetries, a member of ConformanceHeldJob");
+  refused ~why:"expects a claimed row without the held job's description" Worker
+    (claimed (held ^ {|, "maxRetries": 3|}))
+    (at Worker
+   ^ ": /steps/1/claimed: lacks description, a member of ConformanceHeldJob");
+  refused
+    ~why:
+      "expects a claimed row whose description holds what the dispatcher adds"
+    Worker
+    (claimed
+       (held
+      ^ {|, "maxRetries": 3, "description": {"resourceId": "r", "motivation": "highlighting"}|}
+       ))
+    (at Worker ^ ": /steps/1/claimed/description: is none of the oneOf");
   refused ~why:"expects a claimed row with a member the record has not" Worker
-    (claimed (held ^ {|, "maxRetries": 3, "attempt": 1|}))
-    (at Worker ^ ": /steps/1/claimed/attempt: is no member of HeldJobRecord");
+    (claimed (held ^ {|, "maxRetries": 3, "attempt": 1|} ^ described))
+    (at Worker
+   ^ ": /steps/1/claimed/attempt: is no member of ConformanceHeldJob");
   refused ~why:"expects a claimed row with a value its member's schema refuses"
     Worker
-    (claimed (held ^ {|, "maxRetries": -1|}))
+    (claimed (held ^ {|, "maxRetries": -1|} ^ described))
     (at Worker ^ ": /steps/1/claimed/maxRetries: is less than 0");
   refused ~why:"overrides a timing client/timing.json fixes" Wire
     {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "emitTimeoutMs": 50}}}]}|}
@@ -232,5 +247,6 @@ let () =
      without its tier or another with one, a step of another layer, a timing \
      overridden that no caller may or a worker case's that no worker reads, a \
      payload turned away on a directive that is no emit, and a claimed row \
-     that is not the record a driver's claimed line carries; and reading a \
-     case as JSON, it refuses a member or a step of no kind"
+     that is not the record a driver's claimed line carries, the held job's \
+     description among its members; and reading a case as JSON, it refuses a \
+     member or a step of no kind"

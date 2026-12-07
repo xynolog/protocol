@@ -33,6 +33,31 @@
     },
     {
       "let": {
+        "context": {
+          "focus": {
+            "kind": "annotation",
+            "annotation": {
+              "$var": "anchor"
+            },
+            "sourceResource": {
+              "@context": "https://schema.org/",
+              "@id": {
+                "$var": "r1"
+              },
+              "name": "one",
+              "representations": []
+            }
+          },
+          "graph": {
+            "nodes": [],
+            "edges": []
+          },
+          "metadata": {}
+        }
+      }
+    },
+    {
+      "let": {
         "params": {
           "resourceId": {
             "$var": "r1"
@@ -40,25 +65,7 @@
           "title": "The reference, written out",
           "storageUri": "file://generated/anchored.md",
           "context": {
-            "focus": {
-              "kind": "annotation",
-              "annotation": {
-                "$var": "anchor"
-              },
-              "sourceResource": {
-                "@context": "https://schema.org/",
-                "@id": {
-                  "$var": "r1"
-                },
-                "name": "one",
-                "representations": []
-              }
-            },
-            "graph": {
-              "nodes": [],
-              "edges": []
-            },
-            "metadata": {}
+            "$var": "context"
           }
         }
       }
@@ -175,7 +182,14 @@
         "completedUnits": [],
         "unitCursors": {},
         "retryCount": 0,
-        "maxRetries": 3
+        "maxRetries": 3,
+        "description": {
+          "title": "The reference, written out",
+          "storageUri": "file://generated/anchored.md",
+          "context": {
+            "$var": "context"
+          }
+        }
       }
     },
     {

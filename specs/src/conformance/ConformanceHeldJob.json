@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xynolog.org/protocol/ConformanceHeldJob.json",
+  "description": "A job a worker driver's worker holds, as its claimed line reports it (conformance/worker/README.md, \"The worker driver\"): every member of its HeldJobRecord, as the worker read the record, and the held job's `description`.",
+  "type": "object",
+  "properties": {
+    "jobId": {
+      "$ref": "https://xynolog.org/protocol/JobId.json"
+    },
+    "jobType": {
+      "$ref": "https://xynolog.org/protocol/JobType.json"
+    },
+    "resourceId": {
+      "$ref": "https://xynolog.org/protocol/ResourceId.json"
+    },
+    "params": {
+      "$ref": "https://xynolog.org/protocol/JobParams.json"
+    },
+    "completedUnits": {
+      "$ref": "https://xynolog.org/protocol/JobMetadata.json#/properties/completedUnits"
+    },
+    "unitCursors": {
+      "$ref": "https://xynolog.org/protocol/JobMetadata.json#/properties/unitCursors"
+    },
+    "retryCount": {
+      "$ref": "https://xynolog.org/protocol/JobMetadata.json#/properties/retryCount"
+    },
+    "maxRetries": {
+      "$ref": "https://xynolog.org/protocol/JobMetadata.json#/properties/maxRetries"
+    },
+    "description": {
+      "description": "The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3).",
+      "oneOf": [
+        {
+          "$ref": "https://xynolog.org/protocol/MarkJobParams.json"
+        },
+        {
+          "$ref": "https://xynolog.org/protocol/GenerationJobParams.json"
+        }
+      ]
+    }
+  },
+  "required": [
+    "jobId",
+    "jobType",
+    "resourceId",
+    "params",
+    "completedUnits",
+    "unitCursors",
+    "retryCount",
+    "maxRetries",
+    "description"
+  ],
+  "additionalProperties": false
+}

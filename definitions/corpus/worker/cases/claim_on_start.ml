@@ -183,6 +183,12 @@ let v =
                     ("unitCursors", `Assoc []);
                     ("retryCount", `Int 1);
                     ("maxRetries", `Int 3);
+                    ( "description",
+                      `Assoc
+                        [
+                          ("motivation", `String "highlighting");
+                          ("density", `Int 3);
+                        ] );
                   ];
             };
           Quiet { quiet = 200 };

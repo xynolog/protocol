@@ -52,38 +52,41 @@ let v =
             {
               let_ =
                 [
+                  ( "context",
+                    `Assoc
+                      [
+                        ( "focus",
+                          `Assoc
+                            [
+                              ("kind", `String "annotation");
+                              ( "annotation",
+                                `Assoc [ ("$var", `String "anchor") ] );
+                              ( "sourceResource",
+                                `Assoc
+                                  [
+                                    ("@context", `String "https://schema.org/");
+                                    ("@id", `Assoc [ ("$var", `String "r1") ]);
+                                    ("name", `String "one");
+                                    ("representations", `List []);
+                                  ] );
+                            ] );
+                        ( "graph",
+                          `Assoc [ ("nodes", `List []); ("edges", `List []) ] );
+                        ("metadata", `Assoc []);
+                      ] );
+                ];
+            };
+          Let
+            {
+              let_ =
+                [
                   ( "params",
                     `Assoc
                       [
                         ("resourceId", `Assoc [ ("$var", `String "r1") ]);
                         ("title", `String "The reference, written out");
                         ("storageUri", `String "file://generated/anchored.md");
-                        ( "context",
-                          `Assoc
-                            [
-                              ( "focus",
-                                `Assoc
-                                  [
-                                    ("kind", `String "annotation");
-                                    ( "annotation",
-                                      `Assoc [ ("$var", `String "anchor") ] );
-                                    ( "sourceResource",
-                                      `Assoc
-                                        [
-                                          ( "@context",
-                                            `String "https://schema.org/" );
-                                          ( "@id",
-                                            `Assoc [ ("$var", `String "r1") ] );
-                                          ("name", `String "one");
-                                          ("representations", `List []);
-                                        ] );
-                                  ] );
-                              ( "graph",
-                                `Assoc
-                                  [ ("nodes", `List []); ("edges", `List []) ]
-                              );
-                              ("metadata", `Assoc []);
-                            ] );
+                        ("context", `Assoc [ ("$var", `String "context") ]);
                       ] );
                 ];
             };
@@ -224,6 +227,13 @@ let v =
                     ("unitCursors", `Assoc []);
                     ("retryCount", `Int 0);
                     ("maxRetries", `Int 3);
+                    ( "description",
+                      `Assoc
+                        [
+                          ("title", `String "The reference, written out");
+                          ("storageUri", `String "file://generated/anchored.md");
+                          ("context", `Assoc [ ("$var", `String "context") ]);
+                        ] );
                   ];
             };
           Driver

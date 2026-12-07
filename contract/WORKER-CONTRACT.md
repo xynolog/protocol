@@ -143,7 +143,8 @@ matches one of them, or with `none-pending`.
   the dispatcher adds: the held job's `description`
   ([client/surface.json](../specs/src/client/surface.json)'s `heldJob`).
   Whoever holds it reads them there, and does not read `params` again.
-  *Held by `worker/malformed-params`.*
+  *Held by `worker/malformed-params`, `worker/claim-on-start`,
+  `worker/lifecycle`, `worker/anchored-job`.*
 
 ## The lifecycle
 
