@@ -85,8 +85,8 @@ Xynolog uses five W3C motivations. Each decides what the annotation's body holds
 |---|---|---|
 | `highlighting` | This passage matters | none |
 | `commenting` | A note on the passage | a `TextualBody` with `purpose: "commenting"` |
-| `assessing` | A judgement of the passage | a `TextualBody` holding the assessment |
-| `tagging` | The passage's role in a structure | a category (`purpose: "tagging"`) and the id of its tag schema (`purpose: "describing"`) |
+| `assessing` | A judgement of the passage | a `TextualBody` with `purpose: "assessing"`, or none: the assessment's text is optional |
+| `tagging` | The passage's role in a structure | a category (`purpose: "tagging"`) and the id of its tag schema (`purpose: "classifying"`) |
 | `linking` | The passage refers to something | entity types (`purpose: "tagging"`), and once resolved, a `SpecificResource` |
 
 How each is created is in the [Mark](./flows/MARK.md) contract.
@@ -270,13 +270,6 @@ W3C allows annotations to have **multiple bodies**, each serving a different pur
   "purpose": "linking"
 }
 ```
-
-### Body Purposes
-
-- **`tagging`**: Classification/entity type tags
-- **`commenting`**: User comments
-- **`describing`**: Descriptions
-- **`linking`**: Links to other resources
 
 ## Target Structures
 
