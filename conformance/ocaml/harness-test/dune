@@ -6,11 +6,10 @@
  (libraries xynolog_conformance unix eio eio_main cohttp http uri testo opentelemetry.proto pbrt yojson re base64 mirage-crypto-pk decompress.de decompress.gz ohex))
 
 ; make validate's run: every case that needs no store and no manifest, from
-; Protocol's root, where specs/src is.
+; Protocol's root, as a harness program runs. It reads Protocol from the
+; model, and no file of the checkout.
 (rule
  (alias runtest)
- (deps
-  (source_tree ../protocol/specs/src))
  (action
   (chdir
    %{workspace_root}/protocol

@@ -1,8 +1,0 @@
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://xynolog.org/protocol/ApiVersion.json",
-  "title": "ApiVersion",
-  "description": "The group and version of the control API. Every request's params state it; a launcher refuses a version it does not speak with control.unsupported-api-version, and names the ones it does.",
-  "type": "string",
-  "const": "control.xynolog.org/v1alpha1"
-}

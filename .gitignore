@@ -1,1 +1,10 @@
 .DS_Store
+
+# What the compiler's printer writes (make generate). Protocol keeps none of
+# it: specs/ and the conformance corpus keep their READMEs alone.
+/specs/*
+!/specs/README.md
+/conformance/sdk/*
+!/conformance/sdk/README.md
+/conformance/worker/*
+!/conformance/worker/README.md

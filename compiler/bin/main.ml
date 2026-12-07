@@ -1,14 +1,13 @@
 (* xynolog-protocol check ROOT: Protocol as definitions/ writes it (Definitions),
-   and the checkout at ROOT. The model refuses nothing of itself (Spec),
-   specs/src holds no file the model does not place, and the directory of
-   the fixtures holds what the extraction table names; what the checkout
-   states outside specs/src is held to it; the conformance corpus is what
-   its schema says and names what the spec has, and its directories hold no
-   file it does not place (Corpus); and each JSON file of specs/src, each
-   OpenAPI document's bundle and each case of the corpus is as the printer
-   writes it (Print); and each Markdown link names what the checkout has,
-   and no file the printer writes, but the module in definitions/ it is
-   written of (Links).
+   and the checkout at ROOT. The model refuses nothing of itself (Spec), and
+   the directory of the fixtures holds what the extraction table names; what
+   the checkout states outside definitions/ is held to it; the conformance
+   corpus is what its schema says and names what the spec has (Corpus); the
+   printer writes each file a value the index lists is placed at, each
+   OpenAPI document's bundle, and no other (Print); and each Markdown link
+   names what the checkout has, and no file the printer writes, but the
+   module in definitions/ it is written of (Links). It reads no file the
+   printer writes.
 
    xynolog-protocol generate ROOT: each JSON file of specs/src, each OpenAPI
    document bundled of them into specs/, and each case of the corpus, written
@@ -25,22 +24,23 @@ let refused errors =
 let () =
   match Sys.argv with
   | [| _; "check"; root |] -> (
-      let specs = Filename.concat root Repository.specs in
       let held (spec : Spec.t) =
         match
-          Spec.layout ~root:specs spec
-          @ Spec.fixtures ~root ~modules:Definitions.modules spec
+          Spec.fixtures ~root ~modules:Definitions.modules spec
           @ Spec.refusals spec
         with
         | _ :: _ as errors -> errors
-        | [] ->
+        | [] -> (
             let cases = Definitions.cases in
             Archivist_rules.contract ~root ~archivist:spec.archivist
               ~table_files:spec.table_files ~modules:Definitions.modules
               spec.tables.bus_registry
-            @ Corpus.refusals spec cases @ Corpus.layout ~root cases
-            @ Print.unprinted ~root spec cases
+            @ Corpus.refusals spec cases
             @ Links.refusals ~root Definitions.modules
+            @
+            match Print.texts ~modules:Definitions.modules spec cases with
+            | Ok _ -> []
+            | Error errors -> errors)
       in
       match
         Result.bind Definitions.spec (fun spec ->
@@ -50,19 +50,20 @@ let () =
           Printf.printf
             "Protocol, from definitions/: 2 OpenAPI documents, %d path items, \
              %d responses, %d JSON Schemas (%d of them services'), and %d \
-             tables, each what its schema says; each JSON file of specs/src, \
-             its bundles and the corpus as the printer writes it; and no \
-             Markdown link to a file it writes\n"
+             tables, each what its schema says; %d files the printer writes, \
+             each of a module the index lists; and no Markdown link to one\n"
             (List.length spec.path_items)
             (List.length spec.responses)
             (List.length spec.schemas)
             (List.length spec.services)
             (List.length spec.table_files)
+            (List.length Definitions.modules)
       | Error errors -> refused errors)
   | [| _; "generate"; root |] -> (
       match
         Result.bind Definitions.spec (fun spec ->
-            Print.write ~root spec Definitions.cases)
+            Print.write ~root ~modules:Definitions.modules spec
+              Definitions.cases)
       with
       | Ok written -> List.iter print_endline written
       | Error errors -> refused errors)

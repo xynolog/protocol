@@ -71,21 +71,24 @@
   (:standard -open Xynolog_protocol_schema))
  (libraries xynolog_protocol_schema yojson alcotest))
 
-; Each file of specs/src, each bundle and each corpus case is as the printer
-; writes it, and the directory of the fixtures holds what the extraction
-; table names.
+; The printer writes each file a value the index lists is placed at, and each
+; OpenAPI document's bundle, and no other.
 (test
- (name unprinted)
- (modules unprinted)
+ (name printer)
+ (modules printer)
  (flags
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
- (libraries definitions xynolog_protocol yojson)
+ (libraries definitions xynolog_protocol))
+
+; The directory of the fixtures holds what the extraction table names, and a
+; Markdown link to a file the printer writes is refused, naming its module.
+(test
+ (name checkout)
+ (modules checkout)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries definitions xynolog_protocol)
  (deps
-  (source_tree %{project_root}/specs/src)
-  %{project_root}/specs/openapi.json
-  %{project_root}/specs/archivist.openapi.json
-  (source_tree %{project_root}/conformance/sdk)
-  (source_tree %{project_root}/conformance/worker)
   (source_tree %{project_root}/definitions/tables/smelter/fixtures))
  (action
   (run %{test} %{project_root})))

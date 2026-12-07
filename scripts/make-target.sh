@@ -17,15 +17,16 @@ esac
 # The compiler, in the OCaml toolchain's image, on a copy of the checkout.
 # "validate": it builds, its layout is ocamlformat's, its tests pass, and it
 # holds Protocol as definitions/ writes it, each table what its schema says,
-# the contract documents that name what the specs state, and each JSON file
-# of specs/src, each OpenAPI document's bundle and each case of the corpus as
-# the printer writes it; and the OCaml conformance harness, a dune project of
-# its own in conformance/ocaml, builds, its layout is ocamlformat's, and its
-# cases that need no store pass, the census among them. "generate": it
-# builds, and writes each JSON file of specs/src, each bundle and each case
-# of the corpus as the printer writes it of definitions/. Written files reach
-# the checkout as a tar stream on standard output, its progress on standard
-# error, so they are the checkout's user's.
+# the contract documents that name what the model states, and the printer
+# to the files the index lists; the OCaml conformance harness, a dune
+# project of its own in conformance/ocaml, builds, its layout is
+# ocamlformat's, and its cases that need no store pass, the census among
+# them; and the printer writes Protocol into a directory of its own, each
+# file's path on standard output. "generate": it builds, and writes each
+# JSON file of specs/src, each bundle and each case of the corpus as the
+# printer writes it of definitions/, which leave the container as a tar
+# stream on standard output, so they are the checkout's user's. Progress is
+# on standard error.
 compiler() {
   bash "$ROOT/build-tools/ocaml/toolchain-image.sh" "$ROOT" "$ROOT/conformance/ocaml" >&2
   "$RUNTIME" run --rm \
@@ -55,10 +56,55 @@ compiler() {
       dune build --root conformance/ocaml @all
       dune build --root conformance/ocaml @fmt
       printf "==> Testing the conformance harness\n"
-      dune test --root conformance/ocaml' "$1"
+      dune test --root conformance/ocaml
+      printf "==> Printing Protocol\n"
+      dune exec -- xynolog-protocol generate /tmp/printed >&3' "$1"
 }
 
+# The directories the printer writes into. "generate" removes what git ignores
+# in them before it writes the print there, so no file an earlier print wrote
+# outlives it.
+printed_directories=(specs conformance/sdk conformance/worker)
+
+# The printer writes nothing outside printed_directories, Protocol tracks no
+# file it writes, and its .gitignore ignores each one, so a printed tree laid
+# over a checkout leaves it as committed: git check-ignore matches no pattern
+# ("::") to a path it tracks or ignores not.
+census() {
+  local outside
+  outside="$(awk -v directories="${printed_directories[*]}" '
+    BEGIN { count = split(directories, directory, " ") }
+    {
+      for (i = 1; i <= count; i++) if (index($0, directory[i] "/") == 1) next
+      print
+    }' "$1")"
+  if [[ -n "$outside" ]]; then
+    printf '%s\n' "$outside" >&2
+    echo "The printer writes $(wc -l <<< "$outside" | tr -d ' ') files outside ${printed_directories[*]} (above)" >&2
+    exit 1
+  fi
+  local verdicts status=0
+  verdicts="$(git -C "$ROOT" check-ignore --stdin --non-matching --verbose < "$1")" || status=$?
+  if ((status > 1)); then
+    exit "$status"
+  fi
+  local unheld
+  unheld="$(awk -F '\t' '$1 == "::" { print $2 }' <<< "$verdicts")"
+  if [[ -n "$unheld" ]]; then
+    printf '%s\n' "$unheld" >&2
+    echo "Protocol tracks, or does not ignore, $(wc -l <<< "$unheld" | tr -d ' ') files the printer writes (above)" >&2
+    exit 1
+  fi
+  echo "Protocol tracks none of the $(wc -l < "$1" | tr -d ' ') files the printer writes, and ignores each"
+}
+
+output="$(mktemp)"
+trap 'rm -f "$output"' EXIT
+compiler "$TARGET" > "$output"
 case "$TARGET" in
-  generate) compiler generate | tar -C "$ROOT" -xf - ;;
-  validate) compiler validate ;;
+  generate)
+    git -C "$ROOT" clean -f -d -X -q -- "${printed_directories[@]}"
+    tar -C "$ROOT" -xf "$output"
+    ;;
+  validate) census "$output" ;;
 esac

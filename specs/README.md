@@ -1,18 +1,16 @@
 # Specifications
 
-Every file here but this README is generated: the compiler prints it from [`../definitions`](../definitions/), where Protocol is written as OCaml values, and nobody edits it. `src/` is Protocol in machine-readable form, a JSON file for each schema, OpenAPI file and table of `definitions/`: the gateway and Archivist OpenAPI documents, shared schemas and registries, configuration and identity formats, and language-neutral behavior case tables.
-
-To change a file here, change its module in `../definitions` and, from the repository root, run:
+Protocol keeps no file here but this README. The compiler prints the rest from [`../definitions`](../definitions/), where Protocol is written as OCaml values, for whoever reads it; from the repository root:
 
 ```sh
 make generate
 ```
 
-`make validate` then holds Protocol to its rules and refuses any file here that is not as `make generate` writes it.
+`src/` is Protocol in machine-readable form, a JSON file for each schema, OpenAPI file and table of `definitions/`: the gateway and Archivist OpenAPI documents, shared schemas and registries, configuration and identity formats, and language-neutral behavior case tables. `make generate` removes what git ignores here and in the conformance corpus, so no file an earlier print wrote outlives it, then writes `src/`, the two bundles and the corpus, all of which git ignores. To change a file here, change its module in `../definitions`. `make validate` holds Protocol to its rules, prints it, and refuses a file the printer writes that Protocol tracks or does not ignore, or that is outside the directories `make generate` clears.
 
 ## The bundles
 
-The bundles are committed, and the compiler's printer writes them with every other file. `specs/openapi.json` and `specs/archivist.openapi.json` are each OpenAPI document as one file, the outputs for type generation and conformance runs. A bundle names nothing outside itself: a path item is written in its place, and every other file a `$ref` names is a component, by the name its document lists it under, or, unlisted, by its stem, as a schema when a schema names it and otherwise as the kind of its directory (`schemas/` or `responses/`). `make validate` runs the compiler, which holds Protocol to its own rules, OpenAPI's among them (`compiler/lib/protocol_rules.ml`), and each table to its schema. Every JSON file under `src/`, each bundle and each case of the conformance corpus is what the compiler's printer writes of the model: a schema's keywords and a table's members in the model's order, spelled as `JSON.stringify(value, null, 2)` and a newline spell it. So a change to `definitions/` changes the text of only what it means to change.
+The compiler's printer writes the bundles with every other file. `specs/openapi.json` and `specs/archivist.openapi.json` are each OpenAPI document as one file, the outputs for type generation and conformance runs. A bundle names nothing outside itself: a path item is written in its place, and every other file a `$ref` names is a component, by the name its document lists it under, or, unlisted, by its stem, as a schema when a schema names it and otherwise as the kind of its directory (`schemas/` or `responses/`). `make validate` runs the compiler, which holds Protocol to its own rules, OpenAPI's among them (`compiler/lib/protocol_rules.ml`), and each table to its schema. Every JSON file under `src/`, each bundle and each case of the conformance corpus is what the compiler's printer writes of the model: a schema's keywords and a table's members in the model's order, spelled as `JSON.stringify(value, null, 2)` and a newline spell it. So a change to `definitions/` changes the text of only what it means to change.
 
 ## Layout
 
@@ -36,4 +34,4 @@ Cases that require live processes belong in [`../conformance/`](../conformance/R
 
 The [`contract/`](../contract/README.md) directory gives the normative prose. SDK type generators, service implementations, CLI configuration handling, and Desktop integrations stay in their respective repositories ([the root README](../README.md#what-is-here)).
 
-Consumers pin this repository as a Git submodule at `protocol/`. Do not fetch `main` implicitly in a build. Update the pin deliberately, regenerate consumer-owned outputs, and run that consumer's checks.
+Consumers pin this repository as a Git submodule at `protocol/`. Do not fetch `main` implicitly in a build. A consumer that reads a file here prints it in its checkout of the pinned commit, or lays there a tree printed of that commit. Update the pin deliberately, regenerate consumer-owned outputs, and run that consumer's checks.

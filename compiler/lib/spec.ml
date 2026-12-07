@@ -1,7 +1,7 @@
 (* Protocol's model ([t]): what it says that Protocol does not ([refusals]),
-   what of specs/src is not where it places it ([layout]), and what of the
-   directory of the fixtures is not as smelter/extraction-cases.json names it
-   ([fixtures]). A file of specs/src is one of:
+   and what of the directory of the fixtures is not as
+   smelter/extraction-cases.json names it ([fixtures]). A file of specs/src is
+   one of:
    - the two OpenAPI documents (specs/README.md: "the gateway and Archivist
      OpenAPI documents");
    - a path item, which a document's "paths" names, its file named by its
@@ -64,14 +64,6 @@ let refusal file pointer message = { Decode.file; pointer; message }
 
 let refused_at (reference : Decode.reference) message =
   refusal reference.file reference.pointer message
-
-let rec walk root relative =
-  let path = Filename.concat root relative in
-  if Sys.is_directory path then
-    Sys.readdir path |> Array.to_list |> List.sort compare
-    |> List.concat_map (fun name ->
-        walk root (if relative = "" then name else relative ^ "/" ^ name))
-  else [ relative ]
 
 let operations (item : Openapi.path_item) =
   List.filter_map Fun.id [ item.get; item.put; item.post ]
@@ -464,63 +456,6 @@ let misnamed_directories directories =
                 "is a directory named %s, and a directory's name is in kebab \
                  case"
                 name)))
-
-(* What of specs/src at [root] is not where the model places what it holds:
-   a file the model does not know; a case table off an area's top; a
-   directory the model places nothing in not named in kebab case (the model
-   refuses its own: [held_refusals]); and a file not named in kebab case, but
-   a component's file, which is named in PascalCase. *)
-let layout ~root (spec : t) =
-  let on_disk = walk root "" in
-  let held = Hashtbl.create 1024 in
-  List.iter (fun (file, _) -> Hashtbl.replace held file ()) (files spec);
-  let directory_names =
-    let placed =
-      List.sort_uniq compare
-        (Hashtbl.fold (fun file () found -> parents file @ found) held [])
-    in
-    misnamed_directories
-      (List.filter
-         (fun directory -> not (List.mem directory placed))
-         (List.concat_map parents on_disk))
-  in
-  let unknown =
-    List.filter_map
-      (fun file ->
-        if Hashtbl.mem held file then None
-        else Some (refusal file "" "a file the model does not know"))
-      on_disk
-  in
-  let stray_case_tables =
-    List.filter_map
-      (fun file ->
-        if Places.is_case_table file && not (List.mem file spec.table_files)
-        then
-          Some
-            (refusal file ""
-               "is a case table, and a table is at the top of an area")
-        else None)
-      on_disk
-  in
-  let components =
-    List.map fst spec.schemas
-    @ List.map fst spec.parameters
-    @ List.map fst spec.responses
-  in
-  let kebab_files =
-    List.filter_map
-      (fun file ->
-        if List.mem file components || Places.is_kebab (stem file) then None
-        else
-          Some
-            (refusal file ""
-               (Printf.sprintf
-                  "is named %s, and a file that names no component is named in \
-                   kebab case"
-                  (stem file))))
-      on_disk
-  in
-  directory_names @ unknown @ stray_case_tables @ kebab_files
 
 (* What of the directory of the fixtures at [root], the repository's root,
    is not as smelter/extraction-cases.json names it: a directory the table
