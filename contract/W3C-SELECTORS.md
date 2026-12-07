@@ -220,6 +220,17 @@ one. Page geometry is.
 `viewrect` is `left,top,width,height` in **PDF points, origin bottom-left**,
 Y increasing upward. The flip to canvas pixels happens in the browser.
 
+A reader takes the value as RFC 3778 writes one: parameters separated by `&`,
+in any order, each found by its whole name. `page` is a whole number in
+digits, the first page 1; `viewrect` is exactly four numbers separated by
+commas, each a minus sign or not, digits, and a point and digits or not. A
+value without either parameter, with page 0, or with any other viewrect finds
+no region, and no other parameter is read. A writer writes
+`page=P&viewrect=X,Y,W,H`, each number the shortest decimal that reads back as
+that number. *Held by `definitions/tables/annotations/region_cases.ml` for
+reading, and by `definitions/tables/annotations/pdf_locate_cases.ml` for
+writing.*
+
 **One selector per line.** A span crossing three lines produces three
 `FragmentSelector`s, each bounding that line's covered words — not one rectangle
 swallowing the whitespace between them.
@@ -265,6 +276,17 @@ Three shapes are written and read: a rectangle (`<rect>`), a circle
 (`<circle>`) and a polygon (`<polygon>`). Coordinates are in the image's own
 pixels, origin top-left, whatever size it was displayed at when the region was
 drawn. A selector holding any other markup is not read as a region.
+
+A reader reads the markup as SVG draws it. The first `rect`, `circle` or
+`polygon` element in it is the region, found by its exact name; its attributes
+are found by their whole names (`rx` is not `x`), in any order, between either
+quotes, and `x`, `y`, `cx` and `cy` are 0 where it lacks them. A rectangle
+without a width and a height above 0, a circle without a radius above 0, a
+polygon of fewer than three points, and an element with a value that is no
+number draw no region, and neither does markup whose first such element draws
+none. A writer writes `<svg xmlns="http://www.w3.org/2000/svg">`, the region's
+one element and `</svg>`, each number the shortest decimal that reads back as
+that number. *Held by `definitions/tables/annotations/region_cases.ml`.*
 
 **W3C Specification:** [§4.2.8 SvgSelector](https://www.w3.org/TR/annotation-model/#svg-selector)
 
