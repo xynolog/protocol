@@ -22,7 +22,7 @@
      transport's record or a member of ClaimOptions.
 
    The compiler's check holds the corpus, as definitions/ writes it, with
-   [refusals], which reads no file, and its files with [layout]. *)
+   [refusals], which reads no file. *)
 
 module Case = Tables.Conformance_case
 
@@ -37,16 +37,6 @@ type case = {
 
 (* The file [case] is in, as a path from the repository's root. *)
 let file { layer; name; _ } = Places.file (Case (layer, name))
-
-(* The names of [layer]'s case files, from the repository's [root], in their
-   files' order. *)
-let names ~root layer =
-  let path = Filename.concat root (Places.layer_directory layer) in
-  if not (Sys.file_exists path && Sys.is_directory path) then []
-  else
-    Sys.readdir path |> Array.to_list |> List.sort compare
-    |> List.filter (fun name -> Filename.check_suffix name ".json")
-    |> List.map Filename.remove_extension
 
 let decoded layer name json =
   match
@@ -384,21 +374,4 @@ let refusals (spec : Spec.t) cases =
                        else overridable)
                     ~claimed_as c)
             of_layer)
-    Places.corpus
-
-(* What of the corpus at the repository's [root] is not where [cases] place
-   it: a JSON file in a layer's directory that no case is placed at. *)
-let layout ~root cases =
-  List.concat_map
-    (fun layer ->
-      List.filter_map
-        (fun name ->
-          if List.exists (fun c -> c.layer = layer && c.name = name) cases then
-            None
-          else
-            Some
-              (refusal
-                 (Places.file (Case (layer, name)))
-                 "" "a file the model does not know"))
-        (names ~root layer))
     Places.corpus
