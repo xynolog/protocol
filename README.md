@@ -39,8 +39,8 @@ responds, or the one `CONTAINER_RUNTIME` names.
 
 | Target | What it does |
 | --- | --- |
-| `make validate` | The default, and what CI runs: builds and tests the compiler, holds Protocol as `definitions/` writes it with it (`xynolog-protocol check`), builds the OCaml conformance harness and runs its cases that need no store, then prints Protocol and refuses a file the printer writes that Protocol tracks or does not ignore. |
-| `make generate` | Writes each JSON file of `specs/src`, the bundles `specs/openapi.json` and `specs/archivist.openapi.json`, and each case of the conformance corpus as the compiler's printer writes it of `definitions/` (`xynolog-protocol generate`), for whoever reads them. Git ignores them. |
+| `make validate` | The default, and what CI runs: builds and tests the compiler, holds Protocol as `definitions/` writes it with it (`xynolog-protocol check`), builds the OCaml conformance harness and runs its cases that need no store, then prints Protocol and refuses a file the printer writes that Protocol tracks or does not ignore, or that is outside the directories `make generate` clears. |
+| `make generate` | Removes what git ignores in `specs/`, `conformance/sdk` and `conformance/worker`, so no file an earlier print wrote outlives it, then writes each JSON file of `specs/src`, the bundles `specs/openapi.json` and `specs/archivist.openapi.json`, and each case of the conformance corpus as the compiler's printer writes it of `definitions/` (`xynolog-protocol generate`), for whoever reads them. Git ignores them. |
 | `make help` | Lists the targets and variables. |
 
 To change Protocol, edit `definitions/` (and `contract/`, for prose);

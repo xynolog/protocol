@@ -6,7 +6,7 @@ Protocol keeps no file here but this README. The compiler prints the rest from [
 make generate
 ```
 
-`src/` is Protocol in machine-readable form, a JSON file for each schema, OpenAPI file and table of `definitions/`: the gateway and Archivist OpenAPI documents, shared schemas and registries, configuration and identity formats, and language-neutral behavior case tables. `make generate` writes it, the two bundles and the conformance corpus, and git ignores all of them. To change a file here, change its module in `../definitions`. `make validate` holds Protocol to its rules, prints it, and refuses a file the printer writes that Protocol tracks or does not ignore.
+`src/` is Protocol in machine-readable form, a JSON file for each schema, OpenAPI file and table of `definitions/`: the gateway and Archivist OpenAPI documents, shared schemas and registries, configuration and identity formats, and language-neutral behavior case tables. `make generate` removes what git ignores here and in the conformance corpus, so no file an earlier print wrote outlives it, then writes `src/`, the two bundles and the corpus, all of which git ignores. To change a file here, change its module in `../definitions`. `make validate` holds Protocol to its rules, prints it, and refuses a file the printer writes that Protocol tracks or does not ignore, or that is outside the directories `make generate` clears.
 
 ## The bundles
 

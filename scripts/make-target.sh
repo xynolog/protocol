@@ -24,7 +24,7 @@ esac
 # them; and the printer writes Protocol into a directory of its own, each
 # file's path on standard output. "generate": it builds, and writes each
 # JSON file of specs/src, each bundle and each case of the corpus as the
-# printer writes it of definitions/, which reach the checkout as a tar
+# printer writes it of definitions/, which leave the container as a tar
 # stream on standard output, so they are the checkout's user's. Progress is
 # on standard error.
 compiler() {
@@ -61,10 +61,28 @@ compiler() {
       dune exec -- xynolog-protocol generate /tmp/printed >&3' "$1"
 }
 
-# Protocol tracks no file the printer writes, and its .gitignore ignores each
-# one, so a printed tree laid over a checkout leaves it as committed: git
-# check-ignore matches no pattern ("::") to a path it tracks or ignores not.
+# The directories the printer writes into. "generate" removes what git ignores
+# in them before it writes the print there, so no file an earlier print wrote
+# outlives it.
+printed_directories=(specs conformance/sdk conformance/worker)
+
+# The printer writes nothing outside printed_directories, Protocol tracks no
+# file it writes, and its .gitignore ignores each one, so a printed tree laid
+# over a checkout leaves it as committed: git check-ignore matches no pattern
+# ("::") to a path it tracks or ignores not.
 census() {
+  local outside
+  outside="$(awk -v directories="${printed_directories[*]}" '
+    BEGIN { count = split(directories, directory, " ") }
+    {
+      for (i = 1; i <= count; i++) if (index($0, directory[i] "/") == 1) next
+      print
+    }' "$1")"
+  if [[ -n "$outside" ]]; then
+    printf '%s\n' "$outside" >&2
+    echo "The printer writes $(wc -l <<< "$outside" | tr -d ' ') files outside ${printed_directories[*]} (above)" >&2
+    exit 1
+  fi
   local verdicts status=0
   verdicts="$(git -C "$ROOT" check-ignore --stdin --non-matching --verbose < "$1")" || status=$?
   if ((status > 1)); then
@@ -80,12 +98,13 @@ census() {
   echo "Protocol tracks none of the $(wc -l < "$1" | tr -d ' ') files the printer writes, and ignores each"
 }
 
+output="$(mktemp)"
+trap 'rm -f "$output"' EXIT
+compiler "$TARGET" > "$output"
 case "$TARGET" in
-  generate) compiler generate | tar -C "$ROOT" -xf - ;;
-  validate)
-    printed="$(mktemp)"
-    trap 'rm -f "$printed"' EXIT
-    compiler validate > "$printed"
-    census "$printed"
+  generate)
+    git -C "$ROOT" clean -f -d -X -q -- "${printed_directories[@]}"
+    tar -C "$ROOT" -xf "$output"
     ;;
+  validate) census "$output" ;;
 esac

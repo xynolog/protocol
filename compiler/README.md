@@ -22,11 +22,15 @@ conformance harness in
 
 Each refusal is printed with its file and JSON pointer, and any refusal fails
 the run. `make validate` runs `check` and `make generate` runs `generate`,
-in the OCaml toolchain's container. `make validate` then prints Protocol
-into a directory of its own and, on the host, refuses each file the printer
-writes that git tracks or ignores by no pattern of Protocol's `.gitignore`
-([`../scripts/make-target.sh`](../scripts/make-target.sh)), so a printed
-tree laid over a checkout leaves it as committed.
+in the OCaml toolchain's container
+([`../scripts/make-target.sh`](../scripts/make-target.sh)). `make generate`
+then, on the host, removes what git ignores in the directories the printer
+writes into, and writes the print there, so no file an earlier print wrote
+outlives it. `make validate` then prints Protocol into a directory of its
+own and, on the host, refuses each file the printer writes that git tracks
+or ignores by no pattern of Protocol's `.gitignore`, or that is outside
+those directories, so a printed tree laid over a checkout leaves it as
+committed.
 
 ## What is where
 
