@@ -199,6 +199,9 @@ type run = {
   recv_traced : owed Dynarray.t;
       (** Under a tracer that records: each frame sent in no trace, which must
           have been delivered in its [bus.recv] span's context. *)
+  elsewhere : string Dynarray.t;
+      (** In a worker case: the id of each trace a step's [continuing] had its
+          driver run a held job's operation in, the trace of no job. *)
 }
 
 let problem run text = Dynarray.add_last run.problems text
@@ -1163,6 +1166,12 @@ let operate run (step : Conformance.driver) =
          | Some at -> Dynarray.set run.listening at (channel, now)
          | None -> Dynarray.add_last run.listening (channel, now))
      | _ -> ());
+  (match List.assoc_opt "continuing" args with
+  | Some (`String carried) -> (
+      match traceparent carried with
+      | Some (trace, _, _) -> Dynarray.add_last run.elsewhere trace
+      | None -> failf "continuing %s is no W3C traceparent" carried)
+  | _ -> ());
   let id = Driver.send run.driver step.driver args in
   match step.as_ with
   | Some name ->
@@ -1964,6 +1973,101 @@ let traces run (otlp : Otlp.t option) =
                 more than one trace"
                job))
     fresh;
+  (* A held job's operation its driver ran in another trace, as a worker's
+     code serving something else does, sends its message in the job's trace
+     all the same: no message of a job is in a trace a step's [continuing]
+     named. A tracer that records exports the driver's span in that trace, so
+     a driver that did not enter it is told apart from a worker that left
+     it. *)
+  Dynarray.iter
+    (fun trace ->
+      List.iter
+        (fun (r : Client_proxy.request) ->
+          match r.json with
+          | Some body
+            when Option.bind (member "payload" body) (member "jobId") <> None
+                 && trace_of r = Some trace ->
+              said
+                (Printf.sprintf
+                   "sent %s of %s in the trace %s its driver ran the job's \
+                    operation in, which is no job's"
+                   (Option.value ~default:"a message"
+                      (string_member "channel" body))
+                   (match
+                      Option.bind (member "payload" body) (member "jobId")
+                    with
+                   | Some (`String job) -> job
+                   | _ -> "a job")
+                   trace)
+          | _ -> ())
+        (emits run);
+      Option.iter
+        (fun (otlp : Otlp.t) ->
+          if
+            not
+              (Dynarray.exists
+                 (fun (s : Otlp.span) -> s.trace_id = trace)
+                 otlp.spans)
+          then
+            said
+              (Printf.sprintf
+                 "exported no span in the trace %s, which a step's continuing \
+                  had its driver run an operation in"
+                 trace))
+        recorded)
+    run.elsewhere;
+  (* A message a worker's code sends from inside its span for a job is sent
+     in a span that span holds, so a worker's spans for a job hold its
+     messages. Held where the tracer records and the case runs every
+     operation of a job in the driver's span for it: none in another trace. *)
+  (match recorded with
+  | Some otlp when Dynarray.length run.elsewhere = 0 ->
+      let exported = Dynarray.to_list otlp.spans in
+      let parent_of id =
+        Option.bind
+          (List.find_opt (fun (s : Otlp.span) -> s.span_id = id) exported)
+          (fun (s : Otlp.span) -> s.parent_span_id)
+      in
+      let opened_for job =
+        List.filter_map
+          (fun (s : Otlp.span) ->
+            match List.assoc_opt "job.id" s.attributes with
+            | Some (Otlp.Text j) when j = job -> Some s.span_id
+            | _ -> None)
+          exported
+      in
+      (* Each span's parent, up to a bound, so a cycle a broken exporter
+         reports cannot hang the suite. *)
+      let rec held_by spans depth id =
+        List.mem id spans
+        || depth > 0
+           &&
+           match parent_of id with
+           | Some parent -> held_by spans (depth - 1) parent
+           | None -> false
+      in
+      List.iter
+        (fun (r : Client_proxy.request) ->
+          match (r.json, sent_in r) with
+          | Some body, Some (_, span, _) -> (
+              match Option.bind (member "payload" body) (member "jobId") with
+              | Some (`String job) -> (
+                  match opened_for job with
+                  | [] -> ()
+                  | spans ->
+                      if not (held_by spans 64 span) then
+                        said
+                          (Printf.sprintf
+                             "sent %s of %s in the span %s, which no span its \
+                              driver opened for the job holds, though the \
+                              driver sent it from that span"
+                             (Option.value ~default:"a message"
+                                (string_member "channel" body))
+                             job span))
+              | _ -> ())
+          | _ -> ())
+        (emits run)
+  | _ -> ());
   Dynarray.to_list against
 
 (* Run [case] against the driver [command] starts, on [world]'s gateway.
@@ -2018,6 +2122,7 @@ let run_case world command (case : Corpus.case) =
       handed_over = Dynarray.create ();
       handed_traceless = Dynarray.create ();
       recv_traced = Dynarray.create ();
+      elsewhere = Dynarray.create ();
     }
   in
   let bind name value = Bindings.bind run.bindings name value in

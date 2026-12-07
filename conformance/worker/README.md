@@ -58,7 +58,10 @@ was handed. So it fails a worker that:
 - sends two claims in one trace, or a claim under no trace;
 - sends a claim in the trace of a span opened for a job that claim did not
   hand over;
-- runs a job outside the trace of the claim that handed it over.
+- runs a job outside the trace of the claim that handed it over;
+- sends a message of a job from its driver's span for the job in a span
+  that span does not hold, where the case runs every operation of the job
+  in that span.
 
 A job the backend hands over by `carry`, in a frame that carries no trace,
 has a trace of its own all the same (WORKER-CONTRACT T1), whatever tracer the
@@ -71,6 +74,14 @@ read the job in (no `telemetry`, or `dropped`), or unsampled where one does
 (`recorded`). A `recorded` case also fails a worker whose fresh trace is not
 that of a `bus.recv:job:claimed` span it exported with no parent, or that
 runs the job in a span of another trace than its messages'.
+
+A held job sends every message in its own trace, whatever trace the code
+that sends it is in. A case has its driver run an operation of the job in
+another trace (`continuing`, [The worker driver](#the-worker-driver)), and
+every case fails a worker that sends a message of a job in a trace it was
+run in that way. A `recorded` case also fails a driver that exported no span
+in that trace, so a driver that never entered it does not pass for a worker
+that kept out of it.
 
 ## The backend
 
@@ -130,6 +141,13 @@ as an SDK's driver does
 ([sdk/README.md § The driver protocol](../sdk/README.md#the-driver-protocol)),
 its sampler dropping every span when `OTEL_TRACES_SAMPLER` is `always_off`.
 
+**An operation given `continuing` is run in another trace**, as a worker's
+code serving something else runs it. `start`, `progress`, `checkpoint`,
+`commit`, `complete`, `fail` and `cancel` each take `continuing`, a W3C
+`traceparent`. The driver runs the operation in a span of its own,
+`elsewhere`, whose parent is that trace context, and not in its span for the
+job. The `elsewhere` span carries no `job.id`.
+
 **The end of its input is not a stop.** When the suite is done with a driver
 it ends the driver's input, and the driver exits as a worker that is killed
 does: it says nothing more, of a job it holds or of anything else. Only
@@ -186,7 +204,7 @@ that is quiet has told the suite nothing the case has not read.
 | `commit-ack-lost` | A5, A6 |
 | `commit-probe-refused`, `commit-probe-unreachable` | A5, A6 |
 | `commit-refused` | A5, A6 |
-| `job-trace`, `job-trace-traceless`, `job-trace-untraced`, `job-trace-dropped` | T1 |
+| `job-trace`, `job-trace-traceless`, `job-trace-untraced`, `job-trace-dropped`, `job-trace-elsewhere` | T1 |
 
 Nothing holds the two to each other: that every case is named by a rule of
 the contract, and that a case's `source` names a section in which a rule is
@@ -197,6 +215,7 @@ held by it, is kept by hand.
 | Rule | Why no case holds it |
 |---|---|
 | A2, A3, an annotation's `id` | The suite plays the record, so it cannot show what the record does with an `id`, or with none: that is held by the [Archivist suite](../ocaml/archivist/README.md). And no driver builds an annotation: a case hands it one already made. |
+| T1, for the question an unacknowledged commit asks | `browse:annotation-requested` names no job, so the suite cannot tell whose message it is, or hold the trace it is sent in to the job's. Each SDK's own tests hold it. |
 
 **For TypeScript, `handover` cannot fail by a fault in the worker.** Its
 transport reports no change of state when a stream hands over, so a worker is
