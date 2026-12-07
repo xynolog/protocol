@@ -36,7 +36,7 @@ An annotation's `motivation` says why it was made, and decides its body:
 |---|---|---|
 | `highlighting` | This passage matters | none |
 | `commenting` | A note on the passage | the comment's text |
-| `assessing` | A judgement of the passage | the assessment's text |
+| `assessing` | A judgement of the passage | the assessment's text, or none: the text is optional |
 | `tagging` | The passage's role in a structure | a category, and the id of the [tag schema](FRAME.md#tag-schemas) it belongs to |
 | `linking` | The passage refers to something | entity types, and once [bound](BIND.md), the resource it refers to |
 
