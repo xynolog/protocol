@@ -39,9 +39,23 @@ let world name ~make ~close =
                 close world );
         world
 
+(* [tests], each run with SIGPIPE ignored, as Eio runs: a write to a peer
+   that has closed fails with EPIPE in the fiber that wrote it. testo starts
+   each worker by handling SIGPIPE with exit. A handler runs on the
+   scheduler's stack, in no fiber, so that exit's [close_current] performs
+   an effect nothing handles, and the worker dies with its case unfinished. *)
+let ignoring_broken_pipes tests env =
+  List.map
+    (fun (test : Testo.t) ->
+      Testo.update test ~func:(fun () ->
+          Sys.set_signal Sys.sigpipe Signal_ignore;
+          test.func ()))
+    (tests env)
+
 (* testo's command line [argv], run inside [Run.main]. [workers] is how many
    workers a run starts unless [argv] says otherwise. *)
 let main ~project ~workers ~argv tests =
+  let tests = ignoring_broken_pipes tests in
   let code = ref 0 in
   Run.main (fun () ->
       at_exit close_current;
