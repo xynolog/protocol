@@ -9,8 +9,8 @@ open Xynolog_conformance
 
 let broadcast = "beckon:focus"
 
-(* A broadcast whose payload is free text. *)
-let text_channel = "browse:entity-type-clicked"
+(* A channel any principal may emit whose payload is free text. *)
+let text_channel = "match:resources-requested"
 let failf format = Printf.ksprintf failwith format
 
 (* [body] on a proxy in front of [world]'s gateway. *)
@@ -124,15 +124,15 @@ let rechunked world =
   in
   (* Text whose characters are several bytes each, so that a byte at a time
      splits them. *)
-  let entity_type = "naïve — 日本語 😀" in
-  let payload = `Assoc [ ("entityType", `String entity_type) ] in
+  let search = "naïve — 日本語 😀" in
+  let payload = `Assoc [ ("search", `String search) ] in
   status "the emit" 202
     (World.emit world
        (World.person world "emitter")
        (`Assoc [ ("channel", `String text_channel); ("payload", payload) ]));
   let received = Bus_stream.frame watcher text_channel in
   Check.matching "the frame's payload"
-    [ ("entityType", `String entity_type) ]
+    [ ("search", `String search) ]
     received.payload;
   let stream =
     match Dynarray.find_opt (path_is "/bus/subscribe") proxy.requests with

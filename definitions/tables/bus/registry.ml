@@ -3348,12 +3348,13 @@ let v =
                  nothing behind — every `browse:*` request, and the three \
                  lookups that merely resolve a token or a summary.";
               String
-                "The domain is exactly the EMITTABLE set: an operation's \
-                 request, or a `kind: command`. Inbound replies, broadcast \
-                 events and in-process UI signals are absent because nobody \
-                 emits them at the gateway, so the question does not arise. \
-                 Every emittable channel names one side or the other and the \
-                 generator refuses — there is no default.";
+                "The domain is an operation's request or a `kind: command`: \
+                 the channels that ask the knowledge base to act. Replies and \
+                 events are absent because they report what has already \
+                 happened, and in-process signals because they never reach the \
+                 gateway, so the question does not arise. Every channel of the \
+                 domain names one side or the other, and the compiler refuses \
+                 one that names neither — there is no default.";
               String
                 "The gateway reads this to decide when the record learns a \
                  principal's name: a `_userId` stamp is NOT the test, because \
@@ -3414,6 +3415,130 @@ let v =
               "yield:clone-resource-requested";
               "yield:clone-token-requested";
             ];
+        };
+      may_emit =
+        {
+          doc =
+            [
+              String
+                "Who may emit a channel through the gateway's `/bus/emit`: any \
+                 principal, a principal whose token carries one role, or \
+                 nobody. The gateway refuses an emit from anyone else, before \
+                 it reads the payload.";
+              String
+                "What a channel requires follows from what it is, so it is the \
+                 same in every deployment: an event of the record says the \
+                 record changed, and only what keeps the record may announce \
+                 it. Who holds a role is each deployment's, granted at its \
+                 issuer (definitions/tables/principals/roles.ml); whether one \
+                 request is granted is the answering service's.";
+              String
+                "Two classes are derived, not listed: an operation's result \
+                 and failure need the role `replies` names, since only a \
+                 service answers a request, and an inProcess channel is \
+                 emitted by nobody, since it never crosses. Every other \
+                 channel names exactly one member, and the compiler refuses \
+                 one that names none — there is no default.";
+            ];
+          anyone =
+            [
+              "yield:create";
+              "yield:clone-persist";
+              "yield:update";
+              "yield:clone-token-requested";
+              "yield:clone-resource-requested";
+              "yield:clone-create";
+              "mark:create-request";
+              "mark:delete";
+              "mark:archive";
+              "mark:unarchive";
+              "mark:update-entity-types";
+              "mark:commit";
+              "frame:add-entity-type";
+              "frame:add-tag-schema";
+              "bind:update-body";
+              "match:search-requested";
+              "match:resources-requested";
+              "match:limits-requested";
+              "gather:requested";
+              "gather:resource-requested";
+              "gather:summary-requested";
+              "gather:referenced-by-requested";
+              "gather:limits-requested";
+              "browse:resource-requested";
+              "browse:resources-requested";
+              "browse:annotation-requested";
+              "browse:events-requested";
+              "browse:annotation-history-requested";
+              "browse:entity-types-requested";
+              "browse:tag-schemas-requested";
+              "browse:engines-requested";
+              "browse:profiles-requested";
+              "browse:kb-requested";
+              "browse:directory-requested";
+              "browse:click";
+              "browse:resource-open";
+              "browse:resource-viewed";
+              "beckon:focus";
+              "beckon:sparkle";
+              "job:cancel-requested";
+              "job:limits-requested";
+              "job:status-requested";
+              "job:create";
+              "job:claim";
+              "weave:rebuild";
+              "smelt:rebuild-anchors";
+            ];
+          roles =
+            [
+              {
+                role = "xynolog-worker";
+                channels =
+                  [
+                    "job:start";
+                    "job:report-progress";
+                    "job:complete";
+                    "job:fail";
+                    "job:checkpoint";
+                    "job:cancel";
+                  ];
+              };
+              {
+                role = "xynolog-service";
+                channels =
+                  [
+                    "yield:created";
+                    "yield:cloned";
+                    "yield:updated";
+                    "yield:moved";
+                    "yield:representation-added";
+                    "yield:representation-removed";
+                    "mark:added";
+                    "mark:removed";
+                    "mark:body-updated";
+                    "mark:entity-tag-added";
+                    "mark:entity-tag-removed";
+                    "mark:archived";
+                    "mark:unarchived";
+                    "mark:update-body";
+                    "mark:body-update-failed";
+                    "frame:entity-type-added";
+                    "frame:tag-schema-added";
+                    "principal:profiled";
+                    "principal:profile";
+                    "job:started";
+                    "job:assigned";
+                    "job:completed";
+                    "job:failed";
+                    "job:assign";
+                    "job:queued";
+                    "weave:applied";
+                    "smelt:settled";
+                  ];
+              };
+            ];
+          nobody = [ "bus:resume-gap"; "session:joined"; "session:left" ];
+          replies = "xynolog-service";
         };
       trace =
         {

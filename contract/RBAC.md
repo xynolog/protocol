@@ -4,7 +4,7 @@ What a caller's role decides in Xynolog, which is very little. For how callers a
 
 ## One decision: authenticated, or not
 
-The gateway makes one authorization decision for every request: the caller's token verifies, or the answer is **401**. No gateway route returns 403, because no gateway route consults a role to decide whether a person may do something.
+The gateway makes one authorization decision for every request: the caller's token verifies, or the answer is **401**. It consults a role in one place, `POST /bus/emit`, and there for what a channel is, not for what a person may do ([Who may emit a channel](#who-may-emit-a-channel)). No gateway route consults a role to decide whether a person may do something to the knowledge base.
 
 - **Every authenticated person can read and write everything** in the knowledge base. There is no permission per resource, per annotation or per person.
 - **There are no human roles.** The principal the gateway builds from a person's token carries no role, flag or group that any route reads.
@@ -18,8 +18,8 @@ A role is a string in a flat `roles` array at the top level of a token. It is de
 
 | Role | Marks | What it permits |
 |---|---|---|
-| `xynolog-service` | A service's account: one of Xynolog's own processes, not a person | Reading through the archivist |
-| `xynolog-worker` | A principal that may run jobs | Claiming a job: the dispatcher admits a `job:claim` only from a token that carries it |
+| `xynolog-service` | A service's account: one of Xynolog's own processes, not a person | Reading through the archivist; emitting the channels only a service emits, among them every event of the record and every operation's reply |
+| `xynolog-worker` | A principal that may run jobs | Claiming a job: the dispatcher admits a `job:claim` only from a token that carries it; emitting a job's lifecycle |
 
 Every one of Xynolog's services carries `xynolog-service`, so it proves a caller is a service and nothing finer. `xynolog-worker` is a separate grant, made only to workers.
 
@@ -28,6 +28,18 @@ Every one of Xynolog's services carries `xynolog-service`, so it proves a caller
 **The gateway stamps roles; a client never sets them.** On every emit the gateway clears whatever `_roles` the payload carried and writes the verified token's. A service that reads `_roles` reads what the gateway verified. See [identity on the bus](EVENT-BUS.md#identity-_userid-and-_roles-are-gateway-stamped).
 
 **A role is an authorization fact, never provenance.** It is read when a request is admitted and is not recorded. What the record keeps about who did something is their DID.
+
+## Who may emit a channel
+
+The bus registry's `mayEmit` ([registry.ml](../definitions/tables/bus/registry.ml)) names, for each channel, who may emit it through `POST /bus/emit`: any principal, a principal whose token carries one role, or nobody. An operation's result and failure need the role it names for replies, and a channel that never leaves a process is emitted by nobody. The gateway refuses an emit by anyone else before it reads the payload: 403 when the principal lacks the role, 400 when no principal may emit the channel.
+
+Each decision about an emit is made where its answer can be known:
+
+- **What a channel requires is Protocol's,** the same in every deployment, because it follows from what the channel is. An event of the record says the record changed, and a reply answers a request, so only a service emits either. A request asks, so any principal may send one.
+- **Who holds a role is the deployment's,** granted at its issuer.
+- **Whether a request is granted is the service's that answers it,** as the dispatcher decides a `job:claim`.
+
+A 403 holds no `Idempotency-Key`: once the principal holds the role, the same emit under the same key is carried out.
 
 ## What a role changes about limits
 

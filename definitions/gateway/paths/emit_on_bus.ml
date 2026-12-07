@@ -14,6 +14,15 @@ let v =
               "Publishes one frame. The channel must be one the bus registry \
                declares, and the payload must match the schema its entry \
                names.\n\n\
+               **Who may emit.** The registry's `mayEmit` names, for each \
+               channel, who may emit it: any principal, a principal whose \
+               token carries one role, or nobody. An operation's result and \
+               failure need the role `mayEmit.replies` names, and a channel \
+               that never leaves a process is emitted by nobody. An emit on a \
+               channel nobody emits is refused 400, and one by a principal \
+               without the channel's role 403, before its payload is read. \
+               Whether a request is then granted is the service's that answers \
+               it.\n\n\
                **Identity.** The verified holder's DID is written to the \
                payload as `_userId` and the token's roles as `_roles`, \
                replacing anything the caller put there. `_userId` is the only \
@@ -28,14 +37,14 @@ let v =
                every attempt at it. A key is its principal's: another \
                principal's key of the same text is another key. Once an emit \
                has an outcome another attempt would get again (an acceptance, \
-               or a refusal other than 401, 429 and 503), the gateway holds \
-               its key for `x-xynolog-limits.idempotencySeconds`, on every \
-               replica, and an emit with that key is not carried out again. \
-               With the body the key was first sent with, it is answered as \
-               the first was, status and body; with another body, it is \
-               refused 422. One that arrives while the first is still being \
-               carried out waits for it, then is answered the same way; a \
-               first attempt that has not settled within `emitTimeoutMs` \
+               or a refusal other than 401, 403, 429 and 503), the gateway \
+               holds its key for `x-xynolog-limits.idempotencySeconds`, on \
+               every replica, and an emit with that key is not carried out \
+               again. With the body the key was first sent with, it is \
+               answered as the first was, status and body; with another body, \
+               it is refused 422. One that arrives while the first is still \
+               being carried out waits for it, then is answered the same way; \
+               a first attempt that has not settled within `emitTimeoutMs` \
                (definitions/tables/client/timing.ml) is taken as never carried \
                out. A refusal another attempt may not get holds nothing, so \
                the attempt after it is carried out afresh.\n\n\
@@ -138,7 +147,8 @@ let v =
                     {
                       description =
                         "The body is not JSON or does not match \
-                         BusEmitRequest; the channel is not in the registry; \
+                         BusEmitRequest; the channel is not in the registry, \
+                         or is one no principal may emit through the gateway; \
                          the payload does not match the channel's schema; a \
                          registry operation's request carries a correlationId \
                          and no clientId; or the emit carries no \
@@ -160,6 +170,30 @@ let v =
                           ];
                     } );
                 ("401", Ref (Author.file_ref Unauthorized.v));
+                ( "403",
+                  Inline
+                    {
+                      description =
+                        "The channel is one only a principal holding a role \
+                         may emit, and the token does not carry it. Nothing is \
+                         published, and the key is not held: once the \
+                         principal holds the role, the same emit under the \
+                         same key is carried out.";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas.Error_response.v)
+                                    ();
+                              } );
+                          ];
+                    } );
                 ( "409",
                   Inline
                     {

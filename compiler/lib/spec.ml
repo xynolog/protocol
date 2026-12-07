@@ -1010,7 +1010,14 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
       ~text:(fun file -> List.assoc_opt file texts)
       ~read_json files
   in
-  let registry_rules = Registry_rules.refusals ~read_json tables.bus_registry in
+  let registry_rules =
+    Registry_rules.refusals ~read_json
+      ~roles:
+        (List.map
+           (fun (r : Tables.Principals_roles.roles_item) -> r.role)
+           tables.principals_roles.roles)
+      tables.bus_registry
+  in
   let followed_rules = Followed_rules.refusals ~read_json tables.bus_registry in
   let jobs_rules = Jobs_rules.refusals ~ids ~read_json in
   let archivist_rules = Archivist_rules.refusals ~ids ~read_json in

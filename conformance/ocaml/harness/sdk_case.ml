@@ -2159,7 +2159,11 @@ let run_case world command (case : Corpus.case) =
     | _ -> Driver.start command
   in
   let subject = "client-" ^ Fresh.uuid () in
-  let participant_roles = [ Protocol.service_role () ] in
+  (* The participant answers as a service and reports a job's progress as a
+     worker, so it holds both roles a worker service holds. *)
+  let participant_roles =
+    [ Protocol.service_role (); Protocol.worker_role () ]
+  in
   let participant_token, participant_did =
     World.agent world ~roles:participant_roles
       ("conformance-participant-" ^ Fresh.uuid ())

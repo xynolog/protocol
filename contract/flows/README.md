@@ -25,7 +25,7 @@ Every operation on a knowledge base belongs to one of eight verbs. Each is a con
 |---|---|---|
 | **[Beckon](BECKON.md)** | Points another participant at a passage, or opens a resource on their screen | Analyst, Marker, a guide |
 
-A participant mixes them freely. An agent that annotates uses Mark, Browse and Beckon. One that writes new resources uses Gather and Yield. The bus does not care who emits a frame, only that the frame is what its channel carries.
+A participant mixes them freely. An agent that annotates uses Mark, Browse and Beckon. One that writes new resources uses Gather and Yield. Any participant may send a verb's requests and Beckon's signals; what the record then holds is announced by the services alone (the bus registry's `mayEmit`).
 
 ## How they feed each other
 

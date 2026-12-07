@@ -15,10 +15,11 @@ Every channel belongs to exactly one of these, and the generators refuse a chann
 | **Event** | A fact announced after it happened | Set by its audience: **everyone**, the clients viewing one resource (**scoped**), or the services that name it (**declared**) |
 | **In-process** | A signal on a client's or a service's own bus | Nobody else. It never crosses the wire |
 
-Two more facts are declared beside the class:
+Three more facts are declared beside the class:
 
 - **Recorded.** Whether the channel is an event of the record, appended to the event log.
-- **Effect.** For a channel a client can emit: whether emitting it **writes** to the knowledge base or only **reads** from it.
+- **Effect.** For a request or a command: whether emitting it **writes** to the knowledge base or only **reads** from it.
+- **May emit.** Who may emit the channel through `POST /bus/emit`: any principal, a principal holding one role, or nobody. An operation's reply needs the role the registry names for replies, and an in-process channel is emitted by nobody. See [RBAC.md](RBAC.md#who-may-emit-a-channel).
 
 ## Events of the record
 

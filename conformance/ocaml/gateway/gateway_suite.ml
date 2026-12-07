@@ -20,6 +20,7 @@ let suite : Xynolog_conformance.Suite.t =
             Bounds.tests;
             Replicas.tests;
             Emit.tests;
+            Emitters.tests;
             Refusals.tests;
             Edge.tests;
             Tokens.tests;

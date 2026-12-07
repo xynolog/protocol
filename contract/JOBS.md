@@ -60,10 +60,10 @@ dispatcher's other inputs are the environment variables
 for it: its service account, `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET`, the bus log, and
 the telemetry variables.
 
-**Access to the job channels is open.** Any authenticated principal may emit any of the nine
-channels, and the dispatcher acts on the job the frame names. The one capability check is
-`job:claim`'s worker role. This is the system's model — Xynolog has no access control
-([RBAC.md](RBAC.md)) — not a gap particular to jobs.
+**Who may emit a job channel is the bus registry's `mayEmit`.** Any authenticated principal may
+send the four requests. Only a principal whose token carries `xynolog-worker` may emit the five
+one-way channels, and the gateway refuses anyone else 403. The dispatcher admits a `job:claim` only
+from a worker, and acts on the job a one-way frame names. See [RBAC.md](RBAC.md).
 
 ## The job record
 

@@ -183,8 +183,8 @@ let invalid (w : World.t) =
       ( "a payload that does not match",
         body request ~payload:(`Assoc [ ("resourceId", `Int 7) ]) );
       ( "a string where the schema says integer — never converted",
-        body "tabs:reorder"
-          ~payload:(fields [ ("oldIndex", "1"); ("newIndex", "2") ]) );
+        body "match:resources-requested"
+          ~payload:(fields [ ("search", "tide"); ("limit", "10") ]) );
       ("an empty scope", body broadcast ~payload:resource ~scope:"");
     ]
 

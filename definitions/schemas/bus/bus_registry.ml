@@ -643,6 +643,77 @@ let v =
                  ]
                ~required:[ "doc"; "writes"; "reads" ]
                ~additional_properties:(Boolean_schema false) () );
+           ( "mayEmit",
+             Author.schema ~type_:[ Object ]
+               ~properties:
+                 [
+                   ( "doc",
+                     Author.schema
+                       ~ref_:
+                         (Author.local "/properties/docs/properties/eventName")
+                       () );
+                   ( "anyone",
+                     Author.schema
+                       ~description:"The channels any principal may emit."
+                       ~type_:[ Array ]
+                       ~items:
+                         (Author.schema
+                            ~ref_:
+                              (Author.local
+                                 "/properties/channels/items/oneOf/0/properties/channel")
+                            ())
+                       ~unique_items:true () );
+                   ( "roles",
+                     Author.schema
+                       ~description:
+                         "Each role, with the channels only a principal \
+                          holding it may emit."
+                       ~type_:[ Array ]
+                       ~items:
+                         (Author.schema ~type_:[ Object ]
+                            ~properties:
+                              [
+                                ( "role",
+                                  Author.schema ~description:"The role."
+                                    ~type_:[ String ] ~min_length:1 () );
+                                ( "channels",
+                                  Author.schema
+                                    ~description:
+                                      "The channels only its holders may emit."
+                                    ~type_:[ Array ]
+                                    ~items:
+                                      (Author.schema
+                                         ~ref_:
+                                           (Author.local
+                                              "/properties/channels/items/oneOf/0/properties/channel")
+                                         ())
+                                    ~unique_items:true () );
+                              ]
+                            ~required:[ "role"; "channels" ]
+                            ~additional_properties:(Boolean_schema false) ())
+                       () );
+                   ( "nobody",
+                     Author.schema
+                       ~description:
+                         "The channels no principal may emit, which the \
+                          gateway publishes itself."
+                       ~type_:[ Array ]
+                       ~items:
+                         (Author.schema
+                            ~ref_:
+                              (Author.local
+                                 "/properties/channels/items/oneOf/0/properties/channel")
+                            ())
+                       ~unique_items:true () );
+                   ( "replies",
+                     Author.schema
+                       ~description:
+                         "The role a principal must hold to emit an \
+                          operation's result or failure."
+                       ~type_:[ String ] ~min_length:1 () );
+                 ]
+               ~required:[ "doc"; "anyone"; "roles"; "nobody"; "replies" ]
+               ~additional_properties:(Boolean_schema false) () );
            ( "trace",
              Author.schema
                ~description:
@@ -699,6 +770,7 @@ let v =
            "kind";
            "audience";
            "effect";
+           "mayEmit";
            "trace";
            "stamps";
          ]

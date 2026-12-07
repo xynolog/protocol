@@ -1,19 +1,24 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
-(* A job:report-progress payload whose [member] is the number [text] states
-   ({"$number": text}): its percentage, a number its type names, or carried,
-   a member it does not name. *)
-let progress member text =
-  let number text = `Assoc [ ("$number", `String text) ] in
+(* A browse:click payload whose [member] is the number [text] states
+   ({"$number": text}): its anchorRect's x, a number its type names, or
+   carried, a member it does not name. Any principal may emit browse:click. *)
+let clicked member text =
+  let number name =
+    `Assoc [ ("$number", `String (if name = member then text else "0")) ]
+  in
   `Assoc
     ([
-       ("resourceId", `String "res-1");
-       ("jobId", `String "job-1");
-       ("jobType", `String "mark");
-       ("percentage", number (if member = "percentage" then text else "0"));
+       ("annotationId", `String "ann-1");
+       ( "anchorRect",
+         `Assoc
+           (List.map
+              (fun edge -> (edge, number edge))
+              [ "x"; "y"; "width"; "height"; "top"; "right"; "bottom"; "left" ])
+       );
      ]
-    @ if member = "carried" then [ ("carried", number text) ] else [])
+    @ if member = "carried" then [ ("carried", number "carried") ] else [])
 
 (* Each case of specs/src/json/number-cases.json, emitted as each of the two
    members: given as the text it is read as, and written as the text it is
@@ -30,8 +35,8 @@ let emitted =
                 with_ =
                   Some
                     [
-                      ("channel", `String "job:report-progress");
-                      ("payload", progress member row.read);
+                      ("channel", `String "browse:click");
+                      ("payload", clicked member row.read);
                     ];
                 returns = None;
                 fails = None;
@@ -47,8 +52,8 @@ let emitted =
                   Some
                     (`Assoc
                        [
-                         ("channel", `String "job:report-progress");
-                         ("payload", progress member row.written);
+                         ("channel", `String "browse:click");
+                         ("payload", clicked member row.written);
                          ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                        ]);
                 token = None;
@@ -59,7 +64,7 @@ let emitted =
                 waited = None;
               };
           ])
-        [ "percentage"; "carried" ])
+        [ "x"; "carried" ])
     Definitions_tables.Json.Number_cases.cases
 
 let v =
@@ -73,7 +78,7 @@ let v =
          written as the case's written text, byte for byte";
       source =
         "contract/TRANSPORT-CONTRACT.md; \
-         definitions/tables/json/number_cases.ml; JobReportProgressCommand";
+         definitions/tables/json/number_cases.ml; BrowseClickEvent; AnchorRect";
       planes = Some [ In_process ];
       tier = None;
       telemetry = None;

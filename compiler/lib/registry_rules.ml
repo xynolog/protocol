@@ -2,8 +2,10 @@
    contract/EVENT-BUS.md for the rules).
 
    Its lists: each channel is declared once and named only where declared;
-   each crossing channel declares its kind and audience, and each emittable
-   one its effect, with no default for any; each payload field the bus
+   each crossing channel declares its kind and audience, each request and
+   command its effect, and each channel that crosses and is no reply who may
+   emit it, from roles principals/roles.json declares, with no default for
+   any; each payload field the bus
    writes, the trace's and the stamps', is a name that begins with [_] and a
    letter; and each operation's failure carries a CommandError, or a
    component that composes one with allOf.
@@ -28,7 +30,7 @@ let name : R.channels_item -> string = function
   | Empty { channel; _ } ->
       channel
 
-let lists (reg : R.t) =
+let lists ~roles (reg : R.t) =
   let problems = ref [] in
   let refuse pointer fmt =
     Printf.ksprintf
@@ -206,10 +208,10 @@ let lists (reg : R.t) =
             channel
       | _ -> ())
     (indexed reg.channels);
-  (* Who emits a channel: whether that emit changes the knowledge base is
+  (* Whether emitting a request or a command changes the knowledge base is
      declared, since the gateway reads it to decide whether an emit was an
      act. *)
-  let emittable = requests @ reg.kind.command in
+  let acts = requests @ reg.kind.command in
   let effect_of = Hashtbl.create 64 in
   List.iter
     (fun (side, list) ->
@@ -229,10 +231,10 @@ let lists (reg : R.t) =
                    changes the knowledge base or it does not"
                   ch prior side
             | None -> Hashtbl.replace effect_of ch side);
-            if not (List.mem ch emittable) then
+            if not (List.mem ch acts) then
               refuse at
-                "effect.%s names %S, which nobody emits: the domain is an \
-                 operation's request or a kind.command"
+                "effect.%s names %S, which is neither an operation's request \
+                 nor a kind.command: only those ask the knowledge base to act"
                 side ch))
         list)
     [ ("writes", reg.effect_.writes); ("reads", reg.effect_.reads) ];
@@ -240,10 +242,90 @@ let lists (reg : R.t) =
     (fun ch ->
       if not (Hashtbl.mem effect_of ch) then
         refuse "/effect"
-          "emittable channel %S declares no effect: add it to effect.writes or \
-           effect.reads. There is no default."
+          "%S declares no effect: add it to effect.writes or effect.reads. \
+           There is no default."
           ch)
-    emittable;
+    acts;
+  (* Who may emit a channel through /bus/emit. A reply's and an inProcess
+     channel's are derived (May_emit), so neither is listed; every other
+     channel is listed once. *)
+  let may_emit = reg.may_emit in
+  let declared_role pointer role =
+    if not (List.mem role roles) then
+      refuse pointer "principals/roles.json declares no role %S" role
+  in
+  declared_role "/mayEmit/replies" may_emit.replies;
+  List.iteri
+    (fun i (r : R.roles_item) ->
+      let at = Printf.sprintf "/mayEmit/roles/%d/role" i in
+      declared_role at r.role;
+      if
+        List.exists
+          (fun (prior : R.roles_item) -> String.equal prior.role r.role)
+          (List.filteri (fun j _ -> j < i) may_emit.roles)
+      then refuse at "mayEmit.roles names %S more than once" r.role)
+    may_emit.roles;
+  let members =
+    ("anyone", "/mayEmit/anyone", may_emit.anyone)
+    :: List.mapi
+         (fun i (r : R.roles_item) ->
+           ( "roles." ^ r.role,
+             Printf.sprintf "/mayEmit/roles/%d/channels" i,
+             r.channels ))
+         may_emit.roles
+    @ [ ("nobody", "/mayEmit/nobody", may_emit.nobody) ]
+  in
+  let emitter_of = Hashtbl.create 256 in
+  List.iter
+    (fun (member, pointer, list) ->
+      known_list pointer list;
+      List.iteri
+        (fun i ch ->
+          let at = Printf.sprintf "%s/%d" pointer i in
+          if
+            List.exists (String.equal ch) (List.filteri (fun j _ -> j < i) list)
+          then refuse at "mayEmit.%s lists %S more than once" member ch
+          else (
+            (match Hashtbl.find_opt emitter_of ch with
+            | Some prior ->
+                refuse at
+                  "%S is declared both mayEmit.%s and mayEmit.%s: a channel \
+                   has one emitter"
+                  ch prior member
+            | None -> Hashtbl.replace emitter_of ch member);
+            if List.mem ch replies then
+              refuse at
+                "%S is an operation's reply, so who may emit it is derived \
+                 from mayEmit.replies: remove it from mayEmit.%s"
+                ch member
+            else if List.mem ch in_process then
+              refuse at
+                "%S is declared inProcess, so nobody emits it at the gateway: \
+                 remove it from mayEmit.%s"
+                ch member
+            else if member = "nobody" && List.mem ch requests then
+              refuse at
+                "%S is an operation's request: an operation nobody may ask is \
+                 never answered"
+                ch))
+        list)
+    members;
+  List.iter
+    (fun (i, c) ->
+      let channel = name c in
+      if
+        not
+          (List.mem channel in_process
+          || List.mem channel replies
+          || Hashtbl.mem emitter_of channel)
+      then
+        refuse
+          (Printf.sprintf "/channels/%d" i)
+          "channel %S names no emitter: add it to mayEmit.anyone, to the \
+           channels of a role in mayEmit.roles, or to mayEmit.nobody. There is \
+           no default."
+          channel)
+    (indexed reg.channels);
   Hashtbl.iter
     (fun ch kind ->
       if kind = "command" && Hashtbl.find_opt audience_of ch = Some "everyone"
@@ -455,5 +537,5 @@ let failures ~read_json (reg : R.t) =
       | Some _ -> refused "no schema")
     (indexed reg.operations)
 
-let refusals ~read_json (reg : R.t) =
-  lists reg @ failures ~read_json reg @ prose_refusals reg
+let refusals ~read_json ~roles (reg : R.t) =
+  lists ~roles reg @ failures ~read_json reg @ prose_refusals reg
