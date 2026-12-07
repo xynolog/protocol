@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/TextChunkCases.json",
-  "description": "text/chunk-cases.json: how the worker cuts a text into chunks under a chunking, and the chunkings it refuses.",
+  "description": "definitions/tables/text/chunk_cases.ml: how the worker cuts a text into chunks under a chunking, and the chunkings it refuses.",
   "type": "object",
   "properties": {
     "$comment": true,

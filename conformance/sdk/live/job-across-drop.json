@@ -1,6 +1,6 @@
 {
   "about": "a job's end reaches the client that follows it as a passing frame, which a dropped stream loses: the follower, hearing nothing for jobSilenceMs, asks for the job's status and reports the end it was not sent",
-  "source": "specs/src/client/timing.json jobSilenceMs, jobStatusPollMs; contract/JOBS.md § job:status-requested",
+  "source": "definitions/tables/client/timing.ml jobSilenceMs, jobStatusPollMs; contract/JOBS.md § job:status-requested",
   "tier": "parity",
   "steps": [
     {

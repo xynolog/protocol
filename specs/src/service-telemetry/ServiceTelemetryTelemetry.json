@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ServiceTelemetryTelemetry.json",
-  "description": "service-telemetry/telemetry.json: the telemetry each Xynolog service exports over OTLP: its spans and metrics, the services that export each, and the attributes each carries.",
+  "description": "definitions/tables/service_telemetry/telemetry.ml: the telemetry each Xynolog service exports over OTLP: its spans and metrics, the services that export each, and the attributes each carries.",
   "type": "object",
   "properties": {
     "$comment": {

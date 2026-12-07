@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BusFrameCases.json",
-  "description": "bus/frame-cases.json: what a stream's reader takes for a frame, and who it tells of one it refuses.",
+  "description": "definitions/tables/bus/frame_cases.ml: what a stream's reader takes for a frame, and who it tells of one it refuses.",
   "type": "object",
   "properties": {
     "$comment": true,

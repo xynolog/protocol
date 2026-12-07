@@ -6,40 +6,40 @@ let v =
     {
       comment =
         "What a service's answer to one request of an operation sends, as \
-         every SDK's `answer` (client/surface.json `wire`) must send it. A \
-         service reads the requests of an operation on its request channel, \
-         each as that channel's (`frames`, or `heard` for a stream of several \
-         channels), and hands each to `answer` with the operation and a \
-         handler. THE RULE. A request delivered as its channel's is handed to \
-         the handler, in the trace it was delivered in \
-         (client/types/Delivered.json `trace`). What the handler answers with \
-         is sent on the operation's result channel. A CommandError it fails \
-         with is sent on the operation's failure channel as it is. An error of \
-         its language's own that it fails with, which is no CommandError, is \
-         sent there as a CommandError whose `message` is that error's message, \
-         and nothing else of it. A failure states again, beside the error, \
-         each member the failure's schema requires beyond CommandError's, as \
-         the request states it: `browse:directory-failed` the request's \
-         `path`, `match:search-failed` its `referenceId`. A REFUSAL, given in \
-         place of a request whose payload is not its channel's, is never \
-         handed to the handler. It is answered on the operation's failure \
-         channel, as a CommandError whose `message` says `a frame on `, the \
-         channel, ` is not that channel's: ` and then its first fault in the \
-         words every SDK says one in (bus/frame-cases.json), beside each \
-         member the failure names as the refused payload states it, when it \
-         can be: when the refusal carries a correlation id, and the refused \
-         payload states each member the failure names as the failure's schema \
-         allows it. Otherwise nobody can be told, and it is not answered. WHAT \
-         IS SENT carries the request's correlation id on its envelope, and \
-         none when the request carried none. When the send fails, `answer` \
-         fails with its error, a refusal's answer included. A CASE is the \
-         `operation`, the `frame` its transport carried on the operation's \
-         request channel, what the handler does when it is handed the request \
-         (`handled`: it `answers` with a result, `fails` with a CommandError, \
-         or `raises` an error of its language's own with that message; left \
-         out, it is never handed one), and what the answer `sends`, the \
-         channel, the payload and the correlation id, or null when it sends \
-         nothing.";
+         every SDK's `answer` (definitions/tables/client/surface.ml `wire`) \
+         must send it. A service reads the requests of an operation on its \
+         request channel, each as that channel's (`frames`, or `heard` for a \
+         stream of several channels), and hands each to `answer` with the \
+         operation and a handler. THE RULE. A request delivered as its \
+         channel's is handed to the handler, in the trace it was delivered in \
+         (definitions/schemas/client/types/delivered.ml `trace`). What the \
+         handler answers with is sent on the operation's result channel. A \
+         CommandError it fails with is sent on the operation's failure channel \
+         as it is. An error of its language's own that it fails with, which is \
+         no CommandError, is sent there as a CommandError whose `message` is \
+         that error's message, and nothing else of it. A failure states again, \
+         beside the error, each member the failure's schema requires beyond \
+         CommandError's, as the request states it: `browse:directory-failed` \
+         the request's `path`, `match:search-failed` its `referenceId`. A \
+         REFUSAL, given in place of a request whose payload is not its \
+         channel's, is never handed to the handler. It is answered on the \
+         operation's failure channel, as a CommandError whose `message` says \
+         `a frame on `, the channel, ` is not that channel's: ` and then its \
+         first fault in the words every SDK says one in \
+         (definitions/tables/bus/frame_cases.ml), beside each member the \
+         failure names as the refused payload states it, when it can be: when \
+         the refusal carries a correlation id, and the refused payload states \
+         each member the failure names as the failure's schema allows it. \
+         Otherwise nobody can be told, and it is not answered. WHAT IS SENT \
+         carries the request's correlation id on its envelope, and none when \
+         the request carried none. When the send fails, `answer` fails with \
+         its error, a refusal's answer included. A CASE is the `operation`, \
+         the `frame` its transport carried on the operation's request channel, \
+         what the handler does when it is handed the request (`handled`: it \
+         `answers` with a result, `fails` with a CommandError, or `raises` an \
+         error of its language's own with that message; left out, it is never \
+         handed one), and what the answer `sends`, the channel, the payload \
+         and the correlation id, or null when it sends nothing.";
       cases =
         [
           {

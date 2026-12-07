@@ -4,8 +4,8 @@ let v =
   Author.table_schema "librarian" "answer-formats"
     (Author.schema
        ~description:
-         "librarian/answer-formats.json: the element of the array each prompt \
-          that asks for elements asks a model for."
+         "definitions/tables/librarian/answer_formats.ml: the element of the \
+          array each prompt that asks for elements asks a model for."
        ~type_:[ Object ]
        ~properties:
          [
@@ -23,8 +23,8 @@ let v =
                           Author.schema
                             ~description:
                               "A prompt that asks for elements, as \
-                               librarian/prompt-cases.json's `elements` names \
-                               it."
+                               definitions/tables/librarian/prompt_cases.ml's \
+                               `elements` names it."
                             ~type_:[ String ] ~pattern:"^[a-z]+(-[a-z]+)*$" ()
                         );
                         ( "about",

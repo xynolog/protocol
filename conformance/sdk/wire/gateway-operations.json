@@ -1,6 +1,6 @@
 {
   "about": "each gateway operation is one request to its own path, carrying the client's token, and resolves with what the gateway answered",
-  "source": "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own operations; specs/src/paths: get-health, get-status, get-current-user, create-media-token, get-protected-resource-metadata",
+  "source": "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own operations; definitions/gateway/paths: get_health.ml, get_status.ml, get_current_user.ml, create_media_token.ml, get_protected_resource_metadata.ml",
   "steps": [
     {
       "backend": "content",

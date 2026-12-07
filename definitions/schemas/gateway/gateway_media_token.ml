@@ -3,7 +3,8 @@ open Xynolog_protocol_schema
 let v =
   Author.table_schema "gateway" "media-token"
     (Author.schema
-       ~description:"gateway/media-token.json: what a media token is."
+       ~description:
+         "definitions/tables/gateway/media_token.ml: what a media token is."
        ~type_:[ Object ]
        ~properties:
          [

@@ -4,8 +4,8 @@ let v =
   Author.table_schema "weaver" "fold-cases"
     (Author.schema
        ~description:
-         "weaver/fold-cases.json: what the Weaver's fold leaves in the graph, \
-          from a history of recorded events."
+         "definitions/tables/weaver/fold_cases.ml: what the Weaver's fold \
+          leaves in the graph, from a history of recorded events."
        ~type_:[ Object ]
        ~properties:
          [

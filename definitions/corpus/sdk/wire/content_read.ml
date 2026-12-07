@@ -13,9 +13,10 @@ let v =
          gateway refuses fails as a refused read of a description does";
       source =
         "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own \
-         operations; specs/src/paths/get-resource-representation.json, \
-         get-resource-json-ld.json, get-resource-annotations.json, \
-         get-resource-anchored-text.json";
+         operations; definitions/gateway/paths/get_resource_representation.ml, \
+         definitions/gateway/paths/get_resource_json_ld.ml, \
+         definitions/gateway/paths/get_resource_annotations.ml, \
+         definitions/gateway/paths/get_resource_anchored_text.ml";
       planes = None;
       tier = None;
       telemetry = None;

@@ -11,9 +11,10 @@ let v =
          gateway answers; nothing is reported";
       source =
         "contract/TRANSPORT-CONTRACT.md § Failures; \
-         specs/src/client/types/ByteSource.json; specs/src/retry/rules.json \
-         transport; specs/src/client/timing.json requestRetryPauseMs; \
-         specs/src/paths/upload-resource.json";
+         definitions/schemas/client/types/byte_source.ml; \
+         definitions/tables/retry/rules.ml transport; \
+         definitions/tables/client/timing.ml requestRetryPauseMs; \
+         definitions/gateway/paths/upload_resource.ml";
       planes = None;
       tier = None;
       telemetry = None;

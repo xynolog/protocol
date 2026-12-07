@@ -1,6 +1,6 @@
 {
   "about": "a request whose reply channels the client's stream does not carry fails at once as unsubscribed, and nothing is sent",
-  "source": "contract/TRANSPORT-CONTRACT.md § Requests; specs/src/errors/codes.json bus.unsubscribed",
+  "source": "contract/TRANSPORT-CONTRACT.md § Requests; definitions/tables/errors/codes.ml bus.unsubscribed",
   "steps": [
     {
       "driver": "open",

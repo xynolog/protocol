@@ -4,9 +4,9 @@ let v =
   Author.table_schema "worker" "citation-cases"
     (Author.schema
        ~description:
-         "worker/citation-cases.json: how a worker resolves the citation \
-          tokens of a text it generated, and which ids a gathered context \
-          makes citable."
+         "definitions/tables/worker/citation_cases.ml: how a worker resolves \
+          the citation tokens of a text it generated, and which ids a gathered \
+          context makes citable."
        ~type_:[ Object ]
        ~properties:
          [

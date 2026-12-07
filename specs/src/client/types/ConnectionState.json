@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ConnectionState.json",
   "title": "ConnectionState",
-  "description": "Where a client's stream is: one of the states of client/connection-states.json, which says what each means and where it moves.",
+  "description": "Where a client's stream is: one of the states of definitions/tables/client/connection_states.ml, which says what each means and where it moves.",
   "type": "string",
   "enum": [
     "initial",

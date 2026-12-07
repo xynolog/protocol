@@ -12,9 +12,9 @@ let v =
          error stream";
       source =
         "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own \
-         operations; specs/src/client/types/ByteSource.json; \
-         specs/src/client/types/UploadProgress.json; \
-         specs/src/paths/upload-resource.json";
+         operations; definitions/schemas/client/types/byte_source.ml; \
+         definitions/schemas/client/types/upload_progress.ml; \
+         definitions/gateway/paths/upload_resource.ml";
       planes = None;
       tier = None;
       telemetry = None;

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JobsRetryCases.json",
-  "description": "jobs/retry-cases.json: whether a failed attempt is retried.",
+  "description": "definitions/tables/jobs/retry_cases.ml: whether a failed attempt is retried.",
   "type": "object",
   "properties": {
     "$comment": true,

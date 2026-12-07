@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerMessages.json",
-  "description": "worker/messages.json: the words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader relies on.",
+  "description": "definitions/tables/worker/messages.ml: the words of a Worker service's refusals to start, of the errors it fails a job with, and of the messages it logs that a reader relies on.",
   "type": "object",
   "properties": {
     "$comment": {
       "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/$comment"
     },
     "boot": {
-      "description": "Each refusal to start, written in service-environment/boot-refusals.json's `line`.",
+      "description": "Each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`.",
       "type": "array",
       "items": {
         "oneOf": [
@@ -56,7 +56,7 @@
                 "minLength": 1
               },
               "bootRefusal": {
-                "description": "The `name` of the row of service-environment/boot-refusals.json's `refusals` that is this refusal, with `{service}` `worker` and `{schema}` `WorkerConfig`.",
+                "description": "The `name` of the row of definitions/tables/service_environment/boot_refusals.ml's `refusals` that is this refusal, with `{service}` `worker` and `{schema}` `WorkerConfig`.",
                 "type": "string",
                 "minLength": 1
               }

@@ -3,7 +3,9 @@ open Xynolog_protocol_schema
 let v =
   Author.table_schema "locales" "registry"
     (Author.schema
-       ~description:"locales/registry.json: the languages Xynolog supports."
+       ~description:
+         "definitions/tables/locales/registry.ml: the languages Xynolog \
+          supports."
        ~type_:[ Object ]
        ~properties:
          [

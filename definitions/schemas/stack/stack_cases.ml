@@ -4,9 +4,9 @@ let v =
   Author.table_schema "stack" "cases"
     (Author.schema
        ~description:
-         "stack/cases.json: a launcher document, read against the schema each \
-          case names, and whether it is accepted or where and why it is \
-          refused."
+         "definitions/tables/stack/cases.ml: a launcher document, read against \
+          the schema each case names, and whether it is accepted or where and \
+          why it is refused."
        ~type_:[ Object ]
        ~properties:
          [

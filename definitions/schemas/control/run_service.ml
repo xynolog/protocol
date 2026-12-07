@@ -5,8 +5,9 @@ let v =
     (Author.schema ~title:"RunService"
        ~description:
          "One of a knowledge base's own services, which service.run runs: the \
-          seven Xynolog services, as service-telemetry/telemetry.json names \
-          them. The compiler holds the two lists to each other."
+          seven Xynolog services, as \
+          definitions/tables/service_telemetry/telemetry.ml names them. The \
+          compiler holds the two lists to each other."
        ~type_:[ String ]
        ~enum:
          [

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/RetryCases.json",
-  "description": "retry/cases.json: whether a failed request is worth another attempt, by each of the five rules, and the wait a `Retry-After` header states.",
+  "description": "definitions/tables/retry/cases.ml: whether a failed request is worth another attempt, by each of the five rules, and the wait a `Retry-After` header states.",
   "type": "object",
   "properties": {
     "$comment": true,

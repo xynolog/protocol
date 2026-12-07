@@ -1,6 +1,6 @@
 {
   "about": "an upload whose source states no length, and whose connection closed with no answer, opens its source again and sends it once more, whole, with the key it was first sent with, and resolves with the id the gateway answers; nothing is reported",
-  "source": "contract/TRANSPORT-CONTRACT.md § Failures; specs/src/client/types/ByteSource.json; specs/src/retry/rules.json transport; specs/src/client/timing.json requestRetryPauseMs; specs/src/paths/upload-resource.json",
+  "source": "contract/TRANSPORT-CONTRACT.md § Failures; definitions/schemas/client/types/byte_source.ml; definitions/tables/retry/rules.ml transport; definitions/tables/client/timing.ml requestRetryPauseMs; definitions/gateway/paths/upload_resource.ml",
   "steps": [
     {
       "driver": "open",

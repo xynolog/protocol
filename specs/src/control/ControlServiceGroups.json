@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ControlServiceGroups.json",
-  "description": "control/service-groups.json: each service group's roles.",
+  "description": "definitions/tables/control/service_groups.ml: each service group's roles.",
   "type": "object",
   "properties": {
     "$comment": {

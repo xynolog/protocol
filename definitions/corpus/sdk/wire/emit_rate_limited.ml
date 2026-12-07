@@ -10,7 +10,7 @@ let v =
          refused";
       source =
         "contract/TRANSPORT-CONTRACT.md § Emits; contract/TRANSPORT-HTTP.md § \
-         Limits; specs/src/client/timing.json emitRetry";
+         Limits; definitions/tables/client/timing.ml emitRetry";
       planes = None;
       tier = None;
       telemetry = None;

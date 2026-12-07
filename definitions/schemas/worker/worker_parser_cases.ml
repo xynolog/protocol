@@ -4,8 +4,9 @@ let v =
   Author.table_schema "worker" "parser-cases"
     (Author.schema
        ~description:
-         "worker/parser-cases.json: a model's reply to one call for items, and \
-          the items a worker reads from it or the failure it is refused with."
+         "definitions/tables/worker/parser_cases.ml: a model's reply to one \
+          call for items, and the items a worker reads from it or the failure \
+          it is refused with."
        ~type_:[ Object ]
        ~properties:
          [

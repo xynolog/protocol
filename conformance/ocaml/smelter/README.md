@@ -14,11 +14,11 @@ environment, built in the consumer repository. Another implementation joins
 by adding its entry.
 
 A Smelter is given its settings as the protocol's configuration document,
-[`SmelterConfig`](../../../specs/src/smelter/SmelterConfig.json), at the path
+[`SmelterConfig`](../../../definitions/schemas/smelter/smelter_config.ml), at the path
 its `--config` flag names, written into a home of the process's own
 ([harness/services.ml](../harness/services.ml)). The harness refuses to
 start it with an environment variable that
-[`service-environment/variables.json`](../../../specs/src/service-environment/variables.json)
+[`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
 does not list for it.
 
 The Smelter in Python reads a scanned page with the `tesseract` program,
@@ -27,24 +27,24 @@ which must be on `PATH`, with its English data.
 The index is read and changed by the suite's own calls to Qdrant's REST
 interface ([harness/qdrant.ml](../harness/qdrant.ml)), and never through the
 store a Smelter writes with. What a point holds is stated by
-[`vectors/payload-cases.json`](../../../specs/src/vectors/payload-cases.json);
+[`definitions/tables/vectors/payload_cases.ml`](../../../definitions/tables/vectors/payload_cases.ml);
 the collections' words, the payload members a point is found by and the
 arithmetic of a point's id are read from that table, and a knowledge base's
 collections are named from its DID as the table states. Every request the
 suite makes presents the Qdrant's key, and the Smelter is handed a token
 minted from it, whose claims are what
-[`vectors/token-cases.json`](../../../specs/src/vectors/token-cases.json)
+[`definitions/tables/vectors/token_cases.ml`](../../../definitions/tables/vectors/token_cases.ml)
 states.
 
 Every text a case holds is Protocol's: what a Smelter logs and the words of
 a refused rebuild from
-[`smelter/messages.json`](../../../specs/src/smelter/messages.json), the
+[`definitions/tables/smelter/messages.ml`](../../../definitions/tables/smelter/messages.ml), the
 members of its health from
-[`SmelterHealth`](../../../specs/src/smelter/SmelterHealth.json) and of a
+[`SmelterHealth`](../../../definitions/schemas/smelter/smelter_health.ml) and of a
 reconcile's summary from
-[`SmelterReconcileSummary`](../../../specs/src/smelter/SmelterReconcileSummary.json),
+[`SmelterReconcileSummary`](../../../definitions/schemas/smelter/smelter_reconcile_summary.ml),
 and how its provider is asked from
-[`embedding/requests.json`](../../../specs/src/embedding/requests.json).
+[`definitions/tables/embedding/requests.ml`](../../../definitions/tables/embedding/requests.ml).
 
 ## The world around a Smelter
 
@@ -67,7 +67,7 @@ Each file runs its cases in a world of its own
 - the anchored-text store, which the Archivist keeps: the Smelter states its
   stamp and stores its entries on the Archivist's surface and mounts none of
   it, and the suite reads the Archivist's files where
-  [`archivist/layout.json`](../../../specs/src/archivist/layout.json) files
+  [`definitions/tables/archivist/layout.ml`](../../../definitions/tables/archivist/layout.ml) files
   them;
 - the Smelter, started with its settings and its environment, which holds
   its service account and its token for the index, its cursors kept in a
@@ -157,7 +157,7 @@ case about what happens while the reconcile runs starts the Smelter to
   the Smelter next starts.
 - **What it exports** ([`telemetry.ml`](telemetry.ml)): told where to
   export, a Smelter exports under its own name every row
-  [`service-telemetry/telemetry.json`](../../../specs/src/service-telemetry/telemetry.json)
+  [`definitions/tables/service_telemetry/telemetry.ml`](../../../definitions/tables/service_telemetry/telemetry.ml)
   lists for it that its traffic can make, and nothing the table does not
   list, all of it under the resource the table lists for it, with
   `xynolog.kb` the DID of the knowledge base its document names; and its

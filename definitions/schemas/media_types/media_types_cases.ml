@@ -4,8 +4,8 @@ let v =
   Author.table_schema "media-types" "cases"
     (Author.schema
        ~description:
-         "media-types/cases.json: the rules every SDK reads from the \
-          media-type registry."
+         "definitions/tables/media_types/cases.ml: the rules every SDK reads \
+          from the media-type registry."
        ~type_:[ Object ]
        ~properties:
          [

@@ -11,8 +11,8 @@ let v =
          the first, and the request resolves with the response of its reply";
       source =
         "contract/TRANSPORT-HTTP.md § Emitting; \
-         specs/src/paths/emit-on-bus.json; specs/src/client/timing.json \
-         emitRetry";
+         definitions/gateway/paths/emit_on_bus.ml; \
+         definitions/tables/client/timing.ml emitRetry";
       planes = None;
       tier = None;
       telemetry = None;

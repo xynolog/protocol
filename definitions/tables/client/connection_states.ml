@@ -7,13 +7,13 @@ let v =
       comment =
         "The states of a client's stream and the moves between them \
          (contract/TRANSPORT-HTTP.md § Connection lifecycle). `state` is a \
-         value of client/types/ConnectionState.json, each once and in its \
-         order; `moves` the states a client moves to from it, and no other: a \
-         client that reports a move the row does not list is wrong. `open` is \
-         reported only once the subscribe response is streaming, never while \
-         the request is pending, and a request waits on it before it is sent. \
-         Every SDK generates its ConnectionState and the moves from this \
-         table.";
+         value of definitions/schemas/client/types/connection_state.ml, each \
+         once and in its order; `moves` the states a client moves to from it, \
+         and no other: a client that reports a move the row does not list is \
+         wrong. `open` is reported only once the subscribe response is \
+         streaming, never while the request is pending, and a request waits on \
+         it before it is sent. Every SDK generates its ConnectionState and the \
+         moves from this table.";
       states =
         [
           {

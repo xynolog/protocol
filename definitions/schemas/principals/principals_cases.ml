@@ -4,8 +4,8 @@ let v =
   Author.table_schema "principals" "cases"
     (Author.schema
        ~description:
-         "principals/cases.json: the DID the gateway names a person and an \
-          agent by."
+         "definitions/tables/principals/cases.ml: the DID the gateway names a \
+          person and an agent by."
        ~type_:[ Object ]
        ~properties:
          [

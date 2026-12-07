@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/DispatcherMessages.json",
-  "description": "dispatcher/messages.json: the words of the dispatcher's own refusals, and of the errors it writes into a job.",
+  "description": "definitions/tables/dispatcher/messages.ml: the words of the dispatcher's own refusals, and of the errors it writes into a job.",
   "type": "object",
   "properties": {
     "$comment": {
@@ -20,7 +20,7 @@
             "pattern": "^[a-z][a-z-]*[a-z]$"
           },
           "operation": {
-            "description": "The operation it refuses: a request of bus/registry.json's operations that the dispatcher answers.",
+            "description": "The operation it refuses: a request of definitions/tables/bus/registry.ml's operations that the dispatcher answers.",
             "type": "string",
             "pattern": "^job:[a-z][a-z-]*[a-z]$"
           },

@@ -13,9 +13,9 @@ let v =
           refuses to start and says which. Secrets are never values here: a \
           field that needs one names the environment variable holding it. The \
           dispatcher's other inputs are the environment variables \
-          specs/src/service-environment/variables.json lists for it, and the \
-          ones this document names. A document that does not validate is \
-          refused at boot, naming each failing field."
+          definitions/tables/service_environment/variables.ml lists for it, \
+          and the ones this document names. A document that does not validate \
+          is refused at boot, naming each failing field."
        ~type_:[ Object ]
        ~properties:
          [
@@ -36,7 +36,7 @@ let v =
              Author.schema
                ~description:
                  "The JetStream broker holding the job queue, whose layout is \
-                  specs/src/jobs/storage.json."
+                  definitions/tables/jobs/storage.ml."
                ~type_:[ Object ]
                ~properties:
                  [

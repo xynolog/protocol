@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BusAnswerCases.json",
-  "description": "bus/answer-cases.json: what a service's answer to one request of an operation sends, for the frame its transport carried and what its handler does.",
+  "description": "definitions/tables/bus/answer_cases.ml: what a service's answer to one request of an operation sends, for the frame its transport carried and what its handler does.",
   "type": "object",
   "properties": {
     "$comment": true,

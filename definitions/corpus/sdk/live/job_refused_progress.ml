@@ -10,7 +10,8 @@ let v =
          the member and the reason, and the follower goes on following: a \
          later completion ends it";
       source =
-        "contract/JOBS.md § Following a job; specs/src/bus/frame-cases.json";
+        "contract/JOBS.md § Following a job; \
+         definitions/tables/bus/frame_cases.ml";
       planes = None;
       tier = Some Parity;
       telemetry = None;

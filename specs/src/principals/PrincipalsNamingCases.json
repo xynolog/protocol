@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/PrincipalsNamingCases.json",
-  "description": "principals/naming-cases.json: how the principals a reply mentions are named.",
+  "description": "definitions/tables/principals/naming_cases.ml: how the principals a reply mentions are named.",
   "type": "object",
   "properties": {
     "$comment": true,

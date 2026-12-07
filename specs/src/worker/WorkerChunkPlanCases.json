@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerChunkPlanCases.json",
-  "description": "worker/chunk-plan-cases.json: the budget a unit opens with, the step that sizes the next piece, the walk over a text, and the descent into a piece whose reply failed.",
+  "description": "definitions/tables/worker/chunk_plan_cases.ml: the budget a unit opens with, the step that sizes the next piece, the walk over a text, and the descent into a piece whose reply failed.",
   "type": "object",
   "properties": {
     "$comment": true,

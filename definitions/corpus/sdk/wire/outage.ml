@@ -10,7 +10,7 @@ let v =
          failure on the error stream";
       source =
         "contract/TRANSPORT-CONTRACT.md § State; contract/TRANSPORT-HTTP.md § \
-         Connection lifecycle; specs/src/client/timing.json \
+         Connection lifecycle; definitions/tables/client/timing.ml \
          degradedThresholdMs";
       planes = Some [ In_process ];
       tier = None;

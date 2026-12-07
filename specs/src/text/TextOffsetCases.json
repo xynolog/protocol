@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/TextOffsetCases.json",
-  "description": "text/offset-cases.json: a text, how many code points it is, and the offsets of some spans of it.",
+  "description": "definitions/tables/text/offset_cases.ml: a text, how many code points it is, and the offsets of some spans of it.",
   "type": "object",
   "properties": {
     "$comment": true,

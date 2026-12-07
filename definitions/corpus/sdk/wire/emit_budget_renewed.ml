@@ -12,7 +12,7 @@ let v =
          unavailable once the second is spent";
       source =
         "contract/TRANSPORT-HTTP.md § Emitting; contract/TRANSPORT-CONTRACT.md \
-         § Emits; specs/src/client/timing.json emitRetry";
+         § Emits; definitions/tables/client/timing.ml emitRetry";
       planes = None;
       tier = None;
       telemetry = None;

@@ -21,9 +21,9 @@ which starts a Weaver as a process behind a real gateway and a real Archivist,
 records through the Archivist, and reads the graph back from a real database:
 the same cases judge every implementation. A path names a runner of one of the
 two case tables,
-[`specs/src/weaver/fold-cases.json`](../specs/src/weaver/fold-cases.json)
+[`definitions/tables/weaver/fold_cases.ml`](../definitions/tables/weaver/fold_cases.ml)
 and
-[`specs/src/graph/codec-cases.json`](../specs/src/graph/codec-cases.json),
+[`definitions/tables/graph/codec_cases.ml`](../definitions/tables/graph/codec_cases.ml),
 which every implementation runs through its own code. A rule marked "Held by
 no case" is one nothing checks.
 
@@ -38,16 +38,16 @@ table states.
 ## Settings
 
 A Weaver reads its settings from a configuration document, the protocol's
-[`WeaverConfig`](../specs/src/weaver/WeaverConfig.json), at the
+[`WeaverConfig`](../definitions/schemas/weaver/weaver_config.ml), at the
 path its `--config` flag names. The document is resolved: every address in it
 is literal, every credential is named by the variable that holds it, and the
-Weaver defaults nothing it leaves out. It states the knowledge base it serves ([`KbIdentity`](../specs/src/components/schemas/KbIdentity.json): its name and domain, which its telemetry names it by, and which the knowledge base at its gateway must say it is before the Weaver connects to the graph database: [Boot](#boot)); the gateway's
+Weaver defaults nothing it leaves out. It states the knowledge base it serves ([`KbIdentity`](../definitions/schemas/components/schemas/kb_identity.ml): its name and domain, which its telemetry names it by, and which the knowledge base at its gateway must say it is before the Weaver connects to the graph database: [Boot](#boot)); the gateway's
 URL; the issuer the Weaver's service account signs in at; the graph database
-([`GraphConfig`](../specs/src/graph/GraphConfig.json): its
+([`GraphConfig`](../definitions/schemas/graph/graph_config.ml): its
 kind, and what that kind needs to be reached, with the name of the environment
 variable that holds its password); where the Archivist listens; the file the
 Weaver keeps its cursors in
-([`CursorsPath`](../specs/src/components/schemas/CursorsPath.json)), on its
+([`CursorsPath`](../definitions/schemas/components/schemas/cursors_path.ml)), on its
 own disk; the port its health answers on; and how it logs. Whoever starts a Weaver writes
 it: the launcher for the Weaver it starts, and anyone else to the same schema.
 
@@ -95,7 +95,7 @@ Archivist's own surface.
 ## The fold
 
 Each event the fold applies changes the graph in one way.
-[`fold-cases.json`](../specs/src/weaver/fold-cases.json) states each as a
+[`definitions/tables/weaver/fold_cases.ml`](../definitions/tables/weaver/fold_cases.ml) states each as a
 history and the graph it leaves, and is the rule; this section says it in
 prose.
 
@@ -105,7 +105,7 @@ makes, delivered in any order and some of them twice, its graph is what a
 second fold, which shares nothing with it, says the record leaves.
 
 - **Its fold applies the recorded events
-  [`folded.json`](../specs/src/weaver/folded.json) lists.** Every other event
+  [`definitions/tables/weaver/folded.ml`](../definitions/tables/weaver/folded.ml) lists.** Every other event
   of a resource's log is taken as nothing: it changes nothing in the graph, and
   its cursor passes it. *Held by `weaver/tests/test_weaver.py` and `weaver/record`.*
 - **`yield:created` puts the resource in the graph as its event records it:**
@@ -145,10 +145,10 @@ second fold, which shares nothing with it, says the record leaves.
 
 ### What the graph holds
 
-[`codec-cases.json`](../specs/src/graph/codec-cases.json) states what is
+[`definitions/tables/graph/codec_cases.ml`](../definitions/tables/graph/codec_cases.ml) states what is
 stored of an annotation and of a resource, what each stored thing is called,
 which are required, and what is refused.
-[`schema.json`](../specs/src/graph/schema.json) states the graph those rows
+[`definitions/tables/graph/schema.ml`](../definitions/tables/graph/schema.ml) states the graph those rows
 are in, as every store keeps it: each kind of node by its label, the
 property it is one of its kind by and those a reader finds it by; each kind
 of relationship, from which kind of node to which; and the stub.
@@ -250,7 +250,7 @@ reconcile once that sweep is done.
   *Held by `images/shared/python/service/tests/test_knowledge_base.py`, `weaver/tests/test_service.py`, for the stream it asks on, the order and its being told to stop while it asks, and `weaver/boot`.*
 - **A knowledge base that answers with the domain its settings name is
   confirmed, and it says so in its log,** as
-  [`service-telemetry/messages.json`](../specs/src/service-telemetry/messages.json)
+  [`definitions/tables/service_telemetry/messages.ml`](../definitions/tables/service_telemetry/messages.ml)
   states `confirmed`: with that domain, and the DID the knowledge base names
   its agent by. *Held by no case.*
 - **It gives up when the graph database does not answer** within its connect
@@ -312,7 +312,7 @@ holds what the Weaver once applied to it.
 
 ## Health
 
-The answer is a [`WeaverHealth`](../specs/src/weaver/WeaverHealth.json).
+The answer is a [`WeaverHealth`](../definitions/schemas/weaver/weaver_health.ml).
 
 - **`GET /health` answers `200` with a JSON object:** `status`; `kb`, the DID
   of the knowledge base it serves; `following`,
@@ -340,9 +340,9 @@ The answer is a [`WeaverHealth`](../specs/src/weaver/WeaverHealth.json).
 
 - **A Weaver started with `OTEL_EXPORTER_OTLP_ENDPOINT` exports, as
   `xynolog-weaver`, exactly what
-  [`specs/src/service-telemetry/telemetry.json`](../specs/src/service-telemetry/telemetry.json)
+  [`definitions/tables/service_telemetry/telemetry.ml`](../definitions/tables/service_telemetry/telemetry.ml)
   lists for the weaver, and the rows of
-  [`specs/src/sdk-telemetry/telemetry.json`](../specs/src/sdk-telemetry/telemetry.json)
+  [`definitions/tables/sdk_telemetry/telemetry.ml`](../definitions/tables/sdk_telemetry/telemetry.ml)
   the first names for it under `sdk`.** Those are what every service says of
   its own process (when it started, how late its loop runs, its memory), a
   span for each frame it sends and each it receives on the bus, and a count
@@ -360,7 +360,7 @@ The answer is a [`WeaverHealth`](../specs/src/weaver/WeaverHealth.json).
 
 ## Environment
 
-[`variables.json`](../specs/src/service-environment/variables.json) lists these for the Weaver, but the variables its document names.
+[`definitions/tables/service_environment/variables.ml`](../definitions/tables/service_environment/variables.ml) lists these for the Weaver, but the variables its document names.
 
 A Weaver's own code reads these from its environment, beside its document,
 and no others:

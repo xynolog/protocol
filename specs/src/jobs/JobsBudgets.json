@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JobsBudgets.json",
-  "description": "jobs/budgets.json: the retry budget of each job type.",
+  "description": "definitions/tables/jobs/budgets.ml: the retry budget of each job type.",
   "type": "object",
   "properties": {
     "$comment": {

@@ -10,7 +10,7 @@ file.
 
 ## The document
 
-A JSON object. Each member is one sign-in ([`SignIn.json`](../../../specs/src/sign-in-store/SignIn.json)),
+A JSON object. Each member is one sign-in ([`definitions/schemas/sign_in_store/sign_in.ml`](sign_in.ml)),
 under the key of the stack it is for:
 
 | Key | The stack |
@@ -22,7 +22,7 @@ The keys are the launcher's stack keys, as in its `stack.json`. An SDK
 session reaches a sign-in by using the stack's key as its knowledge base id.
 
 Every sign-in here was issued to the script client (`script` in
-[`session/oauth.json`](../../../specs/src/session/oauth.json)), and is renewed as that
+[`definitions/tables/session/oauth.ml`](../../tables/session/oauth.ml)), and is renewed as that
 client. A session issued to any other client is not kept here: renewing it
 as the script client would be refused.
 
@@ -35,7 +35,7 @@ kept without one. A writer that renews a sign-in keeps both as they were.
 
 A reader keeps what it does not understand: a member that is not a sign-in,
 written by a later release, is written back in the store's layout, each
-number in it as [`json/number-cases.json`](../../../specs/src/json/number-cases.json) writes
+number in it as [`definitions/tables/json/number_cases.ml`](../../tables/json/number_cases.ml) writes
 it.
 
 ## Its text
@@ -48,7 +48,7 @@ last:
   8785 (the JSON Canonicalization Scheme) sorts them in its section 3.2.3;
 - each string escaped as RFC 8785 escapes one in its section 3.2.2.2: `"`,
   `\` and the characters below U+0020, and nothing else;
-- each number as [the number rule](../../../specs/src/json/number-cases.json) writes it, which
+- each number as [the number rule](../../tables/json/number_cases.ml) writes it, which
   is RFC 8785's;
 - each member written `"key": value`, an empty object `{}` and an empty array
   `[]`, two spaces of indentation at each depth, and one newline at the end.
@@ -60,7 +60,7 @@ A file that is not the document is no store. That is a file that is not
 JSON, one that is not an object, and one that holds, anywhere, a number no
 double holds: a text IEEE 754's rounding takes past the greatest finite
 double (`1e400`), which no SDK can hold
-([`json/number-cases.json`](../../../specs/src/json/number-cases.json)) and RFC 8785 writes
+([`definitions/tables/json/number_cases.ml`](../../tables/json/number_cases.ml)) and RFC 8785 writes
 no text for. A read of such a file fails, and never takes it for an empty
 store, and the file is never written over: the sign-ins it may hold are not a
 writer's to discard.
@@ -68,23 +68,23 @@ writer's to discard.
 A stack held as anything but a sign-in, JSON `null` among them, holds no
 sign-in, and forgetting the stack removes its member as any member is removed.
 
-[`cases.json`](../../../specs/src/sign-in-store/cases.json)'s `layout` states the text written for each
+[`definitions/tables/sign_in_store/cases.ml`](../../tables/sign_in_store/cases.ml)'s `layout` states the text written for each
 document, and each SDK that writes the store runs it.
 
 ## Where it is
 
 `<stateDir>` is the launcher's state home:
-[`cases.json`](../../../specs/src/sign-in-store/cases.json)'s `cases` say where that is on each system — macOS,
+[`definitions/tables/sign_in_store/cases.ml`](../../tables/sign_in_store/cases.ml)'s `cases` say where that is on each system — macOS,
 Windows, and everything else. Each SDK that reads the store runs them, and the
 launcher finds its state home through the Go SDK's.
 
 The table [`names.ml`](../../tables/sign_in_store/names.ml) states the store's
 name in `<stateDir>` and its lock's, and Protocol prints it as
-[`names.json`](../../../specs/src/sign-in-store/names.json). Every writer, and
+[`definitions/tables/sign_in_store/names.ml`](../../tables/sign_in_store/names.ml). Every writer, and
 the launcher, generates the names from that table.
 
 The file holds bearer credentials. It is created with the file mode that
-[`owner-only.json`](../../../specs/src/sign-in-store/owner-only.json) states, as its lock is, and written by
+[`definitions/tables/sign_in_store/owner_only.ml`](../../tables/sign_in_store/owner_only.ml) states, as its lock is, and written by
 writing a sibling temporary file and renaming it over the old one, so no
 reader sees half a document and no credential is left in a stray file.
 
@@ -93,7 +93,7 @@ home, once it holds the lock (below) and before it reads, so the file and the
 temporary file are its owner's alone from the moment each is made, and the
 lock from then on: with the directory mode, and on Windows, where a mode
 keeps nobody out, the directory's access list, that
-[`owner-only.json`](../../../specs/src/sign-in-store/owner-only.json) states. The list allows full access to
+[`definitions/tables/sign_in_store/owner_only.ml`](../../tables/sign_in_store/owner_only.ml) states. The list allows full access to
 the user the writer runs as (its process token's user), to the system and to
 the administrators, and to nobody else; it is handed down to everything made
 in the directory, and it is protected, so nothing is inherited from above.
@@ -110,7 +110,7 @@ order.
 
 The launcher keeps each file of its own there to its owner the same way:
 with the file mode, and on Windows the file's access list that
-[`owner-only.json`](../../../specs/src/sign-in-store/owner-only.json) states, which is the directory's with
+[`definitions/tables/sign_in_store/owner_only.ml`](../../tables/sign_in_store/owner_only.ml) states, which is the directory's with
 nothing handed down, since a file has nothing beneath it.
 
 ## Writing it

@@ -25,8 +25,8 @@ let v =
          Nor has one whose `exp` is past the greatest double, as `1e400` is: \
          it is no number a reader holds (contract/TRANSPORT-CONTRACT.md § The \
          transport). What a session says, it says once on its errors stream \
-         (specs/src/client/surface.json, the session unit's `errors`); it \
-         takes no callback for it. `startup`: what a session does with the \
+         (definitions/tables/client/surface.ml, the session unit's `errors`); \
+         it takes no callback for it. `startup`: what a session does with the \
          credential it finds stored, when it starts. It asks the gateway who \
          the token is. The ask is a read, which contract/TRANSPORT-CONTRACT.md \
          § Failures governs: one that got no answer, its connection failed or \
@@ -57,9 +57,9 @@ let v =
          `session.refresh-exhausted` (at the start, `session.auth-failed`), \
          and tells `onAuthFailed` nothing, because the session is not over. It \
          renews again when a request is refused, and on its own on the \
-         reconnect backoff of specs/src/client/timing.json: each wait is the \
-         equal jitter of its step (half the step, and a random share of the \
-         other half), the step `reconnectMs` doubling to `maxReconnectMs`, \
+         reconnect backoff of definitions/tables/client/timing.ml: each wait \
+         is the equal jitter of its step (half the step, and a random share of \
+         the other half), the step `reconnectMs` doubling to `maxReconnectMs`, \
          until a renewal is made or refused, a token arrives some other way, \
          or the session ends. Such a renewal asks nobody, but one that is made \
          while nobody has said who the session's token is asks the gateway \
@@ -72,13 +72,13 @@ let v =
          `unreachable`: no usable answer, which a runner gives as a 503, an \
          answer, so that no ask is sent again) and `issuer` what the issuer \
          answers each renewal (`renews`, `refuses`: an answer the `refresh` \
-         rule of specs/src/retry/rules.json does not try again, which every \
-         SDK reports as the sign-in code `exchange` with the issuer's status, \
-         `unreachable`: no answer, or only answers that rule tries again, \
-         until the retry budget was spent); the last answer of each repeats, \
-         so a runner must fail a session that asks more than `asks` times or \
-         renews more than `renewals`, counting `asks` as the requests its \
-         gateway is sent, never as the calls the session makes. `ends` is \
+         rule of definitions/tables/retry/rules.ml does not try again, which \
+         every SDK reports as the sign-in code `exchange` with the issuer's \
+         status, `unreachable`: no answer, or only answers that rule tries \
+         again, until the retry budget was spent); the last answer of each \
+         repeats, so a runner must fail a session that asks more than `asks` \
+         times or renews more than `renewals`, counting `asks` as the requests \
+         its gateway is sent, never as the calls the session makes. `ends` is \
          `signed-in` (a token, and who the gateway last said it is), \
          `signed-out` (neither) or `unconfirmed` (a token, and nobody to say \
          who it is). A session that ends `signed-out` and keeps nothing asks \
@@ -93,44 +93,45 @@ let v =
          `onAuthFailed` when it ends, one of the values of the table's own \
          `told`, and `error` the code reported, each null when there is none. \
          The table's `told` names that vocabulary's schema, \
-         session/SessionEndReason.json, each SDK's `SessionEndReason`: every \
-         row tells one of its values or nothing, and every value is told by \
-         some row. A reason is not a sentence: what a person reads is the \
-         host's to say, in their language; `kept` is whether a session is \
-         still stored. `refusal`: what a session that is already running does \
-         when the gateway refuses a token, which is when its transport asks it \
-         to `refresh` and tells it the token refused. `refused` is which token \
-         that was: `held`, the token the session holds, or `replaced`, one it \
-         held before it was given the token it holds, which a refusal that \
-         arrives after the session renewed names. A refusal of a token the \
-         session has replaced was answered already: the token it holds is \
-         given, and nothing is renewed or asked, so a refusal that arrives \
-         late costs no second renewal. A refusal of the token it holds follows \
-         the rule `startup` has: the token is renewed once and the gateway is \
-         asked who the new one is, and its answer is who is signed in, and a \
-         token the issuer has just issued and the gateway refuses ends the \
-         session as `session.credential-refused`. So one refusal costs at most \
-         one renewal and one ask. Refusals met while a renewal is under way \
-         wait on that one renewal. A close, a session's or an agent's, gives \
-         each refusal waiting on it no token at once, as when the issuer gives \
-         none, and the closed session takes nothing that renewal brings: the \
-         token is not made its own, and nothing is asked or ended on it. An \
-         agent's renewal ends at the close. A kept sign-in's runs to its end, \
-         and the token pair it brings is written where the sign-in is kept, as \
-         any renewal's is, because an issuer that rotates refresh tokens has \
-         spent the old one once it answers; a close that can be waited on \
-         returns once that renewal has ended. Once closed, a refusal is given \
-         no token, whatever token it refused, and the issuer is not asked. A \
-         row's session started signed in, on a stored token the gateway \
-         accepted; `issuer` is what the issuer answers the renewal and \
-         `gateway` what the gateway answers when asked who the renewed token \
-         is, each as in `startup`. `asks` and `renewals` count from the \
-         refusal on, and `given` is whether `refresh` gives a token, which is \
-         then the token the session holds. A gateway that cannot be asked \
-         refuses nothing: the renewed token is given, and nothing is said. A \
-         renewal the session makes on its own schedule follows no refusal, and \
-         asks nobody. Every runner runs all four parts, `refreshSchedule`, \
-         `tokenExpiry`, `startup` and `refusal`, and fails on a difference.";
+         definitions/schemas/session/session_end_reason.ml, each SDK's \
+         `SessionEndReason`: every row tells one of its values or nothing, and \
+         every value is told by some row. A reason is not a sentence: what a \
+         person reads is the host's to say, in their language; `kept` is \
+         whether a session is still stored. `refusal`: what a session that is \
+         already running does when the gateway refuses a token, which is when \
+         its transport asks it to `refresh` and tells it the token refused. \
+         `refused` is which token that was: `held`, the token the session \
+         holds, or `replaced`, one it held before it was given the token it \
+         holds, which a refusal that arrives after the session renewed names. \
+         A refusal of a token the session has replaced was answered already: \
+         the token it holds is given, and nothing is renewed or asked, so a \
+         refusal that arrives late costs no second renewal. A refusal of the \
+         token it holds follows the rule `startup` has: the token is renewed \
+         once and the gateway is asked who the new one is, and its answer is \
+         who is signed in, and a token the issuer has just issued and the \
+         gateway refuses ends the session as `session.credential-refused`. So \
+         one refusal costs at most one renewal and one ask. Refusals met while \
+         a renewal is under way wait on that one renewal. A close, a session's \
+         or an agent's, gives each refusal waiting on it no token at once, as \
+         when the issuer gives none, and the closed session takes nothing that \
+         renewal brings: the token is not made its own, and nothing is asked \
+         or ended on it. An agent's renewal ends at the close. A kept \
+         sign-in's runs to its end, and the token pair it brings is written \
+         where the sign-in is kept, as any renewal's is, because an issuer \
+         that rotates refresh tokens has spent the old one once it answers; a \
+         close that can be waited on returns once that renewal has ended. Once \
+         closed, a refusal is given no token, whatever token it refused, and \
+         the issuer is not asked. A row's session started signed in, on a \
+         stored token the gateway accepted; `issuer` is what the issuer \
+         answers the renewal and `gateway` what the gateway answers when asked \
+         who the renewed token is, each as in `startup`. `asks` and `renewals` \
+         count from the refusal on, and `given` is whether `refresh` gives a \
+         token, which is then the token the session holds. A gateway that \
+         cannot be asked refuses nothing: the renewed token is given, and \
+         nothing is said. A renewal the session makes on its own schedule \
+         follows no refusal, and asks nobody. Every runner runs all four \
+         parts, `refreshSchedule`, `tokenExpiry`, `startup` and `refusal`, and \
+         fails on a difference.";
       told =
         Author.schema
           ~ref_:(Author.ref Definitions_schemas.Session_end_reason.v)

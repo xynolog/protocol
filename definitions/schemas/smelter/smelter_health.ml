@@ -26,8 +26,8 @@ let v =
                ~ref_:(Author.ref Connection_state.v)
                ~description:
                  "The state of its own stream of the record, one of \
-                  client/connection-states.json's. Events are delivered to it \
-                  while it is `open`."
+                  definitions/tables/client/connection_states.ml's. Events are \
+                  delivered to it while it is `open`."
                () );
            ( "following",
              Author.schema

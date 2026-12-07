@@ -5,7 +5,7 @@ let v =
     (Author.schema ~title:"SessionEnded"
        ~description:
          "A session ended, and why. What the session's signals raise \
-          (client/surface.json's `sessionSignals`)."
+          (definitions/tables/client/surface.ml's `sessionSignals`)."
        ~type_:[ Object ]
        ~properties:
          [

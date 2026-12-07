@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/DiscoveryAbsentReason.json",
   "title": "DiscoveryAbsentReason",
-  "description": "Why a client that read a launcher's discovery document found no launcher: one of the reasons of client/discovery-absent.json, which says what each means.",
+  "description": "Why a client that read a launcher's discovery document found no launcher: one of the reasons of definitions/tables/client/discovery_absent.ml, which says what each means.",
   "type": "string",
   "enum": [
     "not-found",

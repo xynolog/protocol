@@ -4,9 +4,9 @@ let v =
   Author.table_schema "annotations" "pdf-locate-cases"
     (Author.schema
        ~description:
-         "annotations/pdf-locate-cases.json: where a span of a PDF's anchored \
-          text is on its pages, where a claim is in a text, and which place a \
-          citation lands on."
+         "definitions/tables/annotations/pdf_locate_cases.ml: where a span of \
+          a PDF's anchored text is on its pages, where a claim is in a text, \
+          and which place a citation lands on."
        ~type_:[ Object ]
        ~properties:
          [

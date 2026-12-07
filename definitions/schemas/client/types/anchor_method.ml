@@ -6,7 +6,7 @@ let v =
        ~description:
          "How a quoted selection was found in a text. Which word a span is \
           found by is reconcile's rule \
-          (specs/src/annotations/reconcile-cases.json)."
+          (definitions/tables/annotations/reconcile_cases.ml)."
        ~type_:[ String ]
        ~enum:
          [

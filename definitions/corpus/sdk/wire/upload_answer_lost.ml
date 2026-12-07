@@ -10,9 +10,10 @@ let v =
          repeat is answered with the resource the first made, and the upload \
          resolves with its id; nothing is reported";
       source =
-        "contract/TRANSPORT-CONTRACT.md § Failures; specs/src/retry/rules.json \
-         transport; specs/src/paths/upload-resource.json; \
-         specs/src/archivist/paths/store-resource.json";
+        "contract/TRANSPORT-CONTRACT.md § Failures; \
+         definitions/tables/retry/rules.ml transport; \
+         definitions/gateway/paths/upload_resource.ml; \
+         definitions/archivist/paths/store_resource.ml";
       planes = None;
       tier = None;
       telemetry = None;

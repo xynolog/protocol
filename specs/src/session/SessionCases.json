@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionCases.json",
-  "description": "session/cases.json: how a client holds a session: when it renews its token, what it reads of one, and what it does at its start and when the gateway refuses its token.",
+  "description": "definitions/tables/session/cases.ml: how a client holds a session: when it renews its token, what it reads of one, and what it does at its start and when the gateway refuses its token.",
   "type": "object",
   "properties": {
     "$comment": true,
@@ -176,7 +176,7 @@
             ]
           },
           "error": {
-            "description": "The code the session reports, of errors/codes.json's `session`; null for none.",
+            "description": "The code the session reports, of definitions/tables/errors/codes.ml's `session`; null for none.",
             "anyOf": [
               {
                 "$ref": "https://xynolog.org/protocol/ErrorsCodes.json#/properties/job/properties/codes/items/properties/code"
@@ -318,7 +318,7 @@
             ]
           },
           "error": {
-            "description": "The code the session reports, of errors/codes.json's `session`; null for none.",
+            "description": "The code the session reports, of definitions/tables/errors/codes.ml's `session`; null for none.",
             "anyOf": [
               {
                 "$ref": "https://xynolog.org/protocol/ErrorsCodes.json#/properties/job/properties/codes/items/properties/code"

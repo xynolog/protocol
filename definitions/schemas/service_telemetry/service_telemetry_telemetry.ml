@@ -4,9 +4,9 @@ let v =
   Author.table_schema "service-telemetry" "telemetry"
     (Author.schema
        ~description:
-         "service-telemetry/telemetry.json: the telemetry each Xynolog service \
-          exports over OTLP: its spans and metrics, the services that export \
-          each, and the attributes each carries."
+         "definitions/tables/service_telemetry/telemetry.ml: the telemetry \
+          each Xynolog service exports over OTLP: its spans and metrics, the \
+          services that export each, and the attributes each carries."
        ~type_:[ Object ]
        ~properties:
          [

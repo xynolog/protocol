@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BusLogCases.json",
-  "description": "bus/log-cases.json: what a bus log shows of a payload: the value of every member named for a credential withheld.",
+  "description": "definitions/tables/bus/log_cases.ml: what a bus log shows of a payload: the value of every member named for a credential withheld.",
   "type": "object",
   "properties": {
     "$comment": true,

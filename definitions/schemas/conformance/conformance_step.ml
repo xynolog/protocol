@@ -4,9 +4,10 @@ let v =
   Author.schema_file "conformance" "ConformanceStep"
     (Author.schema
        ~description:
-         "One step of a case of the conformance corpus (ConformanceCase.json): \
-          each is told apart by the member only it requires. \
-          conformance/sdk/README.md, \"A case\", says what each does."
+         "One step of a case of the conformance corpus \
+          (definitions/schemas/conformance/conformance_case.ml): each is told \
+          apart by the member only it requires. conformance/sdk/README.md, \"A \
+          case\", says what each does."
        ~one_of:
          [
            Author.schema ~title:"Let"
@@ -466,7 +467,7 @@ let v =
                            Author.schema
                              ~description:
                                "The live query, by its name in \
-                                specs/src/client/refresh.json."
+                                definitions/tables/client/refresh.ml."
                              ~type_:[ String ] ~min_length:1 () );
                          ( "resource",
                            Author.schema

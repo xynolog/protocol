@@ -4,8 +4,8 @@ let v =
   Author.table_schema "session" "gateway-url-cases"
     (Author.schema
        ~description:
-         "session/gateway-url-cases.json: an HTTP endpoint, and the origin a \
-          client reaches its gateway at."
+         "definitions/tables/session/gateway_url_cases.ml: an HTTP endpoint, \
+          and the origin a client reaches its gateway at."
        ~type_:[ Object ]
        ~properties:
          [

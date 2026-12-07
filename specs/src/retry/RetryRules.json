@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/RetryRules.json",
-  "description": "retry/rules.json: what each of the five retry rules retries, as sets. retry/cases.json's rows are examples of them.",
+  "description": "definitions/tables/retry/rules.ml: what each of the five retry rules retries, as sets. definitions/tables/retry/cases.ml's rows are examples of them.",
   "type": "object",
   "properties": {
     "$comment": {
@@ -95,7 +95,7 @@
       "type": "object",
       "properties": {
         "codes": {
-          "description": "The codes an ask is asked again at, in the order errors/codes.json states them, its vocabularies in order. Any other ends the follower with that code.",
+          "description": "The codes an ask is asked again at, in the order definitions/tables/errors/codes.ml states them, its vocabularies in order. Any other ends the follower with that code.",
           "type": "array",
           "items": {
             "$ref": "https://xynolog.org/protocol/RequestFailureCode.json"

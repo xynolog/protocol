@@ -6,8 +6,8 @@ let v =
        ~description:
          "What gathering the context of a resource is told beside the \
           resource: GatherResourceRequestOptions, each member of which a \
-          caller may leave out. client/surface.json's `gather.resource` cases \
-          state what is sent for one left out."
+          caller may leave out. definitions/tables/client/surface.ml's \
+          `gather.resource` cases state what is sent for one left out."
        ~type_:[ Object ]
        ~properties:
          [

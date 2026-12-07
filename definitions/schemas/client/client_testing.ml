@@ -3,7 +3,9 @@ open Xynolog_protocol_schema
 let v =
   Author.table_schema "client" "testing"
     (Author.schema
-       ~description:"client/testing.json: the testing kit every SDK ships."
+       ~description:
+         "definitions/tables/client/testing.ml: the testing kit every SDK \
+          ships."
        ~type_:[ Object ]
        ~properties:
          [
@@ -132,8 +134,9 @@ let v =
                         ( "members",
                           Author.schema
                             ~description:
-                              "The record's members, named as surface.json \
-                               names members."
+                              "The record's members, named as \
+                               definitions/tables/client/surface.ml names \
+                               members."
                             ~type_:[ Array ]
                             ~items:
                               (Author.schema ~type_:[ String ]

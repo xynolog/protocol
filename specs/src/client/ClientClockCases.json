@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ClientClockCases.json",
-  "description": "client/clock-cases.json: every wait a Xynolog client makes, each one's end stated on a clock its caller moves.",
+  "description": "definitions/tables/client/clock_cases.ml: every wait a Xynolog client makes, each one's end stated on a clock its caller moves.",
   "type": "object",
   "properties": {
     "$comment": true,
@@ -90,7 +90,7 @@
                           "type": "object",
                           "properties": {
                             "timing": {
-                              "description": "A name of client/timing.json, or a retry budget's name, a dot and one of its members.",
+                              "description": "A name of definitions/tables/client/timing.ml, or a retry budget's name, a dot and one of its members.",
                               "type": "string",
                               "pattern": "^[a-z][A-Za-z]*(\\.[a-z][A-Za-z]*)?$"
                             },

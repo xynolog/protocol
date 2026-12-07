@@ -10,7 +10,7 @@ let v =
          Retry-After";
       source =
         "contract/TRANSPORT-CONTRACT.md § Emits; contract/TRANSPORT-HTTP.md § \
-         Emitting; specs/src/client/timing.json emitRetry";
+         Emitting; definitions/tables/client/timing.ml emitRetry";
       planes = Some [ In_process ];
       tier = None;
       telemetry = None;

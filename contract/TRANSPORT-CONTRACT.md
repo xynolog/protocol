@@ -38,7 +38,7 @@ that is no JSON, lacks its `channel` or its `payload`, holds a member of a
 kind `BusFrame` does not allow, carries a member `BusFrame` does not
 name, or holds a number no double holds (below). A refused frame is not delivered, and the stream goes on to the
 frames after it. Its first fault
-([`Fault`](../specs/src/client/types/Fault.json)) is named by its way
+([`Fault`](../definitions/schemas/client/types/fault.ml)) is named by its way
 from the frame: a
 member of the frame (`correlationId`, `payload`, or one `BusFrame` does not
 name), or, for a fault within its payload (one a typed read finds, or a
@@ -48,7 +48,7 @@ one character, and that carries no `scope` or one that is a resource's
 id (a scope that holds null is carried, and is no resource's id), names
 its readers, and they are told of it as they are of a payload that is
 not its channel's: its frame refusal
-([`FrameRefusal`](../specs/src/client/types/FrameRefusal.json)) is
+([`FrameRefusal`](../definitions/schemas/client/types/frame_refusal.ml)) is
 given in its place, on the transport's frames and on every typed read of
 its channel in its scope, naming its channel, the way to its fault and why,
 with its payload as it came (none for a frame that holds a number no
@@ -69,7 +69,7 @@ carries a `scope` that is not a resource's id. It is told to the error
 stream: as `error`, with no status, saying "the stream carried what is not
 a frame: " and then its first fault, in the words a request's refusal says
 it in.
-*Held by `specs/src/bus/frame-cases.json`, `sdk/python/sdk/tests/test_http_transport.py`, `sdk/rust/http-transport/tests/stream.rs`, `sdk/go/stream_test.go`, `sdk/kotlin/sdk/src/test/kotlin/xynolog/http/StreamTest.kt`, `sdk/swift/sdk/Tests/XynologTests/FrameCasesTests.swift`, `sdk/csharp/sdk/tests/Xynolog.Tests/FrameCasesTests.cs`, `sdk/typescript/http-transport/src/transport/__tests__/actor-state-unit.test.ts`.*
+*Held by `definitions/tables/bus/frame_cases.ml`, `sdk/python/sdk/tests/test_http_transport.py`, `sdk/rust/http-transport/tests/stream.rs`, `sdk/go/stream_test.go`, `sdk/kotlin/sdk/src/test/kotlin/xynolog/http/StreamTest.kt`, `sdk/swift/sdk/Tests/XynologTests/FrameCasesTests.swift`, `sdk/csharp/sdk/tests/Xynolog.Tests/FrameCasesTests.cs`, `sdk/typescript/http-transport/src/transport/__tests__/actor-state-unit.test.ts`.*
 
 A payload's `number` member, and a number a payload carries without
 reading it (as an open extension carries a member it does not name), is
@@ -92,7 +92,7 @@ sent or published; it is never written as `null`. A received `NaN`,
 `Infinity` or `-Infinity`, or any other bare word, is no JSON: a line, a
 response's body, a stored value or a token's claims holding one is read as
 no JSON, wherever it holds it, and never as a number.
-*Held by `specs/src/bus/frame-cases.json`, `specs/src/session/cases.json`.*
+*Held by `definitions/tables/bus/frame_cases.ml`, `definitions/tables/session/cases.ml`.*
 
 A received text that
 IEEE 754's rounding takes past the greatest finite double, to an infinity
@@ -108,10 +108,9 @@ its `exp` has no `exp`, as one whose `exp` is no number has none. The
 greatest finite double (`1.7976931348623157e308`) is a number, and a
 received text that rounds below the least positive double is 0, whatever
 its exponent (`1e-9223372036854775809`).
-*Held by `specs/src/json/number-cases.json`, `specs/src/bus/frame-cases.json`, `specs/src/session/cases.json`, `sdk/wire/number-written`.*
+*Held by `definitions/tables/json/number_cases.ml`, `definitions/tables/bus/frame_cases.ml`, `definitions/tables/session/cases.ml`, `sdk/wire/number-written`.*
 
-The **registry**, written in [`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml) and printed as
-[`specs/src/bus/registry.json`](../specs/src/bus/registry.json), is the authority for channels. It classifies each on independent axes:
+The **registry**, written in [`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml), is the authority for channels. It classifies each on independent axes:
 whether it is half of an operation (a request, its result, its failure);
 otherwise its kind (a command or an event); its audience (every client, the
 clients holding a resource's scope, or only the clients that declare it);
@@ -256,7 +255,7 @@ repairs a drop by asking:
   passing events feed and it holds, and asks for nothing after a handover or
   at the first open
   ([CACHE-SEMANTICS B13](CACHE-SEMANTICS.md), from
-  the `reopened` row of [`specs/src/client/refresh.json`](../specs/src/client/refresh.json)).
+  the `reopened` row of [`definitions/tables/client/refresh.ml`](../definitions/tables/client/refresh.ml)).
   *Held by `sdk/live/missed-while-down`, `sdk/live/refresh-reopened`, `sdk/live/reconnect`, `sdk/live/first-open`.*
 - **A job's follower** asks for the job's status when the job has been
   silent ([JOBS.md](./JOBS.md#following-a-job)).
@@ -286,7 +285,7 @@ repairs a drop by asking:
     the log's last event as it was before. A log first met after the start
     is a new one, and is taken from its first event.
 
-  *Held by `specs/src/follower/follow-cases.json`, run by `images/shared/python/service/tests/test_follow_cases.py`.*
+  *Held by `definitions/tables/follower/follow_cases.ml`, run by `images/shared/python/service/tests/test_follow_cases.py`.*
 
 A row of the refresh table whose trigger is a passing channel may only
 refetch, and `reopened` refetches whatever it does: the table's generator
@@ -333,14 +332,14 @@ subscriber is given the present state at once.
 - **`closed`** is terminal: the client was disposed.
   *Held by `sdk/wire/request-closed`.*
 
-The timing a client keeps is [`specs/src/client/timing.json`](../specs/src/client/timing.json),
+The timing a client keeps is [`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml),
 from which every SDK generates its constants.
 
 ### Failures
 
 Everything a server refused, and every request the gateway never answered,
 is reported on the error stream as it is thrown to its caller, under a code
-from [`specs/src/errors/codes.json`](../specs/src/errors/codes.json).
+from [`definitions/tables/errors/codes.ml`](../definitions/tables/errors/codes.ml).
 So is every line the stream carried that names no reader (§ The transport).
 
 - **A listener taken as soon as the client is made hears every failure**,
@@ -356,25 +355,25 @@ So is every line the stream carried that names no reader (§ The transport).
 - **A read that got no answer is sent once more**, after
   `requestRetryPauseMs`: one whose connection failed, or closed before any
   response came. A read unanswered at its deadline is not sent again
-  ([`specs/src/client/timing.json`](../specs/src/client/timing.json)), and
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)), and
   nor is the naming request of an agent's sign-in
   ([TRANSPORT-HTTP.md § An agent's sign-in](./TRANSPORT-HTTP.md#an-agents-sign-in)).
   A session's ask of who its token is, which `validate` makes, is a read
-  and is sent once more ([`specs/src/session/cases.json`](../specs/src/session/cases.json), `startup`).
+  and is sent once more ([`definitions/tables/session/cases.ml`](../definitions/tables/session/cases.ml), `startup`).
   It is sent again only for want of an answer: the `transport` rule does not
   apply to it, so an answer with any status, 503 among them, is never
-  followed by another ask ([`specs/src/retry/rules.json`](../specs/src/retry/rules.json)).
+  followed by another ask ([`definitions/tables/retry/rules.ml`](../definitions/tables/retry/rules.ml)).
   *Held by `sdk/wire/read-unanswered`.*
 - **An upload that got no answer is sent once more**, after
   `requestRetryPauseMs`, with the key it was first sent with: one whose
   connection failed or closed before its answer reached the client, and one
   answered with a status the `transport` rule retries for a keyed request
-  ([`specs/src/retry/rules.json`](../specs/src/retry/rules.json)).
+  ([`definitions/tables/retry/rules.ml`](../definitions/tables/retry/rules.ml)).
   Its source is opened again and sent whole, whether it states its length
-  or not ([`ByteSource`](../specs/src/client/types/ByteSource.json)).
+  or not ([`ByteSource`](../definitions/schemas/client/types/byte_source.ml)).
   The Archivist answers the repeat with the resource the first made, so the
   upload resolves with that resource's id.
-  *Held by `sdk/wire/upload-unanswered`, `sdk/wire/upload-unsized-unanswered`, `sdk/wire/upload-answer-lost`, `specs/src/retry/cases.json`.*
+  *Held by `sdk/wire/upload-unanswered`, `sdk/wire/upload-unsized-unanswered`, `sdk/wire/upload-answer-lost`, `definitions/tables/retry/cases.ml`.*
 - A gateway that cannot be reached fails an emit or a read as `unavailable`
   once its attempts are spent.
   *Held by `sdk/wire/unreachable`.*
@@ -382,7 +381,7 @@ So is every line the stream carried that names no reader (§ The transport).
 ### A refused credential
 
 A request's credential is refused when the gateway answers with the status
-of [`errors/codes.json`](../specs/src/errors/codes.json)'s `unauthorized`
+of [`definitions/tables/errors/codes.ml`](../definitions/tables/errors/codes.ml)'s `unauthorized`
 (401), or with one of its `limitRefusals` (429 with the `code`
 `refusal-rate`: a limit that answers only a request whose token has already
 failed verification). Whatever the request (an emit, the stream's
@@ -408,7 +407,7 @@ that can renew its token does the same:
   renewal already answered an earlier refusal of the token refused, gives
   the token it holds and renews nothing: a refusal that arrives after the
   renewal costs no second one.
-  *Held by `specs/src/session/cases.json`, its refusal rows, and by `sdk/typescript/http-transport/src/transport/__tests__/http-transport.hooks.test.ts`, `sdk/python/sdk/tests/test_refused_token.py`, `sdk/go/stream_test.go`, `sdk/rust/http-transport/tests/upload.rs`.*
+  *Held by `definitions/tables/session/cases.ml`, its refusal rows, and by `sdk/typescript/http-transport/src/transport/__tests__/http-transport.hooks.test.ts`, `sdk/python/sdk/tests/test_refused_token.py`, `sdk/go/stream_test.go`, `sdk/rust/http-transport/tests/upload.rs`.*
 
 A refused credential is renewed, never retried: no retry rule is asked
 about it, and it never waits out a `Retry-After`. A client that cannot renew
@@ -494,18 +493,18 @@ result and failure channels are the registry's.
   them, and the wait for the reply. When it falls due the request fails as
   a timeout, and an emit still in flight is given up: the attempt in
   progress is cancelled, and no attempt is made after it.
-  *Held by `specs/src/client/clock-cases.json`.*
+  *Held by `definitions/tables/client/clock_cases.ml`.*
 - **A result with a fault** is no result, wherever the fault is: the
   request fails as `error`, saying the payload is not its channel's and
   naming its first fault, as § Identity says a fault is named.
-  *Held by `specs/src/resources/reader-cases.json`, `sdk/go/replies_test.go`, `sdk/typescript/core/src/__tests__/bus-request.test.ts`.*
+  *Held by `definitions/tables/resources/reader_cases.ml`, `sdk/go/replies_test.go`, `sdk/typescript/core/src/__tests__/bus-request.test.ts`.*
 - **A failure with a fault** is held to its channel's schema as a result
   is: the request fails as `error`, naming its first fault, and a failure
   without words is never given any. A peer sends a code the wire lists,
   and a reader reads a code the wire does not list as absent: the failure
   settles the request as `bus.rejected`, in its own words, and is read
   with no code wherever it is read, by its channel's typed reader too.
-  *Held by `specs/src/bus/frame-cases.json`, `sdk/wire/failure-codes`, `sdk/typescript/core/src/__tests__/bus-request.test.ts`, `sdk/go/replies_test.go`, `sdk/rust/sdk/tests/bus.rs`, `sdk/python/sdk/tests/test_transport.py`, `sdk/kotlin/sdk/src/test/kotlin/xynolog/bus/BusTest.kt`, `sdk/swift/sdk/Tests/XynologTests/HTTPTests.swift`, `sdk/csharp/sdk/tests/Xynolog.Tests/TransportTests.cs`, `sdk/haskell/sdk/test/BusCases.hs`.*
+  *Held by `definitions/tables/bus/frame_cases.ml`, `sdk/wire/failure-codes`, `sdk/typescript/core/src/__tests__/bus-request.test.ts`, `sdk/go/replies_test.go`, `sdk/rust/sdk/tests/bus.rs`, `sdk/python/sdk/tests/test_transport.py`, `sdk/kotlin/sdk/src/test/kotlin/xynolog/bus/BusTest.kt`, `sdk/swift/sdk/Tests/XynologTests/HTTPTests.swift`, `sdk/csharp/sdk/tests/Xynolog.Tests/TransportTests.cs`, `sdk/haskell/sdk/test/BusCases.hs`.*
 - **A request nobody is there to answer** fails as `peer-unavailable` when
   the gateway can tell, and as a timeout when it cannot.
   *Held by `sdk/wire/request-unanswerable`, `gateway/emit`.*
@@ -547,7 +546,7 @@ this emit, never provenance.
   not back, and the transport's own frames keep it. An object whose schema
   names no member and says nothing of others, as `BusFrame`'s `payload`,
   holds whatever members it is given.
-  *Held by `sdk/live/job-failed`, `sdk/live/generation-retried`, `sdk/live/job-created`, `sdk/wire/chunked-stream`, `specs/src/bus/frame-cases.json`.*
+  *Held by `sdk/live/job-failed`, `sdk/live/generation-retried`, `sdk/live/job-created`, `sdk/wire/chunked-stream`, `definitions/tables/bus/frame_cases.ml`.*
 - A payload with a fault is not its channel's, wherever the fault is.
   Every SDK holds a payload, before it decodes it, to the table of what
   each component schema requires (written from the schemas by
@@ -593,7 +592,7 @@ this emit, never provenance.
   channel's: under `error`, saying "a frame on `<channel>` is not that
   channel's: " and then the fault. Only a reply whose correlation id cannot
   be read, which carries none, leaves its request to wait out its timeout.
-  *Held by `specs/src/bus/frame-cases.json`, `sdk/typescript/core/src/__tests__/bus.test.ts`, `sdk/typescript/http-transport/src/transport/__tests__/http-transport.http-paths.test.ts`, `sdk/python/sdk/tests/test_bus.py`, `sdk/kotlin/sdk/src/test/kotlin/xynolog/bus/BusTest.kt`, `sdk/swift/sdk/Tests/XynologTests/ClientTests.swift`, `sdk/csharp/sdk/tests/Xynolog.Tests/TransportTests.cs`, `sdk/rust/sdk/tests/typed.rs`, `sdk/go/internal/required/required_test.go`.*
+  *Held by `definitions/tables/bus/frame_cases.ml`, `sdk/typescript/core/src/__tests__/bus.test.ts`, `sdk/typescript/http-transport/src/transport/__tests__/http-transport.http-paths.test.ts`, `sdk/python/sdk/tests/test_bus.py`, `sdk/kotlin/sdk/src/test/kotlin/xynolog/bus/BusTest.kt`, `sdk/swift/sdk/Tests/XynologTests/ClientTests.swift`, `sdk/csharp/sdk/tests/Xynolog.Tests/TransportTests.cs`, `sdk/rust/sdk/tests/typed.rs`, `sdk/go/internal/required/required_test.go`.*
 
 ## Content and the gateway's own operations
 
@@ -604,7 +603,7 @@ Bytes do not ride the bus.
   *Held by `sdk/wire/content-upload`.*
 - An upload's bytes are a source that gives the same bytes, from the first,
   each time the upload is sent
-  ([`ByteSource`](../specs/src/client/types/ByteSource.json)), so an upload
+  ([`ByteSource`](../definitions/schemas/client/types/byte_source.ml)), so an upload
   sent again has all of its bytes to send. A source may state its length or
   not; the upload carries the same bytes either way. Every client takes a
   source in either of two kinds: produced, which its caller gives as a way
@@ -634,7 +633,7 @@ Bytes do not ride the bus.
 - An upload carries an `Idempotency-Key` header of the client's making: a
   new key for each upload, and the same on every sending of it, the one
   sent again with a renewed credential too
-  ([`specs/src/paths/upload-resource.json`](../specs/src/paths/upload-resource.json)).
+  ([`definitions/gateway/paths/upload_resource.ml`](../definitions/gateway/paths/upload_resource.ml)).
   *Held by `sdk/wire/upload-keyed`, `sdk/wire/upload-credential-renewed`.*
 - An upload reports its progress as it is sent: how many of its source's
   bytes have gone, never the body around them, and, when its source states
@@ -642,7 +641,7 @@ Bytes do not ride the bus.
   the time it resolves. One whose source states no length says nothing of
   how much there is, and one whose source is empty reports that it began,
   then that none of it has gone
-  ([`UploadProgress`](../specs/src/client/types/UploadProgress.json)).
+  ([`UploadProgress`](../definitions/schemas/client/types/upload_progress.ml)).
   *Held by `sdk/wire/upload-progress`, `sdk/wire/upload-unsized-progress`.*
 - An upload its caller cancels reports nothing more. Its connection is
   closed, nothing is reported on the error stream, and it is not sent again.
@@ -673,7 +672,7 @@ Bytes do not ride the bus.
 ## Telemetry
 
 A client that exports telemetry exports the spans and the count
-[`specs/src/sdk-telemetry/telemetry.json`](../specs/src/sdk-telemetry/telemetry.json)
+[`definitions/tables/sdk_telemetry/telemetry.ml`](../definitions/tables/sdk_telemetry/telemetry.ml)
 lists, each of its kind and with its attributes, and nothing else under
 their names.
 *Held by `sdk/wire/telemetry`.*
@@ -712,7 +711,7 @@ takes four things from the transport, and nothing else:
 4. **A reopened stream refreshes what the cache holds** of what passing
    events feed.
 
-Which event refreshes what is [`specs/src/client/refresh.json`](../specs/src/client/refresh.json).
+Which event refreshes what is [`definitions/tables/client/refresh.ml`](../definitions/tables/client/refresh.ml).
 
 ## What this document is not
 

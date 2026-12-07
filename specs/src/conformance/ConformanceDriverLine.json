@@ -136,7 +136,7 @@
       "type": "object",
       "properties": {
         "state": {
-          "description": "The state it is in now: one a case's `state` step names (ConformanceStep.json), or another the case never waits for.",
+          "description": "The state it is in now: one a case's `state` step names (definitions/schemas/conformance/conformance_step.ml), or another the case never waits for.",
           "type": "string"
         }
       },
@@ -171,7 +171,7 @@
             },
             "trace": {
               "$ref": "https://xynolog.org/protocol/TraceCarrier.json",
-              "description": "The trace the frame was delivered in (Delivered.json `trace`), when it was delivered in one: absent when its subscriber was handed none."
+              "description": "The trace the frame was delivered in (definitions/schemas/client/types/delivered.ml `trace`), when it was delivered in one: absent when its subscriber was handed none."
             }
           },
           "required": [

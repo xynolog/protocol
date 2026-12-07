@@ -4,7 +4,8 @@ let v =
   Author.table_schema "archivist" "layout"
     (Author.schema
        ~description:
-         "archivist/layout.json: where the Archivist keeps the record on disk."
+         "definitions/tables/archivist/layout.ml: where the Archivist keeps \
+          the record on disk."
        ~type_:[ Object ]
        ~properties:
          [

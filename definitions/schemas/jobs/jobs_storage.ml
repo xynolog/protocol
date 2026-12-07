@@ -4,7 +4,8 @@ let v =
   Author.table_schema "jobs" "storage"
     (Author.schema
        ~description:
-         "jobs/storage.json: where the job queue keeps its state on the broker."
+         "definitions/tables/jobs/storage.ml: where the job queue keeps its \
+          state on the broker."
        ~type_:[ Object ]
        ~properties:
          [

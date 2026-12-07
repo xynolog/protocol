@@ -16,19 +16,21 @@ let v =
          as a request for an array whose every element the provider holds to a \
          JSON Schema, and `elements` names that schema for each prompt, by the \
          prompt's name, by the schema's `$id`: score's is \
-         librarian/elements/LibrarianPromptScore.json and \
+         definitions/schemas/librarian/elements/librarian_prompt_score.ml and \
          reference-suggestions' is \
-         librarian/elements/LibrarianPromptSuggestion.json. What is sent for \
-         each is librarian/answer-formats.json's row of its name. What is read \
-         from the elements is specs/src/librarian/reply-cases.json's. The \
-         other three are asked for text. A TEXT IN PIECES. A text, in `from` \
-         or as `text`, is a string. Where it is long enough to be hard to \
-         count it is a list of pieces instead: each piece is a string or `{ \
-         \"repeat\": s, \"times\": n }`, which is s written n times, and the \
-         text is the pieces one after another. THE TEXT IS EXACT. Lines are \
-         parted by a line feed, and a prompt ends with no line feed. A line \
-         that is optional and absent leaves nothing behind, with one \
-         exception, in `resource-summary`. One prompt can end in a space, \
+         definitions/schemas/librarian/elements/librarian_prompt_suggestion.ml. \
+         What is sent for each is \
+         definitions/tables/librarian/answer_formats.ml's row of its name. \
+         What is read from the elements is \
+         definitions/tables/librarian/reply_cases.ml's. The other three are \
+         asked for text. A TEXT IN PIECES. A text, in `from` or as `text`, is \
+         a string. Where it is long enough to be hard to count it is a list of \
+         pieces instead: each piece is a string or `{ \"repeat\": s, \
+         \"times\": n }`, which is s written n times, and the text is the \
+         pieces one after another. THE TEXT IS EXACT. Lines are parted by a \
+         line feed, and a prompt ends with no line feed. A line that is \
+         optional and absent leaves nothing behind, with one exception, in \
+         `resource-summary`. One prompt can end in a space, \
          `annotation-summary`. A case shows each. A list of names or of entity \
          types is written with a comma and a space between its items. `score` \
          asks how well each candidate answers a reference. Of `from`: \

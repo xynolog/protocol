@@ -17,7 +17,7 @@ An SDK with no worker surface has no entry, and the suite does not run it.
 
 The suite runs on the OCaml harness
 ([ocaml/worker](../ocaml/worker/worker_suite.ml)): every case in
-[cases/](cases/), for every SDK that has a worker driver, on each signal
+[definitions/corpus/worker/cases/](../../definitions/corpus/worker/cases/), for every SDK that has a worker driver, on each signal
 plane.
 
 The case format, the steps, the values and the backend directives are the
@@ -43,13 +43,13 @@ that:
 - says it claimed a job, was refused, saw a cancellation or stalled when the
   case does not expect it to;
 - reports a failure with a code
-  [`specs/src/errors/codes.json`](../../specs/src/errors/codes.json) does
+  [`definitions/tables/errors/codes.ml`](../../definitions/tables/errors/codes.ml) does
   not list.
 
 A case that states `telemetry` runs the worker exporting, as an SDK case does
 ([sdk/README.md § A case](../sdk/README.md#a-case)), and once the driver has
 exited holds what it exported to the rows of
-[`specs/src/sdk-telemetry/telemetry.json`](../../specs/src/sdk-telemetry/telemetry.json)
+[`definitions/tables/sdk_telemetry/telemetry.ml`](../../definitions/tables/sdk_telemetry/telemetry.ml)
 for the bus, which is all a worker reaches. A `recorded` case also holds the
 worker to a trace of its own for each job, read from the trace each of its
 claims was sent under and from the spans its driver opened around the jobs it
@@ -127,7 +127,7 @@ It writes, as they happen, beside the transport's `state` and `error` lines:
 
 | Line | Meaning |
 |---|---|
-| `{"claimed": {...}}` | the worker holds a job: its [`HeldJobRecord`](../../specs/src/client/types/HeldJobRecord.json), every member of it, as the worker read it from the claimed record, and its `description`, the params the worker hands out as its verb's ([`ConformanceHeldJob`](../../specs/src/conformance/ConformanceHeldJob.json)) |
+| `{"claimed": {...}}` | the worker holds a job: its [`HeldJobRecord`](../../definitions/schemas/client/types/held_job_record.ml), every member of it, as the worker read it from the claimed record, and its `description`, the params the worker hands out as its verb's ([`ConformanceHeldJob`](../../definitions/schemas/conformance/conformance_held_job.ml)) |
 | `{"refused": {"code": "...", "detail": "..."}}` | a claim was refused; `code` is absent when the worker refused the reply itself |
 | `{"signalled": "<jobId>"}` | a cancellation of the held job was signalled to the work |
 | `{"stalled": "<jobId>"}` | the held job has stalled |
@@ -155,7 +155,7 @@ does: it says nothing more, of a job it holds or of anything else. Only
 with no `job:fail`, and a driver that failed one there would fail the case.
 
 `open`'s `timing` overrides rows of
-[`specs/src/client/timing.json`](../../specs/src/client/timing.json), so a
+[`definitions/tables/client/timing.ml`](../../definitions/tables/client/timing.ml), so a
 case does not wait out ten seconds or fifteen minutes. A worker case may name
 only the rows a worker reads: a row of the transport's record (`record`
 `transport`, such as `reconnectMs`, `lazyRemoveMs` and `lingerMs`) and a

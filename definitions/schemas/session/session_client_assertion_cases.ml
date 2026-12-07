@@ -4,8 +4,8 @@ let v =
   Author.table_schema "session" "client-assertion-cases"
     (Author.schema
        ~description:
-         "session/client-assertion-cases.json: the client assertion a service \
-          account that holds a key signs in with."
+         "definitions/tables/session/client_assertion_cases.ml: the client \
+          assertion a service account that holds a key signs in with."
        ~type_:[ Object ]
        ~properties:
          [

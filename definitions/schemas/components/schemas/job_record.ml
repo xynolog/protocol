@@ -8,7 +8,7 @@ let v =
           life. The dead-worker sweep reads `lastProgressAt`: a running job \
           whose worker has reported nothing for the configured interval is \
           presumed dead. Where the queue keeps these records is the job \
-          storage layout, specs/src/jobs/storage.json."
+          storage layout, definitions/tables/jobs/storage.ml."
        ~type_:[ Object ]
        ~properties:
          [

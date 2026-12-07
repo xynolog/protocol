@@ -4,8 +4,8 @@ let v =
   Author.table_schema "smelter" "extraction-cases"
     (Author.schema
        ~description:
-         "smelter/extraction-cases.json: what deriving a PDF's text comes to, \
-          document by document."
+         "definitions/tables/smelter/extraction_cases.ml: what deriving a \
+          PDF's text comes to, document by document."
        ~type_:[ Object ]
        ~properties:
          [

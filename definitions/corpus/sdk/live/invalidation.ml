@@ -9,7 +9,8 @@ let v =
          is observed, which keeps its value until the new one arrives; what \
          nobody has observed is not asked for, and an event on a resource \
          nobody observes never reaches the client (B7)";
-      source = "contract/CACHE-SEMANTICS.md B7; specs/src/client/refresh.json";
+      source =
+        "contract/CACHE-SEMANTICS.md B7; definitions/tables/client/refresh.ml";
       planes = None;
       tier = Some Fleet;
       telemetry = None;

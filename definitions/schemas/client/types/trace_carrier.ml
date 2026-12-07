@@ -5,9 +5,9 @@ let v =
     (Author.schema ~title:"TraceCarrier"
        ~description:
          "A W3C trace context, as a relayed frame's trace field carries it \
-          (bus/registry.json `trace`) and a held job states it as its `trace`: \
-          the trace a frame was sent under, so its reader's work is recorded \
-          in the same trace."
+          (definitions/tables/bus/registry.ml `trace`) and a held job states \
+          it as its `trace`: the trace a frame was sent under, so its reader's \
+          work is recorded in the same trace."
        ~type_:[ Object ]
        ~properties:
          [

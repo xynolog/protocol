@@ -4,8 +4,8 @@ let v =
   Author.table_schema "control" "rpc-codes"
     (Author.schema
        ~description:
-         "control/rpc-codes.json: the JSON-RPC error codes the control API \
-          answers with."
+         "definitions/tables/control/rpc_codes.ml: the JSON-RPC error codes \
+          the control API answers with."
        ~type_:[ Object ]
        ~properties:
          [

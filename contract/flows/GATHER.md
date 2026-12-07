@@ -93,4 +93,4 @@ From the launcher: `xynolog gather <resourceId>` for a resource, and `xynolog ga
 - The Gatherer, in the Librarian: [annotation_gather.py](https://github.com/xynolog/images/tree/main/librarian/src/xynolog_librarian/annotation_gather.py) and [resource_gather.py](https://github.com/xynolog/images/tree/main/librarian/src/xynolog_librarian/resource_gather.py)
 - What refers to a resource: [referenced_by.py](https://github.com/xynolog/images/tree/main/librarian/src/xynolog_librarian/referenced_by.py)
 - The launcher verb: [cli/internal/launcher/verbs/gather.go](https://github.com/xynolog/cli/tree/main/internal/launcher/verbs/gather.go)
-- The channels and their payloads: [specs/src/bus/registry.json](../../specs/src/bus/registry.json)
+- The channels and their payloads: [definitions/tables/bus/registry.ml](../../definitions/tables/bus/registry.ml)

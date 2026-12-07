@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ClientOptionDefaults.json",
-  "description": "client/option-defaults.json: what a public option of a Xynolog client is when its caller leaves it out, where the client, not the service, decides.",
+  "description": "definitions/tables/client/option_defaults.ml: what a public option of a Xynolog client is when its caller leaves it out, where the client, not the service, decides.",
   "type": "object",
   "properties": {
     "$comment": {
@@ -14,7 +14,7 @@
         "type": "object",
         "properties": {
           "method": {
-            "description": "What takes the option, as client/surface.json names it: a namespace's method, or a module's function, the two joined by a dot.",
+            "description": "What takes the option, as definitions/tables/client/surface.ml names it: a namespace's method, or a module's function, the two joined by a dot.",
             "type": "string",
             "pattern": "^[a-z][A-Za-z]*\\.[a-z][A-Za-z]*$"
           },

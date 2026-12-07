@@ -6,7 +6,7 @@ Xynolog implements the [W3C Web Annotation Data Model](https://www.w3.org/TR/ann
 - [W3C Selectors](./W3C-SELECTORS.md) - Which selectors apply to text, PDFs and images
 - [Knowledge System](https://github.com/xynolog/docs/blob/main/architecture/KNOWLEDGE-SYSTEM.md) - How annotations flow through the event store, materialized views, and graph
 - [Xynolog Protocol](./README.md) - The eight verbs and the bus these annotations travel on
-- [OpenAPI Specification](../specs/src/openapi.json) - Machine-readable API contract
+- [OpenAPI Specification](../definitions/gateway/openapi.ml) - Machine-readable API contract
 
 ## Table of Contents
 
@@ -85,8 +85,8 @@ Xynolog uses five W3C motivations. Each decides what the annotation's body holds
 |---|---|---|
 | `highlighting` | This passage matters | none |
 | `commenting` | A note on the passage | a `TextualBody` with `purpose: "commenting"` |
-| `assessing` | A judgement of the passage | a `TextualBody` holding the assessment |
-| `tagging` | The passage's role in a structure | a category (`purpose: "tagging"`) and the id of its tag schema (`purpose: "describing"`) |
+| `assessing` | A judgement of the passage | a `TextualBody` with `purpose: "assessing"`, or none: the assessment's text is optional |
+| `tagging` | The passage's role in a structure | a category (`purpose: "tagging"`) and the id of its tag schema (`purpose: "classifying"`) |
 | `linking` | The passage refers to something | entity types (`purpose: "tagging"`), and once resolved, a `SpecificResource` |
 
 How each is created is in the [Mark](./flows/MARK.md) contract.
@@ -270,13 +270,6 @@ W3C allows annotations to have **multiple bodies**, each serving a different pur
   "purpose": "linking"
 }
 ```
-
-### Body Purposes
-
-- **`tagging`**: Classification/entity type tags
-- **`commenting`**: User comments
-- **`describing`**: Descriptions
-- **`linking`**: Links to other resources
 
 ## Target Structures
 

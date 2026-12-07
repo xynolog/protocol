@@ -10,8 +10,9 @@ let v =
          follower, having heard nothing of the job for jobSilenceMs, asks for \
          its status and reports the end the status states";
       source =
-        "contract/JOBS.md § Following a job; specs/src/client/timing.json \
-         jobSilenceMs, jobStatusPollMs; specs/src/bus/frame-cases.json";
+        "contract/JOBS.md § Following a job; \
+         definitions/tables/client/timing.ml jobSilenceMs, jobStatusPollMs; \
+         definitions/tables/bus/frame_cases.ml";
       planes = None;
       tier = Some Parity;
       telemetry = None;

@@ -4,8 +4,8 @@ let v =
   Author.table_schema "librarian" "derive-views-cases"
     (Author.schema
        ~description:
-         "librarian/derive-views-cases.json: a knowledge graph, its main \
-          resource, and the flat views read off it."
+         "definitions/tables/librarian/derive_views_cases.ml: a knowledge \
+          graph, its main resource, and the flat views read off it."
        ~type_:[ Object ]
        ~properties:
          [

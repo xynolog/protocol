@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ControlRequestCases.json",
-  "description": "control/request-cases.json: a line a client sends the control API, and the answer it gets before any operation runs.",
+  "description": "definitions/tables/control/request_cases.ml: a line a client sends the control API, and the answer it gets before any operation runs.",
   "type": "object",
   "properties": {
     "$comment": true,

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerFailureClassCases.json",
-  "description": "worker/failure-class-cases.json: a job's failure, described as data, and the class a worker reports for it.",
+  "description": "definitions/tables/worker/failure_class_cases.ml: a job's failure, described as data, and the class a worker reports for it.",
   "type": "object",
   "properties": {
     "$comment": true,

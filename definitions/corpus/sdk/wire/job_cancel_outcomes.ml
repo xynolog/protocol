@@ -10,8 +10,8 @@ let v =
          dispatcher's store failed, answered with its message and no code, is \
          rejected";
       source =
-        "contract/JOBS.md § job:cancel-requested; specs/src/errors/codes.json \
-         busRequest";
+        "contract/JOBS.md § job:cancel-requested; \
+         definitions/tables/errors/codes.ml busRequest";
       planes = None;
       tier = None;
       telemetry = None;

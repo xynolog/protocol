@@ -26,11 +26,11 @@ Each file runs its cases in a world of its own
   makes over the bus, or absent, for the cases that need it gone;
 - the dispatcher ([harness/dispatcher.ml](../harness/dispatcher.ml)),
   started with `--config` and a
-  [`DispatcherConfig`](../../../specs/src/dispatcher/DispatcherConfig.json)
+  [`DispatcherConfig`](../../../definitions/schemas/dispatcher/dispatcher_config.ml)
   document held to its schema, its clocks shrunk where a case needs them to
   act within a second. The harness refuses to start it with an environment
   variable that
-  [`service-environment/variables.json`](../../../specs/src/service-environment/variables.json)
+  [`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
   does not list for it and the document does not name.
 
 Cases play people, workers and sidecars. They emit through the gateway and
@@ -43,13 +43,13 @@ by id, and would otherwise hand one case's job to the next.
 
 Every text a case holds is Protocol's: the dispatcher's refusals and the
 error its sweep records from
-[`dispatcher/messages.json`](../../../specs/src/dispatcher/messages.json),
+[`definitions/tables/dispatcher/messages.ml`](../../../definitions/tables/dispatcher/messages.ml),
 the refusals to start from
-[`service-environment/boot-refusals.json`](../../../specs/src/service-environment/boot-refusals.json),
+[`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml),
 the gateway's `peer-unavailable` failure from
-[`gateway/messages.json`](../../../specs/src/gateway/messages.json), and each
+[`definitions/tables/gateway/messages.ml`](../../../definitions/tables/gateway/messages.ml), and each
 job type's retry budget from
-[`jobs/budgets.json`](../../../specs/src/jobs/budgets.json).
+[`definitions/tables/jobs/budgets.ml`](../../../definitions/tables/jobs/budgets.ml).
 
 ## What it checks
 
@@ -88,9 +88,9 @@ job type's retry budget from
   `bus.emit` spans a job's frames make, the queue's size by every status the
   spec gives a job, and, last, everything exported held, in both directions,
   to the rows of
-  [`service-telemetry/telemetry.json`](../../../specs/src/service-telemetry/telemetry.json)
+  [`definitions/tables/service_telemetry/telemetry.ml`](../../../definitions/tables/service_telemetry/telemetry.ml)
   that list the dispatcher and the rows of
-  [`sdk-telemetry/telemetry.json`](../../../specs/src/sdk-telemetry/telemetry.json)
+  [`definitions/tables/sdk_telemetry/telemetry.ml`](../../../definitions/tables/sdk_telemetry/telemetry.ml)
   for the SDK transport it reaches the bus through, and to the table's
   `resource`: exported under exactly the keys it lists for the dispatcher,
   with `xynolog.kb` the DID of the knowledge base its document names. Its

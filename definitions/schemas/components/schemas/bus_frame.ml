@@ -16,7 +16,8 @@ let v =
            ( "channel",
              Author.schema
                ~description:
-                 "A channel of the bus registry (specs/src/bus/registry.json)."
+                 "A channel of the bus registry \
+                  (definitions/tables/bus/registry.ml)."
                ~type_:[ String ] ~min_length:1 () );
            ( "correlationId",
              Author.schema

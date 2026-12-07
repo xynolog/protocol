@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AnnotationsIdCases.json",
-  "description": "annotations/id-cases.json: what an annotation a worker makes is, and the id derived from it.",
+  "description": "definitions/tables/annotations/id_cases.ml: what an annotation a worker makes is, and the id derived from it.",
   "type": "object",
   "properties": {
     "$comment": true,

@@ -14,10 +14,11 @@
      of the Archivist's API. Its refusal of an entity type not registered
      is the dispatcher's, word for word (dispatcher/messages.json).
    - contract/ARCHIVIST.md names each record schema but the anchored-text
-     entries, ArchivistConfig, each table of archivist/, every persisted
-     event of the bus and every route of Archivist's HTTP surface, as the
-     model holds them. That one reads contract/, outside the model, so the
-     repository's check holds it ([contract]), not [Spec.refusals]. *)
+     entries, ArchivistConfig, each table of archivist/ by its module in
+     definitions/, every persisted event of the bus and every route of
+     Archivist's HTTP surface, as the model holds them. That one reads
+     contract/, outside the model, so the repository's check holds it
+     ([contract]), not [Spec.refusals]. *)
 
 let record_schemas =
   [
@@ -264,9 +265,10 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
 
 (* contract/ARCHIVIST.md, under the repository's [root], names what the
    Archivist keeps and answers: each route of [archivist], its document, each
-   table of [table_files] in archivist/, and each persisted event of
-   [registry], as the model holds them. *)
-let contract ~root ~(archivist : Openapi.document) ~table_files
+   table of [table_files] in archivist/ by the module [modules] says it is
+   written of (Definitions.modules), and each persisted event of [registry],
+   as the model holds them. *)
+let contract ~root ~(archivist : Openapi.document) ~table_files ~modules
     (registry : Tables.Bus_registry.t) =
   let path = Filename.concat root protocol in
   let refuse message = { Decode.file = protocol; pointer = ""; message } in
@@ -294,7 +296,9 @@ let contract ~root ~(archivist : Openapi.document) ~table_files
       (List.filter (fun name -> not (anchored_entry name)) record_schemas
       @ [ "ArchivistConfig" ])
     @ List.concat_map
-        (fun table -> named "the table" (Filename.basename table))
+        (fun table ->
+          named "the table's module"
+            (List.assoc (Filename.concat Repository.specs table) modules))
         (List.filter (String.starts_with ~prefix:"archivist/") table_files)
     @ (if persisted = [] then
          [

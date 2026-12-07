@@ -5,8 +5,9 @@ let v =
     (Author.schema ~title:"ScopedChannelName"
        ~description:
          "A channel a resource's scope carries, by its name: each of \
-          bus/registry.json's channels that its `audience.scoped` lists, in \
-          the registry's order. One is read for a resource."
+          definitions/tables/bus/registry.ml's channels that its \
+          `audience.scoped` lists, in the registry's order. One is read for a \
+          resource."
        ~type_:[ String ]
        ~enum:
          [

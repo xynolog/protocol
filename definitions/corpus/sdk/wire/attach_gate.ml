@@ -9,7 +9,7 @@ let v =
          open: it waits for the stream, inside its own deadline";
       source =
         "contract/TRANSPORT-CONTRACT.md § Requests; contract/TRANSPORT-HTTP.md \
-         § Connection lifecycle; specs/src/client/timing.json \
+         § Connection lifecycle; definitions/tables/client/timing.ml \
          busRequestTimeoutMs";
       planes = None;
       tier = None;

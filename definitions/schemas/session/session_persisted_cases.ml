@@ -4,8 +4,9 @@ let v =
   Author.table_schema "session" "persisted-cases"
     (Author.schema
        ~description:
-         "session/persisted-cases.json: what a client keeps of one person in a \
-          SessionStorage, and when it is read, written and deleted."
+         "definitions/tables/session/persisted_cases.ml: what a client keeps \
+          of one person in a SessionStorage, and when it is read, written and \
+          deleted."
        ~type_:[ Object ]
        ~properties:
          [
@@ -61,8 +62,9 @@ let v =
                           Author.schema
                             ~description:
                               "The key of each persisted query, by its name, \
-                               in the order specs/src/client/refresh.json \
-                               lists them."
+                               in the order \
+                               definitions/tables/client/refresh.ml lists \
+                               them."
                             ~type_:[ Object ]
                             ~additional_properties:
                               (Author.schema ~type_:[ String ] ~min_length:1 ())

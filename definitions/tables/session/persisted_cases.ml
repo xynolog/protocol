@@ -7,17 +7,18 @@ let v =
       comment =
         "What a client keeps of one person in a SessionStorage, and when it is \
          read, written and deleted, as every SDK must do it. A client keeps \
-         the answers of the queries specs/src/client/refresh.json marks \
+         the answers of the queries definitions/tables/client/refresh.ml marks \
          `persisted`, and where its stream was, under keys that name the \
          knowledge base and the person the gateway said its token is \
-         (specs/src/session/stored.json, `lastEventIdKeyPrefix` and \
+         (definitions/tables/session/stored.ml, `lastEventIdKeyPrefix` and \
          `cacheKeyPrefix`). The person's key is recorded in the stored sign-in \
          (`storedSession`'s `personKey`) once the gateway names them. `people` \
          are the people the parts name, each by a did and the key it makes. \
          `keys`: each row is a knowledge base and a person, and the key of \
-         every persisted query, in the order refresh.json lists them, and of \
-         the stream's places; a runner fails unless its persisted queries are \
-         exactly those, in that order, and it makes every key. `forget`: what \
+         every persisted query, in the order \
+         definitions/tables/client/refresh.ml lists them, and of the stream's \
+         places; a runner fails unless its persisted queries are exactly \
+         those, in that order, and it makes every key. `forget`: what \
          forgetting kb-a's stored sign-in deletes, whichever way it is \
          forgotten. `by` is the way: `signOut`, the registry signing out of \
          kb-a; `removal`, the registry removing kb-a; `signIn`, the registry \
@@ -26,8 +27,8 @@ let v =
          so the person the old one named is forgotten even when the new one \
          turns out to be theirs); `expiry`, kb-a's session renewing its token \
          and the issuer refusing, which forgets the stored sign-in \
-         (specs/src/session/cases.json, `startup`), the token it found being \
-         `stored`: `expired`, renewed before the gateway is asked, or \
+         (definitions/tables/session/cases.ml, `startup`), the token it found \
+         being `stored`: `expired`, renewed before the gateway is asked, or \
          `unexpired`, renewed once the gateway refuses it; `refusal`, kb-a's \
          session finding its `unexpired` token refused, the issuer renewing it \
          and the gateway refusing the renewed token too, so that the session \
@@ -93,11 +94,12 @@ let v =
          delivers `frames` on res-1's scope in order, each an event with the \
          id stated. `resumes` is the event id the stream resumes res-1's scope \
          from when it is next subscribed to, null for none. Only a \
-         PersistedEventId (specs/src/components/schemas/PersistedEventId.json, \
-         its pattern and not its prefix alone) is a place: an id with the \
-         prefix that the pattern refuses, and an ephemeral id, never become \
-         the scope's place, and leave the place before them. Every runner runs \
-         all six parts and fails on a difference.";
+         PersistedEventId \
+         (definitions/schemas/components/schemas/persisted_event_id.ml, its \
+         pattern and not its prefix alone) is a place: an id with the prefix \
+         that the pattern refuses, and an ephemeral id, never become the \
+         scope's place, and leave the place before them. Every runner runs all \
+         six parts and fails on a difference.";
       people =
         [
           ( "jo",

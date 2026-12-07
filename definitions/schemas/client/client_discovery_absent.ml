@@ -4,8 +4,8 @@ let v =
   Author.table_schema "client" "discovery-absent"
     (Author.schema
        ~description:
-         "client/discovery-absent.json: why a client that read a launcher's \
-          discovery document found no launcher."
+         "definitions/tables/client/discovery_absent.ml: why a client that \
+          read a launcher's discovery document found no launcher."
        ~type_:[ Object ]
        ~properties:
          [

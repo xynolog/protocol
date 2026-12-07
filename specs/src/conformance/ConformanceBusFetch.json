@@ -6,7 +6,7 @@
   "type": "object",
   "properties": {
     "fetch": {
-      "description": "The request's channel, a request of specs/src/bus/registry.json.",
+      "description": "The request's channel, a request of definitions/tables/bus/registry.ml.",
       "type": "string",
       "pattern": "^[a-z]+:[a-z-]+$"
     },

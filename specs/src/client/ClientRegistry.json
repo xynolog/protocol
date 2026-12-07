@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ClientRegistry.json",
-  "description": "client/registry.json: each record a registry of knowledge bases hands its caller, or is handed, as a JSON Schema.",
+  "description": "definitions/tables/client/registry.ml: each record a registry of knowledge bases hands its caller, or is handed, as a JSON Schema.",
   "type": "object",
   "properties": {
     "$comment": {
@@ -12,7 +12,7 @@
       "type": "object",
       "additionalProperties": {
         "$ref": "https://xynolog.org/protocol/JsonSchema.json",
-        "$comment": "The record's JSON Schema, by the type name surface.json's `registry` module gives it: JSON, as it is given."
+        "$comment": "The record's JSON Schema, by the type name definitions/tables/client/surface.ml's `registry` module gives it: JSON, as it is given."
       },
       "minProperties": 1
     }

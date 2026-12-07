@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/GatewayMessages.json",
-  "description": "gateway/messages.json: the words of the gateway's own refusals.",
+  "description": "definitions/tables/gateway/messages.ml: the words of the gateway's own refusals.",
   "type": "object",
   "properties": {
     "$comment": {
@@ -23,7 +23,7 @@
             "$ref": "https://xynolog.org/protocol/HttpStatus.json"
           },
           "code": {
-            "description": "Its `code`, where it carries one: a LimitRefusal's, or the transport code errors/codes.json names for its status.",
+            "description": "Its `code`, where it carries one: a LimitRefusal's, or the transport code definitions/tables/errors/codes.ml names for its status.",
             "type": "string",
             "minLength": 1
           },

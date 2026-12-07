@@ -2,7 +2,7 @@
  (name xynolog_protocol)
  (public_name xynolog-protocol)
  (flags (:standard -open Xynolog_protocol_schema))
- (libraries xynolog_protocol_schema yojson re))
+ (libraries xynolog_protocol_schema yojson re unix))
 
 ; Each table's model, derived from its schema in definitions/ whenever one
 ; changes.

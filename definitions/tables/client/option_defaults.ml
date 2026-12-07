@@ -13,16 +13,16 @@ let v =
          MatchSearchRequest's `useSemanticScoring`, GatherAnnotationOptions' \
          context), and a client sends nothing for a member its caller leaves \
          out, so that the service's default is the only one. A row names what \
-         takes the option as specs/src/client/surface.json does (`method`), \
-         its `parameter`, and, where the parameter is an object of options, \
-         its `option`. `value` is the default, of the option's schema: the \
-         parameter's, or its option's, where surface.json states the \
-         parameter's schema, and the row's own `schema` where it does not. \
-         `sends` is where in the request a call sends it, as a JSON Pointer \
-         into a surface case's `sends`: a case that gives none of a method's \
-         defaulted parameters sends each row's value there. A row without \
-         `sends` is an option a call does not send, which only changes what \
-         the client does.";
+         takes the option as definitions/tables/client/surface.ml does \
+         (`method`), its `parameter`, and, where the parameter is an object of \
+         options, its `option`. `value` is the default, of the option's \
+         schema: the parameter's, or its option's, where \
+         definitions/tables/client/surface.ml states the parameter's schema, \
+         and the row's own `schema` where it does not. `sends` is where in the \
+         request a call sends it, as a JSON Pointer into a surface case's \
+         `sends`: a case that gives none of a method's defaulted parameters \
+         sends each row's value there. A row without `sends` is an option a \
+         call does not send, which only changes what the client does.";
       defaults =
         [
           {

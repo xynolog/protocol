@@ -12,7 +12,7 @@ let v =
          it does not ask for, and a stream handed over for a changed \
          subscription costs no request at all (B13)";
       source =
-        "contract/CACHE-SEMANTICS.md B13; specs/src/client/refresh.json \
+        "contract/CACHE-SEMANTICS.md B13; definitions/tables/client/refresh.ml \
          reopened";
       planes = None;
       tier = Some Parity;

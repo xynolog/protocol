@@ -10,8 +10,9 @@ let v =
          status, and a status of failed ends it as the frame would have, under \
          the code every SDK reports it by and with the class the status states";
       source =
-        "contract/JOBS.md § Following a job; specs/src/client/timing.json \
-         jobSilenceMs, jobStatusPollMs; specs/src/errors/codes.json job";
+        "contract/JOBS.md § Following a job; \
+         definitions/tables/client/timing.ml jobSilenceMs, jobStatusPollMs; \
+         definitions/tables/errors/codes.ml job";
       planes = None;
       tier = Some Parity;
       telemetry = None;

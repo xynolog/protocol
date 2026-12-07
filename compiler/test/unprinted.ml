@@ -11,7 +11,11 @@
    extraction table does not name, or without one it names, and one with a
    fixture, or a directory the model places nothing in, not named in kebab
    case; a directory the model places a file in is the model's to refuse,
-   and the files' layout leaves it. *)
+   and the files' layout leaves it. Each file the printer writes is written
+   of one module definitions/' index lists, and a root whose Markdown links
+   one, or a directory every file of which the printer writes, is refused at
+   that link, naming the module, as one that links what the root does not
+   have is, but in another repository's checkout (Links). *)
 
 let failures = ref 0
 
@@ -310,6 +314,139 @@ let () =
   | found ->
       fail "A table holding a cased fixture beside it was laid out as [%s]"
         (String.concat "; " found)
+
+(* Each file the printer writes is written of one module the index lists,
+   and each module the index lists writes a file the printer writes. *)
+let () =
+  match Print.texts spec cases with
+  | Error errors ->
+      List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
+      fail "Protocol could not be printed"
+  | Ok texts ->
+      let printed = List.map fst texts
+      and written = List.map fst Definitions.modules in
+      let missing from files =
+        List.filter (fun file -> not (List.mem file from)) files
+      in
+      let twice =
+        List.filter
+          (fun file -> List.length (List.filter (( = ) file) written) > 1)
+          written
+      in
+      List.iter
+        (fun file -> fail "%s is written of no module the index lists" file)
+        (missing written printed);
+      List.iter
+        (fun file -> fail "%s, which a module writes, is not printed" file)
+        (missing printed written);
+      List.iter
+        (fun file -> fail "%s is written of two modules" file)
+        (List.sort_uniq compare twice)
+
+(* A root that holds [files] alone, each a path from it and its text. *)
+let rooted files =
+  let root = Filename.temp_dir "links" "" in
+  let rec directory path =
+    if not (Sys.file_exists path) then (
+      directory (Filename.dirname path);
+      Sys.mkdir path 0o755)
+  in
+  List.iter
+    (fun (file, text) ->
+      let path = Filename.concat root file in
+      directory (Filename.dirname path);
+      Out_channel.with_open_bin path (fun out ->
+          Out_channel.output_string out text))
+    files;
+  root
+
+let linked ~why files expected =
+  match
+    List.map Decode.error_to_string
+      (Links.refusals ~root:(rooted files) Definitions.modules)
+  with
+  | found when found = expected -> ()
+  | found ->
+      fail "A root whose Markdown %s was refused with [%s], not [%s]" why
+        (String.concat "; " found)
+        (String.concat "; " expected)
+
+let () =
+  linked ~why:"links a table the printer writes"
+    [
+      ("contract/X.md", "# X\n\nThe [codes](../specs/src/errors/codes.json).\n");
+    ]
+    [
+      "contract/X.md: /: line 3 links ../specs/src/errors/codes.json, which \
+       the printer writes, and not its module \
+       definitions/tables/errors/codes.ml";
+    ];
+  linked ~why:"links a schema by a reference definition"
+    [ ("contract/X.md", "[data]: ../specs/src/control/ErrorData.json#x\n") ]
+    [
+      "contract/X.md: /: line 1 links ../specs/src/control/ErrorData.json#x, \
+       which the printer writes, and not its module \
+       definitions/schemas/control/error_data.ml";
+    ];
+  linked ~why:"links a bundle"
+    [ ("README.md", "The [gateway](specs/openapi.json \"bundled\").\n") ]
+    [
+      "README.md: /: line 1 links specs/openapi.json, which the printer \
+       writes, and not its module definitions/gateway/openapi.ml";
+    ];
+  linked ~why:"links a case of the corpus"
+    [ ("conformance/sdk/README.md", "[outage](wire/outage.json)\n") ]
+    [
+      "conformance/sdk/README.md: /: line 1 links wire/outage.json, which the \
+       printer writes, and not its module \
+       definitions/corpus/sdk/wire/outage.ml";
+    ];
+  linked ~why:"links a directory every file of which the printer writes"
+    [
+      ("conformance/sdk/README.md", "[wire](wire/)\n");
+      ("conformance/sdk/wire/outage.json", "{}\n");
+    ]
+    [
+      "conformance/sdk/README.md: /: line 1 links wire/, every file of which \
+       the printer writes, and not its modules' directory \
+       definitions/corpus/sdk/wire";
+    ];
+  linked
+    ~why:
+      "is another repository's checkout's, linking what Protocol does not have"
+    [
+      ("build-tools/.git", "gitdir: elsewhere\n");
+      ("build-tools/README.md", "[gone](gone.md)\n");
+    ]
+    [];
+  linked ~why:"links what Protocol does not have"
+    [ ("contract/X.md", "[gone](gone.md) and [out](../../out.md)\n") ]
+    [
+      "contract/X.md: /: line 1 links gone.md, which Protocol does not have";
+      "contract/X.md: /: line 1 links ../../out.md, which Protocol does not \
+       have";
+    ];
+  linked
+    ~why:
+      "links a module, what stays, a directory the printer writes some files \
+       of, the web, an anchor and itself, and quotes a link in a fenced block"
+    [
+      ( "contract/X.md",
+        "[codes](../definitions/tables/errors/codes.ml)\n\
+         [specs](../specs/README.md) \
+         [fixture](../specs/src/smelter/fixtures/a.pdf)\n\
+         [src](../specs/src/) \
+         [web](https://example.org/specs/src/errors/codes.json)\n\
+         [anchor](#x) [itself](X.md#y)\n\
+         ```\n\
+         [codes](../specs/src/errors/codes.json)\n\
+         ```\n" );
+      ("definitions/tables/errors/codes.ml", "");
+      ("specs/README.md", "");
+      ("specs/src/errors/codes.json", "{}\n");
+      ("specs/src/smelter/fixtures/a.pdf", "");
+    ]
+    []
 
 let () =
   if !failures > 0 then (

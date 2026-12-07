@@ -14,10 +14,10 @@ let v =
          check yet. `parameters` is what a method takes, in order: each \
          parameter by the name its cases' `args` give it, whether a caller \
          must give it, and either its `schema` (a component, a member within \
-         one, or a client type of specs/src/client/types, so that every object \
-         is named; or a scalar where none states it) or, for a callback, the \
-         schema of what each call hands it (`calls`). Protocol's compiler \
-         holds each case to its method's `parameters` \
+         one, or a client type of definitions/schemas/client/types, so that \
+         every object is named; or a scalar where none states it) or, for a \
+         callback, the schema of what each call hands it (`calls`). Protocol's \
+         compiler holds each case to its method's `parameters` \
          (compiler/lib/client_surface.ml): a case gives no argument the method \
          does not take, every one it requires, and each as its parameter's \
          schema says. A null is a value, which a caller gives only where the \
@@ -129,7 +129,7 @@ let v =
          each of its types, or is handed another maker of the row that takes \
          them already, and keeps that one's; and no parameter or field of an \
          `outside` SDK has a type the row's `typeWords` name. When a wait ends \
-         under a moved clock is specs/src/client/clock-cases.json's.";
+         under a moved clock is definitions/tables/client/clock_cases.ml's.";
       shapes =
         {
           promise =
@@ -3074,8 +3074,8 @@ let v =
                                       given up on. The follower's own, never \
                                       sent: left out, it grows with the \
                                       generation's `maxTokens` as \
-                                      client/timing.json's generationStall \
-                                      timings say.";
+                                      definitions/tables/client/timing.ml's \
+                                      generationStall timings say.";
                                  });
                           required = false;
                           absent = None;
@@ -5297,7 +5297,7 @@ let v =
                                                   follower's own, never sent: \
                                                   left out, it grows with the \
                                                   generation's `maxTokens` as \
-                                                  client/timing.json's \
+                                                  definitions/tables/client/timing.ml's \
                                                   generationStall timings say.";
                                              });
                                       required = false;
@@ -6073,8 +6073,8 @@ let v =
                failed), fetched when first observed and again when \
                invalidated, and set, removed or invalidated by its methods. \
                What it does is held by the cache's own tables \
-               (specs/src/client/refresh.json and the cache's rules in each \
-               SDK), not by the behaviour table.";
+               (definitions/tables/client/refresh.ml and the cache's rules in \
+               each SDK), not by the behaviour table.";
             made =
               [
                 ("ocaml", "Cache");
@@ -6474,7 +6474,8 @@ let v =
                flush meets is said before the errors end; what the client \
                meets once its session has ended is said nowhere. What it does \
                is held by the session's own table \
-               (specs/src/session/cases.json), not by the behaviour table.";
+               (definitions/tables/session/cases.ml), not by the behaviour \
+               table.";
             made =
               [
                 ("ocaml", "Session");
@@ -6677,12 +6678,13 @@ let v =
              as `wire`: what it emits goes over the wire, and what it reads is \
              what the wire delivers. A read gives each frame with its \
              envelope, who emitted it and the trace its reader's work \
-             continues (client/types/Delivered.json `trace`). A channel of a \
-             resource's scope is read for one resource, and the read holds \
-             that resource's scope while it is read. The client's own \
-             in-process signals are on its own bus, never here. It answers a \
-             request of an operation for a service that holds that operation \
-             (`answer`, as bus/answer-cases.json states): on its result \
+             continues (definitions/schemas/client/types/delivered.ml \
+             `trace`). A channel of a resource's scope is read for one \
+             resource, and the read holds that resource's scope while it is \
+             read. The client's own in-process signals are on its own bus, \
+             never here. It answers a request of an operation for a service \
+             that holds that operation (`answer`, as \
+             definitions/tables/bus/answer_cases.ml states): on its result \
              channel or its failure channel, under the request's correlation \
              id. It hands out no transport: a client's transport is the \
              client's `transport`, and only there.";
@@ -7002,7 +7004,7 @@ let v =
                                                "How long the request has, from \
                                                 the call, to be answered. Left \
                                                 out, it is \
-                                                client/timing.json's \
+                                                definitions/tables/client/timing.ml's \
                                                 busRequestTimeoutMs, as the \
                                                 client keeps it.";
                                            });
@@ -7293,7 +7295,7 @@ let v =
               "Whether a job matches a filter: asked by the dispatcher \
                choosing a claim's next job, and by a worker checking an \
                announcement against its claim. Held by \
-               specs/src/jobs/filter-cases.json.";
+               definitions/tables/jobs/filter_cases.ml.";
             members = [ Function { member = "jobMatchesFilter"; named = None } ];
           };
           {
@@ -7303,7 +7305,7 @@ let v =
                again: the channels claiming reads and the channels committing \
                reads, each constant's `names`, and whether a failed attempt is \
                retried, which a held job reports on `job:fail`. Held by \
-               specs/src/jobs/retry-cases.json.";
+               definitions/tables/jobs/retry_cases.ml.";
             members =
               [
                 Constant
@@ -7345,7 +7347,7 @@ let v =
             module_ = "hostName";
             docs =
               "Whether a host is one a knowledge base's HTTP endpoint may \
-               name. Held by specs/src/session/gateway-url-cases.json.";
+               name. Held by definitions/tables/session/gateway_url_cases.ml.";
             members = [ Function { member = "isValidHostname"; named = None } ];
           };
           {
@@ -7353,7 +7355,7 @@ let v =
             docs =
               "What a session reads of an access token: a claim it names as \
                text, when it expires, whether it has, and when to renew it. \
-               Held by specs/src/session/cases.json.";
+               Held by definitions/tables/session/cases.ml.";
             members =
               [
                 Function { member = "textClaim"; named = None };
@@ -7462,15 +7464,15 @@ let v =
                knowledge base that answered. It activates only a knowledge \
                base it holds an entry of, and refuses any other id with the \
                SDK's own error, which names it, changing nothing it holds or \
-               keeps (session/registry-cases.json's `activations`): only a \
-               sign-in adds an entry. It signs out of, and removes, a \
-               knowledge base it holds an entry of or one a sign-in is stored \
-               for, and refuses any other id in the same way \
-               (session/registry-cases.json's `forgets`): a sign-in whose \
-               entry is gone is forgotten all the same, so no credential stays \
-               stored for want of an entry. Each sign-in it forgets, by a \
-               sign-out or a removal, it also revokes at the issuer that \
-               issued it (RFC 7009, at the stored sign-in's \
+               keeps (definitions/tables/session/registry_cases.ml's \
+               `activations`): only a sign-in adds an entry. It signs out of, \
+               and removes, a knowledge base it holds an entry of or one a \
+               sign-in is stored for, and refuses any other id in the same way \
+               (definitions/tables/session/registry_cases.ml's `forgets`): a \
+               sign-in whose entry is gone is forgotten all the same, so no \
+               credential stays stored for want of an entry. Each sign-in it \
+               forgets, by a sign-out or a removal, it also revokes at the \
+               issuer that issued it (RFC 7009, at the stored sign-in's \
                `revocationEndpoint`, where it states one), in the background \
                and as a best effort: forgetting waits on no issuer, and an \
                issuer that refuses or does not answer changes nothing it holds \
@@ -7481,18 +7483,18 @@ let v =
                session whose sign-in another context forgot, opens one over a \
                sign-in another context stored for the active knowledge base, \
                and shows what is open and was last viewed as another context \
-               leaves it (session/registry-cases.json's `writtenElsewhere`, \
-               `openWrittenElsewhere` and `viewedWrittenElsewhere`). The \
-               registry is the one reader of each session's errors, from the \
-               first thing the session said: each of the session's own it says \
-               on its own errors; a refusal for lack of permission is said \
-               through the session's signals; a refusal for want of a valid \
-               token, and a failure of its transport for any other reason, it \
-               does nothing with. It renews no session: the transport that met \
-               such a refusal renews the token it sent \
-               (contract/TRANSPORT-CONTRACT.md § A refused credential). A \
-               factory reads none of them, so a session built by a factory a \
-               host writes is read the same way.";
+               leaves it (definitions/tables/session/registry_cases.ml's \
+               `writtenElsewhere`, `openWrittenElsewhere` and \
+               `viewedWrittenElsewhere`). The registry is the one reader of \
+               each session's errors, from the first thing the session said: \
+               each of the session's own it says on its own errors; a refusal \
+               for lack of permission is said through the session's signals; a \
+               refusal for want of a valid token, and a failure of its \
+               transport for any other reason, it does nothing with. It renews \
+               no session: the transport that met such a refusal renews the \
+               token it sent (contract/TRANSPORT-CONTRACT.md § A refused \
+               credential). A factory reads none of them, so a session built \
+               by a factory a host writes is read the same way.";
             members =
               [
                 Type
@@ -7667,7 +7669,7 @@ let v =
               "What a session's signals raise: that a session ended and why, \
                that a request was refused for lack of permission, and that a \
                different knowledge base answers at a registered address. Each \
-               is a client type of specs/src/client/types.";
+               is a client type of definitions/schemas/client/types.";
             members =
               [
                 Type
@@ -7769,7 +7771,7 @@ let v =
               "The sign-ins `xynolog login` keeps, as specs/src/sign-in-store \
                states them: the store, whose every change holds the lock every \
                writer takes, and where the launcher's state home is on each \
-               system. Held by sign-in-store/cases.json.";
+               system. Held by definitions/tables/sign_in_store/cases.ml.";
             members =
               [
                 Type
@@ -7831,13 +7833,13 @@ let v =
                is unless it is told not to (`validate`, true when it is left \
                out). That ask is a read: one that got no answer is sent once \
                more, as contract/TRANSPORT-CONTRACT.md § Failures says of \
-               every read, and not again (specs/src/session/cases.json, \
+               every read, and not again (definitions/tables/session/cases.ml, \
                `startup`). Its client keeps for the person the kept sign-in \
                names from the start, whether or not it asks \
-               (specs/src/session/persisted-cases.json, `startup`); asking is \
-               how it learns the person when the sign-in names nobody yet, and \
-               a session that does not ask then keeps for nobody. \
-               docs/builder/SIGN-IN.md says which to use when.";
+               (definitions/tables/session/persisted_cases.ml, `startup`); \
+               asking is how it learns the person when the sign-in names \
+               nobody yet, and a session that does not ask then keeps for \
+               nobody. docs/builder/SIGN-IN.md says which to use when.";
             members =
               [
                 Type
@@ -8090,9 +8092,9 @@ let v =
             docs =
               "An upload's bytes made from bytes the caller holds in memory: a \
                ByteSource of the produced kind \
-               (specs/src/client/types/ByteSource.json) that states their \
-               length, and gives them all, from the first, each time it is \
-               opened. Held bytes are the host's own handle, which a caller \
+               (definitions/schemas/client/types/byte_source.ml) that states \
+               their length, and gives them all, from the first, each time it \
+               is opened. Held bytes are the host's own handle, which a caller \
                gives as it is: no member makes them.";
             members = [ Function { member = "byteSourceOf"; named = None } ];
           };
@@ -8105,15 +8107,15 @@ let v =
               "What every wait an SDK makes, and every interval it measures, \
                keeps the time of: a clock its caller controls, so a caller who \
                moves it sees each wait end when \
-               specs/src/client/clock-cases.json says. Where the runtime owns \
-               time, the caller moves the runtime's clock from outside the \
-               SDK, which takes none (`outside`). Where the ecosystem's waits \
-               take a clock, every public maker of something that waits takes \
-               one, its system clock when none is given, unless it is handed \
-               something that already carries one, whose clock it keeps; and \
-               what it makes keeps its clock (`takes`). A reading of the wall \
-               clock, which compares now with an instant a server stated or \
-               stamps a record, is no part of it.";
+               definitions/tables/client/clock_cases.ml says. Where the \
+               runtime owns time, the caller moves the runtime's clock from \
+               outside the SDK, which takes none (`outside`). Where the \
+               ecosystem's waits take a clock, every public maker of something \
+               that waits takes one, its system clock when none is given, \
+               unless it is handed something that already carries one, whose \
+               clock it keeps; and what it makes keeps its clock (`takes`). A \
+               reading of the wall clock, which compares now with an instant a \
+               server stated or stamps a record, is no part of it.";
             type_words =
               [
                 "Clock"; "TimeSource"; "TimeProvider"; "Scheduler"; "EventLoop";
@@ -8281,17 +8283,17 @@ let v =
             docs =
               "What every jitter an SDK draws draws from: a random source its \
                caller controls, so a caller can make each draw the lowest the \
-               source gives, as specs/src/client/clock-cases.json does. Where \
-               every draw can already be reached from outside the SDK, the \
-               caller reaches it there, and the SDK takes none (`outside`). \
-               Elsewhere every public maker of something that backs off, and \
-               every public function that draws a jitter, takes one, the \
-               system's source when none is given, unless it is handed \
-               something that already carries one, whose source it keeps; and \
-               what it makes keeps its source (`takes`). The randomness of a \
-               secret, a PKCE verifier, a nonce or a client assertion's `jti`, \
-               stays the platform's cryptographic source, and is no part of \
-               it.";
+               source gives, as definitions/tables/client/clock_cases.ml does. \
+               Where every draw can already be reached from outside the SDK, \
+               the caller reaches it there, and the SDK takes none \
+               (`outside`). Elsewhere every public maker of something that \
+               backs off, and every public function that draws a jitter, takes \
+               one, the system's source when none is given, unless it is \
+               handed something that already carries one, whose source it \
+               keeps; and what it makes keeps its source (`takes`). The \
+               randomness of a secret, a PKCE verifier, a nonce or a client \
+               assertion's `jti`, stays the platform's cryptographic source, \
+               and is no part of it.";
             type_words = [ "Random"; "Rng" ];
             outside =
               [

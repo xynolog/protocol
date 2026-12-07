@@ -4,8 +4,8 @@ let v =
   Author.table_schema "graph" "codec-cases"
     (Author.schema
        ~description:
-         "graph/codec-cases.json: what the graph holds of an annotation and of \
-          a resource, as its two codecs say it."
+         "definitions/tables/graph/codec_cases.ml: what the graph holds of an \
+          annotation and of a resource, as its two codecs say it."
        ~type_:[ Object ]
        ~properties:
          [

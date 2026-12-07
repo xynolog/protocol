@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ClientTiming.json",
-  "description": "client/timing.json: the timings every Xynolog client keeps.",
+  "description": "definitions/tables/client/timing.ml: the timings every Xynolog client keeps.",
   "type": "object",
   "properties": {
     "$comment": {
@@ -40,7 +40,7 @@
             ]
           },
           "member": {
-            "description": "Where a caller may override it otherwise, as `Owner.member`: a member of the client type Owner (specs/src/client/types), or a parameter of a state unit or of a function client/surface.json lists.",
+            "description": "Where a caller may override it otherwise, as `Owner.member`: a member of the client type Owner (definitions/schemas/client/types), or a parameter of a state unit or of a function definitions/tables/client/surface.ml lists.",
             "type": "string",
             "pattern": "^[A-Za-z][A-Za-z]*\\.[a-z][A-Za-z]*$"
           },

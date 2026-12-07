@@ -9,9 +9,10 @@ let v =
          whole, with the key it was first sent with, and resolves with the id \
          the gateway answers; nothing is reported";
       source =
-        "contract/TRANSPORT-CONTRACT.md § Failures; specs/src/retry/rules.json \
-         transport; specs/src/client/timing.json requestRetryPauseMs; \
-         specs/src/paths/upload-resource.json";
+        "contract/TRANSPORT-CONTRACT.md § Failures; \
+         definitions/tables/retry/rules.ml transport; \
+         definitions/tables/client/timing.ml requestRetryPauseMs; \
+         definitions/gateway/paths/upload_resource.ml";
       planes = None;
       tier = None;
       telemetry = None;

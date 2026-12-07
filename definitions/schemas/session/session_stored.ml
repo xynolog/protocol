@@ -4,8 +4,9 @@ let v =
   Author.table_schema "session" "stored"
     (Author.schema
        ~description:
-         "session/stored.json: what a registry of knowledge bases keeps in a \
-          SessionStorage, and what the sessions it makes keep there."
+         "definitions/tables/session/stored.ml: what a registry of knowledge \
+          bases keeps in a SessionStorage, and what the sessions it makes keep \
+          there."
        ~type_:[ Object ]
        ~properties:
          [
@@ -23,7 +24,7 @@ let v =
                           Author.schema
                             ~description:
                               "The constant's name, as \
-                               specs/src/client/surface.json names it."
+                               definitions/tables/client/surface.ml names it."
                             ~type_:[ String ] ~min_length:1 () );
                         ( "key",
                           Author.schema ~description:"The key."

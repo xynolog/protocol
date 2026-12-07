@@ -9,7 +9,7 @@ let v =
          emit's, and the same on each attempt made again inside emitRetry";
       source =
         "contract/TRANSPORT-HTTP.md § Emitting; \
-         specs/src/paths/emit-on-bus.json";
+         definitions/gateway/paths/emit_on_bus.ml";
       planes = None;
       tier = None;
       telemetry = None;

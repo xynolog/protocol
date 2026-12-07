@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionClientAssertionCases.json",
-  "description": "session/client-assertion-cases.json: the client assertion a service account that holds a key signs in with.",
+  "description": "definitions/tables/session/client_assertion_cases.ml: the client assertion a service account that holds a key signs in with.",
   "type": "object",
   "properties": {
     "$comment": true,

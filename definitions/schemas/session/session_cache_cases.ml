@@ -4,9 +4,9 @@ let v =
   Author.table_schema "session" "cache-cases"
     (Author.schema
        ~description:
-         "session/cache-cases.json: what a client keeps of its queries and of \
-          its stream in a SessionStorage, and what it keeps of what another \
-          client wrote there."
+         "definitions/tables/session/cache_cases.ml: what a client keeps of \
+          its queries and of its stream in a SessionStorage, and what it keeps \
+          of what another client wrote there."
        ~type_:[ Object ]
        ~properties:
          [
@@ -34,9 +34,9 @@ let v =
                                 Author.schema
                                   ~comment:
                                     "The document kept under the query's key, \
-                                     as stored.json's `cacheDocument` would \
-                                     have it or as no such document: JSON, as \
-                                     it is given."
+                                     as definitions/tables/session/stored.ml's \
+                                     `cacheDocument` would have it or as no \
+                                     such document: JSON, as it is given."
                                   () );
                               ( "storedText",
                                 Author.schema
@@ -90,9 +90,9 @@ let v =
                                 Author.schema
                                   ~comment:
                                     "The document kept under the query's key, \
-                                     as stored.json's `cacheDocument` would \
-                                     have it or as no such document: JSON, as \
-                                     it is given."
+                                     as definitions/tables/session/stored.ml's \
+                                     `cacheDocument` would have it or as no \
+                                     such document: JSON, as it is given."
                                   () );
                               ( "storedText",
                                 Author.schema
@@ -146,9 +146,9 @@ let v =
                                 Author.schema
                                   ~comment:
                                     "The document kept under the query's key, \
-                                     as stored.json's `cacheDocument` would \
-                                     have it or as no such document: JSON, as \
-                                     it is given."
+                                     as definitions/tables/session/stored.ml's \
+                                     `cacheDocument` would have it or as no \
+                                     such document: JSON, as it is given."
                                   () );
                               ( "storedText",
                                 Author.schema
@@ -201,9 +201,9 @@ let v =
                                 Author.schema
                                   ~comment:
                                     "The document kept under the query's key, \
-                                     as stored.json's `cacheDocument` would \
-                                     have it or as no such document: JSON, as \
-                                     it is given."
+                                     as definitions/tables/session/stored.ml's \
+                                     `cacheDocument` would have it or as no \
+                                     such document: JSON, as it is given."
                                   () );
                               ( "storedText",
                                 Author.schema
@@ -225,7 +225,8 @@ let v =
                                            ( "key",
                                              Author.schema
                                                ~description:
-                                                 "stored.json's `wholeKey`."
+                                                 "definitions/tables/session/stored.ml's \
+                                                  `wholeKey`."
                                                ~type_:[ String ] ~min_length:1
                                                () );
                                            ( "value",
@@ -260,9 +261,9 @@ let v =
                                 Author.schema
                                   ~comment:
                                     "The document kept under the query's key, \
-                                     as stored.json's `cacheDocument` would \
-                                     have it or as no such document: JSON, as \
-                                     it is given."
+                                     as definitions/tables/session/stored.ml's \
+                                     `cacheDocument` would have it or as no \
+                                     such document: JSON, as it is given."
                                   () );
                               ( "storedText",
                                 Author.schema
@@ -284,7 +285,8 @@ let v =
                                            ( "key",
                                              Author.schema
                                                ~description:
-                                                 "stored.json's `wholeKey`."
+                                                 "definitions/tables/session/stored.ml's \
+                                                  `wholeKey`."
                                                ~type_:[ String ] ~min_length:1
                                                () );
                                            ( "value",
@@ -359,7 +361,8 @@ let v =
                                         Author.schema
                                           ~description:
                                             "The document's version, \
-                                             stored.json's `cacheDocument`'s."
+                                             definitions/tables/session/stored.ml's \
+                                             `cacheDocument`'s."
                                           ~type_:[ Integer ] ~minimum:1.
                                           ~maximum:9007199254740991. () );
                                       ( "entries",
@@ -445,7 +448,8 @@ let v =
                                         Author.schema
                                           ~description:
                                             "The document's version, \
-                                             stored.json's `cacheDocument`'s."
+                                             definitions/tables/session/stored.ml's \
+                                             `cacheDocument`'s."
                                           ~type_:[ Integer ] ~minimum:1.
                                           ~maximum:9007199254740991. () );
                                       ( "entries",
@@ -530,7 +534,8 @@ let v =
                                         Author.schema
                                           ~description:
                                             "The document's version, \
-                                             stored.json's `cacheDocument`'s."
+                                             definitions/tables/session/stored.ml's \
+                                             `cacheDocument`'s."
                                           ~type_:[ Integer ] ~minimum:1.
                                           ~maximum:9007199254740991. () );
                                       ( "entries",
@@ -593,7 +598,8 @@ let v =
                                            ( "key",
                                              Author.schema
                                                ~description:
-                                                 "stored.json's `wholeKey`."
+                                                 "definitions/tables/session/stored.ml's \
+                                                  `wholeKey`."
                                                ~type_:[ String ] ~min_length:1
                                                () );
                                            ( "value",
@@ -618,7 +624,8 @@ let v =
                                         Author.schema
                                           ~description:
                                             "The document's version, \
-                                             stored.json's `cacheDocument`'s."
+                                             definitions/tables/session/stored.ml's \
+                                             `cacheDocument`'s."
                                           ~type_:[ Integer ] ~minimum:1.
                                           ~maximum:9007199254740991. () );
                                       ( "entries",
@@ -635,7 +642,7 @@ let v =
                                                    ( "key",
                                                      Author.schema
                                                        ~description:
-                                                         "stored.json's \
+                                                         "definitions/tables/session/stored.ml's \
                                                           `wholeKey`."
                                                        ~type_:[ String ]
                                                        ~min_length:1 () );
@@ -685,7 +692,8 @@ let v =
                                            ( "key",
                                              Author.schema
                                                ~description:
-                                                 "stored.json's `wholeKey`."
+                                                 "definitions/tables/session/stored.ml's \
+                                                  `wholeKey`."
                                                ~type_:[ String ] ~min_length:1
                                                () );
                                            ( "value",
@@ -710,7 +718,8 @@ let v =
                                         Author.schema
                                           ~description:
                                             "The document's version, \
-                                             stored.json's `cacheDocument`'s."
+                                             definitions/tables/session/stored.ml's \
+                                             `cacheDocument`'s."
                                           ~type_:[ Integer ] ~minimum:1.
                                           ~maximum:9007199254740991. () );
                                       ( "entries",
@@ -727,7 +736,7 @@ let v =
                                                    ( "key",
                                                      Author.schema
                                                        ~description:
-                                                         "stored.json's \
+                                                         "definitions/tables/session/stored.ml's \
                                                           `wholeKey`."
                                                        ~type_:[ String ]
                                                        ~min_length:1 () );
@@ -812,7 +821,8 @@ let v =
                                         Author.schema
                                           ~description:
                                             "The document's version, \
-                                             stored.json's `cacheDocument`'s."
+                                             definitions/tables/session/stored.ml's \
+                                             `cacheDocument`'s."
                                           ~type_:[ Integer ] ~minimum:1.
                                           ~maximum:9007199254740991. () );
                                       ( "entries",
@@ -898,7 +908,8 @@ let v =
                                         Author.schema
                                           ~description:
                                             "The document's version, \
-                                             stored.json's `cacheDocument`'s."
+                                             definitions/tables/session/stored.ml's \
+                                             `cacheDocument`'s."
                                           ~type_:[ Integer ] ~minimum:1.
                                           ~maximum:9007199254740991. () );
                                       ( "entries",
@@ -983,7 +994,8 @@ let v =
                                         Author.schema
                                           ~description:
                                             "The document's version, \
-                                             stored.json's `cacheDocument`'s."
+                                             definitions/tables/session/stored.ml's \
+                                             `cacheDocument`'s."
                                           ~type_:[ Integer ] ~minimum:1.
                                           ~maximum:9007199254740991. () );
                                       ( "entries",
@@ -1046,7 +1058,8 @@ let v =
                                            ( "key",
                                              Author.schema
                                                ~description:
-                                                 "stored.json's `wholeKey`."
+                                                 "definitions/tables/session/stored.ml's \
+                                                  `wholeKey`."
                                                ~type_:[ String ] ~min_length:1
                                                () );
                                            ( "value",
@@ -1071,7 +1084,8 @@ let v =
                                         Author.schema
                                           ~description:
                                             "The document's version, \
-                                             stored.json's `cacheDocument`'s."
+                                             definitions/tables/session/stored.ml's \
+                                             `cacheDocument`'s."
                                           ~type_:[ Integer ] ~minimum:1.
                                           ~maximum:9007199254740991. () );
                                       ( "entries",
@@ -1088,7 +1102,7 @@ let v =
                                                    ( "key",
                                                      Author.schema
                                                        ~description:
-                                                         "stored.json's \
+                                                         "definitions/tables/session/stored.ml's \
                                                           `wholeKey`."
                                                        ~type_:[ String ]
                                                        ~min_length:1 () );
@@ -1138,7 +1152,8 @@ let v =
                                            ( "key",
                                              Author.schema
                                                ~description:
-                                                 "stored.json's `wholeKey`."
+                                                 "definitions/tables/session/stored.ml's \
+                                                  `wholeKey`."
                                                ~type_:[ String ] ~min_length:1
                                                () );
                                            ( "value",
@@ -1163,7 +1178,8 @@ let v =
                                         Author.schema
                                           ~description:
                                             "The document's version, \
-                                             stored.json's `cacheDocument`'s."
+                                             definitions/tables/session/stored.ml's \
+                                             `cacheDocument`'s."
                                           ~type_:[ Integer ] ~minimum:1.
                                           ~maximum:9007199254740991. () );
                                       ( "entries",
@@ -1180,7 +1196,7 @@ let v =
                                                    ( "key",
                                                      Author.schema
                                                        ~description:
-                                                         "stored.json's \
+                                                         "definitions/tables/session/stored.ml's \
                                                           `wholeKey`."
                                                        ~type_:[ String ]
                                                        ~min_length:1 () );
@@ -1221,8 +1237,9 @@ let v =
                           Author.schema
                             ~comment:
                               "The places kept under the stream's key, as \
-                               stored.json's `lastEventIds` would have them or \
-                               as no such value: JSON, as it is given."
+                               definitions/tables/session/stored.ml's \
+                               `lastEventIds` would have them or as no such \
+                               value: JSON, as it is given."
                             () );
                         ( "storedText",
                           Author.schema

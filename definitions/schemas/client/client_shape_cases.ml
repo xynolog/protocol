@@ -4,8 +4,8 @@ let v =
   Author.table_schema "client" "shape-cases"
     (Author.schema
        ~description:
-         "client/shape-cases.json: what every SDK's reading of a value finds \
-          of it, as a value of a schema Protocol states."
+         "definitions/tables/client/shape_cases.ml: what every SDK's reading \
+          of a value finds of it, as a value of a schema Protocol states."
        ~type_:[ Object ]
        ~properties:
          [

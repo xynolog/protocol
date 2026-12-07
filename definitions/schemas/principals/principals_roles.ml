@@ -4,8 +4,9 @@ let v =
   Author.table_schema "principals" "roles"
     (Author.schema
        ~description:
-         "principals/roles.json: the claims a token carries for the gateway to \
-          read its holder's roles and kind by, and each role."
+         "definitions/tables/principals/roles.ml: the claims a token carries \
+          for the gateway to read its holder's roles and kind by, and each \
+          role."
        ~type_:[ Object ]
        ~properties:
          [

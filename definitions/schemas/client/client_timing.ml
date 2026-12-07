@@ -4,7 +4,8 @@ let v =
   Author.table_schema "client" "timing"
     (Author.schema
        ~description:
-         "client/timing.json: the timings every Xynolog client keeps."
+         "definitions/tables/client/timing.ml: the timings every Xynolog \
+          client keeps."
        ~type_:[ Object ]
        ~properties:
          [
@@ -59,9 +60,9 @@ let v =
                             ~description:
                               "Where a caller may override it otherwise, as \
                                `Owner.member`: a member of the client type \
-                               Owner (specs/src/client/types), or a parameter \
-                               of a state unit or of a function \
-                               client/surface.json lists."
+                               Owner (definitions/schemas/client/types), or a \
+                               parameter of a state unit or of a function \
+                               definitions/tables/client/surface.ml lists."
                             ~type_:[ String ]
                             ~pattern:"^[A-Za-z][A-Za-z]*\\.[a-z][A-Za-z]*$" ()
                         );

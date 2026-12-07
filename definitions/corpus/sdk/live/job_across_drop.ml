@@ -10,7 +10,7 @@ let v =
          jobSilenceMs, asks for the job's status and reports the end it was \
          not sent";
       source =
-        "specs/src/client/timing.json jobSilenceMs, jobStatusPollMs; \
+        "definitions/tables/client/timing.ml jobSilenceMs, jobStatusPollMs; \
          contract/JOBS.md § job:status-requested";
       planes = None;
       tier = Some Parity;

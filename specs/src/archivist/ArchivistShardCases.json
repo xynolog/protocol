@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ArchivistShardCases.json",
-  "description": "archivist/shard-cases.json: the shard a key is filed under.",
+  "description": "definitions/tables/archivist/shard_cases.ml: the shard a key is filed under.",
   "type": "object",
   "properties": {
     "$comment": true,

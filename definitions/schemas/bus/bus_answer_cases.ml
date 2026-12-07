@@ -4,9 +4,9 @@ let v =
   Author.table_schema "bus" "answer-cases"
     (Author.schema
        ~description:
-         "bus/answer-cases.json: what a service's answer to one request of an \
-          operation sends, for the frame its transport carried and what its \
-          handler does."
+         "definitions/tables/bus/answer_cases.ml: what a service's answer to \
+          one request of an operation sends, for the frame its transport \
+          carried and what its handler does."
        ~type_:[ Object ]
        ~properties:
          [

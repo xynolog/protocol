@@ -15,20 +15,22 @@ let v =
          that job was created with: a `mark` job's MarkJobParams, a `yield` \
          job's GenerationJobParams. `schema` is the tag schema the Dispatcher \
          hands a tagging job beside them (JobParams). `asks` is the row of \
-         worker/answer-formats.json the answer is asked for in; a generation \
-         asks for none. `about` is the one entity type a linking prompt asks \
-         of (K4), or the one category a tagging prompt does (K7). `piece` is \
-         the text the prompt carries: the job's text, or the piece of it the \
-         chunk plan cut (worker/chunk-plan-cases.json), or, for a generation, \
-         what of its context it carries. `prompt` is the prompt: lines are \
-         parted by a line feed, and it ends with no line feed. `requests` is \
-         each request the prompt is sent in, by the provider of the engine and \
-         what it reports of its model: on an Ollama engine, `contextLength`, \
-         the window `/api/show` reports, and `options`, exactly the `options` \
-         of the generation (D1, D3); on an Anthropic engine, `maxInputTokens` \
-         and `maxOutputTokens`, what the Models API reports, `maxTokens`, the \
-         request's `max_tokens` (D21), and `stream`, whether it is asked for \
-         as a stream (Y9). The rest of each request is D1's and D20's.";
+         definitions/tables/worker/answer_formats.ml the answer is asked for \
+         in; a generation asks for none. `about` is the one entity type a \
+         linking prompt asks of (K4), or the one category a tagging prompt \
+         does (K7). `piece` is the text the prompt carries: the job's text, or \
+         the piece of it the chunk plan cut \
+         (definitions/tables/worker/chunk_plan_cases.ml), or, for a \
+         generation, what of its context it carries. `prompt` is the prompt: \
+         lines are parted by a line feed, and it ends with no line feed. \
+         `requests` is each request the prompt is sent in, by the provider of \
+         the engine and what it reports of its model: on an Ollama engine, \
+         `contextLength`, the window `/api/show` reports, and `options`, \
+         exactly the `options` of the generation (D1, D3); on an Anthropic \
+         engine, `maxInputTokens` and `maxOutputTokens`, what the Models API \
+         reports, `maxTokens`, the request's `max_tokens` (D21), and `stream`, \
+         whether it is asked for as a stream (Y9). The rest of each request is \
+         D1's and D20's.";
       cases =
         [
           Mark

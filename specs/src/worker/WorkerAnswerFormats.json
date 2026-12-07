@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerAnswerFormats.json",
-  "description": "worker/answer-formats.json: the element of the array each kind of detection asks a model for.",
+  "description": "definitions/tables/worker/answer_formats.ml: the element of the array each kind of detection asks a model for.",
   "type": "object",
   "properties": {
     "$comment": {

@@ -1,6 +1,6 @@
 {
   "about": "an upload whose source states no length reports how much has gone and never how much there is, never less than it last said, and all of it by the time the upload resolves",
-  "source": "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own operations; specs/src/client/types/ByteSource.json; specs/src/client/types/UploadProgress.json",
+  "source": "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own operations; definitions/schemas/client/types/byte_source.ml; definitions/schemas/client/types/upload_progress.ml",
   "steps": [
     {
       "driver": "open",

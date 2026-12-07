@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerPromptCases.json",
-  "description": "worker/prompt-cases.json: each prompt a Worker service sends a model, what job asks it and what it carries, and each request it is sent in.",
+  "description": "definitions/tables/worker/prompt_cases.ml: each prompt a Worker service sends a model, what job asks it and what it carries, and each request it is sent in.",
   "type": "object",
   "properties": {
     "$comment": true,
@@ -37,7 +37,7 @@
                 "description": "The tag schema the Dispatcher hands a tagging job beside its params. On a tagging job, and on no other."
               },
               "asks": {
-                "description": "The row of worker/answer-formats.json the answer is asked for in.",
+                "description": "The row of definitions/tables/worker/answer_formats.ml the answer is asked for in.",
                 "type": "string",
                 "pattern": "^[a-z]+$"
               },

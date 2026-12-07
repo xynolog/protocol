@@ -4,8 +4,8 @@ let v =
   Author.table_schema "control" "methods"
     (Author.schema
        ~description:
-         "control/methods.json: the control API's methods and notifications, \
-          and the schemas each names."
+         "definitions/tables/control/methods.ml: the control API's methods and \
+          notifications, and the schemas each names."
        ~type_:[ Object ]
        ~properties:
          [

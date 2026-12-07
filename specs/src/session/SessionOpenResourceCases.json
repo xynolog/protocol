@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionOpenResourceCases.json",
-  "description": "session/open-resource-cases.json: which of a knowledge base's open resources a registry asks after, and which stay open.",
+  "description": "definitions/tables/session/open_resource_cases.ml: which of a knowledge base's open resources a registry asks after, and which stay open.",
   "type": "object",
   "properties": {
     "$comment": true,

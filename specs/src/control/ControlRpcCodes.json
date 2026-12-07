@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ControlRpcCodes.json",
-  "description": "control/rpc-codes.json: the JSON-RPC error codes the control API answers with.",
+  "description": "definitions/tables/control/rpc_codes.ml: the JSON-RPC error codes the control API answers with.",
   "type": "object",
   "properties": {
     "$comment": {

@@ -4,8 +4,8 @@ let v =
   Author.table_schema "json" "number-cases"
     (Author.schema
        ~description:
-         "json/number-cases.json: the text a `number` member is written as, \
-          for the text it was read as."
+         "definitions/tables/json/number_cases.ml: the text a `number` member \
+          is written as, for the text it was read as."
        ~type_:[ Object ]
        ~properties:
          [

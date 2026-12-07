@@ -4,9 +4,9 @@ let v =
   Author.table_schema "librarian" "score-cases"
     (Author.schema
        ~description:
-         "librarian/score-cases.json: a reference search's request, what each \
-          source it reads answers, and the candidates in order with their \
-          scores and reasons; or its failure."
+         "definitions/tables/librarian/score_cases.ml: a reference search's \
+          request, what each source it reads answers, and the candidates in \
+          order with their scores and reasons; or its failure."
        ~type_:[ Object ]
        ~properties:
          [

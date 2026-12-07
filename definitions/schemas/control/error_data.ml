@@ -5,8 +5,8 @@ let v =
     (Author.schema ~title:"ErrorData"
        ~description:
          "The data of a control error: the launcher's code for the failure, \
-          one of specs/src/errors/codes.json's control group, and what a \
-          client can act on. A request's failure is never only a message."
+          one of definitions/tables/errors/codes.ml's control group, and what \
+          a client can act on. A request's failure is never only a message."
        ~type_:[ Object ]
        ~properties:
          [
@@ -14,7 +14,7 @@ let v =
              Author.schema
                ~description:
                  "Why the request failed: a code of the control group of \
-                  specs/src/errors/codes.json."
+                  definitions/tables/errors/codes.ml."
                ~type_:[ String ] ~codes:[ "control" ] () );
            ( "retryable",
              Author.schema

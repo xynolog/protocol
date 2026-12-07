@@ -11,16 +11,16 @@ deployment elsewhere edits its own copy.
 
 | Kind | Schema | Holds |
 |---|---|---|
-| `KnowledgeBase` | [`StackKnowledgeBase.json`](../../../specs/src/stack/StackKnowledgeBase.json) | the Gateway, the Dispatcher, the Archivist, the broker between them, and the issuer the knowledge base trusts: the machine's (`shared`, with the lifespan of the knowledge base's realm), or somebody else's (`external`) |
-| `KnowledgeIndex` | [`KnowledgeIndex.json`](../../../specs/src/stack/KnowledgeIndex.json) | the graph store, the vector store, the embedding model, and the Librarian, the Smelter and the Weaver |
-| `Inference` | [`Inference.json`](../../../specs/src/stack/Inference.json) | the providers a machine reaches, and the engine for each job and each Librarian actor ([`ArchivistEngines`](../../../specs/src/components/schemas/ArchivistEngines.json)) |
+| `KnowledgeBase` | [`definitions/schemas/stack/stack_knowledge_base.ml`](stack_knowledge_base.ml) | the Gateway, the Dispatcher, the Archivist, the broker between them, and the issuer the knowledge base trusts: the machine's (`shared`, with the lifespan of the knowledge base's realm), or somebody else's (`external`) |
+| `KnowledgeIndex` | [`definitions/schemas/stack/knowledge_index.ml`](knowledge_index.ml) | the graph store, the vector store, the embedding model, and the Librarian, the Smelter and the Weaver |
+| `Inference` | [`definitions/schemas/stack/inference.ml`](inference.ml) | the providers a machine reaches, and the engine for each job and each Librarian actor ([`ArchivistEngines`](../components/schemas/archivist_engines.ml)) |
 
-Every kind's `apiVersion` is [`StackApiVersion.json`](../../../specs/src/stack/StackApiVersion.json)'s:
+Every kind's `apiVersion` is [`definitions/schemas/stack/stack_api_version.ml`](stack_api_version.ml)'s:
 `xynolog.org/v1alpha1`. The objects the kinds share are
-[`Metadata.json`](../../../specs/src/stack/Metadata.json), [`Image.json`](../../../specs/src/stack/Image.json),
-[`Resources.json`](../../../specs/src/stack/Resources.json), [`SecretRef.json`](../../../specs/src/stack/SecretRef.json),
-[`HostPort.json`](../../../specs/src/stack/HostPort.json) and [`Provider.json`](../../../specs/src/stack/Provider.json).
-[`Runner.json`](../../../specs/src/stack/Runner.json) is the rule a knowledge base's daemons follow:
+[`definitions/schemas/stack/metadata.ml`](metadata.ml), [`definitions/schemas/stack/image.ml`](image.ml),
+[`definitions/schemas/stack/resources.ml`](resources.ml), [`definitions/schemas/stack/secret_ref.ml`](secret_ref.ml),
+[`definitions/schemas/stack/host_port.ml`](host_port.ml) and [`definitions/schemas/stack/provider.ml`](provider.ml).
+[`definitions/schemas/stack/runner.ml`](runner.ml) is the rule a knowledge base's daemons follow:
 the launcher runs it, from `image` with `resources`, or somebody else does, at
 `external`, never both. The vector store has a third way, `shared`: the one the
 launcher runs for every knowledge base on the machine.
@@ -35,28 +35,28 @@ the file is what runs.
 
 | Kind | Schema | File | Holds |
 |---|---|---|---|
-| `Browser` | [`Browser.json`](../../../specs/src/stack/Browser.json) | `stack/browser.yaml` | the Browser: its image, its memory, and the port it is published on, on this computer's loopback |
-| `WorkerPool` | [`WorkerPool.json`](../../../specs/src/stack/WorkerPool.json) | `stack/workers.yaml` | the worker: its image, its memory and its log level. A knowledge base's jobs are done when its Inference document gives a job an engine |
-| `Issuer` | [`Issuer.json`](../../../specs/src/stack/Issuer.json) | `stack/issuer.yaml` | the issuer the launcher runs for every knowledge base that names `shared`, with a realm for each: its image, its memory, the port it is published on, and the database it keeps the realms in |
-| `VectorStore` | [`VectorStore.json`](../../../specs/src/stack/VectorStore.json) | `stack/vectors.yaml` | the vector store the launcher runs for every knowledge base that names `shared`, each knowledge base's index in collections of its own: its image, its memory, and the port it is published on |
+| `Browser` | [`definitions/schemas/stack/browser.ml`](browser.ml) | `stack/browser.yaml` | the Browser: its image, its memory, and the port it is published on, on this computer's loopback |
+| `WorkerPool` | [`definitions/schemas/stack/worker_pool.ml`](worker_pool.ml) | `stack/workers.yaml` | the worker: its image, its memory and its log level. A knowledge base's jobs are done when its Inference document gives a job an engine |
+| `Issuer` | [`definitions/schemas/stack/issuer.ml`](issuer.ml) | `stack/issuer.yaml` | the issuer the launcher runs for every knowledge base that names `shared`, with a realm for each: its image, its memory, the port it is published on, and the database it keeps the realms in |
+| `VectorStore` | [`definitions/schemas/stack/vector_store.ml`](vector_store.ml) | `stack/vectors.yaml` | the vector store the launcher runs for every knowledge base that names `shared`, each knowledge base's index in collections of its own: its image, its memory, and the port it is published on |
 
 ## The project file
 
 A knowledge base's project file, `.xynolog/config.yaml`, is held to
-[`kb-identity/ProjectConfig.json`](../../../specs/src/kb-identity/ProjectConfig.json): its
+[`definitions/schemas/kb_identity/project_config.ml`](../kb_identity/project_config.ml): its
 name, whether its changes are staged in git, and its identity. No stack
 document restates any of it.
 
 ## A secret
 
 A document never holds a secret. It names one with a
-[`SecretRef`](../../../specs/src/stack/SecretRef.json): `apiKey: { fromEnv: ANTHROPIC_API_KEY }`. The
+[`SecretRef`](secret_ref.ml): `apiKey: { fromEnv: ANTHROPIC_API_KEY }`. The
 passwords of the daemons the launcher runs are the launcher's to generate and
 keep, and no document names them.
 
 ## What holds a document to its schema
 
-- **The cases.** [`cases.json`](../../../specs/src/stack/cases.json) states, for a document, whether it
+- **The cases.** [`definitions/tables/stack/cases.ml`](../../tables/stack/cases.ml) states, for a document, whether it
   is accepted, or refused where and why. The launcher
   (`cli/internal/launcher/stack/read_test.go`) runs every case, with the
   schemas it carries, and reads every document of its fixture knowledge base

@@ -14,45 +14,46 @@ let v =
          is written. Add a case here before changing an implementation. SIZES \
          AND CUTS. Sizes are in tokens, a token being reckoned as four code \
          points, and positions are offsets: they count the text's Unicode code \
-         points (specs/src/text/offset-cases.json), as every length here does. \
-         A text with a character outside the Basic Multilingual Plane is \
-         shorter by that count than by a count of UTF-16 code units, and the \
-         cases that have one tell the two apart. Where a cut falls is the rule \
-         of specs/src/text/chunk-cases.json. The size floor is 128 tokens, two \
-         overlaps of 64: a piece at the floor is still half text the piece \
-         before it did not hold. The walk sizes no piece below it unless a \
-         unit already opens below it, and a descent halves no piece whose half \
-         is at or under it. It is fixed, and is not two of whatever overlap a \
-         descent case gives. No text here has white space, so no cut looks for \
-         a break and a piece is exactly the span it was cut at: a piece cut at \
-         `at` with size S and overlap V runs to `to`, which is at + 4S or the \
-         end of the text, whichever comes first. Where it reaches the end, \
-         `next` is the text's length in code points and there is no further \
-         piece; otherwise `next` is to - 4V, or `to` where that is not past \
-         `at`. A text cut whole at a size is one piece, itself, when it is at \
-         most that many tokens (its length in code points over four, rounded \
-         up), and is otherwise cut from 0, piece after piece, until one \
-         reaches its end. KIND `budget`: what a unit opens with, from the \
-         provider's `limits`, the tokens of the prompt around the text \
-         (`scaffoldTokens`) and how many families of span one call asks for \
-         (`typesPerCall`). Let available = contextTokens - scaffoldTokens. A \
-         provider whose maxOutputTokens is not below its contextTokens has one \
-         window for prompt and reply: text = floor(available / 3) and reply = \
-         available - text. Any other provider has a reply ceiling of its own: \
-         reply = maxOutputTokens and text = contextTokens - reply - \
-         scaffoldTokens, unless that leaves the text 0 or less, where the \
-         shared split is used instead. A call must end inside the worker's \
-         ten-minute bound on it: safe = floor(rate x 300000 / 3600000), half \
-         the bound at the provider's outputTokensPerHour, or at 108000 an hour \
-         where it states none; when reply is more than safe, text becomes \
-         floor(text x (safe / reply)), the quotient taken first and in \
-         double-precision floating point, and reply becomes safe. The reply \
-         must have room to echo every span of the text: text is at most \
-         floor(reply / (2 x typesPerCall)). A text of 64 tokens or fewer is \
-         `refused`: the window is too small, and the job fails rather than \
-         run, with a DeterministicJobError: the same window refuses the same \
-         job again, so no retry is spent on it. `refused` describes that \
-         failure as specs/src/worker/failure-class-cases.json describes one. \
+         points (definitions/tables/text/offset_cases.ml), as every length \
+         here does. A text with a character outside the Basic Multilingual \
+         Plane is shorter by that count than by a count of UTF-16 code units, \
+         and the cases that have one tell the two apart. Where a cut falls is \
+         the rule of definitions/tables/text/chunk_cases.ml. The size floor is \
+         128 tokens, two overlaps of 64: a piece at the floor is still half \
+         text the piece before it did not hold. The walk sizes no piece below \
+         it unless a unit already opens below it, and a descent halves no \
+         piece whose half is at or under it. It is fixed, and is not two of \
+         whatever overlap a descent case gives. No text here has white space, \
+         so no cut looks for a break and a piece is exactly the span it was \
+         cut at: a piece cut at `at` with size S and overlap V runs to `to`, \
+         which is at + 4S or the end of the text, whichever comes first. Where \
+         it reaches the end, `next` is the text's length in code points and \
+         there is no further piece; otherwise `next` is to - 4V, or `to` where \
+         that is not past `at`. A text cut whole at a size is one piece, \
+         itself, when it is at most that many tokens (its length in code \
+         points over four, rounded up), and is otherwise cut from 0, piece \
+         after piece, until one reaches its end. KIND `budget`: what a unit \
+         opens with, from the provider's `limits`, the tokens of the prompt \
+         around the text (`scaffoldTokens`) and how many families of span one \
+         call asks for (`typesPerCall`). Let available = contextTokens - \
+         scaffoldTokens. A provider whose maxOutputTokens is not below its \
+         contextTokens has one window for prompt and reply: text = \
+         floor(available / 3) and reply = available - text. Any other provider \
+         has a reply ceiling of its own: reply = maxOutputTokens and text = \
+         contextTokens - reply - scaffoldTokens, unless that leaves the text 0 \
+         or less, where the shared split is used instead. A call must end \
+         inside the worker's ten-minute bound on it: safe = floor(rate x \
+         300000 / 3600000), half the bound at the provider's \
+         outputTokensPerHour, or at 108000 an hour where it states none; when \
+         reply is more than safe, text becomes floor(text x (safe / reply)), \
+         the quotient taken first and in double-precision floating point, and \
+         reply becomes safe. The reply must have room to echo every span of \
+         the text: text is at most floor(reply / (2 x typesPerCall)). A text \
+         of 64 tokens or fewer is `refused`: the window is too small, and the \
+         job fails rather than run, with a DeterministicJobError: the same \
+         window refuses the same job again, so no retry is spent on it. \
+         `refused` describes that failure as \
+         definitions/tables/worker/failure_class_cases.ml describes one. \
          Otherwise the `budget` is: `size` = text, the size the first piece is \
          cut at; `overlap` = 64, what each cut keeps of the piece before; \
          `outputBudget` = reply, the most one call may answer; `floor` = the \
@@ -107,7 +108,7 @@ let v =
          `overlap`. `replies` is what the runner answers to each call in turn: \
          `items`, with the `outputTokens` the provider counted and the number \
          of mentions the call priced (`counted`) where it did, or `fails`, a \
-         failure described as specs/src/worker/failure-class-cases.json \
+         failure described as definitions/tables/worker/failure_class_cases.ml \
          describes one (a YieldCollapseError with the `salvage` it carries, \
          what its reply did find, and its `verdict`). `asked` is the calls \
          that must then have been made, each given as the span of `piece` it \

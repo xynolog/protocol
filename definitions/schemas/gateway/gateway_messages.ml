@@ -4,7 +4,8 @@ let v =
   Author.table_schema "gateway" "messages"
     (Author.schema
        ~description:
-         "gateway/messages.json: the words of the gateway's own refusals."
+         "definitions/tables/gateway/messages.ml: the words of the gateway's \
+          own refusals."
        ~type_:[ Object ]
        ~properties:
          [
@@ -30,7 +31,8 @@ let v =
                             ~description:
                               "Its `code`, where it carries one: a \
                                LimitRefusal's, or the transport code \
-                               errors/codes.json names for its status."
+                               definitions/tables/errors/codes.ml names for \
+                               its status."
                             ~type_:[ String ] ~min_length:1 () );
                         ( "situation",
                           Author.schema

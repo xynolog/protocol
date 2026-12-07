@@ -5,7 +5,8 @@ let v =
   Author.table "media-types" "cases" ~stamp
     {
       comment =
-        "The rules every SDK reads from registry.json, as cases each SDK runs. \
+        "The rules every SDK reads from \
+         definitions/tables/media_types/registry.ml, as cases each SDK runs. \
          `cloneFormat`: the format a clone of a resource takes: its source's \
          base media type when that is one a person can author, and text/plain \
          otherwise, since a clone opens where a person writes. \

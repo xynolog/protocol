@@ -6,13 +6,13 @@ let v =
     {
       comment =
         "What an issuer stamps on a token for the gateway to read \
-         (openapi.json's bearerAuth): the claim that holds an account's roles, \
-         each role the gateway reads there, and the claim that marks an \
-         agent's account, with what it holds. The issuer the launcher \
-         configures stamps them, and the gateway reads them. A role is a \
-         capability, granted to people and agents alike; the kind says which \
-         an account is. Every role an x-xynolog-limits `roles` member names is \
-         one of these.";
+         (definitions/gateway/openapi.ml's bearerAuth): the claim that holds \
+         an account's roles, each role the gateway reads there, and the claim \
+         that marks an agent's account, with what it holds. The issuer the \
+         launcher configures stamps them, and the gateway reads them. A role \
+         is a capability, granted to people and agents alike; the kind says \
+         which an account is. Every role an x-xynolog-limits `roles` member \
+         names is one of these.";
       roles_claim = "roles";
       roles =
         [

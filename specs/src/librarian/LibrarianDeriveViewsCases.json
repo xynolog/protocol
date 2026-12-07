@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/LibrarianDeriveViewsCases.json",
-  "description": "librarian/derive-views-cases.json: a knowledge graph, its main resource, and the flat views read off it.",
+  "description": "definitions/tables/librarian/derive_views_cases.ml: a knowledge graph, its main resource, and the flat views read off it.",
   "type": "object",
   "properties": {
     "$comment": true,

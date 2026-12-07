@@ -41,7 +41,7 @@ worker that exports telemetry runs a job in ([Traces](#traces)).
 
 - **S1.** A worker's stream names the reply channels of the operations it
   awaits, and the channels its claims read: the `names` of
-  [`client/surface.json`](../specs/src/client/surface.json)'s
+  [`definitions/tables/client/surface.ml`](../definitions/tables/client/surface.ml)'s
   `jobClaimChannels`, and of `jobCommitChannels` for a worker that commits.
   It names no channel it does not read.
   *Held by `worker/claim-on-start`.*
@@ -68,7 +68,7 @@ matches one of them, or with `none-pending`.
 - **C5.** A `job:queued` that matches none of the worker's filters causes
   no claim. The worker compares an announcement with its filters as the
   dispatcher compares a job with a claim, and
-  [`filter-cases.json`](../specs/src/jobs/filter-cases.json) is the table
+  [`definitions/tables/jobs/filter_cases.ml`](../definitions/tables/jobs/filter_cases.ml) is the table
   both answer alike.
   *Held by `worker/claim-on-announcement`, `sdk/typescript/core/src/__tests__/job-filter.test.ts`.*
 - **C6.** `none-pending` is not a fault. The worker waits for its next idle
@@ -88,11 +88,11 @@ matches one of them, or with `none-pending`.
   [R3](#the-claimed-record).
   *Held by `worker/malformed-reply`.*
 - **C10.** A claim waits `jobClaimTimeoutMs`
-  ([`timing.json`](../specs/src/client/timing.json)) for its answer. One
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)) for its answer. One
   not answered by then is reported as a refusal.
   *Held by `worker/claim-timeout`.*
 - **C11.** A `job:queued` the worker's transport refused
-  ([`frame-cases.json`](../specs/src/bus/frame-cases.json)) was received
+  ([`definitions/tables/bus/frame_cases.ml`](../definitions/tables/bus/frame_cases.ml)) was received
   all the same. No filter can be compared with what cannot be read, so it
   counts as one that matches: it causes a claim while the worker holds
   nothing, earns one more while a claim is in flight, and is ignored while a
@@ -119,11 +119,11 @@ matches one of them, or with `none-pending`.
   [JOBS.md § Checkpoints](./JOBS.md#checkpoints).
   *Held by `worker/checkpoint-read`, `dispatcher/progress`.*
 - **R3.** A claimed job whose `params` are not its job type's is never run:
-  [`MarkJobParams`](../specs/src/components/schemas/MarkJobParams.json)
+  [`MarkJobParams`](../definitions/schemas/components/schemas/mark_job_params.ml)
   for `mark`,
-  [`GenerationJobParams`](../specs/src/components/schemas/GenerationJobParams.json)
+  [`GenerationJobParams`](../definitions/schemas/components/schemas/generation_job_params.ml)
   for `yield`, with what the dispatcher adds read as
-  [`JobParams`](../specs/src/components/schemas/JobParams.json) states it
+  [`JobParams`](../definitions/schemas/components/schemas/job_params.ml) states it
   (`resourceId`, and a tagging job's `schema`). The worker hands it to no
   one and emits no `job:start`. It settles the job at once with `job:fail`
   ([L3](#the-lifecycle)): `failureClass` `deterministic`, no checkpoint,
@@ -132,7 +132,7 @@ matches one of them, or with `none-pending`.
   fault, by its way within the params, in the words a frame's fault is said
   in: "it has no `<member>`", "its `<member>` is malformed", or "it is
   malformed" ([TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md),
-  client/surface.json's `faultOf`). Parameters that are wrong are wrong at
+  definitions/tables/client/surface.ml's `faultOf`). Parameters that are wrong are wrong at
   every attempt. A refusal, as [C9](#claiming)'s, would leave the job
   running until the dispatcher's sweep failed it as held by a worker
   presumed dead, which is retried; failing it settles it once and records
@@ -141,7 +141,7 @@ matches one of them, or with `none-pending`.
   ([JOBS.md § `job:create`](./JOBS.md#jobcreate)). A job the worker does
   hand out gives its params as it read them, that schema and without what
   the dispatcher adds: the held job's `description`
-  ([client/surface.json](../specs/src/client/surface.json)'s `heldJob`).
+  ([definitions/tables/client/surface.ml](../definitions/tables/client/surface.ml)'s `heldJob`).
   Whoever holds it reads them there, and does not read `params` again.
   *Held by `worker/malformed-params`, `worker/claim-on-start`,
   `worker/lifecycle`, `worker/anchored-job`.*
@@ -172,7 +172,7 @@ matches one of them, or with `none-pending`.
   [JOBS.md § Retries](./JOBS.md#retries)); the checkpoint, when there is
   one, as a `job:checkpoint` states one ([L2](#the-lifecycle)); and
   `willRetry`, which is what
-  [`retry-cases.json`](../specs/src/jobs/retry-cases.json) answers for
+  [`definitions/tables/jobs/retry_cases.ml`](../definitions/tables/jobs/retry_cases.ml) answers for
   the claimed record's retry budget and that class. The dispatcher applies
   the same table, so a follower told `willRetry` is told what the queue
   will do.
@@ -261,7 +261,7 @@ worker stops.
   *Held by `worker/vitals`, `worker/claim-on-refused-announcement`.*
 - **V2.** A held job that shows no activity for `heldJobStallMs` is stalled.
   A worker looks every `heldJobStallCheckMs`
-  ([`timing.json`](../specs/src/client/timing.json)) and reports a stall
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)) and reports a stall
   when it finds one; what its host does then is the host's. An idle worker
   is never stalled, and neither is a job that keeps reporting, however long
   it runs. A worker too wedged to look is caught by the dispatcher's own
@@ -272,7 +272,7 @@ worker stops.
 
 A worker that exports telemetry sends each message in the trace of the work
 that sent it, and receives each frame in the trace it was sent under
-([`specs/src/sdk-telemetry/telemetry.json`](../specs/src/sdk-telemetry/telemetry.json)).
+([`definitions/tables/sdk_telemetry/telemetry.ml`](../definitions/tables/sdk_telemetry/telemetry.ml)).
 A dispatcher that exports answers a claim in the trace of the claim
 ([`dispatcher/environment`](../conformance/ocaml/dispatcher/environment.ml)).
 
@@ -304,7 +304,7 @@ A dispatcher that exports answers a claim in the trace of the claim
   way to the job's. So a held job always states a trace. The OpenTelemetry tracer the
   process has installed begins that fresh trace as the span the SDK reads
   the reply in (`bus.recv:job:claimed`,
-  [`specs/src/sdk-telemetry/telemetry.json`](../specs/src/sdk-telemetry/telemetry.json)),
+  [`definitions/tables/sdk_telemetry/telemetry.ml`](../definitions/tables/sdk_telemetry/telemetry.ml)),
   with no parent, so the operator's sampler sets its sampled flag. Where no
   tracer is installed the SDK writes it unsampled, with trace-flags `00`: W3C trace context's sampled flag says the
   caller may have recorded trace data, and with no tracer nothing records it.
