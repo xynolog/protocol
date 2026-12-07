@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/FollowerFollowCases.json",
-  "description": "follower/follow-cases.json: how a follower of the record takes each log it follows.",
+  "description": "definitions/tables/follower/follow_cases.ml: how a follower of the record takes each log it follows.",
   "type": "object",
   "properties": {
     "$comment": true,

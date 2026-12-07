@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AnnotationsReaderCases.json",
-  "description": "annotations/reader-cases.json: what each annotation reader answers of an annotation.",
+  "description": "definitions/tables/annotations/reader_cases.ml: what each annotation reader answers of an annotation.",
   "type": "object",
   "properties": {
     "$comment": true,

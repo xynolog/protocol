@@ -4,8 +4,8 @@ let v =
   Author.table_schema "graph" "database-cases"
     (Author.schema
        ~description:
-         "graph/database-cases.json: the database of a graph store that holds \
-          a knowledge base's graph."
+         "definitions/tables/graph/database_cases.ml: the database of a graph \
+          store that holds a knowledge base's graph."
        ~type_:[ Object ]
        ~properties:
          [

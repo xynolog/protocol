@@ -5,7 +5,9 @@
    its schema says and names what the spec has, and its directories hold no
    file it does not place (Corpus); and each JSON file of specs/src, each
    OpenAPI document's bundle and each case of the corpus is as the printer
-   writes it (Print).
+   writes it (Print); and each Markdown link names what the checkout has,
+   and no file the printer writes, but the module in definitions/ it is
+   written of (Links).
 
    xynolog-protocol generate ROOT: each JSON file of specs/src, each OpenAPI
    document bundled of them into specs/, and each case of the corpus, written
@@ -29,9 +31,11 @@ let () =
         | [] ->
             let cases = Definitions.cases in
             Archivist_rules.contract ~root ~archivist:spec.archivist
-              ~table_files:spec.table_files spec.tables.bus_registry
+              ~table_files:spec.table_files ~modules:Definitions.modules
+              spec.tables.bus_registry
             @ Corpus.refusals spec cases @ Corpus.layout ~root cases
             @ Print.unprinted ~root spec cases
+            @ Links.refusals ~root Definitions.modules
       in
       match
         Result.bind Definitions.spec (fun spec ->
@@ -41,8 +45,9 @@ let () =
           Printf.printf
             "Protocol, from definitions/: 2 OpenAPI documents, %d path items, \
              %d responses, %d JSON Schemas (%d of them services'), and %d \
-             tables, each what its schema says; and each JSON file of \
-             specs/src, its bundles and the corpus as the printer writes it\n"
+             tables, each what its schema says; each JSON file of specs/src, \
+             its bundles and the corpus as the printer writes it; and no \
+             Markdown link to a file it writes\n"
             (List.length spec.path_items)
             (List.length spec.responses)
             (List.length spec.schemas)

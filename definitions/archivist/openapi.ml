@@ -33,8 +33,8 @@ let v =
              gateway makes begins from the read's first send, its retry \
              included, are shorter than a client's deadline on a request to \
              the gateway (`httpRequestTimeoutMs`, \
-             specs/src/client/timing.json), so a read the gateway makes for a \
-             client has failed, and the gateway has answered, before the \
+             definitions/tables/client/timing.ml), so a read the gateway makes \
+             for a client has failed, and the gateway has answered, before the \
              client stops waiting. The compiler's protocol rules \
              (`compiler/lib/protocol_rules.ml`) hold the order.";
           license =

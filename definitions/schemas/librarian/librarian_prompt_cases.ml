@@ -4,8 +4,9 @@ let v =
   Author.table_schema "librarian" "prompt-cases"
     (Author.schema
        ~description:
-         "librarian/prompt-cases.json: the five prompts the Librarian sends a \
-          model: what each is made from, its text, and what it is sent with."
+         "definitions/tables/librarian/prompt_cases.ml: the five prompts the \
+          Librarian sends a model: what each is made from, its text, and what \
+          it is sent with."
        ~type_:[ Object ]
        ~properties:
          [

@@ -5,8 +5,8 @@ let v =
     (Author.schema ~title:"ConnectionState"
        ~description:
          "Where a client's stream is: one of the states of \
-          client/connection-states.json, which says what each means and where \
-          it moves."
+          definitions/tables/client/connection_states.ml, which says what each \
+          means and where it moves."
        ~type_:[ String ]
        ~enum:
          [

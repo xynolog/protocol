@@ -13,7 +13,7 @@ let v =
              Author.schema
                ~description:
                  "The request's channel, a request of \
-                  specs/src/bus/registry.json."
+                  definitions/tables/bus/registry.ml."
                ~type_:[ String ] ~pattern:"^[a-z]+:[a-z-]+$" () );
            ( "payload",
              Author.schema

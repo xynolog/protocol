@@ -9,7 +9,7 @@ let v =
          name, and resolves with the id the gateway answers";
       source =
         "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own \
-         operations; specs/src/paths/upload-resource.json";
+         operations; definitions/gateway/paths/upload_resource.ml";
       planes = None;
       tier = None;
       telemetry = None;

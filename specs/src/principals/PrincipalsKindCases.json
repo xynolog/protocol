@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/PrincipalsKindCases.json",
-  "description": "principals/kind-cases.json: the kind of principal a DID names, read from the DID alone.",
+  "description": "definitions/tables/principals/kind_cases.ml: the kind of principal a DID names, read from the DID alone.",
   "type": "object",
   "properties": {
     "$comment": true,

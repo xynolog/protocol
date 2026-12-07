@@ -1,6 +1,6 @@
 {
   "about": "a resource's bytes are read unchanged with their media type, whole or as a stream; its description is what the gateway answers; its annotations are what the gateway answers; its anchored text is what the gateway answers, the text or that there is none yet; a resource that is not there fails as not-found; and a read of anchored text the gateway refuses fails as a refused read of a description does",
-  "source": "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own operations; specs/src/paths/get-resource-representation.json, get-resource-json-ld.json, get-resource-annotations.json, get-resource-anchored-text.json",
+  "source": "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own operations; definitions/gateway/paths/get_resource_representation.ml, definitions/gateway/paths/get_resource_json_ld.ml, definitions/gateway/paths/get_resource_annotations.ml, definitions/gateway/paths/get_resource_anchored_text.ml",
   "steps": [
     {
       "let": {

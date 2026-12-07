@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerCitationCases.json",
-  "description": "worker/citation-cases.json: how a worker resolves the citation tokens of a text it generated, and which ids a gathered context makes citable.",
+  "description": "definitions/tables/worker/citation_cases.ml: how a worker resolves the citation tokens of a text it generated, and which ids a gathered context makes citable.",
   "type": "object",
   "properties": {
     "$comment": true,

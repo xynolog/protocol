@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JobsStorage.json",
-  "description": "jobs/storage.json: where the job queue keeps its state on the broker.",
+  "description": "definitions/tables/jobs/storage.ml: where the job queue keeps its state on the broker.",
   "type": "object",
   "properties": {
     "$comment": {

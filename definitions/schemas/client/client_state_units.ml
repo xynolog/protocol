@@ -4,8 +4,8 @@ let v =
   Author.table_schema "client" "state-units"
     (Author.schema
        ~description:
-         "client/state-units.json: what a client's state units do, case by \
-          case, over a scripted transport."
+         "definitions/tables/client/state_units.ml: what a client's state \
+          units do, case by case, over a scripted transport."
        ~type_:[ Object ]
        ~properties:
          [
@@ -42,7 +42,8 @@ let v =
                           Author.schema
                             ~description:
                               "The unit the case is of: a row of \
-                               client/surface.json's `stateUnits`."
+                               definitions/tables/client/surface.ml's \
+                               `stateUnits`."
                             ~type_:[ String ] ~min_length:1 () );
                         ( "case",
                           Author.schema ~description:"What the case is."
@@ -352,8 +353,8 @@ let v =
                                                ~description:
                                                  "A duration: milliseconds, or \
                                                   a duration of \
-                                                  client/timing.json scaled \
-                                                  and moved."
+                                                  definitions/tables/client/timing.ml \
+                                                  scaled and moved."
                                                ~one_of:
                                                  [
                                                    Author.schema
@@ -371,7 +372,7 @@ let v =
                                                            Author.schema
                                                              ~description:
                                                                "A name of \
-                                                                client/timing.json's \
+                                                                definitions/tables/client/timing.ml's \
                                                                 `timing`."
                                                              ~type_:[ String ]
                                                              ~min_length:1 () );

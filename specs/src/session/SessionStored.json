@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionStored.json",
-  "description": "session/stored.json: what a registry of knowledge bases keeps in a SessionStorage, and what the sessions it makes keep there.",
+  "description": "definitions/tables/session/stored.ml: what a registry of knowledge bases keeps in a SessionStorage, and what the sessions it makes keep there.",
   "type": "object",
   "properties": {
     "$comment": {
@@ -14,7 +14,7 @@
         "type": "object",
         "properties": {
           "member": {
-            "description": "The constant's name, as specs/src/client/surface.json names it.",
+            "description": "The constant's name, as definitions/tables/client/surface.ml names it.",
             "type": "string",
             "minLength": 1
           },

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JobsFilterCases.json",
-  "description": "jobs/filter-cases.json: whether a job matches a filter.",
+  "description": "definitions/tables/jobs/filter_cases.ml: whether a job matches a filter.",
   "type": "object",
   "properties": {
     "$comment": true,

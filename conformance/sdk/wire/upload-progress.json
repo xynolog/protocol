@@ -1,6 +1,6 @@
 {
   "about": "an upload reports its progress as it is sent: how much has gone and how much there is, never less than it last said, and all of it by the time the upload resolves",
-  "source": "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own operations; specs/src/paths/upload-resource.json",
+  "source": "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own operations; definitions/gateway/paths/upload_resource.ml",
   "steps": [
     {
       "driver": "open",

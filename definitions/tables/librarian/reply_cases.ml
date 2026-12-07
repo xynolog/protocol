@@ -10,13 +10,13 @@ let v =
          every case and fails on a difference, in whatever language it is \
          written. Two prompts are asked for elements: the reply to each is an \
          array, and a provider holds every element of it to a JSON Schema, \
-         which specs/src/librarian/prompt-cases.json states. A schema of that \
-         kind says an element's shape and no more: not that a number is whole, \
-         or from 0 to 1, or the number of a candidate that was shown. So there \
-         are two readers, and a case's `reader` says which it is of. \
-         `elements` is the array a model answered. An element that is not what \
-         was asked for gives nothing, and is no error. THE READER OF `scores` \
-         reads the reply to a score prompt, which listed `candidates` \
+         which definitions/tables/librarian/prompt_cases.ml states. A schema \
+         of that kind says an element's shape and no more: not that a number \
+         is whole, or from 0 to 1, or the number of a candidate that was \
+         shown. So there are two readers, and a case's `reader` says which it \
+         is of. `elements` is the array a model answered. An element that is \
+         not what was asked for gives nothing, and is no error. THE READER OF \
+         `scores` reads the reply to a score prompt, which listed `candidates` \
          candidates, numbered from 1. `scores` is what is read: each item is \
          the number of a `candidate` and the `score` read for it. A candidate \
          that is not in `scores` has no score read. The rule: an element gives \

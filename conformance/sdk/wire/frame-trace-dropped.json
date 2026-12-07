@@ -1,6 +1,6 @@
 {
   "about": "a client whose tracer's sampler drops every span delivers a frame sent in no trace in none, never in the ids of the span it dropped, and a frame sent in a trace in that trace",
-  "source": "contract/EVENT-BUS.md § Trace context on a relayed frame; specs/src/client/types/Delivered.json",
+  "source": "contract/EVENT-BUS.md § Trace context on a relayed frame; definitions/schemas/client/types/delivered.ml",
   "planes": [
     "in-process"
   ],

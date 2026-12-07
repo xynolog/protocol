@@ -1,6 +1,6 @@
 {
   "about": "a client with no tracer installed delivers a frame sent in no trace in none, and a frame sent in a trace in that trace, its context as it was sent",
-  "source": "contract/EVENT-BUS.md § Trace context on a relayed frame; specs/src/client/types/Delivered.json",
+  "source": "contract/EVENT-BUS.md § Trace context on a relayed frame; definitions/schemas/client/types/delivered.ml",
   "steps": [
     {
       "driver": "open",

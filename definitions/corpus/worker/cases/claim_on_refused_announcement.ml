@@ -12,7 +12,7 @@ let v =
          a claim is in flight";
       source =
         "contract/WORKER-CONTRACT.md § Claiming, § Liveness; \
-         specs/src/bus/frame-cases.json";
+         definitions/tables/bus/frame_cases.ml";
       planes = None;
       tier = None;
       telemetry = None;

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ClientDiscoveryAbsent.json",
-  "description": "client/discovery-absent.json: why a client that read a launcher's discovery document found no launcher.",
+  "description": "definitions/tables/client/discovery_absent.ml: why a client that read a launcher's discovery document found no launcher.",
   "type": "object",
   "properties": {
     "$comment": {

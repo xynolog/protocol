@@ -4,8 +4,8 @@ let v =
   Author.table_schema "bus" "registry"
     (Author.schema
        ~description:
-         "bus/registry.json: the event bus's channels, their payloads, and its \
-          request/reply operations."
+         "definitions/tables/bus/registry.ml: the event bus's channels, their \
+          payloads, and its request/reply operations."
        ~type_:[ Object ]
        ~properties:
          [

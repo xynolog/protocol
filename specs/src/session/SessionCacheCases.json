@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionCacheCases.json",
-  "description": "session/cache-cases.json: what a client keeps of its queries and of its stream in a SessionStorage, and what it keeps of what another client wrote there.",
+  "description": "definitions/tables/session/cache_cases.ml: what a client keeps of its queries and of its stream in a SessionStorage, and what it keeps of what another client wrote there.",
   "type": "object",
   "properties": {
     "$comment": true,
@@ -25,7 +25,7 @@
                 ]
               },
               "stored": {
-                "$comment": "The document kept under the query's key, as stored.json's `cacheDocument` would have it or as no such document: JSON, as it is given."
+                "$comment": "The document kept under the query's key, as definitions/tables/session/stored.ml's `cacheDocument` would have it or as no such document: JSON, as it is given."
               },
               "storedText": {
                 "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`.",
@@ -75,7 +75,7 @@
                 ]
               },
               "stored": {
-                "$comment": "The document kept under the query's key, as stored.json's `cacheDocument` would have it or as no such document: JSON, as it is given."
+                "$comment": "The document kept under the query's key, as definitions/tables/session/stored.ml's `cacheDocument` would have it or as no such document: JSON, as it is given."
               },
               "storedText": {
                 "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`.",
@@ -125,7 +125,7 @@
                 ]
               },
               "stored": {
-                "$comment": "The document kept under the query's key, as stored.json's `cacheDocument` would have it or as no such document: JSON, as it is given."
+                "$comment": "The document kept under the query's key, as definitions/tables/session/stored.ml's `cacheDocument` would have it or as no such document: JSON, as it is given."
               },
               "storedText": {
                 "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`.",
@@ -175,7 +175,7 @@
                 ]
               },
               "stored": {
-                "$comment": "The document kept under the query's key, as stored.json's `cacheDocument` would have it or as no such document: JSON, as it is given."
+                "$comment": "The document kept under the query's key, as definitions/tables/session/stored.ml's `cacheDocument` would have it or as no such document: JSON, as it is given."
               },
               "storedText": {
                 "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`.",
@@ -188,7 +188,7 @@
                   "type": "object",
                   "properties": {
                     "key": {
-                      "description": "stored.json's `wholeKey`.",
+                      "description": "definitions/tables/session/stored.ml's `wholeKey`.",
                       "type": "string",
                       "minLength": 1
                     },
@@ -227,7 +227,7 @@
                 ]
               },
               "stored": {
-                "$comment": "The document kept under the query's key, as stored.json's `cacheDocument` would have it or as no such document: JSON, as it is given."
+                "$comment": "The document kept under the query's key, as definitions/tables/session/stored.ml's `cacheDocument` would have it or as no such document: JSON, as it is given."
               },
               "storedText": {
                 "description": "The text kept under the query's key, as it is. Absent when the row gives `stored`.",
@@ -240,7 +240,7 @@
                   "type": "object",
                   "properties": {
                     "key": {
-                      "description": "stored.json's `wholeKey`.",
+                      "description": "definitions/tables/session/stored.ml's `wholeKey`.",
                       "type": "string",
                       "minLength": 1
                     },
@@ -311,7 +311,7 @@
                 "type": "object",
                 "properties": {
                   "version": {
-                    "description": "The document's version, stored.json's `cacheDocument`'s.",
+                    "description": "The document's version, definitions/tables/session/stored.ml's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991
@@ -392,7 +392,7 @@
                 "type": "object",
                 "properties": {
                   "version": {
-                    "description": "The document's version, stored.json's `cacheDocument`'s.",
+                    "description": "The document's version, definitions/tables/session/stored.ml's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991
@@ -473,7 +473,7 @@
                 "type": "object",
                 "properties": {
                   "version": {
-                    "description": "The document's version, stored.json's `cacheDocument`'s.",
+                    "description": "The document's version, definitions/tables/session/stored.ml's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991
@@ -536,7 +536,7 @@
                   "type": "object",
                   "properties": {
                     "key": {
-                      "description": "stored.json's `wholeKey`.",
+                      "description": "definitions/tables/session/stored.ml's `wholeKey`.",
                       "type": "string",
                       "minLength": 1
                     },
@@ -556,7 +556,7 @@
                 "type": "object",
                 "properties": {
                   "version": {
-                    "description": "The document's version, stored.json's `cacheDocument`'s.",
+                    "description": "The document's version, definitions/tables/session/stored.ml's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991
@@ -568,7 +568,7 @@
                       "type": "object",
                       "properties": {
                         "key": {
-                          "description": "stored.json's `wholeKey`.",
+                          "description": "definitions/tables/session/stored.ml's `wholeKey`.",
                           "type": "string",
                           "minLength": 1
                         },
@@ -621,7 +621,7 @@
                   "type": "object",
                   "properties": {
                     "key": {
-                      "description": "stored.json's `wholeKey`.",
+                      "description": "definitions/tables/session/stored.ml's `wholeKey`.",
                       "type": "string",
                       "minLength": 1
                     },
@@ -641,7 +641,7 @@
                 "type": "object",
                 "properties": {
                   "version": {
-                    "description": "The document's version, stored.json's `cacheDocument`'s.",
+                    "description": "The document's version, definitions/tables/session/stored.ml's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991
@@ -653,7 +653,7 @@
                       "type": "object",
                       "properties": {
                         "key": {
-                          "description": "stored.json's `wholeKey`.",
+                          "description": "definitions/tables/session/stored.ml's `wholeKey`.",
                           "type": "string",
                           "minLength": 1
                         },
@@ -733,7 +733,7 @@
                 "type": "object",
                 "properties": {
                   "version": {
-                    "description": "The document's version, stored.json's `cacheDocument`'s.",
+                    "description": "The document's version, definitions/tables/session/stored.ml's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991
@@ -814,7 +814,7 @@
                 "type": "object",
                 "properties": {
                   "version": {
-                    "description": "The document's version, stored.json's `cacheDocument`'s.",
+                    "description": "The document's version, definitions/tables/session/stored.ml's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991
@@ -895,7 +895,7 @@
                 "type": "object",
                 "properties": {
                   "version": {
-                    "description": "The document's version, stored.json's `cacheDocument`'s.",
+                    "description": "The document's version, definitions/tables/session/stored.ml's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991
@@ -958,7 +958,7 @@
                   "type": "object",
                   "properties": {
                     "key": {
-                      "description": "stored.json's `wholeKey`.",
+                      "description": "definitions/tables/session/stored.ml's `wholeKey`.",
                       "type": "string",
                       "minLength": 1
                     },
@@ -978,7 +978,7 @@
                 "type": "object",
                 "properties": {
                   "version": {
-                    "description": "The document's version, stored.json's `cacheDocument`'s.",
+                    "description": "The document's version, definitions/tables/session/stored.ml's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991
@@ -990,7 +990,7 @@
                       "type": "object",
                       "properties": {
                         "key": {
-                          "description": "stored.json's `wholeKey`.",
+                          "description": "definitions/tables/session/stored.ml's `wholeKey`.",
                           "type": "string",
                           "minLength": 1
                         },
@@ -1043,7 +1043,7 @@
                   "type": "object",
                   "properties": {
                     "key": {
-                      "description": "stored.json's `wholeKey`.",
+                      "description": "definitions/tables/session/stored.ml's `wholeKey`.",
                       "type": "string",
                       "minLength": 1
                     },
@@ -1063,7 +1063,7 @@
                 "type": "object",
                 "properties": {
                   "version": {
-                    "description": "The document's version, stored.json's `cacheDocument`'s.",
+                    "description": "The document's version, definitions/tables/session/stored.ml's `cacheDocument`'s.",
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991
@@ -1075,7 +1075,7 @@
                       "type": "object",
                       "properties": {
                         "key": {
-                          "description": "stored.json's `wholeKey`.",
+                          "description": "definitions/tables/session/stored.ml's `wholeKey`.",
                           "type": "string",
                           "minLength": 1
                         },
@@ -1122,7 +1122,7 @@
             "minLength": 1
           },
           "stored": {
-            "$comment": "The places kept under the stream's key, as stored.json's `lastEventIds` would have them or as no such value: JSON, as it is given."
+            "$comment": "The places kept under the stream's key, as definitions/tables/session/stored.ml's `lastEventIds` would have them or as no such value: JSON, as it is given."
           },
           "storedText": {
             "description": "The text kept under the stream's key, as it is. Absent when the row gives `stored`.",

@@ -68,12 +68,12 @@ let v =
       about =
         "every number a client emits is written as RFC 8785 writes it, \
          whatever text it was read as: each case of \
-         specs/src/json/number-cases.json, as a number its payload's type \
-         names and as one the payload carries without naming it, is written as \
-         the case's written text, byte for byte";
+         definitions/tables/json/number_cases.ml, as a number its payload's \
+         type names and as one the payload carries without naming it, is \
+         written as the case's written text, byte for byte";
       source =
-        "contract/TRANSPORT-CONTRACT.md; specs/src/json/number-cases.json; \
-         JobReportProgressCommand";
+        "contract/TRANSPORT-CONTRACT.md; \
+         definitions/tables/json/number_cases.ml; JobReportProgressCommand";
       planes = Some [ In_process ];
       tier = None;
       telemetry = None;

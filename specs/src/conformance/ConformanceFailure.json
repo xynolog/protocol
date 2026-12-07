@@ -5,7 +5,7 @@
   "type": "object",
   "properties": {
     "code": {
-      "description": "The SDK's code for it, from specs/src/errors/codes.json.",
+      "description": "The SDK's code for it, from definitions/tables/errors/codes.ml.",
       "type": "string"
     },
     "status": {

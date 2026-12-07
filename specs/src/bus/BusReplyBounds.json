@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BusReplyBounds.json",
-  "description": "bus/reply-bounds.json: each list or map an operation's reply carries that its own schema does not bound, and what bounds it.",
+  "description": "definitions/tables/bus/reply_bounds.ml: each list or map an operation's reply carries that its own schema does not bound, and what bounds it.",
   "type": "object",
   "properties": {
     "$comment": {

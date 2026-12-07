@@ -4,8 +4,8 @@ let v =
   Author.table_schema "bus" "event-id-cases"
     (Author.schema
        ~description:
-         "bus/event-id-cases.json: the id a `bus-event` message carries for \
-          each frame."
+         "definitions/tables/bus/event_id_cases.ml: the id a `bus-event` \
+          message carries for each frame."
        ~type_:[ Object ]
        ~properties:
          [

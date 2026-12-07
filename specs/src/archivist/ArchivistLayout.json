@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ArchivistLayout.json",
-  "description": "archivist/layout.json: where the Archivist keeps the record on disk.",
+  "description": "definitions/tables/archivist/layout.ml: where the Archivist keeps the record on disk.",
   "type": "object",
   "properties": {
     "$comment": {

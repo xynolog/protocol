@@ -4,8 +4,8 @@ let v =
   Author.table_schema "follower" "follow-cases"
     (Author.schema
        ~description:
-         "follower/follow-cases.json: how a follower of the record takes each \
-          log it follows."
+         "definitions/tables/follower/follow_cases.ml: how a follower of the \
+          record takes each log it follows."
        ~type_:[ Object ]
        ~properties:
          [

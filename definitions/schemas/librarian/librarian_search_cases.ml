@@ -4,9 +4,9 @@ let v =
   Author.table_schema "librarian" "search-cases"
     (Author.schema
        ~description:
-         "librarian/search-cases.json: what a search of resources by text is \
-          given, what each store answers, and the page; and what a lexical \
-          page's previews are."
+         "definitions/tables/librarian/search_cases.ml: what a search of \
+          resources by text is given, what each store answers, and the page; \
+          and what a lexical page's previews are."
        ~type_:[ Object ]
        ~properties:
          [

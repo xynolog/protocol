@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/VectorsPayloadCases.json",
-  "description": "vectors/payload-cases.json: what a point of the vector index is, as every implementation of the index writes it and reads it.",
+  "description": "definitions/tables/vectors/payload_cases.ml: what a point of the vector index is, as every implementation of the index writes it and reads it.",
   "type": "object",
   "properties": {
     "$comment": true,

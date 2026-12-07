@@ -3,7 +3,9 @@ open Xynolog_protocol_schema
 let v =
   Author.table_schema "jobs" "filter-cases"
     (Author.schema
-       ~description:"jobs/filter-cases.json: whether a job matches a filter."
+       ~description:
+         "definitions/tables/jobs/filter_cases.ml: whether a job matches a \
+          filter."
        ~type_:[ Object ]
        ~properties:
          [

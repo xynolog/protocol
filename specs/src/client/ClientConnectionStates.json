@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ClientConnectionStates.json",
-  "description": "client/connection-states.json: where a client's stream can be, and where it can move from each.",
+  "description": "definitions/tables/client/connection_states.ml: where a client's stream can be, and where it can move from each.",
   "type": "object",
   "properties": {
     "$comment": {

@@ -7,9 +7,9 @@ let v =
       comment =
         "How a worker classifies a job's failure, as every worker must \
          classify it: the class it reports on job:fail as failureClass, which \
-         the retry rule of specs/src/jobs/retry-cases.json then acts on. A \
-         `failure` is described as data: its `name`, where it is one of the \
-         failures the worker and its inference drivers declare; `aborted`, \
+         the retry rule of definitions/tables/jobs/retry_cases.ml then acts \
+         on. A `failure` is described as data: its `name`, where it is one of \
+         the failures the worker and its inference drivers declare; `aborted`, \
          where the call was torn down by the one who made it; the HTTP \
          `status` it carries; and the `stopReason` of the reply that could not \
          be read: whichever of those it has. A failure that is a string or \
@@ -44,8 +44,8 @@ let v =
          ProviderStatusError carries the status its provider refused a request \
          with, a generation or what learns a model's limits, and the SDK's \
          failure carries the status a gateway refused with. A status the `job` \
-         rule of specs/src/retry/rules.json retries is transient, any other \
-         status of 400 or more is deterministic, and a status below 400 \
+         rule of definitions/tables/retry/rules.ml retries is transient, any \
+         other status of 400 or more is deterministic, and a status below 400 \
          decides nothing. (5) Anything else is not classified: a connection \
          that ended or a network failure, whatever the library that reported \
          it calls it, and an answer about a model's limits that does not state \

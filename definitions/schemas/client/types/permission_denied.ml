@@ -5,7 +5,8 @@ let v =
     (Author.schema ~title:"PermissionDenied"
        ~description:
          "A request was refused for lack of permission. What the session's \
-          signals raise (client/surface.json's `sessionSignals`)."
+          signals raise (definitions/tables/client/surface.ml's \
+          `sessionSignals`)."
        ~type_:[ Object ]
        ~properties:
          [

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AnnotationsBuilderCases.json",
-  "description": "annotations/builder-cases.json: the annotation a worker builds of a span of a text or a PDF, or of a resource as a whole, or why it refuses the span.",
+  "description": "definitions/tables/annotations/builder_cases.ml: the annotation a worker builds of a span of a text or a PDF, or of a resource as a whole, or why it refuses the span.",
   "type": "object",
   "properties": {
     "$comment": true,
@@ -108,7 +108,7 @@
           },
           {
             "title": "TextRefused",
-            "description": "A span of a text, refused: the refusal is a span-refusal code of errors/codes.json.",
+            "description": "A span of a text, refused: the refusal is a span-refusal code of definitions/tables/errors/codes.ml.",
             "type": "object",
             "properties": {
               "why": {

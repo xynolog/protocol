@@ -4,8 +4,8 @@ let v =
   Author.table_schema "librarian" "reply-cases"
     (Author.schema
        ~description:
-         "librarian/reply-cases.json: what the Librarian reads from a model's \
-          reply to a prompt asked for elements."
+         "definitions/tables/librarian/reply_cases.ml: what the Librarian \
+          reads from a model's reply to a prompt asked for elements."
        ~type_:[ Object ]
        ~properties:
          [

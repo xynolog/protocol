@@ -4,8 +4,9 @@ let v =
   Author.table_schema "retry" "rules"
     (Author.schema
        ~description:
-         "retry/rules.json: what each of the five retry rules retries, as \
-          sets. retry/cases.json's rows are examples of them."
+         "definitions/tables/retry/rules.ml: what each of the five retry rules \
+          retries, as sets. definitions/tables/retry/cases.ml's rows are \
+          examples of them."
        ~type_:[ Object ]
        ~properties:
          [
@@ -122,8 +123,9 @@ let v =
                      Author.schema
                        ~description:
                          "The codes an ask is asked again at, in the order \
-                          errors/codes.json states them, its vocabularies in \
-                          order. Any other ends the follower with that code."
+                          definitions/tables/errors/codes.ml states them, its \
+                          vocabularies in order. Any other ends the follower \
+                          with that code."
                        ~type_:[ Array ]
                        ~items:
                          (Author.schema

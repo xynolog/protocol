@@ -4,9 +4,9 @@ let v =
   Author.table_schema "librarian" "knowledge-graph-cases"
     (Author.schema
        ~description:
-         "librarian/knowledge-graph-cases.json: what the graph store and the \
-          views answer, and the knowledge graph a Librarian builds for one \
-          resource, or the failure."
+         "definitions/tables/librarian/knowledge_graph_cases.ml: what the \
+          graph store and the views answer, and the knowledge graph a \
+          Librarian builds for one resource, or the failure."
        ~type_:[ Object ]
        ~properties:
          [

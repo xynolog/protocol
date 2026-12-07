@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JsonBinaryCases.json",
-  "description": "json/binary-cases.json: the text a `Binary` member is held as in JSON, the bytes it is read as, or that it is refused.",
+  "description": "definitions/tables/json/binary_cases.ml: the text a `Binary` member is held as in JSON, the bytes it is read as, or that it is refused.",
   "type": "object",
   "properties": {
     "$comment": true,

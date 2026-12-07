@@ -10,8 +10,8 @@ let v =
          answers: neither the answer nor the event is lost, and nothing more \
          is asked (B13b)";
       source =
-        "contract/CACHE-SEMANTICS.md B13b; specs/src/client/refresh.json \
-         mark:body-updated";
+        "contract/CACHE-SEMANTICS.md B13b; \
+         definitions/tables/client/refresh.ml mark:body-updated";
       planes = None;
       tier = Some Parity;
       telemetry = None;

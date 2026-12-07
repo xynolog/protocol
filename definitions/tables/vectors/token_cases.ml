@@ -22,8 +22,8 @@ let v =
          cannot. So a Smelter's token reaches every knowledge base's \
          collections on its Qdrant. THE LIBRARIAN'S, `librarian`, reads its \
          knowledge base's three collections and nothing else: `r` on each, \
-         named as specs/src/vectors/payload-cases.json names them, in that \
-         table's `collections` order. Qdrant refuses it a write, and any \
+         named as definitions/tables/vectors/payload_cases.ml names them, in \
+         that table's `collections` order. Qdrant refuses it a write, and any \
          request of another knowledge base's collections; asked which \
          collections there are, it answers those three of them it holds. A \
          CASE gives `kb`, a knowledge base's DID, and `claims`, the claims of \

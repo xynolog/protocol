@@ -4,8 +4,9 @@ let v =
   Author.table_schema "session" "open-resource-cases"
     (Author.schema
        ~description:
-         "session/open-resource-cases.json: which of a knowledge base's open \
-          resources a registry asks after, and which stay open."
+         "definitions/tables/session/open_resource_cases.ml: which of a \
+          knowledge base's open resources a registry asks after, and which \
+          stay open."
        ~type_:[ Object ]
        ~properties:
          [

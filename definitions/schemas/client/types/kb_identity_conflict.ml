@@ -7,8 +7,8 @@ let v =
          "A different knowledge base answers at a registered address. Both \
           dids, because neither alone says what to do: a person has to \
           recognise which knowledge base they registered and which one \
-          answers. What the session's signals raise (client/surface.json's \
-          `sessionSignals`)."
+          answers. What the session's signals raise \
+          (definitions/tables/client/surface.ml's `sessionSignals`)."
        ~type_:[ Object ]
        ~properties:
          [

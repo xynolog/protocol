@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/BusEventIdCases.json",
-  "description": "bus/event-id-cases.json: the id a `bus-event` message carries for each frame.",
+  "description": "definitions/tables/bus/event_id_cases.ml: the id a `bus-event` message carries for each frame.",
   "type": "object",
   "properties": {
     "$comment": true,

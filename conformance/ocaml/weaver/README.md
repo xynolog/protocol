@@ -13,14 +13,14 @@ environment, built in the consumer repository. Another implementation joins
 by adding its entry.
 
 A Weaver is given its settings as the protocol's configuration document,
-[`WeaverConfig`](../../../specs/src/weaver/WeaverConfig.json), at the path
+[`WeaverConfig`](../../../definitions/schemas/weaver/weaver_config.ml), at the path
 its `--config` flag names, written into a home of the world's own
 ([harness/services.ml](../harness/services.ml)). The document says where the
 Archivist listens and where the Weaver keeps its cursors: a temporary
 directory inside that home. A Weaver stopped and started again finds what it
 kept; one that is replaced starts with nothing. The harness refuses to start
 it with an environment variable that
-[`service-environment/variables.json`](../../../specs/src/service-environment/variables.json)
+[`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
 does not list for it.
 
 The suite reads the graph with a reader of its own
@@ -28,10 +28,10 @@ The suite reads the graph with a reader of its own
 connection of its own, read over Bolt and over Neo4j's Query API, which must
 agree. Every label, key, lookup, relationship and the stub's marker in that
 Cypher is read from
-[`graph/schema.json`](../../../specs/src/graph/schema.json), the shape every
+[`definitions/tables/graph/schema.ml`](../../../definitions/tables/graph/schema.ml), the shape every
 store keeps the graph in. Each row is read by the harness's own reading of one
 ([harness/graph_codec.ml](../harness/graph_codec.ml)), held to
-[`graph/codec-cases.json`](../../../specs/src/graph/codec-cases.json), the
+[`definitions/tables/graph/codec_cases.ml`](../../../definitions/tables/graph/codec_cases.ml), the
 case table the Weaver's codec is held to; `harness-test` runs that gate. So
 the suite judges a Weaver by something other than the Weaver's own code.
 
@@ -62,7 +62,7 @@ record's side comes from the record.
 and starts none. Without them it fails, and says so; it is not skipped.
 **It clears the database it is given,** so it is given one of its own. The
 graph is in the database
-[`graph/database-cases.json`](../../../specs/src/graph/database-cases.json)
+[`definitions/tables/graph/database_cases.ml`](../../../definitions/tables/graph/database_cases.ml)
 names for the suite's knowledge base (`kb-identity/cases.json`'s case `the
 shape xynolog init writes`), which a Neo4j somebody else runs must already
 hold, so the Neo4j is started with it as its default database, Neo4j's

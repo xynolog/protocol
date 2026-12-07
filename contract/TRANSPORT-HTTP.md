@@ -10,7 +10,7 @@ it.
 If the code deviates from what is written here, the code is wrong, or this
 document is wrong and is corrected deliberately. There is no third option.
 
-The OpenAPI document ([specs/src/openapi.json](../specs/src/openapi.json))
+The OpenAPI document ([definitions/gateway/openapi.ml](../definitions/gateway/openapi.ml))
 is the other half, and the half a machine reads: every route, every status
 each answers and its body, the headers, the stream's messages and id
 formats, the limits (`x-xynolog-limits`, `maxItems`), and the claims a
@@ -83,7 +83,7 @@ its description (`GET /resources/{id}/jsonld`), of its annotations
   `application/json` with an `ErrorResponse` body (`{error, code?, hint?}`)
   — including a path the gateway does not serve, which answers 404.
 - **The same headers on every one.**
-  [`gateway/response-headers.json`](../specs/src/gateway/response-headers.json)
+  [`definitions/tables/gateway/response_headers.ml`](../definitions/tables/gateway/response_headers.ml)
   states each, with its value, and how an `OPTIONS` preflight is answered:
   - CORS is open and credential-less. `Access-Control-Allow-Origin: *` and
     no `Access-Control-Allow-Credentials`, since the API is bearer-only and
@@ -95,7 +95,7 @@ its description (`GET /resources/{id}/jsonld`), of its annotations
   - `X-Request-ID` names the request in the gateway's logs.
 - **The gateway's own words.** The `error` and `hint` of each refusal the
   gateway makes itself are those
-  [`gateway/messages.json`](../specs/src/gateway/messages.json) states for
+  [`definitions/tables/gateway/messages.ml`](../definitions/tables/gateway/messages.ml) states for
   its situation. A refusal it relays from the Archivist carries the
   Archivist's words.
 
@@ -153,7 +153,7 @@ Both routes require a valid JWT (`Authorization: Bearer …`); the
   gateway does not recognise. The `WWW-Authenticate` challenge names the
   resource metadata, with `error="invalid_token"` when a token was
   presented and refused (`challenges` in
-  [`gateway/messages.json`](../specs/src/gateway/messages.json)). With no
+  [`definitions/tables/gateway/messages.ml`](../definitions/tables/gateway/messages.ml)). With no
   token, the body's `hint` names the header to send. A refused token is
   told only that it was refused (`refused-token`, and `refused-media-token`
   for a media token): why it did not verify is in the gateway's log, not
@@ -165,7 +165,7 @@ Both routes require a valid JWT (`Authorization: Bearer …`); the
 The gateway stamps `_userId` (the verified principal's DID) and `_roles`
 (the token's capabilities, when it holds any) onto every emitted payload,
 clearing anything the caller wrote there: the `stamps` of
-[`bus/registry.json`](../specs/src/bus/registry.json). This is the contract's identity rule; the gateway
+[`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml). This is the contract's identity rule; the gateway
 is its mechanism over HTTP.
 
 *Held by `gateway/tokens`, `gateway/edge`, `gateway/emit`.*
@@ -173,10 +173,10 @@ is its mechanism over HTTP.
 ## The gateway
 
 **The gateway reads one document, named by its `--config` flag,** a
-[`GatewayConfig`](../specs/src/gateway/GatewayConfig.json), and defaults nothing. Started without
+[`GatewayConfig`](../definitions/schemas/gateway/gateway_config.ml), and defaults nothing. Started without
 `--config`, with a path that names no file or no JSON, with a document the schema refuses, or
 without a variable the document names or its service account, it writes the refusal
-[`service-environment/boot-refusals.json`](../specs/src/service-environment/boot-refusals.json) states to stderr and exits with
+[`definitions/tables/service_environment/boot_refusals.ml`](../definitions/tables/service_environment/boot_refusals.ml) states to stderr and exits with
 status 1 before it serves.
 *Held by `gateway/boot`.*
 
@@ -184,13 +184,13 @@ status 1 before it serves.
 
 - **Schema validation.** Every inbound payload is validated against the
   schema the registry names for its channel
-  ([specs/src/bus/registry.json](../specs/src/bus/registry.json)): a
+  ([definitions/tables/bus/registry.ml](../definitions/tables/bus/registry.ml)): a
   channel with a named schema must match it, or 400; a channel the
   registry gives no schema is not validated; a channel not in the registry
   is a 400.
 - **Ids.** The spec names four kinds of id, each a schema whose pattern is
   the rule a value of that kind is held to
-  ([specs/src/identifiers/kinds.json](../specs/src/identifiers/kinds.json)).
+  ([definitions/tables/identifiers/kinds.ml](../definitions/tables/identifiers/kinds.ml)).
   A resource's, an annotation's and a job's id is a name: 1 to 128 letters,
   digits, `_` and `-`, never a URI or a path. Whoever did something is
   named by a DID. Every property that carries an id refers to its kind, so
@@ -278,7 +278,7 @@ the format is the frame's delivery class
 
 The persisted format is used exactly when the frame carries a `scope` and
 its payload a `metadata.sequenceNumber`, as
-[`bus/event-id-cases.json`](../specs/src/bus/event-id-cases.json) states
+[`definitions/tables/bus/event_id_cases.ml`](../definitions/tables/bus/event_id_cases.ml) states
 case by case.
 
 Resumption is **per scope**. A client tracks the last `p-*` id it
@@ -330,15 +330,15 @@ recovered; its request has timed out long before.
 
 What a client does so that the contract holds over a connection that can
 drop. The timing named here is
-[`specs/src/client/timing.json`](../specs/src/client/timing.json).
+[`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml).
 
 ### Connection lifecycle
 
 A client's stream is in one of the states of
-[`specs/src/client/connection-states.json`](../specs/src/client/connection-states.json),
+[`definitions/tables/client/connection_states.ml`](../definitions/tables/client/connection_states.ml),
 which says what each means and the states it can move to, and no other
 move is reported. Each is a value of
-[`ConnectionState`](../specs/src/client/types/ConnectionState.json).
+[`ConnectionState`](../definitions/schemas/client/types/connection_state.ml).
 
 `open` is reported only once the subscribe response is streaming, never
 while the request is pending: a request waits on this state before it is
@@ -431,7 +431,7 @@ client delivers a frame only if its id is not among the last
 ### Requests
 
 `httpRequestTimeoutMs` is the deadline of each request its entry in
-[`timing.json`](../specs/src/client/timing.json) names. The stream's open
+[`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml) names. The stream's open
 (§ Reconnect discipline) and an emit (§ Emitting) have deadlines of their
 own.
 
@@ -439,7 +439,7 @@ own.
   one that got no answer, and is not made again. A read whose connection
   failed, or closed before any response came, is not that: it is sent once
   more ([TRANSPORT-CONTRACT.md § Failures](./TRANSPORT-CONTRACT.md#failures)).
-  *Held by `specs/src/client/clock-cases.json`.*
+  *Held by `definitions/tables/client/clock_cases.ml`.*
 
 ### An agent's sign-in
 
@@ -460,7 +460,7 @@ Archivist ends with status 1
 - An issuer that refuses the grant is asked once, and the gateway is not
   asked. A gateway that refuses the naming request, or cannot be reached, is
   asked once, after one grant.
-  *Held by `specs/src/client/clock-cases.json`.*
+  *Held by `definitions/tables/client/clock_cases.ml`.*
 
 ### Emitting
 
@@ -470,11 +470,11 @@ Archivist ends with status 1
 - An emit carries an `Idempotency-Key` header of the client's making: a new
   key for each emit, and the same on every attempt at it, the one sent
   again with a renewed credential too
-  ([`specs/src/paths/emit-on-bus.json`](../specs/src/paths/emit-on-bus.json)).
+  ([`definitions/gateway/paths/emit_on_bus.ml`](../definitions/gateway/paths/emit_on_bus.ml)).
   *Held by `sdk/wire/emit-keyed`, `sdk/wire/emit-credential-renewed`.*
 - Each attempt has a deadline of `emitTimeoutMs`. An attempt refused with a
   status the `boot` rule retries
-  ([`specs/src/retry/rules.json`](../specs/src/retry/rules.json)), or
+  ([`definitions/tables/retry/rules.ml`](../definitions/tables/retry/rules.ml)), or
   unanswered at its deadline, is made again inside `emitRetry`, no sooner
   than a refusal's `Retry-After`; any other refusal is final.
   *Held by `sdk/wire/emit-rate-limited`, `sdk/wire/emit-budget-spent`, `sdk/wire/emit-refused`, `sdk/wire/unreachable`.*
@@ -564,7 +564,7 @@ with more than one tenant.
 - `gateway/src/routes/bus.rs`, `gateway/src/routes/stream.rs` —
   the `/bus/emit` and `/bus/subscribe` routes.
 - `definitions/tables/bus/registry.ml` — the authority: channels, payloads,
-  operations. Printed as `specs/src/bus/registry.json`.
+  operations.
 - `sdk/typescript/http-transport/src/transport/http-transport.ts` — the
   reference client's `ITransport`.
 - `sdk/typescript/http-transport/src/transport/actor-state-unit.ts` — its

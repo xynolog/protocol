@@ -9,7 +9,7 @@ let v =
          from the failure the gateway itself sends";
       source =
         "contract/TRANSPORT-CONTRACT.md § Requests; contract/TRANSPORT-HTTP.md \
-         § POST /bus/emit; specs/src/errors/codes.json";
+         § POST /bus/emit; definitions/tables/errors/codes.ml";
       planes = None;
       tier = None;
       telemetry = None;

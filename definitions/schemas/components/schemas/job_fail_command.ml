@@ -68,8 +68,8 @@ let v =
                  "Whether the queue will re-queue this job for another \
                   attempt. Computed by the worker from the SAME rule the queue \
                   applies when it takes the failure \
-                  (specs/src/jobs/retry-cases.json, which every SDK and the \
-                  dispatcher run) using the retry budget carried on the \
+                  (definitions/tables/jobs/retry_cases.ml, which every SDK and \
+                  the dispatcher run) using the retry budget carried on the \
                   claimed record. FALSE (or absent) means this failure is \
                   TERMINAL: a client's job-watch stream ends here. TRUE means \
                   the work continues on a fresh attempt — the failure is an \

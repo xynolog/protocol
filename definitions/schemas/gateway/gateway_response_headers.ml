@@ -4,8 +4,8 @@ let v =
   Author.table_schema "gateway" "response-headers"
     (Author.schema
        ~description:
-         "gateway/response-headers.json: the headers on every response the \
-          gateway sends."
+         "definitions/tables/gateway/response_headers.ml: the headers on every \
+          response the gateway sends."
        ~type_:[ Object ]
        ~properties:
          [

@@ -4,8 +4,9 @@ let v =
   Author.table_schema "vectors" "payload-cases"
     (Author.schema
        ~description:
-         "vectors/payload-cases.json: what a point of the vector index is, as \
-          every implementation of the index writes it and reads it."
+         "definitions/tables/vectors/payload_cases.ml: what a point of the \
+          vector index is, as every implementation of the index writes it and \
+          reads it."
        ~type_:[ Object ]
        ~properties:
          [

@@ -12,32 +12,32 @@ let v =
          is under way, and what a client keeps of its queries and of its \
          stream. A registry in any SDK finds what one in another wrote, over \
          one storage, only if every SDK says these alike. READING IT. `keys` \
-         are the fixed keys, each named as specs/src/client/surface.json names \
-         its constant. A knowledge base's session is kept under \
-         `sessionKeyPrefix` followed by the knowledge base's id, and \
-         `storedSession` names the schema of what is kept there, as JSON \
-         (session/StoredSession.json): a flat object whose every member is \
-         text. `lastEventIdKeyPrefix` and `cacheKeyPrefix` begin the keys of \
-         what a session keeps of its stream and its queries for one person, as \
-         each one's `docs` says, and each one's `example` is one key worked \
-         out from a knowledge base's id, a person's did and, for a query, its \
-         name. The queries a client keeps across a restart are those \
-         specs/src/client/refresh.json marks `persisted`, each kept as a \
-         `cacheDocument` under `cacheKeyPrefix`, its entries' values what the \
-         query's `value` there says its cache holds. An entry's key is a \
-         resource's id for a query `per` resource, an annotation's id for one \
-         `per` annotation, and `wholeKey` for one per nothing; a query per \
-         filters is not kept. A load keeps nothing of a document whose \
-         structure is not `cacheDocument`'s (not JSON, not an object, of \
-         another version, its `entries` not a list, or an entry not a key, a \
-         value and a stamp), and skips an entry whose key or value is not what \
-         its query keeps. A load of `lastEventIds` skips a pair that is not a \
-         resource's id and a PersistedEventId, and keeps none of a value that \
-         is no object. `pendingAuthorization` is what is kept under \
+         are the fixed keys, each named as \
+         definitions/tables/client/surface.ml names its constant. A knowledge \
+         base's session is kept under `sessionKeyPrefix` followed by the \
+         knowledge base's id, and `storedSession` names the schema of what is \
+         kept there, as JSON (definitions/schemas/session/stored_session.ml): \
+         a flat object whose every member is text. `lastEventIdKeyPrefix` and \
+         `cacheKeyPrefix` begin the keys of what a session keeps of its stream \
+         and its queries for one person, as each one's `docs` says, and each \
+         one's `example` is one key worked out from a knowledge base's id, a \
+         person's did and, for a query, its name. The queries a client keeps \
+         across a restart are those definitions/tables/client/refresh.ml marks \
+         `persisted`, each kept as a `cacheDocument` under `cacheKeyPrefix`, \
+         its entries' values what the query's `value` there says its cache \
+         holds. An entry's key is a resource's id for a query `per` resource, \
+         an annotation's id for one `per` annotation, and `wholeKey` for one \
+         per nothing; a query per filters is not kept. A load keeps nothing of \
+         a document whose structure is not `cacheDocument`'s (not JSON, not an \
+         object, of another version, its `entries` not a list, or an entry not \
+         a key, a value and a stamp), and skips an entry whose key or value is \
+         not what its query keeps. A load of `lastEventIds` skips a pair that \
+         is not a resource's id and a PersistedEventId, and keeps none of a \
+         value that is no object. `pendingAuthorization` is what is kept under \
          `pendingAuthorizationKey`, and `openResource` names the schema of \
          each entry of a list kept under `openResourcesByKbKey` \
-         (session/OpenResource.json), as JSON; a member either does not \
-         require is not written when there is none.";
+         (definitions/schemas/session/open_resource.ml), as JSON; a member \
+         either does not require is not written when there is none.";
       keys =
         [
           {
@@ -45,7 +45,7 @@ let v =
             key = "xynolog.knowledgeBases";
             docs =
               "The registered knowledge bases: a JSON list of KnowledgeBase \
-               (components/schemas/KnowledgeBase.json).";
+               (definitions/schemas/components/schemas/knowledge_base.ml).";
           };
           {
             member = "activeKey";
@@ -95,11 +95,11 @@ let v =
              under this followed by the knowledge base's id, a dot and the \
              person's key: the unpadded base64url SHA-256 of the UTF-8 of the \
              did the gateway answers for the person's token \
-             (components/schemas/UserResponse.json), never the did itself. \
-             What is kept is `lastEventIds`. It is written in the same call as \
-             a write of one of the caches kept beside it, and only while every \
-             kept cache has no fetch in flight and owes no save, and the \
-             refresher owes no refetch (a window of B19, \
+             (definitions/schemas/components/schemas/user_response.ml), never \
+             the did itself. What is kept is `lastEventIds`. It is written in \
+             the same call as a write of one of the caches kept beside it, and \
+             only while every kept cache has no fetch in flight and owes no \
+             save, and the refresher owes no refetch (a window of B19, \
              contract/CACHE-SEMANTICS.md, that holds an invalidation it has \
              not yet run); so it never leads them. Its own write is never a \
              reason to write a cache. At disposal this is read once, before \
@@ -122,11 +122,11 @@ let v =
             "What a client keeps of a query, for one person, is kept under \
              this followed by the knowledge base's id, a dot, the person's key \
              as `lastEventIdKeyPrefix` makes it, a dot and the query's name: \
-             one `cacheDocument` for each query specs/src/client/refresh.json \
-             marks `persisted`. Nothing is kept for a token whose person the \
-             gateway has not named, and forgetting the knowledge base's stored \
-             sign-in, however it is forgotten, deletes the key of every kept \
-             query.";
+             one `cacheDocument` for each query \
+             definitions/tables/client/refresh.ml marks `persisted`. Nothing \
+             is kept for a token whose person the gateway has not named, and \
+             forgetting the knowledge base's stored sign-in, however it is \
+             forgotten, deletes the key of every kept query.";
           example =
             {
               kb_id = "kb-a";
@@ -141,8 +141,8 @@ let v =
           key = "_";
           docs =
             "The key a kept query that is per nothing (a `queries` row of \
-             specs/src/client/refresh.json with no `per`) keeps its one entry \
-             under.";
+             definitions/tables/client/refresh.ml with no `per`) keeps its one \
+             entry under.";
         };
       stored_session =
         Author.schema ~ref_:(Author.ref Definitions_schemas.Stored_session.v) ();
@@ -271,8 +271,8 @@ let v =
                           `String
                             "The query's kept keys. A document larger than \
                              `maxStoredBytesCount` \
-                             (specs/src/client/timing.json) loses the entries \
-                             received longest ago until it fits." );
+                             (definitions/tables/client/timing.ml) loses the \
+                             entries received longest ago until it fits." );
                         ( "items",
                           `Assoc
                             [
@@ -296,7 +296,7 @@ let v =
                                           `String
                                             "The value: what the query's \
                                              `value` in \
-                                             specs/src/client/refresh.json \
+                                             definitions/tables/client/refresh.ml \
                                              says its cache holds." );
                                       ];
                                     `Assoc

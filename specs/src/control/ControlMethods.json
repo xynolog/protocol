@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ControlMethods.json",
-  "description": "control/methods.json: the control API's methods and notifications, and the schemas each names.",
+  "description": "definitions/tables/control/methods.ml: the control API's methods and notifications, and the schemas each names.",
   "type": "object",
   "properties": {
     "$comment": {

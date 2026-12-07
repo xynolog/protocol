@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/PrincipalsRoles.json",
-  "description": "principals/roles.json: the claims a token carries for the gateway to read its holder's roles and kind by, and each role.",
+  "description": "definitions/tables/principals/roles.ml: the claims a token carries for the gateway to read its holder's roles and kind by, and each role.",
   "type": "object",
   "properties": {
     "$comment": {

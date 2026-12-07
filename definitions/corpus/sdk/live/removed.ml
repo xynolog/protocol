@@ -9,8 +9,8 @@ let v =
          it is not found, with no request made; an observer arriving later \
          asks, and the service tells every observer the same (B13a)";
       source =
-        "contract/CACHE-SEMANTICS.md B13a; specs/src/client/refresh.json \
-         mark:removed";
+        "contract/CACHE-SEMANTICS.md B13a; \
+         definitions/tables/client/refresh.ml mark:removed";
       planes = None;
       tier = Some Parity;
       telemetry = None;

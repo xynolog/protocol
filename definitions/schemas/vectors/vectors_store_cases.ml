@@ -4,8 +4,8 @@ let v =
   Author.table_schema "vectors" "store-cases"
     (Author.schema
        ~description:
-         "vectors/store-cases.json: what the vector index answers after a \
-          history of writes."
+         "definitions/tables/vectors/store_cases.ml: what the vector index \
+          answers after a history of writes."
        ~type_:[ Object ]
        ~properties:
          [

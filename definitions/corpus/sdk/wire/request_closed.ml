@@ -9,7 +9,7 @@ let v =
          nothing is sent";
       source =
         "contract/TRANSPORT-CONTRACT.md § Requests; \
-         specs/src/errors/codes.json bus.closed";
+         definitions/tables/errors/codes.ml bus.closed";
       planes = None;
       tier = None;
       telemetry = None;

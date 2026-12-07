@@ -26,6 +26,7 @@
 (rule
  (targets index.ml)
  (deps
+  (source_tree schemas)
   (source_tree gateway)
   (source_tree archivist)
   (source_tree tables)

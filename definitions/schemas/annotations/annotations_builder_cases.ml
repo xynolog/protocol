@@ -4,9 +4,9 @@ let v =
   Author.table_schema "annotations" "builder-cases"
     (Author.schema
        ~description:
-         "annotations/builder-cases.json: the annotation a worker builds of a \
-          span of a text or a PDF, or of a resource as a whole, or why it \
-          refuses the span."
+         "definitions/tables/annotations/builder_cases.ml: the annotation a \
+          worker builds of a span of a text or a PDF, or of a resource as a \
+          whole, or why it refuses the span."
        ~type_:[ Object ]
        ~properties:
          [
@@ -142,7 +142,8 @@ let v =
                         Author.schema ~title:"TextRefused"
                           ~description:
                             "A span of a text, refused: the refusal is a \
-                             span-refusal code of errors/codes.json."
+                             span-refusal code of \
+                             definitions/tables/errors/codes.ml."
                           ~type_:[ Object ]
                           ~properties:
                             [

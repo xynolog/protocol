@@ -4,8 +4,8 @@ let v =
   Author.table_schema "annotations" "reader-cases"
     (Author.schema
        ~description:
-         "annotations/reader-cases.json: what each annotation reader answers \
-          of an annotation."
+         "definitions/tables/annotations/reader_cases.ml: what each annotation \
+          reader answers of an annotation."
        ~type_:[ Object ]
        ~properties:
          [

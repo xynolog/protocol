@@ -5,8 +5,9 @@ let v =
     (Author.schema ~title:"UnscopedChannelName"
        ~description:
          "A channel no resource's scope carries, by its name: each of \
-          bus/registry.json's channels that its `audience.scoped` does not \
-          list, in the registry's order. One is read for no resource."
+          definitions/tables/bus/registry.ml's channels that its \
+          `audience.scoped` does not list, in the registry's order. One is \
+          read for no resource."
        ~type_:[ String ]
        ~enum:
          [

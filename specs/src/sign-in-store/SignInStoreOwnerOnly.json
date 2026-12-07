@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SignInStoreOwnerOnly.json",
-  "description": "sign-in-store/owner-only.json: how a writer keeps a directory and a file to its owner.",
+  "description": "definitions/tables/sign_in_store/owner_only.ml: how a writer keeps a directory and a file to its owner.",
   "type": "object",
   "properties": {
     "$comment": {

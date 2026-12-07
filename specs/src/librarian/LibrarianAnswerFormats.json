@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/LibrarianAnswerFormats.json",
-  "description": "librarian/answer-formats.json: the element of the array each prompt that asks for elements asks a model for.",
+  "description": "definitions/tables/librarian/answer_formats.ml: the element of the array each prompt that asks for elements asks a model for.",
   "type": "object",
   "properties": {
     "$comment": {
@@ -13,7 +13,7 @@
         "type": "object",
         "properties": {
           "name": {
-            "description": "A prompt that asks for elements, as librarian/prompt-cases.json's `elements` names it.",
+            "description": "A prompt that asks for elements, as definitions/tables/librarian/prompt_cases.ml's `elements` names it.",
             "type": "string",
             "pattern": "^[a-z]+(-[a-z]+)*$"
           },

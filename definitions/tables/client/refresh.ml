@@ -19,37 +19,37 @@ let v =
          `engines` each engine joined with the limits reported for it. A query \
          marked `persisted` is one whose answers a client keeps across its \
          lives, for the person signed in, under its name \
-         (specs/src/session/stored.json, `cacheKeyPrefix`), each kept value \
-         its `value`; every other is held in memory alone. A persisted query's \
-         `value` is a component, or a member that is all the component holding \
-         it requires, so that a value kept by one client is held to the \
-         component when another reads it back. Every SDK's type for each \
+         (definitions/tables/session/stored.ml, `cacheKeyPrefix`), each kept \
+         value its `value`; every other is held in memory alone. A persisted \
+         query's `value` is a component, or a member that is all the component \
+         holding it requires, so that a value kept by one client is held to \
+         the component when another reads it back. Every SDK's type for each \
          query's value is generated from `value`, or held to it by a test. \
          `refresh` has a row per trigger: `on`, a channel of \
-         specs/src/bus/registry.json; or `stream`, what befalls the stream \
-         itself: `reopened`, the stream open again after a drop (never after a \
-         handoff, which misses nothing), or `unreadable`, an event on one of \
-         the table's channels that cannot be read. A row `refetches` queries \
-         (asks again, keeping the value shown meanwhile), `writes` those whose \
-         new value the event itself carries, and `removes` those whose entity \
-         the event says is gone, which then fail as `bus.not-found`. `reach` \
-         says which keys: `subject`, the resource the event names and, of that \
-         resource's annotations, the one it names, or each the client holds \
-         when it names none; or `held`, every key the client holds. `names` \
-         says where in the event (the frame's payload) a `subject` row finds \
-         them: the way to the `resource` (a ResourceId) and to the \
-         `annotation` (an AnnotationId), the names of the members it is within \
-         and its own joined by dots, as a frame's refusal names a member. \
-         `carries` is the way to the value the row `writes` (an Annotation). \
-         Written into `annotations`, an annotation its list holds replaces the \
-         one of its id where it is, and one its list lacks is added at the \
-         list's end and `total` grows by one, so that the count the gateway \
-         answered with stays the list's. A way names none where its member, or \
-         a member it passes through, is absent or null. A member it passes \
-         through that is present and is no object, the member it ends at \
-         present and not of its type, and a frame its channel's reading \
-         refuses each make the event `unreadable`, whose row applies in its \
-         place. `when` splits a channel whose events come two ways: \
+         definitions/tables/bus/registry.ml; or `stream`, what befalls the \
+         stream itself: `reopened`, the stream open again after a drop (never \
+         after a handoff, which misses nothing), or `unreadable`, an event on \
+         one of the table's channels that cannot be read. A row `refetches` \
+         queries (asks again, keeping the value shown meanwhile), `writes` \
+         those whose new value the event itself carries, and `removes` those \
+         whose entity the event says is gone, which then fail as \
+         `bus.not-found`. `reach` says which keys: `subject`, the resource the \
+         event names and, of that resource's annotations, the one it names, or \
+         each the client holds when it names none; or `held`, every key the \
+         client holds. `names` says where in the event (the frame's payload) a \
+         `subject` row finds them: the way to the `resource` (a ResourceId) \
+         and to the `annotation` (an AnnotationId), the names of the members \
+         it is within and its own joined by dots, as a frame's refusal names a \
+         member. `carries` is the way to the value the row `writes` (an \
+         Annotation). Written into `annotations`, an annotation its list holds \
+         replaces the one of its id where it is, and one its list lacks is \
+         added at the list's end and `total` grows by one, so that the count \
+         the gateway answered with stays the list's. A way names none where \
+         its member, or a member it passes through, is absent or null. A \
+         member it passes through that is present and is no object, the member \
+         it ends at present and not of its type, and a frame its channel's \
+         reading refuses each make the event `unreadable`, whose row applies \
+         in its place. `when` splits a channel whose events come two ways: \
          `enriched`, when the member its `enriched` row `carries` is present \
          and not null, and `unenriched` otherwise. the consumer-owned \
          generator holds every way to the schema of its channel's events. A \

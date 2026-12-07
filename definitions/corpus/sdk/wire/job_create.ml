@@ -10,7 +10,7 @@ let v =
          silence";
       source =
         "contract/TRANSPORT-CONTRACT.md § Requests; contract/JOBS.md § \
-         job:create; specs/src/bus/registry.json operations";
+         job:create; definitions/tables/bus/registry.ml operations";
       planes = None;
       tier = None;
       telemetry = None;

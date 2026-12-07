@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/IdentifiersKinds.json",
-  "description": "identifiers/kinds.json: the kinds of id the protocol names, the properties that carry each, and the properties named like an id that carry something else.",
+  "description": "definitions/tables/identifiers/kinds.ml: the kinds of id the protocol names, the properties that carry each, and the properties named like an id that carry something else.",
   "type": "object",
   "properties": {
     "$comment": {

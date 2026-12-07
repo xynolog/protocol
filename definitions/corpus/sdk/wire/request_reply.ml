@@ -10,7 +10,7 @@ let v =
          that carries the same id";
       source =
         "contract/TRANSPORT-CONTRACT.md § Requests; \
-         specs/src/bus/registry.json operations";
+         definitions/tables/bus/registry.ml operations";
       planes = None;
       tier = None;
       telemetry = None;

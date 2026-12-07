@@ -4,8 +4,9 @@ let v =
   Author.table_schema "sign-in-store" "names"
     (Author.schema
        ~description:
-         "sign-in-store/names.json: the names of the store's files in the \
-          state home, and where on its lock a Windows writer locks."
+         "definitions/tables/sign_in_store/names.ml: the names of the store's \
+          files in the state home, and where on its lock a Windows writer \
+          locks."
        ~type_:[ Object ]
        ~properties:
          [

@@ -4,8 +4,8 @@ let v =
   Author.table_schema "text" "offset-cases"
     (Author.schema
        ~description:
-         "text/offset-cases.json: a text, how many code points it is, and the \
-          offsets of some spans of it."
+         "definitions/tables/text/offset_cases.ml: a text, how many code \
+          points it is, and the offsets of some spans of it."
        ~type_:[ Object ]
        ~properties:
          [

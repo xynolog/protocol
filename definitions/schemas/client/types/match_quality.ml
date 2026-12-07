@@ -6,7 +6,8 @@ let v =
        ~description:
          "Which looser search found a quoted selection, stated of a span whose \
           `anchorMethod` is `fuzzy-match` and only then. Which search finds it \
-          is reconcile's rule (specs/src/annotations/reconcile-cases.json)."
+          is reconcile's rule \
+          (definitions/tables/annotations/reconcile_cases.ml)."
        ~type_:[ String ]
        ~enum:
          [

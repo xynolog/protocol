@@ -81,4 +81,4 @@ From the launcher: `xynolog frame --entity-type Person --entity-type Organizatio
 - Where the dispatcher resolves a schema id: [dispatcher/handlers/src/admission.rs](https://github.com/xynolog/images/tree/main/dispatcher/handlers/src/admission.rs)
 - The entity types a new knowledge base starts with: `DEFAULT_ENTITY_TYPES`, in [archivist/src/main.rs](https://github.com/xynolog/images/tree/main/archivist/src/main.rs)
 - The launcher verb: [cli/internal/launcher/verbs/frame.go](https://github.com/xynolog/cli/tree/main/internal/launcher/verbs/frame.go)
-- The channels and their payloads: [specs/src/bus/registry.json](../../specs/src/bus/registry.json)
+- The channels and their payloads: [definitions/tables/bus/registry.ml](../../definitions/tables/bus/registry.ml)

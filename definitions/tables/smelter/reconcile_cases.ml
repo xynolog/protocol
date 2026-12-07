@@ -41,8 +41,8 @@ let v =
          `kind` and says what it is about. WHAT A MEDIA TYPE MEANS is not this \
          table's to say. Whether a type has text a Smelter reads, and whether \
          reading it gives places on a page, is read from \
-         specs/src/media-types/registry.json: a type whose `textSource` is \
-         `none` has no text, and one whose `textSource` is `pdf-text-layer` \
+         definitions/tables/media_types/registry.ml: a type whose `textSource` \
+         is `none` has no text, and one whose `textSource` is `pdf-text-layer` \
          has text with places on a page. A type the registry does not list is \
          decoded when it is a `text/` type, and has no text otherwise. A type \
          is looked up without its parameters. A resource that has no \
@@ -75,9 +75,9 @@ let v =
          is never re-anchored. THE RULE, OF ANNOTATIONS. An annotation quotes \
          text when its quote has a character that is not white space. White \
          space is the characters Unicode gives the White_Space property, as \
-         specs/src/text/chunk-cases.json counts it, and no language's own \
-         trimming: the next line (U+0085) is white space, and the byte order \
-         mark (U+FEFF) and the four separators U+001C to U+001F are not. \
+         definitions/tables/text/chunk_cases.ml counts it, and no language's \
+         own trimming: the next line (U+0085) is white space, and the byte \
+         order mark (U+FEFF) and the four separators U+001C to U+001F are not. \
          `embed-annotation` an `annotation`, naming the `resource` it is on: \
          it is on a resource of the catalog, whatever that resource's media \
          type; it quotes text; and it has no point. `restamp-annotation` an \

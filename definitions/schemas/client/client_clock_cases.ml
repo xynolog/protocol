@@ -4,8 +4,8 @@ let v =
   Author.table_schema "client" "clock-cases"
     (Author.schema
        ~description:
-         "client/clock-cases.json: every wait a Xynolog client makes, each \
-          one's end stated on a clock its caller moves."
+         "definitions/tables/client/clock_cases.ml: every wait a Xynolog \
+          client makes, each one's end stated on a clock its caller moves."
        ~type_:[ Object ]
        ~properties:
          [
@@ -112,7 +112,7 @@ let v =
                                                            Author.schema
                                                              ~description:
                                                                "A name of \
-                                                                client/timing.json, \
+                                                                definitions/tables/client/timing.ml, \
                                                                 or a retry \
                                                                 budget's name, \
                                                                 a dot and one \

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ClientSurface.json",
-  "description": "client/surface.json: the surface of a Xynolog client: its namespaces and methods, what a worker is handed, its state units, its bus, its storage, its modules and its clock.",
+  "description": "definitions/tables/client/surface.ml: the surface of a Xynolog client: its namespaces and methods, what a worker is handed, its state units, its bus, its storage, its modules and its clock.",
   "type": "object",
   "properties": {
     "$comment": {
@@ -283,7 +283,7 @@
                                 "type": "object",
                                 "properties": {
                                   "$ref": {
-                                    "description": "The $id of a component, a member within one, or a client type of specs/src/client/types: an object is always one of these, so that it is named.",
+                                    "description": "The $id of a component, a member within one, or a client type of definitions/schemas/client/types: an object is always one of these, so that it is named.",
                                     "type": "string",
                                     "pattern": "^https://xynolog\\.org/protocol/[A-Z][A-Za-z]*\\.json(#(/properties/[a-z][A-Za-z]*)+)?$"
                                   },
@@ -398,7 +398,7 @@
                                             "type": "object",
                                             "properties": {
                                               "parameter": {
-                                                "description": "Another parameter of the function, whose value names a channel or an operation of bus/registry.json: the schema is what the registry states the channel, or the operation's request or result, carries.",
+                                                "description": "Another parameter of the function, whose value names a channel or an operation of definitions/tables/bus/registry.ml: the schema is what the registry states the channel, or the operation's request or result, carries.",
                                                 "type": "string",
                                                 "pattern": "^[a-z][A-Za-z]*$"
                                               }
@@ -411,7 +411,7 @@
                                         ]
                                       },
                                       "in": {
-                                        "description": "The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what bus/registry.json states a channel carries; `request` and `result`, what it states an operation's request or its result carries.",
+                                        "description": "The table that names the schema: `takes`, the member's own, by each of the enum's values in its order; `channels`, what definitions/tables/bus/registry.ml states a channel carries; `request` and `result`, what it states an operation's request or its result carries.",
                                         "type": "string",
                                         "enum": [
                                           "takes",
@@ -495,7 +495,7 @@
                   }
                 },
                 "returns": {
-                  "description": "What the call gives its caller once the SDK has unwrapped the reply: the value a promise resolves with, a stream's or a delegation's final value, an upload's created resource, a cache's value, each event of an `events` row (its channel's schema, as bus/registry.json states it) and each job a `claims` row holds. null when the call gives nothing beyond its shape: a promise that resolves with nothing, and every `signal` and `count` row, whose shape says all it gives.",
+                  "description": "What the call gives its caller once the SDK has unwrapped the reply: the value a promise resolves with, a stream's or a delegation's final value, an upload's created resource, a cache's value, each event of an `events` row (its channel's schema, as definitions/tables/bus/registry.ml states it) and each job a `claims` row holds. null when the call gives nothing beyond its shape: a promise that resolves with nothing, and every `signal` and `count` row, whose shape says all it gives.",
                   "anyOf": [
                     {
                       "$ref": "#/properties/namespaces/items/properties/methods/items/properties/parameters/items/oneOf/0/properties/schema"
@@ -1243,7 +1243,7 @@
                       "minProperties": 1
                     },
                     "names": {
-                      "description": "For a constant that is the channels a stream names: the reply channels of each operation of `repliesOf`, then each channel of `channels`, each of bus/registry.json.",
+                      "description": "For a constant that is the channels a stream names: the reply channels of each operation of `repliesOf`, then each channel of `channels`, each of definitions/tables/bus/registry.ml.",
                       "type": "object",
                       "properties": {
                         "repliesOf": {

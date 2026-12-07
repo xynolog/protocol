@@ -4,11 +4,11 @@ let v =
   Author.table_schema "session" "registry-cases"
     (Author.schema
        ~description:
-         "session/registry-cases.json: whether two endpoints are one place, \
-          the order a registry shows a knowledge base's open resources in, \
-          what activating a knowledge base does, what signing out of one and \
-          removing one do, and what a registry does when another context \
-          writes what it keeps."
+         "definitions/tables/session/registry_cases.ml: whether two endpoints \
+          are one place, the order a registry shows a knowledge base's open \
+          resources in, what activating a knowledge base does, what signing \
+          out of one and removing one do, and what a registry does when \
+          another context writes what it keeps."
        ~type_:[ Object ]
        ~properties:
          [
@@ -56,7 +56,8 @@ let v =
                           Author.schema
                             ~description:
                               "The resources open in the knowledge base, each \
-                               as stored.json's `openResource` keeps it."
+                               as definitions/tables/session/stored.ml's \
+                               `openResource` keeps it."
                             ~type_:[ Array ]
                             ~items:
                               (Author.schema
@@ -422,7 +423,8 @@ let v =
                           Author.schema
                             ~description:
                               "The resources open in kb-a before, each as \
-                               stored.json's `openResource` keeps it."
+                               definitions/tables/session/stored.ml's \
+                               `openResource` keeps it."
                             ~type_:[ Array ]
                             ~items:
                               (Author.schema

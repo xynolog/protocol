@@ -29,7 +29,7 @@ let v =
          spellings of an extension a file may carry, each with the extension a \
          row states that it is read as. The rules read from this table (which \
          format a clone takes, the name content is stored under) are held in \
-         every SDK by cases.json.";
+         every SDK by definitions/tables/media_types/cases.ml.";
       render = [ "text"; "image"; "pdf"; "none" ];
       anchoring = [ "text-selector"; "spatial"; "none" ];
       text_source = [ "decode"; "pdf-text-layer"; "none" ];

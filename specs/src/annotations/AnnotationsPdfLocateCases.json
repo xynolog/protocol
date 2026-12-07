@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json",
-  "description": "annotations/pdf-locate-cases.json: where a span of a PDF's anchored text is on its pages, where a claim is in a text, and which place a citation lands on.",
+  "description": "definitions/tables/annotations/pdf_locate_cases.ml: where a span of a PDF's anchored text is on its pages, where a claim is in a text, and which place a citation lands on.",
   "type": "object",
   "properties": {
     "$comment": true,

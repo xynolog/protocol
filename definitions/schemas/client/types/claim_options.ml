@@ -6,7 +6,7 @@ let v =
        ~description:
          "What a worker's claiming of jobs is told: the jobs it takes, and how \
           long it waits for what it waits on. A wait left out is \
-          client/timing.json's of the same name."
+          definitions/tables/client/timing.ml's of the same name."
        ~type_:[ Object ]
        ~properties:
          [

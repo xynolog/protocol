@@ -80,6 +80,6 @@ From the launcher: `xynolog browse`, and `xynolog browse <resourceId> --browser`
 
 - The SDK namespace: [sdk/typescript/sdk/src/namespaces/browse.ts](https://github.com/xynolog/sdk/tree/main/typescript/sdk/src/namespaces/browse.ts)
 - What answers the reads: [the Archivist](../ARCHIVIST.md), in [archivist/src/browse.rs](https://github.com/xynolog/images/tree/main/archivist/src/browse.rs)
-- What a live query refreshes on: [specs/src/client/refresh.json](../../specs/src/client/refresh.json)
+- What a live query refreshes on: [definitions/tables/client/refresh.ml](../../definitions/tables/client/refresh.ml)
 - The launcher verb: [cli/internal/launcher/verbs/browse.go](https://github.com/xynolog/cli/tree/main/internal/launcher/verbs/browse.go)
-- The channels and their payloads: [specs/src/bus/registry.json](../../specs/src/bus/registry.json)
+- The channels and their payloads: [definitions/tables/bus/registry.ml](../../definitions/tables/bus/registry.ml)

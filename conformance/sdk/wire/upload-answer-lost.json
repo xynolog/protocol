@@ -1,6 +1,6 @@
 {
   "about": "an upload the gateway answered, whose answer never reached the client, is sent once more with the key it was first sent with; the repeat is answered with the resource the first made, and the upload resolves with its id; nothing is reported",
-  "source": "contract/TRANSPORT-CONTRACT.md § Failures; specs/src/retry/rules.json transport; specs/src/paths/upload-resource.json; specs/src/archivist/paths/store-resource.json",
+  "source": "contract/TRANSPORT-CONTRACT.md § Failures; definitions/tables/retry/rules.ml transport; definitions/gateway/paths/upload_resource.ml; definitions/archivist/paths/store_resource.ml",
   "steps": [
     {
       "driver": "open",

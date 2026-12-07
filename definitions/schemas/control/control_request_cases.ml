@@ -4,8 +4,8 @@ let v =
   Author.table_schema "control" "request-cases"
     (Author.schema
        ~description:
-         "control/request-cases.json: a line a client sends the control API, \
-          and the answer it gets before any operation runs."
+         "definitions/tables/control/request_cases.ml: a line a client sends \
+          the control API, and the answer it gets before any operation runs."
        ~type_:[ Object ]
        ~properties:
          [

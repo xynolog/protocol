@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WorkerParserCases.json",
-  "description": "worker/parser-cases.json: a model's reply to one call for items, and the items a worker reads from it or the failure it is refused with.",
+  "description": "definitions/tables/worker/parser_cases.ml: a model's reply to one call for items, and the items a worker reads from it or the failure it is refused with.",
   "type": "object",
   "properties": {
     "$comment": true,

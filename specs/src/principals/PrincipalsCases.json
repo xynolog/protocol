@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/PrincipalsCases.json",
-  "description": "principals/cases.json: the DID the gateway names a person and an agent by.",
+  "description": "definitions/tables/principals/cases.ml: the DID the gateway names a person and an agent by.",
   "type": "object",
   "properties": {
     "$comment": true,

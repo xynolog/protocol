@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ServiceTelemetryMessages.json",
-  "description": "service-telemetry/messages.json: the words of the messages more than one service logs that a reader relies on.",
+  "description": "definitions/tables/service_telemetry/messages.ml: the words of the messages more than one service logs that a reader relies on.",
   "type": "object",
   "properties": {
     "$comment": {

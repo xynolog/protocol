@@ -7,7 +7,8 @@ let v =
          "A knowledge base's committed identity (`project.name` and \
           `site.domain` in its .xynolog/config.yaml), as a service's document \
           names the knowledge base it serves. Its telemetry names it by its \
-          DID (`xynolog.kb`, specs/src/service-telemetry/telemetry.json)."
+          DID (`xynolog.kb`, \
+          definitions/tables/service_telemetry/telemetry.ml)."
        ~type_:[ Object ]
        ~properties:
          [

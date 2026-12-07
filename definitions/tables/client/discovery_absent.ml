@@ -6,10 +6,11 @@ let v =
     {
       comment =
         "Why a client that read a launcher's discovery document \
-         (specs/src/discovery/DiscoveryDocument.json) found no launcher: each \
-         reason as every SDK spells it, and what it means. A reader shows an \
-         absent launcher by its reason, and an absent launcher is not one that \
-         manages nothing, so a reason means one thing in every language.";
+         (definitions/schemas/discovery/discovery_document.ml) found no \
+         launcher: each reason as every SDK spells it, and what it means. A \
+         reader shows an absent launcher by its reason, and an absent launcher \
+         is not one that manages nothing, so a reason means one thing in every \
+         language.";
       reasons =
         [
           {

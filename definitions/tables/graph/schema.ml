@@ -11,16 +11,16 @@ let v =
          properties a reader finds one by (`lookups`); each kind of \
          relationship by its type, the kind of node it goes from and the kind \
          it goes to; and the stub. What a node holds is its codec row, the \
-         `properties` and `json` of graph/codec-cases.json's part that `row` \
-         names; a node without a row holds its key alone. How a store spells a \
-         node, a list or a property is its own dialect, as \
-         graph/codec-cases.json says of a row. A link's target the graph has \
-         not been given yet is a stub: a node holding its key and the marker, \
-         `true`, and nothing else. It is not a resource the graph holds: no \
-         read answers it, lists it, counts it or follows it. Storing the \
-         resource fills it in, and the marker goes. A store makes what else it \
-         likes of its own, such as a second label or an index; no reader reads \
-         it.";
+         `properties` and `json` of definitions/tables/graph/codec_cases.ml's \
+         part that `row` names; a node without a row holds its key alone. How \
+         a store spells a node, a list or a property is its own dialect, as \
+         definitions/tables/graph/codec_cases.ml says of a row. A link's \
+         target the graph has not been given yet is a stub: a node holding its \
+         key and the marker, `true`, and nothing else. It is not a resource \
+         the graph holds: no read answers it, lists it, counts it or follows \
+         it. Storing the resource fills it in, and the marker goes. A store \
+         makes what else it likes of its own, such as a second label or an \
+         index; no reader reads it.";
       nodes =
         {
           resource =

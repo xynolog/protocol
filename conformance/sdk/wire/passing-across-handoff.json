@@ -1,6 +1,6 @@
 {
   "about": "a frame with neither a position nor a correlationId that is published while a changed subscription is handed from the old stream to the new is carried by both under the one id it was published with, and the client delivers it once. The connection stays open throughout",
-  "source": "contract/TRANSPORT-CONTRACT.md § The three classes; contract/TRANSPORT-HTTP.md § Delivering a frame once; specs/src/client/timing.json lingerMs",
+  "source": "contract/TRANSPORT-CONTRACT.md § The three classes; contract/TRANSPORT-HTTP.md § Delivering a frame once; definitions/tables/client/timing.ml lingerMs",
   "steps": [
     {
       "driver": "open",

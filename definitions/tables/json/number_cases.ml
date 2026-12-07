@@ -350,10 +350,10 @@ let v =
          number of any spelling. A text that IEEE 754's rounding takes past \
          the greatest finite double, to an infinity (`1e400`), is read as no \
          number: the frame that holds it is refused, as \
-         specs/src/bus/frame-cases.json states. A text that rounds below the \
-         least positive double is read as zero, whatever its exponent \
-         (`1e-400`, `1e-9223372036854775809`), and is written `0`. A number no \
-         double holds exactly is written as the double nearest it: \
+         definitions/tables/bus/frame_cases.ml states. A text that rounds \
+         below the least positive double is read as zero, whatever its \
+         exponent (`1e-400`, `1e-9223372036854775809`), and is written `0`. A \
+         number no double holds exactly is written as the double nearest it: \
          `9007199254740993` is written `9007199254740992`. An integer past \
          2^53 in magnitude is so written too: no reader holds one exactly that \
          holds a JSON number as a double, so I-JSON (RFC 7493, its section \
@@ -365,15 +365,16 @@ let v =
          the cases include RFC 8785's own samples (its Appendix B). NOT HELD. \
          A member of type `integer` is held by its schema's bounds, and its \
          value is written as its digits. The local rules of \
-         dispatcher/messages.json (minutes) and \
-         annotations/pdf-locate-cases.json (a fragment's coordinates) state \
-         the text they write themselves, and are not this rule. HOW IT IS RUN. \
-         Every SDK reads each case's `read` as a `number` member and writes it \
-         back, and reads it again as a member an open payload carries without \
-         naming it and writes that payload back, and holds what it writes each \
-         time to `written`, byte for byte. Protocol's SDK conformance suite \
-         runs them too, in the wire case number-written: it gives each SDK's \
-         driver each `read` to emit, as a number its payload names and as one \
-         it carries, and holds the request the SDK writes to `written`.";
+         definitions/tables/dispatcher/messages.ml (minutes) and \
+         definitions/tables/annotations/pdf_locate_cases.ml (a fragment's \
+         coordinates) state the text they write themselves, and are not this \
+         rule. HOW IT IS RUN. Every SDK reads each case's `read` as a `number` \
+         member and writes it back, and reads it again as a member an open \
+         payload carries without naming it and writes that payload back, and \
+         holds what it writes each time to `written`, byte for byte. \
+         Protocol's SDK conformance suite runs them too, in the wire case \
+         number-written: it gives each SDK's driver each `read` to emit, as a \
+         number its payload names and as one it carries, and holds the request \
+         the SDK writes to `written`.";
       cases;
     }

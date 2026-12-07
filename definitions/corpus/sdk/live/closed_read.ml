@@ -8,7 +8,7 @@ let v =
         "a one-shot read of a closed client fails as a request of a closed bus \
          does, with no request made (B16)";
       source =
-        "contract/CACHE-SEMANTICS.md B16; specs/src/errors/codes.json \
+        "contract/CACHE-SEMANTICS.md B16; definitions/tables/errors/codes.ml \
          bus.closed";
       planes = None;
       tier = Some Parity;

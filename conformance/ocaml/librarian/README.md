@@ -21,7 +21,7 @@ suite starts beside it. The suite does two things in the databases itself
 graph database, in Cypher, and it clears the index, by its own calls to
 Qdrant. It knows what `weave:applied` must reach from the events the
 Archivist stored of each resource, read where
-[`archivist/layout.json`](../../../specs/src/archivist/layout.json) says they
+[`definitions/tables/archivist/layout.ml`](../../../definitions/tables/archivist/layout.ml) says they
 are.
 
 ## The world around a Librarian
@@ -37,7 +37,7 @@ file's first case and closed when a case of another file runs:
 - a real Neo4j and a real Qdrant, both cleared when the world is made and
   when it is closed. The Smelter and the Librarian each present the Qdrant a
   token of their own, minted from the Qdrant's key as
-  [`specs/src/vectors/token-cases.json`](../../../specs/src/vectors/token-cases.json)
+  [`definitions/tables/vectors/token_cases.ml`](../../../definitions/tables/vectors/token_cases.ml)
   states, and the suite's own calls present the key;
 - a Weaver, which writes the graph, and a Smelter, which writes the index,
   each started as its own suite starts it
@@ -72,11 +72,11 @@ scripted fails the case, whatever it was about, and so does a request a
 stand-in does not serve.
 
 **Each service's health is held to its schema**
-([`LibrarianHealth`](../../../specs/src/librarian/LibrarianHealth.json),
-[`WeaverHealth`](../../../specs/src/weaver/WeaverHealth.json),
-[`SmelterHealth`](../../../specs/src/smelter/SmelterHealth.json)), and each
+([`LibrarianHealth`](../../../definitions/schemas/librarian/librarian_health.ml),
+[`WeaverHealth`](../../../definitions/schemas/weaver/weaver_health.ml),
+[`SmelterHealth`](../../../definitions/schemas/smelter/smelter_health.ml)), and each
 environment to what
-[`service-environment/variables.json`](../../../specs/src/service-environment/variables.json)
+[`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
 lists for the service.
 
 **The run is told where its databases are,** in `NEO4J_HOST`,
@@ -93,7 +93,7 @@ docker run -d --name librarian-suite-qdrant -p 6333:6333 -e QDRANT__SERVICE__API
 ```
 
 The graph is in the database
-[`graph/database-cases.json`](../../../specs/src/graph/database-cases.json)
+[`definitions/tables/graph/database_cases.ml`](../../../definitions/tables/graph/database_cases.ml)
 names for the suite's knowledge base (`kb-identity/cases.json`'s case `the
 shape xynolog init writes`), which a Neo4j somebody else runs must already
 hold, so the Neo4j is started with it as its default database, Neo4j's
@@ -105,7 +105,7 @@ and its files one after another.
 
 **A Librarian is given its settings as the protocol's configuration
 document,**
-[`LibrarianConfig`](../../../specs/src/librarian/LibrarianConfig.json),
+[`LibrarianConfig`](../../../definitions/schemas/librarian/librarian_config.ml),
 at the path its `--config` flag names, written into a home directory of the
 world's own. It states no state volume: a Librarian mounts none, and reads
 what the world's Archivist records of each resource, and the profiles of the
@@ -132,7 +132,7 @@ the stand-in answers what the real Archivist answers when it is asked.
   database, no embedding provider, no model for an actor, a graph or a vector
   index that lives in one process's memory, a settle bound that is no time at
   all or does not end under the stall of a held job
-  ([`client/timing.json`](../../../specs/src/client/timing.json)'s
+  ([`definitions/tables/client/timing.ml`](../../../definitions/tables/client/timing.ml)'s
   `heldJobStallMs`), half a service account, no password for the graph
   database, no token for the vector index, settings that name another
   knowledge base than the one at its gateway, and a gateway that does not

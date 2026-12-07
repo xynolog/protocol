@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/EmbeddingRequests.json",
-  "description": "embedding/requests.json: how a service asks its embedding provider for the vectors of many texts.",
+  "description": "definitions/tables/embedding/requests.ml: how a service asks its embedding provider for the vectors of many texts.",
   "type": "object",
   "properties": {
     "$comment": {

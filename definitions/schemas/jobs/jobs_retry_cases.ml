@@ -4,7 +4,8 @@ let v =
   Author.table_schema "jobs" "retry-cases"
     (Author.schema
        ~description:
-         "jobs/retry-cases.json: whether a failed attempt is retried."
+         "definitions/tables/jobs/retry_cases.ml: whether a failed attempt is \
+          retried."
        ~type_:[ Object ]
        ~properties:
          [

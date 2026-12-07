@@ -5,8 +5,9 @@ let v =
     (Author.schema ~title:"OperationName"
        ~description:
          "A request/reply operation of the bus, by its request channel: each \
-          of bus/registry.json's operations, in its order. Which an operation \
-          is decides what its request, its result and its failure carry."
+          of definitions/tables/bus/registry.ml's operations, in its order. \
+          Which an operation is decides what its request, its result and its \
+          failure carry."
        ~type_:[ String ]
        ~enum:
          [

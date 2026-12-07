@@ -4,9 +4,9 @@ let v =
   Author.table_schema "resources" "reader-cases"
     (Author.schema
        ~description:
-         "resources/reader-cases.json: what the readers of a resource's \
-          description answer of it, or the first fault a resource the schema \
-          does not allow is refused for."
+         "definitions/tables/resources/reader_cases.ml: what the readers of a \
+          resource's description answer of it, or the first fault a resource \
+          the schema does not allow is refused for."
        ~type_:[ Object ]
        ~properties:
          [

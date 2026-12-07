@@ -23,15 +23,15 @@ let v =
          reach the bus through an SDK, and for each the SDK transports it \
          uses, or, of a transport it uses part of, the rows it exports, by \
          name: such a service also exports the rows \
-         specs/src/sdk-telemetry/telemetry.json lists for those transports, \
-         and those rows, and its suite holds it to both tables as one. In a \
-         span name, `{channel}` is the bus channel. `{jobType}` is the job's \
-         type. Span kinds are OTLP's; a metric's `instrument` is `counter` (a \
-         monotonic sum), `up-down counter` (a non-monotonic sum), `gauge` or \
-         `histogram`. `resource` lists the attributes of the resource every \
-         span and metric of a service is exported under, and the services that \
-         carry each: a service's resource carries exactly the keys listed for \
-         it.";
+         definitions/tables/sdk_telemetry/telemetry.ml lists for those \
+         transports, and those rows, and its suite holds it to both tables as \
+         one. In a span name, `{channel}` is the bus channel. `{jobType}` is \
+         the job's type. Span kinds are OTLP's; a metric's `instrument` is \
+         `counter` (a monotonic sum), `up-down counter` (a non-monotonic sum), \
+         `gauge` or `histogram`. `resource` lists the attributes of the \
+         resource every span and metric of a service is exported under, and \
+         the services that carry each: a service's resource carries exactly \
+         the keys listed for it.";
       sdk =
         [
           (Dispatcher, [ "bus" ]);

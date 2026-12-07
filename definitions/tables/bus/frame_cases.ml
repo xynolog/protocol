@@ -8,8 +8,8 @@ let v =
         "What a stream's reader takes for a frame, and who it tells of one it \
          refuses, as every SDK's reader must. A frame is the JSON object the \
          `data` line of a `bus-event` message carries, and it carries what \
-         BusFrame (specs/src/components/schemas/BusFrame.json) names and \
-         nothing more: its `channel` and its `payload`, and its \
+         BusFrame (definitions/schemas/components/schemas/bus_frame.ml) names \
+         and nothing more: its `channel` and its `payload`, and its \
          `correlationId` and its `scope` when it has them. THE RULE. A reader \
          holds every frame to BusFrame before it delivers it. A frame BusFrame \
          allows is delivered, with its channel, payload, correlationId and \
@@ -39,25 +39,26 @@ let v =
          no payload, whatever its first fault, since no SDK can give the \
          payload as it came. A number whose text rounds below the least \
          positive double is 0, whatever its exponent \
-         (`1e-9223372036854775809`), as specs/src/json/number-cases.json \
-         states. The greatest finite double (`1.7976931348623157e308`) is a \
-         number, and a frame holding it is delivered. BusFrame takes any \
-         object for a payload, so a frame whose payload is not its channel's \
-         is delivered by the stream and refused by its channel's typed reader, \
-         for the payload's first fault. A MEMBER ITS SCHEMA DOES NOT NAME. A \
-         member of a payload whose schema names members and says nothing of \
-         members it does not name (states no `additionalProperties`) is no \
-         fault: the stream delivers the frame with it, and its channel's typed \
-         reader reads past it, so what it reads holds it not, and is written \
-         back without it (`read`), at any depth. An object whose schema names \
-         no member and says nothing of others, as BusFrame's `payload`, holds \
-         whatever members it is given. A schema that allows such members \
-         (`additionalProperties` true, or a schema) is read with them, and one \
-         that refuses them (`additionalProperties` false) refuses the payload \
-         for the first. A FAULT is named by its way from the frame (`member`: \
-         the names of the members it is within, and its own, joined by dots; \
-         empty for the frame itself), so a fault of the frame and a fault of \
-         its payload are told apart: one of the payload's is within `payload` \
+         (`1e-9223372036854775809`), as \
+         definitions/tables/json/number_cases.ml states. The greatest finite \
+         double (`1.7976931348623157e308`) is a number, and a frame holding it \
+         is delivered. BusFrame takes any object for a payload, so a frame \
+         whose payload is not its channel's is delivered by the stream and \
+         refused by its channel's typed reader, for the payload's first fault. \
+         A MEMBER ITS SCHEMA DOES NOT NAME. A member of a payload whose schema \
+         names members and says nothing of members it does not name (states no \
+         `additionalProperties`) is no fault: the stream delivers the frame \
+         with it, and its channel's typed reader reads past it, so what it \
+         reads holds it not, and is written back without it (`read`), at any \
+         depth. An object whose schema names no member and says nothing of \
+         others, as BusFrame's `payload`, holds whatever members it is given. \
+         A schema that allows such members (`additionalProperties` true, or a \
+         schema) is read with them, and one that refuses them \
+         (`additionalProperties` false) refuses the payload for the first. A \
+         FAULT is named by its way from the frame (`member`: the names of the \
+         members it is within, and its own, joined by dots; empty for the \
+         frame itself), so a fault of the frame and a fault of its payload are \
+         told apart: one of the payload's is within `payload` \
          (`payload.resourceId`), and the payload itself is `payload`. WHO IS \
          TOLD (`told`). A refused frame that names its readers is told to them \
          (`readers`): one whose `channel` is a text of at least one character, \
@@ -78,13 +79,13 @@ let v =
          are on `browse:resource-failed` and `browse:resource-result`, read by \
          type as `beckon:focus` is. A FAILURE'S CODE. A failure's `code` that \
          is none of the codes CommandError names (its `recognized` codes in \
-         the table) is read as absent, as specs/src/errors/codes.json reads it \
-         (`busRequest.unrecognizedFailure`, the same as a failure that states \
-         none): the stream delivers the frame as it states it, and its \
-         channel's typed reader reads its payload with no code and every other \
-         member kept, and refuses it for no fault of its code. A request whose \
-         reply that failure is fails with the failure as read. These cases are \
-         on `browse:resource-failed`, the failure channel of \
+         the table) is read as absent, as definitions/tables/errors/codes.ml \
+         reads it (`busRequest.unrecognizedFailure`, the same as a failure \
+         that states none): the stream delivers the frame as it states it, and \
+         its channel's typed reader reads its payload with no code and every \
+         other member kept, and refuses it for no fault of its code. A request \
+         whose reply that failure is fails with the failure as read. These \
+         cases are on `browse:resource-failed`, the failure channel of \
          `browse:resource-requested`, whose payload is a CommandError, and on \
          `gather:failed`, whose payload is a CommandError and more \
          (GatherFailed), which their runner reads by type as it reads \

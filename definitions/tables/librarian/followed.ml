@@ -11,7 +11,7 @@ let v =
          delivered, behind no request, as how far another service's store has \
          got for a resource; a signal whose payload is not its channel's is \
          logged and passed by. `signals` is each channel it follows, a channel \
-         of bus/registry.json, and none is a recorded event. It follows no \
-         other.";
+         of definitions/tables/bus/registry.ml, and none is a recorded event. \
+         It follows no other.";
       signals = [ "weave:applied"; "smelt:settled" ];
     }

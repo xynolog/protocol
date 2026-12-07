@@ -4,8 +4,8 @@ let v =
   Author.table_schema "embedding" "requests"
     (Author.schema
        ~description:
-         "embedding/requests.json: how a service asks its embedding provider \
-          for the vectors of many texts."
+         "definitions/tables/embedding/requests.ml: how a service asks its \
+          embedding provider for the vectors of many texts."
        ~type_:[ Object ]
        ~properties:
          [

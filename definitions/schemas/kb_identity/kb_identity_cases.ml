@@ -4,8 +4,8 @@ let v =
   Author.table_schema "kb-identity" "cases"
     (Author.schema
        ~description:
-         "kb-identity/cases.json: the identity a reader computes from a \
-          knowledge base's project file."
+         "definitions/tables/kb_identity/cases.ml: the identity a reader \
+          computes from a knowledge base's project file."
        ~type_:[ Object ]
        ~properties:
          [
@@ -38,8 +38,8 @@ let v =
                           Author.schema
                             ~description:
                               "Whether the file does not hold to \
-                               ProjectConfig.json, and every reader refuses \
-                               it."
+                               definitions/schemas/kb_identity/project_config.ml, \
+                               and every reader refuses it."
                             ~type_:[ Boolean ] () );
                         ( "name",
                           Author.schema

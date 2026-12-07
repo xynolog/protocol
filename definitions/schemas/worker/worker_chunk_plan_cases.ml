@@ -4,9 +4,9 @@ let v =
   Author.table_schema "worker" "chunk-plan-cases"
     (Author.schema
        ~description:
-         "worker/chunk-plan-cases.json: the budget a unit opens with, the step \
-          that sizes the next piece, the walk over a text, and the descent \
-          into a piece whose reply failed."
+         "definitions/tables/worker/chunk_plan_cases.ml: the budget a unit \
+          opens with, the step that sizes the next piece, the walk over a \
+          text, and the descent into a piece whose reply failed."
        ~type_:[ Object ]
        ~properties:
          [

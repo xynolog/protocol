@@ -4,7 +4,8 @@ let v =
   Author.table_schema "archivist" "shard-cases"
     (Author.schema
        ~description:
-         "archivist/shard-cases.json: the shard a key is filed under."
+         "definitions/tables/archivist/shard_cases.ml: the shard a key is \
+          filed under."
        ~type_:[ Object ]
        ~properties:
          [

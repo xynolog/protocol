@@ -1,6 +1,6 @@
 {
   "about": "a cancellation the dispatcher did not act on resolves with `cancelled: false`, as one it acted on resolves with true; one the dispatcher's store failed, answered with its message and no code, is rejected",
-  "source": "contract/JOBS.md § job:cancel-requested; specs/src/errors/codes.json busRequest",
+  "source": "contract/JOBS.md § job:cancel-requested; definitions/tables/errors/codes.ml busRequest",
   "steps": [
     {
       "backend": "listen",

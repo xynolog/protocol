@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ErrorsCodes.json",
-  "description": "errors/codes.json: the error codes a Xynolog client reports, in one vocabulary for each kind of failure.",
+  "description": "definitions/tables/errors/codes.ml: the error codes a Xynolog client reports, in one vocabulary for each kind of failure.",
   "type": "object",
   "properties": {
     "$comment": {
@@ -79,7 +79,7 @@
                     "$ref": "https://xynolog.org/protocol/HttpStatus.json"
                   },
                   "limitRefusals": {
-                    "description": "The limit refusals read as this code and not as the code of their status: each a status and the LimitRefusal `code` it carries, as a row of gateway/messages.json states them.",
+                    "description": "The limit refusals read as this code and not as the code of their status: each a status and the LimitRefusal `code` it carries, as a row of definitions/tables/gateway/messages.ml states them.",
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -230,10 +230,10 @@
               },
               "rpc": {
                 "$ref": "https://xynolog.org/protocol/ControlRpcCodes.json#/properties/codes/items/properties/number",
-                "description": "The JSON-RPC error's code an answer carries it under: a number of control/rpc-codes.json."
+                "description": "The JSON-RPC error's code an answer carries it under: a number of definitions/tables/control/rpc_codes.ml."
               },
               "retryable": {
-                "description": "Whether the same request can succeed sent again unchanged, once something outside it changes (contract/LAUNCHER-CONTROL.md E3): what ErrorData's retryable says of it when it is answered under its rpc. Under a code of control/rpc-codes.json that states its data, the data is that row's.",
+                "description": "Whether the same request can succeed sent again unchanged, once something outside it changes (contract/LAUNCHER-CONTROL.md E3): what ErrorData's retryable says of it when it is answered under its rpc. Under a code of definitions/tables/control/rpc_codes.ml that states its data, the data is that row's.",
                 "type": "boolean"
               }
             },

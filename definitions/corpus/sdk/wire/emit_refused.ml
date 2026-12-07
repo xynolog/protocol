@@ -9,7 +9,8 @@ let v =
          is reported on the error stream, and is not sent again";
       source =
         "contract/TRANSPORT-CONTRACT.md § Emits; contract/TRANSPORT-HTTP.md § \
-         Emitting; specs/src/retry/rules.json; specs/src/errors/codes.json";
+         Emitting; definitions/tables/retry/rules.ml; \
+         definitions/tables/errors/codes.ml";
       planes = None;
       tier = None;
       telemetry = None;

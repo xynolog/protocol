@@ -6,7 +6,7 @@ let v =
        ~description:
          "How a job's `pollUntilComplete` asks for the job's status: how long \
           it waits between its asks, and how long it goes on asking. A member \
-          left out is client/timing.json's: `jobPollMs` and \
+          left out is definitions/tables/client/timing.ml's: `jobPollMs` and \
           `jobPollTimeoutMs`."
        ~type_:[ Object ]
        ~properties:

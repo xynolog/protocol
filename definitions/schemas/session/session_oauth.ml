@@ -4,8 +4,8 @@ let v =
   Author.table_schema "session" "oauth"
     (Author.schema
        ~description:
-         "session/oauth.json: the clients a Xynolog client signs in to the \
-          issuer as, and the scope every sign-in asks for."
+         "definitions/tables/session/oauth.ml: the clients a Xynolog client \
+          signs in to the issuer as, and the scope every sign-in asks for."
        ~type_:[ Object ]
        ~properties:
          [

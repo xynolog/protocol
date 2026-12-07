@@ -4,8 +4,8 @@ let v =
   Author.table_schema "service-telemetry" "log-lines"
     (Author.schema
        ~description:
-         "service-telemetry/log-lines.json: the lines a service writes to its \
-          log, and the line of its supervisor it counts."
+         "definitions/tables/service_telemetry/log_lines.ml: the lines a \
+          service writes to its log, and the line of its supervisor it counts."
        ~type_:[ Object ]
        ~properties:
          [

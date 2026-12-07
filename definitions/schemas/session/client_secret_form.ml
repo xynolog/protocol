@@ -8,14 +8,16 @@ let v =
           issuer's token endpoint for a client-credentials grant: its client \
           id and secret in the body (RFC 6749 §2.3.1). An account that holds a \
           key proves itself by the client assertion of \
-          client-assertion-cases.json instead."
+          definitions/tables/session/client_assertion_cases.ml instead."
        ~type_:[ Object ]
        ~properties:
          [
            ( "grant_type",
              Author.schema
                ~description:
-                 "The grant, client-assertion-cases.json's grantType."
+                 "The grant, \
+                  definitions/tables/session/client_assertion_cases.ml's \
+                  grantType."
                ~type_:[ String ]
                ~enum:[ String_literal "client_credentials" ]
                () );

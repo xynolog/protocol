@@ -9,14 +9,15 @@ let v =
          implementation of the index must answer: a history of writes, and \
          what each read then gives. Every store runs every case: one in \
          memory, and the Qdrant store against a real Qdrant. What a point is, \
-         and how each store keys one, is specs/src/vectors/payload-cases.json. \
-         A HISTORY. `writes` are done in order, on an index that holds nothing \
-         and states no stamp. `resourcePut` gives a resource's `chunks` (each \
-         an `index`, a `text` and an `embedding`), the `contentChecksum` of \
-         the bytes they came from, the `mediaType` those bytes were read as, \
-         its `entityTypes`, and `machineRead` when the text was read from \
-         pixels: the resource's points become these, every point it had before \
-         is gone, and so is whatever the index remembered of a decline of it. \
+         and how each store keys one, is \
+         definitions/tables/vectors/payload_cases.ml. A HISTORY. `writes` are \
+         done in order, on an index that holds nothing and states no stamp. \
+         `resourcePut` gives a resource's `chunks` (each an `index`, a `text` \
+         and an `embedding`), the `contentChecksum` of the bytes they came \
+         from, the `mediaType` those bytes were read as, its `entityTypes`, \
+         and `machineRead` when the text was read from pixels: the resource's \
+         points become these, every point it had before is gone, and so is \
+         whatever the index remembered of a decline of it. \
          `entityTypesRewritten` sets the entity types on every point of a \
          resource's chunks and changes nothing else, and \
          `annotationEntityTypesRewritten` sets them on the one point of the \

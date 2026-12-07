@@ -4,8 +4,9 @@ let v =
   Author.table_schema "bus" "reply-bounds"
     (Author.schema
        ~description:
-         "bus/reply-bounds.json: each list or map an operation's reply carries \
-          that its own schema does not bound, and what bounds it."
+         "definitions/tables/bus/reply_bounds.ml: each list or map an \
+          operation's reply carries that its own schema does not bound, and \
+          what bounds it."
        ~type_:[ Object ]
        ~properties:
          [

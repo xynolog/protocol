@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ClientTesting.json",
-  "description": "client/testing.json: the testing kit every SDK ships.",
+  "description": "definitions/tables/client/testing.ml: the testing kit every SDK ships.",
   "type": "object",
   "properties": {
     "$comment": {
@@ -167,7 +167,7 @@
             "minLength": 1
           },
           "members": {
-            "description": "The record's members, named as surface.json names members.",
+            "description": "The record's members, named as definitions/tables/client/surface.ml names members.",
             "type": "array",
             "items": {
               "type": "string",

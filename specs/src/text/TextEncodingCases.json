@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/TextEncodingCases.json",
-  "description": "text/encoding-cases.json: every label of the Encoding Standard, the encoding it names, and what a reader does with bytes said to be in it.",
+  "description": "definitions/tables/text/encoding_cases.ml: every label of the Encoding Standard, the encoding it names, and what a reader does with bytes said to be in it.",
   "type": "object",
   "properties": {
     "$comment": true,

@@ -12,7 +12,8 @@ let v =
          again, and the deadline the caller stated is not sent to the \
          knowledge base";
       source =
-        "contract/JOBS.md § Following a job; specs/src/errors/codes.json job";
+        "contract/JOBS.md § Following a job; \
+         definitions/tables/errors/codes.ml job";
       planes = None;
       tier = Some Parity;
       telemetry = None;

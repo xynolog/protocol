@@ -11,8 +11,8 @@ let v =
          starts its stall deadline again, and the next attempt's frames are \
          the job's to their completion";
       source =
-        "contract/JOBS.md § Following a job; specs/src/client/timing.json \
-         jobSilenceMs";
+        "contract/JOBS.md § Following a job; \
+         definitions/tables/client/timing.ml jobSilenceMs";
       planes = None;
       tier = Some Parity;
       telemetry = None;

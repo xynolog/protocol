@@ -8,7 +8,8 @@ let v =
         "a request nobody answers fails as a timeout when its time is up, and \
          the client stops asking the gateway for its reply";
       source =
-        "contract/TRANSPORT-CONTRACT.md § Requests; specs/src/errors/codes.json";
+        "contract/TRANSPORT-CONTRACT.md § Requests; \
+         definitions/tables/errors/codes.ml";
       planes = None;
       tier = None;
       telemetry = None;

@@ -33,19 +33,19 @@ let v =
          collection and indexes nothing, and compares by cosine too. A \
          COLLECTION'S NAME. A knowledge base's collection is named by the \
          SHA-256 of the knowledge base's DID, which is `did:web:` and its \
-         domain (specs/src/kb-identity/cases.json), taken of the DID's UTF-8 \
-         bytes and written as its 64 hexadecimal digits in lower case; then a \
-         hyphen and the collection's word. So knowledge bases that share one \
-         Qdrant each have collections of their own, and what one does to its \
-         index reaches no other's: made anew, at another width and with \
-         another stamp, and listed, counted and purged of what its catalog \
-         lacks. The DID is hashed and not written into the name: a DID holds \
-         `:`, which Qdrant refuses in a collection's name, and may hold `%`, \
-         which a request's path reads as an escape, and a domain may be longer \
-         than the 255 characters a name may be. The hash is SHA-256 and not \
-         the MD5 a point's id is made by, because two knowledge bases whose \
-         names met would read and purge each other's points, and nobody can \
-         make two DIDs whose SHA-256 is one. An in-memory store holds one \
+         domain (definitions/tables/kb_identity/cases.ml), taken of the DID's \
+         UTF-8 bytes and written as its 64 hexadecimal digits in lower case; \
+         then a hyphen and the collection's word. So knowledge bases that \
+         share one Qdrant each have collections of their own, and what one \
+         does to its index reaches no other's: made anew, at another width and \
+         with another stamp, and listed, counted and purged of what its \
+         catalog lacks. The DID is hashed and not written into the name: a DID \
+         holds `:`, which Qdrant refuses in a collection's name, and may hold \
+         `%`, which a request's path reads as an escape, and a domain may be \
+         longer than the 255 characters a name may be. The hash is SHA-256 and \
+         not the MD5 a point's id is made by, because two knowledge bases \
+         whose names met would read and purge each other's points, and nobody \
+         can make two DIDs whose SHA-256 is one. An in-memory store holds one \
          knowledge base's index, and names nothing. THE INDEX'S STAMP. What \
          made the index's points is said once, for the index as a whole, and \
          on no point: it is the stamp whoever writes the index gave when the \
@@ -86,23 +86,24 @@ let v =
          answers its own key as a search result's `id`; nothing that searches \
          reads it. So an id is stated for Qdrant alone, and no `result` here \
          has an `id`. A resource's id and an annotation's are 1 to 128 of the \
-         letters, the digits, `_` and `-` (specs/src/identifiers/kinds.json), \
-         so no key has any other character and its UTF-8 bytes are its ASCII \
-         ones; a store that hashed a key's UTF-16 code units would still get \
-         every id here wrong. A text is carried and never counted: a character \
-         outside the basic plane is in a text here to be carried as itself. \
-         READING A CASE. Each case has one of seven parts. `resourceStored`: a \
-         resource's `resourceId`, its `chunks` (each an `index`, a `text` and \
-         an `embedding`), its `contentChecksum`, the `mediaType` its bytes \
-         were read as, its `entityTypes`, and `machineRead` where the caller \
-         says how the text was read; then the `points` they become, one for \
-         each chunk in the chunks' order, and the `stamp` the resource then \
-         has, which is what its points say of it as a whole: the checksum, the \
-         media type, the entity types and the mark. A point is stated as its \
-         `qdrantId`, its `payload`, whole, and the `result` a search by the \
-         point's own embedding answers of it: the `score`, which is 1, the \
-         `resourceId`, the `text`, the `entityTypes`, the `annotationId` of an \
-         annotation's point, and `machineRead` where the point is marked. \
+         letters, the digits, `_` and `-` \
+         (definitions/tables/identifiers/kinds.ml), so no key has any other \
+         character and its UTF-8 bytes are its ASCII ones; a store that hashed \
+         a key's UTF-16 code units would still get every id here wrong. A text \
+         is carried and never counted: a character outside the basic plane is \
+         in a text here to be carried as itself. READING A CASE. Each case has \
+         one of seven parts. `resourceStored`: a resource's `resourceId`, its \
+         `chunks` (each an `index`, a `text` and an `embedding`), its \
+         `contentChecksum`, the `mediaType` its bytes were read as, its \
+         `entityTypes`, and `machineRead` where the caller says how the text \
+         was read; then the `points` they become, one for each chunk in the \
+         chunks' order, and the `stamp` the resource then has, which is what \
+         its points say of it as a whole: the checksum, the media type, the \
+         entity types and the mark. A point is stated as its `qdrantId`, its \
+         `payload`, whole, and the `result` a search by the point's own \
+         embedding answers of it: the `score`, which is 1, the `resourceId`, \
+         the `text`, the `entityTypes`, the `annotationId` of an annotation's \
+         point, and `machineRead` where the point is marked. \
          `annotationStored`: an annotation's `annotationId`, `resourceId`, \
          `motivation` and `entityTypes`, the `text` it quotes and that text's \
          `embedding`, and `machineRead` where the caller says it; then the one \
@@ -143,8 +144,8 @@ let v =
          launcher runs the `collectionsNamed` cases too: it names a knowledge \
          base's collections so to delete them, and no other knowledge base's, \
          from a Qdrant they share. What an index answers after a history of \
-         writes is specs/src/vectors/store-cases.json. Add a case here before \
-         changing an implementation.";
+         writes is definitions/tables/vectors/store_cases.ml. Add a case here \
+         before changing an implementation.";
       collections =
         {
           resources =

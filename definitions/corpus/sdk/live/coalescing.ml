@@ -9,7 +9,7 @@ let v =
          first, and once more, when the window closes, for all that came \
          inside it (B19)";
       source =
-        "contract/CACHE-SEMANTICS.md B19; specs/src/client/timing.json \
+        "contract/CACHE-SEMANTICS.md B19; definitions/tables/client/timing.ml \
          invalidationWindowMs";
       planes = None;
       tier = Some Parity;

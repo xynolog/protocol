@@ -4,8 +4,8 @@ let v =
   Author.table_schema "text" "decode-cases"
     (Author.schema
        ~description:
-         "text/decode-cases.json: the text a resource's bytes are, read by its \
-          content type, or what a reader refuses them for."
+         "definitions/tables/text/decode_cases.ml: the text a resource's bytes \
+          are, read by its content type, or what a reader refuses them for."
        ~type_:[ Object ]
        ~properties:
          [

@@ -4,9 +4,9 @@ let v =
   Author.table_schema "session" "cases"
     (Author.schema
        ~description:
-         "session/cases.json: how a client holds a session: when it renews its \
-          token, what it reads of one, and what it does at its start and when \
-          the gateway refuses its token."
+         "definitions/tables/session/cases.ml: how a client holds a session: \
+          when it renews its token, what it reads of one, and what it does at \
+          its start and when the gateway refuses its token."
        ~type_:[ Object ]
        ~properties:
          [
@@ -197,7 +197,8 @@ let v =
                           Author.schema
                             ~description:
                               "The code the session reports, of \
-                               errors/codes.json's `session`; null for none."
+                               definitions/tables/errors/codes.ml's `session`; \
+                               null for none."
                             ~any_of:
                               [
                                 Author.schema
@@ -358,7 +359,8 @@ let v =
                           Author.schema
                             ~description:
                               "The code the session reports, of \
-                               errors/codes.json's `session`; null for none."
+                               definitions/tables/errors/codes.ml's `session`; \
+                               null for none."
                             ~any_of:
                               [
                                 Author.schema

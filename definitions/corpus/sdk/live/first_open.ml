@@ -9,7 +9,7 @@ let v =
          and cost one request each when it does: the first open is not a \
          reopening, and nothing is asked for twice (B13)";
       source =
-        "contract/CACHE-SEMANTICS.md B13; specs/src/client/refresh.json \
+        "contract/CACHE-SEMANTICS.md B13; definitions/tables/client/refresh.ml \
          reopened";
       planes = None;
       tier = Some Parity;

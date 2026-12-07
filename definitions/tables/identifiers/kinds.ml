@@ -289,8 +289,9 @@ let v =
             property = "byId";
             docs =
               "What a graph answers to a read of each resource's description, \
-               keyed by the resource's id (librarian/score-cases.json): a map, \
-               not an id.";
+               keyed by the resource's id \
+               (definitions/tables/librarian/score_cases.ml): a map, not an \
+               id.";
           };
           {
             property = "clientId";
@@ -309,7 +310,7 @@ let v =
               "The ids a worker's context holds of annotations a citation may \
                name, as a case gives them: one that is no AnnotationId drops a \
                citation of it, so not every one is \
-               (worker/citation-cases.json).";
+               (definitions/tables/worker/citation_cases.ml).";
           };
           {
             property = "contextResourceIds";
@@ -317,7 +318,7 @@ let v =
               "The ids a worker's context holds of resources a citation may \
                name, as a case gives them: one that is no ResourceId drops a \
                citation of it, so not every one is \
-               (worker/citation-cases.json).";
+               (definitions/tables/worker/citation_cases.ml).";
           };
           {
             property = "correlationId";
@@ -343,7 +344,7 @@ let v =
             docs =
               "The JSON Schema of where a knowledge base's stream was, as a \
                session stores it under `lastEventIdKeyPrefix` \
-               (session/stored.json): a schema, and no id.";
+               (definitions/tables/session/stored.ml): a schema, and no id.";
           };
           {
             property = "lastSeenId";
@@ -354,14 +355,14 @@ let v =
             docs =
               "The id Qdrant keys a point of the vector index by: the MD5 of \
                the point's key, in a UUID's groups \
-               (vectors/payload-cases.json).";
+               (definitions/tables/vectors/payload_cases.ml).";
           };
           {
             property = "requestId";
             docs =
               "Which request of the launcher's control API a notification is \
                about: the JSON-RPC id its client gave the request, a string or \
-               an integer (control/RequestId.json).";
+               an integer (definitions/schemas/control/request_id.ml).";
           };
           {
             property = "schemaId";
@@ -373,7 +374,7 @@ let v =
             property = "tagSchemaId";
             docs =
               "The tag schema a tagging annotation names, read from its body: \
-               a schemaId (annotations/reader-cases.json).";
+               a schemaId (definitions/tables/annotations/reader_cases.ml).";
           };
         ];
     }

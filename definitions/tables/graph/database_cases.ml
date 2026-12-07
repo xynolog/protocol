@@ -10,9 +10,9 @@ let v =
          database named `kb-` and then the first 60 of the 64 hexadecimal \
          digits, in lower case, of the SHA-256 of the knowledge base's DID, \
          which is `did:web:` and its domain \
-         (specs/src/kb-identity/cases.json), taken of the DID's UTF-8 bytes: \
-         the digits its vector index's collections' names begin with \
-         (specs/src/vectors/payload-cases.json). So the graphs of two \
+         (definitions/tables/kb_identity/cases.ml), taken of the DID's UTF-8 \
+         bytes: the digits its vector index's collections' names begin with \
+         (definitions/tables/vectors/payload_cases.ml). So the graphs of two \
          knowledge bases on one server are in two databases, and nobody can \
          make two DIDs whose databases meet. The DID is hashed and not written \
          into the name: Neo4j takes a database's name of 3 to 63 characters, \

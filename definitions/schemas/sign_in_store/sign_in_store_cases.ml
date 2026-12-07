@@ -4,9 +4,9 @@ let v =
   Author.table_schema "sign-in-store" "cases"
     (Author.schema
        ~description:
-         "sign-in-store/cases.json: where the launcher's state home is, what a \
-          renewal of a kept sign-in writes and gives, and the text the store \
-          is written as."
+         "definitions/tables/sign_in_store/cases.ml: where the launcher's \
+          state home is, what a renewal of a kept sign-in writes and gives, \
+          and the text the store is written as."
        ~type_:[ Object ]
        ~properties:
          [
