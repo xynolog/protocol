@@ -4,9 +4,9 @@ let v =
   Author.table_schema "service-environment" "boot-refusals"
     (Author.schema
        ~description:
-         "service-environment/boot-refusals.json: what a service writes when \
-          it refuses to start on its configuration document or its \
-          environment."
+         "definitions/tables/service_environment/boot_refusals.ml: what a \
+          service writes when it refuses to start on its configuration \
+          document or its environment."
        ~type_:[ Object ]
        ~properties:
          [

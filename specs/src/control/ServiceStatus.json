@@ -11,7 +11,7 @@
     },
     "group": {
       "$ref": "https://xynolog.org/protocol/ServiceGroup.json",
-      "description": "The group it belongs to: its role's, as control/service-groups.json states it."
+      "description": "The group it belongs to: its role's, as definitions/tables/control/service_groups.ml states it."
     },
     "product": {
       "description": "The product its driver names (Neo4j, Keycloak), when its record names a driver.",

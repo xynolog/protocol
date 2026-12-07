@@ -1,6 +1,6 @@
 {
   "about": "a read whose connection closed with no answer is sent once more, and resolves with what the gateway answers it; nothing is reported",
-  "source": "contract/TRANSPORT-CONTRACT.md § Failures; specs/src/client/timing.json requestRetryPauseMs",
+  "source": "contract/TRANSPORT-CONTRACT.md § Failures; definitions/tables/client/timing.ml requestRetryPauseMs",
   "steps": [
     {
       "backend": "content",

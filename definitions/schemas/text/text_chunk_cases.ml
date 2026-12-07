@@ -4,8 +4,8 @@ let v =
   Author.table_schema "text" "chunk-cases"
     (Author.schema
        ~description:
-         "text/chunk-cases.json: how the worker cuts a text into chunks under \
-          a chunking, and the chunkings it refuses."
+         "definitions/tables/text/chunk_cases.ml: how the worker cuts a text \
+          into chunks under a chunking, and the chunkings it refuses."
        ~type_:[ Object ]
        ~properties:
          [

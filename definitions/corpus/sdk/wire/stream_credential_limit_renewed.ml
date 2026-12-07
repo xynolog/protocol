@@ -10,7 +10,7 @@ let v =
          token it is given";
       source =
         "contract/TRANSPORT-CONTRACT.md § A refused credential; \
-         specs/src/components/schemas/LimitRefusal.json";
+         definitions/schemas/components/schemas/limit_refusal.ml";
       planes = None;
       tier = None;
       telemetry = None;

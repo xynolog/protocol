@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/TextDecodeCases.json",
-  "description": "text/decode-cases.json: the text a resource's bytes are, read by its content type, or what a reader refuses them for.",
+  "description": "definitions/tables/text/decode_cases.ml: the text a resource's bytes are, read by its content type, or what a reader refuses them for.",
   "type": "object",
   "properties": {
     "$comment": true,

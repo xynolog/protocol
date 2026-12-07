@@ -4,9 +4,9 @@ let v =
   Author.table_schema "librarian" "window-cases"
     (Author.schema
        ~description:
-         "librarian/window-cases.json: a text, what an annotation's target \
-          selects of it, a window, and the text before the selection, the \
-          selection and the text after it."
+         "definitions/tables/librarian/window_cases.ml: a text, what an \
+          annotation's target selects of it, a window, and the text before the \
+          selection, the selection and the text after it."
        ~type_:[ Object ]
        ~properties:
          [

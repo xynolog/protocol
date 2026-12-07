@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json",
-  "description": "archivist/default-entity-types.json: the entity types an Archivist seeds, in the order it seeds them.",
+  "description": "definitions/tables/archivist/default_entity_types.ml: the entity types an Archivist seeds, in the order it seeds them.",
   "type": "object",
   "properties": {
     "$comment": {

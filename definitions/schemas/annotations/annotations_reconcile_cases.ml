@@ -4,8 +4,8 @@ let v =
   Author.table_schema "annotations" "reconcile-cases"
     (Author.schema
        ~description:
-         "annotations/reconcile-cases.json: where a quoted span is in a text, \
-          reconciled, or null where it is refused."
+         "definitions/tables/annotations/reconcile_cases.ml: where a quoted \
+          span is in a text, reconciled, or null where it is refused."
        ~type_:[ Object ]
        ~properties:
          [

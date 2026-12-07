@@ -4,7 +4,8 @@ let v =
   Author.table_schema "client" "refresh"
     (Author.schema
        ~description:
-         "client/refresh.json: what a Xynolog client asks again for, and when."
+         "definitions/tables/client/refresh.ml: what a Xynolog client asks \
+          again for, and when."
        ~type_:[ Object ]
        ~properties:
          [

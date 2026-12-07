@@ -1,6 +1,6 @@
 {
   "about": "creating a job resolves with the id the dispatcher gave it, and a job the dispatcher refuses fails with that refusal rather than passing in silence",
-  "source": "contract/TRANSPORT-CONTRACT.md § Requests; contract/JOBS.md § job:create; specs/src/bus/registry.json operations",
+  "source": "contract/TRANSPORT-CONTRACT.md § Requests; contract/JOBS.md § job:create; definitions/tables/bus/registry.ml operations",
   "steps": [
     {
       "let": {

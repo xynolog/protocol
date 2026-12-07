@@ -4,8 +4,8 @@ let v =
   Author.table_schema "worker" "failure-class-cases"
     (Author.schema
        ~description:
-         "worker/failure-class-cases.json: a job's failure, described as data, \
-          and the class a worker reports for it."
+         "definitions/tables/worker/failure_class_cases.ml: a job's failure, \
+          described as data, and the class a worker reports for it."
        ~type_:[ Object ]
        ~properties:
          [

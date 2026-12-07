@@ -4,8 +4,8 @@ let v =
   Author.table_schema "dispatcher" "messages"
     (Author.schema
        ~description:
-         "dispatcher/messages.json: the words of the dispatcher's own \
-          refusals, and of the errors it writes into a job."
+         "definitions/tables/dispatcher/messages.ml: the words of the \
+          dispatcher's own refusals, and of the errors it writes into a job."
        ~type_:[ Object ]
        ~properties:
          [
@@ -31,8 +31,8 @@ let v =
                           Author.schema
                             ~description:
                               "The operation it refuses: a request of \
-                               bus/registry.json's operations that the \
-                               dispatcher answers."
+                               definitions/tables/bus/registry.ml's operations \
+                               that the dispatcher answers."
                             ~type_:[ String ] ~pattern:"^job:[a-z][a-z-]*[a-z]$"
                             () );
                         ( "code",

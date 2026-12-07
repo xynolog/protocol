@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ServiceEnvironmentBootRefusals.json",
-  "description": "service-environment/boot-refusals.json: what a service writes when it refuses to start on its configuration document or its environment.",
+  "description": "definitions/tables/service_environment/boot_refusals.ml: what a service writes when it refuses to start on its configuration document or its environment.",
   "type": "object",
   "properties": {
     "$comment": {

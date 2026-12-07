@@ -10,8 +10,8 @@ let v =
          by the time the upload resolves";
       source =
         "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own \
-         operations; specs/src/client/types/ByteSource.json; \
-         specs/src/client/types/UploadProgress.json";
+         operations; definitions/schemas/client/types/byte_source.ml; \
+         definitions/schemas/client/types/upload_progress.ml";
       planes = None;
       tier = None;
       telemetry = None;

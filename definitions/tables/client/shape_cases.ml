@@ -24,14 +24,14 @@ let v =
          of that member when its schema does not allow null. A pattern is read \
          as ECMA-262 reads it, its groups and alternatives among it. A text a \
          schema states is a code (`x-xynolog-codes`) is one of the codes of \
-         the vocabularies of errors/codes.json it names: any other text is not \
-         what it allows, though it be a code of another vocabulary. A value of \
-         a union none of whose variants it is has the first variant's fault. A \
-         CASE is a value read as the schema `schema` names, the stem of its \
-         file under specs/src: one that is read, or one `refused`: true, with \
-         its first fault's `member` and `reason`. Protocol's own validator \
-         holds each case: a case that is read is a value the schema allows, \
-         and one that is refused a value it does not.";
+         the vocabularies of definitions/tables/errors/codes.ml it names: any \
+         other text is not what it allows, though it be a code of another \
+         vocabulary. A value of a union none of whose variants it is has the \
+         first variant's fault. A CASE is a value read as the schema `schema` \
+         names, the stem of its file under specs/src: one that is read, or one \
+         `refused`: true, with its first fault's `member` and `reason`. \
+         Protocol's own validator holds each case: a case that is read is a \
+         value the schema allows, and one that is refused a value it does not.";
       cases =
         [
           Shape_accepted

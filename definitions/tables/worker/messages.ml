@@ -11,22 +11,22 @@ let v =
          `{name}` is filled as the row's `situation` says, and nothing else in \
          it varies; a hole whose words the situation says vary is some text on \
          one line. `boot` is each refusal to start, written in \
-         service-environment/boot-refusals.json's `line`, once, to stderr, \
-         before the service exits with that table's `exitCode`: a row that \
-         names `bootRefusal` is that table's refusal of that name, its \
-         `{service}` `worker` and its `{schema}` `WorkerConfig`; any other row \
-         is the worker's own. `reasons` is each line of the `{reasons}` of \
-         `invalid`. `job` is how an error names the job, by its type, as \
-         `{job}`. `errors` is each error a job is failed with whose words a \
-         clause of WORKER-SERVICE.md names; an error no clause names is the \
-         implementation's to word; an error that repeats what another said \
-         (the record's refusal of a resource or of a commit, the claim's of a \
-         job the worker stopped holding) is that one's words, not these. \
-         `logged` is each message a Worker service logs that no other service \
-         logs, at its `level`, with the facts named in `fields`, each of the \
-         form given, and the facts named in `carries` beside them. A message \
-         other services log too, such as `confirmed`, is \
-         service-telemetry/messages.json's.";
+         definitions/tables/service_environment/boot_refusals.ml's `line`, \
+         once, to stderr, before the service exits with that table's \
+         `exitCode`: a row that names `bootRefusal` is that table's refusal of \
+         that name, its `{service}` `worker` and its `{schema}` \
+         `WorkerConfig`; any other row is the worker's own. `reasons` is each \
+         line of the `{reasons}` of `invalid`. `job` is how an error names the \
+         job, by its type, as `{job}`. `errors` is each error a job is failed \
+         with whose words a clause of WORKER-SERVICE.md names; an error no \
+         clause names is the implementation's to word; an error that repeats \
+         what another said (the record's refusal of a resource or of a commit, \
+         the claim's of a job the worker stopped holding) is that one's words, \
+         not these. `logged` is each message a Worker service logs that no \
+         other service logs, at its `level`, with the facts named in `fields`, \
+         each of the form given, and the facts named in `carries` beside them. \
+         A message other services log too, such as `confirmed`, is \
+         definitions/tables/service_telemetry/messages.ml's.";
       boot =
         [
           Shared_boot_refusal
@@ -292,8 +292,9 @@ let v =
             situation =
               "A yield job for a media type the worker does not generate: \
                `{mediaType}` is the job's `outputMediaType`, and \
-               `{generatable}` each media type media-types/registry.json says \
-               is generatable, in its order, joined by ` or `.";
+               `{generatable}` each media type \
+               definitions/tables/media_types/registry.ml says is generatable, \
+               in its order, joined by ` or `.";
             error =
               "Unsupported outputMediaType for generation: {mediaType}. \
                Generation produces {generatable}.";

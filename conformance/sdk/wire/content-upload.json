@@ -1,6 +1,6 @@
 {
   "about": "an upload carries its bytes unchanged with each field under its own name, and resolves with the id the gateway answers",
-  "source": "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own operations; specs/src/paths/upload-resource.json",
+  "source": "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own operations; definitions/gateway/paths/upload_resource.ml",
   "steps": [
     {
       "driver": "open",

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ClientRefresh.json",
-  "description": "client/refresh.json: what a Xynolog client asks again for, and when.",
+  "description": "definitions/tables/client/refresh.ml: what a Xynolog client asks again for, and when.",
   "type": "object",
   "properties": {
     "$comment": {

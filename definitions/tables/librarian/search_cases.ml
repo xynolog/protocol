@@ -73,12 +73,12 @@ let v =
          in the order of `resources`. THE RULE OF A PREVIEW. A resource has a \
          preview when its first representation states where its bytes are \
          (`storageUri`) and has a media type whose bytes are its text. Which \
-         those are is read from specs/src/media-types/registry.json: a type \
-         whose `textSource` is `decode`, and a `text/` type the registry does \
-         not list. Its bytes are read once, by the resource's id, and decoded \
-         as the content type they are served with says. The preview is the \
-         first 200 characters of that text, and the whole of a text that is \
-         shorter. Any other resource previews as the empty string and its \
+         those are is read from definitions/tables/media_types/registry.ml: a \
+         type whose `textSource` is `decode`, and a `text/` type the registry \
+         does not list. Its bytes are read once, by the resource's id, and \
+         decoded as the content type they are served with says. The preview is \
+         the first 200 characters of that text, and the whole of a text that \
+         is shorter. Any other resource previews as the empty string and its \
          bytes are not read: one with no representation, one whose \
          representation states no `storageUri`, a PDF, whose text is derived \
          and not decoded, and an image, which has no text. A read that fails \

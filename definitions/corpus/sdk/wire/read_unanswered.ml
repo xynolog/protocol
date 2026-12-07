@@ -9,7 +9,7 @@ let v =
          resolves with what the gateway answers it; nothing is reported";
       source =
         "contract/TRANSPORT-CONTRACT.md § Failures; \
-         specs/src/client/timing.json requestRetryPauseMs";
+         definitions/tables/client/timing.ml requestRetryPauseMs";
       planes = None;
       tier = None;
       telemetry = None;

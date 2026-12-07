@@ -4,9 +4,9 @@ let v =
   Author.table_schema "text" "encoding-cases"
     (Author.schema
        ~description:
-         "text/encoding-cases.json: every label of the Encoding Standard, the \
-          encoding it names, and what a reader does with bytes said to be in \
-          it."
+         "definitions/tables/text/encoding_cases.ml: every label of the \
+          Encoding Standard, the encoding it names, and what a reader does \
+          with bytes said to be in it."
        ~type_:[ Object ]
        ~properties:
          [

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/LibrarianWindowCases.json",
-  "description": "librarian/window-cases.json: a text, what an annotation's target selects of it, a window, and the text before the selection, the selection and the text after it.",
+  "description": "definitions/tables/librarian/window_cases.ml: a text, what an annotation's target selects of it, a window, and the text before the selection, the selection and the text after it.",
   "type": "object",
   "properties": {
     "$comment": true,

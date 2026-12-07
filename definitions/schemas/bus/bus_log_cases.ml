@@ -4,8 +4,8 @@ let v =
   Author.table_schema "bus" "log-cases"
     (Author.schema
        ~description:
-         "bus/log-cases.json: what a bus log shows of a payload: the value of \
-          every member named for a credential withheld."
+         "definitions/tables/bus/log_cases.ml: what a bus log shows of a \
+          payload: the value of every member named for a credential withheld."
        ~type_:[ Object ]
        ~properties:
          [

@@ -4,8 +4,8 @@ let v =
   Author.table_schema "bus" "frame-cases"
     (Author.schema
        ~description:
-         "bus/frame-cases.json: what a stream's reader takes for a frame, and \
-          who it tells of one it refuses."
+         "definitions/tables/bus/frame_cases.ml: what a stream's reader takes \
+          for a frame, and who it tells of one it refuses."
        ~type_:[ Object ]
        ~properties:
          [

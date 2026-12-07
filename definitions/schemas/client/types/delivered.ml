@@ -29,21 +29,22 @@ let v =
              Author.schema ~ref_:(Author.ref User_id.v)
                ~description:
                  "Who emitted it: the user the gateway stamped on its payload \
-                  (bus/registry.json `stamps`)."
+                  (definitions/tables/bus/registry.ml `stamps`)."
                () );
            ( "trace",
              Author.schema
                ~ref_:(Author.ref Trace_carrier.v)
                ~description:
                  "The trace its reader's work continues: the trace it was sent \
-                  under (bus/registry.json `trace`). A frame sent under no \
-                  trace is received in a `bus.recv:{channel}` span with no \
-                  parent (sdk-telemetry/telemetry.json), and its trace is that \
-                  span's when the installed OpenTelemetry tracer records it; \
-                  it is absent when no tracer is installed or the sampler \
-                  drops the span, since a trace nothing recorded has nothing \
-                  to join. A held job is the exception: it always states a \
-                  trace (WORKER-CONTRACT T1)."
+                  under (definitions/tables/bus/registry.ml `trace`). A frame \
+                  sent under no trace is received in a `bus.recv:{channel}` \
+                  span with no parent \
+                  (definitions/tables/sdk_telemetry/telemetry.ml), and its \
+                  trace is that span's when the installed OpenTelemetry tracer \
+                  records it; it is absent when no tracer is installed or the \
+                  sampler drops the span, since a trace nothing recorded has \
+                  nothing to join. A held job is the exception: it always \
+                  states a trace (WORKER-CONTRACT T1)."
                () );
          ]
        ~required:[ "payload" ] ~additional_properties:(Boolean_schema false)

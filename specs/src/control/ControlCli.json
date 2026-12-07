@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ControlCli.json",
-  "description": "control/cli.json: every option of the launcher commands the control API covers, and what it is in the API.",
+  "description": "definitions/tables/control/cli.ml: every option of the launcher commands the control API covers, and what it is in the API.",
   "type": "object",
   "properties": {
     "$comment": {

@@ -7,7 +7,8 @@ let v =
          "What a worker can say of itself at any moment \
           (contract/WORKER-CONTRACT.md V1): what a worker's claims hand it as \
           `vitals`, and what the worker service answers of each engine beside \
-          the engine and its jobs (worker/WorkerEngineHealth.json)."
+          the engine and its jobs \
+          (definitions/schemas/worker/worker_engine_health.ml)."
        ~type_:[ Object ]
        ~properties:
          [

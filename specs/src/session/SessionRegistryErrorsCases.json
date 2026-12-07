@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionRegistryErrorsCases.json",
-  "description": "session/registry-errors-cases.json: what a registry says of the errors its active session says, and of those owed when it closes.",
+  "description": "definitions/tables/session/registry_errors_cases.ml: what a registry says of the errors its active session says, and of those owed when it closes.",
   "type": "object",
   "properties": {
     "$comment": true,
@@ -28,7 +28,7 @@
               "oneOf": [
                 {
                   "title": "Own",
-                  "description": "A session's own error, by its code of errors/codes.json's `session`.",
+                  "description": "A session's own error, by its code of definitions/tables/errors/codes.ml's `session`.",
                   "type": "object",
                   "properties": {
                     "own": {
@@ -42,7 +42,7 @@
                 },
                 {
                   "title": "Transport",
-                  "description": "A transport's error, by its code of errors/codes.json's `transport`, and its message.",
+                  "description": "A transport's error, by its code of definitions/tables/errors/codes.ml's `transport`, and its message.",
                   "type": "object",
                   "properties": {
                     "transport": {

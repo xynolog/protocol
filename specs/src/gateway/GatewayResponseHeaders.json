@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/GatewayResponseHeaders.json",
-  "description": "gateway/response-headers.json: the headers on every response the gateway sends.",
+  "description": "definitions/tables/gateway/response_headers.ml: the headers on every response the gateway sends.",
   "type": "object",
   "properties": {
     "$comment": {

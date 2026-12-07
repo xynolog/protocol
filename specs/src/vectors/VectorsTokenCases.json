@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/VectorsTokenCases.json",
-  "description": "vectors/token-cases.json: the claims of the tokens a Qdrant is presented.",
+  "description": "definitions/tables/vectors/token_cases.ml: the claims of the tokens a Qdrant is presented.",
   "type": "object",
   "properties": {
     "$comment": true,

@@ -14,9 +14,9 @@ let v =
           which. Secrets are never values here: a field that needs one names \
           the environment variable holding it. The gateway's other inputs are \
           the environment variables \
-          specs/src/service-environment/variables.json lists for it, and the \
-          ones this document names. A document that does not validate is \
-          refused at boot — the gateway exits without serving — and the \
+          definitions/tables/service_environment/variables.ml lists for it, \
+          and the ones this document names. A document that does not validate \
+          is refused at boot — the gateway exits without serving — and the \
           refusal names each failing field by its JSON pointer."
        ~type_:[ Object ]
        ~properties:

@@ -1,5 +1,5 @@
 {
-  "$comment": "The JSON-RPC error codes the launcher's control API answers with (contract/LAUNCHER-CONTROL.md). A request-cases.json answer's code is one of these. An answer under a code that a control code of errors/codes.json names as its `rpc` carries that code in its data, retryable as that code is; an answer under a code with `data` carries that data; an answer under any other code carries none.",
+  "$comment": "The JSON-RPC error codes the launcher's control API answers with (contract/LAUNCHER-CONTROL.md). A definitions/tables/control/request_cases.ml answer's code is one of these. An answer under a code that a control code of definitions/tables/errors/codes.ml names as its `rpc` carries that code in its data, retryable as that code is; an answer under a code with `data` carries that data; an answer under any other code carries none.",
   "codes": [
     {
       "number": -32700,

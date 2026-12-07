@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/McpTools.json",
-  "description": "mcp/tools.json: the tools `xynolog mcp` serves, each with the client methods it calls and its arguments and result by where the spec states them, and every client method no tool calls.",
+  "description": "definitions/tables/mcp/tools.ml: the tools `xynolog mcp` serves, each with the client methods it calls and its arguments and result by where the spec states them, and every client method no tool calls.",
   "type": "object",
   "properties": {
     "$comment": {
@@ -36,7 +36,7 @@
             "description": "The client methods the tool calls. A tool that calls none takes no kb.",
             "type": "array",
             "items": {
-              "description": "A method of client/surface.json, as <namespace>.<method>.",
+              "description": "A method of definitions/tables/client/surface.ml, as <namespace>.<method>.",
               "type": "string",
               "pattern": "^[a-z][A-Za-z]*\\.[a-z][A-Za-z]*$"
             },

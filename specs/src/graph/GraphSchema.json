@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/GraphSchema.json",
-  "description": "graph/schema.json: the shape of the graph a store keeps, as a reader of the store finds it.",
+  "description": "definitions/tables/graph/schema.ml: the shape of the graph a store keeps, as a reader of the store finds it.",
   "type": "object",
   "properties": {
     "$comment": {
@@ -21,7 +21,7 @@
               "pattern": "^[A-Z][A-Za-z]*$"
             },
             "row": {
-              "description": "The part of graph/codec-cases.json whose `properties` and `json` are the node's properties. A node without one holds its key alone.",
+              "description": "The part of definitions/tables/graph/codec_cases.ml whose `properties` and `json` are the node's properties. A node without one holds its key alone.",
               "type": "string",
               "minLength": 1
             },

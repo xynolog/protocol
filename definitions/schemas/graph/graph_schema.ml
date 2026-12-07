@@ -4,8 +4,8 @@ let v =
   Author.table_schema "graph" "schema"
     (Author.schema
        ~description:
-         "graph/schema.json: the shape of the graph a store keeps, as a reader \
-          of the store finds it."
+         "definitions/tables/graph/schema.ml: the shape of the graph a store \
+          keeps, as a reader of the store finds it."
        ~type_:[ Object ]
        ~properties:
          [
@@ -34,8 +34,9 @@ let v =
                            ( "row",
                              Author.schema
                                ~description:
-                                 "The part of graph/codec-cases.json whose \
-                                  `properties` and `json` are the node's \
+                                 "The part of \
+                                  definitions/tables/graph/codec_cases.ml \
+                                  whose `properties` and `json` are the node's \
                                   properties. A node without one holds its key \
                                   alone."
                                ~type_:[ String ] ~min_length:1 () );

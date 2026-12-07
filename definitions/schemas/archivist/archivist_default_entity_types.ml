@@ -4,8 +4,8 @@ let v =
   Author.table_schema "archivist" "default-entity-types"
     (Author.schema
        ~description:
-         "archivist/default-entity-types.json: the entity types an Archivist \
-          seeds, in the order it seeds them."
+         "definitions/tables/archivist/default_entity_types.ml: the entity \
+          types an Archivist seeds, in the order it seeds them."
        ~type_:[ Object ]
        ~properties:
          [

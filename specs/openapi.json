@@ -427,7 +427,7 @@
       "post": {
         "operationId": "emitOnBus",
         "summary": "Emit an event on the bus",
-        "description": "Publishes one frame. The channel must be one the bus registry declares, and the payload must match the schema its entry names.\n\n**Identity.** The verified holder's DID is written to the payload as `_userId` and the token's roles as `_roles`, replacing anything the caller put there. `_userId` is the only identity fact an event carries: who requested a piece of work is derived by the knowledge base from the job a write cites.\n\n**Profile.** When the channel is one whose registry `effect` writes, and the holder's token carries `name`, a person's or an agent's, the gateway also publishes `principal:profile` `{_userId, name}`.\n\n**A key.** Every emit carries an `Idempotency-Key`: the client's name for it, a new one for each emit and the same on every attempt at it. A key is its principal's: another principal's key of the same text is another key. Once an emit has an outcome another attempt would get again (an acceptance, or a refusal other than 401, 429 and 503), the gateway holds its key for `x-xynolog-limits.idempotencySeconds`, on every replica, and an emit with that key is not carried out again. With the body the key was first sent with, it is answered as the first was, status and body; with another body, it is refused 422. One that arrives while the first is still being carried out waits for it, then is answered the same way; a first attempt that has not settled within `emitTimeoutMs` (specs/src/client/timing.json) is taken as never carried out. A refusal another attempt may not get holds nothing, so the attempt after it is carried out afresh.\n\n**Claims.** On a registry operation's request carrying a `correlationId`, the emit claims that id for (`clientId`, principal) before it is published, so the reply reaches only that client (see `POST /bus/subscribe`). A live id cannot be claimed twice (409); a repeat of the request that claimed it is answered by its key before it reaches its claim, so a 409 is another request reusing a live id. A claim whose request then cannot be published is let go with the 503, so the attempt after it may claim the id again. A client may have as many unanswered requests as `BusSubscribeRequest.pendingReplies` may name (its `maxItems`); one more is refused with 429 until a reply arrives or a claim expires after `x-xynolog-limits.claimSeconds`.\n\n**An unanswerable request.** When a registry operation's request with a `correlationId` reaches no subscriber, the gateway publishes the operation's failure channel itself, with the request's own fields, `code: \"peer-unavailable\"` and a message, so the caller learns at once that the service that answers it is not connected. It does so on every signal plane: one that counts subscribers sees the zero, and a broker answers a request nothing subscribes to with its own no-responders status. Every subscription on a request's subject is some replica's client stream, so on a broker the zero holds across replicas.\n\nReturns 202 once the frame is published; what it causes happens asynchronously.",
+        "description": "Publishes one frame. The channel must be one the bus registry declares, and the payload must match the schema its entry names.\n\n**Identity.** The verified holder's DID is written to the payload as `_userId` and the token's roles as `_roles`, replacing anything the caller put there. `_userId` is the only identity fact an event carries: who requested a piece of work is derived by the knowledge base from the job a write cites.\n\n**Profile.** When the channel is one whose registry `effect` writes, and the holder's token carries `name`, a person's or an agent's, the gateway also publishes `principal:profile` `{_userId, name}`.\n\n**A key.** Every emit carries an `Idempotency-Key`: the client's name for it, a new one for each emit and the same on every attempt at it. A key is its principal's: another principal's key of the same text is another key. Once an emit has an outcome another attempt would get again (an acceptance, or a refusal other than 401, 429 and 503), the gateway holds its key for `x-xynolog-limits.idempotencySeconds`, on every replica, and an emit with that key is not carried out again. With the body the key was first sent with, it is answered as the first was, status and body; with another body, it is refused 422. One that arrives while the first is still being carried out waits for it, then is answered the same way; a first attempt that has not settled within `emitTimeoutMs` (definitions/tables/client/timing.ml) is taken as never carried out. A refusal another attempt may not get holds nothing, so the attempt after it is carried out afresh.\n\n**Claims.** On a registry operation's request carrying a `correlationId`, the emit claims that id for (`clientId`, principal) before it is published, so the reply reaches only that client (see `POST /bus/subscribe`). A live id cannot be claimed twice (409); a repeat of the request that claimed it is answered by its key before it reaches its claim, so a 409 is another request reusing a live id. A claim whose request then cannot be published is let go with the 503, so the attempt after it may claim the id again. A client may have as many unanswered requests as `BusSubscribeRequest.pendingReplies` may name (its `maxItems`); one more is refused with 429 until a reply arrives or a claim expires after `x-xynolog-limits.claimSeconds`.\n\n**An unanswerable request.** When a registry operation's request with a `correlationId` reaches no subscriber, the gateway publishes the operation's failure channel itself, with the request's own fields, `code: \"peer-unavailable\"` and a message, so the caller learns at once that the service that answers it is not connected. It does so on every signal plane: one that counts subscribers sees the zero, and a broker answers a request nothing subscribes to with its own no-responders status. Every subscription on a request's subject is some replica's client stream, so on a broker the zero holds across replicas.\n\nReturns 202 once the frame is published; what it causes happens asynchronously.",
         "tags": [
           "Bus"
         ],
@@ -1750,7 +1750,7 @@
         ]
       },
       "Binary": {
-        "description": "Bytes held whole: all of them at once, read as often as wanted. In JSON, the standard base64 of the bytes, padded (RFC 4648 section 4), as json/binary-cases.json states it.",
+        "description": "Bytes held whole: all of them at once, read as often as wanted. In JSON, the standard base64 of the bytes, padded (RFC 4648 section 4), as definitions/tables/json/binary_cases.ml states it.",
         "type": "string",
         "format": "binary"
       },
@@ -2481,7 +2481,7 @@
         }
       },
       "BusEmitRequest": {
-        "description": "One event for the bus. `channel` names a channel of the bus registry (specs/src/bus/registry.json) and `payload` must match the schema the registry's `validate` names for it. `scope` publishes a resource-bound broadcast to that resource's subscribers only; everything else is unscoped. `clientId` and `correlationId` are routing facts beside the payload, never inside it.",
+        "description": "One event for the bus. `channel` names a channel of the bus registry (definitions/tables/bus/registry.ml) and `payload` must match the schema the registry's `validate` names for it. `scope` publishes a resource-bound broadcast to that resource's subscribers only; everything else is unscoped. `clientId` and `correlationId` are routing facts beside the payload, never inside it.",
         "type": "object",
         "properties": {
           "channel": {
@@ -2552,7 +2552,7 @@
         "type": "object",
         "properties": {
           "channel": {
-            "description": "A channel of the bus registry (specs/src/bus/registry.json).",
+            "description": "A channel of the bus registry (definitions/tables/bus/registry.ml).",
             "type": "string",
             "minLength": 1
           },
@@ -4324,7 +4324,7 @@
         "additionalProperties": false
       },
       "HttpEndpoint": {
-        "description": "A knowledge base reached through its gateway, over HTTP. The gateway's origin is the protocol, the host in lowercase and the port; a host that is not a host's name is refused before it is put into a URL (specs/src/session/gateway-url-cases.json).",
+        "description": "A knowledge base reached through its gateway, over HTTP. The gateway's origin is the protocol, the host in lowercase and the port; a host that is not a host's name is refused before it is put into a URL (definitions/tables/session/gateway_url_cases.ml).",
         "type": "object",
         "properties": {
           "kind": {
@@ -4922,7 +4922,7 @@
             "$ref": "#/components/schemas/FailureClass"
           },
           "willRetry": {
-            "description": "Whether the queue will re-queue this job for another attempt. Computed by the worker from the SAME rule the queue applies when it takes the failure (specs/src/jobs/retry-cases.json, which every SDK and the dispatcher run) using the retry budget carried on the claimed record. FALSE (or absent) means this failure is TERMINAL: a client's job-watch stream ends here. TRUE means the work continues on a fresh attempt — the failure is an event, not the end, and a stream that terminated on it would report a recovering run as a failed one.",
+            "description": "Whether the queue will re-queue this job for another attempt. Computed by the worker from the SAME rule the queue applies when it takes the failure (definitions/tables/jobs/retry_cases.ml, which every SDK and the dispatcher run) using the retry budget carried on the claimed record. FALSE (or absent) means this failure is TERMINAL: a client's job-watch stream ends here. TRUE means the work continues on a fresh attempt — the failure is an event, not the end, and a stream that terminated on it would report a recovering run as a failed one.",
             "type": "boolean"
           },
           "durability": {
@@ -5549,7 +5549,7 @@
         }
       },
       "JobRecord": {
-        "description": "One job as the queue stores it: the job, and when it last showed life. The dead-worker sweep reads `lastProgressAt`: a running job whose worker has reported nothing for the configured interval is presumed dead. Where the queue keeps these records is the job storage layout, specs/src/jobs/storage.json.",
+        "description": "One job as the queue stores it: the job, and when it last showed life. The dead-worker sweep reads `lastProgressAt`: a running job whose worker has reported nothing for the configured interval is presumed dead. Where the queue keeps these records is the job storage layout, definitions/tables/jobs/storage.ml.",
         "type": "object",
         "properties": {
           "job": {
@@ -5862,7 +5862,7 @@
         }
       },
       "KbIdentity": {
-        "description": "A knowledge base's committed identity (`project.name` and `site.domain` in its .xynolog/config.yaml), as a service's document names the knowledge base it serves. Its telemetry names it by its DID (`xynolog.kb`, specs/src/service-telemetry/telemetry.json).",
+        "description": "A knowledge base's committed identity (`project.name` and `site.domain` in its .xynolog/config.yaml), as a service's document names the knowledge base it serves. Its telemetry names it by its DID (`xynolog.kb`, definitions/tables/service_telemetry/telemetry.ml).",
         "type": "object",
         "properties": {
           "name": {
@@ -6009,7 +6009,7 @@
         ]
       },
       "KnowledgeGraphViews": {
-        "description": "The flat views of a knowledge graph's main resource: what it is connected to, which resources cite it, and the entity types of the other annotations on it. No message carries them: each reader derives them from the graph, as librarian/derive-views-cases.json states.",
+        "description": "The flat views of a knowledge graph's main resource: what it is connected to, which resources cite it, and the entity types of the other annotations on it. No message carries them: each reader derives them from the graph, as definitions/tables/librarian/derive_views_cases.ml states.",
         "type": "object",
         "properties": {
           "connections": {
@@ -6166,7 +6166,7 @@
         ]
       },
       "LogFormat": {
-        "description": "How each log line is written to stdout (service-telemetry/log-lines.json): `json`, one JSON object per line; or `simple`, a line of words followed by any metadata as JSON.",
+        "description": "How each log line is written to stdout (definitions/tables/service_telemetry/log_lines.ml): `json`, one JSON object per line; or `simple`, a line of words followed by any metadata as JSON.",
         "type": "string",
         "enum": [
           "json",
@@ -7024,7 +7024,7 @@
         ]
       },
       "PdfClass": {
-        "description": "The class a PDF is sorted into, which decides how its text is read. smelter/extraction-cases.json states what each class is.",
+        "description": "The class a PDF is sorted into, which decides how its text is read. definitions/tables/smelter/extraction_cases.ml states what each class is.",
         "type": "string",
         "enum": [
           "A",
@@ -9109,7 +9109,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "`Authorization: Bearer <JWT>` — the scheme name in any case (RFC 7235); a header naming another scheme, or none, carries no credential, and nor does a cookie.\n\n**The issuer's token.** People and agents alike sign in at the knowledge base's trusted issuer (`identity.issuer` in the gateway's configuration document), and the token it mints is their bearer here. Signed RS256 by a key the issuer publishes at the `jwks_uri` its `/.well-known/openid-configuration` names. The gateway fetches that key set when it holds none, when the one it holds is `x-xynolog-limits.keySetMaxAgeSeconds` old, and for a `kid` the set does not have once the set is `keyRefetchCooldownSeconds` old. A fetch is given `keyFetchDeadlineSeconds`, discovery included; one that fails is not tried again for `keyRefetchCooldownSeconds`, and requests that need the keys meanwhile share the one fetch or its failure. With no usable set, a token is refused. `iss` must equal the configured issuer exactly. `aud` must contain this knowledge base's resource identifier: its did:web resolved to an https URL, the value `/.well-known/oauth-protected-resource` publishes as `resource`. Expired, not-yet-valid or wrongly signed tokens are refused. The holder is named by the subject its issuer asserted, the value of the claim `identity.subjectClaim` selects, which must be a non-empty string, percent-encoded, under the knowledge base's `site.domain`: `did:web:<domain>:agents:<subject>` when the token's `kind` claim is `agent`, which the issuer stamps on every agent's account and no person's, and `did:web:<domain>:users:<subject>` otherwise. `email` is optional; when present, `email_verified: false` is refused. `name` and `picture` are displayed when present. Capabilities ride a flat `roles` array: `xynolog-service` marks a service's account, and `xynolog-worker` grants the right to claim jobs. specs/src/principals/roles.json states the claims and the roles. A token whose claims do not make a `UserId` names no principal and is refused. Whatever route it reaches, the verified holder's DID is what `POST /bus/emit` stamps as `_userId`, and the token's `roles` what it stamps as `_roles`. How every name here is formed — the encoding exactly, with cases — is specs/src/principals/cases.json.\n\n**Refused requests.** A request whose credential is refused is counted against the holder its token names, read without verifying it: the claim the gateway names a holder by, `identity.subjectClaim`, of a token naming the trusted issuer as its `iss`. A request with no token, or with one that names another issuer or no holder, is counted in one count shared by every such request. Each holder may have `x-xynolog-limits.refusalBurst` requests refused at once, and `refusalsPerSecond` after, per gateway process; past that, a refused request is answered 429 with the `LimitRefusal` code `refusal-rate` and a `Retry-After` in place of its 401. A token that verifies is never counted and never limited, whatever its holder's count, so naming another's holder in a forged token cannot lock them out; and the roles a refused token claims are not read. The gateway counts at most `refusalHolders` holders, and drops the one it began counting first to count another.",
+        "description": "`Authorization: Bearer <JWT>` — the scheme name in any case (RFC 7235); a header naming another scheme, or none, carries no credential, and nor does a cookie.\n\n**The issuer's token.** People and agents alike sign in at the knowledge base's trusted issuer (`identity.issuer` in the gateway's configuration document), and the token it mints is their bearer here. Signed RS256 by a key the issuer publishes at the `jwks_uri` its `/.well-known/openid-configuration` names. The gateway fetches that key set when it holds none, when the one it holds is `x-xynolog-limits.keySetMaxAgeSeconds` old, and for a `kid` the set does not have once the set is `keyRefetchCooldownSeconds` old. A fetch is given `keyFetchDeadlineSeconds`, discovery included; one that fails is not tried again for `keyRefetchCooldownSeconds`, and requests that need the keys meanwhile share the one fetch or its failure. With no usable set, a token is refused. `iss` must equal the configured issuer exactly. `aud` must contain this knowledge base's resource identifier: its did:web resolved to an https URL, the value `/.well-known/oauth-protected-resource` publishes as `resource`. Expired, not-yet-valid or wrongly signed tokens are refused. The holder is named by the subject its issuer asserted, the value of the claim `identity.subjectClaim` selects, which must be a non-empty string, percent-encoded, under the knowledge base's `site.domain`: `did:web:<domain>:agents:<subject>` when the token's `kind` claim is `agent`, which the issuer stamps on every agent's account and no person's, and `did:web:<domain>:users:<subject>` otherwise. `email` is optional; when present, `email_verified: false` is refused. `name` and `picture` are displayed when present. Capabilities ride a flat `roles` array: `xynolog-service` marks a service's account, and `xynolog-worker` grants the right to claim jobs. definitions/tables/principals/roles.ml states the claims and the roles. A token whose claims do not make a `UserId` names no principal and is refused. Whatever route it reaches, the verified holder's DID is what `POST /bus/emit` stamps as `_userId`, and the token's `roles` what it stamps as `_roles`. How every name here is formed — the encoding exactly, with cases — is definitions/tables/principals/cases.ml.\n\n**Refused requests.** A request whose credential is refused is counted against the holder its token names, read without verifying it: the claim the gateway names a holder by, `identity.subjectClaim`, of a token naming the trusted issuer as its `iss`. A request with no token, or with one that names another issuer or no holder, is counted in one count shared by every such request. Each holder may have `x-xynolog-limits.refusalBurst` requests refused at once, and `refusalsPerSecond` after, per gateway process; past that, a refused request is answered 429 with the `LimitRefusal` code `refusal-rate` and a `Retry-After` in place of its 401. A token that verifies is never counted and never limited, whatever its holder's count, so naming another's holder in a forged token cannot lock them out; and the roles a refused token claims are not read. The gateway counts at most `refusalHolders` holders, and drops the one it began counting first to count another.",
         "x-xynolog-limits": {
           "keySetMaxAgeSeconds": 600,
           "keyRefetchCooldownSeconds": 30,
@@ -9123,7 +9123,7 @@
         "type": "apiKey",
         "in": "query",
         "name": "token",
-        "description": "A media token from `POST /api/tokens/media`, as gateway/media-token.json states it: signed by the gateway's own key ring (`JWT_SECRET`), which signs nothing else, naming the knowledge base whose gateway minted it and one of its resources. Accepted only by `GET /api/resources/{id}` of that knowledge base's gateway, and only for the resource it names: a gateway sharing the ring but serving another knowledge base refuses it — for `<img>`, PDF.js and download links, which cannot send a header."
+        "description": "A media token from `POST /api/tokens/media`, as definitions/tables/gateway/media_token.ml states it: signed by the gateway's own key ring (`JWT_SECRET`), which signs nothing else, naming the knowledge base whose gateway minted it and one of its resources. Accepted only by `GET /api/resources/{id}` of that knowledge base's gateway, and only for the resource it names: a gateway sharing the ring but serving another knowledge base refuses it — for `<img>`, PDF.js and download links, which cannot send a header."
       }
     }
   }

@@ -10,8 +10,8 @@ let v =
          the error stream";
       source =
         "contract/TRANSPORT-CONTRACT.md § Failures; \
-         specs/src/errors/codes.json transport; specs/src/client/timing.json \
-         emitRetry";
+         definitions/tables/errors/codes.ml transport; \
+         definitions/tables/client/timing.ml emitRetry";
       planes = Some [ In_process ];
       tier = None;
       telemetry = None;

@@ -25,21 +25,21 @@ Archivist, beside a Weaver and a Smelter that write the graph and the index it
 reads, and plays its models and its embedding provider: the same cases judge
 every implementation. A path names a test. Eight are runners of a case table,
 which every implementation runs through its own code:
-[`score-cases.json`](../specs/src/librarian/score-cases.json), what a
+[`definitions/tables/librarian/score_cases.ml`](../definitions/tables/librarian/score_cases.ml), what a
 reference search answers;
-[`search-cases.json`](../specs/src/librarian/search-cases.json), what a
+[`definitions/tables/librarian/search_cases.ml`](../definitions/tables/librarian/search_cases.ml), what a
 search by text answers;
-[`knowledge-graph-cases.json`](../specs/src/librarian/knowledge-graph-cases.json),
+[`definitions/tables/librarian/knowledge_graph_cases.ml`](../definitions/tables/librarian/knowledge_graph_cases.ml),
 the graph built around a resource;
-[`derive-views-cases.json`](../specs/src/librarian/derive-views-cases.json),
+[`definitions/tables/librarian/derive_views_cases.ml`](../definitions/tables/librarian/derive_views_cases.ml),
 the lists read off that graph;
-[`window-cases.json`](../specs/src/librarian/window-cases.json), the text
+[`definitions/tables/librarian/window_cases.ml`](../definitions/tables/librarian/window_cases.ml), the text
 cut around a selection;
-[`prompt-cases.json`](../specs/src/librarian/prompt-cases.json), the five
+[`definitions/tables/librarian/prompt_cases.ml`](../definitions/tables/librarian/prompt_cases.ml), the five
 prompts;
-[`reply-cases.json`](../specs/src/librarian/reply-cases.json), what is read
+[`definitions/tables/librarian/reply_cases.ml`](../definitions/tables/librarian/reply_cases.ml), what is read
 from a model's reply; and
-[`naming-cases.json`](../specs/src/principals/naming-cases.json), how
+[`definitions/tables/principals/naming_cases.ml`](../definitions/tables/principals/naming_cases.ml), how
 principals are named, which the Archivist runs too. The runner of each is the file named for it in
 `librarian/tests`, such as `test_score_cases.py`. The others are tests of
 Xynolog's own Librarian and of the packages it is built on. A rule marked
@@ -55,23 +55,23 @@ the vector index no collection, no payload index and no point.
 ## Settings
 
 A Librarian reads its settings from a configuration document, the protocol's
-[`LibrarianConfig`](../specs/src/librarian/LibrarianConfig.json),
+[`LibrarianConfig`](../definitions/schemas/librarian/librarian_config.ml),
 at the path its `--config` flag names. The document is resolved: every address
 in it is literal, every credential is named by the variable that holds it, and
 the Librarian defaults nothing it leaves out. It states
-the knowledge base it serves ([`KbIdentity`](../specs/src/components/schemas/KbIdentity.json): its name and domain, which its telemetry names it by, and which the knowledge base at its gateway must say it is before the Librarian reaches its stores: [Boot](#boot)); the gateway's URL; the issuer the Librarian's service account signs in at;
+the knowledge base it serves ([`KbIdentity`](../definitions/schemas/components/schemas/kb_identity.ml): its name and domain, which its telemetry names it by, and which the knowledge base at its gateway must say it is before the Librarian reaches its stores: [Boot](#boot)); the gateway's URL; the issuer the Librarian's service account signs in at;
 the Archivist's host and port, for a resource's bytes; the graph database
-([`GraphConfig`](../specs/src/graph/GraphConfig.json): its
+([`GraphConfig`](../definitions/schemas/graph/graph_config.ml): its
 kind, and what that kind needs to be reached, with the name of the
 environment variable that holds its password); the vector index
-([`VectorsConfig`](../specs/src/vectors/VectorsConfig.json): its
+([`VectorsConfig`](../definitions/schemas/vectors/vectors_config.ml): its
 kind, and what that kind needs to be reached, with the name of the variable
 that holds the token the Librarian presents to it); the embedding provider
-([`EmbeddingConfig`](../specs/src/embedding/EmbeddingConfig.json):
+([`EmbeddingConfig`](../definitions/schemas/embedding/embedding_config.ml):
 its kind, its model and where it is reached, with the name of the variable
 that holds its key, for a provider that takes one); a model for each of its
 two actors, the Matcher and the Gatherer
-([`LibrarianEngineConfig`](../specs/src/librarian/LibrarianEngineConfig.json):
+([`LibrarianEngineConfig`](../definitions/schemas/librarian/librarian_engine_config.ml):
 its engine, a provider and a model; the address the provider is reached at, and the name
 of the variable that holds its key, for a provider that takes one); the
 settle bound, which is how long a gather of a resource waits for the Smelter,
@@ -101,7 +101,7 @@ The Librarian supplies no value.
   one that, with the 875 milliseconds a gather can wait for the graph
   ([The knowledge graph](#the-knowledge-graph)), is not less than the time
   after which a held job is called stalled**
-  ([`heldJobStallMs`](../specs/src/client/timing.json)). The refusal names
+  ([`heldJobStallMs`](../definitions/tables/client/timing.ml)). The refusal names
   `gather.settleTimeoutMs`. *Held by `librarian/tests/test_config.py` and `librarian/boot`.*
 - **Its service account is `XYNOLOG_OIDC_CLIENT_ID` and
   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment** ([Environment](#environment)).
@@ -165,7 +165,7 @@ anchored text from the gateway's `GET /resources/{id}/anchored-text`.
   and nothing of what the faulty member held.
   *Held by `librarian/tests/test_librarian.py`.*
 - **It follows the signals
-  [`followed.json`](../specs/src/librarian/followed.json) lists,** by which
+  [`definitions/tables/librarian/followed.ml`](../definitions/tables/librarian/followed.ml) lists,** by which
   it knows how far the Weaver has applied a resource's events and what the
   Smelter decided of a resource's bytes
   ([The two waits](#the-two-waits)). It follows no recorded event. A signal
@@ -191,7 +191,7 @@ anchored text from the gateway's `GET /resources/{id}/anchored-text`.
   `api-key` header: the value of the variable its document's
   `vectors.tokenEnv` names. The token reads the three collections of the
   knowledge base it serves and nothing else: its claims are a read of each,
-  as [`token-cases.json`](../specs/src/vectors/token-cases.json) states.
+  as [`definitions/tables/vectors/token_cases.ml`](../definitions/tables/vectors/token_cases.ml) states.
   Qdrant refuses it a write, and every request of another knowledge base's
   collections, and asked which collections there are, answers those of the
   three it holds. So one knowledge base's Librarian reads nothing of
@@ -218,7 +218,7 @@ anchored text from the gateway's `GET /resources/{id}/anchored-text`.
 `match:search-requested` asks what a reference could refer to. The request
 carries the reference's resource, the reference, and the gathered context
 around it ([Gathering around an annotation](#gathering-around-an-annotation)).
-[`score-cases.json`](../specs/src/librarian/score-cases.json) states each
+[`definitions/tables/librarian/score_cases.ml`](../definitions/tables/librarian/score_cases.ml) states each
 search as what every source answers and the candidates that follow, and is the
 rule; this section says it in prose.
 
@@ -334,11 +334,11 @@ A candidate's score is the sum of these terms, added in this order.
 - **The scores are asked for as elements:** an array whose every element
   the model's provider holds to a schema, a candidate's number as
   `candidate` and its score as `score`
-  ([`prompt-cases.json`](../specs/src/librarian/prompt-cases.json) states
+  ([`definitions/tables/librarian/prompt_cases.ml`](../definitions/tables/librarian/prompt_cases.ml) states
   the schema). No text of a reply is read.
   *Held by `librarian/tests/test_prompt_cases.py` and `librarian/tests/test_reference_search.py`, and by `librarian/search`, for a request that states a schema.*
 - **An element gives a score, as
-  [`reply-cases.json`](../specs/src/librarian/reply-cases.json) states,**
+  [`definitions/tables/librarian/reply_cases.ml`](../definitions/tables/librarian/reply_cases.ml) states,**
   when its `candidate` is the whole number of a candidate that was shown and
   its `score` is a number from 0 to 1. Every other element gives nothing,
   and is no error: a provider holds a reply to a shape, and not to these.
@@ -355,7 +355,7 @@ A candidate's score is the sum of these terms, added in this order.
 `match:resources-requested` asks which resources a text finds. The request
 carries the text, and may carry `archived`, one `entityType`, an `offset` and
 a `limit`.
-[`search-cases.json`](../specs/src/librarian/search-cases.json) states each
+[`definitions/tables/librarian/search_cases.ml`](../definitions/tables/librarian/search_cases.ml) states each
 search as what each store answers and the page that follows, and is the rule.
 
 - **The text is searched without the white space before and after it, which
@@ -431,7 +431,7 @@ search as what each store answers and the page that follows, and is the rule.
 
 Both gathers build the graph around one resource, from the graph database and
 the views, to a depth.
-[`knowledge-graph-cases.json`](../specs/src/librarian/knowledge-graph-cases.json)
+[`definitions/tables/librarian/knowledge_graph_cases.ml`](../definitions/tables/librarian/knowledge_graph_cases.ml)
 states each build as what the stores answer and the graph that follows, or the
 failure, and is the rule.
 
@@ -501,7 +501,7 @@ failure, and is the rule.
 
 ### The lists read off a graph
 
-[`derive-views-cases.json`](../specs/src/librarian/derive-views-cases.json)
+[`definitions/tables/librarian/derive_views_cases.ml`](../definitions/tables/librarian/derive_views_cases.ml)
 states what is read off a knowledge graph for a main resource: what it is
 connected to, what cites it, and the entity types of the other annotations on
 it. The reference search reads the first two from the context it is given,
@@ -509,9 +509,7 @@ and the relationship prompt is made from all three. The Worker's generation
 prompt reads all three through a reader of its own, held to the same table
 but for a connection's `bidirectional` flag, which that prompt does not state.
 The three are `KnowledgeGraphViews`, written in
-[`knowledge_graph_views.ml`](../definitions/schemas/components/schemas/knowledge_graph_views.ml)
-and printed as
-[`KnowledgeGraphViews.json`](../specs/src/components/schemas/KnowledgeGraphViews.json),
+[`knowledge_graph_views.ml`](../definitions/schemas/components/schemas/knowledge_graph_views.ml),
 which no message carries: each reader derives them from the graph. Every SDK
 reads them through its own code, and its runner of the table is
 `sdk/typescript/core/src/__tests__/derive-views-cases.test.ts`, `sdk/ocaml/sdk/test/derive_views_cases.ml`, `sdk/swift/sdk/Tests/XynologTests/DeriveViewsCasesTests.swift`, `sdk/rust/sdk/tests/derive_views_cases.rs`, `sdk/kotlin/sdk/src/test/kotlin/xynolog/librarian/DeriveViewsTest.kt`, `sdk/haskell/sdk/test/DeriveViewsCases.hs`, `sdk/csharp/sdk/tests/Xynolog.Tests/DeriveViewsCasesTests.cs`, `sdk/go/api/knowledge_graph_views_test.go` and `sdk/python/sdk/tests/test_derive_views.py`.
@@ -611,17 +609,17 @@ order of the rules below.
   its media type says its bytes are its text; its anchored text, read from
   the gateway, where its text is derived; and nothing where the media type
   has no text**
-  ([`specs/src/media-types/registry.json`](../specs/src/media-types/registry.json)).
+  ([`definitions/tables/media_types/registry.ml`](../definitions/tables/media_types/registry.ml)).
   A read of bytes that fails fails the gather.
   *Held by `librarian/tests/test_resource_text.py`, and by `librarian/gather`, for a text and for a PDF.*
 - **The cut is the selection, and `contextWindow` of text before it and after
   it, counted in Unicode code points,** as
-  [`window-cases.json`](../specs/src/librarian/window-cases.json) states.
+  [`definitions/tables/librarian/window_cases.ml`](../definitions/tables/librarian/window_cases.ml) states.
   The selection is where the target's first position selector says, wherever
   among its selectors that is: from its `start` to its `end`. A target with
   none is placed by its first quote selector, whose `exact` words are found
   in the text as every SDK finds a quote
-  ([`reconcile-cases.json`](../specs/src/annotations/reconcile-cases.json)):
+  ([`definitions/tables/annotations/reconcile_cases.ml`](../definitions/tables/annotations/reconcile_cases.ml)):
   where the text has them more than once, at the place the selector's
   `prefix` and `suffix` fit; and where it does not have them as written,
   where a looser search finds them. Words the text has nowhere, a target
@@ -703,7 +701,7 @@ order of the rules below.
   Where `includeSummary` is false the model is asked nothing.
   *Held by `librarian/tests/test_resource_gather.py` and `librarian/gather`.*
 - **The suggestions are asked for as elements, and read as
-  [`reply-cases.json`](../specs/src/librarian/reply-cases.json) states:**
+  [`definitions/tables/librarian/reply_cases.ml`](../definitions/tables/librarian/reply_cases.ml) states:**
   an array whose every element the provider holds to a schema, one
   suggestion as `suggestion`. The first three that have anything in them
   are read, each without the white space at its two ends. A reply that gives
@@ -752,7 +750,7 @@ order of the rules below.
 - **The text is cut around what the annotation selects, 200 code points on
   each side,** by the rule a gather places an annotation by
   ([Gathering around an annotation](#gathering-around-an-annotation)), as
-  [`window-cases.json`](../specs/src/librarian/window-cases.json) states.
+  [`definitions/tables/librarian/window_cases.ml`](../definitions/tables/librarian/window_cases.ml) states.
   *Held by `librarian/tests/test_window_cases.py`.*
 - **The Gatherer's model is asked for the summary** (the annotation-summary
   prompt). A model that fails fails the request.
@@ -815,7 +813,7 @@ projection, and answers the profiles of the principals a reader names
   `name` set to the name stated there, in place of any it carried. A
   principal whose `@id` the projection does not hold is left as it is,
   whatever text the `@id` is. Nothing else of the reply changes, as
-  [`naming-cases.json`](../specs/src/principals/naming-cases.json) states.
+  [`definitions/tables/principals/naming_cases.ml`](../definitions/tables/principals/naming_cases.ml) states.
   *Held by `librarian/tests/test_naming_cases.py` and `librarian/tests/test_reference_search.py`, and by `librarian/search`, for a text search's lexical page, its semantic one, and a candidate of a reference.*
 - **The principals are asked for once for each reply, by the DIDs it
   mentions,** and a reply that mentions no one asks nothing. A principal the
@@ -907,7 +905,7 @@ In every row, a vector index with no such collection fails the request.
 ## The prompts
 
 A Librarian sends a model five prompts.
-[`prompt-cases.json`](../specs/src/librarian/prompt-cases.json) states what
+[`definitions/tables/librarian/prompt_cases.ml`](../definitions/tables/librarian/prompt_cases.ml) states what
 each is made from and its text to the last character, and is the rule. Two
 of them, `score` and `reference-suggestions`, are asked for elements, an
 array a provider holds to a schema the table states; the other three are
@@ -916,8 +914,8 @@ asked for text.
 - **Each prompt's text is the table's,** made from what the table says it is
   made from. *Held by `librarian/tests/test_prompt_cases.py`.*
 - **The schema a provider holds each element to is sent as
-  [`answer-formats.json`](../specs/src/librarian/answer-formats.json) states
-  it,** in the row named by its prompt: the schema `prompt-cases.json`'s
+  [`definitions/tables/librarian/answer_formats.ml`](../definitions/tables/librarian/answer_formats.ml) states
+  it,** in the row named by its prompt: the schema `definitions/tables/librarian/prompt_cases.ml`'s
   `elements` names for it, without its `$schema` and `$id`. A provider is
   handed the schema's body and nothing that names it. *Held by
   `librarian/tests/test_prompt_cases.py`.*
@@ -1009,7 +1007,7 @@ opens its health port.
   *Held by `images/shared/python/service/tests/test_knowledge_base.py`, `librarian/tests/test_service.py`, for the stream it asks on, the order and its being told to stop while it asks, and `librarian/boot`.*
 - **A knowledge base that answers with the domain its document names is
   confirmed, and it says so in its log,** as
-  [`service-telemetry/messages.json`](../specs/src/service-telemetry/messages.json)
+  [`definitions/tables/service_telemetry/messages.ml`](../definitions/tables/service_telemetry/messages.ml)
   states `confirmed`: with that domain, and the DID the knowledge base names
   its agent by. *Held by no case.*
 - **It gives up when the graph database or the vector index does not answer
@@ -1027,7 +1025,7 @@ opens its health port.
 
 ## Health
 
-The answer is a [`LibrarianHealth`](../specs/src/librarian/LibrarianHealth.json).
+The answer is a [`LibrarianHealth`](../definitions/schemas/librarian/librarian_health.ml).
 
 - **`GET /health`, on the port its document states, answers `200` with a
   JSON object:** `status`; `kb`; and `actors`, the two it runs, `matcher`
@@ -1060,9 +1058,9 @@ The answer is a [`LibrarianHealth`](../specs/src/librarian/LibrarianHealth.json)
 
 - **A Librarian started with `OTEL_EXPORTER_OTLP_ENDPOINT` exports, as
   `xynolog-librarian`, exactly what
-  [`specs/src/service-telemetry/telemetry.json`](../specs/src/service-telemetry/telemetry.json)
+  [`definitions/tables/service_telemetry/telemetry.ml`](../definitions/tables/service_telemetry/telemetry.ml)
   lists for the librarian, and the rows of
-  [`specs/src/sdk-telemetry/telemetry.json`](../specs/src/sdk-telemetry/telemetry.json)
+  [`definitions/tables/sdk_telemetry/telemetry.ml`](../definitions/tables/sdk_telemetry/telemetry.ml)
   the first names for it under `sdk`.** Those are what every service says of
   its own process (when it started, how late its loop runs, its memory); a
   span for each frame it sends and each it receives on the bus, and a count
@@ -1090,7 +1088,7 @@ The answer is a [`LibrarianHealth`](../specs/src/librarian/LibrarianHealth.json)
 
 ## Environment
 
-[`variables.json`](../specs/src/service-environment/variables.json) lists these for the Librarian, but the variables its document names.
+[`definitions/tables/service_environment/variables.ml`](../definitions/tables/service_environment/variables.ml) lists these for the Librarian, but the variables its document names.
 
 A Librarian's own code reads these from its environment, beside its document,
 and no others:

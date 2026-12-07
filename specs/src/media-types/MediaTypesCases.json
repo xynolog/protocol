@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/MediaTypesCases.json",
-  "description": "media-types/cases.json: the rules every SDK reads from the media-type registry.",
+  "description": "definitions/tables/media_types/cases.ml: the rules every SDK reads from the media-type registry.",
   "type": "object",
   "properties": {
     "$comment": true,

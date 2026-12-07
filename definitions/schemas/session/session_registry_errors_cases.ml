@@ -4,8 +4,9 @@ let v =
   Author.table_schema "session" "registry-errors-cases"
     (Author.schema
        ~description:
-         "session/registry-errors-cases.json: what a registry says of the \
-          errors its active session says, and of those owed when it closes."
+         "definitions/tables/session/registry_errors_cases.ml: what a registry \
+          says of the errors its active session says, and of those owed when \
+          it closes."
        ~type_:[ Object ]
        ~properties:
          [
@@ -46,7 +47,9 @@ let v =
                                      Author.schema ~title:"Own"
                                        ~description:
                                          "A session's own error, by its code \
-                                          of errors/codes.json's `session`."
+                                          of \
+                                          definitions/tables/errors/codes.ml's \
+                                          `session`."
                                        ~type_:[ Object ]
                                        ~properties:
                                          [
@@ -63,8 +66,8 @@ let v =
                                      Author.schema ~title:"Transport"
                                        ~description:
                                          "A transport's error, by its code of \
-                                          errors/codes.json's `transport`, and \
-                                          its message."
+                                          definitions/tables/errors/codes.ml's \
+                                          `transport`, and its message."
                                        ~type_:[ Object ]
                                        ~properties:
                                          [

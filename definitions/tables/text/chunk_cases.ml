@@ -56,10 +56,10 @@ let v =
          White_Space property; no case rests on U+0085 or U+FEFF, about which \
          the trimming an implementation is born with disagrees. What an offset \
          counts is held by a table of its own, \
-         specs/src/text/offset-cases.json; some texts here have a character \
-         outside the Basic Multilingual Plane, which is one code point and two \
-         UTF-16 code units, so that a count of code units fails them. Add a \
-         case here before changing an implementation.";
+         definitions/tables/text/offset_cases.ml; some texts here have a \
+         character outside the Basic Multilingual Plane, which is one code \
+         point and two UTF-16 code units, so that a count of code units fails \
+         them. Add a case here before changing an implementation.";
       defaults = { chunk_size = 512; overlap = 64 };
       cases =
         [

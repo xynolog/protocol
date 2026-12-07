@@ -4,9 +4,9 @@ let v =
   Author.table_schema "worker" "prompt-cases"
     (Author.schema
        ~description:
-         "worker/prompt-cases.json: each prompt a Worker service sends a \
-          model, what job asks it and what it carries, and each request it is \
-          sent in."
+         "definitions/tables/worker/prompt_cases.ml: each prompt a Worker \
+          service sends a model, what job asks it and what it carries, and \
+          each request it is sent in."
        ~type_:[ Object ]
        ~properties:
          [
@@ -52,8 +52,9 @@ let v =
                               ( "asks",
                                 Author.schema
                                   ~description:
-                                    "The row of worker/answer-formats.json the \
-                                     answer is asked for in."
+                                    "The row of \
+                                     definitions/tables/worker/answer_formats.ml \
+                                     the answer is asked for in."
                                   ~type_:[ String ] ~pattern:"^[a-z]+$" () );
                               ( "about",
                                 Author.schema

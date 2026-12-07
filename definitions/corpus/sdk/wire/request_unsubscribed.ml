@@ -9,7 +9,7 @@ let v =
          fails at once as unsubscribed, and nothing is sent";
       source =
         "contract/TRANSPORT-CONTRACT.md § Requests; \
-         specs/src/errors/codes.json bus.unsubscribed";
+         definitions/tables/errors/codes.ml bus.unsubscribed";
       planes = None;
       tier = None;
       telemetry = None;

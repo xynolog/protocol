@@ -15,8 +15,8 @@ how each of the SDK's drivers is started.
 
 | Layer | Holds an SDK to | Cases |
 |---|---|---|
-| wire | the transport: the stream, emits, requests, content, the gateway's own operations | [wire/](wire/) |
-| live | the client's live queries and their cache: what an observer is given, and what each observation costs on the wire ([CACHE-SEMANTICS](../../contract/CACHE-SEMANTICS.md)) | [live/](live/) |
+| wire | the transport: the stream, emits, requests, content, the gateway's own operations | [definitions/corpus/sdk/wire/](../../definitions/corpus/sdk/wire/) |
+| live | the client's live queries and their cache: what an observer is given, and what each observation costs on the wire ([CACHE-SEMANTICS](../../contract/CACHE-SEMANTICS.md)) | [definitions/corpus/sdk/live/](../../definitions/corpus/sdk/live/) |
 
 The suite runs on the OCaml harness: [ocaml/sdk](../ocaml/sdk/sdk_suite.ml)
 puts every SDK through both layers.
@@ -52,7 +52,7 @@ that:
   tracer records every span, it is delivered sampled, in the context of the
   `bus.recv:{channel}` span with no parent that the client exported;
 - reports a failure with no code, or with one
-  [`specs/src/errors/codes.json`](../../specs/src/errors/codes.json) does
+  [`definitions/tables/errors/codes.ml`](../../definitions/tables/errors/codes.ml) does
   not list;
 - reports anything on its error stream that the case does not expect;
 - settles an operation twice.
@@ -94,7 +94,7 @@ before it says it.
 A driver is a process. The suite writes one JSON object per line to its
 stdin and reads one per line from its stdout; stderr is free, and is shown
 when a case fails. Every line a driver writes is what
-[`specs/src/conformance/ConformanceDriverLine.json`](../../specs/src/conformance/ConformanceDriverLine.json)
+[`definitions/schemas/conformance/conformance_driver_line.ml`](../../definitions/schemas/conformance/conformance_driver_line.ml)
 says, a worker driver's too, and the suite refuses any other. The driver writes `{"ready": true}` once it can take
 operations. When its stdin ends it disposes of its client and exits 0.
 
@@ -112,7 +112,7 @@ concurrently; each is answered once, whenever it settles, by one of:
 A failure's `code` is the SDK's own, from `specs/src/errors/codes.json`.
 `status` is the HTTP status when a server stated one, and absent otherwise.
 `failureClass` is a job failure's class
-([`FailureClass`](../../specs/src/components/schemas/FailureClass.json))
+([`FailureClass`](../../definitions/schemas/components/schemas/failure_class.ml))
 when it has one, and absent otherwise.
 `detail` is the SDK's words, for a person; nothing compares it.
 
@@ -121,7 +121,7 @@ when it has one, and absent otherwise.
 | Line | Meaning |
 |---|---|
 | `{"state": "open"}` | the transport's connection state changed |
-| `{"frame": {"channel": "...", "payload": {...}, "correlationId": "...", "scope": "...", "trace": {"traceparent": "..."}}}` | a frame was delivered on a channel the driver listens to; `correlationId` and `scope` only when the frame has them, and `trace` only when it was delivered in one: [`Delivered`](../../specs/src/client/types/Delivered.json)'s `trace` |
+| `{"frame": {"channel": "...", "payload": {...}, "correlationId": "...", "scope": "...", "trace": {"traceparent": "..."}}}` | a frame was delivered on a channel the driver listens to; `correlationId` and `scope` only when the frame has them, and `trace` only when it was delivered in one: [`Delivered`](../../definitions/schemas/client/types/delivered.ml)'s `trace` |
 | `{"error": {"code": "...", "status": 401, "detail": "..."}}` | the error stream carried a failure |
 | `{"progress": {"upload": 7, "bytesUploaded": 4096, "totalBytes": 9000}}` | the `upload` with that `id` reported how many of its source's bytes have been sent, never the body around them, and how many there are; an `upload-unsized` reports no `totalBytes` |
 
@@ -214,7 +214,7 @@ Its `timing` overrides `busRequestTimeoutMs`, `invalidationWindowMs`,
 `lazyRemoveMs` and `lingerMs`.
 
 `open`'s `timing` overrides entries of
-[`specs/src/client/timing.json`](../../specs/src/client/timing.json) by
+[`definitions/tables/client/timing.ml`](../../definitions/tables/client/timing.ml) by
 name, so a case does not wait out a production delay. Only a row with a
 `record` or a `member` there can be named: the compiler refuses a case that
 names another. The wire cases override
@@ -252,7 +252,7 @@ runs on both.
 `telemetry` runs the client exporting to a receiver, with a tracer installed;
 absent, the client runs with none. `recorded`: its tracer records every
 span, and once the driver has exited the suite holds what it exported to
-[`specs/src/sdk-telemetry/telemetry.json`](../../specs/src/sdk-telemetry/telemetry.json):
+[`definitions/tables/sdk_telemetry/telemetry.ml`](../../definitions/tables/sdk_telemetry/telemetry.ml):
 every row arrived, of its kind, with every attribute not marked `only`, and
 whatever arrived under a row's name carries only that row's attributes. What
 no row names is the driver's process, not the SDK, and is not judged.
@@ -260,9 +260,9 @@ no row names is the driver's process, not the SDK, and is not judged.
 every metric row arrived, as `recorded` does, and no span did. A case's
 `telemetry` also says which trace each frame the client delivers must be in
 (§ What every case holds a client to).
-[`specs/src/conformance/ConformanceCase.json`](../../specs/src/conformance/ConformanceCase.json)
+[`definitions/schemas/conformance/conformance_case.ml`](../../definitions/schemas/conformance/conformance_case.ml)
 is the format, and its steps are
-[`ConformanceStep.json`](../../specs/src/conformance/ConformanceStep.json)'s.
+[`definitions/schemas/conformance/conformance_step.ml`](../../definitions/schemas/conformance/conformance_step.ml)'s.
 The compiler holds every case of the corpus to it (`make validate`), and
 holds what a case names to the spec: each operation of the gateway's API to
 the gateway's document, and each channel and request on the bus to the
@@ -333,7 +333,7 @@ list, the same keys. Four operators:
   body a `wire` step expects, the client must have written it as that text,
   which its value alone does not say: `1E2` and `100` are one number.
   `number-written` gives a driver each `read` of
-  [`json/number-cases.json`](../../specs/src/json/number-cases.json) and
+  [`definitions/tables/json/number_cases.ml`](../../definitions/tables/json/number_cases.ml) and
   holds the client to writing its `written`.
 
 The suite binds these before a case begins:
@@ -384,7 +384,7 @@ whole. The compiler refuses the marker on any other directive.
 
 ## Cases built from a table
 
-[`specs/src/client/refresh.json`](../../specs/src/client/refresh.json)
+[`definitions/tables/client/refresh.ml`](../../definitions/tables/client/refresh.ml)
 says what each event on the bus, and the reopening of a dropped stream, does
 to a client's cache. [refresh_cases.ml](../ocaml/sdk/refresh_cases.ml)
 builds a live case from each row, named `refresh-<trigger>`, and the suite

@@ -6,9 +6,9 @@ let v =
        ~description:
          "One service of a stack, as xynolog status names it: its role, \
           whatever product fills it. Each is in one ServiceGroup, as \
-          control/service-groups.json states, and these are in that table's \
-          order. The compiler holds the two to each other, and RunService's to \
-          these."
+          definitions/tables/control/service_groups.ml states, and these are \
+          in that table's order. The compiler holds the two to each other, and \
+          RunService's to these."
        ~type_:[ String ]
        ~enum:
          [

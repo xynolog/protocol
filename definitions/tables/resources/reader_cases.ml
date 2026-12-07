@@ -22,7 +22,8 @@ let v =
          entity types are its `entityTypes` as they are stated, in their order \
          and with nothing dropped, and an empty list where it states none. A \
          CASE is a `resource`, which is a whole ResourceDescriptor by its \
-         schema (specs/src/components/schemas/ResourceDescriptor.json), and \
+         schema \
+         (definitions/schemas/components/schemas/resource_descriptor.ml), and \
          what each reader answers of it, or a `resource` the schema does not \
          allow and `refused`: true, which states nothing else but the first \
          fault in it, its `member` and its `reason`: `primaryRepresentation`, \

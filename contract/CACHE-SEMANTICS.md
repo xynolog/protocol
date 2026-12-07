@@ -45,7 +45,7 @@ Every SDK. The behaviors are numbered so that each can be tested by name:
 - The SDK conformance suite's live cases put each SDK through them against a
   real gateway ([conformance/sdk](../conformance/sdk/README.md)).
 - What a bus event refreshes is not prose at all: it is
-  [`specs/src/client/refresh.json`](../specs/src/client/refresh.json), from
+  [`definitions/tables/client/refresh.ml`](../definitions/tables/client/refresh.ml), from
   which each SDK's handlers are generated.
 - The TypeScript SDK's own suites pin the behaviors one by one
   ([Test-parity](#test-parity)).
@@ -374,14 +374,14 @@ to starve.
 
 A client given a `SessionStorage` keeps, for one person on one knowledge
 base, the queries
-[`specs/src/client/refresh.json`](../specs/src/client/refresh.json)
+[`definitions/tables/client/refresh.ml`](../definitions/tables/client/refresh.ml)
 marks `persisted` across a restart, each in one `cacheDocument` under
-[`specs/src/session/stored.json`](../specs/src/session/stored.json)'s
+[`definitions/tables/session/stored.ml`](../definitions/tables/session/stored.ml)'s
 `cacheKeyPrefix`, its values what the query's `value` says its cache holds,
 and where its stream was as `lastEventIds` under `lastEventIdKeyPrefix`.
 Every SDK writes and reads them alike, so a client in any SDK finds what
 one in another kept over the same storage;
-[`specs/src/session/cache-cases.json`](../specs/src/session/cache-cases.json)
+[`definitions/tables/session/cache_cases.ml`](../definitions/tables/session/cache_cases.ml)
 holds every SDK to it, case by case.
 
 1. **Load-on-construct, or on attach.** When the client is made knowing
@@ -433,7 +433,7 @@ holds every SDK to it, case by case.
    value it last had, and a previously-failed key that had none rehydrates
    as absent and refetches on first observation.
 4. **Saves are debounced**, one wait per kept cache (`saveDebounceMs` in
-   [`specs/src/client/timing.json`](../specs/src/client/timing.json),
+   [`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml),
    restarted by each change), and **disposal flushes a pending save before
    going inert** — the flush is part of the disposal act, so a KB switch
    cannot lose the last write. A client given a cache persistence directly
@@ -446,7 +446,7 @@ holds every SDK to it, case by case.
    places stay held back: the cache's next change, or disposal's flush,
    writes the document again. A storage's write returns or throws: whoever
    closes a client waits for its flush's write without limit, so a write
-   that never returns holds the close. A session whose client keeps says each write its storage refuses once, on its errors stream, as `session.save-refused` ([`codes.json`](../specs/src/errors/codes.json)), when the storage refuses it: one disposal's flush meets among them, before that stream ends. Each entry's stamp is when its value was
+   that never returns holds the close. A session whose client keeps says each write its storage refuses once, on its errors stream, as `session.save-refused` ([`definitions/tables/errors/codes.ml`](../definitions/tables/errors/codes.ml)), when the storage refuses it: one disposal's flush meets among them, before that stream ends. Each entry's stamp is when its value was
    received, in milliseconds since the epoch, kept while the value comes
    again unchanged
    (its JSON text the text it was kept with); a document larger than
@@ -463,9 +463,9 @@ holds every SDK to it, case by case.
 6. **One person's, and forgotten with their sign-in.** What is kept is
    kept under keys that name the knowledge base and the person the gateway
    says the token is, one key for each query
-   [`refresh.json`](../specs/src/client/refresh.json) marks `persisted`
+   [`definitions/tables/client/refresh.ml`](../definitions/tables/client/refresh.ml) marks `persisted`
    and one for the places
-   ([`stored.json`](../specs/src/session/stored.json), `cacheKeyPrefix`
+   ([`definitions/tables/session/stored.ml`](../definitions/tables/session/stored.ml), `cacheKeyPrefix`
    and `lastEventIdKeyPrefix`). Forgetting a saved sign-in, however it is
    forgotten — signing out, removing the knowledge base, signing in to it
    again, the issuer refusing a renewal, the gateway refusing a renewed
@@ -483,7 +483,7 @@ holds every SDK to it, case by case.
    has not written and writes nothing more; a renewal changes nothing. A
    sign-in it cannot read counts as one that does not name its person, and
    the session says so once, on its errors stream, as `session.keep-failed`
-   ([`codes.json`](../specs/src/errors/codes.json)); the session itself goes
+   ([`definitions/tables/errors/codes.ml`](../definitions/tables/errors/codes.ml)); the session itself goes
    on. A client an application builds itself, with a cache persistence it
    makes, writes unchecked.
 
@@ -550,7 +550,7 @@ constraint is:
 
 Adding a new bus event → invalidation mapping MUST NOT change the
 effect of any existing mapping. This is a structural rule: a mapping
-is a row of `specs/src/client/refresh.json`, and
+is a row of `definitions/tables/client/refresh.ml`, and
 `BrowseNamespace.subscribeToEvents()` gives each channel one handler,
 which applies the row for its event and nothing else. Debugging becomes
 tractable only if we can read one row at a time and understand its
@@ -657,7 +657,7 @@ A **patch** writes part of a value. An event that carries one annotation
 writes it into its resource's annotation list: in place of the one with
 its id, or at the end, where the list's `total` grows by one, so that the
 count stays the list's
-([`refresh.json`](../specs/src/client/refresh.json)). A fetch in flight for the list can carry what the
+([`definitions/tables/client/refresh.ml`](../definitions/tables/client/refresh.ml)). A fetch in flight for the list can carry what the
 patch does not, such as another annotation added, so a patch lets go of
 nothing. The question that separates the two: could the fetch in flight
 still add anything? After a whole write it cannot. After a patch it can.
@@ -732,8 +732,7 @@ what is shown.
 ## What refreshes what
 
 The refresh table, written in
-[`definitions/tables/client/refresh.ml`](../definitions/tables/client/refresh.ml)
-and printed as [`specs/src/client/refresh.json`](../specs/src/client/refresh.json),
+[`definitions/tables/client/refresh.ml`](../definitions/tables/client/refresh.ml),
 is the authority: a row per trigger, saying which live queries it acts on,
 and where in the trigger's event the keys and the value it acts with are.
 A trigger is a channel of the bus; `reopened`, the stream open again after
@@ -861,7 +860,7 @@ against `BrowseNamespace`, `__tests__/cache.test.ts` against
 `createCache` alone, and, for persistence (B17, B18),
 `__tests__/cache-persistence.test.ts`, `cache-persister.test.ts` and
 `cache-rehydration.test.ts`. Every SDK runs
-[`specs/src/session/cache-cases.json`](../specs/src/session/cache-cases.json)
+[`definitions/tables/session/cache_cases.ml`](../definitions/tables/session/cache_cases.ml)
 against its own persister. Adding a new behavior here must be
 accompanied by a new test case referencing its number
 (`describe('B7 — invalidate is stale-while-revalidate', …)`). Removing

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SignInStoreNames.json",
-  "description": "sign-in-store/names.json: the names of the store's files in the state home, and where on its lock a Windows writer locks.",
+  "description": "definitions/tables/sign_in_store/names.ml: the names of the store's files in the state home, and where on its lock a Windows writer locks.",
   "type": "object",
   "properties": {
     "$comment": {

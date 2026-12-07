@@ -4,8 +4,9 @@ let v =
   Author.table_schema "service-environment" "variables"
     (Author.schema
        ~description:
-         "service-environment/variables.json: every environment variable a \
-          Xynolog service reads, beside its configuration document."
+         "definitions/tables/service_environment/variables.ml: every \
+          environment variable a Xynolog service reads, beside its \
+          configuration document."
        ~type_:[ Object ]
        ~properties:
          [

@@ -4,8 +4,8 @@ let v =
   Author.table_schema "media-types" "registry"
     (Author.schema
        ~description:
-         "media-types/registry.json: the media types a knowledge base admits, \
-          and what the system can do with each."
+         "definitions/tables/media_types/registry.ml: the media types a \
+          knowledge base admits, and what the system can do with each."
        ~type_:[ Object ]
        ~properties:
          [

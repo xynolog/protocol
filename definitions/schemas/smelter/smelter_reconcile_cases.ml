@@ -4,9 +4,9 @@ let v =
   Author.table_schema "smelter" "reconcile-cases"
     (Author.schema
        ~description:
-         "smelter/reconcile-cases.json: the work a Smelter plans when it \
-          starts, from what its vector index, the catalog and its \
-          anchored-text store hold."
+         "definitions/tables/smelter/reconcile_cases.ml: the work a Smelter \
+          plans when it starts, from what its vector index, the catalog and \
+          its anchored-text store hold."
        ~type_:[ Object ]
        ~properties:
          [

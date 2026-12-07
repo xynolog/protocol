@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionOauth.json",
-  "description": "session/oauth.json: the clients a Xynolog client signs in to the issuer as, and the scope every sign-in asks for.",
+  "description": "definitions/tables/session/oauth.ml: the clients a Xynolog client signs in to the issuer as, and the scope every sign-in asks for.",
   "type": "object",
   "properties": {
     "$comment": {

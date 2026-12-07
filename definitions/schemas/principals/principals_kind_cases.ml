@@ -4,8 +4,8 @@ let v =
   Author.table_schema "principals" "kind-cases"
     (Author.schema
        ~description:
-         "principals/kind-cases.json: the kind of principal a DID names, read \
-          from the DID alone."
+         "definitions/tables/principals/kind_cases.ml: the kind of principal a \
+          DID names, read from the DID alone."
        ~type_:[ Object ]
        ~properties:
          [

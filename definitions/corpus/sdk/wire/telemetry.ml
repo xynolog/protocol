@@ -12,8 +12,8 @@ let v =
          trace in that trace";
       source =
         "contract/TRANSPORT-CONTRACT.md § Telemetry; \
-         specs/src/sdk-telemetry/telemetry.json; contract/EVENT-BUS.md § Trace \
-         context on a relayed frame";
+         definitions/tables/sdk_telemetry/telemetry.ml; contract/EVENT-BUS.md \
+         § Trace context on a relayed frame";
       planes = Some [ In_process ];
       tier = None;
       telemetry = Some Recorded;

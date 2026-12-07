@@ -4,8 +4,8 @@ let v =
   Author.table_schema "service-telemetry" "messages"
     (Author.schema
        ~description:
-         "service-telemetry/messages.json: the words of the messages more than \
-          one service logs that a reader relies on."
+         "definitions/tables/service_telemetry/messages.ml: the words of the \
+          messages more than one service logs that a reader relies on."
        ~type_:[ Object ]
        ~properties:
          [

@@ -4,8 +4,8 @@ let v =
   Author.table_schema "worker" "answer-formats"
     (Author.schema
        ~description:
-         "worker/answer-formats.json: the element of the array each kind of \
-          detection asks a model for."
+         "definitions/tables/worker/answer_formats.ml: the element of the \
+          array each kind of detection asks a model for."
        ~type_:[ Object ]
        ~properties:
          [

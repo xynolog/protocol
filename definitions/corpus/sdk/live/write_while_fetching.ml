@@ -10,8 +10,8 @@ let v =
          answer, coming later, is not written, and nothing more is asked \
          (B13b, B9)";
       source =
-        "contract/CACHE-SEMANTICS.md B13b; specs/src/client/refresh.json \
-         mark:body-updated";
+        "contract/CACHE-SEMANTICS.md B13b; \
+         definitions/tables/client/refresh.ml mark:body-updated";
       planes = None;
       tier = Some Parity;
       telemetry = None;

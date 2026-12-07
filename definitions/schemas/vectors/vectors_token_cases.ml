@@ -4,8 +4,8 @@ let v =
   Author.table_schema "vectors" "token-cases"
     (Author.schema
        ~description:
-         "vectors/token-cases.json: the claims of the tokens a Qdrant is \
-          presented."
+         "definitions/tables/vectors/token_cases.ml: the claims of the tokens \
+          a Qdrant is presented."
        ~type_:[ Object ]
        ~properties:
          [

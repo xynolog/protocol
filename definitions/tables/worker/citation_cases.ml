@@ -39,7 +39,7 @@ let v =
          with it. The text after the last token is kept as it is. What a token \
          puts in the text is never read for tokens. A citation makes none, and \
          is `dropped`, when its first id is not a ResourceId \
-         (specs/src/identifiers/kinds.json) or is not one of \
+         (definitions/tables/identifiers/kinds.ml) or is not one of \
          `contextResourceIds`; when it has a second id and that id is not an \
          AnnotationId (the same file) or is not one of `contextAnnotationIds`; \
          or, of a bare token, when `contextNames` holds no name for its \
@@ -55,10 +55,10 @@ let v =
          which both read as that character itself, so that no part of a name \
          is read as markup wherever it stands. No other character is. `start` \
          and `end` are offsets in the resolved text, counting its code points \
-         (specs/src/text/offset-cases.json), a character outside the Basic \
-         Multilingual Plane being one; `exact` is the text between them, so a \
-         name's citation quotes the name as written, backslashes and all; and \
-         `annotationId` is the citation's second id where it had one. \
+         (definitions/tables/text/offset_cases.ml), a character outside the \
+         Basic Multilingual Plane being one; `exact` is the text between them, \
+         so a name's citation quotes the name as written, backslashes and all; \
+         and `annotationId` is the citation's second id where it had one. \
          `dropped` lists the first id of each dropped citation, in order: the \
          worker logs a warning for each. White space is what Unicode gives the \
          White_Space property; no case rests on U+0085 or U+FEFF, about which \

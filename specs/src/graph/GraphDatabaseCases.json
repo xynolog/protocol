@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/GraphDatabaseCases.json",
-  "description": "graph/database-cases.json: the database of a graph store that holds a knowledge base's graph.",
+  "description": "definitions/tables/graph/database_cases.ml: the database of a graph store that holds a knowledge base's graph.",
   "type": "object",
   "properties": {
     "$comment": true,

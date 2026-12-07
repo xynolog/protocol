@@ -4,8 +4,8 @@ let v =
   Author.table_schema "annotations" "id-cases"
     (Author.schema
        ~description:
-         "annotations/id-cases.json: what an annotation a worker makes is, and \
-          the id derived from it."
+         "definitions/tables/annotations/id_cases.ml: what an annotation a \
+          worker makes is, and the id derived from it."
        ~type_:[ Object ]
        ~properties:
          [

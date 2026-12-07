@@ -10,7 +10,7 @@ let v =
          time the upload resolves";
       source =
         "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own \
-         operations; specs/src/paths/upload-resource.json";
+         operations; definitions/gateway/paths/upload_resource.ml";
       planes = None;
       tier = None;
       telemetry = None;

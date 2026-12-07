@@ -4,9 +4,9 @@ let v =
   Author.table_schema "worker" "messages"
     (Author.schema
        ~description:
-         "worker/messages.json: the words of a Worker service's refusals to \
-          start, of the errors it fails a job with, and of the messages it \
-          logs that a reader relies on."
+         "definitions/tables/worker/messages.ml: the words of a Worker \
+          service's refusals to start, of the errors it fails a job with, and \
+          of the messages it logs that a reader relies on."
        ~type_:[ Object ]
        ~properties:
          [
@@ -18,7 +18,8 @@ let v =
              Author.schema
                ~description:
                  "Each refusal to start, written in \
-                  service-environment/boot-refusals.json's `line`."
+                  definitions/tables/service_environment/boot_refusals.ml's \
+                  `line`."
                ~type_:[ Array ]
                ~items:
                  (Author.schema
@@ -68,7 +69,7 @@ let v =
                                 Author.schema
                                   ~description:
                                     "The `name` of the row of \
-                                     service-environment/boot-refusals.json's \
+                                     definitions/tables/service_environment/boot_refusals.ml's \
                                      `refusals` that is this refusal, with \
                                      `{service}` `worker` and `{schema}` \
                                      `WorkerConfig`."

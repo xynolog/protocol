@@ -33,19 +33,19 @@ from the start of the text, exactly as it was decoded
 states: the size of a piece, a cursor, the context around a span, the tokens
 of a prompt. A character outside the Basic Multilingual Plane is one code
 point, where a string of UTF-16 code units has two for it.
-[`specs/src/text/offset-cases.json`](../specs/src/text/offset-cases.json)
+[`definitions/tables/text/offset_cases.ml`](../definitions/tables/text/offset_cases.ml)
 holds the count.
 
 ## Configuration
 
 Each refusal to start is written in the line of
-[`boot-refusals.json`](../specs/src/service-environment/boot-refusals.json),
+[`definitions/tables/service_environment/boot_refusals.ml`](../definitions/tables/service_environment/boot_refusals.ml),
 once, to stderr, in the words
-[`messages.json`](../specs/src/worker/messages.json) states under `boot`, by
+[`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml) states under `boot`, by
 the name each clause gives it.
 
 - **B1.** A Worker service reads one document, a
-  [`WorkerConfig`](../specs/src/worker/WorkerConfig.json), from the path its
+  [`WorkerConfig`](../definitions/schemas/worker/worker_config.ml), from the path its
   `--config` flag names: `--config <path>` or `--config=<path>`. It defaults
   nothing the document leaves out, and reads no other configuration. Started
   without the flag, or with no path after it, it is refused, `unnamed`, and
@@ -65,7 +65,7 @@ the name each clause gives it.
   names the client its issuer holds the key's public half on
   (`knowledgeBases[<k>].identity`'s `clientId`): the service's account there.
   Each sign-in carries an assertion signed with the key (RFC 7523,
-  `private_key_jwt`; `specs/src/session/client-assertion-cases.json`), and no
+  `private_key_jwt`; `definitions/tables/session/client_assertion_cases.ml`), and no
   secret. With the key unset or empty it is refused, `key-unset`; with a key
   it cannot read, `key-unreadable`; and with one that is not RSA,
   `key-not-rsa`; each exiting with status 1. Nothing it writes carries the
@@ -170,7 +170,7 @@ again), `working` (confirmed, its engines claiming), or `refused`.
   `job:limits-requested` reaches the service at a knowledge base before it can
   answer one. A knowledge base whose answer's `domain` is the entry's `domain`
   is confirmed, and is `working`; the service says so in its log, as
-  [`service-telemetry/messages.json`](../specs/src/service-telemetry/messages.json)
+  [`definitions/tables/service_telemetry/messages.ml`](../definitions/tables/service_telemetry/messages.ml)
   states `confirmed`, with the entry's `domain` and the agent's DID there.
   One whose answer names another domain, or that answers `browse:kb-failed`
   with any other failure, is refused
@@ -185,11 +185,11 @@ again), `working` (confirmed, its engines claiming), or `refused`.
   service does not sign in there again. A knowledge base is refused when its
   issuer refuses the sign-in, and when its gateway refuses to name the agent,
   in an answer the `refresh` rule does not try again
-  ([`specs/src/retry/rules.json`](../specs/src/retry/rules.json): the same
+  ([`definitions/tables/retry/rules.ml`](../definitions/tables/retry/rules.ml): the same
   account gets the same answer); when a claim there
   is refused as `unauthorized` ([P3](#stopping)); and as R1 says. The service
   says each refusal once in its log, as
-  [`messages.json`](../specs/src/worker/messages.json) states `refused`, and
+  [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml) states `refused`, and
   nothing that carries the key or a token.
   *Held by `worker-service/knowledge_bases`, `worker-service/stop`.*
 - **R3.** Any other trouble at a knowledge base ends that knowledge base's
@@ -205,10 +205,10 @@ again), `working` (confirmed, its engines claiming), or `refused`.
   stream; starting it again signs in afresh. The first start again waits the
   SDK's `reconnectMs`, and each further one twice the one before, up to
   `maxReconnectMs`
-  ([`specs/src/client/timing.json`](../specs/src/client/timing.json)); a
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)); a
   knowledge base confirmed again starts its next trouble from `reconnectMs`.
   The service says each in its log, as
-  [`messages.json`](../specs/src/worker/messages.json) states `trouble`, with
+  [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml) states `trouble`, with
   how long it waits. The other knowledge bases keep their streams and their
   jobs throughout.
   *Held by `worker-service/knowledge_bases`.*
@@ -227,7 +227,7 @@ again), `working` (confirmed, its engines claiming), or `refused`.
 - **H1.** The service answers `GET /health` on the document's `port`, with no
   token asked, once a knowledge base is confirmed ([R4](#knowledge-bases)):
   `200`, `application/json`, and a
-  [`WorkerHealth`](../specs/src/worker/WorkerHealth.json):
+  [`WorkerHealth`](../definitions/schemas/worker/worker_health.ml):
   `{"status": "ok", "knowledgeBases": [...]}`.
   `knowledgeBases` has one entry for each of the document's, in its order:
   its `domain` and its `state` ([Knowledge bases](#knowledge-bases)), and, for
@@ -293,7 +293,7 @@ each of its models can take.
   media type is the `mediaType` of the description's first representation.
   *Held by `worker-service/highlighting`.*
 - **J2.** Where the text comes from follows the media type's `textSource` in
-  the [media-type registry](../specs/src/media-types/registry.json). For
+  the [media-type registry](../definitions/tables/media_types/registry.ml). For
   `decode`, the text is the resource's bytes, read from the gateway (`GET
   /resources/{id}`, under the agent's token) and decoded as
   [W3C-SELECTORS.md](W3C-SELECTORS.md#the-text-of-a-resource) says. For
@@ -322,7 +322,7 @@ job is one unit for each of its `categories`.
   (`num_predict`, `num_ctx` and `temperature`), and, when the answer is to be
   an array of objects, `format`: `{"type": "array", "items": <schema>}`,
   `<schema>` the element
-  [`answer-formats.json`](../specs/src/worker/answer-formats.json) states.
+  [`definitions/tables/worker/answer_formats.ml`](../definitions/tables/worker/answer_formats.ml) states.
   Nothing else is sent. Before an engine's first generation it asks its
   model's limits ([M2](#limits)).
   *Held by `worker-service/highlighting`.*
@@ -424,7 +424,7 @@ job is one unit for each of its `categories`.
   ([D15](#committing-and-where-a-job-stands)). A proposal that is not an
   object with a string `exact`, and the other members its kind requires, is
   no proposal: it is neither committed nor counted.
-  *Held by `worker-service/highlighting`, `worker-service/linking`, `worker-service/commenting`, `worker-service/anchoring`, `specs/src/annotations/reconcile-cases.json`.*
+  *Held by `worker-service/highlighting`, `worker-service/linking`, `worker-service/commenting`, `worker-service/anchoring`, `definitions/tables/annotations/reconcile_cases.ml`.*
 - **D9.** A span on text is anchored by two selectors: a
   `TextPositionSelector`, the offsets of its first code point and of the one
   after its last; and a `TextQuoteSelector`, its `exact`, with `prefix` and
@@ -457,9 +457,9 @@ job is one unit for each of its `categories`.
   states no `modified`: `created` is the moment it was built, and what
   becomes of it afterwards is the record's to say too. It is the annotation
   of a span that
-  [`builder-cases.json`](../specs/src/annotations/builder-cases.json)
+  [`definitions/tables/annotations/builder_cases.ml`](../definitions/tables/annotations/builder_cases.ml)
   states, as every SDK's `annotationOfSpan` builds one.
-  *Held by `worker-service/highlighting`, `specs/src/annotations/builder-cases.json`.*
+  *Held by `worker-service/highlighting`, `definitions/tables/annotations/builder_cases.ml`.*
 - **D12.** Its `id` is what the annotation is, hashed
   ([WORKER-CONTRACT A2](./WORKER-CONTRACT.md#committing-annotations)): the
   first 21 characters of the base64url SHA-256 of the canonical JSON of
@@ -468,7 +468,7 @@ job is one unit for each of its `categories`.
   the model was asked about, in code points, for a PDF as for any other.
   Canonical JSON has the members of every object in order of their names by
   code point, arrays in their own order, and no white space
-  ([`id-cases.json`](../specs/src/annotations/id-cases.json)).
+  ([`definitions/tables/annotations/id_cases.ml`](../definitions/tables/annotations/id_cases.ml)).
   *Held by `worker-service/highlighting`, `worker-service/commenting`, `worker-service/assessing`, `worker-service/linking`, `worker-service/tagging`, `worker-service/on_pdf`, `worker-service/code_points`.*
 
 ### Committing, and where a job stands
@@ -563,9 +563,9 @@ job is one unit for each of its `categories`.
 
 The prompt each kind sends is stated, as the text sent, with the job that asks
 it and each request it is sent in, in
-[`prompt-cases.json`](../specs/src/worker/prompt-cases.json); what each answer
+[`definitions/tables/worker/prompt_cases.ml`](../definitions/tables/worker/prompt_cases.ml); what each answer
 is asked in is
-[`answer-formats.json`](../specs/src/worker/answer-formats.json): the element
+[`definitions/tables/worker/answer_formats.ml`](../definitions/tables/worker/answer_formats.ml): the element
 of the array a detection asks for, by its motivation. A job's `sourceLanguage`
 is said in the prompt by its English name; so is the `language` its text is to
 be written in, unless that is English.
@@ -638,7 +638,7 @@ be written in, unless that is English.
 ## Declines
 
 An error a job fails with that is the service's own is in the words
-[`messages.json`](../specs/src/worker/messages.json) states under `errors`, by
+[`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml) states under `errors`, by
 the name each clause gives it.
 
 A job the service will not do ends one of two ways. A resource with nothing to
@@ -682,7 +682,7 @@ deterministic, so that no attempt is spent on them again.
   text, the failure's class when the service knows one, and `willRetry` as
   the claimed record's budget and that class make it. The class is
   `transient`, `deterministic` or `withheld`, as
-  [`failure-class-cases.json`](../specs/src/worker/failure-class-cases.json)
+  [`definitions/tables/worker/failure_class_cases.ml`](../definitions/tables/worker/failure_class_cases.ml)
   gives each failure its own, and a failure the table gives none has no
   class. After it the service claims again.
   *Held by `worker-service/failures`.*
@@ -695,7 +695,7 @@ deterministic, so that no attempt is spent on them again.
   *Held by `worker-service/failures`.*
 - **F3.** A generation the provider refuses fails the job in the class its
   status gives, as
-  [`failure-class-cases.json`](../specs/src/worker/failure-class-cases.json)
+  [`definitions/tables/worker/failure_class_cases.ml`](../definitions/tables/worker/failure_class_cases.ml)
   states it: transient for a status the job rule retries (408, 429, and every
   status from 500 up), and deterministic for any other status of 400 or more.
   The error says what the provider said, its status and its body:
@@ -881,19 +881,19 @@ stopping place, and not at once.
 ## Generation
 
 A `yield` job makes a resource. Its params are a
-[`GenerationJobParams`](../specs/src/components/schemas/GenerationJobParams.json):
+[`GenerationJobParams`](../definitions/schemas/components/schemas/generation_job_params.ml):
 what to write, where to store it, and the context gathered for it, which is
 focused on a resource or on an annotation.
 
 - **Y1.** A job for an `outputMediaType` the [media-type
-  registry](../specs/src/media-types/registry.json) does not mark
+  registry](../definitions/tables/media_types/registry.ml) does not mark
   `generatable` fails as deterministic, `unsupported-output`, before anything
   is asked of the model. With none stated, the job writes `text/markdown`.
   *Held by `worker-service/yield`.*
 - **Y2.** A generation to a text format is one request, which asks for no
   array of objects. Its temperature is the job's, or `0.7`, and its length the
   job's `maxTokens`, or `generationStallAssumedTokensCount` in
-  [`timing.json`](../specs/src/client/timing.json). The prompt is made of the
+  [`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml). The prompt is made of the
   job's `title`, `task`, `prompt`, `entityTypes`, languages, `structure` and
   `cite`, and of its context. On an Ollama engine the request is
   [D1](#the-request)'s with no `format`: the length is `num_predict`, and
@@ -916,7 +916,7 @@ focused on a resource or on an annotation.
   exactly that name. In Markdown, and in the Typst a PDF is compiled from,
   the name's ASCII punctuation is written after a backslash, so that none of
   it is read as markup. Nothing is guessed.
-  [`citation-cases.json`](../specs/src/worker/citation-cases.json) states
+  [`definitions/tables/worker/citation_cases.ml`](../definitions/tables/worker/citation_cases.ml) states
   both. An id the context did not show makes none, and neither does a mark
   without a claim whose source the context named only by its id: it is taken
   out with the spaces and tabs before it.
@@ -931,7 +931,7 @@ focused on a resource or on an annotation.
 - **Y6.** A job focused on a resource then commits, on that resource, one
   annotation that links it to what was made. It is an annotation of the
   resource as a whole, as
-  [`builder-cases.json`](../specs/src/annotations/builder-cases.json)
+  [`definitions/tables/annotations/builder_cases.ml`](../definitions/tables/annotations/builder_cases.ml)
   states one and every SDK's `annotationOfResource` builds it: `@context`,
   `type`, `generator` and `created` as [D11](#the-annotation) states them,
   and no `modified`; `motivation` `linking`; a `target` that is
@@ -980,9 +980,9 @@ focused on a resource or on an annotation.
   `resource` rows list for the worker: its name and its version. It serves
   several knowledge bases, so its resource names none
   ([T4](#telemetry)). It exports exactly what
-  [`specs/src/service-telemetry/telemetry.json`](../specs/src/service-telemetry/telemetry.json)
+  [`definitions/tables/service_telemetry/telemetry.ml`](../definitions/tables/service_telemetry/telemetry.ml)
   lists for the worker, and the rows of
-  [`specs/src/sdk-telemetry/telemetry.json`](../specs/src/sdk-telemetry/telemetry.json)
+  [`definitions/tables/sdk_telemetry/telemetry.ml`](../definitions/tables/sdk_telemetry/telemetry.ml)
   the first names for it under `sdk`, the read of a resource's anchored text
   (`content.get_anchored_text`) among them. Every span and metric it exports
   is one of those rows, of the row's kind, carrying only the row's
@@ -1029,7 +1029,7 @@ goes under, or what else it says of the service: the first two are this
 section's to say ([E1](#environment), [E3](#environment)), and the rest the
 telemetry table's ([T1](#telemetry)). A provider's library reads those of
 its own, such as a proxy and the certificates it trusts.
-[`variables.json`](../specs/src/service-environment/variables.json) lists
+[`definitions/tables/service_environment/variables.ml`](../definitions/tables/service_environment/variables.ml) lists
 these for the Worker service, but the keys its document names.
 
 - **E1.** `OTEL_EXPORTER_OTLP_ENDPOINT` is the OTLP/HTTP collector the
@@ -1082,7 +1082,7 @@ these for the Worker service, but the keys its document names.
 
 - **O1.** Every line a service that has started writes is a log line, on
   stdout, in the form its document's `logFormat` names
-  ([`LogFormat`](../specs/src/components/schemas/LogFormat.json)): what it
+  ([`LogFormat`](../definitions/schemas/components/schemas/log_format.ml)): what it
   reads of a model's answer and what it cannot anchor are log lines like any
   other. It writes nothing to stderr. Beside its log it writes only what
   [E5, E6 and E9](#environment) have it write.

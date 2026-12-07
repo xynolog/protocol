@@ -11,7 +11,7 @@ let v =
       source =
         "contract/TRANSPORT-CONTRACT.md § The three classes; \
          contract/TRANSPORT-HTTP.md § Delivering a frame once; \
-         specs/src/client/timing.json seenEventIdsCount";
+         definitions/tables/client/timing.ml seenEventIdsCount";
       planes = None;
       tier = None;
       telemetry = None;

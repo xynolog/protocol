@@ -5,7 +5,7 @@
   "type": "object",
   "properties": {
     "channel": {
-      "description": "A channel of the bus registry (specs/src/bus/registry.json).",
+      "description": "A channel of the bus registry (definitions/tables/bus/registry.ml).",
       "type": "string",
       "minLength": 1
     },

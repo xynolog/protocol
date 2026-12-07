@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ResourcesReaderCases.json",
-  "description": "resources/reader-cases.json: what the readers of a resource's description answer of it, or the first fault a resource the schema does not allow is refused for.",
+  "description": "definitions/tables/resources/reader_cases.ml: what the readers of a resource's description answer of it, or the first fault a resource the schema does not allow is refused for.",
   "type": "object",
   "properties": {
     "$comment": true,

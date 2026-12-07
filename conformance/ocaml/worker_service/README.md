@@ -20,33 +20,33 @@ its project's environment, built in the consumer repository. Every case runs
 against every entry.
 
 A Worker service is given its settings as the protocol's configuration
-document, [`WorkerConfig`](../../../specs/src/worker/WorkerConfig.json), at the
+document, [`WorkerConfig`](../../../definitions/schemas/worker/worker_config.ml), at the
 path its `--config` flag names, written into a home of the process's own
 ([harness/worker_service.ml](../harness/worker_service.ml)). The harness
 refuses to start it with an environment variable that
-[`service-environment/variables.json`](../../../specs/src/service-environment/variables.json)
+[`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
 does not list for it.
 
 Every text a case holds is Protocol's:
 
 - the prompts a service sends and the requests it sends each in, from
-  [`worker/prompt-cases.json`](../../../specs/src/worker/prompt-cases.json);
+  [`definitions/tables/worker/prompt_cases.ml`](../../../definitions/tables/worker/prompt_cases.ml);
 - what each answer is asked for in, from
-  [`worker/answer-formats.json`](../../../specs/src/worker/answer-formats.json);
+  [`definitions/tables/worker/answer_formats.ml`](../../../definitions/tables/worker/answer_formats.ml);
 - what a service says when it refuses to start, fails a job or logs a
   knowledge base's trouble, from
-  [`worker/messages.json`](../../../specs/src/worker/messages.json);
+  [`definitions/tables/worker/messages.ml`](../../../definitions/tables/worker/messages.ml);
 - what it logs when a knowledge base is confirmed, from
-  [`service-telemetry/messages.json`](../../../specs/src/service-telemetry/messages.json);
+  [`definitions/tables/service_telemetry/messages.ml`](../../../definitions/tables/service_telemetry/messages.ml);
 - the members of its health, from
-  [`WorkerHealth`](../../../specs/src/worker/WorkerHealth.json).
+  [`WorkerHealth`](../../../definitions/schemas/worker/worker_health.ml).
 
 ## The world around a Worker service
 
 Each file runs its cases in a world of its own
 ([harness/worker_service_world.ml](../harness/worker_service_world.ml)). Its
 knowledge base, which every case's service serves, is the suite's own
-identity in [`kb-identity/cases.json`](../../../specs/src/kb-identity/cases.json),
+identity in [`definitions/tables/kb_identity/cases.ml`](../../../definitions/tables/kb_identity/cases.ml),
 and a case of a service of two knowledge bases has it serve the world's
 second beside it, another case of that table. Each knowledge base has:
 
@@ -143,7 +143,7 @@ is held to the Archivist's spec.
   otherwise the service's own. The annotations a `yield` job commits are on,
   or point at, a resource the case learns of only as it runs, so a case works
   their ids out from what they are, by the rule of
-  [`id-cases.json`](../../../specs/src/annotations/id-cases.json).
+  [`definitions/tables/annotations/id_cases.ml`](../../../definitions/tables/annotations/id_cases.ml).
 - **Messages a service waits on** (the claim, `job:start`, the read of the
   description and of the bytes or the anchored text, each commit and each
   checkpoint, the settle, the next claim) are compared in the order the

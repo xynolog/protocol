@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/WeaverFoldCases.json",
-  "description": "weaver/fold-cases.json: what the Weaver's fold leaves in the graph, from a history of recorded events.",
+  "description": "definitions/tables/weaver/fold_cases.ml: what the Weaver's fold leaves in the graph, from a history of recorded events.",
   "type": "object",
   "properties": {
     "$comment": true,

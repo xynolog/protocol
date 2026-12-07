@@ -113,8 +113,9 @@ let v =
                    Author.schema
                      ~description:
                        "The state it is in now: one a case's `state` step \
-                        names (ConformanceStep.json), or another the case \
-                        never waits for."
+                        names \
+                        (definitions/schemas/conformance/conformance_step.ml), \
+                        or another the case never waits for."
                      ~type_:[ String ] () );
                ]
              ~required:[ "state" ] ~additional_properties:(Boolean_schema false)
@@ -150,9 +151,9 @@ let v =
                              ~ref_:(Author.ref Trace_carrier.v)
                              ~description:
                                "The trace the frame was delivered in \
-                                (Delivered.json `trace`), when it was \
-                                delivered in one: absent when its subscriber \
-                                was handed none."
+                                (definitions/schemas/client/types/delivered.ml \
+                                `trace`), when it was delivered in one: absent \
+                                when its subscriber was handed none."
                              () );
                        ]
                      ~required:[ "channel" ]

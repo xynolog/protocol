@@ -14,12 +14,12 @@ let v =
          listed kind, with every attribute not marked `only`, and whatever \
          arrives under a row's name must carry only that row's attributes. A \
          service that reaches the bus through an SDK exports the rows of the \
-         transports it uses; specs/src/service-telemetry/telemetry.json names \
-         such services under `sdk`, each with the transports it uses or, of a \
-         transport it uses part of, the rows it exports, and their suites hold \
-         them to both tables. `xynolog.bus.sent` counts the emits a client \
-         sent; the emits a gateway accepted are `xynolog.bus.emit`, a row of \
-         that table, so that neither is counted as the other and the \
+         transports it uses; definitions/tables/service_telemetry/telemetry.ml \
+         names such services under `sdk`, each with the transports it uses or, \
+         of a transport it uses part of, the rows it exports, and their suites \
+         hold them to both tables. `xynolog.bus.sent` counts the emits a \
+         client sent; the emits a gateway accepted are `xynolog.bus.emit`, a \
+         row of that table, so that neither is counted as the other and the \
          difference between them shows. In a span name, `{channel}` is the bus \
          channel. Span kinds are OTLP's; a metric's `instrument` is `counter` \
          (a monotonic sum). The optional thread.id attribute is runtime \
@@ -59,7 +59,8 @@ let v =
                trace the frame was sent under. A frame sent under no trace is \
                received in a span with no parent, the root of a trace of its \
                own, and its work continues that trace when the installed \
-               tracer records the span (client/types/Delivered.json `trace`).";
+               tracer records the span \
+               (definitions/schemas/client/types/delivered.ml `trace`).";
             attributes =
               [
                 { key = "bus.channel"; only = None; values = None };

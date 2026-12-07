@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/JsonNumberCases.json",
-  "description": "json/number-cases.json: the text a `number` member is written as, for the text it was read as.",
+  "description": "definitions/tables/json/number_cases.ml: the text a `number` member is written as, for the text it was read as.",
   "type": "object",
   "properties": {
     "$comment": true,

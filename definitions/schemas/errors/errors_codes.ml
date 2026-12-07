@@ -4,8 +4,8 @@ let v =
   Author.table_schema "errors" "codes"
     (Author.schema
        ~description:
-         "errors/codes.json: the error codes a Xynolog client reports, in one \
-          vocabulary for each kind of failure."
+         "definitions/tables/errors/codes.ml: the error codes a Xynolog client \
+          reports, in one vocabulary for each kind of failure."
        ~type_:[ Object ]
        ~properties:
          [
@@ -116,7 +116,8 @@ let v =
                                              code and not as the code of their \
                                              status: each a status and the \
                                              LimitRefusal `code` it carries, \
-                                             as a row of gateway/messages.json \
+                                             as a row of \
+                                             definitions/tables/gateway/messages.ml \
                                              states them."
                                           ~type_:[ Array ]
                                           ~items:
@@ -283,7 +284,7 @@ let v =
                                     ~description:
                                       "The JSON-RPC error's code an answer \
                                        carries it under: a number of \
-                                       control/rpc-codes.json."
+                                       definitions/tables/control/rpc_codes.ml."
                                     () );
                                 ( "retryable",
                                   Author.schema
@@ -294,8 +295,9 @@ let v =
                                        (contract/LAUNCHER-CONTROL.md E3): what \
                                        ErrorData's retryable says of it when \
                                        it is answered under its rpc. Under a \
-                                       code of control/rpc-codes.json that \
-                                       states its data, the data is that \
+                                       code of \
+                                       definitions/tables/control/rpc_codes.ml \
+                                       that states its data, the data is that \
                                        row's."
                                     ~type_:[ Boolean ] () );
                               ]

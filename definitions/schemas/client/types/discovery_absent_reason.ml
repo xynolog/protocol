@@ -5,8 +5,9 @@ let v =
     (Author.schema ~title:"DiscoveryAbsentReason"
        ~description:
          "Why a client that read a launcher's discovery document found no \
-          launcher: one of the reasons of client/discovery-absent.json, which \
-          says what each means."
+          launcher: one of the reasons of \
+          definitions/tables/client/discovery_absent.ml, which says what each \
+          means."
        ~type_:[ String ]
        ~enum:
          [

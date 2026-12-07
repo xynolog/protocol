@@ -38,8 +38,9 @@ let v =
                        ~description:
                          "The graph store the Weaver writes and the Librarian \
                           reads. The knowledge base's graph is in the database \
-                          its DID names (specs/src/graph/database-cases.json): \
-                          a Neo4j the launcher runs makes it when it first \
+                          its DID names \
+                          (definitions/tables/graph/database_cases.ml): a \
+                          Neo4j the launcher runs makes it when it first \
                           starts, and one somebody else runs must already hold \
                           it."
                        ~type_:[ Object ]

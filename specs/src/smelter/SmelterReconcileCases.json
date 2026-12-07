@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SmelterReconcileCases.json",
-  "description": "smelter/reconcile-cases.json: the work a Smelter plans when it starts, from what its vector index, the catalog and its anchored-text store hold.",
+  "description": "definitions/tables/smelter/reconcile_cases.ml: the work a Smelter plans when it starts, from what its vector index, the catalog and its anchored-text store hold.",
   "type": "object",
   "properties": {
     "$comment": true,

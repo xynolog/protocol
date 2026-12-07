@@ -85,11 +85,11 @@ let v =
          runner must read the numbers without loss. White space is what \
          Unicode gives the White_Space property; no case rests on U+0085 or \
          U+FEFF, about which implementations disagree. What an offset counts \
-         is held by a table of its own, specs/src/text/offset-cases.json; some \
-         texts here have a character outside the Basic Multilingual Plane, \
-         which is one code point and two UTF-16 code units, so that a count of \
-         code units fails them. Add a case here before changing an \
-         implementation.";
+         is held by a table of its own, \
+         definitions/tables/text/offset_cases.ml; some texts here have a \
+         character outside the Basic Multilingual Plane, which is one code \
+         point and two UTF-16 code units, so that a count of code units fails \
+         them. Add a case here before changing an implementation.";
       cases =
         [
           {

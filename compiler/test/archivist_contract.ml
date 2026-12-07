@@ -15,7 +15,7 @@ let registry = spec.tables.bus_registry
 
 let contract ~root =
   Archivist_rules.contract ~root ~archivist:spec.archivist
-    ~table_files:spec.table_files
+    ~table_files:spec.table_files ~modules:Definitions.modules
 
 let prose =
   In_channel.with_open_bin
@@ -69,12 +69,15 @@ let () =
   refused ~why:"leaves out the configuration"
     (Some (without "ArchivistConfig"))
     registry "does not name the schema ArchivistConfig";
-  refused ~why:"leaves out the shard table"
-    (Some (without "shard-cases.json"))
-    registry "does not name the table shard-cases.json";
-  refused ~why:"leaves out the layout table"
-    (Some (without "layout.json"))
-    registry "does not name the table layout.json";
+  refused ~why:"leaves out the shard table's module"
+    (Some (without "definitions/tables/archivist/shard_cases.ml"))
+    registry
+    "does not name the table's module \
+     definitions/tables/archivist/shard_cases.ml";
+  refused ~why:"leaves out the layout table's module"
+    (Some (without "definitions/tables/archivist/layout.ml"))
+    registry
+    "does not name the table's module definitions/tables/archivist/layout.ml";
   refused ~why:"leaves out a persisted event"
     (Some (without ("`" ^ persisted ^ "`")))
     registry
@@ -88,5 +91,5 @@ let () =
      has lost what it reads";
   print_endline
     "ARCHIVIST.md names every record schema, the configuration, every table of \
-     archivist/, every persisted event and every Archivist route, and a copy \
-     that leaves one out is refused"
+     archivist/ by its module, every persisted event and every Archivist \
+     route, and a copy that leaves one out is refused"

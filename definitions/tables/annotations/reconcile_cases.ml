@@ -12,28 +12,28 @@ let v =
          position and a quote that are the text's own, or it is refused, and \
          only what is reconciled is built into an annotation. It is what \
          `reconcile` does, one of the three annotation builders \
-         (builder-cases.json): Every SDK runs every case and fails on a \
-         difference. READING A CASE. `text` is the real text, `quoted` what \
-         the model said, and `reconciled` the answer: `null` when the span is \
-         refused, otherwise `start` and `end` (offsets, which count Unicode \
-         code points from the start of the text: the span is the code points \
-         from `start` up to but not including `end`), `exact` (the text \
-         between them, never the model's spelling of it), `prefix` and \
-         `suffix` (taken from the text as CONTEXT says, each left out when \
-         there is nothing to take), `anchorMethod` (how the place was found) \
-         and, only when that is `fuzzy-match`, `matchQuality` (which of the \
-         three looser searches found it). THE RULE. An `exact` that is empty, \
-         or only white space, is refused. A prefix or a suffix the model gave \
-         is a hint; one that is empty, or only white space, is none. A place \
-         is a span of the text. It fits the prefix when the text just before \
-         it ends with the prefix, or when the prefix, with the white space at \
-         its two ends removed, is anywhere in the code points before the \
-         place: as many of them as the prefix has, and at least 32. It fits \
-         the suffix when the text just after it starts with the suffix, or \
-         when the suffix, trimmed the same way, is anywhere in the code points \
-         after the place: as many as the suffix has, and at least 32. Find \
-         every place the text has `exact`, character for character; places may \
-         overlap one another. Exactly one place: it is the span, \
+         (definitions/tables/annotations/builder_cases.ml): Every SDK runs \
+         every case and fails on a difference. READING A CASE. `text` is the \
+         real text, `quoted` what the model said, and `reconciled` the answer: \
+         `null` when the span is refused, otherwise `start` and `end` \
+         (offsets, which count Unicode code points from the start of the text: \
+         the span is the code points from `start` up to but not including \
+         `end`), `exact` (the text between them, never the model's spelling of \
+         it), `prefix` and `suffix` (taken from the text as CONTEXT says, each \
+         left out when there is nothing to take), `anchorMethod` (how the \
+         place was found) and, only when that is `fuzzy-match`, `matchQuality` \
+         (which of the three looser searches found it). THE RULE. An `exact` \
+         that is empty, or only white space, is refused. A prefix or a suffix \
+         the model gave is a hint; one that is empty, or only white space, is \
+         none. A place is a span of the text. It fits the prefix when the text \
+         just before it ends with the prefix, or when the prefix, with the \
+         white space at its two ends removed, is anywhere in the code points \
+         before the place: as many of them as the prefix has, and at least 32. \
+         It fits the suffix when the text just after it starts with the \
+         suffix, or when the suffix, trimmed the same way, is anywhere in the \
+         code points after the place: as many as the suffix has, and at least \
+         32. Find every place the text has `exact`, character for character; \
+         places may overlap one another. Exactly one place: it is the span, \
          `unique-match`, whatever the model's prefix and suffix say. More than \
          one: if there is a hint, the span is the first place, in the text's \
          order, that fits every hint given, `context-recovered`; with no hint, \
@@ -91,10 +91,10 @@ let v =
          compared as they are, with no Unicode normalization: a letter \
          followed by a combining mark is not the one accented letter. What an \
          offset counts is held by a table of its own, \
-         specs/src/text/offset-cases.json; some texts here have a character \
-         outside the Basic Multilingual Plane, which is one code point and two \
-         UTF-16 code units, so that a count of code units fails them. Add a \
-         case here before changing an implementation.";
+         definitions/tables/text/offset_cases.ml; some texts here have a \
+         character outside the Basic Multilingual Plane, which is one code \
+         point and two UTF-16 code units, so that a count of code units fails \
+         them. Add a case here before changing an implementation.";
       cases =
         [
           {

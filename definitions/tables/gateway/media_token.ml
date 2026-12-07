@@ -16,8 +16,8 @@ let v =
          and `exp`, `lifetimeSeconds` later. The gateway accepts one with no \
          leeway on `exp`, whose `purpose`, `iss` and `sub` are these, and \
          `sub` the resource the path names; anything else is refused \
-         (gateway/messages.json, `refused-media-token`), and anywhere else a \
-         media token is no credential.";
+         (definitions/tables/gateway/messages.ml, `refused-media-token`), and \
+         anywhere else a media token is no credential.";
       header = ();
       claims = ();
       lifetime_seconds = 300;

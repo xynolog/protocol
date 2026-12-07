@@ -8,16 +8,16 @@ report is the request's result.
 
 This document states the rules every launcher and every client keep. The
 shapes are not stated here.
-[`specs/src/control/methods.json`](../specs/src/control/methods.json)
+[`definitions/tables/control/methods.ml`](../definitions/tables/control/methods.ml)
 names each method, whether it is exclusive, the notifications it may send,
 and the schema of its params and of its result, each schema by its `$id`
 (`https://xynolog.org/protocol/AboutParams.json`), never by its path; the
 schemas beside it are the shapes, and each it names is one of them; the
 `control` group of
-[`specs/src/errors/codes.json`](../specs/src/errors/codes.json) is
+[`definitions/tables/errors/codes.ml`](../definitions/tables/errors/codes.ml) is
 why a request failed, the JSON-RPC code each is answered under, and whether
 it is retryable; and
-[`specs/src/control/rpc-codes.json`](../specs/src/control/rpc-codes.json)
+[`definitions/tables/control/rpc_codes.ml`](../definitions/tables/control/rpc_codes.ml)
 is each JSON-RPC code the API answers with. `the consumer-owned generator`
 generates the launcher's Go types and Desktop's TypeScript types from them,
 and the schemas both sides validate against.
@@ -39,24 +39,24 @@ checks that a path named here exists.
   a null id, since each request goes on a line of its own. So is a message that
   does not state `"jsonrpc": "2.0"` and a method, or that has a member JSON-RPC
   does not define.
-  *Held by `specs/src/control/request-cases.json`.*
+  *Held by `definitions/tables/control/request_cases.ml`.*
 - **F3.** A request's id is a string or an integer. A null id or a fraction is
   answered with -32600, because an id names one request. A request whose id is
   one in flight is answered with -32600. An id can be used again once its
   request is answered.
-  *Held by `specs/src/control/request-cases.json`.*
+  *Held by `definitions/tables/control/request_cases.ml`.*
 - **F4.** A method the API has none of is answered with -32601.
-  *Held by `specs/src/control/request-cases.json`.*
+  *Held by `definitions/tables/control/request_cases.ml`.*
 
 ## Versions
 
 - **V1.** Every request's params state `apiVersion`, the one string
-  [`ApiVersion.json`](../specs/src/control/ApiVersion.json) fixes. If the
+  [`definitions/schemas/control/api_version.ml`](../definitions/schemas/control/api_version.ml) fixes. If the
   version is one the launcher does not speak, it answers with -32602, and the
   data's code is `control.unsupported-api-version`, with `supported` naming
   each version it does speak. A request that states no version is refused for
   its params (P1).
-  *Held by `specs/src/control/request-cases.json`.*
+  *Held by `definitions/tables/control/request_cases.ml`.*
 - **V2.** A client sends `launcher.about` first. Its answer gives the
   launcher's version, whether it is a development build, and the API versions
   it speaks. `launcher.about` is not exclusive and reads nothing of the
@@ -79,7 +79,7 @@ checks that a path named here exists.
   refuses what the launcher would refuse, naming the same fields. Each
   keyword that can refuse a value in the control schemas is one both sides
   locate a fault of.
-  *Held by `specs/src/control/request-cases.json`,
+  *Held by `definitions/tables/control/request_cases.ml`,
   `cli/internal/launcher/control_cases_test.go`,
   `desktop/electron/control-cases.test.ts`,
   `cli/internal/launcher/control_census_test.go`.*
@@ -87,7 +87,7 @@ checks that a path named here exists.
   and names no repository. A codespace target names its repository and no
   root. A request that names no target is resolved where the control server
   was started, as the command would resolve it standing there.
-  *Held by `specs/src/control/request-cases.json`.*
+  *Held by `definitions/tables/control/request_cases.ml`.*
 
 - **P3.** `identity.useradd` names one local root explicitly and creates an
   account only in that root's launcher-managed Keycloak realm. The supplied
@@ -95,24 +95,26 @@ checks that a path named here exists.
   progress, diagnostics, or launcher state. If the launcher generates a
   password, that secret appears only in the one result returned to the caller.
   The request refuses codespace targets and external identity providers.
-  *Held by the method and schemas in `specs/src/control/` and the
-  handler in `cli/internal/launcher/control_ops.go`.*
+  *Held by the method in `definitions/tables/control/methods.ml`, the schemas
+  in `definitions/schemas/control/` and the handler in
+  `cli/internal/launcher/control_ops.go`.*
 
 - **P4.** `identity.users.list` names one local root explicitly and returns
   only each account's sign-in name, Xynolog identity and enabled state. It
   returns no passwords, tokens or profile secrets. Like `identity.useradd`,
   it refuses codespace targets and external identity providers.
-  *Held by the method and schemas in `specs/src/control/` and the
-  handler in `cli/internal/launcher/control_ops.go`.*
+  *Held by the method in `definitions/tables/control/methods.ml`, the schemas
+  in `definitions/schemas/control/` and the handler in
+  `cli/internal/launcher/control_ops.go`.*
 
 - **P5.** `service.run` and `service.signal` name one local root explicitly,
   as identity's methods do: a run belongs to that knowledge base's stack, and
   a codespace's stack runs none. A run states its `environment`, `mounts`,
   `pathFirst` and `ports`, each empty when it has none, and names one of the
   seven Xynolog services
-  ([`RunService.json`](../specs/src/control/RunService.json), which the
-  compiler holds to `service-telemetry/telemetry.json`'s).
-  *Held by `specs/src/control/request-cases.json`.*
+  ([`definitions/schemas/control/run_service.ml`](../definitions/schemas/control/run_service.ml), which the
+  compiler holds to `definitions/tables/service_telemetry/telemetry.ml`'s).
+  *Held by `definitions/tables/control/request_cases.ml`.*
 
 ## Answers and errors
 
@@ -120,8 +122,8 @@ checks that a path named here exists.
   method's result schema, or an error.
   *Held by `cli/control_wire_test.go`.*
 - **E2.** If an operation fails, the answer is -32000, with data that holds to
-  [`ErrorData.json`](../specs/src/control/ErrorData.json). The data has a code
-  from the `control` group of `codes.json`, says whether the request is
+  [`definitions/schemas/control/error_data.ml`](../definitions/schemas/control/error_data.ml). The data has a code
+  from the `control` group of `definitions/tables/errors/codes.ml`, says whether the request is
   `retryable`, and has these members where they apply:
   - `fields`, for the params at fault;
   - `choices`, every target that `control.target-ambiguous` could mean;
@@ -139,9 +141,9 @@ checks that a path named here exists.
   missing, a knowledge base, issuer or forward that does not answer,
   unreadable state, a stack still
   running that must stop first, a sign-in that failed, or the launcher's own
-  failure. Each control code's `retryable` in `codes.json` says whether it is,
+  failure. Each control code's `retryable` in `definitions/tables/errors/codes.ml` says whether it is,
   and the data's `retryable` is that code's.
-  *Held by `specs/src/control/request-cases.json` for a refusal of params; for
+  *Held by `definitions/tables/control/request_cases.ml` for a refusal of params; for
   an operation's failure, by no case.*
 - **E4.** The launcher holds each message it sends to its schema. A result or
   an error's data that does not hold is never sent. The request is answered
@@ -180,7 +182,7 @@ checks that a path named here exists.
 
 ## Concurrency
 
-- **C1.** Exclusive methods (`exclusive` in `methods.json`) run one at a time,
+- **C1.** Exclusive methods (`exclusive` in `definitions/tables/control/methods.ml`) run one at a time,
   in the order their requests arrived. A request that is not exclusive runs
   at once. A request waiting for its turn that is cancelled is answered with
   `control.cancelled`, and never runs.
@@ -205,7 +207,7 @@ checks that a path named here exists.
   unless it has already answered it. A cancellation of a request the launcher
   does not know is ignored. A notification is never answered, and neither is
   a notification the API does not define.
-  *Held by `specs/src/control/request-cases.json`.*
+  *Held by `definitions/tables/control/request_cases.ml`.*
 - **K2.** A start cannot be stopped partway. Cancelled, `stack.start` is
   answered with `control.cancelled` and `mayStillRun: true`, and the start goes
   on to its end, holding its turn. Nothing it started is stopped. A client that
@@ -328,11 +330,11 @@ address an instance and this machine meet at.
 - **Z2.** No result carries a token. A session is described, never handed
   over. A sign-in's device code goes in `notifications/userAction` and nowhere
   else: not in progress, not in a log record, not in a diagnostic.
-  *Held by `specs/src/control/Session.json`.*
+  *Held by `definitions/schemas/control/session.ml`.*
 
 ## The command line and the API
 
-- **L1.** [`cli.json`](../specs/src/control/cli.json) states, for each option
+- **L1.** [`definitions/tables/control/cli.ml`](../definitions/tables/control/cli.ml) states, for each option
   of each command the API covers, one of three things:
   - the params field or fields it becomes;
   - the method it selects;
@@ -349,7 +351,7 @@ address an instance and this machine meet at.
   the destination directory and permanent did:web domain. The method never
   overwrites an existing KB and does not expose template copying, `--force`,
   or `--no-git`.
-  *Held by `specs/src/control/cli.json`.*
+  *Held by `definitions/tables/control/cli.ml`.*
 - **L3.** The API reports what the command reports. It differs from the
   command line in two places, both so that a client is never left to guess:
   - `status.snapshot` reports a stack that is starting, marked `starting`,

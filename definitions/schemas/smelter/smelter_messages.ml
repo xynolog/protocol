@@ -4,8 +4,8 @@ let v =
   Author.table_schema "smelter" "messages"
     (Author.schema
        ~description:
-         "smelter/messages.json: the words of the Smelter's refusals, and of \
-          the messages it logs that a reader relies on."
+         "definitions/tables/smelter/messages.ml: the words of the Smelter's \
+          refusals, and of the messages it logs that a reader relies on."
        ~type_:[ Object ]
        ~properties:
          [
@@ -31,8 +31,8 @@ let v =
                           Author.schema
                             ~description:
                               "The operation it refuses: a request of \
-                               bus/registry.json's operations that the Smelter \
-                               answers."
+                               definitions/tables/bus/registry.ml's operations \
+                               that the Smelter answers."
                             ~type_:[ String ]
                             ~pattern:"^[a-z]+:[a-z][a-z-]*[a-z]$" () );
                         ( "situation",

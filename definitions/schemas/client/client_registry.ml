@@ -4,8 +4,8 @@ let v =
   Author.table_schema "client" "registry"
     (Author.schema
        ~description:
-         "client/registry.json: each record a registry of knowledge bases \
-          hands its caller, or is handed, as a JSON Schema."
+         "definitions/tables/client/registry.ml: each record a registry of \
+          knowledge bases hands its caller, or is handed, as a JSON Schema."
        ~type_:[ Object ]
        ~properties:
          [
@@ -20,8 +20,8 @@ let v =
                  (Author.schema ~ref_:(Author.ref Json_schema.v)
                     ~comment:
                       "The record's JSON Schema, by the type name \
-                       surface.json's `registry` module gives it: JSON, as it \
-                       is given."
+                       definitions/tables/client/surface.ml's `registry` \
+                       module gives it: JSON, as it is given."
                     ())
                ~min_properties:1 () );
          ]

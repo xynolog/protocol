@@ -25,10 +25,10 @@ let v =
          row's store holds `kept` for the stack when the row begins, and its \
          renewer holds the access token `holding`, null for none: the one the \
          gateway refused, the one due, or the one found expired at a session's \
-         start (specs/src/session/cases.json). `meanwhile` is what another \
-         program does to the stack's sign-in, null for nothing: it `renews` \
-         (its own renewal, or a sign-in again), leaving `theirs`, or it \
-         `signs-out`; `before` the renewal reads the store, or `during` the \
+         start (definitions/tables/session/cases.ml). `meanwhile` is what \
+         another program does to the stack's sign-in, null for nothing: it \
+         `renews` (its own renewal, or a sign-in again), leaving `theirs`, or \
+         it `signs-out`; `before` the renewal reads the store, or `during` the \
          renewal's grant, after its read and before its write. The issuer \
          answers a grant with `issues`, which has no `refreshToken` when the \
          issuer rotates none. `spends` is the refresh token the renewal's \
@@ -493,7 +493,8 @@ let v =
           {
             why =
               "each number is written by the number rule \
-               (json/number-cases.json), whatever text it was read as";
+               (definitions/tables/json/number_cases.ml), whatever text it was \
+               read as";
             read =
               "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"later\":{\"numbers\":[3.0,-0,-0.0,1E2,0.50,1e21,1e-7,2.5e-5,123e-20,0.1]}}";
             written =
@@ -527,7 +528,8 @@ let v =
             why =
               "a number no double holds (1e400), which IEEE 754's rounding \
                takes past the greatest finite double, is no number any SDK can \
-               hold (json/number-cases.json): the file is no document";
+               hold (definitions/tables/json/number_cases.ml): the file is no \
+               document";
             read =
               "{\"local:gone\":{\"token\":\"g\",\"obtainedAt\":\"2026-01-01T00:00:00Z\",\"issuer\":\"https://issuer.example\",\"tokenEndpoint\":\"https://issuer.example/token\"},\"later\":{\"count\":1e400}}";
             written = None;

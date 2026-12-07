@@ -6,16 +6,18 @@ let v =
     {
       comment =
         "The knowledge base's identity as every reader must compute it from \
-         <dir>/.xynolog/config.yaml, the project file ProjectConfig.json \
-         holds. Every reader of the file runs every case against the name, \
-         domain, DID and resource it reads, and fails on any difference; every \
-         SDK runs each case that has a domain against its derivation of the \
-         DID and of the resource from it, the resource being the audience the \
-         gateway's tokens must carry. `config` null means the file is absent; \
-         `refused` true means the file does not hold to ProjectConfig.json, \
-         and every reader of it refuses it; `name` null means a refused file \
-         names nothing; `domain`, `did` and `resource` null mean no identity \
-         is declared. Add a case here before changing any reader.";
+         <dir>/.xynolog/config.yaml, the project file \
+         definitions/schemas/kb_identity/project_config.ml holds. Every reader \
+         of the file runs every case against the name, domain, DID and \
+         resource it reads, and fails on any difference; every SDK runs each \
+         case that has a domain against its derivation of the DID and of the \
+         resource from it, the resource being the audience the gateway's \
+         tokens must carry. `config` null means the file is absent; `refused` \
+         true means the file does not hold to \
+         definitions/schemas/kb_identity/project_config.ml, and every reader \
+         of it refuses it; `name` null means a refused file names nothing; \
+         `domain`, `did` and `resource` null mean no identity is declared. Add \
+         a case here before changing any reader.";
       cases =
         [
           {

@@ -4,8 +4,8 @@ let v =
   Author.table_schema "client" "connection-states"
     (Author.schema
        ~description:
-         "client/connection-states.json: where a client's stream can be, and \
-          where it can move from each."
+         "definitions/tables/client/connection_states.ml: where a client's \
+          stream can be, and where it can move from each."
        ~type_:[ Object ]
        ~properties:
          [

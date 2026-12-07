@@ -115,14 +115,14 @@ let v =
                          present. Capabilities ride a flat `roles` array: \
                          `xynolog-service` marks a service's account, and \
                          `xynolog-worker` grants the right to claim jobs. \
-                         specs/src/principals/roles.json states the claims and \
-                         the roles. A token whose claims do not make a \
-                         `UserId` names no principal and is refused. Whatever \
-                         route it reaches, the verified holder's DID is what \
-                         `POST /bus/emit` stamps as `_userId`, and the token's \
-                         `roles` what it stamps as `_roles`. How every name \
-                         here is formed — the encoding exactly, with cases — \
-                         is specs/src/principals/cases.json.\n\n\
+                         definitions/tables/principals/roles.ml states the \
+                         claims and the roles. A token whose claims do not \
+                         make a `UserId` names no principal and is refused. \
+                         Whatever route it reaches, the verified holder's DID \
+                         is what `POST /bus/emit` stamps as `_userId`, and the \
+                         token's `roles` what it stamps as `_roles`. How every \
+                         name here is formed — the encoding exactly, with \
+                         cases — is definitions/tables/principals/cases.ml.\n\n\
                          **Refused requests.** A request whose credential is \
                          refused is counted against the holder its token \
                          names, read without verifying it: the claim the \
@@ -160,15 +160,15 @@ let v =
                     name = "token";
                     description =
                       "A media token from `POST /api/tokens/media`, as \
-                       gateway/media-token.json states it: signed by the \
-                       gateway's own key ring (`JWT_SECRET`), which signs \
-                       nothing else, naming the knowledge base whose gateway \
-                       minted it and one of its resources. Accepted only by \
-                       `GET /api/resources/{id}` of that knowledge base's \
-                       gateway, and only for the resource it names: a gateway \
-                       sharing the ring but serving another knowledge base \
-                       refuses it — for `<img>`, PDF.js and download links, \
-                       which cannot send a header.";
+                       definitions/tables/gateway/media_token.ml states it: \
+                       signed by the gateway's own key ring (`JWT_SECRET`), \
+                       which signs nothing else, naming the knowledge base \
+                       whose gateway minted it and one of its resources. \
+                       Accepted only by `GET /api/resources/{id}` of that \
+                       knowledge base's gateway, and only for the resource it \
+                       names: a gateway sharing the ring but serving another \
+                       knowledge base refuses it — for `<img>`, PDF.js and \
+                       download links, which cannot send a header.";
                   } );
             ];
           parameters =

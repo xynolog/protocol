@@ -3,7 +3,9 @@ open Xynolog_protocol_schema
 let v =
   Author.table_schema "control" "service-groups"
     (Author.schema
-       ~description:"control/service-groups.json: each service group's roles."
+       ~description:
+         "definitions/tables/control/service_groups.ml: each service group's \
+          roles."
        ~type_:[ Object ]
        ~properties:
          [

@@ -36,9 +36,9 @@ let v =
                refused 422. One that arrives while the first is still being \
                carried out waits for it, then is answered the same way; a \
                first attempt that has not settled within `emitTimeoutMs` \
-               (specs/src/client/timing.json) is taken as never carried out. A \
-               refusal another attempt may not get holds nothing, so the \
-               attempt after it is carried out afresh.\n\n\
+               (definitions/tables/client/timing.ml) is taken as never carried \
+               out. A refusal another attempt may not get holds nothing, so \
+               the attempt after it is carried out afresh.\n\n\
                **Claims.** On a registry operation's request carrying a \
                `correlationId`, the emit claims that id for (`clientId`, \
                principal) before it is published, so the reply reaches only \

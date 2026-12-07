@@ -4,8 +4,8 @@ let v =
   Author.table_schema "principals" "naming-cases"
     (Author.schema
        ~description:
-         "principals/naming-cases.json: how the principals a reply mentions \
-          are named."
+         "definitions/tables/principals/naming_cases.ml: how the principals a \
+          reply mentions are named."
        ~type_:[ Object ]
        ~properties:
          [

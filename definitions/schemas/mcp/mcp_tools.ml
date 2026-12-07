@@ -4,9 +4,10 @@ let v =
   Author.table_schema "mcp" "tools"
     (Author.schema
        ~description:
-         "mcp/tools.json: the tools `xynolog mcp` serves, each with the client \
-          methods it calls and its arguments and result by where the spec \
-          states them, and every client method no tool calls."
+         "definitions/tables/mcp/tools.ml: the tools `xynolog mcp` serves, \
+          each with the client methods it calls and its arguments and result \
+          by where the spec states them, and every client method no tool \
+          calls."
        ~type_:[ Object ]
        ~properties:
          [
@@ -52,7 +53,8 @@ let v =
                             ~items:
                               (Author.schema
                                  ~description:
-                                   "A method of client/surface.json, as \
+                                   "A method of \
+                                    definitions/tables/client/surface.ml, as \
                                     <namespace>.<method>."
                                  ~type_:[ String ]
                                  ~pattern:"^[a-z][A-Za-z]*\\.[a-z][A-Za-z]*$" ())

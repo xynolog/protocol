@@ -14,7 +14,8 @@ let v =
            ( "code",
              Author.schema
                ~description:
-                 "The SDK's code for it, from specs/src/errors/codes.json."
+                 "The SDK's code for it, from \
+                  definitions/tables/errors/codes.ml."
                ~type_:[ String ] () );
            ( "status",
              Author.schema ~ref_:(Author.ref Http_status.v)

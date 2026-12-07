@@ -9,6 +9,8 @@
    - tables/: each table, assembled into Tables.t by its model's name, so a
      table with no module, or a module of no table, does not compile;
    - corpus/: each case of the conformance corpus.
+   And each value of every library, by its module's file from the
+   repository's root: the module the printer writes the value's file of.
    A flat library's module is named by its file; a qualified library's by its
    directories, then its file. A module elsewhere is refused.
 
@@ -41,8 +43,8 @@ let capitalized path =
   List.map String.capitalize_ascii
     (String.split_on_char '/' (Filename.remove_extension path))
 
-(* [library]'s modules: each one's directory from the library's, and its path
-   as the library names it. *)
+(* [library]'s modules: each one's file from the repository's root, its
+   directory from the library's, and its path as the library names it. *)
 let modules library ~flat =
   List.map
     (fun path ->
@@ -57,7 +59,9 @@ let modules library ~flat =
           ]
         else capitalized path
       in
-      (directory, String.concat "." named))
+      ( String.concat "/" [ Filename.basename definitions; library; path ],
+        directory,
+        String.concat "." named ))
     (List.filter
        (fun path -> path <> "index.ml")
        (sources (Filename.concat definitions library) ""))
@@ -86,17 +90,18 @@ let directory_of ~within place =
         (List.map Places.snake (String.split_on_char '/' directory))
 
 (* A document's library: its document, and its path items, parameters and
-   responses, each told by its directory. *)
+   responses, each told by its directory; and each module's file and name. *)
 let document library document ~within =
   let at place = directory_of ~within place in
   let found =
     List.map
-      (fun (directory, named) -> (directory, qualified library named))
+      (fun (file, directory, named) ->
+        (file, directory, qualified library named))
       (modules library ~flat:true)
   in
   let of_kind place =
     List.filter_map
-      (fun (directory, named) ->
+      (fun (_, directory, named) ->
         if directory = at place then Some named else None)
       found
   in
@@ -114,7 +119,7 @@ let document library document ~within =
       ]
   in
   List.iter
-    (fun (directory, named) ->
+    (fun (_, directory, named) ->
       if (not (List.mem directory kinds)) && directory <> at (Document document)
       then refuse "%s is in %s/, where Places places nothing" named directory)
     found;
@@ -125,31 +130,56 @@ let document library document ~within =
         refuse "%s/ holds no OpenAPI document as its openapi.ml alone" library;
         ""
   in
-  (document, path_items, parameters, responses)
+  ( document,
+    path_items,
+    parameters,
+    responses,
+    List.map (fun (file, _, named) -> (file, named)) found )
 
 let list names =
   "[\n"
   ^ String.concat "" (List.map (fun named -> "    " ^ named ^ ".v;\n") names)
   ^ "  ]"
 
+let schema_modules () = modules "schemas" ~flat:true
+
 let schemas () =
   print_string
     ("(* definitions/schemas/'s index, written by compiler/index from its \
       files. *)\n\n\
       let schemas = "
-    ^ list (List.map snd (modules "schemas" ~flat:true))
+    ^ list (List.map (fun (_, _, named) -> named) (schema_modules ()))
     ^ "\n")
 
 let definitions () =
-  let gateway, gateway_items, gateway_parameters, gateway_responses =
+  let ( gateway,
+        gateway_items,
+        gateway_parameters,
+        gateway_responses,
+        gateway_sources ) =
     document "gateway" Gateway ~within:""
   in
-  let archivist, archivist_items, archivist_parameters, archivist_responses =
+  let ( archivist,
+        archivist_items,
+        archivist_parameters,
+        archivist_responses,
+        archivist_sources ) =
     document "archivist" Archivist ~within:(Places.document_directory Archivist)
+  in
+  let table_modules = modules "tables" ~flat:false in
+  let case_modules = modules "corpus" ~flat:false in
+  let sourced library =
+    List.map (fun (file, _, named) -> (file, qualified library named))
+  in
+  let sources =
+    gateway_sources @ archivist_sources
+    @ sourced "schemas" (schema_modules ())
+    @ sourced "tables" table_modules
+    @ sourced "corpus" case_modules
   in
   let tables =
     List.map
-      (fun (directory, named) ->
+      (fun (_, directory, named) ->
         let field =
           String.concat "_"
             (String.split_on_char '/' directory
@@ -159,12 +189,10 @@ let definitions () =
               ])
         in
         (field, qualified "tables" named))
-      (modules "tables" ~flat:false)
+      table_modules
   in
   let cases =
-    List.map
-      (fun (_, named) -> qualified "corpus" named)
-      (modules "corpus" ~flat:false)
+    List.map (fun (_, _, named) -> qualified "corpus" named) case_modules
   in
   match !refused with
   | [] ->
@@ -185,7 +213,13 @@ let definitions () =
                (fun (field, named) ->
                  "    " ^ field ^ " = snd (Author.lower " ^ named ^ ".v);\n")
                tables)
-        ^ "  }\n\nlet cases = " ^ list cases ^ "\n")
+        ^ "  }\n\nlet cases = " ^ list cases ^ "\n\nlet sources =\n  [\n"
+        ^ String.concat ""
+            (List.map
+               (fun (file, named) ->
+                 Printf.sprintf "    (%S, Author.place %s.v);\n" file named)
+               sources)
+        ^ "  ]\n")
   | refusals ->
       List.iter prerr_endline (List.rev refusals);
       exit 1

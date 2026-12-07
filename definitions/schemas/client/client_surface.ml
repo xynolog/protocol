@@ -4,9 +4,9 @@ let v =
   Author.table_schema "client" "surface"
     (Author.schema
        ~description:
-         "client/surface.json: the surface of a Xynolog client: its namespaces \
-          and methods, what a worker is handed, its state units, its bus, its \
-          storage, its modules and its clock."
+         "definitions/tables/client/surface.ml: the surface of a Xynolog \
+          client: its namespaces and methods, what a worker is handed, its \
+          state units, its bus, its storage, its modules and its clock."
        ~type_:[ Object ]
        ~properties:
          [
@@ -327,7 +327,7 @@ let v =
                                                                              client \
                                                                              type \
                                                                              of \
-                                                                             specs/src/client/types: \
+                                                                             definitions/schemas/client/types: \
                                                                              an \
                                                                              object \
                                                                              is \
@@ -719,7 +719,7 @@ let v =
                                                                                 an \
                                                                                 operation \
                                                                                 of \
-                                                                                bus/registry.json: \
+                                                                                definitions/tables/bus/registry.ml: \
                                                                                 the \
                                                                                 schema \
                                                                                 is \
@@ -782,7 +782,7 @@ let v =
                                                                                 order; \
                                                                                 `channels`, \
                                                                                 what \
-                                                                                bus/registry.json \
+                                                                                definitions/tables/bus/registry.ml \
                                                                                 states \
                                                                                 a \
                                                                                 channel \
@@ -976,7 +976,8 @@ let v =
                                             upload's created resource, a \
                                             cache's value, each event of an \
                                             `events` row (its channel's \
-                                            schema, as bus/registry.json \
+                                            schema, as \
+                                            definitions/tables/bus/registry.ml \
                                             states it) and each job a `claims` \
                                             row holds. null when the call \
                                             gives nothing beyond its shape: a \
@@ -2037,7 +2038,7 @@ let v =
                                                   operation of `repliesOf`, \
                                                   then each channel of \
                                                   `channels`, each of \
-                                                  bus/registry.json."
+                                                  definitions/tables/bus/registry.ml."
                                                ~type_:[ Object ]
                                                ~properties:
                                                  [

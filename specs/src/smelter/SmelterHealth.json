@@ -16,7 +16,7 @@
     },
     "stream": {
       "$ref": "https://xynolog.org/protocol/ConnectionState.json",
-      "description": "The state of its own stream of the record, one of client/connection-states.json's. Events are delivered to it while it is `open`."
+      "description": "The state of its own stream of the record, one of definitions/tables/client/connection_states.ml's. Events are delivered to it while it is `open`."
     },
     "following": {
       "$ref": "https://xynolog.org/protocol/FollowerFollowing.json",

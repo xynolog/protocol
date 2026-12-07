@@ -10,7 +10,7 @@ let v =
          reply that comes anyway settles nothing";
       source =
         "contract/TRANSPORT-CONTRACT.md § Requests; \
-         specs/src/client/timing.json busRequestTimeoutMs";
+         definitions/tables/client/timing.ml busRequestTimeoutMs";
       planes = None;
       tier = None;
       telemetry = None;

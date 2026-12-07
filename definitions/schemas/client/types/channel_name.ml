@@ -4,8 +4,9 @@ let v =
   Author.schema_file "client/types" "ChannelName"
     (Author.schema ~title:"ChannelName"
        ~description:
-         "A channel of the bus, by its name: each of bus/registry.json's \
-          channels, in its order. Which a channel is decides what it carries."
+         "A channel of the bus, by its name: each of \
+          definitions/tables/bus/registry.ml's channels, in its order. Which a \
+          channel is decides what it carries."
        ~type_:[ String ]
        ~enum:
          [

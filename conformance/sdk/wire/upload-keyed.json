@@ -1,6 +1,6 @@
 {
   "about": "every upload carries an Idempotency-Key of its own, never another upload's",
-  "source": "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own operations; specs/src/paths/upload-resource.json",
+  "source": "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own operations; definitions/gateway/paths/upload_resource.ml",
   "steps": [
     {
       "driver": "open",

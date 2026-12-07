@@ -10,8 +10,9 @@ let v =
          status, and a status of cancelled ends it, under the code every SDK \
          reports it by";
       source =
-        "contract/JOBS.md § Following a job; specs/src/client/timing.json \
-         jobSilenceMs, jobStatusPollMs; specs/src/errors/codes.json job";
+        "contract/JOBS.md § Following a job; \
+         definitions/tables/client/timing.ml jobSilenceMs, jobStatusPollMs; \
+         definitions/tables/errors/codes.ml job";
       planes = None;
       tier = Some Parity;
       telemetry = None;

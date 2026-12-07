@@ -10,7 +10,7 @@ let v =
          was sent";
       source =
         "contract/EVENT-BUS.md § Trace context on a relayed frame; \
-         specs/src/client/types/Delivered.json";
+         definitions/schemas/client/types/delivered.ml";
       planes = None;
       tier = None;
       telemetry = None;

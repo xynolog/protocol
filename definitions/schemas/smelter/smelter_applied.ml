@@ -4,7 +4,8 @@ let v =
   Author.table_schema "smelter" "applied"
     (Author.schema
        ~description:
-         "smelter/applied.json: the events of the record a Smelter applies."
+         "definitions/tables/smelter/applied.ml: the events of the record a \
+          Smelter applies."
        ~type_:[ Object ]
        ~properties:
          [
@@ -18,8 +19,8 @@ let v =
                ~items:
                  (Author.schema
                     ~description:
-                      "A recorded event of bus/registry.json, by its channel's \
-                       name."
+                      "A recorded event of definitions/tables/bus/registry.ml, \
+                       by its channel's name."
                     ~type_:[ String ] ~pattern:"^[a-z]+:[a-z]+(-[a-z]+)*$" ())
                ~min_items:1 ~unique_items:true () );
          ]

@@ -4,8 +4,8 @@ let v =
   Author.table_schema "json" "binary-cases"
     (Author.schema
        ~description:
-         "json/binary-cases.json: the text a `Binary` member is held as in \
-          JSON, the bytes it is read as, or that it is refused."
+         "definitions/tables/json/binary_cases.ml: the text a `Binary` member \
+          is held as in JSON, the bytes it is read as, or that it is refused."
        ~type_:[ Object ]
        ~properties:
          [

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SessionRegistryCases.json",
-  "description": "session/registry-cases.json: whether two endpoints are one place, the order a registry shows a knowledge base's open resources in, what activating a knowledge base does, what signing out of one and removing one do, and what a registry does when another context writes what it keeps.",
+  "description": "definitions/tables/session/registry_cases.ml: whether two endpoints are one place, the order a registry shows a knowledge base's open resources in, what activating a knowledge base does, what signing out of one and removing one do, and what a registry does when another context writes what it keeps.",
   "type": "object",
   "properties": {
     "$comment": true,
@@ -43,7 +43,7 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "open": {
-            "description": "The resources open in the knowledge base, each as stored.json's `openResource` keeps it.",
+            "description": "The resources open in the knowledge base, each as definitions/tables/session/stored.ml's `openResource` keeps it.",
             "type": "array",
             "items": {
               "$ref": "https://xynolog.org/protocol/OpenResource.json"
@@ -336,7 +336,7 @@
             "$ref": "https://xynolog.org/protocol/CaseTable.json#/properties/cases/items/properties/why"
           },
           "open": {
-            "description": "The resources open in kb-a before, each as stored.json's `openResource` keeps it.",
+            "description": "The resources open in kb-a before, each as definitions/tables/session/stored.ml's `openResource` keeps it.",
             "type": "array",
             "items": {
               "$ref": "https://xynolog.org/protocol/OpenResource.json"

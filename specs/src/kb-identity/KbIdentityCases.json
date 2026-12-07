@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/KbIdentityCases.json",
-  "description": "kb-identity/cases.json: the identity a reader computes from a knowledge base's project file.",
+  "description": "definitions/tables/kb_identity/cases.ml: the identity a reader computes from a knowledge base's project file.",
   "type": "object",
   "properties": {
     "$comment": true,
@@ -26,7 +26,7 @@
             ]
           },
           "refused": {
-            "description": "Whether the file does not hold to ProjectConfig.json, and every reader refuses it.",
+            "description": "Whether the file does not hold to definitions/schemas/kb_identity/project_config.ml, and every reader refuses it.",
             "type": "boolean"
           },
           "name": {

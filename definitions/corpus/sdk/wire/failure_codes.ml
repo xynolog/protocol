@@ -11,7 +11,7 @@ let v =
          channel's, one with no words, is refused as `error`";
       source =
         "contract/TRANSPORT-CONTRACT.md § Requests; \
-         specs/src/errors/codes.json busRequest; CommandError";
+         definitions/tables/errors/codes.ml busRequest; CommandError";
       planes = None;
       tier = None;
       telemetry = None;

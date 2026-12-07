@@ -21,7 +21,7 @@ let v =
                ~ref_:(Author.ref Service_group.v)
                ~description:
                  "The group it belongs to: its role's, as \
-                  control/service-groups.json states it."
+                  definitions/tables/control/service_groups.ml states it."
                () );
            ( "product",
              Author.schema

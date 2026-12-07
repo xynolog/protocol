@@ -57,7 +57,8 @@ let v =
                           did:web's colon-path form (`owner.github.io:repo`): \
                           stamped into every event it records, so never a \
                           machine's address and never changed. With no white \
-                          space in it, which no DID holds (UserId.json)."
+                          space in it, which no DID holds \
+                          (definitions/schemas/components/schemas/user_id.ml)."
                        ~type_:[ String ] ~min_length:1 ~pattern:"^\\S+$" () );
                    ( "siteName",
                      Author.schema

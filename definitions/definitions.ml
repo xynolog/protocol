@@ -17,3 +17,23 @@ let cases =
              { Corpus.layer; name; case; json = Corpus.Case.encode case }
          | place -> invalid_arg (Places.file place ^ " is no case of the corpus"))
        Index.cases
+
+(* Each file the printer writes, from the repository's root, and the module
+   in definitions/ it is written of, from there too: each value's file, by
+   the module the index lists it of, and each OpenAPI document's bundle, by
+   its document's. *)
+let modules =
+  let written =
+    List.map
+      (fun (source, place) ->
+        let file = Places.file place in
+        match place with
+        | Places.Case _ -> (file, source)
+        | _ -> (Filename.concat Repository.specs file, source))
+      Index.sources
+  in
+  written
+  @ List.map
+      (fun (document, bundled) ->
+        (bundled, List.assoc (Filename.concat Repository.specs document) written))
+      Bundle.documents

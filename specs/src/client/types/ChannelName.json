@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ChannelName.json",
   "title": "ChannelName",
-  "description": "A channel of the bus, by its name: each of bus/registry.json's channels, in its order. Which a channel is decides what it carries.",
+  "description": "A channel of the bus, by its name: each of definitions/tables/bus/registry.ml's channels, in its order. Which a channel is decides what it carries.",
   "type": "string",
   "enum": [
     "yield:created",

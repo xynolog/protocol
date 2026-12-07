@@ -14,9 +14,9 @@ let v =
           itself is not here either: its name, its `site.domain` and its \
           `git.sync` are read from the committed `.xynolog/config.yaml` of the \
           tree at `root`. The Archivist's other inputs are the environment \
-          variables specs/src/service-environment/variables.json lists for it. \
-          A document that does not validate is refused at boot, naming each \
-          failing field."
+          variables definitions/tables/service_environment/variables.ml lists \
+          for it. A document that does not validate is refused at boot, naming \
+          each failing field."
        ~type_:[ Object ]
        ~properties:
          [

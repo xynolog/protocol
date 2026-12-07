@@ -9,8 +9,8 @@ let v =
          lacks adds it at the list's end; one that carries an annotation the \
          list holds replaces it where it is, and the list keeps its length";
       source =
-        "contract/CACHE-SEMANTICS.md B13b; specs/src/client/refresh.json \
-         mark:body-updated";
+        "contract/CACHE-SEMANTICS.md B13b; \
+         definitions/tables/client/refresh.ml mark:body-updated";
       planes = None;
       tier = Some Parity;
       telemetry = None;

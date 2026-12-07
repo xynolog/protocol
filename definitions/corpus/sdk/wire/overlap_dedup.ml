@@ -10,7 +10,7 @@ let v =
       source =
         "contract/TRANSPORT-CONTRACT.md § The three classes; \
          contract/TRANSPORT-HTTP.md § Abort discipline, § Delivering a frame \
-         once; specs/src/client/timing.json lingerMs";
+         once; definitions/tables/client/timing.ml lingerMs";
       planes = None;
       tier = None;
       telemetry = None;

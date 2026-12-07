@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/SmelterMessages.json",
-  "description": "smelter/messages.json: the words of the Smelter's refusals, and of the messages it logs that a reader relies on.",
+  "description": "definitions/tables/smelter/messages.ml: the words of the Smelter's refusals, and of the messages it logs that a reader relies on.",
   "type": "object",
   "properties": {
     "$comment": {
@@ -20,7 +20,7 @@
             "pattern": "^[a-z][a-z-]*[a-z]$"
           },
           "operation": {
-            "description": "The operation it refuses: a request of bus/registry.json's operations that the Smelter answers.",
+            "description": "The operation it refuses: a request of definitions/tables/bus/registry.ml's operations that the Smelter answers.",
             "type": "string",
             "pattern": "^[a-z]+:[a-z][a-z-]*[a-z]$"
           },

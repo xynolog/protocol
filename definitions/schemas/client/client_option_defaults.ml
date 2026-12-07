@@ -4,9 +4,9 @@ let v =
   Author.table_schema "client" "option-defaults"
     (Author.schema
        ~description:
-         "client/option-defaults.json: what a public option of a Xynolog \
-          client is when its caller leaves it out, where the client, not the \
-          service, decides."
+         "definitions/tables/client/option_defaults.ml: what a public option \
+          of a Xynolog client is when its caller leaves it out, where the \
+          client, not the service, decides."
        ~type_:[ Object ]
        ~properties:
          [
@@ -23,9 +23,10 @@ let v =
                         ( "method",
                           Author.schema
                             ~description:
-                              "What takes the option, as client/surface.json \
-                               names it: a namespace's method, or a module's \
-                               function, the two joined by a dot."
+                              "What takes the option, as \
+                               definitions/tables/client/surface.ml names it: \
+                               a namespace's method, or a module's function, \
+                               the two joined by a dot."
                             ~type_:[ String ]
                             ~pattern:"^[a-z][A-Za-z]*\\.[a-z][A-Za-z]*$" () );
                         ( "parameter",

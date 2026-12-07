@@ -4,8 +4,9 @@ let v =
   Author.table_schema "archivist" "messages"
     (Author.schema
        ~description:
-         "archivist/messages.json: the words of the Archivist's own refusals, \
-          and of the messages it logs that a reader relies on."
+         "definitions/tables/archivist/messages.ml: the words of the \
+          Archivist's own refusals, and of the messages it logs that a reader \
+          relies on."
        ~type_:[ Object ]
        ~properties:
          [
@@ -17,7 +18,8 @@ let v =
              Author.schema
                ~description:
                  "Each refusal to start of the Archivist's own, written in \
-                  service-environment/boot-refusals.json's `line`."
+                  definitions/tables/service_environment/boot_refusals.ml's \
+                  `line`."
                ~type_:[ Array ]
                ~items:
                  (Author.schema ~type_:[ Object ]
@@ -94,9 +96,9 @@ let v =
                           Author.schema
                             ~description:
                               "The operations it refuses: requests of \
-                               bus/registry.json's operations that the \
-                               Archivist answers. `{channel}` in the message \
-                               is the one refused."
+                               definitions/tables/bus/registry.ml's operations \
+                               that the Archivist answers. `{channel}` in the \
+                               message is the one refused."
                             ~type_:[ Array ]
                             ~items:
                               (Author.schema ~type_:[ String ]

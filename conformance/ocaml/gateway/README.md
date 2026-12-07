@@ -51,7 +51,7 @@ violation fails the case whatever it was about:
 - **Streams.** Every stream must come as `text/event-stream`. Every message
   on it must be a `BusStreamMessage`, with the id its frame calls for
   ([harness/bus_stream.ml](../harness/bus_stream.ml), held to
-  [`bus/event-id-cases.json`](../../../specs/src/bus/event-id-cases.json) by
+  [`definitions/tables/bus/event_id_cases.ml`](../../../definitions/tables/bus/event_id_cases.ml) by
   a census gate).
 - **What the gateway asks the Archivist.** Every request must be an
   operation the Archivist's spec declares, with the parameters that
@@ -61,11 +61,11 @@ violation fails the case whatever it was about:
 
 **A gateway is given its settings as the protocol's configuration
 document**,
-[`GatewayConfig`](../../../specs/src/gateway/GatewayConfig.json), at the
+[`GatewayConfig`](../../../definitions/schemas/gateway/gateway_config.ml), at the
 path its `--config` flag names. The document is held to its schema before
 the gateway starts. The harness refuses to start a gateway with an
 environment variable that
-[`service-environment/variables.json`](../../../specs/src/service-environment/variables.json)
+[`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
 does not list for it and the document does not name. That way no case can
 lean on a variable the spec does not state.
 
@@ -84,7 +84,7 @@ lean on a variable the spec does not state.
 - **Hand-written**, each case citing the text it checks:
   - credentials, under the bearer and media-token schemes
     ([`tokens.ml`](tokens.ml)), and the person and agent cases of
-    [`principals/cases.json`](../../../specs/src/principals/cases.json),
+    [`definitions/tables/principals/cases.ml`](../../../definitions/tables/principals/cases.ml),
     each named exactly by a running gateway;
   - the issuer's key set: the deadline on a fetch, and one fetch per
     cooldown when a fetch fails ([`issuer.ml`](issuer.ml));
@@ -122,13 +122,13 @@ lean on a variable the spec does not state.
   - boot refusals, broker credentials among them, and the signing key ring
     ([`boot.ml`](boot.ml));
   - the headers on every response, as
-    [`gateway/response-headers.json`](../../../specs/src/gateway/response-headers.json)
+    [`definitions/tables/gateway/response_headers.ml`](../../../definitions/tables/gateway/response_headers.ml)
     states them, and the routes that describe the gateway and the knowledge
     base ([`edge.ml`](edge.ml)).
 - **Telemetry** ([`observability.ml`](observability.ml)). Each plane exports
   to a receiver of its own, which reads OTLP/HTTP as JSON or protobuf, as a
   collector does. The last case holds everything received to the rows of
-  [`service-telemetry/telemetry.json`](../../../specs/src/service-telemetry/telemetry.json)
+  [`definitions/tables/service_telemetry/telemetry.ml`](../../../definitions/tables/service_telemetry/telemetry.ml)
   that list the gateway, in both directions:
   - every span and metric is a listed row of the listed kind, and carries
     listed attributes;

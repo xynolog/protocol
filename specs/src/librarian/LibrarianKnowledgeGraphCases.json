@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json",
-  "description": "librarian/knowledge-graph-cases.json: what the graph store and the views answer, and the knowledge graph a Librarian builds for one resource, or the failure.",
+  "description": "definitions/tables/librarian/knowledge_graph_cases.ml: what the graph store and the views answer, and the knowledge graph a Librarian builds for one resource, or the failure.",
   "type": "object",
   "properties": {
     "$comment": true,

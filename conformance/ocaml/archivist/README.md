@@ -6,7 +6,7 @@ at their HTTP surface, as a service; and in the files they keep, which other
 processes read. It checks what they do against
 [contract/ARCHIVIST.md](../../../contract/ARCHIVIST.md), the schemas `specs/`
 gives every channel and every file, and the Archivist's
-[API](../../../specs/src/archivist/openapi.json).
+[API](../../../definitions/archivist/openapi.ml).
 
 The suite imports nothing from an Archivist. What names one is `archivist` in
 the run's [implementations file](../../README.md#implementation-manifest).
@@ -27,10 +27,10 @@ Each file runs its cases in a world of its own
 - a gateway on the in-process plane, the Archivist's only route to the bus;
 - the Archivist ([harness/archivist.ml](../harness/archivist.ml)), started
   with `--config` and an
-  [`ArchivistConfig`](../../../specs/src/archivist/ArchivistConfig.json)
+  [`ArchivistConfig`](../../../definitions/schemas/archivist/archivist_config.ml)
   document held to its schema. The harness refuses to start it with an
   environment variable that
-  [`service-environment/variables.json`](../../../specs/src/service-environment/variables.json)
+  [`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
   does not list for it.
 
 Cases play people, workers and sidecars, and the Smelter as far as the
@@ -39,18 +39,18 @@ HTTP surface, and `smelt:settled`. They emit through the gateway and read
 replies and facts off their own streams, call the HTTP surface with a
 service account's token, and read the log, the views, the projections, the
 index and the git index straight off the disk, each where
-[`archivist/layout.json`](../../../specs/src/archivist/layout.json) files it.
+[`definitions/tables/archivist/layout.ml`](../../../definitions/tables/archivist/layout.ml) files it.
 Every frame a stream carries must be what the registry says its channel
 carries; every response what the Archivist's API declares; every file what
 its schema says; and a case fails otherwise, whatever it was about.
 
 Every text a case holds is Protocol's: the Archivist's refusals, its HTTP
 errors, the lines it logs and the words it refuses a boot in from
-[`archivist/messages.json`](../../../specs/src/archivist/messages.json), the
+[`definitions/tables/archivist/messages.ml`](../../../definitions/tables/archivist/messages.ml), the
 refusals to start from
-[`service-environment/boot-refusals.json`](../../../specs/src/service-environment/boot-refusals.json),
+[`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml),
 and the vocabulary a knowledge base is seeded with, in its order, from
-[`archivist/default-entity-types.json`](../../../specs/src/archivist/default-entity-types.json).
+[`definitions/tables/archivist/default_entity_types.ml`](../../../definitions/tables/archivist/default_entity_types.ml).
 
 ## What it checks
 
@@ -128,9 +128,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   `bus.emit` spans its frames make, the depth of what is waiting to be
   published, each git command measured and a staging degradation counted,
   and, last, everything exported held, in both directions, to the rows of
-  [`service-telemetry/telemetry.json`](../../../specs/src/service-telemetry/telemetry.json)
+  [`definitions/tables/service_telemetry/telemetry.ml`](../../../definitions/tables/service_telemetry/telemetry.ml)
   that list the Archivist and the rows of
-  [`sdk-telemetry/telemetry.json`](../../../specs/src/sdk-telemetry/telemetry.json)
+  [`definitions/tables/sdk_telemetry/telemetry.ml`](../../../definitions/tables/sdk_telemetry/telemetry.ml)
   for the SDK transport it reaches the bus through, and to the table's
   `resource`: exported under exactly the keys it lists for the Archivist,
   with `xynolog.kb` the DID of the `site.domain` its tree commits.

@@ -4,8 +4,8 @@ let v =
   Author.table_schema "control" "cli"
     (Author.schema
        ~description:
-         "control/cli.json: every option of the launcher commands the control \
-          API covers, and what it is in the API."
+         "definitions/tables/control/cli.ml: every option of the launcher \
+          commands the control API covers, and what it is in the API."
        ~type_:[ Object ]
        ~properties:
          [

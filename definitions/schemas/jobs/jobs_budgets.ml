@@ -3,7 +3,9 @@ open Xynolog_protocol_schema
 let v =
   Author.table_schema "jobs" "budgets"
     (Author.schema
-       ~description:"jobs/budgets.json: the retry budget of each job type."
+       ~description:
+         "definitions/tables/jobs/budgets.ml: the retry budget of each job \
+          type."
        ~type_:[ Object ]
        ~properties:
          [

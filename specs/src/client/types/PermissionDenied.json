@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/PermissionDenied.json",
   "title": "PermissionDenied",
-  "description": "A request was refused for lack of permission. What the session's signals raise (client/surface.json's `sessionSignals`).",
+  "description": "A request was refused for lack of permission. What the session's signals raise (definitions/tables/client/surface.ml's `sessionSignals`).",
   "type": "object",
   "properties": {
     "detail": {

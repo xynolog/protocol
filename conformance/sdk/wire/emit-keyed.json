@@ -1,6 +1,6 @@
 {
   "about": "every emit carries an Idempotency-Key: one of its own, never another emit's, and the same on each attempt made again inside emitRetry",
-  "source": "contract/TRANSPORT-HTTP.md § Emitting; specs/src/paths/emit-on-bus.json",
+  "source": "contract/TRANSPORT-HTTP.md § Emitting; definitions/gateway/paths/emit_on_bus.ml",
   "steps": [
     {
       "driver": "open",

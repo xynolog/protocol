@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://xynolog.org/protocol/ConformanceStep.json",
-  "description": "One step of a case of the conformance corpus (ConformanceCase.json): each is told apart by the member only it requires. conformance/sdk/README.md, \"A case\", says what each does.",
+  "description": "One step of a case of the conformance corpus (definitions/schemas/conformance/conformance_case.ml): each is told apart by the member only it requires. conformance/sdk/README.md, \"A case\", says what each does.",
   "oneOf": [
     {
       "title": "Let",
@@ -428,7 +428,7 @@
           "type": "object",
           "properties": {
             "query": {
-              "description": "The live query, by its name in specs/src/client/refresh.json.",
+              "description": "The live query, by its name in definitions/tables/client/refresh.ml.",
               "type": "string",
               "minLength": 1
             },

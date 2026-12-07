@@ -4,9 +4,9 @@ let v =
   Author.table_schema "retry" "cases"
     (Author.schema
        ~description:
-         "retry/cases.json: whether a failed request is worth another attempt, \
-          by each of the five rules, and the wait a `Retry-After` header \
-          states."
+         "definitions/tables/retry/cases.ml: whether a failed request is worth \
+          another attempt, by each of the five rules, and the wait a \
+          `Retry-After` header states."
        ~type_:[ Object ]
        ~properties:
          [
