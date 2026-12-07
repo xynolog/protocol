@@ -126,4 +126,4 @@ For product framing and getting a knowledge base running, see the **[docs README
 | [RBAC.md](RBAC.md) | Roles: the one authorization decision, and the two roles that mark services |
 | [W3C-WEB-ANNOTATION.md](W3C-WEB-ANNOTATION.md), [W3C-SELECTORS.md](W3C-SELECTORS.md) | The annotation model, and which selectors apply to which media |
 
-The machine-readable half is [`specs/`](../specs/README.md): the OpenAPI document, the bus registry, the SDK surface, and the shared case tables every implementation runs.
+The machine-readable half is [`definitions/`](../definitions/): OCaml values that hold the OpenAPI documents' paths and schemas, the bus registry, the SDK surface, and the shared case tables every implementation runs. `make generate` prints them as JSON under `specs/` and `conformance/`.
