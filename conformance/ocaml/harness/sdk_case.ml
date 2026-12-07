@@ -1261,10 +1261,18 @@ let wire run (step : Conformance.wire) =
     failf "the client's next request is a %s (%s), not a %s" seen.operation
       (Bindings.show seen.body) step.wire;
   let at = Option.value ~default:Conformance.Answer step.at in
-  if at <> Arrival then
+  if at <> Arrival then (
     proxy_until run
       ("the " ^ step.wire ^ " to be answered")
       (fun () -> Option.map ignore r.status);
+    (* An answer the client has not had yet is not one the next step may
+       cut: a [down] or [cut] would leave the client a closed connection
+       and no answer, and it would rightly send the request again. *)
+    proxy_until run
+      ("the answer to the " ^ step.wire ^ " to reach the client")
+      (fun () ->
+        if r.closed || r.delivery <> Client_proxy.Unwritten then Some ()
+        else None));
   if at = Live then
     proxy_until run
       ("the " ^ step.wire ^ " stream to catch up")
