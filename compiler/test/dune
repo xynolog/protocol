@@ -72,7 +72,8 @@
  (libraries xynolog_protocol_schema yojson alcotest))
 
 ; Each file of specs/src, each bundle and each corpus case is as the printer
-; writes it.
+; writes it, and the directory of the fixtures holds what the extraction
+; table names.
 (test
  (name unprinted)
  (modules unprinted)
@@ -84,7 +85,8 @@
   %{project_root}/specs/openapi.json
   %{project_root}/specs/archivist.openapi.json
   (source_tree %{project_root}/conformance/sdk)
-  (source_tree %{project_root}/conformance/worker))
+  (source_tree %{project_root}/conformance/worker)
+  (source_tree %{project_root}/definitions/tables/smelter/fixtures))
  (action
   (run %{test} %{project_root})))
 

@@ -5,17 +5,21 @@
    spelling is not the printer's is refused at that file, and at no other;
    so is a copy without a file the printer writes; written by the printer,
    even with whole directories gone, it is refused nowhere. Two values
-   written to one file are refused at it. A copy that holds a JSON file the
-   model places nowhere, in specs/src or a corpus directory, is refused at
-   it (Spec.layout, Corpus.layout). So is a copy with a fixture the
-   extraction table does not name, or without one it names, and one with a
-   fixture, or a directory the model places nothing in, not named in kebab
-   case; a directory the model places a file in is the model's to refuse,
-   and the files' layout leaves it. Each file the printer writes is written
-   of one module definitions/' index lists, and a root whose Markdown links
-   one, or a directory every file of which the printer writes, is refused at
-   that link, naming the module, as one that links what the root does not
-   have is, but in another repository's checkout (Links). *)
+   written to one file are refused at it. A copy that holds a file the
+   model places nowhere, in specs/src (a fixture among them) or a corpus
+   directory, is refused at it (Spec.layout, Corpus.layout), and so is one
+   with a file, or a directory the model places nothing in, not named in
+   kebab case; a directory the model places a file in is the model's to
+   refuse, and the files' layout leaves it. The directory of the fixtures,
+   beside the extraction table's module, holds what the table names
+   (Spec.fixtures): a copy with a fixture the table does not name, without
+   one it names, with one not named in kebab case or with a directory in it
+   is refused, and so is a table that names another directory. Each file
+   the printer writes is written of one module definitions/' index lists,
+   and a root whose Markdown links one, or a directory every file of which
+   the printer writes, is refused at that link, naming the module, as one
+   that links what the root does not have is, but in another repository's
+   checkout (Links). *)
 
 let failures = ref 0
 
@@ -66,7 +70,14 @@ let () =
       List.iter prerr_endline files;
       fail "%d files are not as the printer writes them" (List.length files)
 
-(* A copy of ROOT's Protocol: its specs/src, its bundles and its corpus. *)
+(* [path], made a directory, and each directory it is in that is not. *)
+let rec made path =
+  if not (Sys.file_exists path) then (
+    made (Filename.dirname path);
+    Sys.mkdir path 0o755)
+
+(* A copy of ROOT's Protocol: its specs/src, its bundles, its corpus and the
+   directory of the fixtures. *)
 let copied () =
   let copied = Filename.temp_dir "unprinted" "" in
   List.iter
@@ -83,6 +94,9 @@ let copied () =
     (fun (_, bundled) ->
       copy (Filename.concat root bundled) (Filename.concat copied bundled))
     Bundle.documents;
+  let fixtures = spec.tables.smelter_extraction_cases.fixtures in
+  made (Filename.dirname (Filename.concat copied fixtures));
+  copy (Filename.concat root fixtures) (Filename.concat copied fixtures);
   copied
 
 (* A copy of ROOT's Protocol with [file]'s value written by [spell]. *)
@@ -225,35 +239,59 @@ let () =
   laid_out ~why:"holds a README.md in specs/src"
     (written "specs/src/retry/README.md" "# retry\n")
     specs "retry/README.md: /: a file the model does not know";
-  laid_out ~why:"holds a fixture the model does not name"
-    (written "specs/src/smelter/fixtures/stray.pdf" "")
-    specs "smelter/fixtures/stray.pdf: /: a file the model does not know";
-  laid_out ~why:"lacks a fixture held beside the table"
+  laid_out ~why:"holds in specs/src a fixture the extraction table names"
     (fun copied ->
-      Sys.remove
-        (Filename.concat copied "specs/src/smelter/fixtures/encrypted.pdf"))
+      made (Filename.concat copied "specs/src/smelter/fixtures");
+      written "specs/src/smelter/fixtures/form.pdf" "" copied)
+    specs "smelter/fixtures/form.pdf: /: a file the model does not know";
+  laid_out ~why:"names a file in specs/src not in kebab case"
+    (written "specs/src/retry/Stray.json" "{}\n")
     specs
-    "smelter/extraction-cases.json: /heldBeside/encrypted: names the fixture \
-     smelter/fixtures/encrypted.pdf, which Protocol does not have";
-  laid_out ~why:"names a fixture's file not in kebab case"
-    (written "specs/src/smelter/fixtures/Stray.pdf" "")
-    specs
-    "smelter/fixtures/Stray.pdf: /: is named Stray, and a file that names no \
-     component is named in kebab case";
+    "retry/Stray.json: /: is named Stray, and a file that names no component \
+     is named in kebab case";
   laid_out
     ~why:"has a directory the model places nothing in not named in kebab case"
     (fun copied ->
-      Sys.mkdir
-        (Filename.concat copied "specs/src/smelter/fixtures/Stray_Dir")
-        0o755;
-      written "specs/src/smelter/fixtures/Stray_Dir/stray.pdf" "" copied)
+      Sys.mkdir (Filename.concat copied "specs/src/retry/Stray_Dir") 0o755;
+      written "specs/src/retry/Stray_Dir/stray.json" "{}\n" copied)
     specs
-    "smelter/fixtures/Stray_Dir: /: is a directory named Stray_Dir, and a \
-     directory's name is in kebab case";
+    "retry/Stray_Dir: /: is a directory named Stray_Dir, and a directory's \
+     name is in kebab case";
   laid_out ~why:"holds a JSON file in a corpus directory no case is placed at"
     (written "conformance/sdk/wire/stray-case.json" "{}\n")
     (fun copied -> Corpus.layout ~root:copied cases)
     "conformance/sdk/wire/stray-case.json: /: a file the model does not know"
+
+let () =
+  let kept copied =
+    Spec.fixtures ~root:copied ~modules:Definitions.modules spec
+  in
+  laid_out ~why:"holds a fixture the extraction table does not name"
+    (written "definitions/tables/smelter/fixtures/stray.pdf" "")
+    kept
+    "definitions/tables/smelter/fixtures/stray.pdf: /: a file the model does \
+     not know";
+  laid_out ~why:"lacks a fixture held beside the table"
+    (fun copied ->
+      Sys.remove
+        (Filename.concat copied
+           "definitions/tables/smelter/fixtures/encrypted.pdf"))
+    kept
+    "smelter/extraction-cases.json: /heldBeside/encrypted: names the fixture \
+     definitions/tables/smelter/fixtures/encrypted.pdf, which Protocol does \
+     not have";
+  laid_out ~why:"holds a fixture not named in kebab case"
+    (written "definitions/tables/smelter/fixtures/Stray.pdf" "")
+    kept
+    "definitions/tables/smelter/fixtures/Stray.pdf: /: is named Stray, and a \
+     fixture is named in kebab case";
+  laid_out ~why:"holds a directory among the fixtures"
+    (fun copied ->
+      made (Filename.concat copied "definitions/tables/smelter/fixtures/held");
+      written "definitions/tables/smelter/fixtures/held/form.pdf" "" copied)
+    kept
+    "definitions/tables/smelter/fixtures/held: /: is a directory, and the \
+     directory of the fixtures holds files alone"
 
 (* The model, with librarian/elements' schemas placed under
    librarian/Elements, and a copy that holds them there: the model refuses
@@ -282,38 +320,41 @@ let () =
         "A copy whose directory the model places files in was laid out as [%s]"
         (String.concat "; " (List.map Decode.error_to_string errors))
 
-(* The model, with a fixture a case names held beside the table as well: the
-   table is refused there, and nothing else is laid out. *)
-let () =
+(* The model, with the extraction table changed by [change]: the directory of
+   the fixtures is refused with [expected] alone. *)
+let tabled ~why change expected =
   let extraction = spec.tables.smelter_extraction_cases in
-  let also_cased =
+  let changed =
     {
       spec with
-      tables =
-        {
-          spec.tables with
-          smelter_extraction_cases =
-            {
-              extraction with
-              held_beside =
-                { extraction.held_beside with encrypted = "form.pdf" };
-            };
-        };
+      tables = { spec.tables with smelter_extraction_cases = change extraction };
     }
   in
   match
     List.map Decode.error_to_string
-      (Spec.layout ~root:(Filename.concat (copied ()) "specs/src") also_cased)
+      (Spec.fixtures ~root:(copied ()) ~modules:Definitions.modules changed)
   with
-  | [
-   "smelter/extraction-cases.json: /heldBeside/encrypted: names the fixture \
-    form.pdf, which a case names, and no case names a fixture held beside the \
-    table";
-  ] ->
-      ()
+  | found when found = [ expected ] -> ()
   | found ->
-      fail "A table holding a cased fixture beside it was laid out as [%s]"
-        (String.concat "; " found)
+      fail "A table that %s was refused with [%s], not [%s]" why
+        (String.concat "; " found) expected
+
+let () =
+  tabled ~why:"holds a cased fixture beside it"
+    (fun extraction ->
+      {
+        extraction with
+        held_beside = { extraction.held_beside with encrypted = "form.pdf" };
+      })
+    "smelter/extraction-cases.json: /heldBeside/encrypted: names the fixture \
+     form.pdf, which a case names, and no case names a fixture held beside the \
+     table";
+  tabled ~why:"names the fixtures' directory in specs/src"
+    (fun extraction ->
+      { extraction with fixtures = "specs/src/smelter/fixtures" })
+    "smelter/extraction-cases.json: /fixtures: names \
+     specs/src/smelter/fixtures, and the fixtures are kept beside the table's \
+     module, in definitions/tables/smelter/fixtures"
 
 (* Each file the printer writes is written of one module the index lists,
    and each module the index lists writes a file the printer writes. *)
@@ -346,15 +387,10 @@ let () =
 (* A root that holds [files] alone, each a path from it and its text. *)
 let rooted files =
   let root = Filename.temp_dir "links" "" in
-  let rec directory path =
-    if not (Sys.file_exists path) then (
-      directory (Filename.dirname path);
-      Sys.mkdir path 0o755)
-  in
   List.iter
     (fun (file, text) ->
       let path = Filename.concat root file in
-      directory (Filename.dirname path);
+      made (Filename.dirname path);
       Out_channel.with_open_bin path (fun out ->
           Out_channel.output_string out text))
     files;
@@ -434,17 +470,17 @@ let () =
       ( "contract/X.md",
         "[codes](../definitions/tables/errors/codes.ml)\n\
          [specs](../specs/README.md) \
-         [fixture](../specs/src/smelter/fixtures/a.pdf)\n\
-         [src](../specs/src/) \
+         [fixture](../definitions/tables/smelter/fixtures/a.pdf)\n\
+         [printed](../specs/) \
          [web](https://example.org/specs/src/errors/codes.json)\n\
          [anchor](#x) [itself](X.md#y)\n\
          ```\n\
          [codes](../specs/src/errors/codes.json)\n\
          ```\n" );
       ("definitions/tables/errors/codes.ml", "");
+      ("definitions/tables/smelter/fixtures/a.pdf", "");
       ("specs/README.md", "");
       ("specs/src/errors/codes.json", "{}\n");
-      ("specs/src/smelter/fixtures/a.pdf", "");
     ]
     []
 

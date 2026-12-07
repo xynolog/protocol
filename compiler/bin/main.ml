@@ -1,6 +1,7 @@
 (* xynolog-protocol check ROOT: Protocol as definitions/ writes it (Definitions),
-   and the checkout at ROOT. The model refuses nothing of itself (Spec) and
-   specs/src holds no file the model does not place; what the checkout
+   and the checkout at ROOT. The model refuses nothing of itself (Spec),
+   specs/src holds no file the model does not place, and the directory of
+   the fixtures holds what the extraction table names; what the checkout
    states outside specs/src is held to it; the conformance corpus is what
    its schema says and names what the spec has, and its directories hold no
    file it does not place (Corpus); and each JSON file of specs/src, each
@@ -26,7 +27,11 @@ let () =
   | [| _; "check"; root |] -> (
       let specs = Filename.concat root Repository.specs in
       let held (spec : Spec.t) =
-        match Spec.layout ~root:specs spec @ Spec.refusals spec with
+        match
+          Spec.layout ~root:specs spec
+          @ Spec.fixtures ~root ~modules:Definitions.modules spec
+          @ Spec.refusals spec
+        with
         | _ :: _ as errors -> errors
         | [] ->
             let cases = Definitions.cases in
