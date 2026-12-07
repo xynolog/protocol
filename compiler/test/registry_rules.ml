@@ -61,6 +61,14 @@ let base : R.t =
         declared = [];
       };
     effect_ = { doc = prose; writes = [ "demo:limits-requested" ]; reads = [] };
+    may_emit =
+      {
+        doc = prose;
+        anyone = [ "demo:limits-requested" ];
+        roles = [ { role = "demo-service"; channels = [ "demo:happened" ] } ];
+        nobody = [];
+        replies = "demo-service";
+      };
     trace =
       {
         meaning = "Where a relayed frame carries its trace.";
@@ -83,6 +91,7 @@ let in_process f (r : R.t) = { r with in_process = f r.in_process }
 let kind f (r : R.t) = { r with kind = f r.kind }
 let audience f (r : R.t) = { r with audience = f r.audience }
 let effect_ f (r : R.t) = { r with effect_ = f r.effect_ }
+let may_emit f (r : R.t) = { r with may_emit = f r.may_emit }
 
 (* [items] with the one at [index] changed. *)
 let nth index f items =
@@ -119,8 +128,12 @@ let read_json file =
       Some (`Assoc [ ("type", `String "object") ])
   | _ -> None
 
+(* The roles principals/roles.json declares, here. *)
+let roles = [ "demo-service"; "demo-worker" ]
+
 let refusals registry =
-  List.map Decode.error_to_string (Registry_rules.refusals ~read_json registry)
+  List.map Decode.error_to_string
+    (Registry_rules.refusals ~read_json ~roles registry)
 
 let refuses registry expected () =
   let found = refusals registry in
@@ -228,12 +241,11 @@ let axes =
             base)
          "/inProcess/channels: \"demo:internal\" is classified but not in \
           channelOrder.eventMap");
-    case "an emittable channel with no effect"
+    case "a request with no effect"
       (refuses
          (effect_ (fun e -> { e with writes = [] }) base)
-         "/effect: emittable channel \"demo:limits-requested\" declares no \
-          effect: add it to effect.writes or effect.reads. There is no \
-          default.");
+         "/effect: \"demo:limits-requested\" declares no effect: add it to \
+          effect.writes or effect.reads. There is no default.");
     case "a channel both written and read"
       (refuses
          (effect_
@@ -253,11 +265,12 @@ let axes =
             base)
          "/effect/writes/1: effect.writes lists \"demo:limits-requested\" more \
           than once");
-    case "an effect of a channel nobody emits"
+    case "an effect of a channel that asks for no act"
       (refuses
          (effect_ (fun e -> { e with reads = [ "demo:happened" ] }) base)
-         "/effect/reads/0: effect.reads names \"demo:happened\", which nobody \
-          emits: the domain is an operation's request or a kind.command");
+         "/effect/reads/0: effect.reads names \"demo:happened\", which is \
+          neither an operation's request nor a kind.command: only those ask \
+          the knowledge base to act");
     case "a request that names no validate schema"
       (refuses
          (channels
@@ -421,6 +434,17 @@ let payloads =
          |> channels (fun cs -> cs @ [ channel ])
          |> kind (fun k -> { k with event = k.event @ [ "demo:scoped" ] })
          |> audience (fun a -> { a with scoped = [ "demo:scoped" ] })
+         |> may_emit (fun m ->
+             {
+               m with
+               roles =
+                 [
+                   {
+                     role = "demo-service";
+                     channels = [ "demo:happened"; "demo:scoped" ];
+                   };
+                 ];
+             })
        in
        fun () ->
          accepts
@@ -588,10 +612,100 @@ let failures =
           failure as a CommandError");
   ]
 
+(* Who may emit: each channel that crosses and is no reply names one member,
+   naming only declared channels and roles. *)
+let emitters =
+  [
+    case "a request no one is said to emit"
+      (refuses
+         (may_emit (fun m -> { m with anyone = [] }) base)
+         "/channels/0: channel \"demo:limits-requested\" names no emitter: add \
+          it to mayEmit.anyone, to the channels of a role in mayEmit.roles, or \
+          to mayEmit.nobody. There is no default.");
+    case "an event no one is said to emit"
+      (refuses
+         (may_emit (fun m -> { m with roles = [] }) base)
+         "/channels/3: channel \"demo:happened\" names no emitter: add it to \
+          mayEmit.anyone, to the channels of a role in mayEmit.roles, or to \
+          mayEmit.nobody. There is no default.");
+    case "a channel with two emitters"
+      (refuses
+         (may_emit (fun m -> { m with nobody = [ "demo:happened" ] }) base)
+         "/mayEmit/nobody/0: \"demo:happened\" is declared both \
+          mayEmit.roles.demo-service and mayEmit.nobody: a channel has one \
+          emitter");
+    case "a member listing a channel twice"
+      (refuses
+         (may_emit
+            (fun m ->
+              {
+                m with
+                anyone = [ "demo:limits-requested"; "demo:limits-requested" ];
+              })
+            base)
+         "/mayEmit/anyone/1: mayEmit.anyone lists \"demo:limits-requested\" \
+          more than once");
+    case "a reply given an emitter"
+      (refuses
+         (may_emit
+            (fun m -> { m with anyone = m.anyone @ [ "demo:limits-result" ] })
+            base)
+         "/mayEmit/anyone/1: \"demo:limits-result\" is an operation's reply, \
+          so who may emit it is derived from mayEmit.replies: remove it from \
+          mayEmit.anyone");
+    case "an in-process channel given an emitter"
+      (refuses
+         (may_emit (fun m -> { m with nobody = [ "demo:internal" ] }) base)
+         "/mayEmit/nobody/0: \"demo:internal\" is declared inProcess, so \
+          nobody emits it at the gateway: remove it from mayEmit.nobody");
+    case "a request nobody may emit"
+      (refuses
+         (may_emit
+            (fun m ->
+              { m with anyone = []; nobody = [ "demo:limits-requested" ] })
+            base)
+         "/mayEmit/nobody/0: \"demo:limits-requested\" is an operation's \
+          request: an operation nobody may ask is never answered");
+    case "an emitter naming an undeclared channel"
+      (refuses
+         (may_emit (fun m -> { m with nobody = [ "demo:typo" ] }) base)
+         "/mayEmit/nobody/0: names \"demo:typo\", which is not declared in \
+          channels[]");
+    case "a role principals/roles.json does not declare"
+      (refuses
+         (may_emit
+            (fun m ->
+              {
+                m with
+                roles =
+                  [ { role = "demo-admin"; channels = [ "demo:happened" ] } ];
+              })
+            base)
+         "/mayEmit/roles/0/role: principals/roles.json declares no role \
+          \"demo-admin\"");
+    case "a reply role principals/roles.json does not declare"
+      (refuses
+         (may_emit (fun m -> { m with replies = "demo-admin" }) base)
+         "/mayEmit/replies: principals/roles.json declares no role \
+          \"demo-admin\"");
+    case "a role named twice"
+      (refuses
+         (may_emit
+            (fun m ->
+              {
+                m with
+                roles = m.roles @ [ { role = "demo-service"; channels = [] } ];
+              })
+            base)
+         "/mayEmit/roles/1/role: mayEmit.roles names \"demo-service\" more \
+          than once");
+  ]
+
 let () =
   Alcotest.run "registry_rules"
     [
       ("axes", axes);
+      ("emitters", emitters);
       ("payloads", payloads);
       ("trace", trace);
       ("text", text);

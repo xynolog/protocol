@@ -159,8 +159,11 @@ Both routes require a valid JWT (`Authorization: Bearer …`); the
   for a media token): why it did not verify is in the gateway's log, not
   the reply. A verified token that lacks the role an operation requires is
   told which role.
-- 403: not used. Every authenticated principal may subscribe to every
-  broadcast channel. See "Known gaps".
+- 403: an emit on a channel only a role's holders may emit, by a principal
+  whose token does not carry the role (`emit-forbidden` in
+  [`definitions/tables/gateway/messages.ml`](../definitions/tables/gateway/messages.ml); the bus registry's `mayEmit`).
+  No other route answers 403: every authenticated principal may subscribe
+  to every broadcast channel. See "Known gaps".
 
 The gateway stamps `_userId` (the verified principal's DID) and `_roles`
 (the token's capabilities, when it holds any) onto every emitted payload,
@@ -225,8 +228,9 @@ status 1 before it serves.
 - **Profile.** When the channel is one whose registry `effect` writes and
   the principal's token carries `name`, a person's or an agent's, the
   gateway also publishes `principal:profile` `{_userId, name}` — how the
-  record learns what a principal is called. A principal may emit
-  `principal:profile` itself, as an agent whose token carries no name does;
+  record learns what a principal is called. A principal holding
+  `xynolog-service` may emit `principal:profile` itself, as a worker whose
+  token carries no name does;
   it is stamped as every emit is, so it names only the sender.
 - **An unanswerable request fails fast.** When an operation's request
   with a `correlationId` reaches no observer, the gateway publishes the

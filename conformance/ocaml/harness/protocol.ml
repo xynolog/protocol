@@ -702,6 +702,9 @@ let declared word =
   | _ -> failwith ("the bearerAuth scheme no longer declares " ^ word)
 
 let service_role () = declared "xynolog-service"
+
+(* Who may emit [channel] through /bus/emit (bus/registry.json's mayEmit). *)
+let may_emit channel = May_emit.of_channel (tables ()).bus_registry channel
 let worker_role () = declared "xynolog-worker"
 let kind_claim () = declared "kind"
 let agent_kind () = declared "agent"

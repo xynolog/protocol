@@ -7,7 +7,8 @@ open Xynolog_conformance
 open Support
 open Case
 
-(* Unvalidated, so its payload can be any size. *)
+(* Unvalidated, so its payload can be any size; an event of the record, so
+   only a service may emit it. *)
 let channel = "mark:added"
 
 (* Well under the largest emit the gateway and the broker take. *)
@@ -36,7 +37,7 @@ let queued_bytes_reached (w : World.t) =
       (Bus_stream.subscribe_body ~client_id:(Fresh.uuid ()) ~global:[ channel ]
          ())
   in
-  let emitter = World.person w "emitter" in
+  let emitter, _ = World.agent w "emitter" in
   let prober = World.person w "prober" in
   let filler = String.make frame_bytes 'x' in
   let refused =

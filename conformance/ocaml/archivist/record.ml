@@ -103,10 +103,11 @@ let rebuilt (w : A.t) =
                 ] );
           ])
       : Yojson.Safe.t);
-  A.emit curator "principal:profile" (`Assoc [ ("name", str "The Curator") ]);
+  let indexer = A.sidecar w "indexer" in
+  A.emit indexer "principal:profile" (`Assoc [ ("name", str "The Indexer") ]);
   ignore
-    (A.fact curator "principal:profiled" ~matches:(fun e ->
-         Protocol.at e [ "payload"; "name" ] = Some (str "The Curator"))
+    (A.fact indexer "principal:profiled" ~matches:(fun e ->
+         Protocol.at e [ "payload"; "name" ] = Some (str "The Indexer"))
       : Yojson.Safe.t);
   let uri = "file://survives/rebuilt.md" in
   let view_before = view w id in
