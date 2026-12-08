@@ -5,7 +5,7 @@ let v =
   Author.table "identifiers" "kinds" ~stamp
     {
       comment =
-        "The four kinds of id the protocol names, each a schema under \
+        "The five kinds of id the protocol names, each a schema under \
          components/schemas with the rule it is held to as its `pattern`. \
          `properties` are the property names that always carry that kind, \
          wherever they appear in the spec; `accepts` and `refuses` are strings \
@@ -279,6 +279,42 @@ let v =
                 {
                   id = " did:web:kb.example:users:alice";
                   why = "no whitespace, before it either";
+                };
+              ];
+          };
+          {
+            schema = "KbDid";
+            properties = [];
+            accepts =
+              [
+                {
+                  id = "did:web:example.org:test-kb";
+                  why = "as xynolog init writes a domain";
+                };
+                { id = "did:web:kb.example"; why = "a bare domain" };
+                {
+                  id = "did:web:localhost%3A4000";
+                  why = "a domain with a port, percent-encoded";
+                };
+              ];
+            refuses =
+              [
+                { id = ""; why = "a DID names something" };
+                { id = "did:web:"; why = "and names it by a domain" };
+                { id = "kb.example"; why = "a domain is not its DID" };
+                {
+                  id = "https://kb.example";
+                  why = "nor is the resource its tokens carry";
+                };
+                {
+                  id =
+                    "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK";
+                  why = "a knowledge base is named by did:web";
+                };
+                { id = "did:web:kb example"; why = "no whitespace" };
+                {
+                  id = "did:web:kb.example\n";
+                  why = "a line end is whitespace too";
                 };
               ];
           };

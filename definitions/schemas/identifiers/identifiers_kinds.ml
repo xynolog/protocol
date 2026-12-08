@@ -30,12 +30,14 @@ let v =
                         ( "properties",
                           Author.schema
                             ~description:
-                              "The property names that always carry the kind."
+                              "The property names that always carry the kind: \
+                               none when every name that carries it also \
+                               carries something else."
                             ~type_:[ Array ]
                             ~items:
                               (Author.schema ~type_:[ String ]
                                  ~pattern:"^_?[a-z][A-Za-z0-9]*$" ())
-                            ~min_items:1 ~unique_items:true () );
+                            ~unique_items:true () );
                         ( "accepts",
                           Author.schema
                             ~description:"Strings the kind's rule takes."

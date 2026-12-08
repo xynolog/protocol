@@ -520,6 +520,7 @@ let v =
                 Author.ref Definitions_schemas.Job_status_result.v );
               ("JobType", Author.ref Definitions_schemas.Job_type.v);
               ("KbDescription", Author.ref Definitions_schemas.Kb_description.v);
+              ("KbDid", Author.ref Definitions_schemas.Kb_did.v);
               ("HttpEndpoint", Author.ref Definitions_schemas.Http_endpoint.v);
               ("KbEndpoint", Author.ref Definitions_schemas.Kb_endpoint.v);
               ("KbRead", Author.ref Definitions_schemas.Kb_read.v);
