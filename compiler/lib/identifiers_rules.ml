@@ -1,4 +1,4 @@
-(* Every id is checked. Protocol names four kinds of id
+(* Every id is checked. Protocol names five kinds of id
    (identifiers/kinds.json), each a component whose [pattern] is the rule a
    value of that kind is held to. A gateway validates a payload against its
    schema, so a property that carries an id and does not refer to its kind is

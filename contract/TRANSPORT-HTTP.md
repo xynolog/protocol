@@ -191,14 +191,14 @@ status 1 before it serves.
   channel with a named schema must match it, or 400; a channel the
   registry gives no schema is not validated; a channel not in the registry
   is a 400.
-- **Ids.** The spec names four kinds of id, each a schema whose pattern is
+- **Ids.** The spec names five kinds of id, each a schema whose pattern is
   the rule a value of that kind is held to
   ([definitions/tables/identifiers/kinds.ml](../definitions/tables/identifiers/kinds.ml)).
   A resource's, an annotation's and a job's id is a name: 1 to 128 letters,
   digits, `_` and `-`, never a URI or a path. Whoever did something is
-  named by a DID. Every property that carries an id refers to its kind, so
-  a payload carrying anything else fails the validation above and is
-  refused 400. A `scope` is a resource's id and is held to the same rule,
+  named by a DID, and a knowledge base by its did:web. Every property that
+  carries an id refers to its kind, so a payload carrying anything else
+  fails the validation above and is refused 400. A `scope` is a resource's id and is held to the same rule,
   on an emit and in each `scoped` entry of a subscription; so are an
   annotation target's `source`, a reference body's `source`, and a
   description's `wasDerivedFrom`. The compiler's identifier rules

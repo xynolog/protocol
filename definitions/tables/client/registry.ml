@@ -43,7 +43,7 @@ let v =
                 [
                   ( "did",
                     Author.schema
-                      ~ref_:(Author.ref Definitions_schemas.User_id.v)
+                      ~ref_:(Author.ref Definitions_schemas.Kb_did.v)
                       ~description:"The did it reports for itself." () );
                   ( "description",
                     Author.schema
