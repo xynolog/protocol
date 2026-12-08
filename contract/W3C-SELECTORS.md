@@ -221,11 +221,13 @@ one. Page geometry is.
 Y increasing upward. The flip to canvas pixels happens in the browser.
 
 A reader takes the value as RFC 3778 writes one: parameters separated by `&`,
-in any order, each found by its whole name. `page` is a whole number in
-digits, the first page 1; `viewrect` is exactly four numbers separated by
-commas, each a minus sign or not, digits, and a point and digits or not. A
-value without either parameter, with page 0, or with any other viewrect finds
-no region, and no other parameter is read. A writer writes
+in any order, each found by its whole name, the first of one given twice.
+`page` is a whole number in the digits `0` to `9`, the first page 1 and the
+last 9007199254740991, `PdfCoordinate`'s greatest; `viewrect` is exactly four
+numbers separated by commas, each a minus sign or not, digits, and a point and
+digits or not, that reads as a finite double. A value without either
+parameter, with page 0 or a page beyond the last, or with any other viewrect
+finds no region, and no other parameter is read. A writer writes
 `page=P&viewrect=X,Y,W,H`, each number the shortest decimal that reads back as
 that number. *Held by `definitions/tables/annotations/region_cases.ml` for
 reading, and by `definitions/tables/annotations/pdf_locate_cases.ml` for
@@ -278,9 +280,14 @@ pixels, origin top-left, whatever size it was displayed at when the region was
 drawn. A selector holding any other markup is not read as a region.
 
 A reader reads the markup as SVG draws it. The first `rect`, `circle` or
-`polygon` element in it is the region, found by its exact name; its attributes
-are found by their whole names (`rx` is not `x`), in any order, between either
-quotes, and `x`, `y`, `cx` and `cy` are 0 where it lacks them. A rectangle
+`polygon` element in it is the region, found by its exact name; none within a
+comment, a CDATA section or a processing instruction counts, since SVG draws
+nothing of what they hold. Its start tag ends at the first `>` outside a
+quoted value. Its attributes are found by their whole names (`rx` is not `x`),
+in any order, between either quotes, with each character reference (`&#51;`)
+replaced by its character, and `x`, `y`, `cx` and `cy` are 0 where it lacks
+them. A number's digits are `0` to `9` alone, and one too large to read as a
+finite double is none. A rectangle
 without a width and a height above 0, a circle without a radius above 0, a
 polygon of fewer than three points, and an element with a value that is no
 number draw no region, and neither does markup whose first such element draws

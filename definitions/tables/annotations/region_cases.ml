@@ -32,20 +32,30 @@ let v =
          in the order the markup has them, is the region; a markup that has \
          none draws none, and so does one whose first is no region, whatever \
          follows it. An element is found by its start tag: `<`, its name \
-         exactly, then white space, `/` or `>`; an element of any other name \
-         (`ellipse`, `path`, `Rect`, `rectangle`) is none of the three, and \
-         the markup need not be wrapped in an `svg` element. Its attributes \
-         are those of its start tag, up to the `>` that ends it, whether the \
-         tag closes itself (`/>`) or an end tag follows it. An attribute is \
-         its name, `=`, with white space before and after it or not, and its \
+         exactly, then white space, `/` or `>`, so `<rect<` starts no rect; an \
+         element of any other name (`ellipse`, `path`, `Rect`, `rectangle`) is \
+         none of the three, and the markup need not be wrapped in an `svg` \
+         element. A comment, from `<!--` to the next `-->`, a CDATA section, \
+         from `<![CDATA[` to the next `]]>`, and a processing instruction, \
+         from `<?` to the next `?>`, hold no element, since SVG draws nothing \
+         of what they hold; one that does not end holds the rest of the \
+         markup. Its attributes are those of its start tag, up to the `>` that \
+         ends it, the first that is not within a quoted value, whether the tag \
+         closes itself (`/>`) or an end tag follows it. An attribute is its \
+         name, `=`, with white space before and after it or not, and its \
          value, between double quotes or between single quotes; it is found by \
          its whole name, so `rx` is not `x` and `stroke-width` is not `width`, \
-         and its place among the others does not matter. A value is a number \
-         when the whole of it is one as SVG writes one, with no white space: a \
-         sign or not; then digits, with a point or not and digits after it or \
-         not, or else a point and digits; then, or not, an exponent, `e` or \
-         `E`, a sign or not, and digits. A unit (`px`, `%`) makes it none. A \
-         rect's `x` and `y`, and a circle's `cx` and `cy`, are 0 where its \
+         and its place among the others does not matter. Before a value is \
+         read, each character reference in it, `&#` and decimal digits or \
+         `&#x` and hexadecimal digits, then `;`, is replaced by the character \
+         it stands for; a reference to no Unicode scalar value makes the value \
+         no number. A value is a number when the whole of it is one as SVG \
+         writes one, with no white space: a sign or not; then digits, with a \
+         point or not and digits after it or not, or else a point and digits; \
+         then, or not, an exponent, `e` or `E`, a sign or not, and digits. A \
+         unit (`px`, `%`) makes it none. Digits are `0` to `9` alone, and a \
+         number too large to read as a finite double, as `1e999` is, is none. \
+         A rect's `x` and `y`, and a circle's `cx` and `cy`, are 0 where its \
          start tag does not have them. A rect is a region when it has a \
          `width` and a `height` each greater than 0, a circle when it has an \
          `r` greater than 0, and a polygon when its `points` lists three \
@@ -71,16 +81,19 @@ let v =
          and the rectangle on it that it finds, or null where it finds none. \
          The value is the fragment without the `#` that marks one in a URI: \
          parameters separated by `&`, each a name, `=` and a value, in any \
-         order. `page` is the page, a whole number in digits, the first page \
-         1. `viewrect` is four numbers separated by commas, with no white \
-         space: `x`, `y`, `width` and `height`, in PDF points from the \
-         bottom-left corner of the page, `y` growing upward. A number of a \
-         viewrect is a minus sign or not, digits, and a point and digits or \
-         not. A value without a `page` parameter or a `viewrect` parameter, \
-         whose page is 0 or not digits, or whose viewrect is not exactly four \
-         such numbers, finds no region. No other parameter is read. How a \
-         rectangle is written as a fragment is pdf-locate-cases.json's \
-         `fragments`. Add a case here before changing an implementation.";
+         order. A parameter given twice is read by its first. `page` is the \
+         page, a whole number in digits, the first page 1 and the last \
+         9007199254740991, PdfCoordinate's greatest page. `viewrect` is four \
+         numbers separated by commas, with no white space: `x`, `y`, `width` \
+         and `height`, in PDF points from the bottom-left corner of the page, \
+         `y` growing upward. A number of a viewrect is a minus sign or not, \
+         digits, and a point and digits or not, and reads as a finite double; \
+         digits here too are `0` to `9` alone. A value without a `page` \
+         parameter or a `viewrect` parameter, whose page is 0, beyond the last \
+         or not digits, or whose viewrect is not exactly four such numbers, \
+         finds no region. No other parameter is read. How a rectangle is \
+         written as a fragment is pdf-locate-cases.json's `fragments`. Add a \
+         case here before changing an implementation.";
       shapes =
         [
           shape "a rect as it is written reads back as itself"
@@ -180,6 +193,50 @@ let v =
             "<ellipse cx=\"1\" cy=\"2\" rx=\"3\" ry=\"4\"/>" None;
           shape "a path is none of the three shapes" "<path d=\"M0 0 L1 1\"/>"
             None;
+          shape "a `>` within a quoted value does not end the start tag"
+            "<rect id=\"a>b\" x=\"1\" y=\"2\" width=\"3\" height=\"4\"/>"
+            (rect 1. 2. 3. 4.);
+          shape "nor does one within a value between single quotes"
+            "<rect id='a>b' x='1' y='2' width='3' height='4'/>"
+            (rect 1. 2. 3. 4.);
+          shape "`<rect` followed by `<` starts no rect"
+            "<rect<circle r=\"1\"/>"
+            (Some (Circle { cx = 0.; cy = 0.; r = 1. }));
+          shape "a shape within a comment is not drawn"
+            "<!-- <rect width=\"3\" height=\"4\"/> --><circle r=\"1\"/>"
+            (Some (Circle { cx = 0.; cy = 0.; r = 1. }));
+          shape "a shape within a CDATA section is not drawn"
+            "<![CDATA[<rect width=\"3\" height=\"4\"/>]]><circle r=\"1\"/>"
+            (Some (Circle { cx = 0.; cy = 0.; r = 1. }));
+          shape "a shape within a processing instruction is not drawn"
+            "<?note <rect width=\"3\" height=\"4\"/>?><circle r=\"1\"/>"
+            (Some (Circle { cx = 0.; cy = 0.; r = 1. }));
+          shape "a comment that does not end holds the rest of the markup"
+            "<!-- <rect width=\"3\" height=\"4\"/>" None;
+          shape "a character reference stands for its character"
+            "<rect width=\"&#51;\" height=\"&#x34;\"/>" (rect 0. 0. 3. 4.);
+          shape "a reference may stand for a sign or a point of a number"
+            "<rect x=\"&#45;1.5\" width=\"3&#46;5\" height=\"4\"/>"
+            (rect (-1.5) 0. 3.5 4.);
+          shape "a reference may separate the numbers of `points`"
+            "<polygon points=\"0,0&#32;1,1&#x20;2,0\"/>"
+            (polygon [ (0., 0.); (1., 1.); (2., 0.) ]);
+          shape "a reference without its `;` is none, and no number"
+            "<rect width=\"&#51\" height=\"4\"/>" None;
+          shape
+            "a reference to no Unicode scalar value makes the value no number"
+            "<rect width=\"&#x110000;\" height=\"4\"/>" None;
+          shape "a reference to a surrogate is to no Unicode scalar value"
+            "<rect width=\"3\" height=\"&#xD800;\"/>" None;
+          shape "a number too large to read as a finite double is none"
+            "<rect width=\"1e999\" height=\"4\"/>" None;
+          shape "digits are `0` to `9` alone: a fullwidth digit is none"
+            "<rect width=\"\xef\xbc\x93\" height=\"4\"/>" None;
+          shape "an Arabic-Indic digit is none"
+            "<rect x=\"\xd9\xa3\" width=\"3\" height=\"4\"/>" None;
+          shape
+            "a no-break space is no white space: `rect` and it start no rect"
+            "<rect\xc2\xa0width=\"3\" height=\"4\"/>" None;
         ];
       written =
         [
@@ -310,6 +367,52 @@ let v =
             why =
               "the value is the fragment without its `#`: `#page` is no page";
             fragment = "#page=1&viewrect=1,2,3,4";
+            region = None;
+          };
+          {
+            why = "a parameter given twice is read by its first";
+            fragment = "page=2&page=3&viewrect=1,2,3,4";
+            region = region 2 1. 2. 3. 4.;
+          };
+          {
+            why = "an empty first page is no page, though a second follows";
+            fragment = "page=&page=3&viewrect=1,2,3,4";
+            region = None;
+          };
+          {
+            why = "an empty number makes the viewrect none";
+            fragment = "page=1&viewrect=1,,3,4";
+            region = None;
+          };
+          {
+            why = "a comma after the fourth number makes a fifth, empty one";
+            fragment = "page=1&viewrect=1,2,3,4,";
+            region = None;
+          };
+          {
+            why = "the last page is PdfCoordinate's greatest";
+            fragment = "page=9007199254740991&viewrect=1,2,3,4";
+            region = region 9007199254740991 1. 2. 3. 4.;
+          };
+          {
+            why = "a page beyond the last finds no region";
+            fragment = "page=9007199254740992&viewrect=1,2,3,4";
+            region = None;
+          };
+          {
+            why = "a page of thirty digits finds no region";
+            fragment = "page=123456789012345678901234567890&viewrect=1,2,3,4";
+            region = None;
+          };
+          {
+            why = "digits are `0` to `9` alone: an Arabic-Indic page is none";
+            fragment = "page=\xd9\xa3&viewrect=1,2,3,4";
+            region = None;
+          };
+          {
+            why =
+              "a viewrect number too large to read as a finite double is none";
+            fragment = "page=1&viewrect=1,2,3," ^ String.make 400 '9';
             region = None;
           };
         ];
