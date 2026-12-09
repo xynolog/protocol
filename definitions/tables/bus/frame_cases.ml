@@ -20,20 +20,21 @@ let v =
          that is not what BusFrame allows (`malformed`), a member BusFrame \
          does not name among them; a `data` line that is no JSON object is \
          itself `malformed`, and so is one that holds a bare `NaN`, `Infinity` \
-         or `-Infinity`, or any other bare word, wherever it holds it: it is \
-         no JSON. A NUMBER NO DOUBLE HOLDS. A number whose text IEEE 754's \
-         rounding takes past the greatest finite double, to an infinity \
-         (`1e400`, `-1e400`, an integer of 400 digits, \
-         `1e9223372036854775808`, whose exponent no 64-bit integer holds), is \
-         no value any SDK can hold (I-JSON, RFC 7493, its section 2.2), \
-         wherever the frame holds it and whether or not its channel's schema \
-         names its member: it is a fault of the member that holds it, \
-         `malformed`, so BusFrame does not allow the frame, and the stream \
-         refuses it before its channel's typed reader is reached. It is found \
-         after any fault of the frame's own members, as a fault within its \
-         payload is; of two such numbers, the first the line holds is the \
-         fault. Its way is named as any fault's is: an array adds no step to \
-         it, so a number in `percentages: [1, 1e400]` is \
+         or `-Infinity`, or any other bare word, wherever it holds it, or a \
+         string holding a raw character below U+0020, in a value or a member's \
+         name (RFC 8259, its section 7, has each escaped): it is no JSON. A \
+         NUMBER NO DOUBLE HOLDS. A number whose text IEEE 754's rounding takes \
+         past the greatest finite double, to an infinity (`1e400`, `-1e400`, \
+         an integer of 400 digits, `1e9223372036854775808`, whose exponent no \
+         64-bit integer holds), is no value any SDK can hold (I-JSON, RFC \
+         7493, its section 2.2), wherever the frame holds it and whether or \
+         not its channel's schema names its member: it is a fault of the \
+         member that holds it, `malformed`, so BusFrame does not allow the \
+         frame, and the stream refuses it before its channel's typed reader is \
+         reached. It is found after any fault of the frame's own members, as a \
+         fault within its payload is; of two such numbers, the first the line \
+         holds is the fault. Its way is named as any fault's is: an array adds \
+         no step to it, so a number in `percentages: [1, 1e400]` is \
          `payload.percentages`, and one in `items: [{\"share\": 1e400}]` is \
          `payload.items.share`. The refusal of a frame that holds one carries \
          no payload, whatever its first fault, since no SDK can give the \
@@ -867,6 +868,34 @@ let v =
               data =
                 "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
                  resource is gone\",\"percentage\":undefined}}";
+              member = "";
+              reason = Malformed;
+              told = Failure_report;
+              correlation_id = None;
+              request = None;
+            };
+          Line_refused
+            {
+              why =
+                "a line that holds a raw U+0001 in a string is no JSON, and \
+                 names no reader: JSON has a character below U+0020 escaped";
+              data =
+                "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                 resource\001is gone\"}}";
+              member = "";
+              reason = Malformed;
+              told = Failure_report;
+              correlation_id = None;
+              request = None;
+            };
+          Line_refused
+            {
+              why =
+                "a line that holds a raw U+001F in a member's name is no JSON, \
+                 and names no reader";
+              data =
+                "{\"channel\":\"browse:resource-failed\",\"payload\":{\"message\":\"the \
+                 resource is gone\",\"a\031b\":1}}";
               member = "";
               reason = Malformed;
               told = Failure_report;

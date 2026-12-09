@@ -423,6 +423,62 @@ let v =
             };
           Resource
             {
+              name =
+                "a number no double holds in a value is no JSON: nothing is \
+                 kept, the entry beside it neither";
+              stored = None;
+              stored_text =
+                Some
+                  "{\"version\": 1, \"entries\": [[\"res-1\", {\"@context\": \
+                   \"https://schema.org/\", \"@id\": \"res-1\", \"name\": \
+                   \"One\", \"representations\": []}, 1000], [\"res-2\", \
+                   {\"@context\": \"https://schema.org/\", \"@id\": \"res-2\", \
+                   \"name\": \"Two\", \"representations\": [], \"size\": \
+                   1e400}, 1000]]}";
+              kept = [];
+            };
+          Resource
+            {
+              name =
+                "a number no double holds as a key is no JSON: nothing is kept";
+              stored = None;
+              stored_text =
+                Some
+                  "{\"version\": 1, \"entries\": [[\"res-1\", {\"@context\": \
+                   \"https://schema.org/\", \"@id\": \"res-1\", \"name\": \
+                   \"One\", \"representations\": []}, 1000], [-1e400, \
+                   {\"@context\": \"https://schema.org/\", \"@id\": \"res-2\", \
+                   \"name\": \"Two\", \"representations\": []}, 1000]]}";
+              kept = [];
+            };
+          Resource
+            {
+              name =
+                "an integer of 400 digits as a stamp is no JSON: nothing is \
+                 kept";
+              stored = None;
+              stored_text =
+                Some
+                  ("{\"version\": 1, \"entries\": [[\"res-1\", {\"@context\": \
+                    \"https://schema.org/\", \"@id\": \"res-1\", \"name\": \
+                    \"One\", \"representations\": []}, 1" ^ String.make 399 '0'
+                 ^ "]]}");
+              kept = [];
+            };
+          Resource
+            {
+              name =
+                "a raw U+0001 in a stored string is no JSON: nothing is kept";
+              stored = None;
+              stored_text =
+                Some
+                  "{\"version\": 1, \"entries\": [[\"res-1\", {\"@context\": \
+                   \"https://schema.org/\", \"@id\": \"res-1\", \"name\": \
+                   \"O\001ne\", \"representations\": []}, 1000]]}";
+              kept = [];
+            };
+          Resource
+            {
               name = "a document that is no object";
               stored =
                 Some

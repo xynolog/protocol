@@ -91,8 +91,12 @@ by the call that would write it, in the caller's own call, and nothing is
 sent or published; it is never written as `null`. A received `NaN`,
 `Infinity` or `-Infinity`, or any other bare word, is no JSON: a line, a
 response's body, a stored value or a token's claims holding one is read as
-no JSON, wherever it holds it, and never as a number.
-*Held by `definitions/tables/bus/frame_cases.ml`, `definitions/tables/session/cases.ml`.*
+no JSON, wherever it holds it, and never as a number. So is a received
+string holding a raw character below U+0020, in a value or in a member's
+name, whether or not a schema names its member: RFC 8259 (§ 7) has each
+such character escaped, so a line, a response's body, a stored value or a
+token's claims holding one is read as no JSON, and never as the string.
+*Held by `definitions/tables/bus/frame_cases.ml`, `definitions/tables/session/cases.ml`, `definitions/tables/session/cache_cases.ml`.*
 
 A received text that
 IEEE 754's rounding takes past the greatest finite double, to an infinity
@@ -103,12 +107,16 @@ its member: the frame is refused for it, `malformed` at the member that
 holds it, before any typed read, after any fault of the frame's own
 members and at the first such number the line holds; the refusal of a
 frame that holds one carries no payload, whatever its first fault, since no
-SDK can give that payload as it came. A token whose claims hold one as
-its `exp` has no `exp`, as one whose `exp` is no number has none. The
+SDK can give that payload as it came. Off the stream it is no JSON, as a
+bare word is: a response's body, a stored value or a token's claims
+holding one, wherever it holds it and whether or not a schema names its
+member, is read as no JSON. A token whose claims hold one has no `exp`, as
+one whose `exp` is no number has none, and the sign-in store's file that
+holds one is no document. The
 greatest finite double (`1.7976931348623157e308`) is a number, and a
 received text that rounds below the least positive double is 0, whatever
 its exponent (`1e-9223372036854775809`).
-*Held by `definitions/tables/json/number_cases.ml`, `definitions/tables/bus/frame_cases.ml`, `definitions/tables/session/cases.ml`, `sdk/wire/number-written`.*
+*Held by `definitions/tables/json/number_cases.ml`, `definitions/tables/bus/frame_cases.ml`, `definitions/tables/session/cases.ml`, `definitions/tables/session/cache_cases.ml`, `definitions/tables/sign_in_store/cases.ml`, `sdk/wire/number-written`.*
 
 The **registry**, written in [`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml), is the authority for channels. It classifies each on independent axes:
 whether it is half of an operation (a request, its result, its failure);
