@@ -795,7 +795,8 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   in
   (* D9: the gateway's document is the public API. It lists every component
      schema and discovery's, and nothing else; a component refers to
-     components alone, and so does a gateway route; and a component only
+     components alone, and so does a gateway route; a discovery schema refers
+     to discovery's schemas and the kinds of id alone; and a component only
      Archivist's document reaches is Archivist's own. *)
   let target reference = fst (Decode.resolve ids reference) in
   let is_schema file =
@@ -980,16 +981,26 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   in
   let leaves_discovery =
     let in_discovery = String.starts_with ~prefix:Places.discovery in
+    let kinds =
+      List.map
+        (fun (kind : Tables.Identifiers_kinds.kinds_item) ->
+          Places.components ^ kind.schema ^ ".json")
+        tables.identifiers_kinds.kinds
+    in
     List.filter_map
       (fun (reference : Decode.reference) ->
-        if in_discovery reference.file && not (in_discovery (target reference))
+        let target = target reference in
+        if
+          in_discovery reference.file
+          && (not (in_discovery target))
+          && not (List.mem target kinds)
         then
           Some
             (refused_at reference
                (Printf.sprintf
                   "names %s, %s, outside discovery/: a discovery schema refers \
-                   to discovery's schemas alone"
-                  reference.target (target reference)))
+                   to discovery's schemas and the kinds of id alone"
+                  reference.target target))
         else None)
       references
   in

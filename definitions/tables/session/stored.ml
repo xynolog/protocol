@@ -225,11 +225,12 @@ let v =
                   ~type_:[ String ] () );
               ( "expectedDid",
                 Author.schema
+                  ~ref_:(Author.ref Definitions_schemas.Kb_did.v)
                   ~description:
                     "The did of what the person believed they clicked, checked \
                      against the answer and never assumed. Absent when they \
                      named nothing."
-                  ~type_:[ String ] () );
+                  () );
               ( "expectedName",
                 Author.schema
                   ~description:

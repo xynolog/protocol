@@ -39,7 +39,7 @@ let v =
                   where the repo is the stack's identity"
                ~type_:[ String ] () );
            ( "did",
-             Author.schema
+             Author.schema ~ref_:(Author.ref Kb_did.v)
                ~description:
                  "The KB's did:web identifier, from its committed \
                   .xynolog/config.yaml — \"did:web:\" + its site.domain, \
@@ -54,7 +54,7 @@ let v =
                   the copy they reached is the KB they meant — an address \
                   alone cannot say which KB is which, and an identity alone \
                   cannot say which copy."
-               ~type_:[ String ] () );
+               () );
            ( "siteName",
              Author.schema
                ~description:

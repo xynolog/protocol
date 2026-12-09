@@ -23,11 +23,11 @@ let v =
                   than a new address connected to."
                ~type_:[ String ] () );
            ( "expectedDid",
-             Author.schema
+             Author.schema ~ref_:(Author.ref Kb_did.v)
                ~description:
                  "The knowledge base's DID the person believed they chose: \
                   verified after, never assumed."
-               ~type_:[ String ] () );
+               () );
            ( "expectedName",
              Author.schema
                ~description:

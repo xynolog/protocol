@@ -85,10 +85,11 @@ let v =
                       ~type_:[ String ] () );
                   ( "expectedDid",
                     Author.schema
+                      ~ref_:(Author.ref Definitions_schemas.Kb_did.v)
                       ~description:
                         "The did of what the person believed they clicked. \
                          Absent when they named nothing."
-                      ~type_:[ String ] () );
+                      () );
                   ( "expectedName",
                     Author.schema
                       ~description:
@@ -182,10 +183,11 @@ let v =
                             () );
                         ( "observedDid",
                           Author.schema
+                            ~ref_:(Author.ref Definitions_schemas.Kb_did.v)
                             ~description:
                               "The did the knowledge base that answered \
                                reported."
-                            ~type_:[ String ] () );
+                            () );
                         ( "observedName",
                           Author.schema
                             ~description:
