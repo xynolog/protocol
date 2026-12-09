@@ -88,13 +88,17 @@ every implementation writes the same number as the same text, whatever
 text it was read as and whether or not it reads it. One place takes a
 whole number at its exact value instead, and only that place: the body of
 an annotation a builder is given, from which the annotation's id is
-derived (the id itself is text, not a number). There a whole number is
-held exactly as its text states it, and never as the double nearest it
-(`9007199254740993`, `9007199254740993.0` and `9.007199254740993e15` are
-one number, which no double holds). One past 2^53 in magnitude is
-refused, and the annotation is not built. A runner of that table reads
-each case's body so. Every other reader still reads a number as the
-double nearest it. A NaN or an infinity
+derived (the id itself is text, not a number). The derivation every
+builder uses takes each whole number in that body at the value it is
+given, never as the double nearest it, and refuses one past 2^53 in
+magnitude: the annotation is not built. A body given as the caller's own
+values holds what the caller's language holds, so a number the caller
+already holds as a double is that double. A body read from text, as a
+runner of the table reads each case's, holds each whole number at the
+exact value its text states (`9007199254740993`, `9007199254740993.0` and
+`9.007199254740993e15` are one number, which no double holds). No reader
+of received text changes: each still reads a number as the double nearest
+it. A NaN or an infinity
 has no JSON text (RFC 8785 § 3.2.2.3): a payload holding one is refused
 by the call that would write it, in the caller's own call, and nothing is
 sent or published; it is never written as `null`. A received `NaN`,
