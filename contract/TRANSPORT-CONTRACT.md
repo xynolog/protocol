@@ -85,7 +85,16 @@ that holds a JSON number as a double does not hold exactly, and it is
 written as the double nearest it (`9007199254740993` as
 `9007199254740992`), by an implementation that holds it exactly too. So
 every implementation writes the same number as the same text, whatever
-text it was read as and whether or not it reads it. A NaN or an infinity
+text it was read as and whether or not it reads it. One place takes a
+whole number at its exact value instead, and only that place: the body of
+an annotation a builder is given, from which the annotation's id is
+derived (the id itself is text, not a number). There a whole number is
+held exactly as its text states it, and never as the double nearest it
+(`9007199254740993`, `9007199254740993.0` and `9.007199254740993e15` are
+one number, which no double holds). One past 2^53 in magnitude is
+refused, and the annotation is not built. A runner of that table reads
+each case's body so. Every other reader still reads a number as the
+double nearest it. A NaN or an infinity
 has no JSON text (RFC 8785 § 3.2.2.3): a payload holding one is refused
 by the call that would write it, in the caller's own call, and nothing is
 sent or published; it is never written as `null`. A received `NaN`,
@@ -96,7 +105,7 @@ string holding a raw character below U+0020, in a value or in a member's
 name, whether or not a schema names its member: RFC 8259 (§ 7) has each
 such character escaped, so a line, a response's body, a stored value or a
 token's claims holding one is read as no JSON, and never as the string.
-*Held by `definitions/tables/bus/frame_cases.ml`, `definitions/tables/session/cases.ml`, `definitions/tables/session/cache_cases.ml`.*
+*Held by `definitions/tables/bus/frame_cases.ml`, `definitions/tables/session/cases.ml`, `definitions/tables/session/cache_cases.ml`, `definitions/tables/annotations/id_cases.ml`.*
 
 A received text that
 IEEE 754's rounding takes past the greatest finite double, to an infinity

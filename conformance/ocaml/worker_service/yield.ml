@@ -28,27 +28,39 @@ let fields_of (upload : Archivist_standin.upload) apart =
 (* The ids the cases below work out are worked out by the table's rule: the
    suite's own reckoning is held to every case of it. *)
 let id_cases () =
+  let module T = Xynolog_protocol.Tables.Annotations_id_cases in
   let cases = (Protocol.tables ()).annotations_id_cases.cases in
   Check.that "the table has cases" (cases <> []);
+  let shown resource_id motivation anchor =
+    Check.shown
+      (`Assoc
+         [
+           ("resourceId", str resource_id);
+           ("motivation", str (T.motivation_value motivation));
+           ("anchor", str anchor);
+         ])
+  in
   List.iter
-    (fun (c : Xynolog_protocol.Tables.Annotations_id_cases.cases_item) ->
-      Check.equal
-        (Check.shown
-           (`Assoc
-              [
-                ("resourceId", str c.resource_id);
-                ( "motivation",
-                  str
-                    (Xynolog_protocol.Tables.Annotations_id_cases
-                     .motivation_value c.motivation) );
-                ("anchor", str c.anchor);
-              ]))
-        (str c.id)
-        (str
-           (annotation_id_of ?body:c.body c.resource_id
-              (Xynolog_protocol.Tables.Annotations_id_cases.motivation_value
-                 c.motivation)
-              (str c.anchor))))
+    (function
+      | T.Derived c ->
+          Check.equal
+            (shown c.resource_id c.motivation c.anchor)
+            (str c.id)
+            (str
+               (annotation_id_of ?body:c.body c.resource_id
+                  (T.motivation_value c.motivation)
+                  (str c.anchor)))
+      | T.Refused c ->
+          Check.that
+            (shown c.resource_id c.motivation c.anchor
+            ^ " is refused, its body holding a whole number past 2^53")
+            (match
+               annotation_id_of ~body:c.body c.resource_id
+                 (T.motivation_value c.motivation)
+                 (str c.anchor)
+             with
+            | exception Past_2_53 _ -> true
+            | _ -> false))
     cases
 
 let end_to_end (w : W.t) =

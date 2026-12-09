@@ -514,10 +514,74 @@ let canonical_string text =
   Buffer.add_char out '"';
   Buffer.contents out
 
+(* A body that holds a whole number past 2^53 in magnitude: the annotation
+   is not built (specs/src/annotations/id-cases.json). *)
+exception Past_2_53 of string
+
+(* The exact value a number's text states, when it is a whole one: its sign
+   and its digits, with no leading zero. None when it has a fraction. *)
+let whole_of_text text =
+  let negative = text <> "" && text.[0] = '-' in
+  let text =
+    if negative then String.sub text 1 (String.length text - 1) else text
+  in
+  let mantissa, exponent =
+    match String.index_from_opt (String.lowercase_ascii text) 0 'e' with
+    | Some e ->
+        ( String.sub text 0 e,
+          int_of_string
+            (let p = String.sub text (e + 1) (String.length text - e - 1) in
+             if p <> "" && p.[0] = '+' then String.sub p 1 (String.length p - 1)
+             else p) )
+    | None -> (text, 0)
+  in
+  let whole, fraction =
+    match String.index_opt mantissa '.' with
+    | Some d ->
+        ( String.sub mantissa 0 d,
+          String.sub mantissa (d + 1) (String.length mantissa - d - 1) )
+    | None -> (mantissa, "")
+  in
+  let digits = whole ^ fraction and shift = exponent - String.length fraction in
+  let digits =
+    if shift >= 0 then Some (digits ^ String.make shift '0')
+    else
+      let cut = String.length digits + shift in
+      if cut < 0 then
+        if String.for_all (( = ) '0') digits then Some "0" else None
+      else if String.for_all (( = ) '0') (String.sub digits cut (-shift)) then
+        Some (String.sub digits 0 cut)
+      else None
+  in
+  Option.map
+    (fun digits ->
+      let rec strip i =
+        if i < String.length digits - 1 && digits.[i] = '0' then strip (i + 1)
+        else i
+      in
+      let i = if digits = "" then 0 else strip 0 in
+      let digits =
+        if digits = "" then "0"
+        else String.sub digits i (String.length digits - i)
+      in
+      (negative && digits <> "0", digits))
+    digits
+
+(* A whole number's digits, or [Past_2_53] when its magnitude is past 2^53. *)
+let whole_digits text (negative, digits) =
+  let bound = "9007199254740992" in
+  let past =
+    String.length digits > String.length bound
+    || (String.length digits = String.length bound && digits > bound)
+  in
+  if past then raise (Past_2_53 text)
+  else (if negative then "-" else "") ^ digits
+
 (* What the annotation an id is worked out from is, in the canonical form
    specs/src/annotations/id-cases.json states: no white space, the members of
    every object in order of their names by code point (their UTF-8 bytes) at
-   every depth, arrays in their own order, whole numbers as their digits. *)
+   every depth, arrays in their own order, whole numbers as their digits, at
+   their exact value. *)
 let rec canonical : Yojson.Safe.t -> string = function
   | `Assoc members ->
       "{"
@@ -529,8 +593,19 @@ let rec canonical : Yojson.Safe.t -> string = function
       ^ "}"
   | `List items -> "[" ^ String.concat "," (List.map canonical items) ^ "]"
   | `String text -> canonical_string text
-  | `Int n -> string_of_int n
-  | `Float f when Float.is_integer f -> Printf.sprintf "%.0f" f
+  | `Int n ->
+      let text = string_of_int n in
+      whole_digits text (n < 0, string_of_int (abs n))
+  | `Intlit text as number -> (
+      match whole_of_text text with
+      | Some whole -> whole_digits text whole
+      | None ->
+          failwith
+            ("specs/src/annotations/id-cases.json states no canonical form of "
+            ^ Yojson.Safe.to_string number))
+  | `Float f when Float.is_integer f ->
+      let text = Printf.sprintf "%.0f" f in
+      whole_digits text (f < 0., Printf.sprintf "%.0f" (Float.abs f))
   | `Bool b -> string_of_bool b
   | `Null -> "null"
   | other ->
