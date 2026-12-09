@@ -85,14 +85,31 @@ that holds a JSON number as a double does not hold exactly, and it is
 written as the double nearest it (`9007199254740993` as
 `9007199254740992`), by an implementation that holds it exactly too. So
 every implementation writes the same number as the same text, whatever
-text it was read as and whether or not it reads it. A NaN or an infinity
+text it was read as and whether or not it reads it. One place takes a
+whole number at its exact value instead, and only that place: the body of
+an annotation a builder is given, from which the annotation's id is
+derived (the id itself is text, not a number). The derivation every
+builder uses takes each whole number in that body at the value it is
+given, never as the double nearest it, and refuses one past 2^53 in
+magnitude: the annotation is not built. A body given as the caller's own
+values holds what the caller's language holds, so a number the caller
+already holds as a double is that double. A body read from text, as a
+runner of the table reads each case's, holds each whole number at the
+exact value its text states (`9007199254740993`, `9007199254740993.0` and
+`9.007199254740993e15` are one number, which no double holds). No reader
+of received text changes: each still reads a number as the double nearest
+it. A NaN or an infinity
 has no JSON text (RFC 8785 § 3.2.2.3): a payload holding one is refused
 by the call that would write it, in the caller's own call, and nothing is
 sent or published; it is never written as `null`. A received `NaN`,
 `Infinity` or `-Infinity`, or any other bare word, is no JSON: a line, a
 response's body, a stored value or a token's claims holding one is read as
-no JSON, wherever it holds it, and never as a number.
-*Held by `definitions/tables/bus/frame_cases.ml`, `definitions/tables/session/cases.ml`.*
+no JSON, wherever it holds it, and never as a number. So is a received
+string holding a raw character below U+0020, in a value or in a member's
+name, whether or not a schema names its member: RFC 8259 (§ 7) has each
+such character escaped, so a line, a response's body, a stored value or a
+token's claims holding one is read as no JSON, and never as the string.
+*Held by `definitions/tables/bus/frame_cases.ml`, `definitions/tables/session/cases.ml`, `definitions/tables/session/cache_cases.ml`, `definitions/tables/annotations/id_cases.ml`.*
 
 A received text that
 IEEE 754's rounding takes past the greatest finite double, to an infinity
@@ -103,12 +120,16 @@ its member: the frame is refused for it, `malformed` at the member that
 holds it, before any typed read, after any fault of the frame's own
 members and at the first such number the line holds; the refusal of a
 frame that holds one carries no payload, whatever its first fault, since no
-SDK can give that payload as it came. A token whose claims hold one as
-its `exp` has no `exp`, as one whose `exp` is no number has none. The
+SDK can give that payload as it came. Off the stream it is no JSON, as a
+bare word is: a response's body, a stored value or a token's claims
+holding one, wherever it holds it and whether or not a schema names its
+member, is read as no JSON. A token whose claims hold one has no `exp`, as
+one whose `exp` is no number has none, and the sign-in store's file that
+holds one is no document. The
 greatest finite double (`1.7976931348623157e308`) is a number, and a
 received text that rounds below the least positive double is 0, whatever
 its exponent (`1e-9223372036854775809`).
-*Held by `definitions/tables/json/number_cases.ml`, `definitions/tables/bus/frame_cases.ml`, `definitions/tables/session/cases.ml`, `sdk/wire/number-written`.*
+*Held by `definitions/tables/json/number_cases.ml`, `definitions/tables/bus/frame_cases.ml`, `definitions/tables/session/cases.ml`, `definitions/tables/session/cache_cases.ml`, `definitions/tables/sign_in_store/cases.ml`, `sdk/wire/number-written`.*
 
 The **registry**, written in [`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml), is the authority for channels. It classifies each on independent axes:
 whether it is half of an operation (a request, its result, its failure);

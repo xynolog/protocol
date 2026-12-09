@@ -43,6 +43,41 @@ let canonical (json : Yojson.Safe.t) =
       if n < 4294967295 then Some n else None
     else None
   in
+  (* A number a table states as it is written, where its exact value
+     matters ([`Intlit]): JSON's grammar of a number, which it is printed
+     as. *)
+  let json_number text =
+    let n = String.length text in
+    let digits i =
+      let j = ref i in
+      while !j < n && text.[!j] >= '0' && text.[!j] <= '9' do
+        incr j
+      done;
+      !j
+    in
+    let i = if n > 0 && text.[0] = '-' then 1 else 0 in
+    let whole = digits i in
+    let i =
+      if whole = i + 1 || (whole > i + 1 && text.[i] <> '0') then whole else -1
+    in
+    let i =
+      if i > 0 && i < n && text.[i] = '.' then
+        let f = digits (i + 1) in
+        if f > i + 1 then f else -1
+      else i
+    in
+    let i =
+      if i > 0 && i < n && (text.[i] = 'e' || text.[i] = 'E') then
+        let s =
+          if i + 1 < n && (text.[i + 1] = '+' || text.[i + 1] = '-') then i + 2
+          else i + 1
+        in
+        let e = digits s in
+        if e > s then e else -1
+      else i
+    in
+    i = n
+  in
   (* Number::toString: the fewest digits [s] that read back as [f], [k] of
      them, and [n], where [f] is [s] times 10^(n - k). *)
   let decimal f =
@@ -83,7 +118,8 @@ let canonical (json : Yojson.Safe.t) =
     | `Null -> Ok (Buffer.add_string out "null")
     | `Bool b -> Ok (Buffer.add_string out (string_of_bool b))
     | `Int n -> Ok (Buffer.add_string out (string_of_int n))
-    | `Intlit n -> Error ("the integer " ^ n)
+    | `Intlit n when json_number n -> Ok (Buffer.add_string out n)
+    | `Intlit n -> Error ("the number " ^ n)
     | `Float f -> Result.map (Buffer.add_string out) (decimal f)
     | `String s -> Ok (string s)
     | `List [] -> Ok (Buffer.add_string out "[]")
