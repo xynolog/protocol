@@ -13,12 +13,12 @@ let v =
        ~properties:
          [
            ( "expectedDid",
-             Author.schema ~description:"The did the entry records."
-               ~type_:[ String ] () );
+             Author.schema ~ref_:(Author.ref Kb_did.v)
+               ~description:"The did the entry records." () );
            ( "observedDid",
-             Author.schema
+             Author.schema ~ref_:(Author.ref Kb_did.v)
                ~description:"The did the knowledge base that answered reported."
-               ~type_:[ String ] () );
+               () );
          ]
        ~required:[ "expectedDid"; "observedDid" ]
        ~additional_properties:(Boolean_schema false) ())
