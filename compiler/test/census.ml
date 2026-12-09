@@ -3567,7 +3567,7 @@ let () =
     "/properties/host/$ref: names \
      https://xynolog.org/protocol/HttpEndpoint.json, \
      components/schemas/HttpEndpoint.json, outside discovery/: a discovery \
-     schema refers to discovery's schemas alone";
+     schema refers to discovery's schemas and the kinds of id alone";
   refuses ~why:"names a vocabulary errors/codes.json does not state"
     "control/ErrorData.json"
     (schema "control/ErrorData.json"
