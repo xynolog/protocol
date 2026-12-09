@@ -10,8 +10,8 @@ let v =
        ~properties:
          [
            ( "did",
-             Author.schema ~description:"The did they believed it has."
-               ~type_:[ String ] () );
+             Author.schema ~ref_:(Author.ref Kb_did.v)
+               ~description:"The did they believed it has." () );
            ( "name",
              Author.schema
                ~description:

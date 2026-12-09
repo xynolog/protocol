@@ -19,9 +19,9 @@ let v =
                ~type_:[ String ] () );
            ("endpoint", Author.schema ~ref_:(Author.ref Kb_endpoint.v) ());
            ( "did",
-             Author.schema
-               ~description:"The did the knowledge base reported of itself."
-               ~type_:[ String ] () );
+             Author.schema ~ref_:(Author.ref Kb_did.v)
+               ~description:"The did the knowledge base reported of itself." ()
+           );
            ( "lastRead",
              Author.schema ~ref_:(Author.ref Kb_read.v)
                ~description:
