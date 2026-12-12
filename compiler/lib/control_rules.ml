@@ -26,7 +26,11 @@
    - under a code some control code is answered under (-32602, -32000: V1,
      P1, E2), a control code answered under it, retryable as that code is
      (E3);
-   - under any other, none. *)
+   - under any other, none.
+
+   A request case whose line is a JSON object naming a method names one the
+   methods table states, or a notification it states: only a case answered
+   with -32601 (F4) names neither. *)
 
 let file = "control/methods.json"
 let area = "control/"
@@ -347,8 +351,64 @@ let rpc_codes ~(read_json : string -> Yojson.Safe.t option) =
         (items (at "/cases" cases)));
   List.rev !found
 
+let case_methods ~(read_json : string -> Yojson.Safe.t option)
+    (table : Tables.Control_methods.t) =
+  let at = Decode.at_pointer in
+  let cases =
+    match Option.bind (read_json request_cases) (at "/cases") with
+    | Some (`List cases) -> cases
+    | _ -> []
+  in
+  let stated name =
+    List.exists
+      (fun (m : Tables.Control_methods.methods_item) -> m.name = name)
+      table.methods
+    || List.exists
+         (fun (n : Tables.Control_methods.notifications_item) -> n.name = name)
+         table.notifications
+  in
+  let named case =
+    match at "/line" case with
+    | Some (`String line) -> (
+        match Yojson.Safe.from_string line with
+        | `Assoc members -> (
+            match List.assoc_opt "method" members with
+            | Some (`String name) -> Some name
+            | _ -> None)
+        | _ -> None
+        | exception Yojson.Json_error _ -> None)
+    | _ -> None
+  in
+  List.concat
+    (List.mapi
+       (fun c case ->
+         let not_found = at "/answer/error/code" case = Some (`Int (-32601)) in
+         match named case with
+         | Some name when stated name = not_found ->
+             let message =
+               if not_found then
+                 Printf.sprintf
+                   "names %s, which %s states, and is answered as no method \
+                    (-32601)"
+                   name file
+               else
+                 Printf.sprintf
+                   "names %s, which %s states no method or notification of" name
+                   file
+             in
+             [
+               {
+                 Decode.file = request_cases;
+                 pointer = "" / "cases" / string_of_int c / "line";
+                 message;
+               };
+             ]
+         | _ -> [])
+       cases)
+
 let refusals ~ids ~read_json ~service_groups table =
   run_services ~read_json
   @ grouped_roles ~read_json service_groups
   @ local_providers ~read_json @ rpc_codes ~read_json
+  @ case_methods ~read_json table
   @ named_refusals ~ids table

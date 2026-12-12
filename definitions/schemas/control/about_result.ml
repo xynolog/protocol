@@ -23,8 +23,10 @@ let v =
                ~type_:[ Boolean ] () );
            ( "commit",
              Author.schema
-               ~description:"The commit it was built from, when stamped."
-               ~type_:[ String ] () );
+               ~description:
+                 "The commit it was built from, when stamped: its full object \
+                  name."
+               ~type_:[ String ] ~pattern:"^[0-9a-f]{40}$" () );
            ( "built",
              Author.schema ~description:"When it was built, when stamped."
                ~type_:[ String ] () );
@@ -40,14 +42,6 @@ let v =
              Author.schema
                ~description:"The registry its catalog's images come from."
                ~type_:[ String ] () );
-           ( "runtimes",
-             Author.schema
-               ~description:
-                 "Each container runtime it drives, in the order it prefers \
-                  them, and whether this machine has it."
-               ~type_:[ Array ]
-               ~items:(Author.schema ~ref_:(Author.ref Runtime_state.v) ())
-               () );
          ]
-       ~required:[ "development"; "apiVersions"; "imageRegistry"; "runtimes" ]
+       ~required:[ "development"; "apiVersions"; "imageRegistry" ]
        ~additional_properties:(Boolean_schema false) ())

@@ -43,7 +43,9 @@ let v =
                   and does not run (containerState says how). reachable, \
                   unreachable: somebody else runs it, and its endpoint answers \
                   or does not. absent: there is no container of it. \
-                  not-configured: the stack's documents ask for none."
+                  not-configured: the stack's documents ask for none. unknown: \
+                  the runtime that would run it did not answer, so nothing of \
+                  it was inspected."
                ~type_:[ String ]
                ~enum:
                  [
@@ -53,6 +55,7 @@ let v =
                    String_literal "unreachable";
                    String_literal "absent";
                    String_literal "not-configured";
+                   String_literal "unknown";
                  ]
                () );
            ( "containerState",
@@ -91,6 +94,15 @@ let v =
                  "For the issuer the knowledge base signs in at, when it is \
                   the machine's: its realm there."
                ~type_:[ String ] () );
+           ( "startsUnder",
+             Author.schema ~ref_:(Author.ref Runtime.v)
+               ~description:
+                 "For a service several knowledge bases share that keeps a \
+                  record of its own: the runtime a start of it that names none \
+                  would use, the one its record names, else the machine's \
+                  choice (runtimes.status's chosen). Absent when there is \
+                  none."
+               () );
            ( "serves",
              Author.schema
                ~description:

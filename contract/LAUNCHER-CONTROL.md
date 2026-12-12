@@ -60,7 +60,7 @@ checks that a path named here exists.
 - **V2.** A client sends `launcher.about` first. Its answer gives the
   launcher's version, whether it is a development build, and the API versions
   it speaks. `launcher.about` is not exclusive and reads nothing of the
-  machine but which runtimes are installed.
+  machine.
   *Held by `cli/control_wire_test.go`.*
 
 ## Params
@@ -162,7 +162,8 @@ checks that a path named here exists.
 ## Progress
 
 - **O1.** While a request runs, the launcher sends `notifications/progress`
-  for it, one per line the command would print, without colour. The kind is
+  for it, one per line the command would print, without colour, if its
+  method's `sends` (`definitions/tables/control/methods.ml`) lists it. The kind is
   how the command would print the line: narration (`log`, `note`), an outcome
   (`ok`, `warn`, `fail`), a heading (`banner`, `section`), a timestamp
   (`stamp`), or a runtime command about to run (`command`).

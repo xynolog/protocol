@@ -4,8 +4,8 @@ let v =
   Author.schema_file "control" "RuntimeState"
     (Author.schema ~title:"RuntimeState"
        ~description:
-         "One container runtime the launcher drives, and whether this machine \
-          has it."
+         "One container runtime the launcher drives: whether this machine has \
+          it, and whether it answers."
        ~type_:[ Object ]
        ~properties:
          [
@@ -13,6 +13,7 @@ let v =
            ( "found",
              Author.schema ~description:"Whether it is on the launcher's PATH."
                ~type_:[ Boolean ] () );
+           ("verdict", Author.schema ~ref_:(Author.ref Runtime_verdict.v) ());
          ]
-       ~required:[ "name"; "found" ]
+       ~required:[ "name"; "found"; "verdict" ]
        ~additional_properties:(Boolean_schema false) ())

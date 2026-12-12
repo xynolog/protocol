@@ -504,6 +504,42 @@ let v =
                 retryable = true;
               };
               {
+                code = "control.runtime-not-running";
+                docs =
+                  "The container runtime the request needs is on the \
+                   launcher's PATH, and refuses: its service or daemon is not \
+                   running. Nothing was read or started. The message names the \
+                   command that starts it, which runtime.start runs.";
+                rpc = -32000;
+                retryable = true;
+              };
+              {
+                code = "control.runtime-not-answering";
+                docs =
+                  "The container runtime the request needs did not answer \
+                   within the launcher's bound. Nothing was read or started.";
+                rpc = -32000;
+                retryable = true;
+              };
+              {
+                code = "control.runtime-not-startable";
+                docs =
+                  "The launcher cannot start the runtime runtime.start names: \
+                   another vendor's docker, or a daemon the system's service \
+                   manager runs. Its message says how to start it.";
+                rpc = -32000;
+                retryable = false;
+              };
+              {
+                code = "control.image-missing";
+                docs =
+                  "An image the stack's documents name as built on this \
+                   machine is not here. Nothing was read or started. The \
+                   message names each image missing and how to build it.";
+                rpc = -32000;
+                retryable = true;
+              };
+              {
                 code = "control.dependency-unavailable";
                 docs =
                   "A program the request needs besides a container runtime \

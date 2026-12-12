@@ -23,8 +23,9 @@ let v =
            ( "runtime",
              Author.schema ~ref_:(Author.ref Runtime.v)
                ~description:
-                 "The container runtime to ask, as --runtime names it. Absent: \
-                  the one the stack's record names, else every installed one."
+                 "The container runtime to ask, as --runtime names it; a start \
+                  that succeeds saves it as the machine's choice. Absent: the \
+                  one the stack's record names, else runtimes.status's chosen."
                () );
            ( "config",
              Author.schema

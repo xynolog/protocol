@@ -62,6 +62,14 @@ let v =
            ( "runtime",
              Author.schema ~ref_:(Author.ref Runtime.v)
                ~description:"The runtime its record names." () );
+           ( "startsUnder",
+             Author.schema ~ref_:(Author.ref Runtime.v)
+               ~description:
+                 "The runtime a start of it that names none would use: the one \
+                  its record names, else the machine's choice \
+                  (runtimes.status's chosen). Absent for a codespace's, and \
+                  when there is none."
+               () );
            ( "gateway",
              Author.schema
                ~description:"The base URL of its gateway, from its record."
