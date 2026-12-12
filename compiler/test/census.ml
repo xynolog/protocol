@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 321
+let classified_on_the_model = 323
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -253,6 +253,22 @@ let request_answer index change =
                   | Some (Error e) ->
                       { c with answer = Some (Error (change e)) }
                   | _ -> failwith "no error answer")
+                t.control_request_cases.cases;
+          };
+      })
+
+(* The line a control request case sends, changed. *)
+let request_line index line =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        control_request_cases =
+          {
+            t.control_request_cases with
+            cases =
+              nth index
+                (fun (c : Tables.Control_request_cases.cases_item) ->
+                  { c with line })
                 t.control_request_cases.cases;
           };
       })
@@ -1456,6 +1472,18 @@ let () =
          { e with error = { e.error with code = -32099 } }))
     "/cases/8/answer/error/code: is -32099, which is no code of \
      control/rpc-codes.json";
+  refuses ~why:"has a control request case name a method the API lacks"
+    "control/request-cases.json"
+    (request_line 0
+       "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"launcher.abouts\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}")
+    "/cases/0/line: names launcher.abouts, which control/methods.json states \
+     no method or notification of";
+  refuses ~why:"has a method the API has be answered as not found"
+    "control/request-cases.json"
+    (request_line 8
+       "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"launcher.about\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}")
+    "/cases/8/line: names launcher.about, which control/methods.json states, \
+     and is answered as no method (-32601)";
   refuses ~why:"has a refusal of params be retryable"
     "control/request-cases.json"
     (request_answer 9 (fun e ->

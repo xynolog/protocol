@@ -29,6 +29,31 @@ let v =
                   ("-h", Cli_only { cli_only = "help text, for a person" });
                 ];
             } );
+          ( "runtime",
+            {
+              parser = "Runtime";
+              method_ = "runtime.start";
+              positionals =
+                Some
+                  [
+                    Cli_only
+                      {
+                        name = "start";
+                        cli_only =
+                          "the command's one action, which its method is";
+                      };
+                    Fields
+                      {
+                        name = "<runtime>";
+                        fields = [ "runtime.start.runtime" ];
+                      };
+                  ];
+              flags =
+                [
+                  ("--help", Cli_only { cli_only = "help text, for a person" });
+                  ("-h", Cli_only { cli_only = "help text, for a person" });
+                ];
+            } );
           ( "roots",
             {
               parser = "Roots";

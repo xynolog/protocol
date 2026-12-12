@@ -15,9 +15,8 @@ let v =
          to validate against. contract/LAUNCHER-CONTROL.md is the contract's \
          prose. `errorData`: the schema of a failed request's error data. \
          `exclusive`: the request waits for every other exclusive request to \
-         end, and holds the others off until it does. `sends`: the \
-         notifications a request of the method may send besides \
-         notifications/progress, which any may.";
+         end, and holds the others off until it does. `sends`: every \
+         notification a request of the method may send.";
       api_version = "https://xynolog.org/protocol/ApiVersion.json";
       error_data = "https://xynolog.org/protocol/ErrorData.json";
       methods =
@@ -29,15 +28,40 @@ let v =
             exclusive = false;
             sends = [];
             docs =
-              "What the launcher is: its version, the API versions it speaks, \
-               the runtimes it detects. It reads none of the machine's state.";
+              "What the launcher is: its version and the API versions it \
+               speaks. It reads none of the machine's state.";
+          };
+          {
+            name = "runtimes.status";
+            params = "https://xynolog.org/protocol/RuntimesStatusParams.json";
+            result = "https://xynolog.org/protocol/RuntimesStatusResult.json";
+            exclusive = false;
+            sends = [];
+            docs =
+              "Each container runtime the launcher drives: whether this \
+               machine has it, and whether it answers, every one asked at once \
+               and each within 10 seconds; and the machine's choice. A start \
+               asks its runtime the same way before it reads a secret.";
+          };
+          {
+            name = "runtime.start";
+            params = "https://xynolog.org/protocol/RuntimeStartParams.json";
+            result = "https://xynolog.org/protocol/RuntimeStartResult.json";
+            exclusive = true;
+            sends = [ "notifications/progress" ];
+            docs =
+              "Start a container runtime this machine has, and answer once it \
+               answers, or fail after 120 seconds: xynolog runtime start. A \
+               runtime the launcher cannot start (another vendor's docker, a \
+               daemon the system's service manager runs) is refused with \
+               control.runtime-not-startable, and its message says how.";
           };
           {
             name = "roots.list";
             params = "https://xynolog.org/protocol/RootsListParams.json";
             result = "https://xynolog.org/protocol/RootsListResult.json";
             exclusive = true;
-            sends = [];
+            sends = [ "notifications/progress" ];
             docs = "Every knowledge base this machine knows: xynolog roots.";
           };
           {
@@ -54,7 +78,7 @@ let v =
             params = "https://xynolog.org/protocol/RootsForgetParams.json";
             result = "https://xynolog.org/protocol/RootsForgetResult.json";
             exclusive = true;
-            sends = [];
+            sends = [ "notifications/progress" ];
             docs = "Remove one registry row, and no file: xynolog forget.";
           };
           {
@@ -62,25 +86,32 @@ let v =
             params = "https://xynolog.org/protocol/StatusSnapshotParams.json";
             result = "https://xynolog.org/protocol/StatusSnapshotResult.json";
             exclusive = true;
-            sends = [];
+            sends = [ "notifications/progress" ];
             docs =
               "Each knowledge base's stack, and the services they share: \
-               xynolog status.";
+               xynolog status. A service under a runtime that does not answer \
+               reads unknown, and is not inspected.";
           };
           {
             name = "stack.start";
             params = "https://xynolog.org/protocol/StackStartParams.json";
             result = "https://xynolog.org/protocol/StackStartResult.json";
             exclusive = true;
-            sends = [];
-            docs = "Start a stack, or some of its services: xynolog start.";
+            sends = [ "notifications/progress" ];
+            docs =
+              "Start a stack, or some of its services: xynolog start. Before \
+               it reads a secret, it asks its runtime as runtimes.status does, \
+               and refuses with control.runtime-not-running or \
+               control.runtime-not-answering when the runtime does not answer, \
+               and with control.image-missing when an image the stack's \
+               documents name as built on this machine is not here.";
           };
           {
             name = "stack.stop";
             params = "https://xynolog.org/protocol/StackStopParams.json";
             result = "https://xynolog.org/protocol/StackStopResult.json";
             exclusive = true;
-            sends = [];
+            sends = [ "notifications/progress" ];
             docs = "Stop a stack, or some of its services: xynolog stop.";
           };
           {
@@ -88,7 +119,7 @@ let v =
             params = "https://xynolog.org/protocol/AuthLoginParams.json";
             result = "https://xynolog.org/protocol/AuthLoginResult.json";
             exclusive = true;
-            sends = [ "notifications/userAction" ];
+            sends = [ "notifications/progress"; "notifications/userAction" ];
             docs =
               "Sign in at the issuer a stack's knowledge base trusts, by the \
                device grant, and keep the session in the launcher's store: \
@@ -100,7 +131,7 @@ let v =
             params = "https://xynolog.org/protocol/AuthLogoutParams.json";
             result = "https://xynolog.org/protocol/AuthLogoutResult.json";
             exclusive = true;
-            sends = [];
+            sends = [ "notifications/progress" ];
             docs = "End the launcher's session for a stack: xynolog logout.";
           };
           {
@@ -108,7 +139,7 @@ let v =
             params = "https://xynolog.org/protocol/IdentityUseraddParams.json";
             result = "https://xynolog.org/protocol/IdentityUseraddResult.json";
             exclusive = true;
-            sends = [];
+            sends = [ "notifications/progress" ];
             docs =
               "Create an account in a local knowledge base's launcher-managed \
                Keycloak realm: xynolog useradd. A supplied password is secret \
@@ -120,7 +151,7 @@ let v =
             params = "https://xynolog.org/protocol/IdentityUsersListParams.json";
             result = "https://xynolog.org/protocol/IdentityUsersListResult.json";
             exclusive = true;
-            sends = [];
+            sends = [ "notifications/progress" ];
             docs =
               "List accounts in one local knowledge base's launcher-managed \
                Keycloak realm. Passwords and tokens are never returned.";
@@ -130,7 +161,7 @@ let v =
             params = "https://xynolog.org/protocol/LogsFollowParams.json";
             result = "https://xynolog.org/protocol/LogsFollowResult.json";
             exclusive = true;
-            sends = [ "notifications/log" ];
+            sends = [ "notifications/progress"; "notifications/log" ];
             docs =
               "Follow a stack's service logs until the client cancels or every \
                source ends: xynolog logs. Exclusive while it finds the \
@@ -141,7 +172,7 @@ let v =
             params = "https://xynolog.org/protocol/SettingsListParams.json";
             result = "https://xynolog.org/protocol/SettingsListResult.json";
             exclusive = true;
-            sends = [];
+            sends = [ "notifications/progress" ];
             docs = "Every setting the launcher keeps: xynolog settings.";
           };
           {
@@ -149,7 +180,7 @@ let v =
             params = "https://xynolog.org/protocol/SettingsGetParams.json";
             result = "https://xynolog.org/protocol/Setting.json";
             exclusive = true;
-            sends = [];
+            sends = [ "notifications/progress" ];
             docs = "One setting: xynolog settings <name>.";
           };
           {
@@ -157,7 +188,7 @@ let v =
             params = "https://xynolog.org/protocol/SettingsSetParams.json";
             result = "https://xynolog.org/protocol/Setting.json";
             exclusive = true;
-            sends = [];
+            sends = [ "notifications/progress" ];
             docs =
               "Set a setting, checked as a start would check it: xynolog \
                settings <name> <value>.";
@@ -167,7 +198,7 @@ let v =
             params = "https://xynolog.org/protocol/SettingsUnsetParams.json";
             result = "https://xynolog.org/protocol/Setting.json";
             exclusive = true;
-            sends = [];
+            sends = [ "notifications/progress" ];
             docs =
               "Return a setting to its default: xynolog settings <name> \
                --unset.";
@@ -186,7 +217,7 @@ let v =
             params = "https://xynolog.org/protocol/ServiceHostParams.json";
             result = "https://xynolog.org/protocol/ServiceHostResult.json";
             exclusive = false;
-            sends = [];
+            sends = [ "notifications/progress" ];
             docs =
               "Where this machine and a run's instance meet under a runtime: \
                the host address an instance's ports are published on and its \
@@ -199,7 +230,11 @@ let v =
             result = "https://xynolog.org/protocol/ServiceRunResult.json";
             exclusive = true;
             sends =
-              [ "notifications/serviceStarted"; "notifications/serviceOutput" ];
+              [
+                "notifications/progress";
+                "notifications/serviceStarted";
+                "notifications/serviceOutput";
+              ];
             docs =
               "Run one instance of a knowledge base's own service once, from \
                the image its stack documents name, unsupervised, on the \
@@ -212,7 +247,7 @@ let v =
             params = "https://xynolog.org/protocol/ServiceSignalParams.json";
             result = "https://xynolog.org/protocol/ServiceSignalResult.json";
             exclusive = false;
-            sends = [];
+            sends = [ "notifications/progress" ];
             docs =
               "Send a run's instance SIGTERM, then SIGKILL if it outlives 15 \
                seconds, or SIGKILL at once: xynolog signal.";

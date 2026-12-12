@@ -254,6 +254,58 @@ let v =
                    });
           };
           {
+            name = "runtimes.status is answered with each runtime it drives";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":26,\"method\":\"runtimes.status\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}";
+            answer = Some (Result { id = `Int 26 });
+          };
+          {
+            name = "runtime.start names the runtime it starts";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":27,\"method\":\"runtime.start\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}";
+            answer =
+              Some
+                (Error
+                   {
+                     id = Some (`Int 27);
+                     error =
+                       {
+                         code = -32602;
+                         data =
+                           Some
+                             {
+                               code = "control.invalid-params";
+                               retryable = false;
+                               fields = Some [ "/runtime" ];
+                               supported = None;
+                             };
+                       };
+                   });
+          };
+          {
+            name = "runtime.start refuses a runtime the launcher does not drive";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":28,\"method\":\"runtime.start\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"runtime\":\"lxc\"}}";
+            answer =
+              Some
+                (Error
+                   {
+                     id = Some (`Int 28);
+                     error =
+                       {
+                         code = -32602;
+                         data =
+                           Some
+                             {
+                               code = "control.invalid-params";
+                               retryable = false;
+                               fields = Some [ "/runtime" ];
+                               supported = None;
+                             };
+                       };
+                   });
+          };
+          {
             name = "a codespace target names its repository";
             line =
               "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"stack.stop\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"target\":{\"kind\":\"codespace\"}}}";
