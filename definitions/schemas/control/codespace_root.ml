@@ -27,10 +27,6 @@ let v =
              Author.schema
                ~description:"Whether the registry (roots.json) records it."
                ~type_:[ Boolean ] () );
-           ( "running",
-             Author.schema
-               ~description:"Whether a stack of it is recorded on this machine."
-               ~type_:[ Boolean ] () );
            ( "did",
              Author.schema
                ~ref_:(Author.ref_at Discovered_kb.v "/properties/did")
@@ -60,5 +56,5 @@ let v =
                  "Whether its knowledge base answers through the forward."
                ~type_:[ Boolean ] () );
          ]
-       ~required:[ "placement"; "repo"; "codespace"; "registered"; "running" ]
+       ~required:[ "placement"; "repo"; "codespace"; "registered" ]
        ~additional_properties:(Boolean_schema false) ())
