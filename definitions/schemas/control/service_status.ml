@@ -94,15 +94,6 @@ let v =
                  "For the issuer the knowledge base signs in at, when it is \
                   the machine's: its realm there."
                ~type_:[ String ] () );
-           ( "startsUnder",
-             Author.schema ~ref_:(Author.ref Runtime.v)
-               ~description:
-                 "For a service several knowledge bases share that keeps a \
-                  record of its own: the runtime a start of it that names none \
-                  would use, the one its record names, else the machine's \
-                  choice (runtimes.status's chosen). Absent when there is \
-                  none."
-               () );
            ( "serves",
              Author.schema
                ~description:
