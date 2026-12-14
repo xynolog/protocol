@@ -27,8 +27,10 @@ let v =
              Author.schema ~ref_:(Author.ref Runtime.v)
                ~description:
                  "The runtime a start that names none uses for a knowledge \
-                  base whose record names none: the preference, else the first \
-                  of runtimes this machine has. Absent when there is none."
+                  base whose record names none, and for a service several \
+                  knowledge bases share when no knowledge base's start starts \
+                  it: the preference, else the first of runtimes this machine \
+                  has. Absent when there is none."
                () );
          ]
        ~required:[ "runtimes" ] ~additional_properties:(Boolean_schema false) ())

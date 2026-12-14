@@ -15,8 +15,7 @@ let v =
              Author.schema ~ref_:(Author.ref Runtime.v)
                ~description:
                  "The container runtime to ask, as --runtime names it. Absent: \
-                  the one the stack's record names, else the first installed \
-                  one."
+                  the machine's (runtimes.status's chosen)."
                () );
          ]
        ~required:[ "apiVersion" ] ~additional_properties:(Boolean_schema false)
