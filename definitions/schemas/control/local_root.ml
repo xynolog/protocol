@@ -5,7 +5,7 @@ let v =
     (Author.schema ~title:"LocalRoot"
        ~description:
          "A local root: a clone of a knowledge base on this machine, \
-          registered, running, or both."
+          registered, with a stack recorded, or both."
        ~type_:[ Object ]
        ~properties:
          [
@@ -33,9 +33,12 @@ let v =
              Author.schema
                ~description:"Whether the registry (roots.json) records it."
                ~type_:[ Boolean ] () );
-           ( "running",
+           ( "recorded",
              Author.schema
-               ~description:"Whether a stack of it is recorded on this machine."
+               ~description:
+                 "Whether a stack of it is recorded on this machine, whether \
+                  or not any of its containers run. status.snapshot says \
+                  whether it runs."
                ~type_:[ Boolean ] () );
            ( "lastUsed",
              Author.schema
@@ -72,5 +75,5 @@ let v =
                ~items:(Author.schema ~type_:[ String ] ())
                () );
          ]
-       ~required:[ "placement"; "path"; "present"; "registered"; "running" ]
+       ~required:[ "placement"; "path"; "present"; "registered"; "recorded" ]
        ~additional_properties:(Boolean_schema false) ())
