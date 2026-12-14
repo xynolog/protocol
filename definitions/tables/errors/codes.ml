@@ -472,7 +472,7 @@ let v =
                 retryable = false;
               };
               {
-                code = "control.stack-not-running";
+                code = "control.stack-not-recorded";
                 docs =
                   "The request needs a stack of its target recorded on this \
                    machine, and none is.";
@@ -480,7 +480,7 @@ let v =
                 retryable = true;
               };
               {
-                code = "control.stack-running";
+                code = "control.stack-recorded";
                 docs =
                   "The request would change what a recorded stack depends on: \
                    stop the stack first.";

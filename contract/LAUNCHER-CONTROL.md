@@ -137,10 +137,10 @@ checks that a path named here exists.
   *Held by `cli/internal/launcher/control_census_test.go`.*
 - **E3.** A request is `retryable` when it can succeed if it is sent again,
   unchanged, after something outside it changes. Examples: a stack that is not
-  running, a start in progress elsewhere, a runtime or dependency that is
+  recorded, a start in progress elsewhere, a runtime or dependency that is
   missing, a knowledge base, issuer or forward that does not answer,
   unreadable state, a stack still
-  running that must stop first, a sign-in that failed, or the launcher's own
+  recorded that must stop first, a sign-in that failed, or the launcher's own
   failure. Each control code's `retryable` in `definitions/tables/errors/codes.ml` says whether it is,
   and the data's `retryable` is that code's.
   *Held by `definitions/tables/control/request_cases.ml` for a refusal of params; for
