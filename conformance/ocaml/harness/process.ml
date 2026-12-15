@@ -232,20 +232,21 @@ let exited_text t =
   | Some None -> "a signal"
   | None -> "nothing yet"
 
-(* [check ()], asked by a wait on [t]. When it raises, [t] is killed first
-   and what it raised is raised again: a start a check fails leaves nothing
-   running where the next start would serve. *)
-let asked t check =
-  match check () with
+(* [wait ()], killing [t] when it fails, however it fails, and failing then
+   with what it failed with: a process whose wait failed is handed to no one,
+   so no one else would stop it, and the next process started on its port
+   would find it there. *)
+let killed_if_failing t wait =
+  match wait () with
   | answer -> answer
   | exception failure ->
-      let trace = Printexc.get_raw_backtrace () in
+      let backtrace = Printexc.get_raw_backtrace () in
       Eio.Cancel.protect (fun () -> crash t);
-      Printexc.raise_with_backtrace failure trace
+      Printexc.raise_with_backtrace failure backtrace
 
 (* Wait until [ready] answers, every 50 ms: fail with its output when it exits
-   first, or after [timeout] seconds, killing it. When [ready] raises, it is
-   killed, and the failure is what [ready] raised. *)
+   first, or after [timeout] seconds, and with what [ready] raised when it
+   raises. A wait that fails, however it fails, kills it. *)
 let until_ready t ~timeout what ready =
   let deadline = Run.now () +. timeout in
   let rec poll () =
@@ -254,42 +255,39 @@ let until_ready t ~timeout what ready =
         (Printf.sprintf "the %s exited before %s (%s):\n%s" t.name what
            (exited_text t)
            (String.concat "\n" (output t)))
-    else if asked t ready then ()
-    else if Run.now () > deadline then (
-      crash t;
+    else if ready () then ()
+    else if Run.now () > deadline then
       failwith
         (Printf.sprintf "the %s did not %s in time:\n%s" t.name what
-           (String.concat "\n" (output t))))
+           (String.concat "\n" (output t)))
     else (
       Run.sleep 0.05;
       poll ())
   in
-  poll ()
+  killed_if_failing t poll
 
 (* Wait for [t], which must refuse to start, to exit without serving:
    [serving] says whether it answers where it would. One that serves, or has
-   neither served nor exited after [timeout] seconds, is killed and is a
-   failure; when [serving] raises, it is killed, and the failure is what
-   [serving] raised. Its exit code (None when a signal ended it). *)
+   neither served nor exited after [timeout] seconds, is a failure, and a
+   [serving] that raises fails it with what it raised. A wait that fails,
+   however it fails, kills it. Its exit code (None when a signal ended it). *)
 let refused t ~timeout serving =
   let deadline = Run.now () +. timeout in
   let rec watch () =
     if not (running t) then Eio.Promise.await t.exited
-    else if asked t serving then (
-      crash t;
+    else if serving () then
       failwith
         (Printf.sprintf
            "the %s served although it should have refused to start:\n%s" t.name
-           (String.concat "\n" (output t))))
-    else if Run.now () > deadline then (
-      crash t;
+           (String.concat "\n" (output t)))
+    else if Run.now () > deadline then
       failwith
         (Printf.sprintf
            "the %s had neither refused to start nor served after %g s:\n%s"
            t.name timeout
-           (String.concat "\n" (output t))))
+           (String.concat "\n" (output t)))
     else (
       Run.sleep 0.05;
       watch ())
   in
-  watch ()
+  killed_if_failing t watch

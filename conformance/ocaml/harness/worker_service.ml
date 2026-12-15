@@ -79,7 +79,7 @@ let http t meth path = Call.reach t.origin meth path
 
 (* Wait until its health answers 200. Fails, with what it wrote, when it
    exits first, or when its health has not answered within [timeout]
-   seconds: it is then killed. *)
+   seconds; a wait that fails kills it. *)
 let healthy ?(timeout = 30.0) t =
   Process.until_ready t.process ~timeout "serve its health" (fun () ->
       match http t "GET" "/health" with
@@ -92,7 +92,6 @@ let start (l : launch) =
   let t = spawn l in
   (try healthy t
    with failure ->
-     Process.crash t.process;
      Gateway.remove t.dir;
      raise failure);
   t
