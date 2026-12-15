@@ -116,15 +116,23 @@ let held channel payload =
         (Printf.sprintf "%s carried a payload that is %s: %s" channel said
            (Call.shown (Yojson.Safe.to_string payload)))
 
-let python what services =
-  match List.assoc_opt "python" services with
-  | Some service -> service
-  | None ->
-      failwith
-        (Printf.sprintf
-           "the librarian suite starts the Python %s, and the implementations \
-            file does not name it"
-           what)
+(* What a run starts: the Librarian, and the Weaver and the Smelter that
+   write what it reads. *)
+type services = {
+  librarian_service : string list;
+  weaver_service : Implementations.weaver;
+  smelter_service : string list;
+}
+
+let services (implementations : Implementations.t) =
+  let only service entries =
+    Implementations.only ~suite:"librarian" service entries
+  in
+  {
+    librarian_service = only "Librarian" implementations.librarians;
+    weaver_service = only "Weaver" implementations.weavers;
+    smelter_service = only "Smelter" implementations.smelters;
+  }
 
 (* ── The Librarian ──────────────────────────────────────────────────── *)
 
@@ -613,10 +621,11 @@ let failed ?as_ ?timeout t operation payload =
 
 (* The world's parts, nothing started yet but its Archivist world and its
    stand-ins. *)
-let assemble (implementations : Implementations.t) command =
+let assemble (implementations : Implementations.t) =
   let stores = stores () in
-  let weaver_service = python "Weaver" implementations.weavers in
-  let smelter_command = python "Smelter" implementations.smelters in
+  let { librarian_service; weaver_service; smelter_service } =
+    services implementations
+  in
   let catalogue =
     match implementations.model_catalogue with
     | Some file -> file
@@ -748,7 +757,7 @@ let assemble (implementations : Implementations.t) command =
     {
       kb;
       stores;
-      command;
+      command = librarian_service;
       base =
         {
           document;
@@ -792,7 +801,7 @@ let assemble (implementations : Implementations.t) command =
         };
       smelter =
         {
-          smelter_command;
+          smelter_command = smelter_service;
           smelter_document =
             (fun cursors ->
               `Assoc
@@ -880,8 +889,8 @@ let close t =
 (* A world, its stores emptied before either writer runs, and the writers
    started before the reader. What was started is stopped when a start
    fails, and the failure reported is the first one. *)
-let create implementations command =
-  let t = assemble implementations command in
+let create implementations =
+  let t = assemble implementations in
   match
     clear_stores t;
     start_weaver t;

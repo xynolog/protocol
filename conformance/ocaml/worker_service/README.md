@@ -13,11 +13,12 @@ driver. This one holds the service: how it boots, what it claims, what it asks
 a model, what it commits, how it ends a job, how it stops.
 
 The suite imports nothing from a Worker service, and nothing a Worker service
-is built on. What names one is its entry in `workerServices` in the run's
-[implementations file](../../README.md#implementation-manifest). Xynolog's
-names the Python service, `python -P -m xynolog_worker` by the interpreter of
-its project's environment, built in the consumer repository. Every case runs
-against every entry.
+is built on. What names one is the one entry of `workerServices` in the run's
+[implementations file](../../README.md#implementation-manifest), whatever its
+name; the suite refuses a file whose `workerServices` names none, or more than
+one. Xynolog's names the Python service, `python -P -m xynolog_worker` by the
+interpreter of its project's environment, built in the consumer repository.
+Another implementation is judged by a run of its own, with a file of its own.
 
 A Worker service is given its settings as the protocol's configuration
 document, [`WorkerConfig`](../../../definitions/schemas/worker/worker_config.ml), at the
@@ -230,9 +231,9 @@ hide.
 
 ## Adding an implementation
 
-Name its command in `workerServices` in an implementations file, built in
-the repository that owns it. It is started as the one there is:
-`<command> --config <document>`, with the variables
+Name its command as the one entry of `workerServices` in an implementations
+file of its own, built in the repository that owns it. It is started as
+Xynolog's is: `<command> --config <document>`, with the variables
 [WORKER-SERVICE.md § Environment](../../../contract/WORKER-SERVICE.md#environment)
 names, any variable its document's `apiKeyEnv` names, and `PATH`. It passes
 every case unchanged.

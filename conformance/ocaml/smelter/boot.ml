@@ -29,7 +29,9 @@ let required =
     ( "the variable its token for the vector database is in",
       [ "vectors"; "tokenEnv" ],
       "Missing required property: tokenEnv" );
-    ("the embedding provider's kind", [ "embedding"; "type" ], "embedding");
+    ( "the embedding provider's kind",
+      [ "embedding"; "type" ],
+      "Missing required property: type" );
     ( "the embedding provider's model",
       [ "embedding"; "model" ],
       "Missing required property: model" );
@@ -37,16 +39,6 @@ let required =
       [ "embedding"; "baseUrl" ],
       "Missing required property: baseUrl" );
     ("how many PDFs it works on at once", [ "pdfsAtOnce" ], "pdfsAtOnce");
-  ]
-
-(* Why images bb38209 fails a case of [required]: a member its document
-   lacks is named without the member it is in. *)
-let known_without_parent =
-  [
-    ( [ "embedding"; "type" ],
-      "images bb38209 says \"Missing required property: type\" of a document \
-       without embedding.type, naming the member without embedding, which \
-       holds it" );
   ]
 
 let health_of_itself (w : W.t) =
@@ -266,7 +258,6 @@ let tests implementations =
       @ List.map
           (fun (what, path, said) ->
             Case.case
-              ?known:(List.assoc_opt path known_without_parent)
               (Printf.sprintf
                  "refuses to start without %s, and says which is missing" what)
               (without_setting path said))

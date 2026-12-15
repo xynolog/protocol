@@ -864,16 +864,13 @@ type t = {
   served : served Dynarray.t;
 }
 
-let python (implementations : Implementations.t) =
-  match List.assoc_opt "python" implementations.workers with
-  | Some command -> command
-  | None ->
-      failwith
-        "the worker-service suite starts the Python Worker service, and the \
-         implementations file does not name it"
+(* The Worker service a run starts. *)
+let implementation (implementations : Implementations.t) =
+  Implementations.only ~suite:"worker-service" "Worker service"
+    implementations.workers
 
 let create (implementations : Implementations.t) =
-  let command = python implementations in
+  let command = implementation implementations in
   let catalogue =
     match implementations.model_catalogue with
     | Some file -> file

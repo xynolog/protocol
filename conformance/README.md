@@ -17,7 +17,7 @@ dune build --root conformance/ocaml
 ./conformance/ocaml/_build/default/bin/main.exe worker-service --implementations /path/to/worker-service.implementations.json
 ```
 
-The manifest can name several implementations in one run. A suite refuses to start if the manifest is missing or malformed. It does not infer a current/default configuration.
+The manifest can name several SDKs in one run, and the SDK and worker suites run every one. A service suite (worker-service, weaver, smelter, librarian) starts the one entry of each service map it reads, whatever its name, and refuses a map that names none or more than one: another implementation is judged by a run of its own, with a file of its own. A map the run's suite does not read may be empty, as each is in the example. A suite refuses to start if the manifest is missing or malformed. It does not infer a current/default configuration.
 
 ## Runtime requirements
 
