@@ -493,6 +493,7 @@ let tests _env =
     ]
   @ Otlp_cases.tests @ Implementations_cases.tests @ Issuer_cases.tests
   @ Net_cases.tests @ Protocol_cases.tests @ Trace_cases.tests
+  @ Process_cases.tests
 
 let () =
   Suite.main ~project:"xynolog-conformance-harness" ~workers:4 ~argv:Sys.argv
