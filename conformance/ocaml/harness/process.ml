@@ -232,9 +232,10 @@ let exited_text t =
   | Some None -> "a signal"
   | None -> "nothing yet"
 
-(* [wait ()], killing [t] when it fails, however it fails: a process whose
-   wait failed is handed to no one, so no one else would stop it, and the
-   next process started on its port would find it there. *)
+(* [wait ()], killing [t] when it fails, however it fails, and failing then
+   with what it failed with: a process whose wait failed is handed to no one,
+   so no one else would stop it, and the next process started on its port
+   would find it there. *)
 let killed_if_failing t wait =
   match wait () with
   | answer -> answer
@@ -244,8 +245,8 @@ let killed_if_failing t wait =
       Printexc.raise_with_backtrace failure backtrace
 
 (* Wait until [ready] answers, every 50 ms: fail with its output when it exits
-   first, or after [timeout] seconds. A wait that fails, by a failure of
-   [ready] too, kills it. *)
+   first, or after [timeout] seconds, and with what [ready] raised when it
+   raises. A wait that fails, however it fails, kills it. *)
 let until_ready t ~timeout what ready =
   let deadline = Run.now () +. timeout in
   let rec poll () =
@@ -267,9 +268,9 @@ let until_ready t ~timeout what ready =
 
 (* Wait for [t], which must refuse to start, to exit without serving:
    [serving] says whether it answers where it would. One that serves, or has
-   neither served nor exited after [timeout] seconds, is a failure; a wait
-   that fails, by a failure of [serving] too, kills it. Its exit code (None
-   when a signal ended it). *)
+   neither served nor exited after [timeout] seconds, is a failure, and a
+   [serving] that raises fails it with what it raised. A wait that fails,
+   however it fails, kills it. Its exit code (None when a signal ended it). *)
 let refused t ~timeout serving =
   let deadline = Run.now () +. timeout in
   let rec watch () =
