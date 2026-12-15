@@ -139,6 +139,86 @@ let refuses () =
   fails "a file that gives a tier that is none" shape (fun () ->
       Implementations.read (fst (written (text tier))))
 
+(* A program of /opt, as a service's entry names it. *)
+let program name = command [ "/opt/" ^ name ]
+
+(* A Weaver's entry, its program [name]. *)
+let weaver name =
+  `Assoc [ ("command", program name); ("healthPort", `Int 24999) ]
+
+(* One implementation of each service, each named for its image. *)
+let services =
+  [
+    ("workerServices", [ ("worker", program "worker") ]);
+    ("weaverServices", [ ("weaver", weaver "weaver") ]);
+    ("smelterServices", [ ("smelter", program "smelter") ]);
+    ("librarianServices", [ ("librarian", program "librarian") ]);
+  ]
+
+(* A complete file, one implementation of each service, but [key]'s map
+   holding [entries], as read. *)
+let read_with key entries =
+  let members =
+    List.map
+      (fun (member, value) ->
+        match List.assoc_opt member services with
+        | None -> (member, value)
+        | Some _ when member = key -> (member, `Assoc entries)
+        | Some one -> (member, `Assoc one))
+      (complete "/opt/")
+  in
+  Implementations.read (fst (written (text members)))
+
+(* [take], how the [suite] suite takes its implementation of what [key]'s
+   map names, finds the map's one entry, whatever its name, and is
+   [expected]; and refuses a map of none or of two. The decoder reads every
+   one of those files: it holds no map to a size. *)
+let takes_one ~suite ~key ~entry ~name ~expected take =
+  check
+    (Printf.sprintf "the %s suite takes the one entry of %s, named %s" suite key
+       name)
+    (take (read_with key [ (name, entry name) ]) = expected);
+  let none = read_with key [] in
+  fails
+    (Printf.sprintf "the %s suite given no entry of %s" suite key)
+    ("^the " ^ suite ^ " suite .*names none")
+    (fun () -> take none);
+  let two = read_with key [ ("python", entry "python"); (name, entry name) ] in
+  fails
+    (Printf.sprintf "the %s suite given two entries of %s" suite key)
+    ("^the " ^ suite ^ " suite .*names 2")
+    (fun () -> take two)
+
+let smelter_takes_one () =
+  takes_one ~suite:"smelter" ~key:"smelterServices" ~entry:program
+    ~name:"smelter" ~expected:[ "/opt/smelter" ] Smelter_world.python
+
+let weaver_takes_one () =
+  takes_one ~suite:"weaver" ~key:"weaverServices" ~entry:weaver ~name:"weaver"
+    ~expected:
+      { Implementations.command = [ "/opt/weaver" ]; health_port = 24999 }
+    Weaver_world.python
+
+let worker_service_takes_one () =
+  takes_one ~suite:"worker-service" ~key:"workerServices" ~entry:program
+    ~name:"worker" ~expected:[ "/opt/worker" ] Worker_service_world.python
+
+let librarian_takes_one () =
+  takes_one ~suite:"librarian" ~key:"librarianServices" ~entry:program
+    ~name:"librarian" ~expected:[ "/opt/librarian" ]
+    (fun (file : Implementations.t) ->
+      Librarian_world.python "Librarian" file.librarians);
+  takes_one ~suite:"librarian" ~key:"weaverServices" ~entry:weaver
+    ~name:"weaver"
+    ~expected:
+      { Implementations.command = [ "/opt/weaver" ]; health_port = 24999 }
+    (fun (file : Implementations.t) ->
+      Librarian_world.python "Weaver" file.weavers);
+  takes_one ~suite:"librarian" ~key:"smelterServices" ~entry:program
+    ~name:"smelter" ~expected:[ "/opt/smelter" ]
+    (fun (file : Implementations.t) ->
+      Librarian_world.python "Smelter" file.smelters)
+
 let tests =
   [
     Testo.create ~category:[ "implementations" ]
@@ -153,4 +233,20 @@ let tests =
       "refuses a file that is not JSON, lacks a key, has one it does not know, \
        or gives a tier that is none"
       refuses;
+    Testo.create ~category:[ "implementations" ]
+      "the smelter suite takes the one Smelter the file names, whatever its \
+       name, and refuses none or two"
+      smelter_takes_one;
+    Testo.create ~category:[ "implementations" ]
+      "the weaver suite takes the one Weaver the file names, whatever its \
+       name, and refuses none or two"
+      weaver_takes_one;
+    Testo.create ~category:[ "implementations" ]
+      "the worker-service suite takes the one Worker service the file names, \
+       whatever its name, and refuses none or two"
+      worker_service_takes_one;
+    Testo.create ~category:[ "implementations" ]
+      "the librarian suite takes the one Librarian, Weaver and Smelter the \
+       file names, whatever their names, and refuses none or two of any"
+      librarian_takes_one;
   ]
