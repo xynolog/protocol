@@ -55,13 +55,9 @@ let database () =
   in
   (named "NEO4J_HOST", named graph_password)
 
-let python (implementations : Implementations.t) =
-  match List.assoc_opt "python" implementations.weavers with
-  | Some service -> service
-  | None ->
-      failwith
-        "the weaver suite starts the Python Weaver, and the implementations \
-         file does not name it"
+(* The Weaver a run starts. *)
+let implementation (implementations : Implementations.t) =
+  Implementations.only ~suite:"weaver" "Weaver" implementations.weavers
 
 let fresh_home () = Filename.temp_dir "conformance-weaver-" ""
 
@@ -308,7 +304,7 @@ let close t =
    first one. *)
 let create (implementations : Implementations.t) =
   let host, password = database () in
-  let service = python implementations in
+  let service = implementation implementations in
   let secret = Fresh.hex 24 in
   let kb =
     Archivist_world.create ~git_sync:false ~gateway:implementations.gateway

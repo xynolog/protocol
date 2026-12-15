@@ -68,13 +68,9 @@ let database () =
   Qdrant.guarded database;
   database
 
-let python (implementations : Implementations.t) =
-  match List.assoc_opt "python" implementations.smelters with
-  | Some service -> service
-  | None ->
-      failwith
-        "the smelter suite starts the Python Smelter, and the implementations \
-         file does not name it"
+(* The Smelter a run starts. *)
+let implementation (implementations : Implementations.t) =
+  Implementations.only ~suite:"smelter" "Smelter" implementations.smelters
 
 (* ── The process ────────────────────────────────────────────────────── *)
 
@@ -549,7 +545,7 @@ let close t =
    first one. *)
 let create (implementations : Implementations.t) =
   let database = database () in
-  let command = python implementations in
+  let command = implementation implementations in
   let secret = Fresh.hex 24 in
   let kb =
     Archivist_world.create ~git_sync:false ~gateway:implementations.gateway

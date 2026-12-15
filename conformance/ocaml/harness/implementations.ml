@@ -127,3 +127,26 @@ let read file =
             ("The implementations file is not of the shape \
               conformance/ocaml/harness/implementations.ml reads: "
             ^ Decode.error_to_string error))
+
+(* The one implementation of a service that the [suite] suite starts: the
+   only entry of its map, whatever its name. A second implementation is
+   judged by a run of its own, with a file of its own. So a suite refuses a
+   map of none or of several when it takes its entry, and the decoder holds
+   no map to a size: a file whose service maps are empty serves every suite
+   that starts none. *)
+let only ~suite service = function
+  | [ (_, implementation) ] -> implementation
+  | [] ->
+      failwith
+        (Printf.sprintf
+           "the %s suite starts the one %s the implementations file names, and \
+            it names none"
+           suite service)
+  | entries ->
+      failwith
+        (Printf.sprintf
+           "the %s suite starts the one %s the implementations file names, and \
+            it names %d: %s. Another implementation is judged by a run of its \
+            own, with a file of its own"
+           suite service (List.length entries)
+           (String.concat ", " (List.map fst entries)))

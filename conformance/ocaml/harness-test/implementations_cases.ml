@@ -1,6 +1,7 @@
 (* The implementations manifest: how a run names what it tests, without
    editing the kit. A file anywhere is read, its paths resolved against its
-   own directory, and anything else refused before a suite starts. *)
+   own directory, and anything else refused before a suite starts. A
+   service suite takes the one entry of each service map it reads. *)
 
 open Xynolog_conformance
 open Expect
@@ -191,33 +192,34 @@ let takes_one ~suite ~key ~entry ~name ~expected take =
 
 let smelter_takes_one () =
   takes_one ~suite:"smelter" ~key:"smelterServices" ~entry:program
-    ~name:"smelter" ~expected:[ "/opt/smelter" ] Smelter_world.python
+    ~name:"smelter" ~expected:[ "/opt/smelter" ] Smelter_world.implementation
 
 let weaver_takes_one () =
   takes_one ~suite:"weaver" ~key:"weaverServices" ~entry:weaver ~name:"weaver"
     ~expected:
       { Implementations.command = [ "/opt/weaver" ]; health_port = 24999 }
-    Weaver_world.python
+    Weaver_world.implementation
 
 let worker_service_takes_one () =
   takes_one ~suite:"worker-service" ~key:"workerServices" ~entry:program
-    ~name:"worker" ~expected:[ "/opt/worker" ] Worker_service_world.python
+    ~name:"worker" ~expected:[ "/opt/worker" ]
+    Worker_service_world.implementation
 
 let librarian_takes_one () =
   takes_one ~suite:"librarian" ~key:"librarianServices" ~entry:program
     ~name:"librarian" ~expected:[ "/opt/librarian" ]
     (fun (file : Implementations.t) ->
-      Librarian_world.python "Librarian" file.librarians);
+      (Librarian_world.services file).librarian_service);
   takes_one ~suite:"librarian" ~key:"weaverServices" ~entry:weaver
     ~name:"weaver"
     ~expected:
       { Implementations.command = [ "/opt/weaver" ]; health_port = 24999 }
     (fun (file : Implementations.t) ->
-      Librarian_world.python "Weaver" file.weavers);
+      (Librarian_world.services file).weaver_service);
   takes_one ~suite:"librarian" ~key:"smelterServices" ~entry:program
     ~name:"smelter" ~expected:[ "/opt/smelter" ]
     (fun (file : Implementations.t) ->
-      Librarian_world.python "Smelter" file.smelters)
+      (Librarian_world.services file).smelter_service)
 
 let tests =
   [

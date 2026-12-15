@@ -6,12 +6,15 @@ Xynolog does: on the bus, at its providers, and at its health port. It checks
 what the Librarian does against
 [contract/LIBRARIAN.md](../../../contract/LIBRARIAN.md).
 
-The suite imports nothing from a Librarian. What names one is its entry in
-`librarianServices` in the run's
-[implementations file](../../README.md#implementation-manifest). Xynolog's names
-the Librarian in Python (the consumer repository), run by the interpreter of
-its project's locked environment. The Weaver and the Smelter it starts are the
-file's `python` entries in `weaverServices` and `smelterServices`.
+The suite imports nothing from a Librarian. What names one is the one entry
+of `librarianServices` in the run's
+[implementations file](../../README.md#implementation-manifest), whatever its
+name. Xynolog's names the Librarian in Python (the consumer repository), run
+by the interpreter of its project's locked environment. The Weaver and the
+Smelter it starts are the one entry of `weaverServices` and the one of
+`smelterServices`. The suite refuses a file in which any of the three maps
+names none, or more than one: another implementation is judged by a run of
+its own, with a file of its own.
 
 A Librarian writes nothing, so the suite reads no store to judge it. What a
 Librarian reads, the graph and the vector index, is written here by the two

@@ -7,11 +7,12 @@ embedding provider and at its health port. It checks what the Smelter does
 against [contract/SMELTER.md](../../../contract/SMELTER.md).
 
 The suite imports nothing from a Smelter, and nothing a Smelter is built on.
-What names one is its entry in `smelterServices` in the run's
-[implementations file](../../README.md#implementation-manifest). Xynolog's
-names the Smelter in Python, run by the interpreter of its project's locked
-environment, built in the consumer repository. Another implementation joins
-by adding its entry.
+What names one is the one entry of `smelterServices` in the run's
+[implementations file](../../README.md#implementation-manifest), whatever its
+name; the suite refuses a file whose `smelterServices` names none, or more
+than one. Xynolog's names the Smelter in Python, run by the interpreter of
+its project's locked environment, built in the consumer repository. Another
+implementation is judged by a run of its own, with a file of its own.
 
 A Smelter is given its settings as the protocol's configuration document,
 [`SmelterConfig`](../../../definitions/schemas/smelter/smelter_config.ml), at the path

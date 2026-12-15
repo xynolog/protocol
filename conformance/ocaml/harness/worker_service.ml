@@ -1,11 +1,11 @@
-(* Starting and stopping Worker service processes. A Worker service is one
-   of the implementations file's [workerServices], [--config <document>] and
-   an environment. The document is the spec's WorkerConfig, held to its
-   schema before the worker is started; a case that needs a broken document
-   writes [verbatim] instead. The environment holds what
-   specs/src/service-environment/variables.json lists for the worker, the
-   provider keys its document names, and PATH; nothing else from the
-   harness's own. *)
+(* Starting and stopping Worker service processes. A Worker service is the
+   one entry of the implementations file's [workerServices],
+   [--config <document>] and an environment. The document is the spec's
+   WorkerConfig, held to its schema before the worker is started; a case
+   that needs a broken document writes [verbatim] instead. The environment
+   holds what specs/src/service-environment/variables.json lists for the
+   worker, the provider keys its document names, and PATH; nothing else
+   from the harness's own. *)
 
 (* What a case writes as the document in place of the settings: JSON that
    is no WorkerConfig, or text that is no JSON. *)

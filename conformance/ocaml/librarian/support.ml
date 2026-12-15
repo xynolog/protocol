@@ -22,11 +22,8 @@ let answer response = Ollama.Answer { response; stop = Done; usage = None }
 
 (* A file's world: one Librarian world, made for the file's first case. *)
 let world_of file implementations =
-  let command =
-    W.python "Librarian" implementations.Implementations.librarians
-  in
   Suite.world ("librarian/" ^ file)
-    ~make:(fun () -> W.create implementations command)
+    ~make:(fun () -> W.create implementations)
     ~close:W.close
 
 (* What [asking] came to, and how many milliseconds it took. *)
