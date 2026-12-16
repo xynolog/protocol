@@ -1,8 +1,8 @@
-(* What each variable specs/src/service-environment/variables.json lists for
-   the dispatcher changes, seen from outside. Each case runs a dispatcher
-   world of its own with the environment it is about, and makes the
-   dispatcher answer one request: a job:status-requested for a job it does
-   not have. Its service account, XYNOLOG_OIDC_CLIENT_ID and
+(* What each variable definitions/tables/service_environment/variables.ml
+   lists for the dispatcher changes, seen from outside. Each case runs a
+   dispatcher world of its own with the environment it is about, and makes
+   the dispatcher answer one request: a job:status-requested for a job it
+   does not have. Its service account, XYNOLOG_OIDC_CLIENT_ID and
    XYNOLOG_OIDC_CLIENT_SECRET, is boot.ml's.
 
    A span is told by what it carries rather than by name: its kind, and the
