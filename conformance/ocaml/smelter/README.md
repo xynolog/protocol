@@ -163,6 +163,15 @@ case about what happens while the reconcile runs starts the Smelter to
   list, all of it under the resource the table lists for it, with
   `xynolog.kb` the DID of the knowledge base its document names; and its
   gauge of the index comes to say the number of points the index holds.
+- **What its environment changes** ([`environment.ml`](environment.ml)):
+  each variable SMELTER.md § Environment lists beside its service account,
+  its token and where it exports, by name: the name it exports under, and
+  `xynolog-smelter` without one; that it exports nothing and writes no span
+  or metric with neither an endpoint nor the console exporter, and exports
+  nothing when its SDK is disabled; its spans, and its metrics alone, written
+  to its output; a bus log line for the decision it signals, and none
+  unasked; and the restarts it reports from its supervisor's events log, and
+  that without both the log and the name it reports none.
 
 A case the Smelter this suite is held to is known to fail says why, and
 fails the run once it passes.

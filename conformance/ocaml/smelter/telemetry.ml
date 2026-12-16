@@ -30,13 +30,7 @@ let exports_exactly_the_table otlp (w : W.t) =
      delivered and applies, and the decision it then signals. *)
   let id = W.created w "A Smelter says what it has done.\n" plain in
   ignore (W.settled w id : Yojson.Safe.t);
-  let signalled =
-    Protocol.span_name "bus.emit:{channel}" [ ("channel", "smelt:settled") ]
-  in
-  let span =
-    Run.eventually "the span of a decision it signalled" 15.0 (fun () ->
-        Dynarray.find_opt (fun (s : Otlp.span) -> s.name = signalled) otlp.spans)
-  in
+  let span = signal_span otlp in
   Check.that "the span is exported under the Smelter's name"
     (List.assoc_opt "service.name" span.resource
     = Some (Otlp.Text "xynolog-smelter"));

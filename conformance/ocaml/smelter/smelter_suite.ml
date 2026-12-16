@@ -21,5 +21,6 @@ let suite : Xynolog_conformance.Suite.t =
             Pdf.tests;
             Reconcile.tests;
             Telemetry.tests;
+            Environment.tests;
           ]);
   }

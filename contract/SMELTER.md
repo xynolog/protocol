@@ -785,7 +785,7 @@ What each telemetry variable does is what the Worker service's does
 ([WORKER-SERVICE.md](./WORKER-SERVICE.md#environment)): the Smelter's code for
 it is the Worker's, held to it by `smelter/tests/test_census.py`.
 
-*Held by `smelter/boot`, `smelter/telemetry` and `smelter/tests/test_census.py`.*
+*Held by `smelter/boot`, `smelter/telemetry`, `smelter/environment` and `smelter/tests/test_census.py`.*
 
 ## Not specified here
 

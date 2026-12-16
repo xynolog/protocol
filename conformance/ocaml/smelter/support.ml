@@ -304,3 +304,20 @@ let annotation_ids points =
        points)
 
 let mentions needle text = Re.execp (Re.compile (Re.str needle)) text
+
+(* ── What it exports ────────────────────────────────────────────────── *)
+
+(* The name of the span of a decision it signals on smelt:settled. *)
+let signalled () =
+  Protocol.span_name "bus.emit:{channel}" [ ("channel", "smelt:settled") ]
+
+(* The span of a decision it signalled, once [otlp] has received it. *)
+let signal_span (otlp : Otlp.t) =
+  Run.eventually "the span of a decision it signalled" 15.0 (fun () ->
+      Dynarray.find_opt
+        (fun (s : Otlp.span) -> s.name = signalled ())
+        otlp.spans)
+
+(* The names of the metrics [otlp] has received. *)
+let metric_names (otlp : Otlp.t) =
+  strs (List.map fst (Dynarray.to_list otlp.metrics))
