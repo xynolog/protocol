@@ -257,10 +257,10 @@ let decision ?reason resource_id checksum outcome =
      ]
     @ match reason with Some r -> [ ("reason", str r) ] | None -> [])
 
-(* The point the table states for one chunk of a plain text, which was not
-   read from pixels: it has no mark of that, and no other member. Each
-   member's name is the table's. *)
-let chunk_point resource_id index text checksum entity_types =
+(* The point the table states for one chunk of a text whose bytes were read
+   as [media_type], and not from pixels: it has no mark of that, and no
+   other member. Each member's name is the table's. *)
+let chunk_point resource_id index text checksum media_type entity_types =
   let named name = Qdrant.payload_member "resources" name in
   `Assoc
     [
@@ -272,7 +272,7 @@ let chunk_point resource_id index text checksum entity_types =
             (named "chunkIndex", `Int index);
             (named "text", str text);
             (named "contentChecksum", str checksum);
-            (named "mediaType", str plain);
+            (named "mediaType", str media_type);
             (named "entityTypes", strs entity_types);
           ] );
     ]
