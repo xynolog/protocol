@@ -1,7 +1,7 @@
 (* Boot, health and shutdown (JOBS.md § Configuration, § Health): the one
    document the dispatcher reads, every way it refuses to start, in the
-   words service-environment/boot-refusals.json states, what its health
-   answers, and a clean stop. *)
+   words definitions/tables/service_environment/boot_refusals.ml states,
+   what its health answers, and a clean stop. *)
 
 open Xynolog_conformance
 open Support

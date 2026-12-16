@@ -122,8 +122,8 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   very views it was left with, byte for byte, served as recorded, and gone
   on from.
 - **Environment** ([`environment.ml`](environment.ml)): what each variable
-  `service-environment/variables.json` lists for the Archivist changes, and
-  that a reply continues its request's trace.
+  `definitions/tables/service_environment/variables.ml` lists for the
+  Archivist changes, and that a reply continues its request's trace.
 - **Telemetry** ([`observability.ml`](observability.ml)): the `bus.recv` and
   `bus.emit` spans its frames make, the depth of what is waiting to be
   published, each git command measured and a staging degradation counted,

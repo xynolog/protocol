@@ -5,11 +5,11 @@
    LibrarianConfig), held to its schema and written into a home directory of
    the process's own; a Librarian that must refuse to start is given one its
    schema may refuse. The environment holds what
-   specs/src/service-environment/variables.json lists for the service, the
-   secrets its document names a variable for, and the process's own home,
-   temporary directory and PATH; nothing else from the harness's own. Each
-   health answer is held to the service's health schema (LibrarianHealth,
-   WeaverHealth, SmelterHealth). *)
+   definitions/tables/service_environment/variables.ml lists for the
+   service, the secrets its document names a variable for, and the
+   process's own home, temporary directory and PATH; nothing else from the
+   harness's own. Each health answer is held to the service's health schema
+   (LibrarianHealth, WeaverHealth, SmelterHealth). *)
 
 let ( // ) = Filename.concat
 let member = Yojson.Safe.Util.member

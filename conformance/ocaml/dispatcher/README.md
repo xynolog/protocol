@@ -82,8 +82,8 @@ job type's retry budget from
 - **Boot** ([`boot.ml`](boot.ml)): every refusal to start, in the table's
   words and its line, the health answer, and a clean stop.
 - **Environment** ([`environment.ml`](environment.ml)): what each variable
-  `service-environment/variables.json` lists for the dispatcher changes, and
-  that a reply continues its request's trace.
+  `definitions/tables/service_environment/variables.ml` lists for the
+  dispatcher changes, and that a reply continues its request's trace.
 - **Telemetry** ([`observability.ml`](observability.ml)): the `bus.recv` and
   `bus.emit` spans a job's frames make, the queue's size by every status the
   spec gives a job, and, last, everything exported held, in both directions,

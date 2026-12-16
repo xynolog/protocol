@@ -4,7 +4,8 @@
    and a document that names one knowledge base twice; and how it ends when
    every knowledge base it serves refuses it before any is confirmed
    (§ Knowledge bases). Its words are worker/messages.json's, and, for a
-   refusal it shares, service-environment/boot-refusals.json's. *)
+   refusal it shares, those of
+   definitions/tables/service_environment/boot_refusals.ml. *)
 
 open Xynolog_conformance
 open Support

@@ -2,8 +2,8 @@
    file's [gateway], [--config <document>] and an environment. The document
    is the spec's GatewayConfig, held to its schema before the gateway is
    started; the environment holds only what
-   specs/src/service-environment/variables.json lists for the gateway, and
-   PATH. *)
+   definitions/tables/service_environment/variables.ml lists for the
+   gateway, and PATH. *)
 
 type plane = Protocol.Service_rows.gateway_config_type
 
@@ -72,8 +72,8 @@ let check_environment service ?(unlisted = []) ~named env =
       failwith
         (Printf.sprintf
            "the suite set %s, which \
-            specs/src/service-environment/variables.json does not list and the \
-            document does not name"
+            definitions/tables/service_environment/variables.ml does not list \
+            and the document does not name"
            (String.concat ", " (List.map fst strays))));
   match List.filter (fun (name, _) -> List.mem name listed) unlisted with
   | [] -> ()

@@ -3,7 +3,7 @@
    [--config <document>] and an environment. The document is the spec's
    WorkerConfig, held to its schema before the worker is started; a case
    that needs a broken document writes [verbatim] instead. The environment
-   holds what specs/src/service-environment/variables.json lists for the
+   holds what definitions/tables/service_environment/variables.ml lists for the
    worker, the provider keys its document names, and PATH; nothing else
    from the harness's own. *)
 

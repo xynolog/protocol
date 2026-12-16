@@ -585,7 +585,8 @@ let metric_name name =
   then failwith ("the spec lists no metric " ^ name);
   name
 
-(* The variables a service reads (service-environment/variables.json). *)
+(* The variables a service reads, as
+   definitions/tables/service_environment/variables.ml lists them. *)
 let service_environment
     (service :
       Tables.Service_environment_variables
@@ -598,7 +599,8 @@ let service_environment
   with
   | [] ->
       failwith
-        "service-environment/variables.json lists no variables for the service"
+        "definitions/tables/service_environment/variables.ml lists no \
+         variables for the service"
   | names -> names
 
 (* A duration client/timing.json states, in milliseconds. *)

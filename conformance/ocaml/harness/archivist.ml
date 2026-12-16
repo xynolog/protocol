@@ -4,7 +4,7 @@
    schema before an Archivist that must serve is started; one a case means
    it to refuse is written as the case gives it.
    The environment holds only what
-   specs/src/service-environment/variables.json lists for the Archivist,
+   definitions/tables/service_environment/variables.ml lists for the Archivist,
    and PATH, which finds its command and git. *)
 
 (* What an Archivist is started with. [args],
