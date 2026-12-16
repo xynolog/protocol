@@ -9,27 +9,17 @@ open Xynolog_conformance
 open Support
 
 (* One case, and judged before the Smelter is stopped: everything it
-   exported for the traffic below, held to the table in both directions. *)
-let exports_exactly_the_table otlp (w : W.t) =
-  (* The world's Smelter was started with no endpoint, and exports nothing.
-     This one is told where to export, and how often. *)
-  stopped w;
-  W.start w
-    ~launch:
-      {
-        w.base with
-        env =
-          w.base.env
-          @ [
-              ("OTEL_EXPORTER_OTLP_ENDPOINT", otlp.Otlp.endpoint);
-              ("OTEL_METRIC_EXPORT_INTERVAL", "500");
-              ("OTEL_BSP_SCHEDULE_DELAY", "100");
-            ];
-      };
-  (* Its traffic: what it asks of the record as it starts, an event it is
-     delivered and applies, and the decision it then signals. *)
-  let id = W.created w "A Smelter says what it has done.\n" plain in
-  ignore (W.settled w id : Yojson.Safe.t);
+   exported for its traffic, held to the table in both directions. The
+   world's Smelter was started with no endpoint, and exports nothing. This
+   one is told where to export, and how often. *)
+let exports_exactly_the_table (w : W.t) =
+  with_env w (fun otlp ->
+      [
+        endpoint otlp;
+        ("OTEL_METRIC_EXPORT_INTERVAL", Some "500");
+        ("OTEL_BSP_SCHEDULE_DELAY", Some "100");
+      ])
+  @@ fun otlp ->
   let span = signal_span otlp in
   Check.that "the span is exported under the Smelter's name"
     (List.assoc_opt "service.name" span.resource
@@ -57,12 +47,11 @@ let exports_exactly_the_table otlp (w : W.t) =
   Check.that "the index holds points" (held > 0)
 
 let tests implementations =
-  let otlp = lazy (Otlp.start ()) in
   in_world implementations "telemetry"
     ~category:[ "what a Smelter exports" ]
     [
       Case.case
         "exports, under the Smelter's name, exactly the telemetry the spec \
-         lists: every row it can, and nothing else" (fun w ->
-          exports_exactly_the_table (Lazy.force otlp) w);
+         lists: every row it can, and nothing else"
+        exports_exactly_the_table;
     ]

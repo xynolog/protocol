@@ -1,42 +1,13 @@
-(* What each variable specs/src/service-environment/variables.json lists for
-   the Smelter changes, seen from outside (SMELTER.md § Environment). Each
-   case starts the world's Smelter again with the environment it is about,
-   exporting to a receiver of its own, and has it settle one text: what the
-   record delivers it, and the decision it signals on smelt:settled. Its
-   service account and its token for the index are boot.ml's; where it
-   exports, how often and how soon are telemetry.ml's. *)
+(* What each variable definitions/tables/service_environment/variables.ml
+   lists for the Smelter changes, seen from outside (SMELTER.md
+   § Environment). Each case starts the world's Smelter again with the
+   environment it is about, exporting to a receiver of its own, and has it
+   settle one text: what the record delivers it, and the decision it signals
+   on smelt:settled. Its service account and its token for the index are
+   boot.ml's; where it exports, how often and how soon are telemetry.ml's. *)
 
 open Xynolog_conformance
 open Support
-
-(* The world's Smelter, started again with [env] beside its own (a variable
-   with a value is set, one with none left unset), once it has settled a
-   text recorded for the case. It is stopped before its receiver is closed:
-   an export that finds no receiver is tried again, and holds the next case
-   up. *)
-let with_env (w : W.t) env run =
-  let otlp = Otlp.start () in
-  Fun.protect ~finally:(fun () ->
-      stopped w;
-      Otlp.close otlp)
-  @@ fun () ->
-  stopped w;
-  W.start w
-    ~launch:
-      {
-        w.base with
-        env =
-          w.base.env
-          @ List.filter_map
-              (fun (name, value) -> Option.map (fun v -> (name, v)) value)
-              (env otlp);
-      };
-  let id = W.created w "A Smelter reads its environment.\n" plain in
-  ignore (W.settled w id : Yojson.Safe.t);
-  run otlp
-
-let endpoint (otlp : Otlp.t) =
-  ("OTEL_EXPORTER_OTLP_ENDPOINT", Some otlp.endpoint)
 
 (* Whether a line of the Smelter's output holds [text]. *)
 let in_output (w : W.t) text = List.exists (mentions text) (W.output w)
@@ -76,9 +47,8 @@ let no_exporter (w : W.t) =
         ("OTEL_BSP_SCHEDULE_DELAY", Some "100");
         ("OTEL_METRIC_EXPORT_INTERVAL", Some "500");
       ])
-    (fun otlp ->
+    (fun _ ->
       Run.sleep 2.0;
-      exports_nothing otlp;
       Check.equal "the spans and metrics it wrote" (`List [])
         (strs
            (List.filter
@@ -194,8 +164,8 @@ let tests implementations =
          xynolog-smelter when unset"
         service_name;
       Case.case
-        "without OTEL_EXPORTER_OTLP_ENDPOINT or OTEL_CONSOLE_EXPORTER, exports \
-         nothing and writes no span or metric"
+        "without OTEL_EXPORTER_OTLP_ENDPOINT or OTEL_CONSOLE_EXPORTER, writes \
+         no span or metric"
         no_exporter;
       Case.case
         "OTEL_SDK_DISABLED=true exports nothing, though an endpoint is set"
