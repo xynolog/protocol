@@ -335,10 +335,11 @@ states what each kind of document becomes.
   *Held by `smelter/pdfium/tests/extraction_cases.rs` and `smelter/pdf`.*
 - **A scanned document is read from its pixels:** each page's images are
   taken out and read by OCR, and each word is placed on the page by the place
-  of the image it was read from. No fixture of the table has a word in its
-  pixels, so the table holds only that a scan in which nothing can be read is
-  declined; the tests named here play the OCR engine.
-  *Held by `smelter/extraction/tests/extraction.rs` and `smelter/extraction/tests/ocr_text.rs`, which play the engine, and by `smelter/pdfium/tests/extraction_cases.rs`, which reads a scan that has words in its pixels with the real engine.*
+  of the image it was read from. No case of the table has a fixture with a
+  word in its pixels, so its cases hold only that a scan in which nothing can
+  be read is declined; the scan it holds beside them, whose pixels are words,
+  is read with the real engine.
+  *Held by `smelter/extraction/tests/extraction.rs` and `smelter/extraction/tests/ocr_text.rs`, which play the engine, by `smelter/pdfium/tests/extraction_cases.rs`, which reads that scan with the real engine, and by `smelter/pdf`, which records it with the Smelter as it ships.*
 - **A document with pages of each kind is read both ways,** and names the
   pages that could not be read.
   *Held by `smelter/pdfium/tests/extraction_cases.rs` and `smelter/extraction/tests/extraction.rs`.*

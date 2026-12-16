@@ -3,7 +3,10 @@
    derives and of where each word is on a page, what the Archivist then
    serves from that store, and what it does when it is asked to derive
    anchored text again. With it, what it signals of a PDF it has decided on,
-   one it indexed and one it declined (§ What it decides).
+   one it indexed and one it declined (§ What it decides). And that it reads
+   a scan by OCR: the one document here that is a file, the scan the
+   extraction table holds beside its cases (heldBeside.legibleScan), of which
+   a case holds what the table's rule says of a scan, and looks for no word.
 
    What each kind of PDF becomes is specs/src/smelter/extraction-cases.json,
    which every implementation runs through its own reader. The documents
@@ -18,6 +21,8 @@ let sha256 = Archivist_world.sha256
 let to_list = Yojson.Safe.Util.to_list
 let to_string = Yojson.Safe.Util.to_string
 let to_int = Yojson.Safe.Util.to_int
+
+module Extraction = Xynolog_protocol.Tables.Smelter_extraction_cases
 
 (* How many PDFs the cases have recorded so far. A rebuild that names no
    resource works through every one of them, whatever was decided of it. *)
@@ -187,6 +192,36 @@ let two_pages (w : W.t) =
         (pages_served served word))
     [ ("marten", 1); ("scree", 1); ("ptarmigan", 2) ]
 
+(* The bytes of the scan definitions/tables/smelter/extraction_cases.ml holds
+   beside its cases, from the file it names in its directory of fixtures. The
+   suite runs from the root of the repository, which the directory is given
+   from. *)
+let legible_scan () =
+  let ({ fixtures; held_beside; _ } : Extraction.t) =
+    (Protocol.tables ()).smelter_extraction_cases
+  in
+  let ({ legible_scan = file; _ } : Extraction.held_beside) = held_beside in
+  In_channel.with_open_bin (Filename.concat fixtures file) In_channel.input_all
+
+(* A scan whose pixels are words, with no text of its own, is the table's
+   class B, read by OCR: its text is stored, with how it was got and how sure
+   the engine was. A Smelter whose engine reads nothing declines it as having
+   no text layer, and the store holds that decline in place of a text. *)
+let reads_a_scan (w : W.t) =
+  let _, checksum, _ = recorded_pdf w (legible_scan ()) in
+  let entry = stored_text w checksum in
+  Check.like "the store's entry"
+    (`Assoc
+       [
+         ("pdfClass", Extraction.encode_pdf_class Extraction.B);
+         ("method", Extraction.encode_extraction_method Extraction.Ocr);
+       ])
+    entry;
+  Check.that "the store's entry states how sure the engine was"
+    (Protocol.at entry [ "ocrConfidence" ] <> None);
+  Check.that "the stored text has a character that is no white space"
+    (String.trim (to_string (Check.at entry [ "text" ])) <> "")
+
 (* Bytes recorded as a PDF that the Smelter declines for [reason]: it is
    skipped, has no points, and the decline is what is stored and served. *)
 let declined_as reason bytes (w : W.t) =
@@ -246,8 +281,8 @@ let rebuild_all (w : W.t) =
   W.lose_anchored_entry w second;
   let before = Ollama_embed.mark w.provider in
   (* It works through every PDF the knowledge base holds, the earlier cases'
-     too. Deriving a declined one again comes to its decline: an outcome,
-     and no failure. *)
+     too, the scan among them, which is read by OCR again. Deriving a
+     declined one again comes to its decline: an outcome, and no failure. *)
   rebuilt (W.rebuild_anchors w);
   Check.equal "the store's entries" entries
     (`List [ entry_of w first; entry_of w second ]);
@@ -334,6 +369,10 @@ let tests implementations =
       Case.case
         "places the words of a document of two pages each on its own page"
         two_pages;
+      Case.case
+        "reads a scan whose pixels are words by OCR: what it stores is its \
+         text, of class B, got by OCR, with how sure the engine was"
+        reads_a_scan;
       Case.case
         "declines a PDF whose pages draw nothing as having no text layer: it \
          is skipped, has no points, and the decline is what is stored and \
