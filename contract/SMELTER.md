@@ -782,10 +782,10 @@ line to the service's output for each frame it sends and receives. It runs
 the `tesseract` program, which finds its own language data.
 
 What each telemetry variable does is what the Worker service's does
-([WORKER-SERVICE.md](./WORKER-SERVICE.md#environment)): the Smelter's code for
-it is the Worker's, held to it by `smelter/tests/test_census.py`.
+([WORKER-SERVICE.md](./WORKER-SERVICE.md#environment)).
+*Held by `smelter/environment`.*
 
-*Held by `smelter/boot`, `smelter/telemetry`, `smelter/environment` and `smelter/tests/test_census.py`.*
+*Held by `smelter/boot`, `smelter/telemetry` and `smelter/environment`; that it reads no others is held by no case.*
 
 ## Not specified here
 
