@@ -10,9 +10,8 @@ The suite imports nothing from a Smelter, and nothing a Smelter is built on.
 What names one is the one entry of `smelterServices` in the run's
 [implementations file](../../README.md#implementation-manifest), whatever its
 name; the suite refuses a file whose `smelterServices` names none, or more
-than one. Xynolog's names the Smelter in Python, run by the interpreter of
-its project's locked environment, built in the consumer repository. Another
-implementation is judged by a run of its own, with a file of its own.
+than one. Xynolog's names its own Smelter, built in the consumer repository.
+Another implementation is judged by a run of its own, with a file of its own.
 
 A Smelter is given its settings as the protocol's configuration document,
 [`SmelterConfig`](../../../definitions/schemas/smelter/smelter_config.ml), at the path
@@ -22,8 +21,8 @@ start it with an environment variable that
 [`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
 does not list for it.
 
-The Smelter in Python reads a scanned page with the `tesseract` program,
-which must be on `PATH`, with its English data.
+Xynolog's Smelter reads a scanned page with the `tesseract` program, which
+must be on `PATH`, with its English data.
 
 The index is read and changed by the suite's own calls to Qdrant's REST
 interface ([harness/qdrant.ml](../harness/qdrant.ml)), and never through the
