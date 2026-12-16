@@ -70,25 +70,25 @@ and anyone else to the same schema.
 - **Started with no `--config`, with a path it cannot read, or with a document
   that is not the schema's, it refuses to start,** and says which. A refusal
   names a member of the document and what was expected of it, and never a
-  value found there. *Held by `smelter/tests/test_service.py`.*
+  value found there. *Held by `smelter/tests/boot.rs` and `images/packages/rust/core/tests/read_held.rs`.*
 - **Without the gateway's URL, the issuer, the Archivist's address, the
   vector database's host or the variable its token is in, the embedding
   provider's kind, model or address, how many PDFs it works on at once, or
   the file of its cursors, it refuses to start,** and names the member that
-  is missing. *Held by `smelter/tests/test_service.py` and `smelter/boot`.*
+  is missing. *Held by `images/packages/rust/core/tests/read_held.rs` and `smelter/boot`.*
 - **An index that lives in one process's memory is refused.** Nothing else
-  could search it. *Held by `smelter/tests/test_service.py`.*
+  could search it. *Held by `smelter/tests/boot.rs`.*
 - **Its service account is `XYNOLOG_OIDC_CLIENT_ID` and
   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment** ([Environment](#environment)).
   With either missing it refuses to start, and names what is missing.
-  *Held by `smelter/tests/test_service.py` and `smelter/boot`.*
+  *Held by `smelter/tests/boot.rs` and `smelter/boot`.*
 - **An embedding provider's key is read from the variable its document
   names.** With that variable unset it refuses to start, and names the
-  variable. *Held by `smelter/tests/test_service.py`.*
+  variable. *Held by `smelter/tests/boot.rs`.*
 - **Its token for the vector index is read from the variable its document
   names, `vectors.tokenEnv`.** With that variable unset or empty it refuses
   to start, and names the member of the document and the variable.
-  *Held by `smelter/tests/test_service.py` and `smelter/boot`.*
+  *Held by `smelter/tests/boot.rs` and `smelter/boot`.*
 
 ## What it follows
 
@@ -107,42 +107,42 @@ Archivist.
   until the next sweep. It follows the resources' logs, and not
   `__system__`: the knowledge base's own events change nothing either store
   is made of. Its cursors are kept in the file its document names.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **The events of the record that do something are those
   [`definitions/tables/smelter/applied.ml`](../definitions/tables/smelter/applied.ml) lists**
   ([What each event does](#what-each-event-does)). Every other event is taken
-  as nothing. *Held by `smelter/tests/test_census.py` and `smelter/tests/test_smelter.py`.*
+  as nothing. *Held by `smelter/follow/tests/applied.rs` and `smelter/follow/tests/smelter.rs`.*
 - **A resource no cursor names when it starts is started by a reconcile**
   ([Reconcile](#reconcile)), and followed from its last event as the record
   listed it before the reconcile read anything. One first met after the
   start is a new one, and is taken from its first event. An index made
   anew at boot has the Smelter forget its cursors, so that every resource
   is started by a reconcile.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/reconcile`.*
 - **A resource's events are taken a run at a time,** and within a run the
   `mark:added` events that follow one another have one turn, whose quotes are
   embedded in one batch ([Order](#order)).
-  *Held by `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/smelter.rs`.*
 - **It reads what the record holds from the Archivist, over the bus:** a
   resource's description (`browse:resource-requested`) and the catalog of
   resources that are not archived (`browse:resources-requested`, 200 to a
   page). It opens no file of the record.
-  *Held by `smelter/tests/test_smelter.py` and `images/shared/python/service/tests/test_catalog.py`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `images/packages/rust/service/tests/catalog.rs`.*
 - **It reads a resource's bytes from the Archivist's own
   `GET /resources/{id}/content`, as its service account, and takes them as
   they are stored.** The checksum it works by is of exactly those bytes. It
   reads a resource's annotations the same way, from
   `GET /resources/{id}/annotations`: their number follows the document's, so
   they are no bus read.
-  *Held by `images/shared/python/service/tests/test_archivist.py` and `smelter/tests/test_smelter.py`.*
+  *Held by `images/packages/rust/service/tests/archivist.rs` and `smelter/follow/tests/smelter.rs`.*
 - **It answers one command,** `smelt:rebuild-anchors` ([Rebuild](#rebuild)),
   **and emits one signal,** `smelt:settled`
   ([What it decides](#what-it-decides)).
-  *Held by `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/smelter.rs`.*
 - **It writes the vector index, and the anchored-text store through the
   Archivist, and its cursors' file, and nothing else.** It records nothing,
   and no event is its.
-  *Held by `smelter/tests/test_census.py` and `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/smelter.rs`, for what it emits; that it writes nothing else is held by no case.*
 
 ## What each event does
 
@@ -152,74 +152,74 @@ entity types from its description as the Archivist answers it then.
 
 - **`yield:created`, `yield:updated` and `yield:representation-added` index
   the resource** ([Indexing a resource](#indexing-a-resource)).
-  *Held by `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **`yield:cloned` indexes the copy,** as `yield:created` indexes a resource
   that was made: a copy is a resource of its own, with bytes of its own.
-  *Held by `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/smelter.rs`.*
 - **Nothing in such an event's payload changes what is indexed.**
-  *Held by `smelter/tests/test_smelter.py` and `smelter/tests/test_properties.py`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/follow/tests/properties.rs`.*
 - **`mark:archived` takes the resource's points out of the index, and the
   points of every annotation on it.**
-  *Held by `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **`mark:unarchived` indexes the resource, and then each annotation the
   Archivist answers for it,** so that an unarchived resource is found again
   without a restart. The annotations are indexed whatever the resource's
   indexing came to: where its bytes were declined, or could not be read, too.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **`mark:added` indexes the annotation the event carries, where its
   resource is not archived**
   ([Indexing an annotation](#indexing-an-annotation)). An annotation made on
   an archived resource has no point until the resource is unarchived, which
   is what a start leaves too.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **`mark:body-updated` rewrites the entity types on the annotation's point
   to those its body states now, and asks nothing of the embedding
   provider:** a body changes nothing an annotation quotes. What the body
   states is asked of the Archivist then, and nothing of it is read from the
   event. An annotation that has no point is left with none, and one the
   Archivist no longer answers is passed by.
-  *Held by `images/shared/python/vectors/tests/store_contract.py`, `smelter/tests/test_smelter.py`, `smelter/tests/test_properties.py` and `smelter/index`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/store_contract/mod.rs`, `smelter/follow/tests/smelter.rs`, `smelter/follow/tests/properties.rs` and `smelter/index`.*
 - **`mark:removed` takes the annotation's point out.** Removing one that is
   not there changes nothing.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **`mark:entity-tag-added` and `mark:entity-tag-removed` rewrite the entity
   types on the resource's points to the resource's entity types as they now
   are, and ask nothing of the embedding provider.** A resource with no points
   is left with none: its entity types are written when it is next indexed.
-  *Held by `images/shared/python/vectors/tests/store_contract.py`, `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/store_contract/mod.rs`, `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 
 ### Indexing a resource
 
 - **It reads the resource's bytes and takes their checksum before it decides
   anything,** so that whatever it decides is said of those bytes.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **The resource's media type says where its text comes from**
   ([`definitions/tables/media_types/registry.ml`](../definitions/tables/media_types/registry.ml)):
   decoded from the bytes, derived from a PDF ([A PDF's text](#a-pdfs-text)),
   or nowhere. A `text/` type the registry does not list is decoded.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **Decoded text is the text the protocol says those bytes are**
   ([W3C-SELECTORS.md](./W3C-SELECTORS.md#the-text-of-a-resource)).
-  *Held by `sdk/python/sdk/tests/test_decode_cases.py`, for the reader the Smelter decodes with.*
+  *Held by `sdk/rust/sdk/src/resources.rs`, for the reader of UTF-8 alone the Smelter decodes with.*
 - **The text is cut into chunks as
   [`definitions/tables/text/chunk_cases.ml`](../definitions/tables/text/chunk_cases.ml) states,** by
   the two numbers of its settings.
-  *Held by `smelter/tests/test_chunk_cases.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/chunk_cases.rs` and `smelter/index`.*
 - **Every chunk is embedded before any point is written.** A resource whose
   chunks could not all be embedded keeps the points it had.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **The resource's points are then replaced by the new ones, all of them.** A
   resource whose text grew shorter keeps no point of the longer text.
-  *Held by `images/shared/python/vectors/tests/store_contract.py`, `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/store_contract/mod.rs`, `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **Each point carries the chunk's text and its place among the chunks, the
   checksum of the bytes and the media type they were read as, the resource's
   entity types, and a mark when the text was read from pixels,** as
   [`definitions/tables/vectors/payload_cases.ml`](../definitions/tables/vectors/payload_cases.ml) states.
   The media type is the one the Archivist answered the bytes with, as it is
   written, with whatever parameters it states.
-  *Held by `images/shared/python/vectors/tests/test_payload_cases.py`, `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `images/packages/rust/vectors/tests/payload_cases.rs`, `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **Only a resource whose bytes gave text has points.**
-  *Held by `smelter/tests/test_properties.py`, `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/properties.rs`, `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 
 ### Indexing an annotation
 
@@ -227,49 +227,49 @@ entity types from its description as the Archivist answers it then.
   with the annotation's id, its resource, its motivation, its entity types
   and that text, as
   [`definitions/tables/vectors/payload_cases.ml`](../definitions/tables/vectors/payload_cases.ml) states.
-  *Held by `images/shared/python/vectors/tests/test_payload_cases.py`, `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `images/packages/rust/vectors/tests/payload_cases.rs`, `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **An annotation that quotes no text, or only white space, has no point.**
-  *Held by `smelter/tests/test_reconcile_cases.py`, `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/reconcile_cases.rs`, `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **An annotation's point outlives its resource's text.** An annotation that
   quotes text, on a resource of the catalog, has a point whether or not the
   resource has any: it is in the record, and it quotes what it quotes. A
   resource whose bytes are declined loses its own points and not its
   annotations', and a start leaves the same.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/tests/test_reconcile_cases.py`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/follow/tests/reconcile_cases.rs`.*
 - **An annotation on a resource whose text was read from pixels carries the
   same mark,** read from the resource's points and not worked out again.
-  *Held by `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/smelter.rs`.*
 
 ### Order
 
 - **The events of one resource are applied one at a time, in the order of
   its record.**
-  *Held by `smelter/tests/test_smelter.py` and `images/shared/python/service/tests/test_follow_cases.py`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `images/packages/rust/service/tests/follow_cases.rs`.*
 - **The `mark:added` events that follow one another in a run of a resource's
   events have one turn:** the texts they quote are embedded in one batch, and
   the Archivist is asked once whether the resource is archived. Nothing waits
   for more to arrive, and one that arrives once the turn has begun is taken
   in a run of its own. Where the turn fails, each of its events is logged.
-  *Held by `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/smelter.rs`; that each event of a turn that fails is logged is held by no case.*
 - **The events of different resources are applied in no fixed order,** and
   the index ends the same either way.
-  *Held by `smelter/tests/test_properties.py` and `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/properties.rs` and `smelter/follow/tests/smelter.rs`.*
 - **An event delivered again is dropped:** it is at or below its resource's
   cursor.
-  *Held by `smelter/tests/test_properties.py` and `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/properties.rs` and `smelter/follow/tests/smelter.rs`.*
 - **An event that fails is logged, and stops its resource's log where it
   is,** until the next sweep takes the log on from there. The events of
   other resources are applied, and its health says how many logs are stopped
   (`following`, [Health](#health)).
-  *Held by `smelter/tests/test_smelter.py`, `smelter/index` and `smelter/provider`.*
+  *Held by `smelter/follow/tests/smelter.rs`, `smelter/index` and `smelter/provider`.*
 - **An event whose payload is not its event's is refused:** it is logged,
   taken as nothing and counted, and the resource's later events are applied.
-  *Held by `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/smelter.rs`; that such an event is logged is held by no case.*
 - **The work a start plans, and a rebuild's, takes its turn among a
   resource's events as an event does.** So it never puts back what a later
   event changed. Taking out an annotation's point takes its turn among the
   events of the resource the point says the annotation is on.
-  *Held by `smelter/tests/test_properties.py` and `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/properties.rs` and `smelter/follow/tests/smelter.rs`.*
 - **No more PDFs are worked on at once than its document states**
   (`pdfsAtOnce`), whatever asks for them: an event, the work a start plans or
   a rebuild. A PDF's turn lasts from reading its bytes to writing its points
@@ -282,7 +282,7 @@ entity types from its description as the Archivist answers it then.
   its description, and its bytes are read when the turn comes. Bytes that
   turn out to be a PDF's where the description said otherwise are let go of,
   and read again in a turn. Every other resource is indexed beside them.
-  *Held by `smelter/tests/test_smelter.py`, and by `cli/internal/launcher/smelterdoc_test.go` for what the launcher writes.*
+  *Held by `smelter/follow/tests/smelter.rs`, and by `cli/internal/launcher/smelterdoc_test.go` for what the launcher writes.*
 
 ## What it decides
 
@@ -293,35 +293,35 @@ and says so.
   checksum of the bytes it read, and `indexed` or `skipped`. A reader waits
   on that signal to know the Smelter has done with bytes it just saw
   recorded.
-  *Held by `smelter/tests/test_smelter.py`, `smelter/tests/test_properties.py`, `smelter/index` and `smelter/pdf`.*
+  *Held by `smelter/follow/tests/smelter.rs`, `smelter/follow/tests/properties.rs`, `smelter/index` and `smelter/pdf`.*
 - **`indexed` is signalled once the points are written.**
-  *Held by `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **`skipped` carries its reason,** one of six: `no-extractor`, the media
   type has no text; `empty`, the text is nothing but white space;
   `no-text-layer`, `encrypted`, `corrupt` and `too-large`, the ways a PDF is
   declined ([A PDF's text](#a-pdfs-text)).
-  *Held by `smelter/tests/test_smelter.py`, `smelter/index` and `smelter/pdf`.*
+  *Held by `smelter/follow/tests/smelter.rs`, `smelter/index` and `smelter/pdf`.*
 - **A skipped resource has no points.** Points made from bytes it had before
   are taken out. The points of its annotations are kept.
-  *Held by `smelter/tests/test_smelter.py`, `smelter/index` and `smelter/pdf`.*
+  *Held by `smelter/follow/tests/smelter.rs`, `smelter/index` and `smelter/pdf`.*
 - **The index remembers a skip of a media type that has text:** the checksum
   of the bytes that gave none, the media type they were read as, and the
   reason. It is forgotten when the resource is indexed, when it is archived,
   and when a start takes it out. A skip of a media type that has no text is
   not remembered: the catalog says as much of the resource.
-  *Held by `images/shared/python/vectors/tests/store_contract.py`, `smelter/tests/test_smelter.py` and `smelter/tests/test_properties.py`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/store_contract/mod.rs`, `smelter/follow/tests/smelter.rs` and `smelter/follow/tests/properties.rs`.*
 - **Every skip is logged as a warning, with the resource, the reason, the
   media type and the checksum,** in the words of `not-indexed` in
   [`definitions/tables/smelter/messages.ml`](../definitions/tables/smelter/messages.ml). A resource is never left out of the index
   without a line that says so.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/messages.rs`, for its words, and `smelter/index`.*
 - **Bytes it could not read are not a decision.** Nothing is signalled, the
   resource's points are not changed, and the failure is logged, as
   `content-unread` in [`definitions/tables/smelter/messages.ml`](../definitions/tables/smelter/messages.ml). Whoever
   waits is left to the end of its own wait.
-  *Held by `smelter/tests/test_smelter.py`, `smelter/tests/test_properties.py` and `smelter/index`.*
+  *Held by `smelter/follow/tests/smelter.rs`, `smelter/follow/tests/properties.rs` and `smelter/index`.*
 - **A signal that cannot be sent does not undo what was indexed.**
-  *Held by `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/smelter.rs`.*
 
 ## A PDF's text
 
@@ -331,31 +331,31 @@ states what each kind of document becomes.
 
 - **A document with a text layer of its own is read from that layer,** run by
   run, each with its place on its page.
-  *Held by `smelter/tests/test_extraction_cases.py` and `smelter/pdf`.*
+  *Held by `smelter/pdfium/tests/extraction_cases.rs` and `smelter/pdf`.*
 - **A scanned document is read from its pixels:** each page's images are
   taken out and read by OCR, and each word is placed on the page by the place
   of the image it was read from. No fixture of the table has a word in its
   pixels, so the table holds only that a scan in which nothing can be read is
   declined; the tests named here play the OCR engine.
-  *Held by `smelter/tests/test_extraction.py` and `smelter/tests/test_ocr_text.py`, which play the engine, and by `smelter/tests/test_extraction_cases.py`, which reads a scan that has words in its pixels with the real engine.*
+  *Held by `smelter/extraction/tests/extraction.rs` and `smelter/extraction/tests/ocr_text.rs`, which play the engine, and by `smelter/pdfium/tests/extraction_cases.rs`, which reads a scan that has words in its pixels with the real engine.*
 - **A document with pages of each kind is read both ways,** and names the
   pages that could not be read.
-  *Held by `smelter/tests/test_extraction_cases.py` and `smelter/tests/test_extraction.py`.*
+  *Held by `smelter/pdfium/tests/extraction_cases.rs` and `smelter/extraction/tests/extraction.rs`.*
 - **A page that is a grid of cells is written as rows,** each row's cells on
   one line, in their order.
-  *Held by `smelter/tests/test_extraction_cases.py` and `smelter/tests/test_tables.py`.*
+  *Held by `smelter/pdfium/tests/extraction_cases.rs` and `smelter/extraction/tests/tables.rs`.*
 - **A filled form's values are part of its text.**
-  *Held by `smelter/tests/test_extraction_cases.py`.*
+  *Held by `smelter/pdfium/tests/extraction_cases.rs`.*
 - **A document that cannot be parsed, or that is larger than 200 MB, is
   declined, by name,** and one too large is declined before anything parses
   it. A scanned document in which nothing can be read is declined as having
   no text layer.
-  *Held by `smelter/tests/test_extraction_cases.py` and `smelter/pdf`.*
+  *Held by `smelter/pdfium/tests/extraction_cases.rs`, `smelter/extraction/tests/extraction.rs` and `smelter/pdf`.*
 - **An encrypted document is declined, by name.** No fixture the table names is encrypted.
-  *Held by `smelter/tests/test_extraction_cases.py`, on a document that is encrypted.*
+  *Held by `smelter/pdfium/tests/extraction_cases.rs`, on a document that is encrypted.*
 - **The outcome says how the text was got** (its `method`), and text read by
   OCR is marked on every point made from it.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/pdf`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
 
 ### The anchored-text store
 
@@ -364,30 +364,30 @@ states what each kind of document becomes.
   Archivist's own surface, as its service account, and mounts none of the
   store ([ARCHIVIST.md](./ARCHIVIST.md#the-http-surface)). The Archivist
   answers a resource's anchored text from it.
-  *Held by `smelter/tests/test_anchored_text_store.py` and `smelter/pdf`.*
+  *Held by `smelter/follow/tests/anchored_text_store.rs` and `smelter/pdf`.*
 - **What deriving a PDF's text came to is stored under the checksum of the
   bytes, a decline as well as a text,** as an
   [`AnchoredTextEntry`](../definitions/schemas/archivist/anchored_text_entry.ml).
-  *Held by `smelter/tests/test_anchored_text_store.py`, `smelter/tests/test_smelter.py` and `smelter/pdf`.*
+  *Held by `smelter/follow/tests/anchored_text_store.rs`, `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
 - **The entry is stored before the decision is signalled,** so whoever hears
   that content was settled finds its entry.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/pdf`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
 - **Text that has no places on a page has no entry.**
-  *Held by `smelter/tests/test_smelter.py` and `smelter/pdf`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
 - **Bytes whose outcome is stored are not derived again:** the stored outcome
   is what is indexed.
-  *Held by `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/smelter.rs`.*
 - **An entry that cannot be written does not stop the resource being
   indexed.** The entry is found missing when the Smelter next starts
   ([Reconcile](#reconcile)).
-  *Held by `smelter/tests/test_smelter.py` and `smelter/pdf`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
 - **The Smelter states its stamp,** once, before it stores or lists an entry,
   and the Archivist keeps it: a reader takes no entry under another stamp,
   nor one of another version of the entry's form. The stamp
   names the PDF reader and the OCR engine, and not the Smelter's version: an
   entry made by another reader or engine is a miss, and is derived again; one
   made by another release of the Smelter is not.
-  *Held by `smelter/tests/test_anchored_text_store.py` and `smelter/pdf`.*
+  *Held by `smelter/follow/tests/anchored_text_store.rs` and `smelter/pdf`.*
 
 ## The index
 
@@ -396,7 +396,7 @@ states what each kind of document becomes.
   searched,** which holds what is remembered of each skipped resource.
   [`definitions/tables/vectors/payload_cases.ml`](../definitions/tables/vectors/payload_cases.ml) states
   what a point of each holds, and what is indexed for a filter.
-  *Held by `images/shared/python/vectors/tests/test_payload_cases.py`, and for the collections a Qdrant then has by `images/shared/python/vectors/tests/qdrant_live.py`.*
+  *Held by `images/packages/rust/vectors/tests/payload_cases.rs`, and for the collections a Qdrant then has by `images/packages/rust/vectors-drivers/examples/qdrant_live.rs`.*
 - **Each knowledge base's index is collections of its own.** A Smelter
   makes, writes, reads, lists, counts and makes again only the collections of
   the knowledge base its document names, each named by the SHA-256 of that
@@ -405,7 +405,7 @@ states what each kind of document becomes.
   knowledge bases share one Qdrant, and none reads, purges or empties
   another's: a reconcile reads its own collections alone, and so purges
   nothing of another's, and an index made again is its own.
-  *Held by `images/shared/python/vectors/tests/qdrant_live.py`, against a Qdrant, and `smelter/kb_index`.*
+  *Held by `images/packages/rust/vectors-drivers/examples/qdrant_live.rs`, against a Qdrant, and `smelter/kb_index`.*
 - **It presents its token on every request to the index,** in Qdrant's
   `api-key` header: the value of the variable its document's
   `vectors.tokenEnv` names. The token may do anything with any collection of
@@ -415,21 +415,21 @@ states what each kind of document becomes.
   knowledge base's collections, and makes them again whenever it makes its
   index anew. So it is not Qdrant that keeps a Smelter to its own knowledge
   base's collections: the rule above does.
-  *Held by `images/shared/python/vectors/tests/qdrant_live.py`, against a Qdrant that asks for a token, and `smelter/kb_index`, for the token the suite hands the Smelter it starts.*
+  *Held by `images/packages/rust/vectors-drivers/examples/qdrant_live.rs`, against a Qdrant that asks for a token, and `smelter/kb_index`, for the token the suite hands the Smelter it starts.*
 - **A collection that is searched is as wide as the embedding model's
   vectors,** which the Smelter learns by asking the provider to embed once,
   each time it makes the collections: where there are none when it connects,
   and when it makes the index again. A Smelter that starts on an index that
   is there, and was made as it makes one, asks nothing.
-  *Held by `images/shared/python/vectors/tests/qdrant_live.py`, against a Qdrant.*
+  *Held by `images/packages/rust/vectors-drivers/examples/qdrant_live.rs`, against a Qdrant.*
 - **The index states what made it:** the embedding provider's type and its
   model, and the two numbers a text is cut by. Where the model is served is
   no part of it. The two collections that are searched each state it, and an
   index whose two state different things states nothing.
-  *Held by `smelter/tests/test_index_stamp.py` and `images/shared/python/vectors/tests/store_contract.py`, and for a Qdrant by `images/shared/python/vectors/tests/qdrant_live.py`.*
+  *Held by `smelter/follow/tests/index_stamp.rs` and `images/packages/rust/vectors-drivers/tests/store_contract/mod.rs`, and for a Qdrant by `images/packages/rust/vectors-drivers/examples/qdrant_live.rs`; that an index whose two collections state different things states nothing is held by no case.*
 - **What a search of the index answers is what
   [`definitions/tables/vectors/store_cases.ml`](../definitions/tables/vectors/store_cases.ml) states.**
-  *Held by `images/shared/python/vectors/tests/store_contract.py`, for the in-memory store and for a Qdrant.*
+  *Held by `images/packages/rust/vectors-drivers/tests/store_contract/mod.rs` and `images/shared/python/vectors/tests/store_contract.py`, for the in-memory store and for a Qdrant.*
 
 ## The embedding provider
 
@@ -445,36 +445,36 @@ asked again; and how many times a start asks again.
   says so where the provider asks.** Voyage is told `input_type: document`;
   whoever searches the index tells it `query`. An Ollama is told neither: its
   API has no such member.
-  *Held by `images/shared/python/vectors/tests/test_voyage.py` and `images/shared/python/vectors/tests/test_ollama.py`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs`, `images/shared/python/vectors/tests/test_voyage.py` and `images/shared/python/vectors/tests/test_ollama.py`.*
 
 - **A batch of texts is cut into slices of 128, each one request, made in
   the order of the texts,** and the vectors are given back in that order.
-  *Held by `images/shared/python/vectors/tests/test_slices.py` and `smelter/provider`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs`, `images/shared/python/vectors/tests/test_slices.py` and `smelter/provider`.*
 - **Each request has 15 seconds of its own,** counted from when it is sent
   and not from when its batch began. Asking a busy provider again is within
   them.
-  *Held by `images/shared/python/vectors/tests/test_slices.py`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs` and `images/shared/python/vectors/tests/test_slices.py`.*
 - **One request at a time is made of an Ollama, and four of Voyage,** however
   many resources are being indexed.
-  *Held by `images/shared/python/vectors/tests/test_slices.py` and `smelter/provider`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs`, `images/shared/python/vectors/tests/test_slices.py` and `smelter/provider`.*
 - **A request for the vectors of documents that a provider answers 429 or
   503 is asked again,** after 1, 2 and 4 seconds, while the request's own 15
   seconds allow the wait. A provider that says it is busy four times fails
   the request with that status. A query is asked once: whoever searches is
   waiting.
-  *Held by `images/shared/python/vectors/tests/test_slices.py` and `smelter/provider`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs`, `images/shared/python/vectors/tests/test_slices.py` and `smelter/provider`.*
 - **A request that fails fails its whole batch, and says which provider,
   which model, what status and which slice,** as `event-failed` in
   [`definitions/tables/smelter/messages.ml`](../definitions/tables/smelter/messages.ml) where it was an
   event's. The resource it was for gets no
   points from that attempt.
-  *Held by `images/shared/python/vectors/tests/test_slices.py` and `smelter/provider`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs`, `images/shared/python/vectors/tests/test_slices.py` and `smelter/provider`.*
 - **A provider that answers 404 when the Smelter starts is taken to be still
   fetching the model, and one that cannot be reached to be still starting:
   either is asked again,** up to twelve times, within the time the Smelter
   has to start ([Boot](#boot)). No other failing status is waited on by a
   start, and the request that measures the model's vectors is asked once.
-  *Held by `smelter/boot` for a 404, and by `images/shared/python/vectors/tests/test_dimensions.py` for both.*
+  *Held by `smelter/boot` for a 404, and by `images/packages/rust/vectors/tests/dimensions.rs` for both.*
 
 ## Boot
 
@@ -506,7 +506,7 @@ started by a reconcile.
   ([The index](#the-index)), and the collections it would reach are those of
   the knowledge base its settings name. Told to stop while it asks, it exits
   with status 0.
-  *Held by `images/shared/python/service/tests/test_knowledge_base.py`, `smelter/tests/test_service.py`, for the stream it asks on, the order and its being told to stop while it asks, and `smelter/kb_index`.*
+  *Held by `images/packages/rust/service/tests/knowledge_base.rs`, `smelter/tests/boot.rs`, for the stream it asks on, the order and its being told to stop while it asks, and `smelter/kb_index`.*
 - **A knowledge base that answers with the domain its settings name is
   confirmed, and it says so in its log,** as
   [`definitions/tables/service_telemetry/messages.ml`](../definitions/tables/service_telemetry/messages.ml)
@@ -514,7 +514,7 @@ started by a reconcile.
   its agent by. *Held by no case.*
 - **It gives up when the embedding provider or the vector database does not
   answer within a minute,** and exits with a status other than 0.
-  *Held by `images/shared/python/service/tests/test_connect.py`.*
+  *Held by `images/packages/rust/service/tests/connect.rs`.*
 - **An index that states another model or another cut than the Smelter is
   configured with, or states nothing, is made again:** emptied, and as wide
   as the provider's vectors are then, before anything is followed. A warning
@@ -527,7 +527,7 @@ started by a reconcile.
   collections and the anchored-text store are kept apart, one may be restored
   or cleared without the others, and no stamp says so. That is the
   reconcile's to find.
-  *Held by `smelter/tests/test_index_stamp.py` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/index_stamp.rs` and `smelter/reconcile`; the warning, and its absence where an index holds nothing and states nothing, are held by no case.*
 - **Its health answers while a start's reconcile runs,** and events recorded
   from then on are applied as they arrive.
   *Held by `smelter/boot`.*
@@ -535,7 +535,7 @@ started by a reconcile.
   and reported in its [health](#health), the Smelter goes on applying what
   arrives, and the start is begun again, a second later and then twice as
   long each time, up to a minute.
-  *Held by `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/smelter.rs`; that the failure is logged is held by no case.*
 
 ## Reconcile
 
@@ -554,55 +554,55 @@ in prose.
   was made anew. A Smelter started again with its cursors takes what was
   recorded since, and runs none. A reconcile asked for while another runs
   waits for it.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/reconcile`.*
 - **It reads the index before it reads the catalog,** so that a resource
   indexed while it runs is never taken for one that should not be there.
-  *Held by `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/smelter.rs`.*
 - **A resource of the catalog whose media type has text, and which has no
   points, is indexed,** unless the index remembers skipping it, by the
   checksum and the media type the catalog states of it: its bytes gave no
   text, and they are the bytes it has. A catalog that states no checksum does
   not say so, and such a resource is indexed.
-  *Held by `smelter/tests/test_reconcile_cases.py`, `smelter/tests/test_smelter.py` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/reconcile_cases.rs`, `smelter/follow/tests/smelter.rs` and `smelter/reconcile`.*
 - **One whose points carry another checksum than the catalog states is
   indexed again.**
-  *Held by `smelter/tests/test_reconcile_cases.py` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/reconcile_cases.rs` and `smelter/reconcile`.*
 - **One whose points carry another media type than the catalog states, or
   none, is indexed again:** the same bytes read as another type are another
   text. A media type is compared as it is written.
-  *Held by `smelter/tests/test_reconcile_cases.py` and `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/reconcile_cases.rs` and `smelter/follow/tests/smelter.rs`.*
 - **One whose points carry the catalog's checksum and other entity types has
   its entity types rewritten, and nothing is embedded.**
-  *Held by `smelter/tests/test_reconcile_cases.py` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/reconcile_cases.rs` and `smelter/reconcile`.*
 - **One whose points carry the catalog's checksum, whose text has places on a
   page, and whose bytes the anchored-text store has no entry for, has its
   anchored text derived again,** from the bytes as they now are, and filed
   under their checksum. Nothing is embedded, the index is not touched, and
   nothing is signalled.
-  *Held by `smelter/tests/test_reconcile_cases.py` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/reconcile_cases.rs` and `smelter/reconcile`.*
 - **A skipped document whose bytes the anchored-text store has no entry for
   has what it was skipped by derived again,** and is not indexed.
-  *Held by `smelter/tests/test_reconcile_cases.py` and `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/reconcile_cases.rs` and `smelter/follow/tests/smelter.rs`.*
 - **Points of a resource that is none of the catalog's resources with text
   are taken out, and so is what is remembered of its skip:** one that is
   archived, one that is gone, one whose media type has no text.
-  *Held by `smelter/tests/test_reconcile_cases.py` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/reconcile_cases.rs` and `smelter/reconcile`.*
 - **An annotation that quotes text, on any resource of the catalog, and has
   no point is indexed; a point whose annotation is not among them is taken
   out.**
-  *Held by `smelter/tests/test_reconcile_cases.py` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/reconcile_cases.rs` and `smelter/reconcile`.*
 - **A point that carries other entity types than its annotation's body
   states has them rewritten, and nothing is embedded.** They are compared in
   no order.
-  *Held by `smelter/tests/test_reconcile_cases.py`, `smelter/tests/test_smelter.py` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/reconcile_cases.rs`, `smelter/follow/tests/smelter.rs` and `smelter/reconcile`.*
 - **Where it plans to index a resource and an annotation on it, the resource
   comes first,** since an annotation's point takes its mark of text read from
   pixels from the resource's points as they then are. The rest of the work is
   in no stated order.
-  *Held by `smelter/tests/test_reconcile_cases.py` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/reconcile_cases.rs` and `smelter/reconcile`.*
 - **The work is done at most eight items at a time,** each in its turn among
   its resource's events ([Order](#order)), and no more PDFs among them than
-  its document states. *Held by `smelter/tests/test_smelter.py`.*
+  its document states. *Held by `smelter/follow/tests/smelter.rs`.*
 - **Work planned for a resource that an event has arrived for since the
   reconcile began to read is looked at again when its turn comes.** It asks
   the Archivist what the record holds then, and does what that wants. A
@@ -612,10 +612,10 @@ in prose.
   annotation, again. Work that is no longer wanted is not done, is counted
   nowhere, and a line of the log says so. Work planned for a resource no
   event has arrived for is done as it was planned.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/tests/test_properties.py`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/follow/tests/properties.rs`; the line of the log is held by no case.*
 - **An index that was cleared is filled again whole** by this pass, when the
   Smelter next starts. So is an anchored-text store that was cleared.
-  *Held by `smelter/tests/test_smelter.py`, `smelter/tests/test_properties.py` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/smelter.rs`, `smelter/follow/tests/properties.rs` and `smelter/reconcile`.*
 - **It reports** what the resources it set out to index came to: how many
   were indexed (`resourcesEmbedded`), skipped, by reason
   (`resourcesSkipped`), unread (`resourcesUnavailable`), and failed
@@ -629,7 +629,7 @@ in prose.
   (`resourcesIndexed`). The first four add up to how many resources it set
   out to index, less any whose indexing was no longer wanted when its turn
   came.
-  *Held by `smelter/tests/test_smelter.py`, `smelter/tests/test_reconcile_cases.py`, `smelter/boot` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/smelter.rs`, `smelter/follow/tests/reconcile_cases.rs`, `smelter/boot` and `smelter/reconcile`.*
 
 ## Rebuild
 
@@ -638,20 +638,20 @@ in prose.
   of every resource of the catalog whose text has places on a page.** A
   document that is declined is done, and its decline is what is stored. A
   resource named that has no such text is done, with nothing derived.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/pdf`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
 - **Nothing is deleted first, and an entry that is there is kept.** So a
-  rebuild that fails part way has lost nothing. *Held by `smelter/tests/test_smelter.py` and `smelter/pdf`.*
+  rebuild that fails part way has lost nothing. *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
 - **Nothing is embedded, and the index is not touched.**
-  *Held by `smelter/tests/test_smelter.py` and `smelter/pdf`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
 - **Rebuilds are done one at a time, and never while the work of reconcile
   is being done:** of a rebuild and a reconcile, the one whose work is ready
   first is done first, and the other waits.
-  *Held by `smelter/tests/test_smelter.py`.*
+  *Held by `smelter/follow/tests/smelter.rs`.*
 - **It answers `smelt:rebuild-anchors-ok` when every resource was done, and
   `smelt:rebuild-anchors-failed`, saying how many of how many were not,
   otherwise,** in the words of `rebuild-incomplete` in
   [`definitions/tables/smelter/messages.ml`](../definitions/tables/smelter/messages.ml). The ones that could be done are done.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/pdf`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
 
 ## Health
 
@@ -700,19 +700,19 @@ every resource had a cursor at its start.
   gives a stream what it missed for a scope alone
   ([TRANSPORT-HTTP.md § Event id and resumption](./TRANSPORT-HTTP.md#event-id-and-resumption)).
   The sweep at the reopening takes it from the record.
-  *Held by `smelter/tests/test_smelter.py` and `smelter/boot`.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/boot`; that each drop is logged as a warning is held by no case.*
 - **`eventsProcessed` is the number of events it has applied since it
   started:** events of the kinds that do something
   ([`definitions/tables/smelter/applied.ml`](../definitions/tables/smelter/applied.ml)), and not refused.
   An event taken as nothing is not counted.
-  *Held by `smelter/tests/test_smelter.py`, and by `smelter/boot` for a Smelter that was delivered nothing.*
+  *Held by `smelter/follow/tests/smelter.rs`, and by `smelter/boot` for a Smelter that was delivered nothing.*
 - **The work of reconcile and of a rebuild is not counted among the events
   processed.**
-  *Held by `smelter/tests/test_smelter.py`, `smelter/boot` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/smelter.rs`, `smelter/boot` and `smelter/reconcile`.*
 - **`reconcile` is how far the latest reconcile has got:** a `phase`
   (`pending`, `running`, `done` or `failed`), with the pass's `summary` when
   it is done (a [`SmelterReconcileSummary`](../definitions/schemas/smelter/smelter_reconcile_summary.ml)), or its `error` when it failed.
-  *Held by `smelter/tests/test_smelter.py`, `smelter/boot` and `smelter/reconcile`.*
+  *Held by `smelter/follow/tests/smelter.rs`, `smelter/boot` and `smelter/reconcile`.*
 - **`index` is what the Smelter holds its index to, and what this start did
   for that:** `stamp`, the model and the cut it makes an index by
   ([Boot](#boot)); and `madeAnew`, whether this start made the index again,
@@ -748,11 +748,11 @@ every resource had a cursor at its start.
   interval, and the gauge says what was last answered. While the index does
   not answer, each asking that failed is logged as a warning and the gauge
   says nothing: a number answered before says nothing of now.
-  *Held by `smelter/telemetry`, `images/shared/python/service/tests/test_observability.py` and `smelter/tests/test_telemetry.py`.*
+  *Held by `smelter/telemetry` and `smelter/follow/tests/telemetry.rs`; that each asking that failed is logged as a warning is held by no case.*
 - **An event it logs while a span is current carries that span's trace and
   its own id** (`trace_id` and `span_id`), in either form of its log. One
   logged in no span carries neither.
-  *Held by `images/shared/python/service/tests/test_log.py`.*
+  *Held by no case.*
 
 ## Environment
 
