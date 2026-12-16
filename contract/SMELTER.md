@@ -199,8 +199,9 @@ entity types from its description as the Archivist answers it then.
   or nowhere. A `text/` type the registry does not list is decoded.
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **Decoded text is the text the protocol says those bytes are**
-  ([W3C-SELECTORS.md](./W3C-SELECTORS.md#the-text-of-a-resource)).
-  *Held by `sdk/rust/sdk/src/resources.rs`, for the reader of UTF-8 alone the Smelter decodes with.*
+  ([W3C-SELECTORS.md](./W3C-SELECTORS.md#the-text-of-a-resource)), in every
+  encoding that rule reads: a Smelter is not a reader that decodes fewer.
+  *Held by `sdk/rust/sdk/tests/decode_cases.rs`, for the reader the Smelter decodes with, `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **The text is cut into chunks as
   [`definitions/tables/text/chunk_cases.ml`](../definitions/tables/text/chunk_cases.ml) states,** by
   the two numbers of its settings.
