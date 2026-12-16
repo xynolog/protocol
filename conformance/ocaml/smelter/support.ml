@@ -304,3 +304,52 @@ let annotation_ids points =
        points)
 
 let mentions needle text = Re.execp (Re.compile (Re.str needle)) text
+
+(* ── What it exports ────────────────────────────────────────────────── *)
+
+(* The name of the span of a decision it signals on smelt:settled. *)
+let signalled () =
+  Protocol.span_name "bus.emit:{channel}" [ ("channel", "smelt:settled") ]
+
+(* The span of a decision it signalled, once [otlp] has received it. *)
+let signal_span (otlp : Otlp.t) =
+  Run.eventually "the span of a decision it signalled" 15.0 (fun () ->
+      Dynarray.find_opt
+        (fun (s : Otlp.span) -> s.name = signalled ())
+        otlp.spans)
+
+(* The names of the metrics [otlp] has received. *)
+let metric_names (otlp : Otlp.t) =
+  strs (List.map fst (Dynarray.to_list otlp.metrics))
+
+(* [run], with a receiver of its own, once the world's Smelter, started again
+   with [env] beside its own (a variable with a value is set, one with none
+   left unset), has had its traffic: what it asks of the record as it starts,
+   a text recorded for the case that it is delivered and applies, and the
+   decision it then signals on smelt:settled. It is stopped before its
+   receiver is closed: an export that finds no receiver is tried again, and
+   holds the next case up. *)
+let with_env (w : W.t) env run =
+  let otlp = Otlp.start () in
+  Fun.protect ~finally:(fun () ->
+      stopped w;
+      Otlp.close otlp)
+  @@ fun () ->
+  stopped w;
+  W.start w
+    ~launch:
+      {
+        w.base with
+        env =
+          w.base.env
+          @ List.filter_map
+              (fun (name, value) -> Option.map (fun v -> (name, v)) value)
+              (env otlp);
+      };
+  let id = W.created w "A Smelter says what it has done.\n" plain in
+  ignore (W.settled w id : Yojson.Safe.t);
+  run otlp
+
+(* The variable that has the Smelter export to [otlp]. *)
+let endpoint (otlp : Otlp.t) =
+  ("OTEL_EXPORTER_OTLP_ENDPOINT", Some otlp.endpoint)
