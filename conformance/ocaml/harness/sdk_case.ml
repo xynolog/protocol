@@ -8,7 +8,7 @@
    the spec accepts; it sent nothing the case did not account for; the
    frames it delivered on a channel are exactly the events the gateway sent
    it there, once each and in order; and every failure it reported carries a
-   code from specs/src/errors/codes.json.
+   code from definitions/tables/errors/codes.ml.
 
    The layers account for the wire differently. A wire case reads it as a
    transcript: every request, in order, as a worker case reads a worker's
@@ -39,10 +39,13 @@ let member name = function
 let string_member name value =
   match member name value with Some (`String s) -> Some s | _ -> None
 
+(* The table of error codes, by its place in specs/src. *)
+let codes_table = "errors/codes.json"
+
 (* The error codes a client may report: every section's of the table every
    SDK generates its own from. *)
 let vocabulary () =
-  match Protocol.json_of "errors/codes.json" with
+  match Protocol.json_of codes_table with
   | Some (`Assoc sections) ->
       List.concat_map
         (fun (_, section) ->
@@ -51,7 +54,7 @@ let vocabulary () =
               List.filter_map (string_member "code") entries
           | _ -> [])
         sections
-  | _ -> failwith "specs/src/errors/codes.json is no table"
+  | _ -> failwith ("specs/src/" ^ codes_table ^ " is no table")
 
 (* ── Reading a request ───────────────────────────────────────────────── *)
 
@@ -363,10 +366,9 @@ let in_vocabulary run (f : Driver.failure) =
   match f.code with
   | None -> failf "the client failed with no code at all: %s" f.detail
   | Some code when not (List.mem code run.codes) ->
-      failf
-        "the client reported the code %s, which specs/src/errors/codes.json \
-         does not list (%s)"
-        code f.detail
+      failf "the client reported the code %s, which %s does not list (%s)" code
+        (Protocol.module_of codes_table)
+        f.detail
   | Some _ -> ()
 
 (* A state as a case reads it: a failure by its code, without the SDK's own

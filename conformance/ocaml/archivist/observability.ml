@@ -1,5 +1,5 @@
 (* The telemetry the Archivist exports: the spans and metrics
-   specs/src/service-telemetry/telemetry.json lists for it, exported over
+   definitions/tables/service_telemetry/telemetry.ml lists for it, exported over
    OTLP to the endpoint the standard OpenTelemetry environment names. Its
    last case holds everything the receiver got to the table, in both
    directions; so its cases run solo, in order, on one world. *)

@@ -1,6 +1,6 @@
 (* A service, or an SDK, held to the telemetry the spec lists for it
-   (specs/src/service-telemetry/telemetry.json, and the rows of
-   specs/src/sdk-telemetry/telemetry.json it names; or that table alone),
+   (definitions/tables/service_telemetry/telemetry.ml, and the rows of
+   definitions/tables/sdk_telemetry/telemetry.ml it names; or that table alone),
    from what its OTLP receiver got, in both directions. *)
 
 let shown_value : Otlp.value -> string = function

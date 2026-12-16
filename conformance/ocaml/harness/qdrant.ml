@@ -2,12 +2,13 @@
    its REST interface, on cohttp-eio. The index's writer is what the suite
    judges, so nothing here is a Smelter's code.
 
-   What the index is, specs/src/vectors/payload-cases.json states: for each
-   knowledge base, collections named by the SHA-256 of its DID, a hyphen and
-   the collection's word, with what a point's payload holds. The words and
+   What the index is, definitions/tables/vectors/payload_cases.ml states: for
+   each knowledge base, collections named by the SHA-256 of its DID, a hyphen
+   and the collection's word, with what a point's payload holds. The words and
    every payload member a point is found by are read from that table; the
-   tokens each service is handed are the claims specs/src/vectors/token-cases.json
-   states for the knowledge base, signed HS256 with the Qdrant's API key.
+   tokens each service is handed are the claims
+   definitions/tables/vectors/token_cases.ml states for the knowledge base,
+   signed HS256 with the Qdrant's API key.
 
    A point's id is the MD5 of its key, laid out as a UUID, as the table's
    qdrantId rows state it: a chunk's key is its resource's id, a hyphen and
@@ -60,15 +61,16 @@ let payload_member word name =
   match stated_payloads word with
   | [] ->
       failwith
-        (Printf.sprintf "specs/src/%s states no point of the %s" payload_table
+        (Printf.sprintf "%s states no point of the %s"
+           (Protocol.module_of payload_table)
            word)
   | payloads ->
       if List.for_all (fun p -> member name p <> `Null) payloads then name
       else
         failwith
-          (Printf.sprintf
-             "specs/src/%s does not state %s in every point of the %s"
-             payload_table name word)
+          (Printf.sprintf "%s does not state %s in every point of the %s"
+             (Protocol.module_of payload_table)
+             name word)
 
 (* A payload member the table states for some point of a collection: one a
    point may be without. *)
@@ -77,8 +79,9 @@ let payload_member_of_some word name =
     name
   else
     failwith
-      (Printf.sprintf "specs/src/%s states %s in no point of the %s"
-         payload_table name word)
+      (Printf.sprintf "%s states %s in no point of the %s"
+         (Protocol.module_of payload_table)
+         name word)
 
 (* The claims token-cases.json states for the knowledge base [did], by the
    service: each case's collection names held to the naming arithmetic. *)
@@ -163,7 +166,8 @@ let named index word =
   | Some name -> name
   | None ->
       failwith
-        (Printf.sprintf "specs/src/%s states no collection of %s" payload_table
+        (Printf.sprintf "%s states no collection of %s"
+           (Protocol.module_of payload_table)
            word)
 
 (* Every point of a collection that a filter takes, a page at a time, with

@@ -1,7 +1,7 @@
 (* The SDK suite (conformance/sdk/README.md): every SDK, through its
    driver, put through every case of the wire corpus and, for an SDK with a
    live layer, those of the live corpus its tier holds it to and one built
-   from each row of specs/src/client/refresh.json, against a real gateway
+   from each row of definitions/tables/client/refresh.ml, against a real gateway
    on each signal plane; and the client proxy the suite leans on, held
    against a real gateway. *)
 

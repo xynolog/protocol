@@ -6,7 +6,7 @@
    starts (§ Order).
 
    The provider is the suite's stand-in for an Ollama, and what an Ollama is
-   asked is specs/src/embedding/requests.json's. What a Smelter does when
+   asked is definitions/tables/embedding/requests.ml's. What a Smelter does when
    that provider has not fetched its model yet is boot's. That a request has
    a time of its own is not held here, and nothing of Voyage. *)
 
@@ -24,15 +24,15 @@ let ollama () =
 (* How many texts one request carries, at most. *)
 let slice () = (ollama ()).texts_per_request
 
-(* How long a text is that is cut into more chunks than one request
-   carries. The world's Smelter cuts by a chunk size of 512 and an overlap
-   of 64, which specs/src/text/chunk-cases.json counts in code points, four
-   to one: a chunk is taken from a window of 2,048, and the next begins 256
-   before where it was cut. A cut after a sentence's full stop may be one
-   past its window, so no chunk begins more than 1,793 after the one before,
-   and the last begins within 2,048 of the text's end. A text is therefore
-   more than [slice] chunks when it is longer than ([slice] - 1) x 1,793 +
-   2,048 code points. This is that, and a margin. *)
+(* How long a text is that is cut into more chunks than one request carries.
+   The world's Smelter cuts by a chunk size of 512 and an overlap of 64, which
+   definitions/tables/text/chunk_cases.ml counts in code points, four to one: a
+   chunk is taken from a window of 2,048, and the next begins 256 before where
+   it was cut. A cut after a sentence's full stop may be one past its window,
+   so no chunk begins more than 1,793 after the one before, and the last begins
+   within 2,048 of the text's end. A text is therefore more than [slice] chunks
+   when it is longer than ([slice] - 1) x 1,793 + 2,048 code points. This is
+   that, and a margin. *)
 let more_than_a_slice () = ((slice () - 1) * 1_793) + 2_048 + 50_000
 
 (* A text of numbered sentences, long enough to be cut into more chunks than

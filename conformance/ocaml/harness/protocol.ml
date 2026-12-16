@@ -51,6 +51,15 @@ let printed =
    model's value there as the printer spells it, read again. *)
 let json_of file = List.assoc_opt file (Lazy.force printed)
 
+(* The module in definitions/ that a file of specs/src, by its path from
+   specs/src, is written of. *)
+let module_of file =
+  match
+    List.assoc_opt (Filename.concat Repository.specs file) Definitions.modules
+  with
+  | Some source -> source
+  | None -> failwith ("specs/src has no " ^ file)
+
 (* The schema at a place of specs/src, as the model holds it. *)
 let schema_at place = Spec.schema_at (spec ()) place
 

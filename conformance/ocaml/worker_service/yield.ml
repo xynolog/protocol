@@ -374,8 +374,8 @@ let tests implementations =
   Case.test ~category:[]
     (case
        "works out the id of an annotation as \
-        specs/src/annotations/id-cases.json states it, case for case" (fun () ->
-         ()))
+        definitions/tables/annotations/id_cases.ml states it, case for case"
+       (fun () -> ()))
     id_cases
   :: in_world implementations "yield" ~category:[ "a yield job" ]
        [

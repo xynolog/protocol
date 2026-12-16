@@ -1,5 +1,5 @@
 (* Every gate that holds what the harness works out, or looks up, to the
-   table in specs/src that states it, each by that table. A ported case
+   table in definitions/tables that states it, each by that table. A ported case
    meets its gate on first use; harness-test runs each one alone, with no
    manifest and no store, so a gate fails where Protocol changes and not
    only in the suite whose case first meets it. *)

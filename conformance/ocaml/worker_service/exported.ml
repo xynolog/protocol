@@ -1,9 +1,9 @@
 (* The telemetry a worker exports (WORKER-SERVICE.md § Telemetry): everything
-   specs/src/service-telemetry/telemetry.json lists for it, and the rows of
-   specs/src/sdk-telemetry/telemetry.json it names there, exported over
-   OTLP to the endpoint the standard OpenTelemetry environment names; and
-   nothing else. What it records of a job names the knowledge base that
-   handed the job over. *)
+   definitions/tables/service_telemetry/telemetry.ml lists for it, and the rows
+   of definitions/tables/sdk_telemetry/telemetry.ml it names there, exported
+   over OTLP to the endpoint the standard OpenTelemetry environment names; and
+   nothing else. What it records of a job names the knowledge base that handed
+   the job over. *)
 
 open Xynolog_conformance
 open Support

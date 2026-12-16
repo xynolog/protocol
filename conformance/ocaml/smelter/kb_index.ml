@@ -1,6 +1,6 @@
 (* Where a Smelter keeps its knowledge base's index
    (SMELTER.md § The index): in collections of that knowledge base's own,
-   named from its DID as specs/src/vectors/payload-cases.json states.
+   named from its DID as definitions/tables/vectors/payload_cases.ml states.
    Another knowledge base's collections on the same Qdrant are none of its:
    its start neither reads them nor purges them, making its own index anew
    leaves them as they are, and what it writes lands in its own. A Smelter
@@ -9,7 +9,7 @@
    the one they name (SMELTER.md § Boot). With it, that the suite names a
    knowledge base's collections as the table's collectionsNamed cases
    state, and mints the token of each service it starts with the claims
-   specs/src/vectors/token-cases.json states, and no others. *)
+   definitions/tables/vectors/token_cases.ml states, and no others. *)
 
 open Xynolog_conformance
 open Support
@@ -100,7 +100,9 @@ let first what =
   | Some found -> found
   | None ->
       failwith
-        (Printf.sprintf "specs/src/%s states no %s" Qdrant.payload_table what)
+        (Printf.sprintf "%s states no %s"
+           (Protocol.module_of Qdrant.payload_table)
+           what)
 
 let point id payload vector =
   `Assoc [ ("id", id); ("payload", payload); ("vector", vector) ]

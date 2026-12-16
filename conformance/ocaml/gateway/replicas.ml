@@ -1,11 +1,11 @@
 (* Several gateways on one broker are one gateway to their clients: a reply
-   reaches its requester whichever replica each is connected to, a claim
-   made on one is known to the others, an emit's key held by one is
-   recognised by the others, and a reply retained by one is recovered
-   through another — or through the same one after it restarts.
-   contract/TRANSPORT-HTTP.md § POST /bus/emit (Claims) and § Correlated-
-   reply retention; specs/src/paths/emit-on-bus.json (A key: held on every
-   replica). NATS only: the in-process plane is one process. *)
+   reaches its requester whichever replica each is connected to, a claim made
+   on one is known to the others, an emit's key held by one is recognised by
+   the others, and a reply retained by one is recovered through another — or
+   through the same one after it restarts. contract/TRANSPORT-HTTP.md
+   § POST /bus/emit (Claims) and § Correlated-reply retention;
+   definitions/gateway/paths/emit_on_bus.ml (A key: held on every replica).
+   NATS only: the in-process plane is one process. *)
 
 open Xynolog_conformance
 open Support
