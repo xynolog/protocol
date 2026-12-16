@@ -1,8 +1,8 @@
-(* The graph, as the weaver suite reads it: its own Cypher, on a connection
-   of its own, each statement built from graph/schema.json (the labels, the
-   keys and lookups, the relationships and the stub), and its own reading of
-   each row (Graph_codec). Each statement is read over Bolt and over the
-   Query API, which must agree. It writes nothing but what a case does
+(* The graph, as the weaver suite reads it: its own Cypher, on a connection of
+   its own, each statement built from definitions/tables/graph/schema.ml (the
+   labels, the keys and lookups, the relationships and the stub), and its own
+   reading of each row (Graph_codec). Each statement is read over Bolt and over
+   the Query API, which must agree. It writes nothing but what a case does
    behind a Weaver's back: emptying the graph, and losing an annotation. *)
 
 module Schema = Xynolog_protocol.Tables.Graph_schema
@@ -16,14 +16,17 @@ let node kind : Schema.resource =
   | "resource" -> nodes.resource
   | "annotation" -> nodes.annotation
   | "entityType" -> nodes.entity_type
-  | other -> failwith ("graph/schema.json names no kind of node " ^ other)
+  | other ->
+      failwith
+        ("definitions/tables/graph/schema.ml names no kind of node " ^ other)
 
 (* A property a reader finds a node of [kind] by, which the schema must say
    it is. *)
 let lookup kind property =
   if not (List.mem property (node kind).lookups) then
     failwith
-      (Printf.sprintf "graph/schema.json finds no %s by %s" kind property);
+      (Printf.sprintf "definitions/tables/graph/schema.ml finds no %s by %s"
+         kind property);
   property
 
 (* A node pattern: its variable, its kind's label, and the property it is
@@ -41,8 +44,8 @@ let related (r : Schema.belongs_to) (from_kind, from) (to_kind, to_) =
   if r.from <> from_kind || r.to_ <> to_kind then
     failwith
       (Printf.sprintf
-         "graph/schema.json has %s go from %s to %s, and the reader asks it \
-          from %s to %s"
+         "definitions/tables/graph/schema.ml has %s go from %s to %s, and the \
+          reader asks it from %s to %s"
          r.type_ r.from r.to_ from_kind to_kind);
   Printf.sprintf "%s-[:%s]->%s" from r.type_ to_
 

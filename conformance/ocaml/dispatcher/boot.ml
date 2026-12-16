@@ -181,8 +181,9 @@ let tests implementations =
         case
           ~known:
             "the dispatcher at images bb38209 names the member dotted, \
-             queue.passwordEnv, where boot-refusals.json names it by its JSON \
-             pointer"
+             queue.passwordEnv, where \
+             definitions/tables/service_environment/boot_refusals.ml names it \
+             by its JSON pointer"
           "refuses a document naming a broker credential that is not set, \
            naming the variable"
           unset_variable;

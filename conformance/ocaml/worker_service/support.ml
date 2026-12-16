@@ -1,7 +1,8 @@
-(* What the worker-service files share: a file's world, the text their jobs
-   are about, the requests worker/prompt-cases.json states a worker makes of
-   its provider, the words worker/messages.json states it says, and the
-   reading of a job's messages off a worker's transcript. *)
+(* What the worker-service files share: a file's world, the text their jobs are
+   about, the requests definitions/tables/worker/prompt_cases.ml states a
+   worker makes of its provider, the words
+   definitions/tables/worker/messages.ml states it says, and the reading of a
+   job's messages off a worker's transcript. *)
 
 open Xynolog_conformance
 module W = Worker_service_world
@@ -152,7 +153,7 @@ let idle_engine (engine : W.engine) jobs =
    a case names no engines. *)
 let model = (List.hd W.ollama_engines).model
 
-(* The case [name] of worker/prompt-cases.json. *)
+(* The case [name] of definitions/tables/worker/prompt_cases.ml. *)
 let prompt_case name =
   match
     List.find_opt
@@ -160,7 +161,8 @@ let prompt_case name =
       (Protocol.tables ()).worker_prompt_cases.cases
   with
   | Some case -> case
-  | None -> failwith ("worker/prompt-cases.json has no case " ^ name)
+  | None ->
+      failwith ("definitions/tables/worker/prompt_cases.ml has no case " ^ name)
 
 (* The prompt of the case [name]: what a worker sends its model. *)
 let prompt name =
@@ -180,7 +182,8 @@ let requests name =
   | Mark { requests; _ } | Yield { requests; _ } -> requests
 
 (* What a detection asks the model to answer in: an array of the element
-   worker/answer-formats.json states for [name], written as it is there. *)
+   definitions/tables/worker/answer_formats.ml states for [name], written as it
+   is there. *)
 let answer_format name =
   match Protocol.json_of "worker/answer-formats.json" with
   | Some formats -> (
@@ -191,7 +194,10 @@ let answer_format name =
       with
       | Some row ->
           `Assoc [ ("type", str "array"); ("items", member "element" row) ]
-      | None -> failwith ("worker/answer-formats.json has no format " ^ name))
+      | None ->
+          failwith
+            ("definitions/tables/worker/answer_formats.ml has no format " ^ name)
+      )
   | None -> failwith "specs/src has no worker/answer-formats.json"
 
 (* What the case [name] asks the model to answer in: none for a yield
@@ -223,8 +229,8 @@ let ollama_options ~context_length name =
   | None ->
       failwith
         (Printf.sprintf
-           "worker/prompt-cases.json's %s states no request of an Ollama of \
-            context length %d"
+           "definitions/tables/worker/prompt_cases.ml's %s states no request \
+            of an Ollama of context length %d"
            name context_length)
 
 (* The request a worker makes of its Ollama for the case [name]: nothing
@@ -282,8 +288,8 @@ let anthropic_request ?(facts = W.anthropic_model) ?stream name =
   | None ->
       failwith
         (Printf.sprintf
-           "worker/prompt-cases.json's %s states no request of an Anthropic \
-            model that reads %d tokens and writes %d"
+           "definitions/tables/worker/prompt_cases.ml's %s states no request \
+            of an Anthropic model that reads %d tokens and writes %d"
            name facts.max_input_tokens facts.max_output_tokens)
 
 (* What a detection asks of a model the stand-in Anthropic describes as it
@@ -753,7 +759,8 @@ let mark_job ?metadata ?(about = text) kb name params =
     | other ->
         failwith ("a job's parameters are an object: " ^ Check.shown other))
 
-(* The case [name] of worker/prompt-cases.json as a mark job, queued. *)
+(* The case [name] of definitions/tables/worker/prompt_cases.ml as a mark job,
+   queued. *)
 let case_job ?metadata ?about kb name =
   mark_job ?metadata ?about kb name (params name)
 
@@ -771,8 +778,9 @@ let highlighting_job ?metadata ?about kb name =
 let linking types =
   `Assoc [ ("motivation", str "linking"); ("entityTypes", strs types) ]
 
-(* The schema worker/prompt-cases.json's tagging cases are asked with, as
-   the dispatcher adds it to the job it hands over: two categories. *)
+(* The schema definitions/tables/worker/prompt_cases.ml's tagging cases are
+   asked with, as the dispatcher adds it to the job it hands over: two
+   categories. *)
 let argument () = Check.at (params "tagging-claim") [ "schema" ]
 
 (* That schema with its first category, Claim, alone. *)
@@ -786,7 +794,8 @@ let argument_of_claims () =
              | "tags", `List (claim :: _) -> (key, `List [ claim ])
              | "tags", _ ->
                  failwith
-                   "worker/prompt-cases.json's tagging schema has no tags"
+                   "definitions/tables/worker/prompt_cases.ml's tagging schema \
+                    has no tags"
              | _ -> (key, value))
            members)
   | other -> failwith ("a tagging schema is an object: " ^ Check.shown other)
@@ -801,7 +810,8 @@ let tagging schema categories =
       ("schema", schema);
     ]
 
-(* The resource worker/prompt-cases.json's yield cases are focused on. *)
+(* The resource definitions/tables/worker/prompt_cases.ml's yield cases are
+   focused on. *)
 let case_source =
   text_of
     (Check.at (params "yield-markdown")
@@ -1190,7 +1200,7 @@ let generated (job : W.job) (upload : Archivist_standin.upload) ~truncated =
 let messages () = (Protocol.tables ()).worker_messages
 
 (* What a worker's log says of a knowledge base it serves, as
-   worker/messages.json's [logged] row [name] states it. *)
+   definitions/tables/worker/messages.ml's [logged] row [name] states it. *)
 let kb_log name =
   match
     List.find_opt
@@ -1198,11 +1208,14 @@ let kb_log name =
       (messages ()).logged
   with
   | Some row -> row.message
-  | None -> failwith ("worker/messages.json states no logged message " ^ name)
+  | None ->
+      failwith
+        ("definitions/tables/worker/messages.ml states no logged message "
+       ^ name)
 
 (* What a worker's log says of a knowledge base it has confirmed, as
-   service-telemetry/messages.json's [confirmed] states it for every service
-   that serves a knowledge base. *)
+   definitions/tables/service_telemetry/messages.ml's [confirmed] states it for
+   every service that serves a knowledge base. *)
 let confirmed_log () =
   match
     List.find_opt
@@ -1212,7 +1225,8 @@ let confirmed_log () =
   | Some row -> row.message
   | None ->
       failwith
-        "service-telemetry/messages.json states no logged message confirmed"
+        "definitions/tables/service_telemetry/messages.ml states no logged \
+         message confirmed"
 
 (* The lines of a worker's log, written in the json form, whose message is
    [message]: each the one JSON object it is, its facts members of it. *)
@@ -1227,7 +1241,7 @@ let logged lines message =
     lines
 
 (* The lines the worker's log wrote of a knowledge base, as
-   worker/messages.json's [logged] row [name] states it. *)
+   definitions/tables/worker/messages.ml's [logged] row [name] states it. *)
 let kb_logged (served : W.served) name =
   logged (Worker_service.stdout served.worker) (kb_log name)
 
@@ -1261,12 +1275,13 @@ let logs_refusal served (kb : W.kb) =
         (Printf.sprintf "its log says %d times that a knowledge base refused it"
            (List.length lines))
 
-(* What worker/messages.json states a worker calls a mark job of
-   [motivation] in what it says. *)
+(* What definitions/tables/worker/messages.ml states a worker calls a mark job
+   of [motivation] in what it says. *)
 let mark_named motivation =
   Protocol.fill_template (messages ()).job.mark [ ("motivation", motivation) ]
 
-(* The detail worker/messages.json states for [name], filled. *)
+(* The detail definitions/tables/worker/messages.ml states for [name], filled.
+   *)
 let detail name fill =
   match
     List.find_opt
@@ -1274,10 +1289,11 @@ let detail name fill =
       (messages ()).details
   with
   | Some row -> Protocol.fill_template row.detail fill
-  | None -> failwith ("worker/messages.json states no detail " ^ name)
+  | None ->
+      failwith ("definitions/tables/worker/messages.ml states no detail " ^ name)
 
-(* What worker/messages.json states a worker says of a wait, for [name],
-   filled. *)
+(* What definitions/tables/worker/messages.ml states a worker says of a wait,
+   for [name], filled. *)
 let wait name fill =
   match
     List.find_opt
@@ -1285,9 +1301,10 @@ let wait name fill =
       (messages ()).waits
   with
   | Some row -> Protocol.fill_template row.said fill
-  | None -> failwith ("worker/messages.json states no wait " ^ name)
+  | None ->
+      failwith ("definitions/tables/worker/messages.ml states no wait " ^ name)
 
-(* The error worker/messages.json states for [name], filled. *)
+(* The error definitions/tables/worker/messages.ml states for [name], filled. *)
 let error name fill =
   match
     List.find_opt
@@ -1295,7 +1312,8 @@ let error name fill =
       (messages ()).errors
   with
   | Some row -> Protocol.fill_template row.error fill
-  | None -> failwith ("worker/messages.json states no error " ^ name)
+  | None ->
+      failwith ("definitions/tables/worker/messages.ml states no error " ^ name)
 
 (* ── Who it is, and who said what ────────────────────────────────────── *)
 

@@ -62,8 +62,9 @@ let operations () =
       match op.answered_by with Dispatcher -> true | _ -> false)
     (Protocol.tables ()).bus_registry.operations
 
-(* The words of the dispatcher's refusal [name] (dispatcher/messages.json),
-   its placeholders filled from [fill]. *)
+(* The words of the dispatcher's refusal [name]
+   (definitions/tables/dispatcher/messages.ml), its placeholders filled from
+   [fill]. *)
 let refusal name : Xynolog_protocol.Tables.Dispatcher_messages.refusals_item =
   match
     List.find_opt
@@ -72,7 +73,9 @@ let refusal name : Xynolog_protocol.Tables.Dispatcher_messages.refusals_item =
       (Protocol.tables ()).dispatcher_messages.refusals
   with
   | Some r -> r
-  | None -> failwith ("dispatcher/messages.json states no refusal " ^ name)
+  | None ->
+      failwith
+        ("definitions/tables/dispatcher/messages.ml states no refusal " ^ name)
 
 let refusal_text ?(fill = []) name =
   Protocol.fill_template (refusal name).message fill
@@ -80,8 +83,8 @@ let refusal_text ?(fill = []) name =
 let code_word =
   Xynolog_protocol.Tables.Dispatcher_messages.command_error_code_value
 
-(* The error the dispatcher records itself (dispatcher/messages.json's
-   errors) named [name]. *)
+(* The error the dispatcher records itself
+   (definitions/tables/dispatcher/messages.ml's errors) named [name]. *)
 let error_row name : Xynolog_protocol.Tables.Dispatcher_messages.errors_item =
   match
     List.find_opt
@@ -90,7 +93,9 @@ let error_row name : Xynolog_protocol.Tables.Dispatcher_messages.errors_item =
       (Protocol.tables ()).dispatcher_messages.errors
   with
   | Some e -> e
-  | None -> failwith ("dispatcher/messages.json states no error " ^ name)
+  | None ->
+      failwith
+        ("definitions/tables/dispatcher/messages.ml states no error " ^ name)
 
 (* [x] as the shortest decimal that reads back as it, without a fraction
    when it is whole. *)

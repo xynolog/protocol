@@ -492,8 +492,8 @@ let trespass w =
 
 let known_old form =
   Printf.sprintf
-    "the Archivist at images bb38209 writes %s, where archivist/messages.json \
-     says mark:commit refused: …"
+    "the Archivist at images bb38209 writes %s, where \
+     definitions/tables/archivist/messages.ml says mark:commit refused: …"
     form
 
 let tests implementations =

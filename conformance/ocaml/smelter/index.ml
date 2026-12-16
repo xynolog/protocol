@@ -363,8 +363,8 @@ let skips_logged (w : W.t) =
         W.sha256 blank );
     ]
   in
-  (* Each is logged as smelter/messages.json's not-indexed says, at its
-     level. *)
+  (* Each is logged as definitions/tables/smelter/messages.ml's not-indexed
+     says, at its level. *)
   List.iter
     (fun (resource, reason, media_type, checksum) ->
       ignore
@@ -421,8 +421,8 @@ let unreadable (w : W.t) =
   Sys.remove (W.content_file w resource);
   let written = List.length (W.output w) in
   W.unarchived w resource;
-  (* The failure is logged, as smelter/messages.json's content-unread says,
-     in a line written since. *)
+  (* The failure is logged, as definitions/tables/smelter/messages.ml's
+     content-unread says, in a line written since. *)
   ignore
     (logged_line ~timeout:20.0
        (fun () -> List.filteri (fun at _ -> at >= written) (W.output w))

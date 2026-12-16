@@ -34,7 +34,7 @@ let with_dispatcher (implementations : Implementations.t) ?timing ?vocabulary
           ended w (fun () -> c.run w)))
     cases
 
-(* The retry budget jobs/budgets.json gives [job_type]. *)
+(* The retry budget definitions/tables/jobs/budgets.ml gives [job_type]. *)
 let max_retries job_type =
   match
     List.find_opt
@@ -44,7 +44,9 @@ let max_retries job_type =
       (Protocol.tables ()).jobs_budgets.budgets
   with
   | Some row -> `Int row.max_retries
-  | None -> failwith ("jobs/budgets.json gives no budget for " ^ job_type)
+  | None ->
+      failwith
+        ("definitions/tables/jobs/budgets.ml gives no budget for " ^ job_type)
 
 let is_time what json path =
   match Protocol.at json path with

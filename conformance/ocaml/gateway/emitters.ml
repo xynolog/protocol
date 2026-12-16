@@ -108,7 +108,10 @@ let not_held (w : World.t) =
   let role, channel =
     match (Protocol.tables ()).bus_registry.may_emit.roles with
     | { role; channels = channel :: _ } :: _ -> (role, channel)
-    | _ -> failwith "bus/registry.json's mayEmit names no role with a channel"
+    | _ ->
+        failwith
+          "definitions/tables/bus/registry.ml's mayEmit names no role with a \
+           channel"
   in
   let key = Fresh.uuid () in
   let before, _ = World.agent w ~roles:[] "granted-later" in
@@ -126,7 +129,7 @@ let tests implementations =
         "an emit is refused 403 by a principal without its channel's role, and \
          400 on a channel nobody may emit, before its payload is read; a \
          principal the channel admits is not refused for who it is \
-         (bus/registry.json's mayEmit)"
+         (definitions/tables/bus/registry.ml's mayEmit)"
         decides;
       case
         "a 403 holds no Idempotency-Key: once its principal holds the role, \

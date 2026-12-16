@@ -6,16 +6,19 @@
 
 let gates =
   [
-    ( "archivist/shard-cases.json",
+    ( "definitions/tables/archivist/shard_cases.ml",
       fun () -> Lazy.force Archivist_world.shards_checked );
-    ("graph/database-cases.json", fun () -> Lazy.force Neo4j.databases_checked);
-    ("graph/codec-cases.json", fun () -> Lazy.force Graph_codec.cases_checked);
-    ("bus/event-id-cases.json", fun () -> Lazy.force Bus_stream.ids_checked);
-    ( "vectors/payload-cases.json's qdrantId",
+    ( "definitions/tables/graph/database_cases.ml",
+      fun () -> Lazy.force Neo4j.databases_checked );
+    ( "definitions/tables/graph/codec_cases.ml",
+      fun () -> Lazy.force Graph_codec.cases_checked );
+    ( "definitions/tables/bus/event_id_cases.ml",
+      fun () -> Lazy.force Bus_stream.ids_checked );
+    ( "definitions/tables/vectors/payload_cases.ml's qdrantId",
       fun () -> Lazy.force Qdrant.ids_checked );
-    ( "principals/cases.json",
+    ( "definitions/tables/principals/cases.ml",
       fun () -> ignore (Lazy.force Protocol.principals_checked) );
-    ( "kb-identity/cases.json",
+    ( "definitions/tables/kb_identity/cases.ml",
       fun () -> ignore (Protocol.kb_identity Protocol.suite_kb : Protocol.kb) );
     ( "the gateway document's bearerAuth roles and claims",
       fun () ->

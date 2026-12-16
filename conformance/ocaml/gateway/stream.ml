@@ -151,7 +151,7 @@ let not_validating { world = w; _ } =
             ("pendingReplies", `List [ `Int 1 ]);
           ] );
     ]
-    (* A scope is a resource's id (identifiers/kinds.json). *)
+    (* A scope is a resource's id (definitions/tables/identifiers/kinds.ml). *)
     @ List.map
         (fun (r : Xynolog_protocol.Tables.Identifiers_kinds.accepts_item) ->
           ( Printf.sprintf "a scoped entry whose scope is %s: %s"

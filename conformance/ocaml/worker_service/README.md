@@ -133,12 +133,13 @@ is held to the Archivist's spec.
 
 ## What a case compares, and how
 
-- **Prompts and requests** are the rows of `worker/prompt-cases.json`: a case
-  names the row, and holds the whole body of each request to the provider
-  and the order the requests arrive in. Of Ollama, that is the model, the
-  prompt, `stream`, `think`, the three `options` and the `format`; of
-  Anthropic, the model, `max_tokens`, the one message, the `output_config`
-  and, of a long generation, `stream`, and no `temperature`.
+- **Prompts and requests** are the rows of
+  `definitions/tables/worker/prompt_cases.ml`: a case names the row, and holds
+  the whole body of each request to the provider and the order the requests
+  arrive in. Of Ollama, that is the model, the prompt, `stream`, `think`, the
+  three `options` and the `format`; of Anthropic, the model, `max_tokens`, the
+  one message, the `output_config` and, of a long generation, `stream`, and no
+  `temperature`.
 - **Annotations** are compared whole: `id`, selectors, body and `generator`,
   in the batches they were committed in. `created` must be an instant and is
   otherwise the service's own. The annotations a `yield` job commits are on,
@@ -160,8 +161,9 @@ is held to the Archivist's spec.
   to take one before it goes on, so where they fall among the other messages
   is not fixed.
 - **What a service says** (an error, a log line) is held to its row of
-  `worker/messages.json` or `service-telemetry/messages.json`, filled as the
-  case fills it.
+  `definitions/tables/worker/messages.ml` or
+  `definitions/tables/service_telemetry/messages.ml`, filled as the case fills
+  it.
 - **A cancellation** is asked for while the provider's answer is held, and
   the answer is let go only when the service has had the cancellation: its
   stream carries frames in the order they were sent, so its answer to a

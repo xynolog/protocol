@@ -547,7 +547,9 @@ let answer_too_large (w : A.t) =
         (int_of_string (Re.Group.get said 1) > limit)
   | None ->
       failwith
-        (Printf.sprintf "%S is not archivist/messages.json's too-large" message)
+        (Printf.sprintf
+           "%S is not definitions/tables/archivist/messages.ml's too-large"
+           message)
 
 let not_yet = `Assoc [ ("kind", str "not-yet") ]
 

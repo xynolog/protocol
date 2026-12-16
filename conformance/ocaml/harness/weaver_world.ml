@@ -48,9 +48,9 @@ let database () =
              "The weaver suite runs against a real neo4j, which it clears, and \
               %s is not set. Start one for it alone \
               (NEO4J_AUTH=neo4j/<password>, and as its default database the \
-              one graph/database-cases.json names for the suite's knowledge \
-              base), and set NEO4J_HOST to its address and NEO4J_PASSWORD to \
-              that password."
+              one definitions/tables/graph/database_cases.ml names for the \
+              suite's knowledge base), and set NEO4J_HOST to its address and \
+              NEO4J_PASSWORD to that password."
              variable)
   in
   (named "NEO4J_HOST", named graph_password)

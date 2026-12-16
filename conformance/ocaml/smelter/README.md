@@ -153,11 +153,11 @@ case about what happens while the reconcile runs starts the Smelter to
   knowledge base than the one at its gateway refuses to start, naming both,
   and makes no index of the one they name.
 - **Asking its provider** ([`provider.ml`](provider.ml)): a batch cut into
-  slices of as many texts as `embedding/requests.json` says, each text given
-  the vector that came back for it; one request at a time; a provider that
-  says it is busy, which is asked again; and a request that fails, which
-  leaves its resource with no points, and holds up no other resource, until
-  the Smelter next starts.
+  slices of as many texts as `definitions/tables/embedding/requests.ml` says,
+  each text given the vector that came back for it; one request at a time; a
+  provider that says it is busy, which is asked again; and a request that
+  fails, which leaves its resource with no points, and holds up no other
+  resource, until the Smelter next starts.
 - **What it exports** ([`telemetry.ml`](telemetry.ml)): told where to
   export, a Smelter exports under its own name every row
   [`definitions/tables/service_telemetry/telemetry.ml`](../../../definitions/tables/service_telemetry/telemetry.ml)

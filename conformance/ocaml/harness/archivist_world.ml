@@ -11,7 +11,7 @@
    and in the files it keeps, which other processes read. Every frame a
    stream carries must be what the registry says its channel carries, every
    response what the Archivist's API says, and every file what
-   archivist/layout.json says it is. *)
+   definitions/tables/archivist/layout.ml says it is. *)
 
 let archivist_client = "xynolog-archivist"
 
@@ -89,8 +89,8 @@ let shards_checked =
          if shard_arithmetic c.key <> c.shard then
            failwith
              (Printf.sprintf
-                "archivist/shard-cases.json: \"%s\": the arithmetic gives %s, \
-                 the case says %s"
+                "definitions/tables/archivist/shard_cases.ml: \"%s\": the \
+                 arithmetic gives %s, the case says %s"
                 c.why (shard_arithmetic c.key) c.shard))
        (Protocol.tables ()).archivist_shard_cases.cases)
 
@@ -100,13 +100,15 @@ let shard_of key =
 
 let sha256 bytes = Digestif.SHA256.(to_hex (digest_string bytes))
 
-(* Where the Archivist keeps the record on disk (archivist/layout.json). *)
+(* Where the Archivist keeps the record on disk
+   (definitions/tables/archivist/layout.ml). *)
 let layout () = (Protocol.tables ()).archivist_layout
 
 module Layout = Xynolog_protocol.Tables.Archivist_layout
 
-(* The file or directory at [path], a template of layout.json's, in [tree],
-   each of [fill]'s holes filled, and [{shard}] with the shard of [key]. *)
+(* The file or directory at [path], a template of
+   definitions/tables/archivist/layout.ml's, in [tree], each of [fill]'s holes
+   filled, and [{shard}] with the shard of [key]. *)
 let placed t (tree : Layout.tree) path ?key fill =
   let fill =
     match key with
@@ -164,7 +166,8 @@ let stream_files t resource_id =
     if files <> expected then
       failwith
         (Printf.sprintf
-           "%s holds %s, and archivist/layout.json says a stream's files are %s"
+           "%s holds %s, and definitions/tables/archivist/layout.ml says a \
+            stream's files are %s"
            dir (String.concat ", " files)
            (String.concat ", " expected));
     files
@@ -191,8 +194,8 @@ let stream_lines t resource_id =
       if List.length lines > bound then
         failwith
           (Printf.sprintf
-             "%s holds %d events, and archivist/layout.json says a file holds \
-              at most %d"
+             "%s holds %d events, and definitions/tables/archivist/layout.ml \
+              says a file holds at most %d"
              (dir // file) (List.length lines) bound);
       lines)
     (stream_files t resource_id)
@@ -224,7 +227,9 @@ let document_at path schema what =
     | [] -> Some json
     | refusals ->
         failwith
-          (Printf.sprintf "%s is not what archivist/layout.json says %s is (%s)"
+          (Printf.sprintf
+             "%s is not what definitions/tables/archivist/layout.ml says %s is \
+              (%s)"
              path what
              (String.concat "; " refusals))
 
@@ -248,7 +253,9 @@ let projection t name =
         projections.files
     with
     | Some file -> file
-    | None -> failwith ("archivist/layout.json names no projection " ^ name)
+    | None ->
+        failwith
+          ("definitions/tables/archivist/layout.ml names no projection " ^ name)
   in
   document_at
     (placed t projections.tree projections.path [] // name)

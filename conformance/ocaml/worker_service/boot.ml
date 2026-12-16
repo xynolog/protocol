@@ -1,11 +1,10 @@
-(* What a Worker service is started with, and every way it
-   refuses to start (WORKER-SERVICE.md § Configuration): the one document it
-   reads, the key it signs in with, the provider keys the document names,
-   and a document that names one knowledge base twice; and how it ends when
-   every knowledge base it serves refuses it before any is confirmed
-   (§ Knowledge bases). Its words are worker/messages.json's, and, for a
-   refusal it shares, those of
-   definitions/tables/service_environment/boot_refusals.ml. *)
+(* What a Worker service is started with, and every way it refuses to start
+   (WORKER-SERVICE.md § Configuration): the one document it reads, the key it
+   signs in with, the provider keys the document names, and a document that
+   names one knowledge base twice; and how it ends when every knowledge base it
+   serves refuses it before any is confirmed (§ Knowledge bases). Its words are
+   definitions/tables/worker/messages.ml's, and, for a refusal it shares, those
+   of definitions/tables/service_environment/boot_refusals.ml. *)
 
 open Xynolog_conformance
 open Support
@@ -19,8 +18,8 @@ let fatal err =
     (String.starts_with ~prefix:"[fatal]")
     (String.split_on_char '\n' err)
 
-(* The refusal worker/messages.json's boot row [name] states, as a
-   pattern, in the line a refusal is written in: its placeholders filled
+(* The refusal definitions/tables/worker/messages.ml's boot row [name] states,
+   as a pattern, in the line a refusal is written in: its placeholders filled
    from [fill], [reasons] held as its reasons, and any other as some text. *)
 let boot_pattern ?reasons name fill =
   let refusal =
@@ -40,13 +39,17 @@ let boot_pattern ?reasons name fill =
         Boot_refusals.pattern_of
           (Boot_refusals.refusal boot_refusal)
           (Boot_refusals.fill_of ~service:Worker ~schema fill)
-    | None -> failwith ("worker/messages.json states no boot refusal " ^ name)
+    | None ->
+        failwith
+          ("definitions/tables/worker/messages.ml states no boot refusal "
+         ^ name)
   in
   Boot_refusals.pattern_of
     ~held:[ ("refusal", refusal) ]
     (Boot_refusals.table ()).line []
 
-(* The line worker/messages.json's [reasons] row [name] states, filled. *)
+(* The line definitions/tables/worker/messages.ml's [reasons] row [name]
+   states, filled. *)
 let reason name fill =
   match
     List.find_opt
@@ -54,7 +57,8 @@ let reason name fill =
       (messages ()).reasons
   with
   | Some row -> Boot_refusals.pattern_of row.line fill
-  | None -> failwith ("worker/messages.json states no reason " ^ name)
+  | None ->
+      failwith ("definitions/tables/worker/messages.ml states no reason " ^ name)
 
 let matches_whole pattern text =
   Re.execp (Re.compile (Re.whole_string pattern)) text
@@ -67,8 +71,9 @@ let says_once name fill (refusal : Worker_service.refusal) =
   | lines ->
       failwith
         (Printf.sprintf
-           "its stderr says no one [fatal] line of worker/messages.json's %s \
-            refusal, filled with %s: it says\n\
+           "its stderr says no one [fatal] line of \
+            definitions/tables/worker/messages.ml's %s refusal, filled with \
+            %s: it says\n\
             %s\n\
             in\n\
             %s"
@@ -93,9 +98,9 @@ let says_invalid why (refusal : Worker_service.refusal) =
       ()
   | _ ->
       failwith
-        ("its stderr does not say, in worker/messages.json's words, that its \
-          document is no WorkerConfig for the one reason the case gave it:\n"
-       ^ refusal.err)
+        ("its stderr does not say, in definitions/tables/worker/messages.ml's \
+          words, that its document is no WorkerConfig for the one reason the \
+          case gave it:\n" ^ refusal.err)
 
 let code_of (refusal : Worker_service.refusal) =
   match refusal.code with Some c -> `Int c | None -> `Null
@@ -395,7 +400,9 @@ let none_admits_line () =
   | Some refusal ->
       Protocol.fill_template (Boot_refusals.table ()).line
         [ ("refusal", refusal) ]
-  | None -> failwith "worker/messages.json states no none-admits refusal"
+  | None ->
+      failwith
+        "definitions/tables/worker/messages.ml states no none-admits refusal"
 
 let refused_at (refusal : Worker_service.refusal) =
   logged refusal.out (kb_log "refused")

@@ -7,8 +7,8 @@ open Xynolog_conformance
 open Support
 open Case
 
-(* What a refusal dispatcher/messages.json names carries: its code, when it
-   has one, and its words. *)
+(* What a refusal definitions/tables/dispatcher/messages.ml names carries: its
+   code, when it has one, and its words. *)
 let refused_as name =
   (match (D.refusal name).code with
     | Some code -> [ ("code", str (D.code_word code)) ]

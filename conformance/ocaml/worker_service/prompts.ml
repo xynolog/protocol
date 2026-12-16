@@ -2,13 +2,14 @@
    (WORKER-SERVICE.md § The five kinds of mark job): what a job's
    instructions, tone, density and languages, or the lack of each, make of
    the prompt its model is sent. Each job, its prompt and its request are
-   worker/prompt-cases.json's case of that name. *)
+   definitions/tables/worker/prompt_cases.ml's case of that name. *)
 
 open Xynolog_conformance
 open Support
 open Case
 
-(* The cases of worker/prompt-cases.json a case asks as its file says. *)
+(* The cases of definitions/tables/worker/prompt_cases.ml a case asks as its
+   file says. *)
 let asked =
   [
     "highlighting-dense";

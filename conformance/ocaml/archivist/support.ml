@@ -221,10 +221,12 @@ let refusal_item name =
       (messages ()).refusals
   with
   | Some r -> r
-  | None -> failwith ("archivist/messages.json states no refusal " ^ name)
+  | None ->
+      failwith
+        ("definitions/tables/archivist/messages.ml states no refusal " ^ name)
 
-(* The refusal [name] of archivist/messages.json, filled: [channel] is the
-   operation refused. *)
+(* The refusal [name] of definitions/tables/archivist/messages.ml, filled:
+   [channel] is the operation refused. *)
 let refusal ?(channel = "") name fill =
   filled (refusal_item name).message (("channel", channel) :: fill)
 
@@ -238,7 +240,8 @@ let refusal_body ?channel name fill =
     | Some c -> [ ("code", str (M.command_error_code_value c)) ]
     | None -> []))
 
-(* The message [name] of archivist/messages.json's [unsent], unfilled. *)
+(* The message [name] of definitions/tables/archivist/messages.ml's [unsent],
+   unfilled. *)
 let unsent name =
   match
     List.find_opt
@@ -246,14 +249,19 @@ let unsent name =
       (messages ()).unsent
   with
   | Some u -> u.message
-  | None -> failwith ("archivist/messages.json states no unsent " ^ name)
+  | None ->
+      failwith
+        ("definitions/tables/archivist/messages.ml states no unsent " ^ name)
 
 let http_row name =
   match
     List.find_opt (fun (r : M.http_item) -> r.name = name) (messages ()).http
   with
   | Some r -> r
-  | None -> failwith ("archivist/messages.json states no route error " ^ name)
+  | None ->
+      failwith
+        ("definitions/tables/archivist/messages.ml states no route error "
+       ^ name)
 
 (* The status a route answers the error [name] with. *)
 let http_status name = (http_row name).status
@@ -274,7 +282,8 @@ let holds_http_error what name fill (reply : Call.reply) =
     (`Int reply.status);
   Check.equal (what ^ ": its body") (error_body name fill) (json_of what reply)
 
-(* The message [name] archivist/messages.json says the Archivist logs. *)
+(* The message [name] definitions/tables/archivist/messages.ml says the
+   Archivist logs. *)
 let logged name =
   match
     List.find_opt
@@ -282,7 +291,10 @@ let logged name =
       (messages ()).logged
   with
   | Some r -> r
-  | None -> failwith ("archivist/messages.json states no logged message " ^ name)
+  | None ->
+      failwith
+        ("definitions/tables/archivist/messages.ml states no logged message "
+       ^ name)
 
 (* Fail unless [output] holds the Archivist's own boot refusal [name] in
    the line definitions/tables/service_environment/boot_refusals.ml states,
@@ -293,7 +305,10 @@ let holds_boot_refusal name fill output =
       List.find_opt (fun (r : M.boot_item) -> r.name = name) (messages ()).boot
     with
     | Some r -> r.refusal
-    | None -> failwith ("archivist/messages.json states no boot refusal " ^ name)
+    | None ->
+        failwith
+          ("definitions/tables/archivist/messages.ml states no boot refusal "
+         ^ name)
   in
   let pattern =
     Boot_refusals.pattern_of
@@ -310,7 +325,7 @@ let holds_boot_refusal name fill output =
          output)
 
 (* The first [n] entity types of the vocabulary an Archivist seeds at boot
-   (archivist/default-entity-types.json), in its order. *)
+   (definitions/tables/archivist/default_entity_types.ml), in its order. *)
 let entity_types n =
   let seeded =
     (Protocol.tables ()).archivist_default_entity_types.entity_types
@@ -318,8 +333,8 @@ let entity_types n =
   if List.length seeded < n then
     failwith
       (Printf.sprintf
-         "archivist/default-entity-types.json seeds %d entity types, and a \
-          case needs %d"
+         "definitions/tables/archivist/default_entity_types.ml seeds %d entity \
+          types, and a case needs %d"
          (List.length seeded) n);
   List.filteri (fun at _ -> at < n) seeded
 
@@ -329,14 +344,18 @@ let lacks what json path =
        (String.concat "." path))
     (Protocol.at json path = None)
 
-(* The one value Annotation.json allows its [member]. *)
+(* The one value definitions/schemas/components/schemas/annotation.ml allows
+   its [member]. *)
 let annotation_constant member =
   match
     Option.bind (Protocol.json_of "components/schemas/Annotation.json")
       (fun schema -> Protocol.at schema [ "properties"; member; "enum" ])
   with
   | Some (`List [ value ]) -> value
-  | _ -> failwith ("Annotation.json allows its " ^ member ^ " no one value")
+  | _ ->
+      failwith
+        ("definitions/schemas/components/schemas/annotation.ml allows its "
+       ^ member ^ " no one value")
 
 (* Where [exact] starts in [text], in UTF-16 code units. *)
 let offset_in text exact =

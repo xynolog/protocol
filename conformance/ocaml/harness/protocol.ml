@@ -36,7 +36,9 @@ let trace_members () =
   match List.assoc_opt "client/types/TraceCarrier.json" (spec ()).schemas with
   | Some (Schema.Schema { properties = Some properties; _ }) ->
       List.map fst properties
-  | _ -> failwith "client/types/TraceCarrier.json states no members"
+  | _ ->
+      failwith
+        "definitions/schemas/client/types/trace_carrier.ml states no members"
 
 (* ── Schemas ─────────────────────────────────────────────────────────── *)
 
@@ -426,7 +428,7 @@ let telemetry ?plane (service : service) =
                sdk_table.metrics)
       then
         failwith
-          ("service-telemetry/telemetry.json names " ^ entry
+          ("definitions/tables/service_telemetry/telemetry.ml names " ^ entry
          ^ " of the SDK table, which is neither a transport nor a row of it"))
     used;
   let expected (when_ : Service_rows.when_) planes =
@@ -491,9 +493,9 @@ let telemetry ?plane (service : service) =
   in
   (spans, metrics)
 
-(* The rows an SDK's transports export (sdk-telemetry/telemetry.json), each
-   expected: every row, or, for a client that uses [transport] alone, that
-   transport's rows. *)
+(* The rows an SDK's transports export
+   (definitions/tables/sdk_telemetry/telemetry.ml), each expected: every row,
+   or, for a client that uses [transport] alone, that transport's rows. *)
 let sdk_telemetry ?transport () =
   let sdk_table = (tables ()).sdk_telemetry_telemetry in
   let used row_transport =
@@ -530,8 +532,8 @@ let sdk_telemetry ?transport () =
   (match (transport, spans, metrics) with
   | Some t, [], [] ->
       failwith
-        ("sdk-telemetry/telemetry.json lists no row for the transport "
-       ^ transport_word t)
+        ("definitions/tables/sdk_telemetry/telemetry.ml lists no row for the \
+          transport " ^ transport_word t)
   | _ -> ());
   (spans, metrics)
 
@@ -612,7 +614,7 @@ let service_environment
          variables for the service"
   | names -> names
 
-(* A duration client/timing.json states, in milliseconds. *)
+(* A duration definitions/tables/client/timing.ml states, in milliseconds. *)
 let client_timing name =
   match
     List.find_opt
@@ -620,13 +622,15 @@ let client_timing name =
       (tables ()).client_timing.timing
   with
   | Some { value = Integer ms; _ } when String.ends_with ~suffix:"Ms" name -> ms
-  | _ -> failwith ("client/timing.json states no duration " ^ name)
+  | _ ->
+      failwith ("definitions/tables/client/timing.ml states no duration " ^ name)
 
 (* ── Knowledge bases and principals ───────────────────────────────────── *)
 
 type kb = { name : string; domain : string; did : string; resource : string }
 
-(* The case of kb-identity/cases.json the suite's knowledge base is. *)
+(* The case of definitions/tables/kb_identity/cases.ml the suite's knowledge
+   base is. *)
 let suite_kb = "the shape xynolog init writes"
 
 let kb_identity why =
@@ -645,11 +649,15 @@ let kb_identity why =
       } ->
       { name; domain; did; resource }
   | Some _ ->
-      failwith ("kb-identity/cases.json's \"" ^ why ^ "\" declares no identity")
-  | None -> failwith ("kb-identity/cases.json has no \"" ^ why ^ "\" case")
+      failwith
+        ("definitions/tables/kb_identity/cases.ml's \"" ^ why
+       ^ "\" declares no identity")
+  | None ->
+      failwith
+        ("definitions/tables/kb_identity/cases.ml has no \"" ^ why ^ "\" case")
 
-(* encodeURIComponent's encoding, which principals/cases.json states its
-   forms in, and its cases hold. *)
+(* encodeURIComponent's encoding, which definitions/tables/principals/cases.ml
+   states its forms in, and its cases hold. *)
 let uri_component text =
   let kept = function
     | 'A' .. 'Z'
@@ -683,8 +691,8 @@ let principals_checked =
              if made <> c.did then
                failwith
                  (Printf.sprintf
-                    "principals/cases.json: \"%s\": the %s form gives %s, the \
-                     case says %s"
+                    "definitions/tables/principals/cases.ml: \"%s\": the %s \
+                     form gives %s, the case says %s"
                     c.why kind made c.did))
            cases)
        [
@@ -714,7 +722,8 @@ let declared word =
 
 let service_role () = declared "xynolog-service"
 
-(* Who may emit [channel] through /bus/emit (bus/registry.json's mayEmit). *)
+(* Who may emit [channel] through /bus/emit
+   (definitions/tables/bus/registry.ml's mayEmit). *)
 let may_emit channel = May_emit.of_channel (tables ()).bus_registry channel
 let worker_role () = declared "xynolog-worker"
 let kind_claim () = declared "kind"
@@ -740,7 +749,7 @@ let fill_template template fill =
            (Re.Group.get left 0))
   | None -> text
 
-(* A row of gateway/messages.json, by its name. *)
+(* A row of definitions/tables/gateway/messages.ml, by its name. *)
 let message name : Tables.Gateway_messages.messages_item =
   match
     List.find_opt
@@ -748,10 +757,12 @@ let message name : Tables.Gateway_messages.messages_item =
       (tables ()).gateway_messages.messages
   with
   | Some row -> row
-  | None -> failwith ("gateway/messages.json states no message " ^ name)
+  | None ->
+      failwith
+        ("definitions/tables/gateway/messages.ml states no message " ^ name)
 
 (* The span an SDK receives a frame on [channel] in
-   (sdk-telemetry/telemetry.json `bus.recv:{channel}`). *)
+   (definitions/tables/sdk_telemetry/telemetry.ml `bus.recv:{channel}`). *)
 let recv_span channel =
   let row = "bus.recv:{channel}" in
   if
@@ -759,7 +770,9 @@ let recv_span channel =
       (List.exists
          (fun (r : Sdk_rows.spans_item) -> r.name = row)
          (tables ()).sdk_telemetry_telemetry.spans)
-  then failwith ("sdk-telemetry/telemetry.json lists no span " ^ row);
+  then
+    failwith
+      ("definitions/tables/sdk_telemetry/telemetry.ml lists no span " ^ row);
   fill_template row [ ("channel", channel) ]
 
 (* The error text of the message [name], its placeholders filled. *)
@@ -769,7 +782,9 @@ let message_text ?(fill = []) name = fill_template (message name).error fill
 let message_code name =
   match (message name).code with
   | Some code -> code
-  | None -> failwith ("gateway/messages.json's " ^ name ^ " states no code")
+  | None ->
+      failwith
+        ("definitions/tables/gateway/messages.ml's " ^ name ^ " states no code")
 
 (* A failure the gateway answers on the bus, by its name. *)
 let failure name : Tables.Gateway_messages.failures_item =
@@ -779,7 +794,9 @@ let failure name : Tables.Gateway_messages.failures_item =
       (tables ()).gateway_messages.failures
   with
   | Some row -> row
-  | None -> failwith ("gateway/messages.json states no failure " ^ name)
+  | None ->
+      failwith
+        ("definitions/tables/gateway/messages.ml states no failure " ^ name)
 
 (* The WWW-Authenticate challenges, for the gateway at [origin]. *)
 let challenge_no_credential origin =
@@ -796,8 +813,8 @@ let path_of which meth template fill =
   fill_template (path which meth template)
     (List.map (fun (name, value) -> (name, uri_component value)) fill)
 
-(* The row of identifiers/kinds.json for the identifier schema [kind]: what
-   it accepts and refuses. *)
+(* The row of definitions/tables/identifiers/kinds.ml for the identifier schema
+   [kind]: what it accepts and refuses. *)
 let identifiers kind : Tables.Identifiers_kinds.kinds_item =
   match
     List.find_opt
@@ -805,7 +822,8 @@ let identifiers kind : Tables.Identifiers_kinds.kinds_item =
       (tables ()).identifiers_kinds.kinds
   with
   | Some row -> row
-  | None -> failwith ("identifiers/kinds.json names no kind " ^ kind)
+  | None ->
+      failwith ("definitions/tables/identifiers/kinds.ml names no kind " ^ kind)
 
 (* The service.name [service] exports under when OTEL_SERVICE_NAME is unset:
    the resource row's default, its {service} filled. *)
@@ -819,4 +837,6 @@ let default_service_name service =
       fill_template form
         [ ("service", Service_rows.services_item_value service) ]
   | _ ->
-      failwith "service-telemetry/telemetry.json states no default service.name"
+      failwith
+        "definitions/tables/service_telemetry/telemetry.ml states no default \
+         service.name"
