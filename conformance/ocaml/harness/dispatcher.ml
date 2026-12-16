@@ -3,7 +3,7 @@
    environment. The document is the spec's DispatcherConfig, held to its
    schema before a dispatcher that must serve is started; one a case means
    it to refuse is written as the case gives it. The environment holds only
-   what specs/src/service-environment/variables.json lists for the
+   what definitions/tables/service_environment/variables.ml lists for the
    dispatcher, the variables its document names, and PATH. Its health answer
    is held to DispatcherHealth. *)
 

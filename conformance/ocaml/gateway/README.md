@@ -140,8 +140,8 @@ lean on a variable the spec does not state.
     lists for the gateway, with `xynolog.kb` the DID of the knowledge base
     its document names.
 - **The environment** ([`environment.ml`](environment.ml)): what each
-  variable `service-environment/variables.json` lists changes, and the
-  document's `logFormat`.
+  variable `definitions/tables/service_environment/variables.ml` lists
+  changes, and the document's `logFormat`.
 
 ## Running it
 

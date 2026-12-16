@@ -285,8 +285,8 @@ let logged name =
   | None -> failwith ("archivist/messages.json states no logged message " ^ name)
 
 (* Fail unless [output] holds the Archivist's own boot refusal [name] in
-   service-environment/boot-refusals.json's line, each hole [fill] gives
-   filled and any other some text on its line. *)
+   the line definitions/tables/service_environment/boot_refusals.ml states,
+   each hole [fill] gives filled and any other some text on its line. *)
 let holds_boot_refusal name fill output =
   let template =
     match

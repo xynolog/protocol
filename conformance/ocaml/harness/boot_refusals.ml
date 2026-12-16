@@ -1,9 +1,9 @@
 (* What a service writes when it will not start on its document or its
-   environment, as specs/src/service-environment/boot-refusals.json states
-   it: a refusal, word for word, each placeholder filled as its row says.
-   A placeholder whose value varies (a path the harness did not choose, a
-   system's or a validator's reason) is held to be some text on its line;
-   every other is filled from what the case gives. *)
+   environment, as definitions/tables/service_environment/boot_refusals.ml
+   states it: a refusal, word for word, each placeholder filled as its row
+   says. A placeholder whose value varies (a path the harness did not
+   choose, a system's or a validator's reason) is held to be some text on
+   its line; every other is filled from what the case gives. *)
 
 open Xynolog_protocol
 module Table = Tables.Service_environment_boot_refusals
@@ -19,7 +19,8 @@ let refusal name =
   | Some r -> r.refusal
   | None ->
       failwith
-        ("service-environment/boot-refusals.json states no refusal " ^ name)
+        ("definitions/tables/service_environment/boot_refusals.ml states no \
+          refusal " ^ name)
 
 (* The line of [members] named [name]. *)
 let member_line name =
@@ -31,7 +32,8 @@ let member_line name =
   | Some m -> m.line
   | None ->
       failwith
-        ("service-environment/boot-refusals.json states no member line " ^ name)
+        ("definitions/tables/service_environment/boot_refusals.ml states no \
+          member line " ^ name)
 
 let exit_code () = (table ()).exit_code
 let placeholder = Re.Perl.compile_pat {|\{([A-Za-z]+)\}|}
