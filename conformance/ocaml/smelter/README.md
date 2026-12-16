@@ -43,8 +43,11 @@ members of its health from
 [`SmelterHealth`](../../../definitions/schemas/smelter/smelter_health.ml) and of a
 reconcile's summary from
 [`SmelterReconcileSummary`](../../../definitions/schemas/smelter/smelter_reconcile_summary.ml),
-and how its provider is asked from
-[`definitions/tables/embedding/requests.ml`](../../../definitions/tables/embedding/requests.ml).
+how its provider is asked from
+[`definitions/tables/embedding/requests.ml`](../../../definitions/tables/embedding/requests.ml),
+and the bytes of a text in a charset other than UTF-8, and the text they
+are, from
+[`definitions/tables/text/decode_cases.ml`](../../../definitions/tables/text/decode_cases.ml).
 
 ## The world around a Smelter
 

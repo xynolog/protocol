@@ -54,7 +54,7 @@ let indexed (w : W.t) text =
 let only_point what (w : W.t) resource text entity_types =
   let points = resources w ~vectors:true resource in
   Check.equal what
-    (`List [ chunk_point resource 0 text (W.sha256 text) entity_types ])
+    (`List [ chunk_point resource 0 text (W.sha256 text) plain entity_types ])
     (stated_all points);
   points
 
@@ -79,6 +79,54 @@ let recorded (w : W.t) =
   Check.that "the point's vector is its text's" (embeds (List.hd points) text);
   ignore (W.applied w (before + 1) : Yojson.Safe.t)
 
+module Decode_cases = Xynolog_protocol.Tables.Text_decode_cases
+
+(* The content types a Smelter is held to read text of beside UTF-8's: a
+   single-byte charset, ISO-8859-1, which the Encoding Standard reads as
+   windows-1252, and UTF-16LE. *)
+let other_charsets =
+  [ "text/plain; charset=iso-8859-1"; "text/plain; charset=utf-16le" ]
+
+let decoded (w : W.t) =
+  (* Every text definitions/tables/text/decode_cases.ml says bytes are, given
+     with one of those content types: among them, bytes whose mark is of
+     another encoding than the one stated, and UTF-16 that is malformed. *)
+  let cases =
+    List.filter_map
+      (function
+        | Decode_cases.Text { why; content_type; bytes; text }
+          when List.mem content_type other_charsets ->
+            Some (why, content_type, Ohex.decode bytes, text)
+        | _ -> None)
+      (Protocol.tables ()).text_decode_cases.cases
+  in
+  List.iter
+    (fun stated ->
+      Check.that
+        ("definitions/tables/text/decode_cases.ml has a text given as " ^ stated)
+        (List.exists
+           (fun (_, content_type, _, _) -> content_type = stated)
+           cases))
+    other_charsets;
+  List.iter
+    (fun (why, content_type, bytes, text) ->
+      let what = Printf.sprintf " of %s (%s)" content_type why in
+      let resource =
+        once_applied w (fun () -> W.created w bytes content_type)
+      in
+      Check.equal ("the decision" ^ what)
+        (decision resource (W.sha256 bytes) "indexed")
+        (W.settled w resource);
+      (* The point states the media type the bytes were read as, whole. *)
+      let points = resources w ~vectors:true resource in
+      Check.equal ("the points" ^ what)
+        (`List [ chunk_point resource 0 text (W.sha256 bytes) content_type [] ])
+        (stated_all points);
+      Check.that
+        ("the point's vector is its text's" ^ what)
+        (embeds (List.hd points) text))
+    cases
+
 let cut (w : W.t) =
   let text = long_text "a text that is cut" in
   let asked = Ollama_embed.mark w.provider in
@@ -92,7 +140,7 @@ let cut (w : W.t) =
     (`List
        (List.mapi
           (fun index chunk ->
-            chunk_point resource index chunk (W.sha256 text) [])
+            chunk_point resource index chunk (W.sha256 text) plain [])
           chunks))
     (stated_all points);
   List.iter
@@ -273,7 +321,7 @@ let tagged_without_points (w : W.t) =
      record holds of it then. *)
   once_applied w (fun () -> W.unarchived w resource);
   Check.equal "the points once unarchived"
-    (`List [ chunk_point resource 0 text (W.sha256 text) [ "Place" ] ])
+    (`List [ chunk_point resource 0 text (W.sha256 text) plain [ "Place" ] ])
     (stated_all (resources w resource))
 
 let image (w : W.t) =
@@ -410,6 +458,11 @@ let tests implementations =
         "indexes a text that is recorded: it says `indexed` of exactly the \
          bytes recorded, once the points the table states are written"
         recorded;
+      Case.case
+        "indexes a text in ISO-8859-1 and in UTF-16LE as the text \
+         decode_cases.ml says the bytes are, with the media type they were \
+         read as, whole, on each point"
+        decoded;
       Case.case
         "cuts a text longer than one chunk into several, has each embedded, \
          and writes each as a point of its own, numbered from 0"
