@@ -171,15 +171,15 @@ let tests implementations corpus =
   [
     test restating
       "failure-codes answers with every code a failure can carry, and expects \
-       of each the client code specs/src/errors/codes.json gives it"
+       of each the client code definitions/tables/errors/codes.ml gives it"
       (failure_codes corpus);
     test restating
       "emit-budget-spent refuses as many attempts as \
-       specs/src/client/timing.json gives one emit"
+       definitions/tables/client/timing.ml gives one emit"
       (emit_budget_spent corpus);
     test restating
       "dedup-window has the new stream replay as many events as \
-       specs/src/client/timing.json has a client remember"
+       definitions/tables/client/timing.ml has a client remember"
       (dedup_window corpus);
     test "the exemptions" "each names a case of the corpus, and says why"
       (exemptions corpus implementations);

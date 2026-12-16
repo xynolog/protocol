@@ -1,5 +1,5 @@
 (* A stand-in Archivist: the knowledge base's record and bytes, over the
-   HTTP surface the Archivist serves (specs/src/archivist/openapi.json) —
+   HTTP surface the Archivist serves (definitions/archivist/openapi.ml) —
    the recording upload, which answers a repeat by its Idempotency-Key, byte
    reads by resource, the linked-data description, a resource's annotations,
    its anchored text, and the sequence-ranged event read that backs replay.

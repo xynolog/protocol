@@ -53,7 +53,7 @@ let output t = Archivist.output t.archivist
 
 (* ── The files it keeps ────────────────────────────────────────────── *)
 
-(* The two-level shard of a key, as specs/src/archivist/shard-cases.json
+(* The two-level shard of a key, as definitions/tables/archivist/shard_cases.ml
    states the arithmetic, over the key's UTF-16 code units; held to the
    table's cases when first used. *)
 let utf16_units key =

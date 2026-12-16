@@ -3,7 +3,7 @@
    the client-credentials grant for the service accounts it is given. An
    account proves itself by its client secret, or by an assertion signed with
    the key whose public half it registers (RFC 7523, private_key_jwt;
-   specs/src/session/client-assertion-cases.json), checked as an issuer
+   definitions/tables/session/client_assertion_cases.ml), checked as an issuer
    checks one: signed RS256 by that key, its iss and sub the account, its aud
    this token endpoint, not expired, and a jti not seen before. Tokens are
    RS256, signed with the newest key the key set publishes, under its key

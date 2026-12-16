@@ -1,5 +1,5 @@
 (* How long the gateway waits for the Archivist, as the Archivist document's
-   x-xynolog-limits say (specs/src/archivist/openapi.json, whose description
+   x-xynolog-limits say (definitions/archivist/openapi.ml, whose description
    states the rule): a read's answer begins within connectSeconds and
    readSeconds together of the read's first send, each next part of an
    answer within readSeconds, and an upload's answer within readSeconds of
@@ -15,7 +15,7 @@
    side, the longest connectSeconds and readSeconds together. The fourth is
    an upload the Archivist recorded and never answered: its resend, under
    its key, is answered with the resource it made
-   (specs/src/paths/upload-resource.json, A key). *)
+   (definitions/gateway/paths/upload_resource.ml, A key). *)
 
 open Xynolog_conformance
 open Support

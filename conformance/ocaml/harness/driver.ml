@@ -6,7 +6,7 @@
    A worker's driver (conformance/worker/README.md) also says what its worker
    claimed, what it was refused, and when a held job's cancellation was
    signalled or the job stalled. Each line is read through the driver line's
-   model (specs/src/conformance/ConformanceDriverLine.json); a line it
+   model (definitions/schemas/conformance/conformance_driver_line.ml); a line it
    refuses is a violation of the protocol, kept for the case to fail on. *)
 
 module Line = Xynolog_protocol.Tables.Conformance_driver_line

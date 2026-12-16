@@ -1,11 +1,11 @@
-(* The telemetry the gateway exports, which dashboards and alerts are built
-   on: the spans and metrics specs/src/service-telemetry/telemetry.json lists
-   for it, exported over OTLP to the endpoint the standard OpenTelemetry
+(* The telemetry the gateway exports, which dashboards and alerts are built on:
+   the spans and metrics definitions/tables/service_telemetry/telemetry.ml
+   lists for it, exported over OTLP to the endpoint the standard OpenTelemetry
    environment names, and the trace context carried onto bus frames
-   (contract/EVENT-BUS.md § Trace context). Each plane exports to a receiver
-   of its own, and its last case holds everything that receiver got to the
-   table, in both directions; so each plane's cases run solo, in order, on
-   one world. *)
+   (contract/EVENT-BUS.md § Trace context). Each plane exports to a receiver of
+   its own, and its last case holds everything that receiver got to the table,
+   in both directions; so each plane's cases run solo, in order, on one world.
+   *)
 
 open Xynolog_conformance
 open Support

@@ -1,22 +1,22 @@
-(* The index a Smelter keeps as the record changes (SMELTER.md
-   § What each event does, § Indexing a resource, § Indexing an annotation,
-   § What it decides): what a text becomes in it when it is recorded,
-   updated, archived and unarchived, and an annotation when it is added, has
-   its body changed and is removed; what each point holds, as
-   specs/src/vectors/payload-cases.json states it; what the Smelter says it
-   decided of a resource, and of which bytes; and what it leaves as it was
-   when it cannot read a resource's bytes or have its text embedded. With
-   it, that an event it could not apply does not keep it from the next
-   (§ Order). *)
+(* The index a Smelter keeps as the record changes (SMELTER.md § What each
+   event does, § Indexing a resource, § Indexing an annotation, § What it
+   decides): what a text becomes in it when it is recorded, updated, archived
+   and unarchived, and an annotation when it is added, has its body changed and
+   is removed; what each point holds, as
+   definitions/tables/vectors/payload_cases.ml states it; what the Smelter says
+   it decided of a resource, and of which bytes; and what it leaves as it was
+   when it cannot read a resource's bytes or have its text embedded. With it,
+   that an event it could not apply does not keep it from the next (§ Order).
+   *)
 
 open Xynolog_conformance
 open Support
 
 (* A text comfortably longer than two chunks of the default size, 512. A
    chunk's size counts tokens, and a token is four code points
-   (specs/src/text/chunk-cases.json): two chunks are 4,096 code points, and
-   this is more than 5,600 whatever it is about. No two of its sentences are
-   the same, so no two of its chunks are. *)
+   (definitions/tables/text/chunk_cases.ml): two chunks are 4,096 code points,
+   and this is more than 5,600 whatever it is about. No two of its sentences
+   are the same, so no two of its chunks are. *)
 let long_text about =
   String.concat " "
     (List.init 120 (fun n ->

@@ -1,5 +1,5 @@
-(* The live cases built from specs/src/client/refresh.json: one per row. Each
-   has a client observe every live query the table names, of one resource,
+(* The live cases built from definitions/tables/client/refresh.ml: one per row.
+   Each has a client observe every live query the table names, of one resource,
    and a second resource and an annotation of it, which no event of the case
    names; causes the row's trigger; and expects exactly what the row says of
    the cache: a request for each query it refetches, of the keys it reaches,
@@ -473,7 +473,7 @@ let cause (row : Refresh.refresh_item) all holding =
       [ record on ]
   | On { on; _ } ->
       failf
-        "specs/src/client/refresh.json has a row for %s, which \
+        "definitions/tables/client/refresh.ml has a row for %s, which \
          refresh_cases.ml cannot cause"
         on
 
@@ -495,8 +495,8 @@ let built (row : Refresh.refresh_item) all queries =
   | [] -> ()
   | unheld ->
       failf
-        "refresh_cases.ml observes no %s, which specs/src/client/refresh.json \
-         names"
+        "refresh_cases.ml observes no %s, which \
+         definitions/tables/client/refresh.ml names"
         (String.concat ", " (List.map query_name unheld)));
   List.iter
     (fun key ->
@@ -626,7 +626,7 @@ let built (row : Refresh.refresh_item) all queries =
       (`Assoc
          [
            ("about", `String about);
-           ("source", `String "specs/src/client/refresh.json");
+           ("source", `String "definitions/tables/client/refresh.ml");
            ("tier", `String "parity");
            ("steps", `List steps);
          ])

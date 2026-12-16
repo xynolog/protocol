@@ -1,14 +1,14 @@
 (* An emit or an upload sent again under its Idempotency-Key
-   (specs/src/paths/emit-on-bus.json and paths/upload-resource.json, A key):
-   a repeat with the body its key was first sent with is answered as the
-   first was, and carried out once; one with another body is refused 422;
-   one that arrives while the first is in hand waits for it; a key is its
-   principal's; and one without a key, or with a key that is not 1 to 255
-   characters, is refused 400. The gateway answers a repeated emit itself,
-   and passes an upload's key to the Archivist, whose stand-in answers its
-   repeats (harness/archivist_standin.ml). A key recognised on another
-   replica: replicas.ml; an upload recorded and never answered:
-   archivist_waits.ml. *)
+   (definitions/gateway/paths/emit_on_bus.ml and
+   definitions/gateway/paths/upload_resource.ml, A key): a repeat with the body
+   its key was first sent with is answered as the first was, and carried out
+   once; one with another body is refused 422; one that arrives while the first
+   is in hand waits for it; a key is its principal's; and one without a key, or
+   with a key that is not 1 to 255 characters, is refused 400. The gateway
+   answers a repeated emit itself, and passes an upload's key to the Archivist,
+   whose stand-in answers its repeats (harness/archivist_standin.ml). A key
+   recognised on another replica: replicas.ml; an upload recorded and never
+   answered: archivist_waits.ml. *)
 
 open Xynolog_conformance
 open Support

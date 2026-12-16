@@ -489,7 +489,7 @@ let marker_highlight generator resource_id id n start =
          paragraph (sentence + 1))
     exact
 
-(* A string in the canonical form specs/src/annotations/id-cases.json
+(* A string in the canonical form definitions/tables/annotations/id_cases.ml
    states: a double quote and a backslash escaped, the five control
    characters that have a short escape written so, every other below U+0020
    as \u and four lower-case hexadecimal digits, and every other character
@@ -515,7 +515,7 @@ let canonical_string text =
   Buffer.contents out
 
 (* A body that holds a whole number past 2^53 in magnitude: the annotation
-   is not built (specs/src/annotations/id-cases.json). *)
+   is not built (definitions/tables/annotations/id_cases.ml). *)
 exception Past_2_53 of string
 
 (* The exact value a number's text states, when it is a whole one: its sign
@@ -578,10 +578,10 @@ let whole_digits text (negative, digits) =
   else (if negative then "-" else "") ^ digits
 
 (* What the annotation an id is worked out from is, in the canonical form
-   specs/src/annotations/id-cases.json states: no white space, the members of
-   every object in order of their names by code point (their UTF-8 bytes) at
-   every depth, arrays in their own order, whole numbers as their digits, at
-   their exact value. *)
+   definitions/tables/annotations/id_cases.ml states: no white space, the
+   members of every object in order of their names by code point (their UTF-8
+   bytes) at every depth, arrays in their own order, whole numbers as their
+   digits, at their exact value. *)
 let rec canonical : Yojson.Safe.t -> string = function
   | `Assoc members ->
       "{"
@@ -601,7 +601,8 @@ let rec canonical : Yojson.Safe.t -> string = function
       | Some whole -> whole_digits text whole
       | None ->
           failwith
-            ("specs/src/annotations/id-cases.json states no canonical form of "
+            ("definitions/tables/annotations/id_cases.ml states no canonical \
+              form of "
             ^ Yojson.Safe.to_string number))
   | `Float f when Float.is_integer f ->
       let text = Printf.sprintf "%.0f" f in
@@ -610,11 +611,12 @@ let rec canonical : Yojson.Safe.t -> string = function
   | `Null -> "null"
   | other ->
       failwith
-        ("specs/src/annotations/id-cases.json states no canonical form of "
+        ("definitions/tables/annotations/id_cases.ml states no canonical form \
+          of "
         ^ Yojson.Safe.to_string other)
 
 (* The id of an annotation, derived from what it is as
-   specs/src/annotations/id-cases.json states: for an annotation whose
+   definitions/tables/annotations/id_cases.ml states: for an annotation whose
    resource a case learns only as it runs, and so cannot state its id
    beforehand. [body] is left out for an annotation that has none. The
    yield file holds this to every case of that table. *)

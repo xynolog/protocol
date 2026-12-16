@@ -7,7 +7,7 @@
    made again (§ Boot).
 
    The work a start plans is stated, difference by difference, in
-   specs/src/smelter/reconcile-cases.json, which each implementation runs
+   definitions/tables/smelter/reconcile_cases.ml, which each implementation runs
    through its own planner. These cases hold that the work is then done. *)
 
 open Xynolog_conformance

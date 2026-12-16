@@ -113,7 +113,7 @@ concurrently; each is answered once, whenever it settles, by one of:
 | `{"id": 7, "unsupported": true}` | this driver has no such operation. It says so at once, before it reads its next operation |
 | `{"id": 7, "misuse": "..."}` | the suite's arguments made no sense: the suite's mistake, never the SDK's |
 
-A failure's `code` is the SDK's own, from `specs/src/errors/codes.json`.
+A failure's `code` is the SDK's own, from `definitions/tables/errors/codes.ml`.
 `status` is the HTTP status when a server stated one, and absent otherwise.
 `failureClass` is a job failure's class
 ([`FailureClass`](../../definitions/schemas/components/schemas/failure_class.ml))
@@ -188,15 +188,14 @@ closed client for something. Its operations:
 | `yieldDelegate` | `observer`, `params` (what a `yield` job is created with, its context among them), `stallDeadlineMs`: the client creates the job and the observer follows it, giving up on it after that long with nothing heard | `null` |
 | `sync` | | `null`, after everything the client reported before it |
 
-A `query` names what is observed: `{"query": "resource", "resource": id}`,
-and likewise `annotations`, `events`, `referencedBy`; `annotation` with
-`resource` and `annotation`; `resources` with optional `filters`;
-`matchedResources` with `search` and optional `filters`; `entityTypes`;
-`tagSchemas`; `engines`. Each is a query of specs/src/client/refresh.json, by
-its name there. An observer of `annotations` is given what
-`browse.annotations` returns (specs/src/client/surface.json): the list of a
-resource's annotations, not the `GetAnnotationsResponse` the cache holds it
-in.
+A `query` names what is observed: `{"query": "resource", "resource": id}`, and
+likewise `annotations`, `events`, `referencedBy`; `annotation` with `resource`
+and `annotation`; `resources` with optional `filters`; `matchedResources` with
+`search` and optional `filters`; `entityTypes`; `tagSchemas`; `engines`. Each
+is a query of definitions/tables/client/refresh.ml, by its name there. An
+observer of `annotations` is given what `browse.annotations` returns
+(definitions/tables/client/surface.ml): the list of a resource's annotations,
+not the `GetAnnotationsResponse` the cache holds it in.
 
 A job's follower is reported as an observer is: each event it is given is a
 `ready` state whose value is the event, its failure a `failed` state, and
