@@ -1,4 +1,4 @@
-(* What each variable in specs/src/service-environment/variables.json
+(* What each variable in definitions/tables/service_environment/variables.ml
    changes, seen from outside, and what the document's logFormat changes.
    Each case runs a gateway of its own with the environment it is about.
    JWT_SECRET, XYNOLOG_OIDC_CLIENT_ID and XYNOLOG_OIDC_CLIENT_SECRET are

@@ -1,6 +1,6 @@
-(* What each variable specs/src/service-environment/variables.json lists for
-   the Archivist changes, seen from outside. Each case runs an Archivist
-   world of its own with the environment it is about, and makes the
+(* What each variable definitions/tables/service_environment/variables.ml
+   lists for the Archivist changes, seen from outside. Each case runs an
+   Archivist world of its own with the environment it is about, and makes the
    Archivist answer one request: a browse:kb-requested. Its service account,
    XYNOLOG_OIDC_CLIENT_ID and XYNOLOG_OIDC_CLIENT_SECRET, is boot.ml's.
 
