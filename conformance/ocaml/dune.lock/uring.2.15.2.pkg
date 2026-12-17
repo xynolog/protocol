@@ -1,4 +1,4 @@
-(version 2.15.1)
+(version 2.15.2)
 
 (build
  (choice
@@ -28,9 +28,9 @@
 (source
  (fetch
   (url
-   https://github.com/ocaml-multicore/ocaml-uring/releases/download/v2.15.1/uring-2.15.1.tbz)
+   https://github.com/ocaml-multicore/ocaml-uring/releases/download/v2.15.2/uring-2.15.2.tbz)
   (checksum
-   sha512=077b848b83960326f7a0e5dff74a092c3ad2ddfe890036859260eb96640f2b85f57801c9d8d62a14a22fad87c3105a3c8bef36a42fe4e7374093c569f1b82321)))
+   sha512=873c5d1c2b9a5d96f5585f3dd12c0ae4406c7e3d5ee8e3cc1849870c73917ba29634c52abc8a0fa9a20caadd31b1da9a952575b6b936dfb3f863be60679d8bb7)))
 
 (enabled_on_platforms
  (only
