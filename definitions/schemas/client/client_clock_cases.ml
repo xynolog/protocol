@@ -32,6 +32,7 @@ let v =
                                 String_literal "jobFollower";
                                 String_literal "jobPoll";
                                 String_literal "jobPollTimeout";
+                                String_literal "refusedAccountToken";
                                 String_literal "refusedAgentGrant";
                                 String_literal "refusedAgentSignIn";
                                 String_literal "refusedBusRequest";
@@ -40,6 +41,7 @@ let v =
                                 String_literal "saveDebounce";
                                 String_literal "scopeLetGo";
                                 String_literal "scopeTaken";
+                                String_literal "sharedAccountToken";
                                 String_literal "timedOutBusRequest";
                                 String_literal "unansweredEmit";
                                 String_literal "unansweredRequest";

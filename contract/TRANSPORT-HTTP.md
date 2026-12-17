@@ -447,7 +447,8 @@ own.
 
 ### An agent's sign-in
 
-An agent signs in once: one grant of its account's token at its issuer, and
+An agent signs in once, with its account's `serviceToken`: one grant of the
+account's token at its issuer, unless the `serviceToken` already holds one, and
 one `GET /api/users/me` with that token, whose answer's `did` is the agent's
 DID ([WORKER-SERVICE.md G1](./WORKER-SERVICE.md#the-agent)). Neither is made
 again. A naming request that got no answer is not sent once more, and one
@@ -464,6 +465,18 @@ Archivist ends with status 1
 - An issuer that refuses the grant is asked once, and the gateway is not
   asked. A gateway that refuses the naming request, or cannot be reached, is
   asked once, after one grant.
+  *Held by `definitions/tables/client/clock_cases.ml`.*
+
+An account has one token in a process. A service that signs its agent in and
+asks another service as the same account, as the Smelter asks the Archivist,
+makes both with one `serviceToken`. What has that token renewed, because it was
+refused or has fallen due, names it, as
+[TRANSPORT-CONTRACT.md § A refused credential](./TRANSPORT-CONTRACT.md#a-refused-credential)
+says: naming a token already renewed gives the one held, and makes no grant.
+
+- An agent and another client made with one `serviceToken` sign in on one
+  grant. A token that falls due, or that both are refused, is renewed for both
+  by one grant, whether they name it at once or one after the other.
   *Held by `definitions/tables/client/clock_cases.ml`.*
 
 ### Emitting
