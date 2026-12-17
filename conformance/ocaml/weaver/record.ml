@@ -122,8 +122,6 @@ let says_what_the_record_says (w : W.t) =
 let ask_of (who : Archivist_world.client) operation members =
   ignore (Archivist_world.ask who operation (`Assoc members) : Yojson.Safe.t)
 
-let strs items = `List (List.map str items)
-
 let follows_archiving_and_types (w : W.t) =
   let id = uploaded w "Followed" in
   let grace = W.person w "grace" in

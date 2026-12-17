@@ -43,6 +43,11 @@ let database_of kb =
   Lazy.force databases_checked;
   database_arithmetic kb
 
+(* The database a suite's worlds keep their graph in: their knowledge base's,
+   the suite's own (Protocol.suite_kb). A Neo4j a suite is given starts with
+   it as its default database. *)
+let suite_database () = database_of (Protocol.kb_identity Protocol.suite_kb).did
+
 let failed what error =
   failwith
     (Printf.sprintf "neo4j: %s: %s" what
