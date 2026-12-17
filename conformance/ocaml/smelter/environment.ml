@@ -13,11 +13,6 @@ open Support
 let in_output (w : W.t) text = List.exists (mentions text) (W.output w)
 let started_metric () = Protocol.metric_name "xynolog.process.start_time"
 
-let exports_nothing (otlp : Otlp.t) =
-  Check.equal "the spans it exported" (`Int 0)
-    (`Int (Dynarray.length otlp.spans));
-  Check.equal "the metrics it exported" (`List []) (metric_names otlp)
-
 let service_name (w : W.t) =
   List.iter
     (fun (name, expected) ->
@@ -40,7 +35,12 @@ let service_name (w : W.t) =
       (Some "conformance-renamed", "conformance-renamed");
     ]
 
+(* An exporter told of no endpoint sends to OTLP/HTTP's default one. A
+   receiver listens there from before the Smelter starts, and is judged once it
+   has stopped, so what it sends as it stops is judged too. *)
 let no_exporter (w : W.t) =
+  let default = Otlp.at_default () in
+  Fun.protect ~finally:(fun () -> Otlp.close default) @@ fun () ->
   with_env w
     (fun _ ->
       [
@@ -55,7 +55,8 @@ let no_exporter (w : W.t) =
               (fun line ->
                 mentions (signalled ()) line
                 || mentions (started_metric ()) line)
-              (W.output w))))
+              (W.output w))));
+  Telemetry.nothing_received "the receiver at the default endpoint" default
 
 let sdk_disabled (w : W.t) =
   with_env w
@@ -68,7 +69,7 @@ let sdk_disabled (w : W.t) =
       ])
     (fun otlp ->
       Run.sleep 2.0;
-      exports_nothing otlp)
+      Telemetry.nothing_received "the receiver it was told of" otlp)
 
 let console_spans (w : W.t) =
   with_env w
@@ -164,8 +165,8 @@ let tests implementations =
          xynolog-smelter when unset"
         service_name;
       Case.case
-        "without OTEL_EXPORTER_OTLP_ENDPOINT or OTEL_CONSOLE_EXPORTER, writes \
-         no span or metric"
+        "without OTEL_EXPORTER_OTLP_ENDPOINT or OTEL_CONSOLE_EXPORTER, exports \
+         nothing and writes no span or metric"
         no_exporter;
       Case.case
         "OTEL_SDK_DISABLED=true exports nothing, though an endpoint is set"

@@ -102,6 +102,16 @@ let received (otlp : Otlp.t) =
     @ List.map (fun u -> "unreadable: " ^ u) (Dynarray.to_list otlp.unreadable)
     )
 
+(* That [otlp], the receiver [what] names, got nothing: no span, no metric,
+   and no body it could not read, an export of a signal it does not read
+   among them. *)
+let nothing_received what (otlp : Otlp.t) =
+  if
+    Dynarray.length otlp.spans > 0
+    || Dynarray.length otlp.metrics > 0
+    || Dynarray.length otlp.unreadable > 0
+  then failwith (Printf.sprintf "%s got an export:\n%s" what (received otlp))
+
 (* What [attributes], carried under a row's name, carries that the row does
    not list: a key it does not name, or a value outside the values it lists,
    each value of the type it was carried as, so true is not "true". *)
