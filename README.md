@@ -1,5 +1,7 @@
 # Xynolog Protocol
 
+**One protocol for knowledge work: any app, any worker, any host, over a record you own.**
+
 The cross-implementation contracts shared by the Xynolog SDKs, services,
 CLI, Desktop app, and independent implementations.
 
