@@ -167,36 +167,82 @@ let connection handler flow _peer =
   in
   next ()
 
-(* Serve [handler] on a port of 127.0.0.1 the system picks, until [stop],
-   which ends every connection, kept-alive ones too. *)
-let start handler =
-  let sw = Run.sw () in
-  let socket =
-    Eio.Net.listen ~sw ~backlog:128 ~reuse_addr:true (Run.net ())
-      (`Tcp (Eio.Net.Ipaddr.V4.loopback, 0))
-  in
-  let port =
-    match Eio.Net.listening_addr socket with
-    | `Tcp (_, port) -> port
-    | `Unix _ -> failwith "a stand-in listens on TCP"
-  in
+let listen sw address =
+  Eio.Net.listen ~sw ~backlog:128 ~reuse_addr:true (Run.net ()) address
+
+(* Serve [handler] on each of [sockets], until [stop], which ends every
+   connection, kept-alive ones too. *)
+let serving sw sockets handler ~port ~origin =
   let stopping, stop = Eio.Promise.create () in
   let stopped, closed = Eio.Promise.create () in
   Eio.Fiber.fork ~sw (fun () ->
       Eio.Fiber.first
         (fun () -> Eio.Promise.await stopping)
         (fun () ->
-          Eio.Net.run_server socket
-            ~on_error:(function Drop -> () | _ -> ())
-            (connection handler));
-      Eio.Resource.close socket;
+          Eio.Fiber.List.iter
+            (fun socket ->
+              Eio.Net.run_server socket
+                ~on_error:(function Drop -> () | _ -> ())
+                (connection handler))
+            sockets);
+      List.iter Eio.Resource.close sockets;
       Eio.Promise.resolve closed ());
   {
     port;
-    origin = Printf.sprintf "http://127.0.0.1:%d" port;
+    origin;
     stop =
       (fun () ->
         if not (Eio.Promise.is_resolved stopping) then
           Eio.Promise.resolve stop ();
         Eio.Promise.await stopped);
   }
+
+(* Serve [handler] on a port of 127.0.0.1 the system picks. *)
+let start handler =
+  let sw = Run.sw () in
+  let socket = listen sw (`Tcp (Eio.Net.Ipaddr.V4.loopback, 0)) in
+  let port =
+    match Eio.Net.listening_addr socket with
+    | `Tcp (_, port) -> port
+    | `Unix _ -> failwith "a stand-in listens on TCP"
+  in
+  serving sw [ socket ] handler ~port
+    ~origin:(Printf.sprintf "http://127.0.0.1:%d" port)
+
+(* Whether [failure] says this machine has no such address to listen on:
+   ::1, where IPv6 is off or not built in. eio_posix raises a socket's errors
+   as Unix's own exception, eio_linux as Eio's. *)
+let unavailable = function
+  | Unix.Unix_error ((EADDRNOTAVAIL | EAFNOSUPPORT), _, _)
+  | Eio.Io
+      (Eio.Exn.X (Eio_unix.Unix_error ((EADDRNOTAVAIL | EAFNOSUPPORT), _, _)), _)
+    ->
+      true
+  | _ -> false
+
+(* Serve [handler] at [port] on every address [host] names here, so a client
+   told only [host] reaches it whichever of them it tries. An address this
+   machine has none of is passed over; any other that cannot be listened on
+   fails, the port in use among them. *)
+let start_at ~host ~port handler =
+  let sw = Run.sw () in
+  let sockets =
+    List.fold_left
+      (fun sockets address ->
+        match listen sw address with
+        | socket -> socket :: sockets
+        | exception failure when unavailable failure -> sockets
+        | exception failure ->
+            List.iter Eio.Resource.close sockets;
+            failwith
+              (Printf.sprintf "%s:%d cannot be listened on: %s" host port
+                 (Printexc.to_string failure)))
+      []
+      (List.sort_uniq compare
+         (Eio.Net.getaddrinfo_stream ~service:(string_of_int port) (Run.net ())
+            host))
+  in
+  if sockets = [] then
+    failwith (Printf.sprintf "%s names no address here to listen on" host);
+  serving sw sockets handler ~port
+    ~origin:(Printf.sprintf "http://%s:%d" host port)

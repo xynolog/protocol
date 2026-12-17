@@ -169,8 +169,9 @@ case about what happens while the reconcile runs starts the Smelter to
 - **What its environment changes** ([`environment.ml`](environment.ml)):
   each variable SMELTER.md § Environment lists beside its service account,
   its token and where it exports, by name: the name it exports under, and
-  `xynolog-smelter` without one; that it writes no span or metric with
-  neither an endpoint nor the console exporter, and exports nothing when its
+  `xynolog-smelter` without one; that with neither an endpoint nor the
+  console exporter it exports nothing, not even to OTLP/HTTP's default
+  endpoint, and writes no span or metric, and that it exports nothing when its
   SDK is disabled; its spans, and its metrics alone, written to its output;
   a bus log line for the decision it signals, and none unasked; and the
   restarts it reports from its supervisor's events log, and that without

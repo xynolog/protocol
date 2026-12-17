@@ -375,12 +375,13 @@ let receive spans metrics (request : Serve.request) =
   | path ->
       failwith ("an export to " ^ path ^ ", which OTLP/HTTP has no signal at")
 
-let start () =
+(* A receiver on the server [serve] makes of its handler. *)
+let served (serve : (Serve.request -> Serve.answer) -> Serve.t) =
   let spans = Dynarray.create ()
   and metrics = Dynarray.create ()
   and unreadable = Dynarray.create () in
   let server =
-    Serve.start (fun request ->
+    serve (fun request ->
         (match receive spans metrics request with
         | () -> ()
         | exception failure ->
@@ -390,6 +391,13 @@ let start () =
         Serve.Reply (Serve.json_reply 200 (`Assoc [])))
   in
   { endpoint = server.origin; spans; metrics; unreadable; server }
+
+let start () = served Serve.start
+
+(* A receiver at OTLP/HTTP's default endpoint, http://localhost:4318: where
+   an exporter told of no endpoint sends (the OpenTelemetry Protocol Exporter
+   specification). *)
+let at_default () = served (Serve.start_at ~host:"localhost" ~port:4318)
 
 let metric t name =
   Option.map snd (Dynarray.find_opt (fun (n, _) -> n = name) t.metrics)

@@ -196,21 +196,20 @@ let a_trace_each (w : W.t) =
                 if List.mem s.trace_id traces then Some s.trace_id else None)
               claims)))
 
-let exports_nothing (otlp : Otlp.t) =
-  Check.equal "the spans it exported" (`Int 0)
-    (`Int (Dynarray.length otlp.spans));
-  Check.equal "the metrics it exported" (`List []) (metric_names otlp)
-
+(* An exporter told of no endpoint sends to OTLP/HTTP's default one. A
+   receiver listens there from before the worker starts, and is judged once it
+   has stopped, so what it sends as it stops is judged too. *)
 let no_exporter (w : W.t) =
+  let default = Otlp.at_default () in
+  Fun.protect ~finally:(fun () -> Otlp.close default) @@ fun () ->
   with_env w
     (fun _ ->
       [
         ("OTEL_BSP_SCHEDULE_DELAY", Some "100");
         ("OTEL_METRIC_EXPORT_INTERVAL", Some "500");
       ])
-    (fun served otlp ->
+    (fun served _ ->
       Run.sleep 2.0;
-      exports_nothing otlp;
       Check.equal "the spans and metrics it wrote" (`List [])
         (strs
            (List.filter
@@ -219,7 +218,8 @@ let no_exporter (w : W.t) =
                 || Re.execp
                      (Re.compile (Re.str "xynolog.process.start_time"))
                      line)
-              (Worker_service.output served.worker))))
+              (Worker_service.output served.worker))));
+  Telemetry.nothing_received "the receiver at the default endpoint" default
 
 let sdk_disabled (w : W.t) =
   with_env w
@@ -232,7 +232,7 @@ let sdk_disabled (w : W.t) =
       ])
     (fun _ otlp ->
       Run.sleep 2.0;
-      exports_nothing otlp)
+      Telemetry.nothing_received "the receiver it was told of" otlp)
 
 let console_exporter (w : W.t) =
   with_env w

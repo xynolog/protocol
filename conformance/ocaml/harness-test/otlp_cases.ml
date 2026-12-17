@@ -517,11 +517,40 @@ let keeps_types () =
             = Some [ ("detection.reroll", [ Otlp.Flag true; Text "true" ]) ])))
     encodings
 
+(* The receiver a no_exporter case listens with, where a service exports by
+   default: an export sent to the endpoint by name reaches it, and one sent
+   to the address IPv4 gives the name. *)
+let at_default () =
+  let otlp = Otlp.at_default () in
+  Fun.protect ~finally:(fun () -> Otlp.close otlp) @@ fun () ->
+  check "it is at http://localhost:4318"
+    (otlp.endpoint = "http://localhost:4318");
+  Telemetry.nothing_received "the receiver" otlp;
+  let protobuf = [ ("content-type", "application/x-protobuf") ] in
+  exported otlp "/v1/traces" protobuf (traces ());
+  exported
+    { otlp with endpoint = "http://127.0.0.1:4318" }
+    "/v1/traces" protobuf (traces ());
+  check "it received both exports' spans" (Dynarray.length otlp.spans = 2);
+  fails "a receiver that got an export" "^the receiver got an export:"
+    (fun () -> Telemetry.nothing_received "the receiver" otlp)
+
+let nowhere_to_listen () =
+  fails "a receiver at an address this machine has none of"
+    "^192\\.0\\.2\\.1 names no address here to listen on$" (fun () ->
+      Serve.start_at ~host:"192.0.2.1" ~port:4318 (fun _ -> Serve.Dropped))
+
 let tests =
   List.map
     (fun (name, case) -> Testo.create ~category:[ "otlp" ] name case)
     [
       ("reads an export as protobuf, gzipped or not, and as JSON", reads_otlp);
+      ( "listens at OTLP/HTTP's default endpoint: an export sent to \
+         localhost:4318 reaches it, and one sent to 127.0.0.1:4318",
+        at_default );
+      ( "fails to listen at a host that names no address here, rather than \
+         listening nowhere",
+        nowhere_to_listen );
       ( "reads a protobuf export as it reads the same export sent as JSON",
         read_alike );
       ( "reports each span and metric with the attributes of the resource it \
