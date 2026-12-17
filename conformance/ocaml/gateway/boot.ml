@@ -467,9 +467,6 @@ let tests implementations =
        refusals
   @ [
       case
-        ~known:
-          "the gateway at images bb38209 writes its refusal bare, without the \
-           line's [fatal] prefix"
         "writes a refusal as \
          definitions/tables/service_environment/boot_refusals.ml's line, \
          [fatal] {refusal}, and exits with its exit code"
