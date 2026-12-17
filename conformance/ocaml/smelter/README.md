@@ -131,12 +131,12 @@ case about what happens while the reconcile runs starts the Smelter to
   blank text skipped, by reason, and logged; and that bytes it cannot read,
   or text it cannot get vectors for, change nothing and stop nothing.
 - **Given a PDF** ([`pdf.ml`](pdf.ml)): that a PDF with text of its own is
-  indexed from it; that what deriving came to is stored under the checksum
-  of the bytes, a decline too, and is what the Archivist then serves; that a
-  resource is indexed though its entry cannot be written; and the rebuild
-  command, naming a resource and naming none: what it derives, that it
-  embeds nothing and deletes nothing, and what it answers when it could not
-  do every resource.
+  indexed from it; that a scan whose pixels are words is read by OCR; that what
+  deriving came to is stored under the checksum of the bytes, a decline too,
+  and is what the Archivist then serves; that a resource is indexed though its
+  entry cannot be written; and the rebuild command, naming a resource and
+  naming none: what it derives, that it embeds nothing and deletes nothing, and
+  what it answers when it could not do every resource.
 - **Starting after things changed** ([`reconcile.ml`](reconcile.ml)): an
   index and an anchored-text store that were cleared, points taken out,
   bytes and entity types changed, an entry lost, a resource archived,
