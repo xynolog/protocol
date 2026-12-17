@@ -630,10 +630,12 @@ dead-worker sweep's.
 
 ## Health
 
-The dispatcher answers a request for exactly `/health`, any method, on the document's `port` (24105
-as deployed) with `200`, `Content-Type: application/json` and `{"status":"ok","queue":"jetstream"}`
-([`DispatcherHealth`](../definitions/schemas/dispatcher/dispatcher_health.ml)). Any other path is
-`404` with an empty body.
+The dispatcher answers `GET /health` on the document's `port` (24105 as deployed) with `200`,
+`Content-Type: application/json` and `{"status":"ok","queue":"jetstream"}`
+([`DispatcherHealth`](../definitions/schemas/dispatcher/dispatcher_health.ml)). The path is matched
+without its query string: `GET /health?probe=1` is answered as `GET /health` is. A request of any
+other path, and a request of `/health` by any other method, is answered `404` with no body.
+*Held by `dispatcher/boot`.*
 
 It begins answering only after its boot has done everything else, in this order: authenticate as its
 service account, connect the queue (within `timing.bootDeadlineMs`, 60 seconds as deployed, or exit

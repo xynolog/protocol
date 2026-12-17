@@ -1,7 +1,7 @@
 (* Boot, health and shutdown (JOBS.md § Configuration, § Health): the one
    document the dispatcher reads, every way it refuses to start, in the
    words definitions/tables/service_environment/boot_refusals.ml states,
-   what its health answers, and a clean stop. *)
+   what its health answers, to GET /health alone, and a clean stop. *)
 
 open Xynolog_conformance
 open Support
@@ -47,10 +47,35 @@ let health w =
           (Protocol.refusals (Protocol.service_schema "DispatcherHealth") json)));
   Check.equal "its health"
     (`Assoc [ ("status", str "ok"); ("queue", str "jetstream") ])
-    json;
-  let elsewhere = Dispatcher.health ~path:"/api/health" w.dispatcher in
-  Check.equal "/api/health's status" (`Int 404) (`Int elsewhere.status);
-  Check.equal "/api/health's body" (str "") (str elsewhere.text)
+    json
+
+(* That [meth path] is answered 404, with no body. *)
+let not_found w meth path =
+  let reply = Call.call w.D.dispatcher.origin meth path in
+  Check.equal (meth ^ " " ^ path ^ "'s status") (`Int 404) (`Int reply.status);
+  Check.equal (meth ^ " " ^ path ^ "'s body") (str "") (str reply.text)
+
+let health_alone w =
+  let answer_of path (reply : Call.reply) =
+    match reply.json with
+    | Some json -> json
+    | None -> failwith (path ^ " was answered with no JSON: " ^ reply.text)
+  in
+  let plain =
+    answer_of Dispatcher.health_path (Dispatcher.health w.D.dispatcher)
+  in
+  List.iter
+    (fun path ->
+      let reply = Dispatcher.health ~path w.dispatcher in
+      Check.equal (path ^ "'s status") (`Int 200) (`Int reply.status);
+      Check.equal (path ^ "'s answer") plain (answer_of path reply))
+    [ "/health?probe=1"; "/health?" ];
+  (* A query string is no part of another path either. *)
+  List.iter (not_found w "GET")
+    [ "/"; "/api/health"; "/healthz"; "/health/live"; "/healthz?probe=1" ];
+  List.iter
+    (fun meth -> not_found w meth Dispatcher.health_path)
+    [ "POST"; "PUT"; "DELETE"; "PATCH"; "HEAD"; "OPTIONS" ]
 
 let temporary name = Filename.concat (Filename.get_temp_dir_name ()) name
 
@@ -161,7 +186,13 @@ let clean_stop w =
 
 let tests implementations =
   with_dispatcher implementations "the dispatcher's boot"
-    ([ case "answers exactly /health, with the queue it holds" health ]
+    ([
+       case "answers GET /health with the queue it holds" health;
+       case
+         "matches /health without its query string, answers it by GET alone, \
+          and answers 404, with no body, anywhere else"
+         health_alone;
+     ]
     @ List.map
         (fun (how, start) ->
           case (Printf.sprintf "refuses to start %s, saying why" how) (fun w ->
