@@ -6,7 +6,9 @@
    one it indexed and one it declined (§ What it decides). And that it reads
    a scan by OCR: the one document here that is a file, the scan the
    extraction table holds beside its cases (heldBeside.legibleScan), of which
-   a case holds what the table's rule says of a scan, and looks for no word.
+   a case holds what the table's rule says of a scan, and looks for no word,
+   and that every point made from it carries the payload table's mark of text
+   read from pixels.
 
    What each kind of PDF becomes is
    definitions/tables/smelter/extraction_cases.ml, which every implementation
@@ -123,7 +125,7 @@ let read_from_its_text (w : W.t) =
   List.iter
     (contains "its points' text" text)
     [ "heron"; "reedbed"; "kingfisher" ];
-  let machine_read = Qdrant.payload_member_of_some "resources" "machineRead" in
+  let machine_read, _ = Qdrant.payload_mark "resources" "machineRead" in
   List.iter
     (fun point ->
       Check.that
@@ -206,10 +208,12 @@ let legible_scan () =
 
 (* A scan whose pixels are words, with no text of its own, is the table's
    class B, read by OCR: its text is stored, with how it was got and how sure
-   the engine was. A Smelter whose engine reads nothing declines it as having
-   no text layer, and the store holds that decline in place of a text. *)
+   the engine was, and every point made from it carries the mark of text read
+   from pixels, as definitions/tables/vectors/payload_cases.ml states it. A
+   Smelter whose engine reads nothing declines it as having no text layer,
+   and the store holds that decline in place of a text. *)
 let reads_a_scan (w : W.t) =
-  let _, checksum, _ = recorded_pdf w (legible_scan ()) in
+  let id, checksum, decided = recorded_pdf w (legible_scan ()) in
   let entry = stored_text w checksum in
   Check.like "the store's entry"
     (`Assoc
@@ -221,7 +225,20 @@ let reads_a_scan (w : W.t) =
   Check.that "the store's entry states how sure the engine was"
     (Protocol.at entry [ "ocrConfidence" ] <> None);
   Check.that "the stored text has a character that is no white space"
-    (String.trim (to_string (Check.at entry [ "text" ])) <> "")
+    (String.trim (to_string (Check.at entry [ "text" ])) <> "");
+  Check.equal "the decision" (decision id checksum "indexed") decided;
+  (* indexed is signalled once the points are written. *)
+  let machine_read, marked = Qdrant.payload_mark "resources" "machineRead" in
+  let points = Qdrant.points_of w.index "resources" id in
+  Check.that "it has points" (points <> []);
+  List.iter
+    (fun point ->
+      Check.equal
+        ("the mark of text read from pixels on the point " ^ Check.shown point)
+        marked
+        (Option.value ~default:`Null
+           (Protocol.at (payload point) [ machine_read ])))
+    points
 
 (* Bytes recorded as a PDF that the Smelter declines for [reason]: it is
    skipped, has no points, and the decline is what is stored and served. *)
@@ -373,7 +390,8 @@ let tests implementations =
         two_pages;
       Case.case
         "reads a scan whose pixels are words by OCR: what it stores is its \
-         text, of class B, got by OCR, with how sure the engine was"
+         text, of class B, got by OCR, with how sure the engine was, and every \
+         point made from it is marked as read from pixels"
         reads_a_scan;
       Case.case
         "declines a PDF whose pages draw nothing as having no text layer: it \

@@ -72,16 +72,30 @@ let payload_member word name =
              (Protocol.module_of payload_table)
              name word)
 
-(* A payload member the table states for some point of a collection: one a
-   point may be without. *)
-let payload_member_of_some word name =
-  if List.exists (fun p -> member name p <> `Null) (stated_payloads word) then
-    name
-  else
-    failwith
-      (Printf.sprintf "%s states %s in no point of the %s"
-         (Protocol.module_of payload_table)
-         name word)
+(* A payload member the table states for some point of a collection, one a
+   point may be without, with the one value it has wherever it is there: a
+   mark, which a point carries or does not. *)
+let payload_mark word name =
+  match
+    List.sort_uniq compare
+      (List.filter_map
+         (fun p ->
+           match member name p with `Null -> None | value -> Some value)
+         (stated_payloads word))
+  with
+  | [ value ] -> (name, value)
+  | [] ->
+      failwith
+        (Printf.sprintf "%s states %s in no point of the %s"
+           (Protocol.module_of payload_table)
+           name word)
+  | values ->
+      failwith
+        (Printf.sprintf "%s states %s as each of %s in the points of the %s"
+           (Protocol.module_of payload_table)
+           name
+           (String.concat ", " (List.map Yojson.Safe.to_string values))
+           word)
 
 (* The claims definitions/tables/vectors/token_cases.ml states for the
    knowledge base [did], by the service: each case's collection names held to
