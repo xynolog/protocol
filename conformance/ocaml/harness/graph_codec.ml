@@ -2,8 +2,8 @@
    annotation or a resource, and what the graph is meant to hold of an
    annotation the record holds.
 
-   The suite reads the graph with a reader of its own, held to the case
-   table the Weaver's codec is held to (graph/codec-cases.json, by
+   The suite reads the graph with a reader of its own, held to the case table
+   the Weaver's codec is held to (definitions/tables/graph/codec_cases.ml, by
    [cases_checked]), so that it judges a Weaver by something other than the
    Weaver's own code.
 
@@ -339,11 +339,11 @@ let intended_resource (resource : Yojson.Safe.t) =
       ("wasAttributedTo", required "wasAttributedTo");
     ]
 
-(* The reader held to graph/codec-cases.json: the parts a reader has (a row
-   read as an annotation, a row read as a resource, and what the graph is
-   meant to hold of an annotation the record holds), each case as the table
-   writes it. The parts that are a writer's are run by the writer's codec.
-   Every case is of one part, and each part read here has cases. *)
+(* The reader held to definitions/tables/graph/codec_cases.ml: the parts a
+   reader has (a row read as an annotation, a row read as a resource, and what
+   the graph is meant to hold of an annotation the record holds), each case as
+   the table writes it. The parts that are a writer's are run by the writer's
+   codec. Every case is of one part, and each part read here has cases. *)
 let cases_checked =
   lazy
     (let table = "graph/codec-cases.json" in

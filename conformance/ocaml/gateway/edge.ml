@@ -1,5 +1,5 @@
-(* What every response carries (contract/TRANSPORT-HTTP.md § Every
-   response, as gateway/response-headers.json states it), and the routes
+(* What every response carries (contract/TRANSPORT-HTTP.md § Every response, as
+   definitions/tables/gateway/response_headers.ml states it), and the routes
    that describe the gateway and the knowledge base. *)
 
 open Xynolog_conformance

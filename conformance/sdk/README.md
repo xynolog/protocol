@@ -43,13 +43,13 @@ that:
   the gateway sent it there, once each, in order, unchanged. The proxy reads
   every stream as the gateway wrote it, so what a driver says it delivered is
   held to what it was sent, not believed;
-- delivers a frame in another trace than the one
-  [`contract/EVENT-BUS.md` § Trace context on a relayed frame](../../contract/EVENT-BUS.md)
-  gives it. A frame sent in a trace (its payload's trace field,
-  `bus/registry.json` `trace`) is delivered in that trace. A frame sent in
-  no trace is delivered in none, where the client runs with no tracer or
-  with one whose sampler drops every span (`telemetry`, below); where its
-  tracer records every span, it is delivered sampled, in the context of the
+- delivers a frame in another trace than the one [`contract/EVENT-BUS.md` §
+  Trace context on a relayed frame](../../contract/EVENT-BUS.md) gives it. A
+  frame sent in a trace (its payload's trace field,
+  `definitions/tables/bus/registry.ml` `trace`) is delivered in that trace. A
+  frame sent in no trace is delivered in none, where the client runs with no
+  tracer or with one whose sampler drops every span (`telemetry`, below); where
+  its tracer records every span, it is delivered sampled, in the context of the
   `bus.recv:{channel}` span with no parent that the client exported;
 - sends an emit made in a span (`continuing`) with a `traceparent` that is
   not that span's trace, or that names no span, or whose sampled flag is not

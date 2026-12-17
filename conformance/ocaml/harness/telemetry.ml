@@ -330,11 +330,11 @@ let outside_the_table ?plane (otlp : Otlp.t) service (kb : string option) =
   uniq (unlisted @ of_resources)
 
 (* The same for an SDK, from what its driver exported, against
-   sdk-telemetry/telemetry.json, with one difference. A service is its whole
-   process, so anything it exports that no row names is a finding. A
-   driver's process is the SDK and whatever else the driver runs, so what no
-   row names is not the SDK's to answer for; what arrives under a row's name
-   is. A driver that uses one [transport] alone is held to its rows. *)
+   definitions/tables/sdk_telemetry/telemetry.ml, with one difference. A
+   service is its whole process, so anything it exports that no row names is a
+   finding. A driver's process is the SDK and whatever else the driver runs, so
+   what no row names is not the SDK's to answer for; what arrives under a row's
+   name is. A driver that uses one [transport] alone is held to its rows. *)
 let outside_the_sdk_table ?transport otlp =
   uniq
     (held_to ~whole:false otlp (Protocol.sdk_telemetry ?transport ()) "an SDK")
@@ -356,7 +356,8 @@ let dropped_by_the_sdk ?transport otlp =
             "a span %s, which a sampler that drops every span drops" span.name)
         (Dynarray.to_list otlp.spans))
 
-(* ── Log lines (service-telemetry/log-lines.json) ───────────────────── *)
+(* ── Log lines (definitions/tables/service_telemetry/log_lines.ml)
+   ───────────────────── *)
 
 (* What [template] holds before its [{placeholder}]. *)
 let before placeholder template =
@@ -376,7 +377,9 @@ let bus_line op channel =
              named
            = op)
          bus.ops)
-  then failwith ("service-telemetry/log-lines.json lists no bus op " ^ op);
+  then
+    failwith
+      ("definitions/tables/service_telemetry/log_lines.ml lists no bus op " ^ op);
   Protocol.fill_template bus.line [ ("op", op); ("channel", channel) ]
 
 let bus_line_start () =

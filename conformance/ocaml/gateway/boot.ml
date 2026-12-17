@@ -92,9 +92,10 @@ let exited_non_zero why (code, output) =
 
 let output_of (code, lines) = (code, String.concat "\n" lines)
 
-(* What a refusal's output must hold: the refusal boot-refusals.json names,
-   filled, with its {members} when it has them; or, for a refusal the table
-   does not state, a pattern. *)
+(* What a refusal's output must hold: the refusal
+   definitions/tables/service_environment/boot_refusals.ml names, filled, with
+   its {members} when it has them; or, for a refusal the table does not state,
+   a pattern. *)
 type said =
   | Table of
       string * (string * string) list * (string * (string * string) list) list
@@ -469,8 +470,9 @@ let tests implementations =
         ~known:
           "the gateway at images bb38209 writes its refusal bare, without the \
            line's [fatal] prefix"
-        "writes a refusal as boot-refusals.json's line, [fatal] {refusal}, and \
-         exits with its exit code"
+        "writes a refusal as \
+         definitions/tables/service_environment/boot_refusals.ml's line, \
+         [fatal] {refusal}, and exits with its exit code"
         refusal_line;
       case
         "listens on every address the host has: the IPv4 and the IPv6 loopback \

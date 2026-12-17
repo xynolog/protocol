@@ -22,8 +22,8 @@ let http_port = 7474
 
 (* The database that holds a knowledge base's graph: `kb-` and the first 60
    lower-case hex digits of the SHA-256 of its DID, as
-   graph/database-cases.json says, and held to each of its cases on first
-   use. *)
+   definitions/tables/graph/database_cases.ml says, and held to each of its
+   cases on first use. *)
 let database_arithmetic kb =
   "kb-" ^ String.sub Digestif.SHA256.(to_hex (digest_string kb)) 0 60
 
@@ -34,8 +34,8 @@ let databases_checked =
          if database_arithmetic c.kb <> c.database then
            failwith
              (Printf.sprintf
-                "graph/database-cases.json: \"%s\": the arithmetic gives %s, \
-                 the case says %s"
+                "definitions/tables/graph/database_cases.ml: \"%s\": the \
+                 arithmetic gives %s, the case says %s"
                 c.why (database_arithmetic c.kb) c.database))
        (Protocol.tables ()).graph_database_cases.cases)
 

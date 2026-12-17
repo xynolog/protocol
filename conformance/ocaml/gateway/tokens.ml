@@ -126,7 +126,8 @@ let wrong_issuer_tokens (w : World.t) =
       ("an empty subject", World.person w "");
     ]
 
-(* The cases of principals/cases.json under the suite's knowledge base. *)
+(* The cases of definitions/tables/principals/cases.ml under the suite's
+   knowledge base. *)
 let principal_cases () =
   let table = (Protocol.tables ()).principals_cases in
   let domain = (Protocol.kb_identity Protocol.suite_kb).domain in
@@ -137,8 +138,8 @@ let principal_cases () =
   match (under table.people, under table.agents) with
   | [], _ | _, [] ->
       failwith
-        ("principals/cases.json needs person and agent cases under " ^ domain
-       ^ ", the suite's knowledge base")
+        ("definitions/tables/principals/cases.ml needs person and agent cases \
+          under " ^ domain ^ ", the suite's knowledge base")
   | people, agents -> (people, agents)
 
 let person_named (c : Tables.Principals_cases.people_item) (w : World.t) =
@@ -540,14 +541,14 @@ let tests implementations =
         (fun (c : Tables.Principals_cases.people_item) ->
           case
             ("a person is named exactly by their subject \
-              (principals/cases.json): " ^ c.why)
+              (definitions/tables/principals/cases.ml): " ^ c.why)
             (person_named c))
         people
     @ List.map
         (fun (c : Tables.Principals_cases.people_item) ->
           case
             ("an agent is named exactly by its subject \
-              (principals/cases.json): " ^ c.why)
+              (definitions/tables/principals/cases.ml): " ^ c.why)
             (agent_named c))
         agents
     @ [
@@ -596,7 +597,7 @@ let tests implementations =
           media_token_shape;
         case
           "a media token is not minted for what is not a resource's id \
-           (identifiers/kinds.json)"
+           (definitions/tables/identifiers/kinds.ml)"
           media_not_for_non_ids;
         case
           "a media token opens only the resource it names, and only on the \

@@ -477,8 +477,9 @@ let store t = t.kb.dirs.anchored_text_dir
    directory, sorted. *)
 let anchored_files t = List.map fst (Archivist_world.files_under (store t))
 
-(* The stamp the store's writer states, in the file archivist/layout.json
-   names for it; None when it states none. *)
+(* The stamp the store's writer states, in the file
+   definitions/tables/archivist/layout.ml names for it; None when it states
+   none. *)
 let anchored_stamp t =
   let stamp = (Archivist_world.layout ()).anchored_text_stamp in
   let path = Archivist_world.placed t.kb stamp.tree stamp.path [] in

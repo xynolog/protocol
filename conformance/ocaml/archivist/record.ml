@@ -187,7 +187,7 @@ let level_and_message () =
   | _ -> failwith "the json line names other than a level and a message first"
 
 (* The lines of the Archivist's stdout that log the message [row], each one
-   JSON object, as service-telemetry/log-lines.json says. *)
+   JSON object, as definitions/tables/service_telemetry/log_lines.ml says. *)
 let logged_lines (w : A.t) (row : M.logged_item) =
   let _, message_key = level_and_message () in
   List.filter

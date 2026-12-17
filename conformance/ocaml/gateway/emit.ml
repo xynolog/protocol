@@ -717,7 +717,8 @@ let tests implementations =
           case
             (Printf.sprintf
                "a payload carrying a %s is taken when the kind accepts it and \
-                refused with 400 when it does not (identifiers/kinds.json)"
+                refused with 400 when it does not \
+                (definitions/tables/identifiers/kinds.ml)"
                kind)
             (carrier carried))
         carriers

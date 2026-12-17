@@ -300,8 +300,9 @@ let rebuild_incomplete (w : W.t) =
   Sys.remove (W.content_file w undone);
   let answer = W.rebuild_anchors w in
   answered false "smelt:rebuild-anchors-failed" answer;
-  (* One resource, of every PDF the knowledge base holds: the message says
-     both numbers, as smelter/messages.json's rebuild-incomplete says it. *)
+  (* One resource, of every PDF the knowledge base holds: the message says both
+     numbers, as definitions/tables/smelter/messages.ml's rebuild-incomplete
+     says it. *)
   Check.equal "the rebuild's message"
     (str
        (refusal "rebuild-incomplete"

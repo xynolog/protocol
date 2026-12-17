@@ -154,7 +154,8 @@ module M = Xynolog_protocol.Tables.Smelter_messages
 
 let messages () = (Protocol.tables ()).smelter_messages
 
-(* The message [name] smelter/messages.json says a Smelter logs. *)
+(* The message [name] definitions/tables/smelter/messages.ml says a Smelter
+   logs. *)
 let logged name =
   match
     List.find_opt
@@ -162,9 +163,12 @@ let logged name =
       (messages ()).logged
   with
   | Some row -> row
-  | None -> failwith ("smelter/messages.json states no logged message " ^ name)
+  | None ->
+      failwith
+        ("definitions/tables/smelter/messages.ml states no logged message "
+       ^ name)
 
-(* The refusal [name] of smelter/messages.json, filled. *)
+(* The refusal [name] of definitions/tables/smelter/messages.ml, filled. *)
 let refusal name fill =
   match
     List.find_opt
@@ -172,7 +176,9 @@ let refusal name fill =
       (messages ()).refusals
   with
   | Some row -> Protocol.fill_template row.message fill
-  | None -> failwith ("smelter/messages.json states no refusal " ^ name)
+  | None ->
+      failwith
+        ("definitions/tables/smelter/messages.ml states no refusal " ^ name)
 
 (* The facts of a line of a Smelter's output that logs [row]'s message: the
    JSON object written after it. None for a line that logs another. *)

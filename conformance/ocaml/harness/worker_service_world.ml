@@ -29,7 +29,8 @@ let worker_client = "xynolog-worker"
    each is told apart. *)
 let second_worker_client = "xynolog-worker-second"
 
-(* The case of kb-identity/cases.json the second knowledge base is. *)
+(* The case of definitions/tables/kb_identity/cases.ml the second knowledge
+   base is. *)
 let second_kb = "plain scalars, and a version, which names nothing"
 
 (* The roles the worker's account holds at each issuer, in the order its

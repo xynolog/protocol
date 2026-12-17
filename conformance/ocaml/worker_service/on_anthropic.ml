@@ -35,7 +35,7 @@ let refused ?(headers = []) status kind words =
 let highlighting () = message claude.model "highlighting"
 
 (* A yield job focused on [case_source], queued, asking as the case [asked]
-   of worker/prompt-cases.json does. *)
+   of definitions/tables/worker/prompt_cases.ml does. *)
 let yield_job kb name asked =
   yield_job ~stored_as:name kb ~source:case_source (params asked)
 

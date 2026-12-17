@@ -1,8 +1,8 @@
 (* Boot, health and shutdown (ARCHIVIST.md § Configuration, § Boot and
    shutdown): the one document the Archivist reads, every way it refuses to
    start, in the words definitions/tables/service_environment/boot_refusals.ml
-   and archivist/messages.json state, a gateway of another knowledge base
-   among them, what its health answers, and a clean stop. *)
+   and definitions/tables/archivist/messages.ml state, a gateway of another
+   knowledge base among them, what its health answers, and a clean stop. *)
 
 open Xynolog_conformance
 open Support

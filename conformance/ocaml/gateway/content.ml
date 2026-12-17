@@ -754,7 +754,8 @@ let tests implementations =
         pipe_not_found;
       case
         "a path that names what is not a resource's id names no resource: a \
-         404, and the Archivist is not asked (identifiers/kinds.json)"
+         404, and the Archivist is not asked \
+         (definitions/tables/identifiers/kinds.ml)"
         not_an_id;
       case
         "the pipe, the description, the annotations and the anchored text \

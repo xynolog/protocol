@@ -13,13 +13,14 @@
 open Xynolog_conformance
 open Support
 
-(* How an Ollama is asked, as embedding/requests.json states it. *)
+(* How an Ollama is asked, as definitions/tables/embedding/requests.ml states
+   it. *)
 let ollama () =
   match
     List.assoc_opt "ollama" (Protocol.tables ()).embedding_requests.providers
   with
   | Some asked -> asked
-  | None -> failwith "embedding/requests.json states no ollama"
+  | None -> failwith "definitions/tables/embedding/requests.ml states no ollama"
 
 (* How many texts one request carries, at most. *)
 let slice () = (ollama ()).texts_per_request
@@ -120,7 +121,8 @@ let sliced (w : W.t) =
 
 let one_at_a_time (w : W.t) =
   Check.equal
-    "how many requests embedding/requests.json says an Ollama is asked at once"
+    "how many requests definitions/tables/embedding/requests.ml says an Ollama \
+     is asked at once"
     (`Int 1) (`Int (ollama ()).at_once);
   let first = "A text whose vector the provider is slow to give." in
   let second =
@@ -219,7 +221,7 @@ let batch_fails (w : W.t) =
     (`List (statuses_since w before));
   (* It says which provider it asked, for which model, what status it was
      answered with, and which slice of the batch that was: as
-     smelter/messages.json's event-failed says. *)
+     definitions/tables/smelter/messages.ml's event-failed says. *)
   ignore
     (logged_line
        (fun () -> List.filteri (fun at _ -> at >= said) (W.output w))

@@ -83,14 +83,17 @@ let payload_member_of_some word name =
          (Protocol.module_of payload_table)
          name word)
 
-(* The claims token-cases.json states for the knowledge base [did], by the
-   service: each case's collection names held to the naming arithmetic. *)
+(* The claims definitions/tables/vectors/token_cases.ml states for the
+   knowledge base [did], by the service: each case's collection names held to
+   the naming arithmetic. *)
 let claims did service =
   let cases =
     Yojson.Safe.Util.to_list (member "cases" (raw "vectors/token-cases.json"))
   in
   match List.find_opt (fun c -> member "kb" c = `String did) cases with
-  | None -> failwith ("vectors/token-cases.json states no claims for " ^ did)
+  | None ->
+      failwith
+        ("definitions/tables/vectors/token_cases.ml states no claims for " ^ did)
   | Some case ->
       let named = List.map snd (collection_names did) in
       List.iter
@@ -98,7 +101,7 @@ let claims did service =
           match member "collection" access with
           | `String name when not (List.mem name named) ->
               failwith
-                ("vectors/token-cases.json names " ^ name
+                ("definitions/tables/vectors/token_cases.ml names " ^ name
                ^ ", which the naming arithmetic does not give " ^ did)
           | _ -> ())
         (match member "access" (member "librarian" (member "claims" case)) with
@@ -356,8 +359,8 @@ let ids_checked =
          if id_arithmetic key <> stated then
            failwith
              (Printf.sprintf
-                "vectors/payload-cases.json: \"%s\": the arithmetic gives %s \
-                 for %s, the case says %s"
+                "definitions/tables/vectors/payload_cases.ml: \"%s\": the \
+                 arithmetic gives %s for %s, the case says %s"
                 why (id_arithmetic key) key stated))
        (stated_ids ()))
 

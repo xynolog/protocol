@@ -508,9 +508,9 @@ let nothing_unreported run ~when_ =
     ]
 
 (* The frames the gateway sent the client on [channel] since it began
-   listening: each event once, in the order it first came, each with the
-   trace its payload's trace field carried (bus/registry.json `trace`), which
-   a receiver takes off before it delivers the payload. *)
+   listening: each event once, in the order it first came, each with the trace
+   its payload's trace field carried (definitions/tables/bus/registry.ml
+   `trace`), which a receiver takes off before it delivers the payload. *)
 let carried run channel since =
   let trace_field = (Protocol.tables ()).bus_registry.trace.field in
   let events =

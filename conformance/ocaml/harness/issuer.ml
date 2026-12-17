@@ -163,7 +163,7 @@ let verified t token =
     t.keys
 
 (* The assertion type a key account's grant names
-   (session/client-assertion-cases.json). *)
+   (definitions/tables/session/client_assertion_cases.ml). *)
 let assertion_type () =
   (Protocol.tables ()).session_client_assertion_cases.assertion_type
 

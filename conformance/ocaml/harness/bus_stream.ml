@@ -65,7 +65,8 @@ let expected_id frame =
       Reply (Printf.sprintf "e-%s:%s" frame.channel correlation)
   | _ -> Ephemeral
 
-(* bus/event-id-cases.json's every case, given the id the rule gives it. *)
+(* definitions/tables/bus/event_id_cases.ml's every case, given the id the rule
+   gives it. *)
 let ids_checked =
   lazy
     (List.iter
@@ -89,8 +90,8 @@ let ids_checked =
          if not agrees then
            failwith
              (Printf.sprintf
-                "bus/event-id-cases.json: %S: the harness gives the frame \
-                 another id"
+                "definitions/tables/bus/event_id_cases.ml: %S: the harness \
+                 gives the frame another id"
                 c.why))
        (Protocol.tables ()).bus_event_id_cases.cases)
 

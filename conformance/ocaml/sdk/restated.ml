@@ -91,7 +91,7 @@ let timing name =
       (Protocol.tables ()).client_timing.timing
   with
   | Some row -> row.value
-  | None -> failf "client/timing.json states no %s" name
+  | None -> failf "definitions/tables/client/timing.ml states no %s" name
 
 let backend_with directive (step : Case.conformance_step) =
   match step with
@@ -102,7 +102,9 @@ let emit_budget_spent corpus () =
   let attempts =
     match timing "emitRetry" with
     | Object { attempts; _ } -> attempts
-    | Integer _ -> failwith "client/timing.json states no emitRetry budget"
+    | Integer _ ->
+        failwith
+          "definitions/tables/client/timing.ml states no emitRetry budget"
   in
   let steps = named corpus "emit-budget-spent" in
   let refused =
@@ -125,7 +127,9 @@ let dedup_window corpus () =
   let remembered =
     match timing "seenEventIdsCount" with
     | Integer n -> n
-    | Object _ -> failwith "client/timing.json states no seenEventIdsCount"
+    | Object _ ->
+        failwith
+          "definitions/tables/client/timing.ml states no seenEventIdsCount"
   in
   let steps = named corpus "dedup-window" in
   let replayed =

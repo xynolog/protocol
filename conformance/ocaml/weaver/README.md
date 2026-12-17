@@ -64,9 +64,10 @@ and starts none. Without them it fails, and says so; it is not skipped.
 **It clears the database it is given,** so it is given one of its own. The
 graph is in the database
 [`definitions/tables/graph/database_cases.ml`](../../../definitions/tables/graph/database_cases.ml)
-names for the suite's knowledge base (`kb-identity/cases.json`'s case `the
-shape xynolog init writes`), which a Neo4j somebody else runs must already
-hold, so the Neo4j is started with it as its default database, Neo4j's
+names for the suite's knowledge base
+(`definitions/tables/kb_identity/cases.ml`'s case `the shape xynolog init
+writes`), which a Neo4j somebody else runs must already hold, so the Neo4j is
+started with it as its default database, Neo4j's
 `initial.dbms.default_database`. Its Bolt port, 7687, and its HTTP port,
 7474, must both be reachable.
 
