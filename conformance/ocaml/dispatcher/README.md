@@ -80,7 +80,8 @@ job type's retry budget from
   outlives its dispatcher, and the dispatcher rides out its broker
   restarting, but not a change of credentials.
 - **Boot** ([`boot.ml`](boot.ml)): every refusal to start, in the table's
-  words and its line, the health answer, and a clean stop.
+  words and its line, the health answer, given to `GET /health` alone and
+  `404` with no body to anything else, and a clean stop.
 - **Environment** ([`environment.ml`](environment.ml)): what each variable
   `definitions/tables/service_environment/variables.ml` lists for the
   dispatcher changes, and that a reply continues its request's trace.
