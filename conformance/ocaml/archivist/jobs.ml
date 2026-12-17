@@ -490,12 +490,6 @@ let trespass w =
         (`List (marks_added w resource)))
     [ elsewhere; second_made; generated ]
 
-let known_old form =
-  Printf.sprintf
-    "the Archivist at images bb38209 writes %s, where \
-     definitions/tables/archivist/messages.ml says mark:commit refused: …"
-    form
-
 let tests implementations =
   with_archivist implementations "a job, in the record"
     ([ case "has its lifecycle recorded in its resource's stream" lifecycle ]
@@ -534,12 +528,10 @@ let tests implementations =
            for, with the worker as generator"
           annotations_attributed;
         case
-          ~known:(known_old "refused: cites job …")
           "refuses a worker's write that cites no job, a job never assigned, \
            or a job another holds"
           refused_writes;
         case
-          ~known:(known_old "attribution: generator …")
           "refuses a generator that is not the executor, and one from a person"
           generators;
         case
@@ -551,7 +543,6 @@ let tests implementations =
            whoever the job was assigned for"
           annotations_on_made;
         case
-          ~known:(known_old "refused: cites job …")
           "refuses a write citing a job on a resource it neither was assigned \
            on nor made, on one another job made, and from another writer on \
            one it made"
