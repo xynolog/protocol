@@ -101,17 +101,28 @@ let v =
          a connection it tried among them. `refusedAgentGrant`: an agent's \
          sign-in whose issuer answers every ask of its token endpoint with \
          `given.status`; it counts the requests the sign-in has sent, to the \
-         issuer and to the gateway. The subject is built, and set going, as \
-         the case begins. `steps` run in order: `\"settle\"` lets what is \
-         ready run, and what that makes ready, until nothing more is, and \
-         moves no time; `pass` settles, then moves the clock, letting what \
-         falls due run as it does; `\"act\"` does the subject's action, then \
-         settles; `counted` states how many times what the subject counts has \
-         happened since the case began, once what is ready has run. A duration \
-         is milliseconds, or `{\"timing\": <a name of \
-         definitions/tables/client/timing.ml>}` with `times` and `plusMs` to \
-         scale and move it, the name of a retry budget followed by `.` and one \
-         of its members (`emitRetry.initialDelayMs`). A case states each \
+         issuer and to the gateway. `sharedAccountToken`: an agent and a \
+         second client of its account, made with one `serviceToken` \
+         (contract/TRANSPORT-HTTP.md § An agent's sign-in), whose issuer \
+         grants another token each time it is asked, each issued now, by the \
+         wall clock, and living an hour, and whose gateway names the agent; \
+         the agent is signed in as the case begins; `act`: the second client \
+         asks the `serviceToken` for its token, as it does for each of its \
+         requests; it counts grants. `refusedAccountToken`: as \
+         `sharedAccountToken`, the second client having asked for its token as \
+         the case begins; `act`: both are refused the token they hold and name \
+         it to have it renewed, at once, and when both are answered the second \
+         client names that refused token again; it counts grants. The subject \
+         is built, and set going, as the case begins. `steps` run in order: \
+         `\"settle\"` lets what is ready run, and what that makes ready, until \
+         nothing more is, and moves no time; `pass` settles, then moves the \
+         clock, letting what falls due run as it does; `\"act\"` does the \
+         subject's action, then settles; `counted` states how many times what \
+         the subject counts has happened since the case began, once what is \
+         ready has run. A duration is milliseconds, or `{\"timing\": <a name \
+         of definitions/tables/client/timing.ml>}` with `times` and `plusMs` \
+         to scale and move it, the name of a retry budget followed by `.` and \
+         one of its members (`emitRetry.initialDelayMs`). A case states each \
          wait's end as a pair: nothing at a millisecond before it, and the \
          thing counted at it.";
       cases =
@@ -1257,6 +1268,50 @@ let v =
                   answers = None;
                   status = Some 503;
                 };
+          };
+          {
+            subject = Shared_account_token;
+            case =
+              "an agent and another client of its account sign in on one \
+               grant, and a token that falls due is renewed for both by one";
+            steps =
+              [
+                Counted { counted = 1 };
+                String Act;
+                Counted { counted = 1 };
+                Pass
+                  {
+                    pass =
+                      Object
+                        {
+                          timing = "refreshBeforeExpMs";
+                          times = Some (-1.);
+                          plus_ms = Some 3598000;
+                        };
+                  };
+                String Act;
+                Counted { counted = 1 };
+                Pass { pass = Integer 2000 };
+                Counted { counted = 2 };
+                String Act;
+                Counted { counted = 2 };
+              ];
+            given = None;
+          };
+          {
+            subject = Refused_account_token;
+            case =
+              "a token an agent and another client of its account are both \
+               refused is renewed by one grant, however many times it is named";
+            steps =
+              [
+                Counted { counted = 1 };
+                String Act;
+                Counted { counted = 2 };
+                String Act;
+                Counted { counted = 3 };
+              ];
+            given = None;
           };
         ];
     }
