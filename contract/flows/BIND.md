@@ -14,7 +14,7 @@ Finding what a reference could refer to is reading, and belongs to [Gather](GATH
 
 | Operation | Does |
 |---|---|
-| `add` | Adds an item |
+| `add` | Adds an item. A link takes the place of the link the body holds |
 | `remove` | Removes the first item equal to the one given |
 | `replace` | Replaces `oldItem` with `newItem` |
 
@@ -51,17 +51,19 @@ A reference is bound three ways: by `bind.body` with a resource that exists, by 
 
 **The write is confirmed.** `bind.body` resolves when the archivist has recorded the change, and rejects with the failure if it could not.
 
-**Binding is reversible.** Removing the `SpecificResource` item returns the reference to its unbound state. Both the binding and the unbinding stay in the log.
+**A reference holds one link.** Its body holds at most one `SpecificResource`. Adding a link the body does not hold puts it in place of the one it holds, so binding a bound reference binds it again, to the new resource alone. A link is the one the body holds when it has the same `source` and, if it names a `purpose`, the same `purpose`. So adding a link that differs from the held one only in naming another `purpose` replaces it, and the body holds the new one as it was sent; adding one with the same `source` that names no `purpose` changes nothing.
+
+**Binding is reversible.** Removing the `SpecificResource` item returns the reference to its unbound state: no link it held before comes back. Both the binding and the unbinding stay in the log.
 
 ### Concurrent updates
 
 Two participants updating the same annotation at nearly the same time produce two events. The log receives them in some order, and each operation runs against the body the previous event left:
 
-- **`add`** is idempotent on equal items. Adding the same resource twice leaves one. Adding two different resources leaves both: concurrent binds to different targets produce a reference linked to both, not a last write that wins.
-- **`remove`** drops the first equal item if there is one. Two removes of the same item both succeed, and the second changes nothing.
+- **`add`** is idempotent on equal items. Adding the same resource twice leaves one. Adding two different resources leaves the one added last: of concurrent binds to different targets, the last write wins, and the reference is linked to the target of the event the log received last.
+- **`remove`** drops the first equal item if there is one. Two removes of the same item both succeed, and the second changes nothing. Removing a link that a later bind has replaced finds nothing to remove, and the reference keeps the later link.
 - **`replace`** is keyed on `oldItem`. Of two concurrent replaces of the same item, the first applies and the second finds nothing to replace.
 
-The protocol does not reject a second writer. An application that wants one target per reference has to arrange that itself.
+The protocol does not reject a second writer: of two binds to different targets, the one the log receives last is the reference's link.
 
 ## Example
 
