@@ -17,8 +17,10 @@ let v =
            ( "apiKeyEnv",
              Author.schema
                ~description:
-                 "The environment variable holding the provider's API key, \
-                  when the provider requires one."
+                 "The environment variable holding the provider's API key, for \
+                  a provider that takes one \
+                  (definitions/tables/inference/provider_keys.ml): required \
+                  for one that always does."
                ~type_:[ String ] ~min_length:1 () );
          ]
        ~required:[ "engine"; "baseUrl" ]

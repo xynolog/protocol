@@ -164,8 +164,7 @@ let tests implementations =
         "refuses to start without its token for the vector index, and names \
          the member of its settings that names the variable, never the \
          variable"
-        (refuses_without_secret ~member:"vectors.tokenEnv"
-           Qdrant.token_variable);
+        (refuses_without_secret ~member:"vectors.tokenEnv" Qdrant.token_variable);
       case ~category:refusing
         "refuses to start on settings that name another knowledge base than \
          the one at its gateway, and names both"

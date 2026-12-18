@@ -85,46 +85,64 @@ the settle bound and the semantic floor the knowledge base's KnowledgeIndex
 document states, which `xynolog init` writes as 15,000 milliseconds and 0.6.
 The Librarian supplies no value.
 
+Each refusal to start is written in the line of
+[`definitions/tables/service_environment/boot_refusals.ml`](../definitions/tables/service_environment/boot_refusals.ml),
+once, to stderr, in the words
+[`definitions/tables/librarian/messages.ml`](../definitions/tables/librarian/messages.ml) states under `boot`, by
+the name each clause gives it.
+
 - **Started with no `--config`, with a path it cannot read, or with a document
-  that is not the schema's, it refuses to start,** and says which. A refusal
+  that is not the schema's, it refuses to start,** and says which: `unnamed`,
+  `unreadable`, `not-json` or `invalid`. A refusal
   names a member of the document and what was expected of it, and never a
   value found there. *Held by `librarian/tests/test_service.py`.*
 - **Without any one member of the document it refuses to start, and names the
   member that is missing:** the gateway's URL, the issuer, the Archivist's
   address, a graph database, a vector index, an embedding provider, a model for either actor, the settle
-  bound, the semantic floor, its port, or how it logs.
+  bound, the semantic floor, its port, or how it logs: `invalid`.
   *Held by `librarian/tests/test_service.py` and `librarian/boot`.*
 - **A graph that lives in one process's memory is refused, and so is a vector
-  index that does.** Neither is the store another service writes.
+  index that does.** Neither is the store another service writes:
+  `graph-in-memory` and `vectors-in-memory`.
   *Held by `librarian/tests/test_config.py` and `librarian/boot`.*
 - **A settle bound that is not a whole number above 0 is refused, and so is
   one that, with the 875 milliseconds a gather can wait for the graph
   ([The knowledge graph](#the-knowledge-graph)), is not less than the time
   after which a held job is called stalled**
   ([`heldJobStallMs`](../definitions/tables/client/timing.ml)). The refusal names
-  `gather.settleTimeoutMs`. *Held by `librarian/tests/test_config.py` and `librarian/boot`.*
+  `gather.settleTimeoutMs`: `invalid` for the first, `settle-too-long` for the
+  second. *Held by `librarian/tests/test_config.py` and `librarian/boot`.*
 - **Its service account is `XYNOLOG_OIDC_CLIENT_ID` and
   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment** ([Environment](#environment)).
   With either missing or empty it refuses to start, and names the one that is
-  missing. *Held by `librarian/tests/test_service.py` and `librarian/boot`.*
+  missing: `service-account-unset`. *Held by `librarian/tests/test_service.py` and `librarian/boot`.*
 - **A secret is read from the variable the document names for it:** the graph
   database's password, the embedding provider's key, the vector index's
   token, and the key of each actor's model. With that variable unset or empty
   it refuses to start, and names the member of the document that names the
-  variable, and never the variable: a secret written where its variable's
-  name belongs is a value found in the document, and nothing the Librarian
-  writes carries it. A provider that takes no key names no variable. A provider that
-  takes one, in a document that names no variable for it, is refused by the
-  member: `matcher.apiKeyEnv` or `gatherer.apiKeyEnv`.
+  variable, and never the variable: `secret-unset`. A secret written where its
+  variable's name belongs is a value found in the document, and nothing the
+  Librarian writes carries it. Which providers take a key is
+  [`definitions/tables/inference/provider_keys.ml`](../definitions/tables/inference/provider_keys.ml)'s
+  to say. A provider that takes none names no variable. An actor whose
+  provider always takes one, in a document that names no variable for it, is
+  refused by the member, `matcher.apiKeyEnv` or `gatherer.apiKeyEnv`:
+  `api-key-unnamed`, which carries the `factory` row `key-required` of
+  [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml).
   *Held by `librarian/tests/test_config.py` and `librarian/tests/test_service.py`, and by `librarian/boot`, for the graph database's password and the vector index's token.*
 - **A model of `google`, `openai` or `together` is asked with what a model
   catalogue says of it,** which those providers' APIs do not say. The
   document's `modelCatalogue` is the catalogue file's path, which every
   document states. A Librarian whose matcher or gatherer is of one of those
   providers refuses to start, by that member, where the file cannot be read
-  and where it states nothing of the model. A Librarian with no such model
-  does not read the file.
+  and where it states nothing of the model: `catalogue-refused`, which carries
+  the `factory` row `catalogue-unreadable` or `catalogue-lacks-model`. A
+  Librarian with no such model does not read the file.
   *Held by `librarian/tests/test_service.py` and `images/shared/python/inference/tests/test_factory.py`.*
+- **An implementation that makes no client of an actor's provider refuses to
+  start, by `matcher.engine.provider` or `gatherer.engine.provider`:**
+  `provider-unmade`, which carries the `factory` row `not-made`. It serves
+  only a document whose every actor it can make. *Held by no case.*
 
 ## What it answers
 
@@ -948,6 +966,13 @@ asked for text.
   the last 200 before the passage and the first 200 after it. A cut of a
   text counts Unicode code points, and splits no character.
   *Held by `librarian/tests/test_prompt_cases.py`.*
+- **A prompt and token limit an Ollama model's `contextTokens` cannot hold
+  together is not sent:** the driver refuses it as it refuses a yield job's
+  ([WORKER-SERVICE.md Y2](./WORKER-SERVICE.md#generation)), in the words of the
+  row `over-window` of
+  [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml),
+  and the model is read as failed ([What a failed read does](#what-a-failed-read-does)).
+  *Held by `images/shared/python/inference/tests/test_ollama.py`, for the refusal.*
 
 ## Order
 
@@ -1108,7 +1133,7 @@ and no others:
 | Variable | What it is |
 |---|---|
 | `XYNOLOG_OIDC_CLIENT_ID`, `XYNOLOG_OIDC_CLIENT_SECRET` | Its service account at the knowledge base's issuer. Required |
-| the variables its document names | The graph database's password, required; its token for the vector index, required; its embedding provider's key and the key of each actor's model, each for a provider that takes one, and required then. A stack the launcher starts names `NEO4J_PASSWORD` for the first, and gives it the password the launcher keeps; where the launcher runs the Qdrant, it names `QDRANT_TOKEN` for the second, and gives it a token the launcher mints. An Ollama takes no key |
+| the variables its document names | The graph database's password, required; its token for the vector index, required; its embedding provider's key and the key of each actor's model, each for a provider that takes one, and required then. A stack the launcher starts names `NEO4J_PASSWORD` for the first, and gives it the password the launcher keeps; where the launcher runs the Qdrant, it names `QDRANT_TOKEN` for the second, and gives it a token the launcher mints. Which model providers take a key is [`definitions/tables/inference/provider_keys.ml`](../definitions/tables/inference/provider_keys.ml)'s to say |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | The OTLP/HTTP collector its spans and metrics are exported to ([Telemetry](#telemetry)). Without it, and without the console exporter, it exports nothing and writes no span or metric anywhere |
 | `OTEL_SERVICE_NAME` | The `service.name` its spans and metrics carry; `xynolog-librarian` when unset or empty |
 | `OTEL_SDK_DISABLED` | Set to `true`, it exports nothing, whatever else is set |

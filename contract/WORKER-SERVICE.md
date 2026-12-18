@@ -72,19 +72,28 @@ the name each clause gives it.
   key.
   *Held by `worker-service/boot`.*
 - **B4.** A provider's key is named, not stated: an engine's `apiKeyEnv` is
-  the name of the environment variable that holds it. When the variable an
-  engine names is unset or empty, the service is refused, `api-key-unset`, and
-  exits with status 1. The line says which member named the variable and never
-  what it named: a key written where the name belongs is a value found in the
-  document, and nothing the service writes carries it. An engine whose
-  provider takes a key and names no variable for one is refused by
-  `knowledgeBases[<k>].engines[<index>].apiKeyEnv` too. An engine of `google`,
+  the name of the environment variable that holds it. Which providers take a
+  key is
+  [`definitions/tables/inference/provider_keys.ml`](../definitions/tables/inference/provider_keys.ml)'s
+  to say. When the variable an engine names is unset or empty, the service is
+  refused, `api-key-unset`, and exits with status 1. The line says which
+  member named the variable and never what it named: a key written where the
+  name belongs is a value found in the document, and nothing the service
+  writes carries it. An engine whose provider always takes a key and names no
+  variable for one is refused by
+  `knowledgeBases[<k>].engines[<index>].apiKeyEnv` too, `api-key-unnamed`,
+  which carries the factory's refusal, `key-required`. An engine of `google`,
   `openai` or `together` is made with what a model catalogue says of its
   model, which those providers' APIs do not: the document's `modelCatalogue`
   is the catalogue file's path, which every document states, and the service
   refuses to start, by that member, where the file cannot be read and where it
-  states nothing of the engine's model. No other engine has the file read.
-  *Held by `worker-service/boot`, for a variable that is not set and for a document that states no catalogue, and by `worker/tests/test_service.py` and `images/shared/python/inference/tests/test_factory.py`, for the rest.*
+  states nothing of the engine's model, `catalogue-refused`, which carries
+  `catalogue-unreadable` or `catalogue-lacks-model`. No other engine has the
+  file read. An implementation that makes no client of an engine's provider
+  refuses to start by `knowledgeBases[<k>].engines[<index>].engine.provider`,
+  `provider-unmade`, which carries `not-made`: it serves only a document
+  whose every engine it can make.
+  *Held by `worker-service/boot`, for a variable that is not set and for a document that states no catalogue, by `worker/tests/test_service.py` and `images/shared/python/inference/tests/test_factory.py`, for a key or a catalogue, and by no case, for `provider-unmade`.*
 - **B5.** All of the above is settled before anything is dialled. A service
   that refuses to start has asked nothing of the issuer, the gateway or a
   provider.
@@ -711,7 +720,9 @@ deterministic, so that no attempt is spent on them again.
   *Held by `worker-service/failures`, `worker-service/on_anthropic`.*
 - **F4.** An answer that cannot be read, from a model that finished, has no
   class, `unreadable`: one that is not JSON, one that is JSON and not an
-  array, and one with nothing in it. The job fails so only once smaller pieces
+  array, and one with nothing in it. So has an Ollama engine's answer whose
+  body is not a JSON object: its detail is `not-an-object`, and its
+  `{stopReason}` is `unknown`. The job fails so only once smaller pieces
   have been asked about as [F7](#failures) says: over a text that fits one
   piece, the text, the first of its halves, and the first half of that, three
   requests in all. An answer with nothing in it cannot be read whatever was

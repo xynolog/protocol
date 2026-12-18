@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 323
+let classified_on_the_model = 325
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3309,6 +3309,45 @@ let () =
          }))
     "/boot/0/bootRefusal: unheard-of is no refusal of \
      service-environment/boot-refusals.json";
+  refuses ~why:"has a Librarian share a boot refusal no service states"
+    "librarian/messages.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           librarian_messages =
+             {
+               t.librarian_messages with
+               boot =
+                 nth 0
+                   (function
+                     | Tables.Librarian_messages.Shared_boot_refusal b ->
+                         Tables.Librarian_messages.Shared_boot_refusal
+                           { b with boot_refusal = "unheard-of" }
+                     | Own_boot_refusal _ ->
+                         failwith
+                           "the first boot refusal is the Librarian's own")
+                   t.librarian_messages.boot;
+             };
+         }))
+    "/boot/0/bootRefusal: unheard-of is no refusal of \
+     service-environment/boot-refusals.json";
+  refuses ~why:"says whether a provider InferenceProvider lacks takes a key"
+    "inference/provider-keys.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           inference_provider_keys =
+             {
+               t.inference_provider_keys with
+               providers =
+                 t.inference_provider_keys.providers
+                 @ [ ("mistral", Tables.Inference_provider_keys.Always) ];
+             };
+         }))
+    "/providers: the providers are \
+     [anthropic,google,llamacpp,mistral,ollama,openai,together,vllm], and \
+     InferenceProvider's are \
+     [anthropic,google,llamacpp,ollama,openai,together,vllm]";
   refuses ~why:"states how a provider EmbeddingConfig lacks is asked"
     "embedding/requests.json"
     (tables (fun (t : Tables.t) ->
@@ -4292,11 +4331,12 @@ let () =
      control schema named by other than its $id, a retry row its rule's sets \
      disagree with, a base64 case RFC 4648 disagrees with, a channel a service \
      follows or applies that the registry lacks or records otherwise than its \
-     table says, a service's own row of a message every service logs, a shape \
-     case its schema disagrees with, a server URL its variables disagree with, \
-     a malformed or ambiguous path, a path parameter undeclared or unnamed, a \
-     parameter or an operationId twice, a response keyed by no status, an \
-     operation without the 2xx or the 4xx it owes, a timing overridden where \
-     nothing is or where another is, an integer with no maximum or one past \
-     2^53 - 1, or a protocol fact left to the code; and it reads each value as \
-     the type its schema states"
+     table says, a service's own row of a message every service logs, an \
+     inference provider whose key is unsaid or one InferenceProvider lacks, a \
+     shape case its schema disagrees with, a server URL its variables disagree \
+     with, a malformed or ambiguous path, a path parameter undeclared or \
+     unnamed, a parameter or an operationId twice, a response keyed by no \
+     status, an operation without the 2xx or the 4xx it owes, a timing \
+     overridden where nothing is or where another is, an integer with no \
+     maximum or one past 2^53 - 1, or a protocol fact left to the code; and it \
+     reads each value as the type its schema states"

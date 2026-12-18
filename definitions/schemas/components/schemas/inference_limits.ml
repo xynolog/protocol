@@ -4,16 +4,15 @@ let v =
   Author.component "InferenceLimits"
     (Author.schema
        ~description:
-         "A model's ceilings as its engine has learned them: from the \
-          provider itself where the provider states them (Anthropic's Models \
-          API, WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise \
-          from the model catalogue the service's document names (B4). \
-          Semantics differ by provider shape: \
-          Anthropic reports maximum input tokens in contextTokens with a \
-          separate output ceiling in maxOutputTokens; Ollama reports the \
-          shared input+output window and mirrors it into both fields (there is \
-          no separate output ceiling), so maxOutputTokens === contextTokens \
-          signals a shared window."
+         "A model's ceilings as its engine has learned them: from the provider \
+          itself where the provider states them (Anthropic's Models API, \
+          WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise from \
+          the model catalogue the service's document names (B4). Semantics \
+          differ by provider shape: Anthropic reports maximum input tokens in \
+          contextTokens with a separate output ceiling in maxOutputTokens; \
+          Ollama reports the shared input+output window and mirrors it into \
+          both fields (there is no separate output ceiling), so \
+          maxOutputTokens === contextTokens signals a shared window."
        ~type_:[ Object ]
        ~properties:
          [
