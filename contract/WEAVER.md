@@ -20,10 +20,11 @@ weaver conformance suite
 which starts a Weaver as a process behind a real gateway and a real Archivist,
 records through the Archivist, and reads the graph back from a real database:
 the same cases judge every implementation. A path names a runner of one of the
-two case tables,
-[`definitions/tables/weaver/fold_cases.ml`](../definitions/tables/weaver/fold_cases.ml)
+three case tables,
+[`definitions/tables/weaver/fold_cases.ml`](../definitions/tables/weaver/fold_cases.ml),
+[`definitions/tables/graph/codec_cases.ml`](../definitions/tables/graph/codec_cases.ml)
 and
-[`definitions/tables/graph/codec_cases.ml`](../definitions/tables/graph/codec_cases.ml),
+[`definitions/tables/graph/store_cases.ml`](../definitions/tables/graph/store_cases.ml),
 which every implementation runs through its own code. A rule marked "Held by
 no case" is one nothing checks.
 
@@ -152,6 +153,8 @@ which are required, and what is refused.
 are in, as every store keeps it: each kind of node by its label, the
 property it is one of its kind by and those a reader finds it by; each kind
 of relationship, from which kind of node to which; and the stub.
+[`definitions/tables/graph/store_cases.ml`](../definitions/tables/graph/store_cases.ml) states what
+a store answers after what it was told, as every store must answer it.
 
 - **A resource, an annotation and an entity type are each a node of its
   kind.** An annotation belongs to the resource it is on, references the
@@ -180,6 +183,16 @@ of relationship, from which kind of node to which; and the stub.
   *Held by `images/shared/python/graph/tests/test_codec_cases.py`.*
 - **No store reads a clock.** Every date in the graph is one an event carried.
   *Held by `images/shared/python/graph/tests/test_census.py`.*
+- **What a store answers after what it was told is what
+  [`definitions/tables/graph/store_cases.ml`](../definitions/tables/graph/store_cases.ml)
+  states:** a resource or an annotation stored again is the one it was; a
+  deleted resource takes the annotations on it, and leaves a stub where
+  another's link goes to it; a listing is filtered, searched and ordered as
+  it says; annotations are answered newest first; a connection is made by a
+  reference alone; and entity types are counted the most first.
+  *Held by no case: no runner reads the table yet.
+  `images/shared/python/graph/tests/contract.py` holds the in-memory store
+  to much of it.*
 
 ### Order
 
