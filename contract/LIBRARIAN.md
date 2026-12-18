@@ -122,7 +122,8 @@ the name each clause gives it.
   it refuses to start, and names the member of the document that names the
   variable, and never the variable: `secret-unset`. A secret written where its
   variable's name belongs is a value found in the document, and nothing the
-  Librarian writes carries it. Which providers take a key is
+  Librarian writes carries it. Which providers take a key, and what each is
+  called, is
   [`definitions/tables/inference/provider_keys.ml`](../definitions/tables/inference/provider_keys.ml)'s
   to say. A provider that takes none names no variable. An actor whose
   provider always takes one, in a document that names no variable for it, is

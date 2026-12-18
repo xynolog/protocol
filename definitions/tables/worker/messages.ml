@@ -25,11 +25,14 @@ let v =
          not these. `factory` is each refusal of the factory that makes an \
          engine's client, carried as the `{refused}` of a refusal to start, of \
          this table's `boot` and of \
-         definitions/tables/librarian/messages.ml's. `logged` is each message \
-         a Worker service logs that no other service logs, at its `level`, \
-         with the facts named in `fields`, each of the form given, and the \
-         facts named in `carries` beside them. A message other services log \
-         too, such as `confirmed`, is \
+         definitions/tables/librarian/messages.ml's. `details`, `waits`, \
+         `said` and `stopDetails` are the words a hole of an error is made of: \
+         `unreadable`'s `{detail}`, `wait-stated`'s `{said}`, \
+         `anthropic-refused`'s `{said}` and `withheld`'s `{why}`. `logged` is \
+         each message a Worker service logs that no other service logs, at its \
+         `level`, with the facts named in `fields`, each of the form given, \
+         and the facts named in `carries` beside them. A message other \
+         services log too, such as `confirmed`, is \
          definitions/tables/service_telemetry/messages.ml's, but for what an \
          engine's driver logs of its generations and what a limits answer logs \
          of the engines it leaves out: a Librarian asks its models through the \
@@ -270,11 +273,8 @@ let v =
           {
             name = "anthropic-refused";
             situation =
-              "An Anthropic engine's request refused: `{said}` is `Anthropic \
-               API error ({status}): {message}`, `{status}` the refusal's \
-               status, in decimal digits, and `{message}` the words of its \
-               body's `error.message`, or the body as it was sent where it is \
-               not JSON whose `error` has a `message` that is a text.";
+              "An Anthropic engine's request refused: `{said}` is `said`'s \
+               `anthropic`.";
             error = "{said}";
           };
           {
@@ -301,13 +301,10 @@ let v =
             name = "withheld";
             situation =
               "An answer the provider withheld, an Anthropic `stop_reason` of \
-               `refusal`: `{why}` is ` ({category})` where the answer's \
-               `stop_details.category` is a text that is not empty, and `: \
-               {explanation}` where its `stop_details.explanation` is, in that \
-               order, each left out where it is null or absent, as each is \
-               where the refusal maps to no category the provider names. A \
-               streamed answer states its `stop_details` on its \
-               `message_delta` event, beside its `stop_reason`.";
+               `refusal`: `{why}` is made of `stopDetails`' parts, each where \
+               its situation holds. A streamed answer states its \
+               `stop_details` on its `message_delta` event, beside its \
+               `stop_reason`.";
             error = "The provider withheld its answer: refusal{why}";
           };
           {
@@ -400,10 +397,9 @@ let v =
           {
             name = "key-required";
             situation =
-              "A provider that always takes a key \
-               (definitions/tables/inference/provider_keys.ml), given none: \
-               `{called}` is what the provider is called, `Anthropic`, \
-               `Google`, `OpenAI` or `Together`.";
+              "A provider that always takes a key, given none: `{called}` is \
+               the provider's `called` in \
+               definitions/tables/inference/provider_keys.ml.";
             refused = "api_key is required for the {called} inference client";
           };
           {
@@ -475,6 +471,38 @@ let v =
             situation =
               "A `retry-after-ms` of `{milliseconds}`, as it was sent.";
             said = "retry-after-ms: {milliseconds}";
+          };
+        ];
+      said =
+        [
+          {
+            name = "anthropic";
+            situation =
+              "An Anthropic engine's request refused: `{status}` is the \
+               refusal's status, in decimal digits, and `{message}` the words \
+               of its body's `error.message`, or the body as it was sent where \
+               it is not JSON whose `error` has a `message` that is a text.";
+            said = "Anthropic API error ({status}): {message}";
+          };
+        ];
+      stop_details =
+        [
+          {
+            name = "category";
+            situation =
+              "The withheld answer's `stop_details.category` is a text that is \
+               not empty: `{category}` is that text. It is null or absent \
+               where the refusal maps to no category the provider names.";
+            said = " ({category})";
+          };
+          {
+            name = "explanation";
+            situation =
+              "The withheld answer's `stop_details.explanation` is a text that \
+               is not empty: `{explanation}` is that text. It is null or \
+               absent where the refusal maps to no category the provider \
+               names.";
+            said = ": {explanation}";
           };
         ];
       logged =
