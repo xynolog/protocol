@@ -129,9 +129,9 @@ matches one of them, or with `none-pending`.
   ([L3](#the-lifecycle)): `failureClass` `deterministic`, no checkpoint,
   `willRetry` as [L4](#the-lifecycle) states it, and as its `error` "the
   params of a `<jobType>` job are not `<schema>`'s: " and then the first
-  fault, by its way within the params, in the words a frame's fault is said
-  in: "it has no `<member>`", "its `<member>` is malformed", or "it is
-  malformed" ([TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md),
+  fault, by its way within the params, in the words every SDK says one in
+  ([`definitions/tables/client/fault_words.ml`](../definitions/tables/client/fault_words.ml),
+  [TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md),
   definitions/tables/client/surface.ml's `faultOf`). Parameters that are wrong are wrong at
   every attempt. A refusal, as [C9](#claiming)'s, would leave the job
   running until the dispatcher's sweep failed it as held by a worker

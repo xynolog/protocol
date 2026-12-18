@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 327
+let classified_on_the_model = 330
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3860,6 +3860,49 @@ let () =
          }))
     "/enum/2: FrameRefusalReason names \"stale\", and no case of \
      frame-cases.json is refused for it";
+  refuses ~why:"names a refusal reason no words say a fault of"
+    "client/fault-words.json"
+    (schema "client/types/FrameRefusalReason.json" (fun s ->
+         {
+           s with
+           enum =
+             some "enum"
+               (fun reasons -> reasons @ [ Schema.String_literal "stale" ])
+               s.enum;
+         }))
+    "/faults: says [\"lacks of a member\",\"malformed of a \
+     member\",\"malformed of the value itself\"], not, each once and in order, \
+     [\"lacks of a member\",\"malformed of a member\",\"malformed of the value \
+     itself\",\"stale of a member\"]: a member's fault for each reason of \
+     FrameRefusalReason's, and the value's own for each that frame-cases.json \
+     refuses a line itself for";
+  let fault_words change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          client_fault_words =
+            {
+              t.client_fault_words with
+              faults = change t.client_fault_words.faults;
+            };
+        })
+  in
+  refuses ~why:"has no words for a value malformed itself"
+    "client/fault-words.json"
+    (fault_words
+       (List.filter (fun (f : Tables.Client_fault_words.faults_item) ->
+            f.of_member)))
+    "/faults: says [\"lacks of a member\",\"malformed of a member\"], not, \
+     each once and in order, [\"lacks of a member\",\"malformed of a \
+     member\",\"malformed of the value itself\"]: a member's fault for each \
+     reason of FrameRefusalReason's, and the value's own for each that \
+     frame-cases.json refuses a line itself for";
+  refuses ~why:"says a member's fault without naming the member"
+    "client/fault-words.json"
+    (fault_words
+       (nth 1 (fun (f : Tables.Client_fault_words.faults_item) ->
+            { f with said = "it is malformed" })))
+    "/faults/1/said: has the placeholders [], not [\"member\"]";
   refuses ~why:"has the surface lose a reader the cases read"
     "annotations/reader-cases.json"
     (client_surface (fun (s : Surface.t) ->
