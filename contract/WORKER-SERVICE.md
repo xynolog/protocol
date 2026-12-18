@@ -269,11 +269,15 @@ each of its models can take.
   needed, and keeps the answer. An answer it could not get is not kept: that
   model is left out of the reply, the request is still answered, and the
   provider is asked again the next time the limits are needed. A job that
-  needed the answer fails ([F14](#failures)).
-  *Held by `worker-service/limits`.*
+  needed the answer fails ([F14](#failures)). The service logs each engine
+  it leaves out so, as
+  [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml)
+  states `limits-unlearned`, and a reply it cannot send, `limits-unsent`.
+  *Held by `worker-service/limits`, and by `images/shared/python/inference/tests/test_limits_report.py`, for what is logged.*
 - **M4.** A provider that has not answered within 1.5 seconds is left out of
-  that reply.
-  *Held by no case.*
+  that reply, and the service logs it, `limits-late`. What the provider
+  answers later is kept, as any answer is ([M3](#limits)).
+  *Held by `images/shared/python/inference/tests/test_limits_report.py`.*
 - **M5.** An Anthropic model's limits are asked of its provider in one
   request, `GET <baseUrl>/v1/models/<model>`. It carries the engine's key
   ([B4](#configuration)) as `Authorization: Bearer <key>`, and
@@ -779,10 +783,12 @@ deterministic, so that no attempt is spent on them again.
   and no document is kept of it. The job fails as withheld, a class of its
   own, so that its failure reads as the provider's choice and not as the job
   breaking. Its error, `withheld`, says that the answer was withheld and what
-  the provider said of why. The request is not made again, and the job says it
+  the provider said of why: the answer's `stop_details.category` and
+  `stop_details.explanation`, either of which may be null. The request is
+  not made again, and the job says it
   will not be retried, whatever budget it has left ([JOBS.md §
   Retries](./JOBS.md#retries)).
-  *Held by `worker-service/on_anthropic`.*
+  *Held by `worker-service/on_anthropic`, and by `images/shared/python/inference/tests/test_anthropic.py`, for what the provider said of why.*
 - **F13.** A job that needs an array of objects from a model not known to hold
   a reply to a schema fails as deterministic, with no generation asked for. No
   attempt changes what is known of the model, so the job says it will not be
@@ -801,10 +807,13 @@ deterministic, so that no attempt is spent on them again.
   learned and the status (`ollama-limits-refused`,
   `anthropic-limits-refused`), and on an Anthropic engine a wait the refusal
   stated that was not waited ([F11](#failures)). When no status refused it the
-  failure has no class: a connection that ends unanswered, and an answer that
-  does not state the limits (`no-context-length`). What could not be learned
-  is not kept ([M3](#limits)), and the next job asks again.
-  *Held by `worker-service/failures`, `worker-service/on_anthropic`.*
+  failure has no class: a connection that ends unanswered
+  (`anthropic-limits-unanswered` on an Anthropic engine, once every asking
+  [F10](#failures) gives it has ended so), and an answer that does not state
+  the limits (`no-context-length` from `/api/show`, `no-ceilings` from the
+  Models API). What could not be learned is not kept ([M3](#limits)), and
+  the next job asks again.
+  *Held by `worker-service/failures`, `worker-service/on_anthropic`, and by `images/shared/python/inference/tests/test_anthropic.py`, for `anthropic-limits-unanswered` and `no-ceilings`.*
 
 ## Resuming
 
@@ -1087,6 +1096,17 @@ these for the Worker service, but the keys its document names.
   other. It writes nothing to stderr. Beside its log it writes only what
   [E5, E6 and E9](#environment) have it write.
   *Held by `worker-service/output`.*
+- **O2.** An engine's driver logs each generation it asks for and what comes
+  of it, at the level, in the words and with the facts
+  [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml)
+  states under `logged`: on an Ollama engine `ollama-asked`, then
+  `ollama-answered`, `ollama-refused` or `ollama-empty`, and `ollama-thinking`
+  for an answer that reasoned out of sight; on an Anthropic engine
+  `anthropic-asked` or `anthropic-asked-structured`, then
+  `anthropic-answered`, `anthropic-answered-structured`, `anthropic-empty` or
+  `withheld`; and on either, `unreadable` for an answer that cannot be read
+  as an array of objects.
+  *Held by `images/shared/python/inference/tests/test_ollama.py` and `images/shared/python/inference/tests/test_anthropic.py`.*
 
 ## Stopping
 

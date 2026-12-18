@@ -4,9 +4,11 @@ let v =
   Author.component "InferenceLimits"
     (Author.schema
        ~description:
-         "A provider's actual ceilings for a model, discovered from the \
-          provider itself (Anthropic Models API; Ollama /api/show) — never \
-          hand-maintained constants. Semantics differ by provider shape: \
+         "A model's ceilings as its engine has learned them: from the \
+          provider itself where the provider states them (Anthropic's Models \
+          API, WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise \
+          from the model catalogue the service's document names (B4). \
+          Semantics differ by provider shape: \
           Anthropic reports maximum input tokens in contextTokens with a \
           separate output ceiling in maxOutputTokens; Ollama reports the \
           shared input+output window and mirrors it into both fields (there is \
@@ -32,11 +34,12 @@ let v =
              Author.schema
                ~description:
                  "Whether this engine accepts a caller-supplied sampling \
-                  temperature, measured against the provider (Anthropic: an \
-                  active probe at discovery, because some models reject the \
-                  parameter outright and the Models API does not say; Ollama: \
-                  always true). Consumers treat only an explicit false as \
-                  'hide temperature controls' — absence means no claim."
+                  temperature (Anthropic: false, since under version \
+                  2026-10-21 of its API, which every request of an Anthropic \
+                  engine names, the provider refuses a temperature on every \
+                  model, WORKER-SERVICE.md M5; Ollama: always true, M2). \
+                  Consumers treat only an explicit false as 'hide temperature \
+                  controls' — absence means no claim."
                ~type_:[ Boolean ] () );
          ]
        ~required:[ "contextTokens"; "maxOutputTokens" ]

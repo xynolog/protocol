@@ -110,8 +110,10 @@ The Librarian supplies no value.
 - **A secret is read from the variable the document names for it:** the graph
   database's password, the embedding provider's key, the vector index's
   token, and the key of each actor's model. With that variable unset or empty
-  it refuses to start, and names the member of the document and the
-  variable. A provider that takes no key names no variable. A provider that
+  it refuses to start, and names the member of the document that names the
+  variable, and never the variable: a secret written where its variable's
+  name belongs is a value found in the document, and nothing the Librarian
+  writes carries it. A provider that takes no key names no variable. A provider that
   takes one, in a document that names no variable for it, is refused by the
   member: `matcher.apiKeyEnv` or `gatherer.apiKeyEnv`.
   *Held by `librarian/tests/test_config.py` and `librarian/tests/test_service.py`, and by `librarian/boot`, for the graph database's password and the vector index's token.*
@@ -797,7 +799,11 @@ among them.
   *Held by `librarian/tests/test_librarian.py`, `images/shared/python/inference/tests/test_limits_report.py` and `librarian/search`.*
 - **A provider that has not said within 1.5 seconds, or that fails, leaves
   the list empty, and the request is still answered on its result channel.**
-  A later request states the limits once the provider has said them.
+  A later request states the limits once the provider has said them. It logs
+  each engine it leaves out, and an answer it cannot send, as a Worker
+  service does: `limits-late`, `limits-unlearned` and `limits-unsent` of
+  [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml)'s
+  `logged`.
   *Held by `images/shared/python/inference/tests/test_limits_report.py`, and by `librarian/search`, for an answer within 5 seconds.*
 
 ## Names
@@ -1078,6 +1084,12 @@ The answer is a [`LibrarianHealth`](../definitions/schemas/librarian/librarian_h
 - **What is counted of a request of a model is the driver's to count,** the
   same whichever service asks.
   *Held by `images/shared/python/inference/tests/test_telemetry.py`.*
+- **What is logged of a request of a model is the driver's to log,** the
+  same whichever service asks: what
+  [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml)
+  states under `logged` for the engine's provider
+  ([WORKER-SERVICE.md O2](./WORKER-SERVICE.md#output)).
+  *Held by `images/shared/python/inference/tests/test_ollama.py` and `images/shared/python/inference/tests/test_anthropic.py`.*
 - **A request is handled in the trace its frame was sent under,** so the
   frames it sends in reply, and the lines it logs, are of that trace.
   *Held by no case.*

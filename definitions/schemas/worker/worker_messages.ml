@@ -214,7 +214,8 @@ let v =
              Author.schema
                ~description:
                  "Each message a Worker service logs that a reader of its \
-                  output relies on."
+                  output relies on, among them what its inference drivers \
+                  and its limits answers log, which a Librarian logs too."
                ~type_:[ Array ]
                ~items:
                  (Author.schema

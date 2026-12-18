@@ -57,7 +57,10 @@ let v =
                ~type_:[ String ] () );
            ( "temperature",
              Author.schema
-               ~description:"Sampling temperature forwarded to the model."
+               ~description:
+                 "Sampling temperature for the generation, sent where the \
+                  engine's provider takes one (WORKER-SERVICE.md Y2). An \
+                  Anthropic engine sends none, whatever the job says (D20)."
                ~type_:[ Number ] () );
            ( "maxTokens",
              Author.schema
