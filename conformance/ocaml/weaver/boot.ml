@@ -4,8 +4,8 @@
    without, that it refuses to start where its settings name another
    knowledge base than the one at its gateway, and that a gateway it cannot
    reach ends it. A refusal is held to what WEAVER.md says of it, and not to
-   any words: definitions/tables/service_environment/boot_refusals.ml does
-   not list the Weaver. *)
+   any words: definitions/tables/weaver/messages.ml states the words of some
+   alone. *)
 
 open Xynolog_conformance
 open Support
