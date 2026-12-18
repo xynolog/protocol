@@ -59,15 +59,19 @@ let rec named_variables (document : Yojson.Safe.t) =
 (* Start a service on [document] and [env], the environment held to the
    spec first: every variable is one the service reads, or one [named] names
    for a secret. [own] is the process's home and temporary directory, which
-   no table lists. *)
-let launch name ~service ~command ~home ~file ?(own = []) ~named document env =
+   no table lists. [args], given the document's path, are the arguments
+   after the command when a case means to get them wrong; otherwise
+   [--config <document>]. *)
+let launch name ~service ~command ~home ~file ?(own = []) ?args ~named document
+    env =
   Gateway.check_environment service ~named env;
   ensure_dir home;
   let path = home // file in
   Gateway.write_json path document;
-  Process.spawn name
-    (command @ [ "--config"; path ])
-    (Process.run_environment () @ own @ env)
+  let args =
+    match args with Some args -> args path | None -> [ "--config"; path ]
+  in
+  Process.spawn name (command @ args) (Process.run_environment () @ own @ env)
 
 (* ── The Weaver ─────────────────────────────────────────────────────── *)
 
@@ -86,7 +90,7 @@ let weaver_origin (w : Implementations.weaver) =
    temporary directory inside its home. *)
 let weaver_cursors w = `String (w.weaver_home // "tmp" // "weaver-cursors.json")
 
-let spawn_weaver w ~named document =
+let spawn_weaver ?args w ~named document =
   let temporary = w.weaver_home // "tmp" in
   ensure_dir w.weaver_home;
   ensure_dir temporary;
@@ -94,7 +98,7 @@ let spawn_weaver w ~named document =
   launch "Weaver" ~service:Weaver ~command:w.weaver.command ~home:w.weaver_home
     ~file:"weaver.json"
     ~own:[ ("HOME", w.weaver_home); ("TMPDIR", temporary) ]
-    ~named document w.weaver_env
+    ?args ~named document w.weaver_env
 
 (* Start a Weaver and wait until its first sweep of the record is done and
    its reconcile has ended, however it ended. The home directory outlives a
@@ -116,9 +120,11 @@ let start_weaver w =
    ever answering. Its exit code (None when a signal ended it) and its
    output. Its document is not held to the schema, since a document it must
    refuse may be no WeaverConfig; [named] is what the document it was
-   changed from names for its secrets. *)
-let refused_weaver w ~named ~timeout =
-  let process = spawn_weaver w ~named (w.weaver_document (weaver_cursors w)) in
+   changed from names for its secrets. [args] are as [launch] takes them. *)
+let refused_weaver ?args w ~named ~timeout =
+  let process =
+    spawn_weaver ?args w ~named (w.weaver_document (weaver_cursors w))
+  in
   let code =
     Process.refused process ~timeout (fun () ->
         Call.reach (weaver_origin w.weaver) "GET" "/health" <> None)

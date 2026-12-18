@@ -134,8 +134,10 @@ let replace t =
 
 (* A Weaver that must refuse to start, launched as [launch] says in a home
    of its own: its exit code and its output. The world's own Weaver is
-   stopped first, since both would answer on one health port. *)
-let refused ?(timeout = 60.0) t launch =
+   stopped first, since both would answer on one health port. [args], given
+   its document's path, are the arguments after its command when a case
+   means to get them wrong. *)
+let refused ?(timeout = 60.0) ?args t launch =
   if t.weaver <> None then
     failwith
       "the world's Weaver is running: stop it before starting one that must \
@@ -145,7 +147,7 @@ let refused ?(timeout = 60.0) t launch =
     ~finally:(fun () -> Gateway.remove home)
     (fun () ->
       let code, output =
-        Services.refused_weaver
+        Services.refused_weaver ?args
           (services_launch t launch ~home)
           ~named:(Services.named_variables t.base.document)
           ~timeout

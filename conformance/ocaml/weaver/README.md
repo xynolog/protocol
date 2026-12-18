@@ -68,7 +68,8 @@ names for the suite's knowledge base
 (`definitions/tables/kb_identity/cases.ml`'s case `the shape xynolog init
 writes`), which a Neo4j somebody else runs must already hold, so the Neo4j is
 started with it as its default database, Neo4j's
-`initial.dbms.default_database`. Its Bolt port, 7687, and its HTTP port,
+`initial.dbms.default_database`, which the program's `suite-database`
+prints ([Running it](#running-it)). Its Bolt port, 7687, and its HTTP port,
 7474, must both be reachable: the Weaver's document names the Neo4j at both,
 its Bolt `uri` and its `queryApiUrl`.
 
@@ -92,10 +93,21 @@ their order.
   rebuild of one resource, which leaves another resource's link to it alone;
   and a rebuild of everything.
 - **As a process** ([`boot.ml`](boot.ml)): what its health reports; a clean
-  stop; and every refusal to start: no service account, no password for the
-  graph database, a graph that lives in one process's memory, settings that
-  name another knowledge base than the one at its gateway (named both by
-  their DIDs), a gateway that does not answer.
+  stop; and every refusal to start: no `--config`, a path it cannot read, a
+  document that is not JSON, a document that is not its schema's (named by
+  the member it lacks, and never by a value found there), no service account
+  (either half), no password for the graph database, a graph that lives in
+  one process's memory, settings that name another knowledge base than the
+  one at its gateway (named both by their DIDs), a gateway that does not
+  answer. A refusal is held to what WEAVER.md says of it, and to no words.
+- **Its environment** ([`environment.ml`](environment.ml)): what each
+  variable
+  [`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
+  lists for it changes: the name its telemetry is exported under; nothing
+  exported, and nothing written, with no endpoint and no console exporter,
+  and nothing exported with the SDK disabled; spans, and then metrics alone,
+  written to its output; the bus log's line for the `weave:applied` it
+  sends; and the restarts a supervisor's events log counts.
 - **What it exports** ([`telemetry.ml`](telemetry.ml)): a Weaver told where
   to export, held to the telemetry table in both directions: every row the
   table lists for it arrives, under its name, and nothing arrives that the
@@ -113,6 +125,12 @@ repository's root:
 
 ```bash
 dune build --root conformance/ocaml
+```
+
+The database its Neo4j starts with:
+
+```bash
+./conformance/ocaml/_build/default/bin/main.exe suite-database
 ```
 
 ```bash

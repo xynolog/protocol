@@ -30,6 +30,10 @@ dune build --root conformance/ocaml
 
 The repository's root has a `dune-workspace` too, and dune takes the outermost as the workspace, so every dune command here names `--root conformance/ocaml`. Run the program from the repository's root, where the contract and the harness's fixtures are. testo's own arguments follow the manifest: `-s <text>` selects cases, `-j <n>` sets the workers, and `status` and `approve` are its subcommands, as in `... --implementations <manifest> status -a`.
 
-The weaver and librarian suites read the Neo4j named by `NEO4J_HOST` and `NEO4J_PASSWORD`, and the smelter and librarian suites the Qdrant named by `QDRANT_HOST` and `QDRANT_API_KEY`; each suite's README says what it does to them and how many workers it runs. The Neo4j case of `harness-test` reads `NEO4J_HOST` and `NEO4J_PASSWORD` too.
+The weaver and librarian suites read the Neo4j named by `NEO4J_HOST` and `NEO4J_PASSWORD`, and the smelter and librarian suites the Qdrant named by `QDRANT_HOST` and `QDRANT_API_KEY`; each suite's README says what it does to them and how many workers it runs. The Neo4j case of `harness-test` reads `NEO4J_HOST` and `NEO4J_PASSWORD` too. That Neo4j starts with the suites' database as its default, which the program prints, from Protocol's tables, given no suite and no manifest:
+
+```bash
+./conformance/ocaml/_build/default/bin/main.exe suite-database
+```
 
 `dune test --root conformance/ocaml` runs every case of `harness-test` that needs no store and no manifest (`-t "not stores"`), the census gates among them; `make validate` runs it.
