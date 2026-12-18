@@ -597,10 +597,10 @@ this emit, never provenance.
   `reason`, holds the payload as it came, and carries the frame's
   correlation id whenever that can be read. Rust and Go give it as the
   stream's error, whose words say "a frame on `<channel>` is not that
-  channel's: " and then "it has no `<member>`", "its `<member>` is
-  malformed", or "it is malformed", the words a request's refusal says a
-  fault in. TypeScript, Python, Kotlin and Swift give it as a value the
-  reader tells apart from a frame by its `status` (in Swift, its case),
+  channel's: " and then the fault, in the words every SDK says one in
+  ([`definitions/tables/client/fault_words.ml`](../definitions/tables/client/fault_words.ml)),
+  a request's refusal too. TypeScript, Python, Kotlin and Swift give it as a
+  value the reader tells apart from a frame by its `status` (in Swift, its case),
   `refused` where a frame's is `delivered`, and C# as a `Heard<T>` that is
   a `Refused` where a frame's is a `Delivered`. A transport's bridge
   publishes the refusal on the client's own bus in the frame's place; in

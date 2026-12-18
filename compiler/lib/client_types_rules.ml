@@ -15,6 +15,10 @@
      [$defs] entry holds open members, and whatever names one closes it.
    - Some case of bus/frame-cases.json is refused for each reason
      FrameRefusalReason names.
+   - client/fault-words.json says, once and in FrameRefusalReason's order, a
+     member's fault for each reason, and after it the value's own where a case
+     of bus/frame-cases.json is refused for one; and a member's fault is said
+     with its [{member}], the value's own with no placeholder.
    - annotations/reader-cases.json's [readers] are, in order, what its
      schema says a case [reads], and each is a reader of client/surface.json's
      annotations module or one of its functions that reads an annotation
@@ -66,6 +70,12 @@ let texts_of rows key =
 let keys = function Some (`Assoc members) -> List.map fst members | _ -> []
 let shown json = Yojson.Safe.to_string json
 let words list = shown (`List (List.map (fun s -> `String s) list))
+
+(* The name in each [{name}] of a text, in order. *)
+let placeholders text =
+  List.tl (String.split_on_char '{' text)
+  |> List.map (fun after -> List.hd (String.split_on_char '}' after))
+
 let names_defs = Re.compile (Re.str "#/$defs/")
 
 let reads_an_annotation name =
@@ -247,6 +257,62 @@ let refusals ~ids ~files ~(read_json : string -> Yojson.Safe.t option) =
                  is refused for it"
                 name)
           (texts (at "/enum" reason))
+    | _ -> ());
+  let fault_words = "client/fault-words.json" in
+  with_files [ reasons; "bus/frame-cases.json"; fault_words ] (function
+    | [ reason; frames; table ] ->
+        let refused_itself =
+          List.filter_map
+            (fun case ->
+              match (at "/refused" case, text (at "/member" case)) with
+              | Some (`Bool true), Some "" -> text (at "/reason" case)
+              | _ -> None)
+            (items (at "/cases" frames))
+        in
+        let of_member name = name ^ " of a member" in
+        let of_itself name = name ^ " of the value itself" in
+        let owed =
+          List.concat_map
+            (fun name ->
+              of_member name
+              ::
+              (if List.mem name refused_itself then [ of_itself name ] else []))
+            (texts (at "/enum" reason))
+        in
+        let rows =
+          List.filter_map
+            (fun row ->
+              match
+                ( text (at "/reason" row),
+                  at "/ofMember" row,
+                  text (at "/said" row) )
+              with
+              | Some name, Some (`Bool member), Some said ->
+                  Some (name, member, said)
+              | _ -> None)
+            (items (at "/faults" table))
+        in
+        let said =
+          List.map
+            (fun (name, member, _) ->
+              if member then of_member name else of_itself name)
+            rows
+        in
+        if said <> owed then
+          refuse fault_words "/faults"
+            "says %s, not, each once and in order, %s: a member's fault for \
+             each reason of FrameRefusalReason's, and the value's own for each \
+             that frame-cases.json refuses a line itself for"
+            (words said) (words owed);
+        List.iteri
+          (fun i (_, member, said) ->
+            let filled = placeholders said in
+            let owed = if member then [ "member" ] else [] in
+            if filled <> owed then
+              refuse fault_words
+                ("/faults" / string_of_int i / "said")
+                "has the placeholders %s, not %s" (words filled) (words owed))
+          rows
     | _ -> ());
   let reader_cases = "annotations/reader-cases.json" in
   let builder_cases = "annotations/builder-cases.json" in

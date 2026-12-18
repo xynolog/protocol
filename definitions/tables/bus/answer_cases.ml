@@ -26,7 +26,7 @@ let v =
          operation's failure channel, as a CommandError whose `message` says \
          `a frame on `, the channel, ` is not that channel's: ` and then its \
          first fault in the words every SDK says one in \
-         (definitions/tables/bus/frame_cases.ml), beside each member the \
+         (definitions/tables/client/fault_words.ml), beside each member the \
          failure names as the refused payload states it, when it can be: when \
          the refusal carries a correlation id, and the refused payload states \
          each member the failure names as the failure's schema allows it. \

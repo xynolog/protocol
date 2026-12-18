@@ -8068,8 +8068,8 @@ let v =
             module_ = "refusals";
             docs =
               "The first fault a body has as a component schema, and what \
-               every SDK says of it as it refuses it (`it has no `x``, `its \
-               `x` is malformed`, `it is malformed`): for an SDK whose HTTP \
+               every SDK says of it as it refuses it, in the words of \
+               definitions/tables/client/fault_words.ml: for an SDK whose HTTP \
                transport is a package of its own, which reads its answers and \
                holds its stream's frames by them. Held by the table of what \
                each schema requires (the consumer-owned generator).";
