@@ -72,19 +72,28 @@ the name each clause gives it.
   key.
   *Held by `worker-service/boot`.*
 - **B4.** A provider's key is named, not stated: an engine's `apiKeyEnv` is
-  the name of the environment variable that holds it. When the variable an
-  engine names is unset or empty, the service is refused, `api-key-unset`, and
-  exits with status 1. The line says which member named the variable and never
-  what it named: a key written where the name belongs is a value found in the
-  document, and nothing the service writes carries it. An engine whose
-  provider takes a key and names no variable for one is refused by
-  `knowledgeBases[<k>].engines[<index>].apiKeyEnv` too. An engine of `google`,
+  the name of the environment variable that holds it. Which providers take a
+  key is
+  [`definitions/tables/inference/provider_keys.ml`](../definitions/tables/inference/provider_keys.ml)'s
+  to say. When the variable an engine names is unset or empty, the service is
+  refused, `api-key-unset`, and exits with status 1. The line says which
+  member named the variable and never what it named: a key written where the
+  name belongs is a value found in the document, and nothing the service
+  writes carries it. An engine whose provider always takes a key and names no
+  variable for one is refused by
+  `knowledgeBases[<k>].engines[<index>].apiKeyEnv` too, `api-key-unnamed`,
+  which carries the factory's refusal, `key-required`. An engine of `google`,
   `openai` or `together` is made with what a model catalogue says of its
   model, which those providers' APIs do not: the document's `modelCatalogue`
   is the catalogue file's path, which every document states, and the service
   refuses to start, by that member, where the file cannot be read and where it
-  states nothing of the engine's model. No other engine has the file read.
-  *Held by `worker-service/boot`, for a variable that is not set and for a document that states no catalogue, and by `worker/tests/test_service.py` and `images/shared/python/inference/tests/test_factory.py`, for the rest.*
+  states nothing of the engine's model, `catalogue-refused`, which carries
+  `catalogue-unreadable` or `catalogue-lacks-model`. No other engine has the
+  file read. An implementation that makes no client of an engine's provider
+  refuses to start by `knowledgeBases[<k>].engines[<index>].engine.provider`,
+  `provider-unmade`, which carries `not-made`: it serves only a document
+  whose every engine it can make.
+  *Held by `worker-service/boot`, for a variable that is not set and for a document that states no catalogue, by `worker/tests/test_service.py` and `images/shared/python/inference/tests/test_factory.py`, for a key or a catalogue, and by no case, for `provider-unmade`.*
 - **B5.** All of the above is settled before anything is dialled. A service
   that refuses to start has asked nothing of the issuer, the gateway or a
   provider.
@@ -269,11 +278,15 @@ each of its models can take.
   needed, and keeps the answer. An answer it could not get is not kept: that
   model is left out of the reply, the request is still answered, and the
   provider is asked again the next time the limits are needed. A job that
-  needed the answer fails ([F14](#failures)).
-  *Held by `worker-service/limits`.*
+  needed the answer fails ([F14](#failures)). The service logs each engine
+  it leaves out so, as
+  [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml)
+  states `limits-unlearned`, and a reply it cannot send, `limits-unsent`.
+  *Held by `worker-service/limits`, and by `images/shared/python/inference/tests/test_limits_report.py`, for what is logged.*
 - **M4.** A provider that has not answered within 1.5 seconds is left out of
-  that reply.
-  *Held by no case.*
+  that reply, and the service logs it, `limits-late`. What the provider
+  answers later is kept, as any answer is ([M3](#limits)).
+  *Held by `images/shared/python/inference/tests/test_limits_report.py`.*
 - **M5.** An Anthropic model's limits are asked of its provider in one
   request, `GET <baseUrl>/v1/models/<model>`. It carries the engine's key
   ([B4](#configuration)) as `Authorization: Bearer <key>`, and
@@ -707,7 +720,9 @@ deterministic, so that no attempt is spent on them again.
   *Held by `worker-service/failures`, `worker-service/on_anthropic`.*
 - **F4.** An answer that cannot be read, from a model that finished, has no
   class, `unreadable`: one that is not JSON, one that is JSON and not an
-  array, and one with nothing in it. The job fails so only once smaller pieces
+  array, and one with nothing in it. So has an Ollama engine's answer whose
+  body is not a JSON object: its detail is `not-an-object`, and its
+  `{stopReason}` is `unknown`. The job fails so only once smaller pieces
   have been asked about as [F7](#failures) says: over a text that fits one
   piece, the text, the first of its halves, and the first half of that, three
   requests in all. An answer with nothing in it cannot be read whatever was
@@ -779,10 +794,12 @@ deterministic, so that no attempt is spent on them again.
   and no document is kept of it. The job fails as withheld, a class of its
   own, so that its failure reads as the provider's choice and not as the job
   breaking. Its error, `withheld`, says that the answer was withheld and what
-  the provider said of why. The request is not made again, and the job says it
+  the provider said of why: the answer's `stop_details.category` and
+  `stop_details.explanation`, either of which may be null. The request is
+  not made again, and the job says it
   will not be retried, whatever budget it has left ([JOBS.md §
   Retries](./JOBS.md#retries)).
-  *Held by `worker-service/on_anthropic`.*
+  *Held by `worker-service/on_anthropic`, and by `images/shared/python/inference/tests/test_anthropic.py`, for what the provider said of why.*
 - **F13.** A job that needs an array of objects from a model not known to hold
   a reply to a schema fails as deterministic, with no generation asked for. No
   attempt changes what is known of the model, so the job says it will not be
@@ -801,10 +818,13 @@ deterministic, so that no attempt is spent on them again.
   learned and the status (`ollama-limits-refused`,
   `anthropic-limits-refused`), and on an Anthropic engine a wait the refusal
   stated that was not waited ([F11](#failures)). When no status refused it the
-  failure has no class: a connection that ends unanswered, and an answer that
-  does not state the limits (`no-context-length`). What could not be learned
-  is not kept ([M3](#limits)), and the next job asks again.
-  *Held by `worker-service/failures`, `worker-service/on_anthropic`.*
+  failure has no class: a connection that ends unanswered
+  (`anthropic-limits-unanswered` on an Anthropic engine, once every asking
+  [F10](#failures) gives it has ended so), and an answer that does not state
+  the limits (`no-context-length` from `/api/show`, `no-ceilings` from the
+  Models API). What could not be learned is not kept ([M3](#limits)), and
+  the next job asks again.
+  *Held by `worker-service/failures`, `worker-service/on_anthropic`, and by `images/shared/python/inference/tests/test_anthropic.py`, for `anthropic-limits-unanswered` and `no-ceilings`.*
 
 ## Resuming
 
@@ -1087,6 +1107,17 @@ these for the Worker service, but the keys its document names.
   other. It writes nothing to stderr. Beside its log it writes only what
   [E5, E6 and E9](#environment) have it write.
   *Held by `worker-service/output`.*
+- **O2.** An engine's driver logs each generation it asks for and what comes
+  of it, at the level, in the words and with the facts
+  [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml)
+  states under `logged`: on an Ollama engine `ollama-asked`, then
+  `ollama-answered`, `ollama-refused` or `ollama-empty`, and `ollama-thinking`
+  for an answer that reasoned out of sight; on an Anthropic engine
+  `anthropic-asked` or `anthropic-asked-structured`, then
+  `anthropic-answered`, `anthropic-answered-structured`, `anthropic-empty` or
+  `withheld`; and on either, `unreadable` for an answer that cannot be read
+  as an array of objects.
+  *Held by `images/shared/python/inference/tests/test_ollama.py` and `images/shared/python/inference/tests/test_anthropic.py`.*
 
 ## Stopping
 

@@ -1037,6 +1037,7 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   let logged_rules = Logged_rules.refusals ~read_json in
   let worker_rules = Worker_rules.refusals ~read_json in
   let librarian_rules = Librarian_rules.refusals ~ids ~read_json in
+  let inference_rules = Inference_rules.refusals ~read_json in
   let graph_rules = Graph_rules.refusals ~read_json in
   let identifiers_rules =
     Identifiers_rules.refusals ~ids ~read_json files tables.identifiers_kinds
@@ -1181,7 +1182,7 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
    @ archivist_rules @ smelter_rules @ identifiers_rules @ client_types_rules
    @ protocol_rules @ control_rules @ retry_rules @ binary_rules @ worker_rules
    @ librarian_rules @ graph_rules @ shape_rules @ codes_rules @ telemetry_rules
-   @ logged_rules @ option_defaults @ timing_rules)
+   @ logged_rules @ inference_rules @ option_defaults @ timing_rules)
 
 (* [spec], each file walked as it holds it ([Author.visit]). *)
 let stamp visit (spec : t) =

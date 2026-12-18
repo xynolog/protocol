@@ -5,8 +5,9 @@ let v =
     (Author.schema
        ~description:
          "definitions/tables/worker/messages.ml: the words of a Worker \
-          service's refusals to start, of the errors it fails a job with, and \
-          of the messages it logs that a reader relies on."
+          service's refusals to start, of the errors it fails a job with, of \
+          the refusals of the factory that makes an engine's client, and of \
+          the messages it logs that a reader relies on."
        ~type_:[ Object ]
        ~properties:
          [
@@ -71,8 +72,9 @@ let v =
                                     "The `name` of the row of \
                                      definitions/tables/service_environment/boot_refusals.ml's \
                                      `refusals` that is this refusal, with \
-                                     `{service}` `worker` and `{schema}` \
-                                     `WorkerConfig`."
+                                     `{service}` and `{schema}` the service's \
+                                     and its document's, as its table's \
+                                     `$comment` names them."
                                   ~type_:[ String ] ~min_length:1 () );
                             ]
                           ~required:[ "name"; "situation"; "bootRefusal" ]
@@ -154,6 +156,38 @@ let v =
                     ~required:[ "name"; "situation"; "error" ]
                     ~additional_properties:(Boolean_schema false) ())
                ~min_items:1 () );
+           ( "factory",
+             Author.schema
+               ~description:
+                 "Each refusal of the factory that makes an engine's client, \
+                  which a service's refusal to start carries as its \
+                  `{refused}`."
+               ~type_:[ Array ]
+               ~items:
+                 (Author.schema ~type_:[ Object ]
+                    ~properties:
+                      [
+                        ( "name",
+                          Author.schema ~description:"The situation's name."
+                            ~type_:[ String ] ~min_length:1
+                            ~pattern:"^[a-z][a-z-]*[a-z]$" () );
+                        ( "situation",
+                          Author.schema
+                            ~description:
+                              "When it is written, and what fills each \
+                               `{name}` of its text."
+                            ~type_:[ String ] ~min_length:1 () );
+                        ( "refused",
+                          Author.schema
+                            ~description:
+                              "The refusal. A `{name}` in it is filled with \
+                               what the row's `situation` names, and nothing \
+                               else in it varies."
+                            ~type_:[ String ] ~min_length:1 () );
+                      ]
+                    ~required:[ "name"; "situation"; "refused" ]
+                    ~additional_properties:(Boolean_schema false) ())
+               ~min_items:1 () );
            ( "details",
              Author.schema ~description:"Each `{detail}` of `unreadable`."
                ~type_:[ Array ]
@@ -214,7 +248,8 @@ let v =
              Author.schema
                ~description:
                  "Each message a Worker service logs that a reader of its \
-                  output relies on."
+                  output relies on, among them what its inference drivers and \
+                  its limits answers log, which a Librarian logs too."
                ~type_:[ Array ]
                ~items:
                  (Author.schema
@@ -231,6 +266,7 @@ let v =
            "reasons";
            "job";
            "errors";
+           "factory";
            "details";
            "waits";
            "logged";

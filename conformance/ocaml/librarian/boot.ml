@@ -88,6 +88,19 @@ let refuses_settings (_, path, value, named) (w : W.t) =
 let refuses_without variable (w : W.t) =
   refuses w (W.with_variable w variable None) (Re.str variable)
 
+(* A Librarian whose document names [variable] by [member], started with
+   that variable unset, refuses naming the member, and never the variable:
+   a secret written where its variable's name belongs is a value found in
+   the document. *)
+let refuses_without_secret ~member variable (w : W.t) =
+  let code, output = W.refused w (W.with_variable w variable None) in
+  let output = String.concat "\n" output in
+  Check.that ("it exited saying nothing is wrong:\n" ^ output) (code <> Some 0);
+  Check.contains_text "its output" member output;
+  Check.that
+    (Printf.sprintf "its output names the variable %s:\n%s" variable output)
+    (not (Re.execp (Re.compile (Re.str variable)) output))
+
 let refuses_another_kb (w : W.t) =
   let other = elsewhere () in
   let code, output =
@@ -145,12 +158,13 @@ let tests implementations =
   @ [
       case ~category:refusing
         "refuses to start without the graph database's password, and names the \
-         variable its settings name"
-        (refuses_without W.graph_password);
+         member of its settings that names the variable, never the variable"
+        (refuses_without_secret ~member:"graph.passwordEnv" W.graph_password);
       case ~category:refusing
         "refuses to start without its token for the vector index, and names \
-         the variable its settings name"
-        (refuses_without Qdrant.token_variable);
+         the member of its settings that names the variable, never the \
+         variable"
+        (refuses_without_secret ~member:"vectors.tokenEnv" Qdrant.token_variable);
       case ~category:refusing
         "refuses to start on settings that name another knowledge base than \
          the one at its gateway, and names both"
