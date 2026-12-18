@@ -14,7 +14,7 @@ let v =
              Author.schema ~type_:[ Array ]
                ~items:
                  (Author.schema
-                    ~description:"A case: its why and one of six parts."
+                    ~description:"A case: its why and one of five parts."
                     ~type_:[ Object ]
                     ~properties:
                       [
@@ -362,27 +362,6 @@ let v =
                                   ();
                               ]
                             () );
-                        ( "referenceResolved",
-                          Author.schema
-                            ~description:
-                              "An annotation, the resource its reference is \
-                               resolved to, and the body it then has."
-                            ~type_:[ Object ]
-                            ~properties:
-                              [
-                                ( "current",
-                                  Author.schema ~ref_:(Author.ref Annotation.v)
-                                    () );
-                                ( "source",
-                                  Author.schema ~ref_:(Author.ref Resource_id.v)
-                                    () );
-                                ( "body",
-                                  Author.schema
-                                    ~ref_:(Author.ref Annotation_bodies.v)
-                                    () );
-                              ]
-                            ~required:[ "current"; "source"; "body" ]
-                            ~additional_properties:(Boolean_schema false) () );
                         ( "resourceStored",
                           Author.schema
                             ~description:

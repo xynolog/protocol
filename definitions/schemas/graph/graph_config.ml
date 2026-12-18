@@ -13,7 +13,6 @@ let v =
          [
            Author.schema ~ref_:(Author.ref Neo4j_graph_config.v) ();
            Author.schema ~ref_:(Author.ref Janus_graph_config.v) ();
-           Author.schema ~ref_:(Author.ref Neptune_graph_config.v) ();
            Author.schema ~ref_:(Author.ref Memory_graph_config.v) ();
          ]
        ~discriminator:
@@ -22,7 +21,6 @@ let v =
               [
                 ("neo4j", Neo4j_graph_config.v);
                 ("janusgraph", Janus_graph_config.v);
-                ("neptune", Neptune_graph_config.v);
                 ("memory", Memory_graph_config.v);
               ]
             "type")

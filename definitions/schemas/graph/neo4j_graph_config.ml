@@ -9,11 +9,7 @@ let v =
            ( "type",
              Author.schema ~type_:[ String ] ~enum:[ String_literal "neo4j" ] ()
            );
-           ( "uri",
-             Author.schema
-               ~description:
-                 "Where the database is reached (`bolt://host:7687`)."
-               ~type_:[ String ] ~min_length:1 () );
+           ("uri", Author.schema ~ref_:(Author.ref Neo4j_uri.v) ());
            ( "username",
              Author.schema ~description:"The user the service connects as."
                ~type_:[ String ] ~min_length:1 () );

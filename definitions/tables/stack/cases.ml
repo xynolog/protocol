@@ -483,6 +483,43 @@ let v =
           Patch_refused
             {
               why =
+                "a graph store somebody else runs, at an address whose scheme \
+                 picks no connection";
+              schema = Knowledge_index;
+              base =
+                "cli/internal/launcher/testdata/kb/.xynolog/stack/index.yaml";
+              patch =
+                `Assoc
+                  [
+                    ( "spec",
+                      `Assoc
+                        [
+                          ( "graph",
+                            `Assoc
+                              [
+                                ("image", `Null);
+                                ("resources", `Null);
+                                ( "external",
+                                  `Assoc
+                                    [
+                                      ( "uri",
+                                        `String "neo4j://graph.example.com:7687"
+                                      );
+                                      ( "password",
+                                        `Assoc
+                                          [
+                                            ("fromEnv", `String "NEO4J_PASSWORD");
+                                          ] );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+              at = "/spec/graph/external/uri";
+              reason = Not_allowed;
+            };
+          Patch_refused
+            {
+              why =
                 "a vector store somebody else runs, with no token for the \
                  Librarian";
               schema = Knowledge_index;

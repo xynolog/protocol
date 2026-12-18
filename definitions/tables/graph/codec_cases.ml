@@ -13,7 +13,7 @@ let v =
          map set on a node, a chain of properties, a list kept as a JSON \
          string); what is stored, what each stored thing is called, which are \
          required and what is refused are stated here, once. Each case has one \
-         of six parts. `annotationStored`: an annotation as the record gives \
+         of five parts. `annotationStored`: an annotation as the record gives \
          it; the `properties` of its row that are plain strings; the \
          properties that are JSON, each given under `json` as the value the \
          stored string must parse to (a serializer is free in its spacing and \
@@ -25,16 +25,14 @@ let v =
          and the `annotation` read. `annotationUpdated`: the `current` \
          annotation as the graph holds it, the `updates`, and the `annotation` \
          the update leaves; a store writes that annotation whole. \
-         `referenceResolved`: the `current` annotation, the `source` it is \
-         resolved to, and the `body` it then has. `resourceStored` and \
-         `resourceRead` say the same of a resource. Where an implementation \
-         must refuse, the part has `refused`: a word the refusal names (the \
-         missing field, or the resource an update tried to move to). An \
-         annotation a case gives is as a read answers it, with a person named; \
-         the graph's side of every case holds that person without the name. \
-         Text here is carried and never counted, so a character outside the \
-         basic plane is in the table to be carried as itself. Add a case here \
-         before changing an implementation.";
+         `resourceStored` and `resourceRead` say the same of a resource. Where \
+         an implementation must refuse, the part has `refused`: a word the \
+         refusal names (the missing field, or the resource an update tried to \
+         move to). An annotation a case gives is as a read answers it, with a \
+         person named; the graph's side of every case holds that person \
+         without the name. Text here is carried and never counted, so a \
+         character outside the basic plane is in the table to be carried as \
+         itself. Add a case here before changing an implementation.";
       cases =
         [
           {
@@ -138,7 +136,6 @@ let v =
                 };
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -230,7 +227,6 @@ let v =
                 };
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -346,7 +342,6 @@ let v =
                 };
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -448,7 +443,6 @@ let v =
                 };
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -566,7 +560,6 @@ let v =
                 };
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -691,7 +684,6 @@ let v =
                 };
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -777,7 +769,6 @@ let v =
                          ];
                    });
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -833,7 +824,6 @@ let v =
                          ];
                    });
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -865,7 +855,6 @@ let v =
                      refused = "id";
                    });
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -897,7 +886,6 @@ let v =
                      refused = "resourceId";
                    });
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -926,7 +914,6 @@ let v =
                      refused = "creator";
                    });
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -958,7 +945,6 @@ let v =
                      refused = "motivation";
                    });
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -990,7 +976,6 @@ let v =
                      refused = "created";
                    });
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -1117,7 +1102,6 @@ let v =
                                ] );
                          ];
                    });
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -1212,7 +1196,6 @@ let v =
                            ("created", `String "2020-03-04T05:06:07.000Z");
                          ];
                    });
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -1323,7 +1306,6 @@ let v =
                            ("modified", `String "2021-01-02T03:04:05.000Z");
                          ];
                    });
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -1442,7 +1424,6 @@ let v =
                                ] );
                          ];
                    });
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -1510,7 +1491,6 @@ let v =
                        };
                      refused = "res-9";
                    });
-            reference_resolved = None;
             resource_stored = None;
             resource_read = None;
           };
@@ -1606,119 +1586,6 @@ let v =
                            ("created", `String "2020-03-04T05:06:07.000Z");
                          ];
                    });
-            reference_resolved = None;
-            resource_stored = None;
-            resource_read = None;
-          };
-          {
-            why = "resolving a reference replaces its link and keeps its tags";
-            annotation_stored = None;
-            annotation_read = None;
-            annotation_updated = None;
-            reference_resolved =
-              Some
-                {
-                  current =
-                    `Assoc
-                      [
-                        ("@context", `String "http://www.w3.org/ns/anno.jsonld");
-                        ("type", `String "Annotation");
-                        ("id", `String "ann-1");
-                        ("motivation", `String "linking");
-                        ( "target",
-                          `Assoc
-                            [
-                              ("source", `String "res-1");
-                              ( "selector",
-                                `Assoc
-                                  [
-                                    ("type", `String "TextQuoteSelector");
-                                    ("exact", `String "Black Hawk");
-                                    ("prefix", `String "Chief ");
-                                    ("suffix", `String " led");
-                                  ] );
-                            ] );
-                        ( "creator",
-                          `Assoc
-                            [
-                              ("@type", `String "Person");
-                              ("@id", `String "did:web:example.org:users:ada");
-                            ] );
-                        ("created", `String "2020-03-04T05:06:07.000Z");
-                        ( "body",
-                          `List
-                            [
-                              `Assoc
-                                [
-                                  ("type", `String "TextualBody");
-                                  ("value", `String "Person");
-                                  ("purpose", `String "tagging");
-                                ];
-                              `Assoc
-                                [
-                                  ("type", `String "SpecificResource");
-                                  ("source", `String "res-2");
-                                  ("purpose", `String "linking");
-                                ];
-                            ] );
-                      ];
-                  source = "res-3";
-                  body =
-                    `List
-                      [
-                        `Assoc
-                          [
-                            ("type", `String "TextualBody");
-                            ("value", `String "Person");
-                            ("purpose", `String "tagging");
-                          ];
-                        `Assoc
-                          [
-                            ("type", `String "SpecificResource");
-                            ("source", `String "res-3");
-                            ("purpose", `String "linking");
-                          ];
-                      ];
-                };
-            resource_stored = None;
-            resource_read = None;
-          };
-          {
-            why = "a reference with no body yet is resolved to the link alone";
-            annotation_stored = None;
-            annotation_read = None;
-            annotation_updated = None;
-            reference_resolved =
-              Some
-                {
-                  current =
-                    `Assoc
-                      [
-                        ("@context", `String "http://www.w3.org/ns/anno.jsonld");
-                        ("type", `String "Annotation");
-                        ("id", `String "ann-1");
-                        ("motivation", `String "linking");
-                        ("target", `Assoc [ ("source", `String "res-1") ]);
-                        ( "creator",
-                          `Assoc
-                            [
-                              ("@type", `String "Person");
-                              ("@id", `String "did:web:example.org:users:ada");
-                            ] );
-                        ("created", `String "2020-03-04T05:06:07.000Z");
-                      ];
-                  source = "res-3";
-                  body =
-                    `List
-                      [
-                        `Assoc
-                          [
-                            ("type", `String "SpecificResource");
-                            ("source", `String "res-3");
-                            ("purpose", `String "linking");
-                          ];
-                      ];
-                };
             resource_stored = None;
             resource_read = None;
           };
@@ -1730,7 +1597,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored =
               Some
                 (Stored
@@ -1867,7 +1733,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored =
               Some
                 (Stored
@@ -2001,7 +1866,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored =
               Some
                 (Stored
@@ -2094,7 +1958,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored =
               Some
                 (Stored
@@ -2235,7 +2098,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored =
               Some
                 (Refused
@@ -2296,7 +2158,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored =
               Some
                 (Refused
@@ -2356,7 +2217,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored =
               Some
                 (Refused
@@ -2396,7 +2256,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored =
               Some
                 (Refused
@@ -2445,7 +2304,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored =
               Some
                 (Refused
@@ -2504,7 +2362,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read =
               Some
@@ -2579,7 +2436,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read =
               Some
@@ -2653,7 +2509,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read =
               Some
@@ -2685,7 +2540,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read =
               Some
@@ -2717,7 +2571,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read =
               Some
@@ -2749,7 +2602,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read =
               Some
@@ -2781,7 +2633,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read =
               Some
@@ -2813,7 +2664,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read =
               Some
@@ -2845,7 +2695,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read =
               Some
@@ -2871,7 +2720,6 @@ let v =
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
-            reference_resolved = None;
             resource_stored = None;
             resource_read =
               Some
