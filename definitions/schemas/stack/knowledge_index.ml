@@ -67,9 +67,7 @@ let v =
                                  [
                                    ( "uri",
                                      Author.schema
-                                       ~description:
-                                         "Where it listens: `bolt://host:port`."
-                                       ~type_:[ String ] ~min_length:1 () );
+                                       ~ref_:(Author.ref Neo4j_uri.v) () );
                                    ( "password",
                                      Author.schema
                                        ~ref_:(Author.ref Secret_ref.v) () );

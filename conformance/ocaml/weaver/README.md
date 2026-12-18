@@ -70,8 +70,7 @@ writes`), which a Neo4j somebody else runs must already hold, so the Neo4j is
 started with it as its default database, Neo4j's
 `initial.dbms.default_database`, which the program's `suite-database`
 prints ([Running it](#running-it)). Its Bolt port, 7687, and its HTTP port,
-7474, must both be reachable: the Weaver's document names the Neo4j at both,
-its Bolt `uri` and its `queryApiUrl`.
+7474, must both be reachable.
 
 **One world at a time.** The files share one database, which a rebuild of
 the whole graph clears, so the suite runs one worker, and a file's cases in
