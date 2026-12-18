@@ -91,7 +91,7 @@ and the index it is given,** so it is given ones of its own. The images the
 launcher starts for an operator are the ones to run:
 
 ```bash
-docker run -d --name librarian-suite-neo4j -p 7687:7687 -e NEO4J_AUTH=neo4j/a-password -e NEO4J_initial_dbms_default__database="$(suite-database)" "$(consumer-owned source)"
+docker run -d --name librarian-suite-neo4j -p 7687:7687 -p 7474:7474 -e NEO4J_AUTH=neo4j/a-password -e NEO4J_initial_dbms_default__database="$(suite-database)" "$(consumer-owned source)"
 docker run -d --name librarian-suite-qdrant -p 6333:6333 -e QDRANT__SERVICE__API_KEY=a-key -e QDRANT__SERVICE__JWT_RBAC=true "$(consumer-owned source)"
 ```
 
@@ -101,7 +101,9 @@ names for the suite's knowledge base
 (`definitions/tables/kb_identity/cases.ml`'s case `the shape xynolog init
 writes`), which a Neo4j somebody else runs must already hold, so the Neo4j is
 started with it as its default database, Neo4j's
-`initial.dbms.default_database`.
+`initial.dbms.default_database`. Its Bolt port, 7687, and its HTTP port,
+7474, must both be reachable: the Librarian's document names the Neo4j at
+both, its Bolt `uri` and its `queryApiUrl`.
 
 **One world at a time.** The files share the two databases, and the health
 ports of a Weaver and a Smelter are constants, so the suite runs one worker,

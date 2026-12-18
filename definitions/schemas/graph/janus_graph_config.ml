@@ -4,8 +4,8 @@ let v =
   Author.schema_file "graph" "JanusGraphConfig"
     (Author.schema
        ~description:
-         "A graph kept in a JanusGraph server, asked in Gremlin. No service \
-          has been run against one."
+         "A graph kept in a JanusGraph server, asked in Gremlin over HTTP, so \
+          the server must serve HTTP. No service has been run against one."
        ~type_:[ Object ]
        ~properties:
          [
@@ -18,7 +18,7 @@ let v =
                ~min_length:1 () );
            ( "port",
              Author.schema
-               ~description:"The port its Gremlin endpoint listens on."
+               ~description:"The port its Gremlin endpoint answers HTTP on."
                ~type_:[ Integer ] ~minimum:1. ~maximum:65535. () );
          ]
        ~required:[ "type"; "host"; "port" ]

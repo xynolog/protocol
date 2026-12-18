@@ -360,6 +360,8 @@ let create (implementations : Implementations.t) =
               ("type", `String "neo4j");
               ( "uri",
                 `String (Printf.sprintf "bolt://%s:%d" host Neo4j.bolt_port) );
+              ( "queryApiUrl",
+                `String (Printf.sprintf "http://%s:%d" host Neo4j.http_port) );
               ("username", `String "neo4j");
               ("database", `String database);
               ("passwordEnv", `String graph_password);

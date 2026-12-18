@@ -686,6 +686,9 @@ let assemble (implementations : Implementations.t) =
         ( "uri",
           `String
             (Printf.sprintf "bolt://%s:%d" stores.graph_host Neo4j.bolt_port) );
+        ( "queryApiUrl",
+          `String
+            (Printf.sprintf "http://%s:%d" stores.graph_host Neo4j.http_port) );
         ("username", `String "neo4j");
         ("database", `String (Neo4j.database_of kb.world.kb.did));
         ("passwordEnv", `String graph_password);
