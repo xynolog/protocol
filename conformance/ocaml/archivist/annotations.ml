@@ -399,6 +399,54 @@ let body_changed w =
     (A.ask grace "browse:annotation-requested"
        (`Assoc [ ("resourceId", str id); ("annotationId", str annotation_id) ]))
 
+(* A reference holds one link (contract/flows/BIND.md § Rules): a link its
+   body does not hold takes the place of the one it holds, where that one
+   was. A link that names another purpose is not the one it holds, and takes
+   its place; one that names no purpose is, and changes nothing. Removing the
+   link leaves none. *)
+let rebound w =
+  let id = resource w "Rebound" in
+  let first = resource w "Bound first" in
+  let second = resource w "Bound second" in
+  let grace = A.person ~scopes:[ id ] w "grace" in
+  let annotation_id = marked grace id (linking (highlight id "dog" 40)) in
+  let tag = tagging "Animal" in
+  let changed operations =
+    ignore (update_body grace id annotation_id operations : Yojson.Safe.t);
+    Check.at (first_annotation w id) [ "body" ]
+  in
+  Check.equal "the body bound"
+    (`List [ link_to first; tag ])
+    (changed
+       [ op "add" [ ("item", link_to first) ]; op "add" [ ("item", tag) ] ]);
+  Check.equal "the body bound again"
+    (`List [ link_to second; tag ])
+    (changed [ op "add" [ ("item", link_to second) ] ]);
+  let identifying =
+    `Assoc
+      [
+        ("type", str "SpecificResource");
+        ("source", str second);
+        ("purpose", str "identifying");
+      ]
+  in
+  Check.equal "the body bound to its link for another purpose"
+    (`List [ identifying; tag ])
+    (changed [ op "add" [ ("item", identifying) ] ]);
+  Check.equal "the body bound to its link with no purpose"
+    (`List [ identifying; tag ])
+    (changed
+       [
+         op "add"
+           [
+             ( "item",
+               `Assoc
+                 [ ("type", str "SpecificResource"); ("source", str second) ] );
+           ];
+       ]);
+  Check.equal "the body unbound" (`List [ tag ])
+    (changed [ op "remove" [ ("item", identifying) ] ])
+
 (* The last event of [id]'s stream is the link from [annotation_id] to
    [generated], recorded as [grace], and the annotation's body is that
    link. *)
@@ -502,6 +550,10 @@ let tests implementations =
       case "is removed, and its history stays in the log" removed;
       case "has its body changed by add, replace and remove, in order"
         body_changed;
+      case
+        "holds one link: one added takes the place of the one it holds, and \
+         removing it leaves none"
+        rebound;
       case
         "has linked a generated resource from the annotation it was generated \
          for when it answers the upload"

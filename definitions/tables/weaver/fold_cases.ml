@@ -1980,6 +1980,914 @@ let v =
           };
           {
             why =
+              "a reference holds one link: bound to one resource and then to \
+               another, it is linked to the second alone, and its tags stay";
+            history =
+              [
+                `Assoc
+                  [
+                    ("id", `String "evt-53");
+                    ("type", `String "yield:created");
+                    ("timestamp", `String "2020-03-04T05:06:01.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-1");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("name", `String "Name of res-1");
+                          ("format", `String "text/markdown");
+                          ("contentChecksum", `String "sha256:res-1");
+                          ( "creator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                          ( "wasAttributedTo",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-54");
+                    ("type", `String "yield:created");
+                    ("timestamp", `String "2020-03-04T05:06:01.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-2");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("name", `String "Name of res-2");
+                          ("format", `String "text/markdown");
+                          ("contentChecksum", `String "sha256:res-2");
+                          ( "creator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                          ( "wasAttributedTo",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-55");
+                    ("type", `String "yield:created");
+                    ("timestamp", `String "2020-03-04T05:06:01.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-3");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("name", `String "Name of res-3");
+                          ("format", `String "text/markdown");
+                          ("contentChecksum", `String "sha256:res-3");
+                          ( "creator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                          ( "wasAttributedTo",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-56");
+                    ("type", `String "mark:added");
+                    ("timestamp", `String "2020-03-04T05:06:30.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-1");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ( "annotation",
+                            `Assoc
+                              [
+                                ( "@context",
+                                  `String "http://www.w3.org/ns/anno.jsonld" );
+                                ("type", `String "Annotation");
+                                ("id", `String "ann-1");
+                                ("motivation", `String "linking");
+                                ( "target",
+                                  `Assoc [ ("source", `String "res-1") ] );
+                                ( "creator",
+                                  `Assoc
+                                    [
+                                      ("@type", `String "Person");
+                                      ( "@id",
+                                        `String "did:web:example.org:users:ada"
+                                      );
+                                    ] );
+                                ("created", `String "2020-03-04T05:06:30.000Z");
+                                ( "body",
+                                  `List
+                                    [
+                                      `Assoc
+                                        [
+                                          ("type", `String "TextualBody");
+                                          ("value", `String "Person");
+                                          ("purpose", `String "tagging");
+                                        ];
+                                    ] );
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 2) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-57");
+                    ("type", `String "mark:body-updated");
+                    ("timestamp", `String "2021-06-07T08:09:10.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-1");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("annotationId", `String "ann-1");
+                          ( "operations",
+                            `List
+                              [
+                                `Assoc
+                                  [
+                                    ("op", `String "add");
+                                    ( "item",
+                                      `Assoc
+                                        [
+                                          ("type", `String "SpecificResource");
+                                          ("source", `String "res-2");
+                                          ("purpose", `String "linking");
+                                        ] );
+                                  ];
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 3) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-58");
+                    ("type", `String "mark:body-updated");
+                    ("timestamp", `String "2021-06-07T08:09:11.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-1");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("annotationId", `String "ann-1");
+                          ( "operations",
+                            `List
+                              [
+                                `Assoc
+                                  [
+                                    ("op", `String "add");
+                                    ( "item",
+                                      `Assoc
+                                        [
+                                          ("type", `String "SpecificResource");
+                                          ("source", `String "res-3");
+                                          ("purpose", `String "linking");
+                                        ] );
+                                  ];
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 4) ]);
+                  ];
+              ];
+            graph =
+              {
+                resources =
+                  [
+                    `Assoc
+                      [
+                        ("@context", `String "https://schema.org/");
+                        ("@id", `String "res-1");
+                        ("name", `String "Name of res-1");
+                        ("entityTypes", `List []);
+                        ( "representations",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("mediaType", `String "text/markdown");
+                                  ("checksum", `String "sha256:res-1");
+                                  ("rel", `String "original");
+                                ];
+                            ] );
+                        ("archived", `Bool false);
+                        ("dateCreated", `String "2020-03-04T05:06:01.000Z");
+                        ( "wasAttributedTo",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                            ] );
+                      ];
+                    `Assoc
+                      [
+                        ("@context", `String "https://schema.org/");
+                        ("@id", `String "res-2");
+                        ("name", `String "Name of res-2");
+                        ("entityTypes", `List []);
+                        ( "representations",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("mediaType", `String "text/markdown");
+                                  ("checksum", `String "sha256:res-2");
+                                  ("rel", `String "original");
+                                ];
+                            ] );
+                        ("archived", `Bool false);
+                        ("dateCreated", `String "2020-03-04T05:06:01.000Z");
+                        ( "wasAttributedTo",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                            ] );
+                      ];
+                    `Assoc
+                      [
+                        ("@context", `String "https://schema.org/");
+                        ("@id", `String "res-3");
+                        ("name", `String "Name of res-3");
+                        ("entityTypes", `List []);
+                        ( "representations",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("mediaType", `String "text/markdown");
+                                  ("checksum", `String "sha256:res-3");
+                                  ("rel", `String "original");
+                                ];
+                            ] );
+                        ("archived", `Bool false);
+                        ("dateCreated", `String "2020-03-04T05:06:01.000Z");
+                        ( "wasAttributedTo",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                            ] );
+                      ];
+                  ];
+                annotations =
+                  [
+                    `Assoc
+                      [
+                        ("@context", `String "http://www.w3.org/ns/anno.jsonld");
+                        ("type", `String "Annotation");
+                        ("id", `String "ann-1");
+                        ("motivation", `String "linking");
+                        ("target", `Assoc [ ("source", `String "res-1") ]);
+                        ( "creator",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                            ] );
+                        ("created", `String "2020-03-04T05:06:30.000Z");
+                        ( "body",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("type", `String "TextualBody");
+                                  ("value", `String "Person");
+                                  ("purpose", `String "tagging");
+                                ];
+                              `Assoc
+                                [
+                                  ("type", `String "SpecificResource");
+                                  ("source", `String "res-3");
+                                  ("purpose", `String "linking");
+                                ];
+                            ] );
+                        ("modified", `String "2021-06-07T08:09:11.000Z");
+                      ];
+                  ];
+              };
+            applied = [ ("res-1", 4); ("res-2", 1); ("res-3", 1) ];
+            refused = None;
+          };
+          {
+            why =
+              "a reference bound to one resource and then to another, and then \
+               unbound from the second, links nowhere: the first link is not \
+               held beneath the second";
+            history =
+              [
+                `Assoc
+                  [
+                    ("id", `String "evt-59");
+                    ("type", `String "yield:created");
+                    ("timestamp", `String "2020-03-04T05:06:01.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-1");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("name", `String "Name of res-1");
+                          ("format", `String "text/markdown");
+                          ("contentChecksum", `String "sha256:res-1");
+                          ( "creator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                          ( "wasAttributedTo",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-60");
+                    ("type", `String "yield:created");
+                    ("timestamp", `String "2020-03-04T05:06:01.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-2");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("name", `String "Name of res-2");
+                          ("format", `String "text/markdown");
+                          ("contentChecksum", `String "sha256:res-2");
+                          ( "creator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                          ( "wasAttributedTo",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-61");
+                    ("type", `String "yield:created");
+                    ("timestamp", `String "2020-03-04T05:06:01.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-3");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("name", `String "Name of res-3");
+                          ("format", `String "text/markdown");
+                          ("contentChecksum", `String "sha256:res-3");
+                          ( "creator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                          ( "wasAttributedTo",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-62");
+                    ("type", `String "mark:added");
+                    ("timestamp", `String "2020-03-04T05:06:30.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-1");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ( "annotation",
+                            `Assoc
+                              [
+                                ( "@context",
+                                  `String "http://www.w3.org/ns/anno.jsonld" );
+                                ("type", `String "Annotation");
+                                ("id", `String "ann-1");
+                                ("motivation", `String "linking");
+                                ( "target",
+                                  `Assoc [ ("source", `String "res-1") ] );
+                                ( "creator",
+                                  `Assoc
+                                    [
+                                      ("@type", `String "Person");
+                                      ( "@id",
+                                        `String "did:web:example.org:users:ada"
+                                      );
+                                    ] );
+                                ("created", `String "2020-03-04T05:06:30.000Z");
+                                ( "body",
+                                  `List
+                                    [
+                                      `Assoc
+                                        [
+                                          ("type", `String "TextualBody");
+                                          ("value", `String "Person");
+                                          ("purpose", `String "tagging");
+                                        ];
+                                    ] );
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 2) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-63");
+                    ("type", `String "mark:body-updated");
+                    ("timestamp", `String "2021-06-07T08:09:10.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-1");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("annotationId", `String "ann-1");
+                          ( "operations",
+                            `List
+                              [
+                                `Assoc
+                                  [
+                                    ("op", `String "add");
+                                    ( "item",
+                                      `Assoc
+                                        [
+                                          ("type", `String "SpecificResource");
+                                          ("source", `String "res-2");
+                                          ("purpose", `String "linking");
+                                        ] );
+                                  ];
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 3) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-64");
+                    ("type", `String "mark:body-updated");
+                    ("timestamp", `String "2021-06-07T08:09:11.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-1");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("annotationId", `String "ann-1");
+                          ( "operations",
+                            `List
+                              [
+                                `Assoc
+                                  [
+                                    ("op", `String "add");
+                                    ( "item",
+                                      `Assoc
+                                        [
+                                          ("type", `String "SpecificResource");
+                                          ("source", `String "res-3");
+                                          ("purpose", `String "linking");
+                                        ] );
+                                  ];
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 4) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-65");
+                    ("type", `String "mark:body-updated");
+                    ("timestamp", `String "2021-06-07T08:09:12.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-1");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("annotationId", `String "ann-1");
+                          ( "operations",
+                            `List
+                              [
+                                `Assoc
+                                  [
+                                    ("op", `String "remove");
+                                    ( "item",
+                                      `Assoc
+                                        [
+                                          ("type", `String "SpecificResource");
+                                          ("source", `String "res-3");
+                                          ("purpose", `String "linking");
+                                        ] );
+                                  ];
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 5) ]);
+                  ];
+              ];
+            graph =
+              {
+                resources =
+                  [
+                    `Assoc
+                      [
+                        ("@context", `String "https://schema.org/");
+                        ("@id", `String "res-1");
+                        ("name", `String "Name of res-1");
+                        ("entityTypes", `List []);
+                        ( "representations",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("mediaType", `String "text/markdown");
+                                  ("checksum", `String "sha256:res-1");
+                                  ("rel", `String "original");
+                                ];
+                            ] );
+                        ("archived", `Bool false);
+                        ("dateCreated", `String "2020-03-04T05:06:01.000Z");
+                        ( "wasAttributedTo",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                            ] );
+                      ];
+                    `Assoc
+                      [
+                        ("@context", `String "https://schema.org/");
+                        ("@id", `String "res-2");
+                        ("name", `String "Name of res-2");
+                        ("entityTypes", `List []);
+                        ( "representations",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("mediaType", `String "text/markdown");
+                                  ("checksum", `String "sha256:res-2");
+                                  ("rel", `String "original");
+                                ];
+                            ] );
+                        ("archived", `Bool false);
+                        ("dateCreated", `String "2020-03-04T05:06:01.000Z");
+                        ( "wasAttributedTo",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                            ] );
+                      ];
+                    `Assoc
+                      [
+                        ("@context", `String "https://schema.org/");
+                        ("@id", `String "res-3");
+                        ("name", `String "Name of res-3");
+                        ("entityTypes", `List []);
+                        ( "representations",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("mediaType", `String "text/markdown");
+                                  ("checksum", `String "sha256:res-3");
+                                  ("rel", `String "original");
+                                ];
+                            ] );
+                        ("archived", `Bool false);
+                        ("dateCreated", `String "2020-03-04T05:06:01.000Z");
+                        ( "wasAttributedTo",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                            ] );
+                      ];
+                  ];
+                annotations =
+                  [
+                    `Assoc
+                      [
+                        ("@context", `String "http://www.w3.org/ns/anno.jsonld");
+                        ("type", `String "Annotation");
+                        ("id", `String "ann-1");
+                        ("motivation", `String "linking");
+                        ("target", `Assoc [ ("source", `String "res-1") ]);
+                        ( "creator",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                            ] );
+                        ("created", `String "2020-03-04T05:06:30.000Z");
+                        ( "body",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("type", `String "TextualBody");
+                                  ("value", `String "Person");
+                                  ("purpose", `String "tagging");
+                                ];
+                            ] );
+                        ("modified", `String "2021-06-07T08:09:12.000Z");
+                      ];
+                  ];
+              };
+            applied = [ ("res-1", 5); ("res-2", 1); ("res-3", 1) ];
+            refused = None;
+          };
+          {
+            why =
+              "a link added to a reference made with a link replaces it, so a \
+               later removal of the first link finds nothing to remove and the \
+               reference stays linked to the second: the history Hypothesis \
+               found on images#97 (8837926), where a Weaver that kept nothing \
+               applied the record again over the graph it had left and ended \
+               with another graph";
+            history =
+              [
+                `Assoc
+                  [
+                    ("id", `String "evt-66");
+                    ("type", `String "yield:created");
+                    ("timestamp", `String "2020-03-04T05:06:07.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-a");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("name", `String "Name of res-a");
+                          ("format", `String "text/markdown");
+                          ( "contentChecksum",
+                            `String
+                              "2d2e36128193086cb4ea8080882e15ddce12276e5870f7a4900879b885e504cc"
+                          );
+                          ( "wasAttributedTo",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                          ("entityTypes", `List []);
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-67");
+                    ("type", `String "mark:added");
+                    ("timestamp", `String "2020-03-04T05:06:07.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-a");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ( "annotation",
+                            `Assoc
+                              [
+                                ( "@context",
+                                  `String "http://www.w3.org/ns/anno.jsonld" );
+                                ("type", `String "Annotation");
+                                ("id", `String "ann-1");
+                                ("motivation", `String "linking");
+                                ( "target",
+                                  `Assoc
+                                    [
+                                      ("source", `String "res-a");
+                                      ( "selector",
+                                        `Assoc
+                                          [
+                                            ("type", `String "TextQuoteSelector");
+                                            ("exact", `String "some words");
+                                          ] );
+                                    ] );
+                                ( "creator",
+                                  `Assoc
+                                    [
+                                      ("@type", `String "Person");
+                                      ( "@id",
+                                        `String "did:web:example.org:users:ada"
+                                      );
+                                    ] );
+                                ("created", `String "2020-03-04T05:06:07.000Z");
+                                ( "body",
+                                  `List
+                                    [
+                                      `Assoc
+                                        [
+                                          ("type", `String "SpecificResource");
+                                          ("source", `String "res-a");
+                                          ("purpose", `String "linking");
+                                        ];
+                                    ] );
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 2) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-68");
+                    ("type", `String "mark:archived");
+                    ("timestamp", `String "2020-03-04T05:06:07.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-a");
+                    ("version", `Int 1);
+                    ("payload", `Assoc []);
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 3) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-69");
+                    ("type", `String "mark:archived");
+                    ("timestamp", `String "2020-03-04T05:06:07.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-a");
+                    ("version", `Int 1);
+                    ("payload", `Assoc []);
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 4) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-70");
+                    ("type", `String "mark:body-updated");
+                    ("timestamp", `String "2020-03-05T00:00:05.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-a");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("annotationId", `String "ann-1");
+                          ( "operations",
+                            `List
+                              [
+                                `Assoc
+                                  [
+                                    ("op", `String "add");
+                                    ( "item",
+                                      `Assoc
+                                        [
+                                          ("type", `String "SpecificResource");
+                                          ("source", `String "res-b");
+                                          ("purpose", `String "linking");
+                                        ] );
+                                  ];
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 5) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-71");
+                    ("type", `String "mark:body-updated");
+                    ("timestamp", `String "2020-03-05T00:00:06.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-a");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("annotationId", `String "ann-1");
+                          ( "operations",
+                            `List
+                              [
+                                `Assoc
+                                  [
+                                    ("op", `String "remove");
+                                    ( "item",
+                                      `Assoc
+                                        [
+                                          ("type", `String "SpecificResource");
+                                          ("source", `String "res-a");
+                                          ("purpose", `String "linking");
+                                        ] );
+                                  ];
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 6) ]);
+                  ];
+              ];
+            graph =
+              {
+                resources =
+                  [
+                    `Assoc
+                      [
+                        ("@context", `String "https://schema.org/");
+                        ("@id", `String "res-a");
+                        ("name", `String "Name of res-a");
+                        ("entityTypes", `List []);
+                        ( "representations",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("mediaType", `String "text/markdown");
+                                  ( "checksum",
+                                    `String
+                                      "2d2e36128193086cb4ea8080882e15ddce12276e5870f7a4900879b885e504cc"
+                                  );
+                                  ("rel", `String "original");
+                                ];
+                            ] );
+                        ("archived", `Bool true);
+                        ("dateCreated", `String "2020-03-04T05:06:07.000Z");
+                        ( "wasAttributedTo",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                            ] );
+                      ];
+                  ];
+                annotations =
+                  [
+                    `Assoc
+                      [
+                        ("@context", `String "http://www.w3.org/ns/anno.jsonld");
+                        ("type", `String "Annotation");
+                        ("id", `String "ann-1");
+                        ("motivation", `String "linking");
+                        ( "target",
+                          `Assoc
+                            [
+                              ("source", `String "res-a");
+                              ( "selector",
+                                `Assoc
+                                  [
+                                    ("type", `String "TextQuoteSelector");
+                                    ("exact", `String "some words");
+                                  ] );
+                            ] );
+                        ( "creator",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                            ] );
+                        ("created", `String "2020-03-04T05:06:07.000Z");
+                        ( "body",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("type", `String "SpecificResource");
+                                  ("source", `String "res-b");
+                                  ("purpose", `String "linking");
+                                ];
+                            ] );
+                        ("modified", `String "2020-03-05T00:00:06.000Z");
+                      ];
+                  ];
+              };
+            applied = [ ("res-a", 6) ];
+            refused = None;
+          };
+          {
+            why =
               "a comment's text added to a body is not the graph's to hold: \
                the body is as it was, and the annotation is still dated as \
                changed";
