@@ -77,8 +77,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   refused 422, and nothing is stored or recorded. Another principal's key of
   the same text is another key.
 - **Annotations** ([`annotations.ml`](annotations.ml)): an annotation
-  assembled, a batch committed once however often it is sent, bodies
-  changed, an annotation removed, what each reads back as, a resource's
+  assembled, a batch committed once however often it is sent, bodies changed,
+  a reference bound again holding the later link alone and none once it is
+  removed, an annotation removed, what each reads back as, a resource's
   annotations over HTTP, the annotation a published fact carries, and a
   generated resource linked from the annotation it was generated for by the
   time its creation is answered, on `yield:create` and over HTTP.

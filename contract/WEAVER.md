@@ -135,9 +135,10 @@ second fold, which shares nothing with it, says the record leaves.
 - **`mark:body-updated` applies its operations, in order, to the body the
   graph holds, and dates the annotation `modified` at the event's
   `timestamp`,** which is what the record's view does. `add` adds an item not
-  already there; `remove` takes one out; `replace` puts one in another's
-  place. An item is the same item as another of its type with the same
-  `source`, or the same `value`.
+  already there, and a link it adds takes the place of the link the body
+  holds: an annotation holds one link, the last one added; `remove` takes
+  one out; `replace` puts one in another's place. An item is the same item as
+  another of its type with the same `source`, or the same `value`.
   *Held by `weaver/tests/test_fold_cases.py` and `weaver/record`.*
 - **`mark:entity-tag-added` and `mark:entity-tag-removed` change the
   resource's entity types, which are a set.**
