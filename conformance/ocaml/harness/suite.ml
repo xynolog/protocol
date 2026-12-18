@@ -98,7 +98,11 @@ let suite_and_manifest = function
    arguments]. testo starts each worker as the program it was started as,
    with the arguments it was handed and --worker, so the suite and the
    manifest are handed to it as its -e options, which reach every worker
-   and the cases. *)
+   and the cases.
+
+   xynolog-conformance suite-database prints the database a Neo4j given to
+   a suite starts with, and runs no suite: whoever starts that Neo4j asks
+   the harness, and writes no name of its own. *)
 let run suites =
   let names = String.concat ", " (List.map (fun suite -> suite.name) suites) in
   let named name =
@@ -114,12 +118,16 @@ let run suites =
     prerr_endline
       (Printf.sprintf
          "usage: xynolog-conformance <suite> --implementations <manifest> \
-          [testo's arguments], the suite one of %s (%s)"
+          [testo's arguments], the suite one of %s; or xynolog-conformance \
+          suite-database (%s)"
          names why);
     exit 2
   in
   let argv =
     match Array.to_list Sys.argv with
+    | [ _; "suite-database" ] ->
+        print_endline (Neo4j.suite_database ());
+        exit 0
     | _ :: rest when List.mem "--worker" rest -> Sys.argv
     | program :: arguments -> (
         match suite_and_manifest arguments with

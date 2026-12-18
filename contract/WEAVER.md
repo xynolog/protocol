@@ -54,7 +54,7 @@ it: the launcher for the Weaver it starts, and anyone else to the same schema.
 - **Started with no `--config`, with a path it cannot read, or with a document
   that is not the schema's, it refuses to start,** and says which. A refusal
   names a member of the document and what was expected of it, and never a
-  value found there. *Held by `weaver/tests/test_service.py`.*
+  value found there. *Held by `weaver/tests/test_service.py` and `weaver/boot`.*
 
 - **A graph that lives in one process's memory is refused.** It could not be
   shared with a reader of the graph. *Held by `weaver/boot`.*
@@ -386,10 +386,10 @@ SDK reads `XYNOLOG_BUS_LOG`, and with any value that is not empty writes a
 line to the service's output for each frame it sends and receives.
 
 What each telemetry variable does is what the Worker service's does
-([WORKER-SERVICE.md](./WORKER-SERVICE.md#environment)): the Weaver's code for
-it is the Worker's, held to it by `weaver/tests/test_census.py`.
+([WORKER-SERVICE.md](./WORKER-SERVICE.md#environment)).
+*Held by `weaver/environment`.*
 
-*Held by `weaver/boot`, `weaver/telemetry` and `weaver/tests/test_census.py`.*
+*Held by `weaver/boot`, `weaver/telemetry` and `weaver/environment`; that it reads no others is held by `weaver/tests/test_census.py`.*
 
 ## Not specified here
 

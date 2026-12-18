@@ -13,5 +13,11 @@ let suite : Xynolog_conformance.Suite.t =
       (fun implementations ->
         List.concat_map
           (fun tests -> tests implementations)
-          [ Boot.tests; Record.tests; Repair.tests; Telemetry.tests ]);
+          [
+            Boot.tests;
+            Record.tests;
+            Repair.tests;
+            Telemetry.tests;
+            Environment.tests;
+          ]);
   }

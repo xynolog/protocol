@@ -1,13 +1,22 @@
 (* What the weaver files share: a file's world, content to annotate, and the
    ways a knowledge base comes to hold a resource and an annotation, each
-   through the Archivist, as a person, a service or a worker records; and
-   what the graph is to hold of the record's view. *)
+   through the Archivist, as a person, a service or a worker records; what
+   the graph is to hold of the record's view; and a Weaver started again
+   with an environment a case is about, exporting to a receiver of the
+   case's own. *)
 
 open Xynolog_conformance
 module W = Weaver_world
 module G = Graph_reader
 
 let str s = `String s
+let strs items = `List (List.map str items)
+let mentions needle text = Re.execp (Re.compile (Re.str needle)) text
+
+(* The world's Weaver, stopped when it runs: a Weaver that must refuse, or
+   one started with another environment, would answer on its health
+   port. *)
+let stopped (w : W.t) = if w.weaver <> None then ignore (W.stop w : int option)
 
 (* [cases] against one Weaver world, under [category]: the file's, made by
    its first case. *)
@@ -195,3 +204,53 @@ let summary health = Check.at health [ "reconcile"; "summary" ]
 
 let count health name =
   Yojson.Safe.Util.to_int (Check.at (summary health) [ name ])
+
+(* ── What it exports ────────────────────────────────────────────────── *)
+
+(* The name of the span of a weave:applied it signals. *)
+let signalled () =
+  Protocol.span_name "bus.emit:{channel}" [ ("channel", "weave:applied") ]
+
+(* The span of a weave:applied it signalled, once [otlp] has received it. *)
+let signal_span (otlp : Otlp.t) =
+  Run.eventually "the span of a mark it signalled" 15.0 (fun () ->
+      Dynarray.find_opt
+        (fun (s : Otlp.span) -> s.name = signalled ())
+        otlp.spans)
+
+(* The names of the metrics [otlp] has received. *)
+let metric_names (otlp : Otlp.t) =
+  strs (List.map fst (Dynarray.to_list otlp.metrics))
+
+(* [run], with a receiver of its own, once the world's Weaver, started again
+   with [env] beside its own (a variable with a value is set, one with none
+   left unset), has had its traffic: what it asks of the record as it
+   starts, a highlight recorded for the case that it is delivered and
+   applies, and the weave:applied it then signals. It is stopped before its
+   receiver is closed: an export that finds no receiver is tried again, and
+   holds the next case up. *)
+let with_env (w : W.t) env run =
+  let otlp = Otlp.start () in
+  Fun.protect ~finally:(fun () ->
+      stopped w;
+      Otlp.close otlp)
+  @@ fun () ->
+  stopped w;
+  W.start w
+    ~launch:
+      {
+        w.base with
+        env =
+          w.base.env
+          @ List.filter_map
+              (fun (name, value) -> Option.map (fun v -> (name, v)) value)
+              (env otlp);
+      };
+  let id = uploaded w "Told of" in
+  ignore (highlighted (W.person w "grace") id "quick" : string);
+  W.caught_up w [ id ];
+  run otlp
+
+(* The variable that has the Weaver export to [otlp]. *)
+let endpoint (otlp : Otlp.t) =
+  ("OTEL_EXPORTER_OTLP_ENDPOINT", Some otlp.endpoint)
