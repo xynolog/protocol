@@ -1,8 +1,11 @@
 (* How a Weaver starts, answers for itself and stops
-   (WEAVER.md § Boot, § Health, § Stopping): what its health reports, what
-   it refuses to start without, that it refuses to start where its settings
-   name another knowledge base than the one at its gateway, and that a
-   gateway it cannot reach ends it. *)
+   (WEAVER.md § Settings, § Boot, § Health, § Stopping): what its health
+   reports, the settings it refuses to start on, what it refuses to start
+   without, that it refuses to start where its settings name another
+   knowledge base than the one at its gateway, and that a gateway it cannot
+   reach ends it. A refusal is held to what WEAVER.md says of it, and not to
+   any words: definitions/tables/service_environment/boot_refusals.ml does
+   not list the Weaver. *)
 
 open Xynolog_conformance
 open Support
@@ -54,17 +57,26 @@ let stops_cleanly (w : W.t) =
   Check.that "it exits with 0" (W.stop w = Some 0);
   W.start w
 
-(* A Weaver launched as [launch] refuses to start: not with 0, and its
-   output says each of [said]. The world's Weaver is started again
-   after. *)
-let refuses ?timeout (w : W.t) launch said =
-  ignore (W.stop w : int option);
+(* A Weaver launched as [launch], with [args] after its command when given,
+   refuses to start: not with 0, and its output says each of [said]. Each
+   of [launches] is one such Weaver, started in turn. The world's Weaver is
+   started again after. *)
+let refuses_each ?timeout (w : W.t) launches =
+  stopped w;
   Fun.protect
     ~finally:(fun () -> W.start w)
     (fun () ->
-      let code, output = W.refused ?timeout w launch in
-      Check.that "it does not exit with 0" (code <> Some 0);
-      List.iter (fun s -> s output) said)
+      List.iter
+        (fun (what, args, launch, said) ->
+          let code, output = W.refused ?timeout ?args w launch in
+          Check.that
+            (Printf.sprintf "%s: it exits with other than 0:\n%s" what output)
+            (code <> Some 0);
+          List.iter (fun s -> s output) said)
+        launches)
+
+let refuses ?timeout ?args (w : W.t) launch said =
+  refuses_each ?timeout w [ ("a Weaver that must refuse", args, launch, said) ]
 
 let contains needle output = Check.contains_text "its output" needle output
 
@@ -72,6 +84,66 @@ let matches pattern output =
   Check.that
     (Printf.sprintf "its output matches /%s/:\n%s" pattern output)
     (Check.matches_re pattern output)
+
+let never value output =
+  Check.that
+    (Printf.sprintf "its output never says %S:\n%s" value output)
+    (not (mentions value output))
+
+(* ── Its settings (WEAVER.md § Settings) ────────────────────────────── *)
+
+(* A path of the case's own in the temporary directory, which names no
+   file yet. *)
+let unused_path () =
+  Filename.concat
+    (Filename.get_temp_dir_name ())
+    (Printf.sprintf "conformance-weaver-%s.json" (Fresh.uuid ()))
+
+let without_config (w : W.t) =
+  refuses_each w
+    [
+      ( "started with no --config",
+        Some (fun _ -> []),
+        w.base,
+        [ contains "--config" ] );
+      ( "started with --config and no path",
+        Some (fun _ -> [ "--config" ]),
+        w.base,
+        [ contains "--config" ] );
+    ]
+
+let unreadable (w : W.t) =
+  let path = unused_path () in
+  refuses ~args:(fun _ -> [ "--config"; path ]) w w.base [ contains path ]
+
+let not_json (w : W.t) =
+  let path = unused_path () in
+  Out_channel.with_open_bin path (fun out ->
+      output_string out "gatewayUrl = \"http://gateway\"\n");
+  Fun.protect
+    ~finally:(fun () -> Sys.remove path)
+    (fun () ->
+      refuses ~args:(fun _ -> [ "--config"; path ]) w w.base [ contains path ])
+
+let lacking_a_member (w : W.t) =
+  refuses w
+    { w.base with document = Edit.remove_at [ "gatewayUrl" ] w.base.document }
+    [ contains "gatewayUrl" ]
+
+(* A password written where the name of its variable belongs is a value of
+   the document: the refusal names the member the document lacks, and never
+   says the password. *)
+let password_in_the_document (w : W.t) =
+  let password = "a-password-" ^ Fresh.hex 8 in
+  refuses w
+    {
+      w.base with
+      document =
+        w.base.document
+        |> Edit.remove_at [ "graph"; "passwordEnv" ]
+        |> Edit.set_at [ "graph"; "password" ] (str password);
+    }
+    [ contains "passwordEnv"; never password ]
 
 let tests implementations =
   in_world implementations "boot"
@@ -85,11 +157,33 @@ let tests implementations =
         "stops when it is told to, and says nothing is wrong by its exit"
         stops_cleanly;
       Case.case
+        "refuses to start without --config naming its document, and says so"
+        without_config;
+      Case.case "refuses to start on a path it cannot read, and names the path"
+        unreadable;
+      Case.case
+        "refuses to start on a document that is not JSON, and names the path"
+        not_json;
+      Case.case
+        "refuses to start on a document without a member its schema requires, \
+         and names the member"
+        lacking_a_member;
+      Case.case
+        "refuses to start on a document that is not its schema's without \
+         saying a value found there: a password written where its variable's \
+         name belongs"
+        password_in_the_document;
+      Case.case
         "refuses to start without its service account, and names what is \
          missing" (fun w ->
-          refuses w
-            (W.with_variable w "XYNOLOG_OIDC_CLIENT_SECRET" None)
-            [ contains "XYNOLOG_OIDC_CLIENT_SECRET" ]);
+          refuses_each w
+            (List.map
+               (fun variable ->
+                 ( "without " ^ variable,
+                   None,
+                   W.with_variable w variable None,
+                   [ contains variable ] ))
+               [ "XYNOLOG_OIDC_CLIENT_ID"; "XYNOLOG_OIDC_CLIENT_SECRET" ]));
       Case.case
         "refuses to start without the graph database's password, and names the \
          variable its settings name" (fun w ->
