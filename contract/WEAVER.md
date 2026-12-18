@@ -61,8 +61,11 @@ it: the launcher for the Weaver it starts, and anyone else to the same schema.
   shared with a reader of the graph. *Held by `weaver/boot`.*
 - **Its service account is `XYNOLOG_OIDC_CLIENT_ID` and
   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment** ([Environment](#environment)).
-  With either missing it refuses to start, and names what is missing.
-  *Held by `weaver/boot`.*
+  With either unset or empty it refuses to start, and names what is missing,
+  as `no-service-account` under `boot` in
+  [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
+  *Held by `weaver/boot`, for the name of what is missing; its words are held
+  by no case.*
 - **The database's password is read from the variable its document names.**
   With that variable unset it refuses to start, and names the variable.
   *Held by `weaver/boot`.*
@@ -89,6 +92,11 @@ Archivist's own surface.
   answers follow a log's and a document's size and so are no bus reads; and the
   catalog over the bus (`browse:resources-requested`, a page at a time). It
   opens no file of the record. *Held by `weaver/repair`.*
+- **A frame on a channel of the record that carries no recorded event is
+  passed by,** and logged, as `frame-unrecorded` in
+  [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml). Which log it
+  was of cannot be said, so nothing is done for it: the next sweep reads the
+  record. *Held by `weaver/tests/test_weaver.py`.*
 - **It answers one command,** `weave:rebuild` ([Rebuild](#rebuild)), and
   emits one signal, `weave:applied` ([What it has applied](#what-it-has-applied)).
   *Held by `weaver/repair`.*
@@ -284,9 +292,17 @@ holds what the Weaver once applied to it.
   record,** and calls the resource divergent when: the graph has no such
   resource (`missing-node`); its archived flag differs (`archived-mismatch`);
   its entity types differ (`entity-types-mismatch`); the graph and the record
-  do not hold the same annotations of it (`annotation-set-mismatch`); or an
-  annotation in the graph is not what the graph is to hold of the record's
-  (`annotation-content-mismatch`). *Held by `weaver/repair`.*
+  do not hold the same annotations of it (`annotation-set-mismatch`); the
+  record states no creator of an annotation in the graph
+  (`annotation-creator-unrecorded`); or an annotation in the graph is not what
+  the graph is to hold of the record's (`annotation-content-mismatch`).
+  *Held by `weaver/tests/test_weaver.py` and `weaver/repair`, but for
+  `annotation-creator-unrecorded`, which is held by no case.*
+- **Every divergent resource is logged as a warning, with the resource and the
+  reason,** in the words of the reason's `divergent` row in
+  [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
+  *Held by `weaver/tests/test_weaver.py`, for each reason but
+  `annotation-creator-unrecorded`.*
 - **A graph the Weaver has just built is not divergent.** Whatever the record's
   read answers that the graph stores, the fold stored, and whatever the read
   adds of its own, the graph does not hold.
@@ -322,6 +338,11 @@ holds what the Weaver once applied to it.
   end, refused events among them, and `weave:rebuild-failed` when one stopped
   at an event it could not apply,** or the record could not be read.
   *Held by `weaver/repair` and `weaver/tests/test_weaver.py`.*
+- **A `weave:rebuild` whose payload is not its channel's is passed by:**
+  nothing is rebuilt and nothing is answered, and it is logged with its first
+  fault, as `rebuild-malformed` in
+  [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
+  *Held by `weaver/tests/test_weaver.py`.*
 
 ## Health
 

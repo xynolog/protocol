@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 326
+let classified_on_the_model = 327
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3327,6 +3327,27 @@ let () =
                          failwith
                            "the first boot refusal is the Librarian's own")
                    t.librarian_messages.boot;
+             };
+         }))
+    "/boot/0/bootRefusal: unheard-of is no refusal of \
+     service-environment/boot-refusals.json";
+  refuses ~why:"has the Weaver share a boot refusal no service states"
+    "weaver/messages.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           weaver_messages =
+             {
+               t.weaver_messages with
+               boot =
+                 nth 0
+                   (function
+                     | Tables.Weaver_messages.Shared_boot_refusal b ->
+                         Tables.Weaver_messages.Shared_boot_refusal
+                           { b with boot_refusal = "unheard-of" }
+                     | Own_boot_refusal _ ->
+                         failwith "the first boot refusal is the Weaver's own")
+                   t.weaver_messages.boot;
              };
          }))
     "/boot/0/bootRefusal: unheard-of is no refusal of \
