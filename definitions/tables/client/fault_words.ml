@@ -9,10 +9,11 @@ let v =
          (definitions/schemas/client/types/fault.ml), word for word: the words \
          a refusal of a frame, a payload, an answer or a job's params ends \
          with, and what the `refusals` module's `faultSaid` gives \
-         (definitions/tables/client/surface.ml). A fault is said by the row of \
-         its `reason` that is of a member where its `member` is not empty, and \
-         of the value itself where it is. No row says that the value itself is \
-         lacking: what is lacking is a member, which the fault names.";
+         (definitions/tables/client/surface.ml). A fault's `reason` picks its \
+         row, and `ofMember` picks between two rows of one reason: `true` is a \
+         fault whose `member` is not empty, `false` one of the value itself, \
+         whose `member` is empty. `lacks` has one row, since what a value \
+         lacks is always a member of it, which the fault names.";
       faults =
         [
           {
