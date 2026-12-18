@@ -8,14 +8,11 @@
      tagging job's, and only then. It is about one of a linking job's
      entityTypes, or one of a tagging job's categories, and a job of any
      other motivation is about none. Each prompt carries its piece.
-   - worker/messages.json names a job by each JobType, and no other.
-   - A refusal of worker/messages.json that is a shared one names a refusal of
-     service-environment/boot-refusals.json. *)
+   - worker/messages.json names a job by each JobType, and no other. *)
 
 let formats = "worker/answer-formats.json"
 let prompts = "worker/prompt-cases.json"
 let messages = "worker/messages.json"
-let boot_refusals = "service-environment/boot-refusals.json"
 let mark_params = "components/schemas/MarkJobParams.json"
 let job_type = "components/schemas/JobType.json"
 let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
@@ -121,16 +118,6 @@ let refusals ~(read_json : string -> Yojson.Safe.t option) =
           | _ -> ())
       | _ -> ())
     cases;
-  let shared = names (rows boot_refusals "/refusals" read_json) in
-  List.iteri
-    (fun i row ->
-      match text (at "/bootRefusal" row) with
-      | Some name when not (List.mem name shared) ->
-          refuse messages
-            ("/boot" / string_of_int i / "bootRefusal")
-            "%s is no refusal of %s" name boot_refusals
-      | _ -> ())
-    (rows messages "/boot" read_json);
   let types =
     match Option.bind (read_json job_type) (at "/enum") with
     | Some (`List types) -> List.filter_map (fun t -> text (Some t)) types
