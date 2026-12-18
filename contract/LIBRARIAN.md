@@ -398,7 +398,7 @@ search as what each store answers and the page that follows, and is the rule.
   name answers the text: a name that is the text, then one that begins with
   it, then one that has every word of it, then the rest; within each, the
   newest first, and by id where two were made at one moment.
-  *Held by `librarian/tests/test_search_cases.py` and `librarian/search`, and by `images/shared/python/graph/tests/contract.py`, for what matches and the order.*
+  *Held by `librarian/tests/test_search_cases.py` and `librarian/search`, and by `images/shared/python/graph/tests/store_cases.py`, for what matches and the order.*
 - **A graph that fails fails the search,** on the failure channel.
   *Held by `librarian/tests/test_search_cases.py`.*
 - **Where the graph's total is more than 0, or the offset is more than 0,

@@ -191,9 +191,8 @@ a store answers after what it was told, as every store must answer it.
   another's link goes to it; a listing is filtered, searched and ordered as
   it says; annotations are answered newest first; a connection is made by a
   reference alone; and entity types are counted the most first.
-  *Held by no case: no runner reads the table yet.
-  `images/shared/python/graph/tests/contract.py` holds the in-memory store
-  to much of it.*
+  *Held by `images/shared/python/graph/tests/store_cases.py`, for the
+  in-memory store and for a Neo4j.*
 
 ### Order
 
