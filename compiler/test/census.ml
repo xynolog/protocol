@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 325
+let classified_on_the_model = 326
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3341,13 +3341,41 @@ let () =
                t.inference_provider_keys with
                providers =
                  t.inference_provider_keys.providers
-                 @ [ ("mistral", Tables.Inference_provider_keys.Always) ];
+                 @ [
+                     ( "mistral",
+                       {
+                         Tables.Inference_provider_keys.key = Always;
+                         called = "Mistral";
+                       } );
+                   ];
              };
          }))
     "/providers: the providers are \
      [anthropic,google,llamacpp,mistral,ollama,openai,together,vllm], and \
      InferenceProvider's are \
      [anthropic,google,llamacpp,ollama,openai,together,vllm]";
+  refuses ~why:"calls two inference providers one name"
+    "inference/provider-keys.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           inference_provider_keys =
+             {
+               t.inference_provider_keys with
+               providers =
+                 List.map
+                   (fun (name, provider) ->
+                     if name = "ollama" then
+                       ( name,
+                         {
+                           provider with
+                           Tables.Inference_provider_keys.called = "Anthropic";
+                         } )
+                     else (name, provider))
+                   t.inference_provider_keys.providers;
+             };
+         }))
+    "/providers/ollama/called: Anthropic is what anthropic is called";
   refuses ~why:"states how a provider EmbeddingConfig lacks is asked"
     "embedding/requests.json"
     (tables (fun (t : Tables.t) ->
@@ -4332,11 +4360,12 @@ let () =
      disagree with, a base64 case RFC 4648 disagrees with, a channel a service \
      follows or applies that the registry lacks or records otherwise than its \
      table says, a service's own row of a message every service logs, an \
-     inference provider whose key is unsaid or one InferenceProvider lacks, a \
-     shape case its schema disagrees with, a server URL its variables disagree \
-     with, a malformed or ambiguous path, a path parameter undeclared or \
-     unnamed, a parameter or an operationId twice, a response keyed by no \
-     status, an operation without the 2xx or the 4xx it owes, a timing \
-     overridden where nothing is or where another is, an integer with no \
-     maximum or one past 2^53 - 1, or a protocol fact left to the code; and it \
-     reads each value as the type its schema states"
+     inference provider whose key is unsaid or one InferenceProvider lacks, \
+     two inference providers called one name, a shape case its schema \
+     disagrees with, a server URL its variables disagree with, a malformed or \
+     ambiguous path, a path parameter undeclared or unnamed, a parameter or an \
+     operationId twice, a response keyed by no status, an operation without \
+     the 2xx or the 4xx it owes, a timing overridden where nothing is or where \
+     another is, an integer with no maximum or one past 2^53 - 1, or a \
+     protocol fact left to the code; and it reads each value as the type its \
+     schema states"

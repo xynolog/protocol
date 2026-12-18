@@ -73,7 +73,7 @@ the name each clause gives it.
   *Held by `worker-service/boot`.*
 - **B4.** A provider's key is named, not stated: an engine's `apiKeyEnv` is
   the name of the environment variable that holds it. Which providers take a
-  key is
+  key, and what each is called, is
   [`definitions/tables/inference/provider_keys.ml`](../definitions/tables/inference/provider_keys.ml)'s
   to say. When the variable an engine names is unset or empty, the service is
   refused, `api-key-unset`, and exits with status 1. The line says which
@@ -713,7 +713,7 @@ deterministic, so that no attempt is spent on them again.
   status from 500 up), and deterministic for any other status of 400 or more.
   The error says what the provider said, its status and its body:
   `ollama-refused` on an Ollama engine, `anthropic-refused` on an Anthropic
-  one. On an Ollama engine the request is not made again within the attempt;
+  one, which says it in the words of the `said` row `anthropic`. On an Ollama engine the request is not made again within the attempt;
   on an Anthropic engine it may be ([F10](#failures)), and the job fails by
   the last answer. A generation that fails with no status has no class: a
   connection that ends unanswered.
@@ -795,7 +795,8 @@ deterministic, so that no attempt is spent on them again.
   own, so that its failure reads as the provider's choice and not as the job
   breaking. Its error, `withheld`, says that the answer was withheld and what
   the provider said of why: the answer's `stop_details.category` and
-  `stop_details.explanation`, either of which may be null. The request is
+  `stop_details.explanation`, either of which may be null, in the words of
+  the `stopDetails` rows `category` and `explanation`. The request is
   not made again, and the job says it
   will not be retried, whatever budget it has left ([JOBS.md §
   Retries](./JOBS.md#retries)).

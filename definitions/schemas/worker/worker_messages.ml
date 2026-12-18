@@ -244,6 +244,69 @@ let v =
                     ~required:[ "name"; "situation"; "said" ]
                     ~additional_properties:(Boolean_schema false) ())
                ~min_items:1 () );
+           ( "said",
+             Author.schema
+               ~description:
+                 "Each `{said}` of `anthropic-refused`: what a provider's \
+                  refusal says."
+               ~type_:[ Array ]
+               ~items:
+                 (Author.schema ~type_:[ Object ]
+                    ~properties:
+                      [
+                        ( "name",
+                          Author.schema ~description:"The situation's name."
+                            ~type_:[ String ] ~min_length:1
+                            ~pattern:"^[a-z][a-z-]*[a-z]$" () );
+                        ( "situation",
+                          Author.schema
+                            ~description:
+                              "When it is written, and what fills each \
+                               `{name}` of its text."
+                            ~type_:[ String ] ~min_length:1 () );
+                        ( "said",
+                          Author.schema
+                            ~description:
+                              "What the refusal says. A `{name}` in it is \
+                               filled with what the row's `situation` names, \
+                               and nothing else in it varies."
+                            ~type_:[ String ] ~min_length:1 () );
+                      ]
+                    ~required:[ "name"; "situation"; "said" ]
+                    ~additional_properties:(Boolean_schema false) ())
+               ~min_items:1 () );
+           ( "stopDetails",
+             Author.schema
+               ~description:
+                 "Each part of `withheld`'s `{why}`, in the order of its rows: \
+                  a part is there where its `situation` holds, and `{why}` is \
+                  empty where none does."
+               ~type_:[ Array ]
+               ~items:
+                 (Author.schema ~type_:[ Object ]
+                    ~properties:
+                      [
+                        ( "name",
+                          Author.schema ~description:"The situation's name."
+                            ~type_:[ String ] ~min_length:1
+                            ~pattern:"^[a-z][a-z-]*[a-z]$" () );
+                        ( "situation",
+                          Author.schema
+                            ~description:
+                              "When it is written, and what fills each \
+                               `{name}` of its text."
+                            ~type_:[ String ] ~min_length:1 () );
+                        ( "said",
+                          Author.schema
+                            ~description:
+                              "The part. A `{name}` in it is filled with what \
+                               the row's `situation` names, and nothing else \
+                               in it varies."
+                            ~type_:[ String ] ~min_length:1 () );
+                      ]
+                    ~required:[ "name"; "situation"; "said" ]
+                    ~additional_properties:(Boolean_schema false) ())
+               ~min_items:1 () );
            ( "logged",
              Author.schema
                ~description:
@@ -269,6 +332,8 @@ let v =
            "factory";
            "details";
            "waits";
+           "said";
+           "stopDetails";
            "logged";
          ]
        ~additional_properties:(Boolean_schema false) ())

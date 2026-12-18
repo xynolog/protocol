@@ -12,15 +12,16 @@ let v =
          refused where none is given (definitions/tables/worker/messages.ml's \
          `key-required`). The companies' APIs always take one. A llama.cpp \
          server and a vLLM server take one where whoever runs it set one. An \
-         Ollama takes none.";
+         Ollama takes none. `called` is what a service's words call a \
+         provider, `key-required`'s `{called}` among them.";
       providers =
         [
-          ("anthropic", Always);
-          ("google", Always);
-          ("llamacpp", Where_set);
-          ("ollama", Never);
-          ("openai", Always);
-          ("together", Always);
-          ("vllm", Where_set);
+          ("anthropic", { key = Always; called = "Anthropic" });
+          ("google", { key = Always; called = "Google" });
+          ("llamacpp", { key = Where_set; called = "llama.cpp" });
+          ("ollama", { key = Never; called = "Ollama" });
+          ("openai", { key = Always; called = "OpenAI" });
+          ("together", { key = Always; called = "Together" });
+          ("vllm", { key = Where_set; called = "vLLM" });
         ];
     }
