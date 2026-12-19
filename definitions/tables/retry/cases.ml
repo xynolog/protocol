@@ -81,6 +81,14 @@ let v =
           Job { why = "408 is a timeout"; status = 408; retries = true };
           Job
             {
+              why =
+                "409 is a conflict with what something else holds just then: \
+                 by the next attempt it may have let go";
+              status = 409;
+              retries = true;
+            };
+          Job
+            {
               why = "429 is the server saying not now";
               status = 429;
               retries = true;

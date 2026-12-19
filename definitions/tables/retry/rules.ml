@@ -25,7 +25,7 @@ let v =
          `codes`. No rule retries 401: a refused credential is renewed before \
          any rule is asked.";
       boot = { statuses = [ 429; 503; 504 ] };
-      job = { statuses = [ 408; 429 ]; status_from = 500 };
+      job = { statuses = [ 408; 409; 429 ]; status_from = 500 };
       transport =
         {
           statuses = [ 408; 413; 429; 500; 502; 503; 504 ];
