@@ -20,7 +20,13 @@ the worker-service conformance suite
 that fails when a Worker service breaks it: `worker-service/<case>` is the
 file `<case>.ml` there. The suite starts the service as a process and
 meets it only at its boundary, so the same cases judge every implementation. A
-rule marked "Held by no case" is one nothing checks.
+rule marked "Held by no case" is one nothing checks. The suite plays Ollama and
+Anthropic, and **none of the other providers**: what is said below of a Google,
+an OpenAI or a Together engine is held only by
+[`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml),
+every case of which an implementation's own tests run, failing on one they do
+not know. Those of the Rust drivers are
+`images/packages/rust/inference-drivers/tests/driver_cases/main.rs`.
 
 **What this document does not cover.** The budget of an Anthropic model whose
 `contextTokens` leave 64 tokens or fewer to read once its `maxOutputTokens`
@@ -86,13 +92,16 @@ the name each clause gives it.
   `openai` or `together` is made with what a model catalogue says of its
   model, which those providers' APIs do not: the document's `modelCatalogue`
   is the catalogue file's path, which every document states, and the service
-  refuses to start, by that member, where the file cannot be read and where it
-  states nothing of the engine's model, `catalogue-refused`, which carries
-  `catalogue-unreadable` or `catalogue-lacks-model`. No other engine has the
-  file read. An implementation that makes no client of an engine's provider
-  refuses to start by `knowledgeBases[<k>].engines[<index>].engine.provider`,
-  `provider-unmade`, which carries `not-made`: it serves only a document
-  whose every engine it can make.
+  refuses to start, by that member, where the file cannot be read, where it
+  states nothing of the engine's model, and where the least reasoning effort
+  it names of the model is one the provider has no level for
+  ([D26](#the-request)): `catalogue-refused`, which carries
+  `catalogue-unreadable`, `catalogue-lacks-model` or `effort-unsendable`. No
+  other engine has the file read. An implementation that makes no client of an
+  engine's provider, or that can make none, refuses to start by
+  `knowledgeBases[<k>].engines[<index>].engine.provider`, `provider-unmade`,
+  which carries `not-made` or `unready`: it serves only a document whose every
+  engine it can make.
   *Held by `worker-service/boot`, for a variable that is not set and for a document that states no catalogue, by `worker/tests/test_service.py` and `images/shared/python/inference/tests/test_factory.py`, for a key or a catalogue, and by no case, for `provider-unmade`.*
 - **B5.** All of the above is settled before anything is dialled. A service
   that refuses to start has asked nothing of the issuer, the gateway or a
@@ -296,6 +305,34 @@ each of its models can take.
   `acceptsTemperature` is `false`: under that version of its API, the
   provider refuses a `temperature` on every model.
   *Held by `worker-service/limits`, `worker-service/on_anthropic`.*
+- **M6.** A Google model's limits are asked of its provider in one request,
+  `GET <baseUrl>/v1beta/models/<model>`, `<model>` the model's name as one
+  segment of the path, a `/` in it written `%2F`, with the engine's key as
+  `x-goog-api-key`, as every request of a Google engine carries it. Its
+  `inputTokenLimit` is stated as `contextTokens` and its `outputTokenLimit` as
+  `maxOutputTokens`, each a ceiling of its own, and neither is taken from
+  anything else: an answer without both, or with one that is no whole number
+  of at least 1, states no limits ([F14](#failures)). `acceptsTemperature` is
+  what the model catalogue ([B4](#configuration)) says of the model, and is
+  left out where it says nothing.
+  *Held by the `limits` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), which each implementation's own tests run.*
+- **M7.** An OpenAI model's limits are the model catalogue's, and its provider,
+  which states none, is asked nothing. `acceptsTemperature` is `false` where
+  the catalogue says the model takes no temperature, and where the least
+  reasoning effort it names is not `none`, since such a model is sent none
+  ([D24](#the-request)); otherwise it is what the catalogue says, and is left
+  out where it says nothing.
+  *Held as [M6](#limits) is.*
+- **M8.** A Together model's window is asked of its provider in one request,
+  `GET <baseUrl>/models`, with the engine's key as `Authorization: Bearer
+  <key>`, as every request of a Together engine carries it. The answer is an
+  array, and the model's entry in it the one whose `id` is the model:
+  `contextTokens` is its `context_length`, or, where that is no whole number
+  of at least 1, the window the model catalogue states, which the service logs,
+  `together-window`. `maxOutputTokens` is what the catalogue says the model
+  writes, or `contextTokens` where that is less. `acceptsTemperature` is as
+  [M6](#limits) says.
+  *Held as [M6](#limits) is.*
 
 ## What a job reads
 
@@ -380,6 +417,85 @@ job is one unit for each of its `categories`.
   the lesser of itself and `floor(output / 2)`. `max_tokens` is `output`, and
   there is no `num_ctx`.
   *Held by `worker-service/on_anthropic`.*
+- **D22.** On a Google, an OpenAI or a Together engine the budget is
+  [D3](#the-request)'s where the model's `maxOutputTokens` is not less than
+  its `contextTokens`, the two then sharing one window. Otherwise it is
+  [D21](#the-request)'s, with 9000 in the place of 10666, these providers
+  stating no rate; and where that leaves no `input`, because the ceiling all
+  but fills the window, it is [D3](#the-request)'s. The length asked for is
+  `output`, and there is no `num_ctx`.
+  *Held by the `budget` cases of [`definitions/tables/worker/chunk_plan_cases.ml`](../definitions/tables/worker/chunk_plan_cases.ml), which each implementation's own tests run.*
+- **D23.** On a Google engine a generation is `POST
+  <baseUrl>/v1beta/models/<model>:generateContent`, `<model>` as [M6](#limits)
+  writes it, with `contents` (one, of `role` `user`, whose one part's `text`
+  is the prompt), `store` `false`, so that nothing of it is kept, and
+  `generationConfig`: `maxOutputTokens`, the length; `temperature`, where the
+  model catalogue says the model takes one, and not where it says otherwise or
+  nothing; and `thinkingConfig`, the least thinking the catalogue says the
+  model can be given. That is a `thinkingBudget` of 0 where its thinking can
+  be turned off or its least budget is 0; otherwise a `thinkingLevel`, the
+  least of the efforts named, in capitals; otherwise a `thinkingBudget` of its
+  least budget; and nothing where the catalogue names none of these. The two
+  are never sent together. When the answer is to be an array of objects it has
+  also `responseMimeType` `application/json` and `responseJsonSchema`,
+  `{"type": "array", "items": <schema>}`, with [D1](#the-request)'s
+  `<schema>`. Nothing else is sent.
+  *Held by the `requests` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), which each implementation's own tests run.*
+- **D24.** On an OpenAI engine a generation is `POST <baseUrl>/responses`,
+  with the engine's key as `Authorization: Bearer <key>`: `model`, `input`
+  (the prompt), `max_output_tokens` (the length), `store` `false`,
+  `reasoning`, `{"effort": <effort>}`, where the model catalogue names the
+  model's efforts, `<effort>` the least of them; and `temperature`, where the
+  catalogue says the model takes one and no effort but `none` is sent. When
+  the answer is to be an array of objects it has also `text`, `{"format":
+  {"type": "json_schema", "name": "elements", "strict": true, "schema":
+  <object>}}`. The provider holds a reply to an object whose every property
+  is required, so `<object>` has one property, `elements`, the array, whose
+  element is [D1](#the-request)'s `<schema>` with every property required,
+  and one it does not require taking null too. The array is read out of the
+  answer's `elements`, and a property that is null in it, and that `<schema>`
+  does not require, is left out. Nothing else is sent.
+  *Held as [D23](#the-request) is, and by the `answers` of the same table.*
+- **D25.** On a Together engine a generation is `POST
+  <baseUrl>/chat/completions`, with `model`, `messages` (one, of `role`
+  `user`, whose `content` is the prompt), `max_tokens` (the length),
+  `temperature` as [D23](#the-request) says, and the least thinking the model
+  catalogue says the model can be given: `reasoning` `{"enabled": false}`
+  where its thinking can be turned off, and otherwise `reasoning_effort`, the
+  least of the efforts named, where it names any. When the answer is to be an
+  array of objects it has also `response_format`, `{"type": "json_schema",
+  "json_schema": {"name": "elements", "schema": {"type": "array", "items":
+  <schema>}}}`, with [D1](#the-request)'s `<schema>`. Nothing else is sent.
+  *Held as [D23](#the-request) is.*
+- **D26.** The efforts of [D23 to D25](#the-request) are, from the least,
+  `none`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. Google's API
+  has no level for `none` or `max`: where one of those is the least the
+  catalogue names, and nothing else [D23](#the-request) says comes before it,
+  no client is made for the model, and the service refuses to start,
+  `catalogue-refused`, which carries `effort-unsendable`
+  ([B4](#configuration)).
+  *Held by the `unmade` and the `requests` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), which each implementation's own tests run.*
+- **D27.** The answer of a generation on a Google, an OpenAI or a Together
+  engine is one text, and why the model stopped is in the words `end_turn`,
+  for one that finished, `max_tokens`, for one cut off, and otherwise the
+  provider's own, or `unknown` where it states none.
+  - Google's text is its one candidate's parts, those of `thought` `true`
+    aside, joined. Its `finishReason` `STOP` is `end_turn`, and `MAX_TOKENS`
+    `max_tokens`.
+  - OpenAI's text is the one `output_text` of the messages of its `output`
+    whose `phase` is `final_answer` or not stated. Its `status` `completed` is
+    `end_turn`. `incomplete` is `max_tokens` for the reason
+    `max_output_tokens`, and for another that reason, or `incomplete` where
+    none is stated.
+  - Together's text is its one choice's `message.content`. Its
+    `finish_reason` `stop` or `eos` is `end_turn`, and `length` `max_tokens`.
+
+  An answer of more than one text is none ([F4](#failures)). What the provider
+  counts is read of `promptTokenCount` and of `candidatesTokenCount` and
+  `thoughtsTokenCount` together, either of which stated alone is the whole; of
+  `input_tokens` and `output_tokens`; and of `prompt_tokens` and
+  `completion_tokens`. What it does not state is not counted.
+  *Held by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), which each implementation's own tests run.*
 
 ### Pieces
 
@@ -603,7 +719,7 @@ be written in, unless that is English.
   `language` as for a comment.
   *Held by `worker-service/assessing`, `worker-service/prompts`.*
 - **K4.** A **linking** job takes its entity types one at a time, in the job's
-  order, on an Ollama model, and four at a time on an Anthropic one
+order, on an Ollama model, and four at a time on any other
   ([K8](#the-five-kinds-of-mark-job)). For each piece it makes two
   generations: the extraction, an array of its motivation's element, asking
   for names only unless the job has `includeDescriptiveReferences`; and a
@@ -629,8 +745,9 @@ be written in, unless that is English.
   checks nothing: one cut off, one of no element or of more than one, and
   one whose element has no whole number of 0 or more as its `count` answer
   none. What its piece found is kept, and the job's result counts the piece
-  in `uncheckedPieces`. A job whose provider checks no yield has none.
-  *Held by `worker-service/linking`.*
+  in `uncheckedPieces`. A job whose provider checks no yield has none: those
+  of Anthropic, Google, Ollama, OpenAI and Together each check it.
+  *Held by `worker-service/linking`, and, for Google, OpenAI and Together, by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **K7.** A **tagging** job takes its `categories` one at a time, in the job's
   order, each over the whole text. Its prompt states the schema the dispatcher
   handed over with the job (its `name`, `description` and `domain`) and the
@@ -640,13 +757,13 @@ be written in, unless that is English.
   `language` as for a comment; and the schema's `id` as `value`, `purpose`
   `classifying` and `format` `text/plain`.
   *Held by `worker-service/tagging`, `worker-service/prompts`.*
-- **K8.** On an Anthropic engine a linking job has up to four of its entity
-  types with the model at once: the job's first four, and each of the others
-  when one before it is finished. Each type is done as
-  [K4](#the-five-kinds-of-mark-job) says, its count a generation with the
-  count's `output_config` and a `max_tokens` of 32. So what the job asks its model,
+- **K8.** On an engine of any provider but Ollama a linking job has up to four
+  of its entity types with the model at once: the job's first four, and each
+  of the others when one before it is finished. Each type is done as
+  [K4](#the-five-kinds-of-mark-job) says, its count a generation that asks for
+  the count's element and a length of 32. So what the job asks its model,
   commits and checkpoints comes in no fixed order across its types.
-  *Held by `worker-service/on_anthropic`.*
+  *Held by `worker-service/on_anthropic`, and, for the other providers, by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 
 ## Declines
 
@@ -711,26 +828,29 @@ deterministic, so that no attempt is spent on them again.
   [`definitions/tables/worker/failure_class_cases.ml`](../definitions/tables/worker/failure_class_cases.ml)
   states it: transient for a status the job rule retries (408, 429, and every
   status from 500 up), and deterministic for any other status of 400 or more.
-  The error says what the provider said, its status and its body:
-  `ollama-refused` on an Ollama engine, `anthropic-refused` on an Anthropic
-  one, which says it in the words of the `said` row `anthropic`. On an Ollama engine the request is not made again within the attempt;
-  on an Anthropic engine it may be ([F10](#failures)), and the job fails by
-  the last answer. A generation that fails with no status has no class: a
-  connection that ends unanswered.
-  *Held by `worker-service/failures`, `worker-service/on_anthropic`.*
+  The error says what the provider said, its status and its body's words:
+  `refused`. On an Ollama engine the request is not made again within the
+  attempt; on an engine of any other provider it may be ([F10](#failures)),
+  and the job fails by the last answer. A generation that fails with no status
+  has no class: a connection that ends with no whole answer,
+  `generation-unanswered`.
+  *Held by `worker-service/failures`, `worker-service/on_anthropic`, and by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **F4.** An answer that cannot be read, from a model that finished, has no
   class, `unreadable`: one that is not JSON, one that is JSON and not an
-  array, and one with nothing in it. So has an Ollama engine's answer whose
-  body is not a JSON object: its detail is `not-an-object`, and its
-  `{stopReason}` is `unknown`. The job fails so only once smaller pieces
+  array, and one with nothing in it. So has an answer whose body is not a
+  JSON object: its detail is `not-an-object`, and its `{stopReason}` is
+  `unknown`. So has an answer that holds more than the one asked for,
+  `several`, and an OpenAI engine's that is JSON and not the object asked for,
+  `no-elements` ([D24](#the-request)). The job fails so only once smaller pieces
   have been asked about as [F7](#failures) says: over a text that fits one
   piece, the text, the first of its halves, and the first half of that, three
   requests in all. An answer with nothing in it cannot be read whatever was
   asked for: a `yield` job whose model answers nothing fails so, and uploads
   nothing.
-  *Held by `worker-service/failures`, `worker-service/on_anthropic`.*
+  *Held by `worker-service/failures`, `worker-service/yield`, `worker-service/on_anthropic`, and by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **F5.** An answer the model was cut off in (Ollama's `done_reason`
-  `length`, Anthropic's `stop_reason` `max_tokens`) is not used, whatever it
+  `length`, Anthropic's `stop_reason` `max_tokens`, and what
+  [D27](#the-request) says is `max_tokens`) is not used, whatever it
   carried. Over a piece that cannot be cut smaller the same request is made a
   second time, and no more; cut off again, the job fails as deterministic.
   *Held by `worker-service/failures`, `worker-service/on_anthropic`.*
@@ -763,69 +883,95 @@ deterministic, so that no attempt is spent on them again.
   ended, and when no smaller piece is to be asked for instead
   ([F6](#failures)) the job fails as transient. While a detection awaits a
   generation, it reports where it stands again every fifteen seconds. On an
-  Anthropic engine the ten minutes are of every asking of the one generation
-  ([F10](#failures)) and of the waits between them.
-  *Held by no case.*
-- **F10.** An Anthropic engine asks again, within the attempt, for a request
-  its provider refused with 408, 409, 429 or a status of 500 or more, and for
-  one whose connection ended unanswered: the same request, twice more at
-  most, three askings in all. This is so of every request it makes: a
-  generation, and the one that learns a model's limits ([M5](#limits)). A
-  request answered on a later asking is answered, and nothing is said of the
-  refusals before it. One refused or ended all three
-  times fails as [F3](#failures) says of a generation, and as
+  engine of any provider but Ollama the ten minutes are of every asking of the
+  one generation ([F10](#failures)) and of the waits between them. On a
+  Google, an OpenAI or a Together engine nothing shorter bounds an answer; a
+  connection not made within ten seconds has ended unanswered, and so has a
+  request that learns a model's limits whose provider says nothing for a
+  minute.
+  *Held by no case, but for the ten seconds and the minute, by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
+- **F10.** An engine of any provider but Ollama asks again, within the
+  attempt, for a request its provider refused with 408, 409, 429 or a status
+  of 500 or more, and for one whose connection ended unanswered: the same
+  request, twice more at most, three askings in all. This is so of every
+  request it makes: a generation, and the one that learns a model's limits
+  ([M5, M6 and M8](#limits)). A request answered on a later asking is
+  answered, and nothing is said of the refusals before it. One refused or
+  ended all three times fails as [F3](#failures) says of a generation, and as
   [F14](#failures) says of a request that learns a model's limits. A request
   refused with any other status is not made again, and neither is one whose
   refusal says to wait longer than two minutes ([F11](#failures)).
-  *Held by `worker-service/on_anthropic`.*
-- **F11.** Before it asks again an Anthropic engine waits: as long as the
-  refusal says, when it says and that is two minutes or less; and otherwise at
-  least three eighths of a second before the second asking and at least three
+  *Held by `worker-service/on_anthropic`, and by the `askings` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
+- **F11.** Before it asks again such an engine waits: as long as the refusal
+  says, when it says and that is two minutes or less; and otherwise at least
+  three eighths of a second before the second asking and at least three
   quarters before the third. A refusal says how long by its `retry-after-ms`,
-  in milliseconds, or by its `retry-after`, in seconds or as a date. One that
-  says longer than two minutes is not waited, and the request is not made
+  in milliseconds, or by its `retry-after`, in seconds or as a date. Google's
+  says it in its body: where neither header is there, by the `retryDelay`, in
+  seconds with an `s` after them, of the `google.rpc.RetryInfo` among its
+  `error.details`. One that says longer than two minutes is not waited, and the request is not made
   again: the job fails by that refusal at once, as [F3](#failures) says of a
   generation and [F14](#failures) of a request that learns a model's limits,
-  and its error says, beside what the provider said, the wait it stated, as
-  the header stated it: `wait-stated`.
-  *Held by `worker-service/on_anthropic`.*
-- **F12.** An answer the provider withheld (Anthropic's `stop_reason`
-  `refusal`) is not used, whatever it carried: no annotation is made from it
-  and no document is kept of it. The job fails as withheld, a class of its
-  own, so that its failure reads as the provider's choice and not as the job
-  breaking. Its error, `withheld`, says that the answer was withheld and what
-  the provider said of why: the answer's `stop_details.category` and
-  `stop_details.explanation`, either of which may be null, in the words of
-  the `stopDetails` rows `category` and `explanation`. The request is
+  and its error says, beside what the provider said, the wait it stated, as the refusal
+  stated it: `wait-stated`. Nothing else of a refusal is heard, an
+  `x-should-retry` among it.
+  *Held as [F10](#failures) is.*
+- **F12.** An answer the provider withheld is not used, whatever it carried:
+  no annotation is made from it and no document is kept of it. The job fails
+  as withheld, a class of its own, so that its failure reads as the provider's
+  choice and not as the job breaking. Its error, `withheld`, says that the
+  answer was withheld, the provider's word for why, and what else it said of
+  it, in the words of the `stopDetails` rows.
+  - Anthropic withholds with a `stop_reason` of `refusal`, and says why in
+    `stop_details.category` and `stop_details.explanation`, either of which
+    may be null.
+  - Google withholds with a `promptFeedback.blockReason`, of the prompt, and
+    otherwise with a `finishReason` of `SAFETY`, `RECITATION`, `LANGUAGE`,
+    `BLOCKLIST`, `PROHIBITED_CONTENT`, `SPII`, `ESCALATION` or
+    `PUP_LIMITED_DISABLED`, and says why in `finishMessage`.
+  - OpenAI withholds with a part of `type` `refusal` in the place of the text,
+    with a `status` of `incomplete` for the reason `content_filter`, and with
+    a `status` of `failed` whose `error.code` is `invalid_prompt`,
+    `bio_policy`, `misalignment_policy_violation` or
+    `image_content_policy_violation`.
+  - Ollama and Together have no such answer.
+
+  The request is
   not made again, and the job says it
   will not be retried, whatever budget it has left ([JOBS.md §
   Retries](./JOBS.md#retries)).
-  *Held by `worker-service/on_anthropic`, and by `images/shared/python/inference/tests/test_anthropic.py`, for what the provider said of why.*
+  *Held by `worker-service/on_anthropic`, by `images/shared/python/inference/tests/test_anthropic.py`, for what Anthropic said of why, and by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **F13.** A job that needs an array of objects from a model not known to hold
   a reply to a schema fails as deterministic, with no generation asked for. No
   attempt changes what is known of the model, so the job says it will not be
-  retried, whatever budget it has left. Its error, `no-structured-outputs`,
-  names the model. On an Anthropic engine that is a model that does not report
-  `capabilities.structured_outputs.supported` as `true` ([D20](#the-request));
+  retried, whatever budget it has left. Its error names the model. On an
+  Anthropic engine that is a model that does not report
+  `capabilities.structured_outputs.supported` as `true` ([D20](#the-request)),
+  `no-structured-outputs`; on a Google, an OpenAI or a Together engine, one
+  the model catalogue does not say it of, `catalogue-no-structured-outputs`;
   an Ollama engine refuses no model. Every `mark` job needs such an array. A
   `yield` job needs none, and is done on such a model all the same.
-  *Held by `worker-service/on_anthropic`.*
-- **F14.** A job whose engine cannot learn its model's limits ([M2 and
-  M5](#limits)) fails with no generation asked for. When the provider refused
+  *Held by `worker-service/on_anthropic`, and by the `requests` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
+- **F14.** A job whose engine cannot learn its model's limits ([M2, M5, M6 and
+  M8](#limits)) fails with no generation asked for. When the provider refused
   a request that learns them with a status, the job fails in the class that
   status gives, as a refused generation does ([F3](#failures)): a wrong key,
   refused with 401, fails the job as deterministic, and a provider that is
   overloaded, refusing with 503, as transient. The error says what was being
-  learned and the status (`ollama-limits-refused`,
-  `anthropic-limits-refused`), and on an Anthropic engine a wait the refusal
-  stated that was not waited ([F11](#failures)). When no status refused it the
-  failure has no class: a connection that ends unanswered
-  (`anthropic-limits-unanswered` on an Anthropic engine, once every asking
-  [F10](#failures) gives it has ended so), and an answer that does not state
-  the limits (`no-context-length` from `/api/show`, `no-ceilings` from the
-  Models API). What could not be learned is not kept ([M3](#limits)), and
-  the next job asks again.
-  *Held by `worker-service/failures`, `worker-service/on_anthropic`, and by `images/shared/python/inference/tests/test_anthropic.py`, for `anthropic-limits-unanswered` and `no-ceilings`.*
+  learned, the status and what the provider said (`limits-refused`), and a
+  wait the refusal stated that was not waited ([F11](#failures)). When no
+  status refused it the failure has no class: a connection that ends with no
+  whole answer, on every asking it is given ([F10](#failures)),
+  `limits-unanswered`, and an answer that does not state the limits,
+  `limits-unstated`. What could not be learned is not kept ([M3](#limits)),
+  and the next job asks again.
+  *Held by `worker-service/failures`, `worker-service/on_anthropic`, by `images/shared/python/inference/tests/test_anthropic.py`, for an Anthropic engine's `limits-unanswered` and `limits-unstated`, and by the `limits` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
+- **F15.** A generation an OpenAI engine's provider answers with a `status` of
+  `failed`, for any code [F12](#failures) does not name, fails the job with no
+  class, `generation-failed`, which says the code, or `unknown` where none is
+  stated, and the provider's words. The request is not made again within the
+  attempt.
+  *Held by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), which each implementation's own tests run.*
 
 ## Resuming
 
@@ -925,9 +1071,8 @@ focused on a resource or on an annotation.
   the generation is not asked for.
   *Held by `worker-service/yield`.*
 - **Y3.** What the model answers is the document, less the white space at its
-  ends and a code fence around it. When the model was cut off (Ollama's
-  `done_reason` `length`, Anthropic's `stop_reason` `max_tokens`) the
-  document is kept, and the job says `truncated`.
+  ends and a code fence around it. When the model was cut off
+  ([F5](#failures)) the document is kept, and the job says `truncated`.
   *Held by `worker-service/yield`, `worker-service/on_anthropic`.*
 - **Y4.** With `cite`, the model is asked to wrap the words of each claim in
   a mark naming its source, `[[<id>: <claim>]]`, the ids of several sources
@@ -992,8 +1137,11 @@ focused on a resource or on an annotation.
   the `text_delta`s of its text block, joined, and why the model stopped is
   the `stop_reason` of its `message_delta`. A length of 21333 or less is
   asked for without `stream`, and answered as one message. The job makes the
-  same of either.
-  *Held by `worker-service/on_anthropic`.*
+  same of either. On a Google, an OpenAI or a Together engine the request is
+  [D23](#the-request)'s, [D24](#the-request)'s or [D25](#the-request)'s for a
+  text, asked for whatever the model's ceilings are too, and never as a
+  stream.
+  *Held by `worker-service/on_anthropic`, and, for the other providers, by the `requests` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 
 ### To PDF
 
@@ -1120,12 +1268,17 @@ error's under `errors`, and a logged one's under `logged`.
   array of objects and `inference:text` when it does not, that names the
   engine's provider and model and the tokens asked for. It is counted
   (`xynolog.inference.calls`) and timed once, by how it ended, however many
-  times its request was made ([F10](#failures)). The tokens its provider
+  times its request was made ([F10](#failures)). One whose answer was read as
+  what it asked for, a text or an array, is counted `success`, and every other
+  is counted `error`, on every provider: one refused or left unanswered, and
+  one answered with what cannot be read, whatever tokens the answer cost. One
+  its provider was never asked for ([F13](#failures)) is not counted. The
+  tokens its provider
   reported for it are counted as reported (`xynolog.inference.tokens`), what
-  the model read as `input` and what it wrote as `output`, under the
-  provider and the model. What learns a model's limits
-  ([M2 and M5](#limits)) is no generation, and is not counted.
-  *Held by `worker-service/exported`, `worker-service/on_anthropic`.*
+  the model read as `input` and what it wrote as `output`, under the provider
+  and the model. What learns a model's limits ([M2, M5, M6 and M8](#limits))
+  is no generation, and is not counted.
+  *Held by `worker-service/exported`, `worker-service/on_anthropic`, and by the `counted` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), for the outcome.*
 - **T4.** Each span and data point of a row that lists the worker alone
   carries `xynolog.kb`: the DID of the knowledge base whose claims handed
   the job over, `did:web:` and the domain its document names there. Of a
@@ -1210,14 +1363,18 @@ these for the Worker service, but the keys its document names.
 - **O2.** An engine's driver logs each generation it asks for and what comes
   of it, at the level, in the words and with the facts
   [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml)
-  states under `logged`: on an Ollama engine `ollama-asked`, then
-  `ollama-answered`, `ollama-refused` or `ollama-empty`, and `ollama-thinking`
-  for an answer that reasoned out of sight; on an Anthropic engine
-  `anthropic-asked` or `anthropic-asked-structured`, then
-  `anthropic-answered`, `anthropic-answered-structured`, `anthropic-empty` or
-  `withheld`; and on either, `unreadable` for an answer that cannot be read
-  as an array of objects.
-  *Held by `images/shared/python/inference/tests/test_ollama.py` and `images/shared/python/inference/tests/test_anthropic.py`.*
+  states under `logged`. Before it is asked: `ollama-asked` on an Ollama
+  engine, and `asked` or `asked-structured` on any other. Of an answer read:
+  `ollama-answered` on an Ollama engine, and `answered` or
+  `answered-structured` on any other; and `ollama-thinking` or
+  `together-thinking` for one that reasoned out of sight. Of one that is not:
+  `ollama-empty`, `anthropic-empty`, `google-empty`, `openai-empty` or
+  `together-empty` for an answer with no text, and on every engine
+  `unreadable` for a text that cannot be read as an array of objects,
+  `not-an-object`, `several`, `withheld` and `generation-failed`. Of a
+  generation that has no answer, once it is not asked again:
+  `generation-refused` or `generation-unanswered`.
+  *Held by `images/shared/python/inference/tests/test_ollama.py` and `images/shared/python/inference/tests/test_anthropic.py`, and, for the other providers' answers, by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 
 ## Stopping
 

@@ -14,6 +14,7 @@ type scripted =
       (** The model answered, and stopped; [usage] is the prompt's and the
           output's token counts, as a real Ollama reports them. *)
   | Fails of int * string  (** The provider refused: this status, this body. *)
+  | Body of string  (** Answered 200 with this body, which is no answer. *)
   | Hold
       (** Accepted, and not answered until [release], or until the client gives
           up on it. *)
@@ -113,6 +114,13 @@ let start ?(context_length = 8192) () =
                 Serve.Reply
                   {
                     status;
+                    headers = [ ("content-type", "application/json") ];
+                    body;
+                  }
+            | Some (Body body) ->
+                Serve.Reply
+                  {
+                    status = 200;
                     headers = [ ("content-type", "application/json") ];
                     body;
                   }

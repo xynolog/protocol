@@ -37,6 +37,7 @@ type scripted =
   | Fails of { status : int; body : string; headers : (string * string) list }
       (** The provider refused: this status and this body, with these headers
           beside its own. *)
+  | Body of string  (** Answered 200 with this body, which is no message. *)
   | Hold
       (** Accepted, and not answered until [release], or until the worker gives
           up on it. *)
@@ -200,6 +201,13 @@ let outcome t members reply =
           status;
           headers =
             beside [ ("content-type", "application/json"); request_id ] headers;
+          body;
+        }
+  | Body body ->
+      Replies
+        {
+          status = 200;
+          headers = [ ("content-type", "application/json"); request_id ];
           body;
         }
   | Answer { text; usage; stop_reason } -> (

@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 336
+let classified_on_the_model = 357
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3505,6 +3505,267 @@ let () =
              };
          }))
     "/providers/ollama/called: Anthropic is what anthropic is called";
+  let driver_cases change =
+    tables (fun (t : Tables.t) ->
+        { t with inference_driver_cases = change t.inference_driver_cases })
+  in
+  refuses ~why:"tells of a provider that is not always given a key"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         let google =
+           List.assoc "google" t.Tables.Inference_driver_cases.providers
+         in
+         { t with providers = t.providers @ [ ("ollama", google) ] }))
+    "/providers/ollama: ollama is no provider inference/provider-keys.json \
+     says always takes a key";
+  refuses ~why:"tells of a model of a provider it does not"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.models =
+             List.map
+               (fun (name, (facts : Tables.Inference_driver_cases.models_value))
+                  ->
+                 if name = "gpt-plain" then
+                   (name, { facts with provider = "anthropic" })
+                 else (name, facts))
+               t.Tables.Inference_driver_cases.models;
+         }))
+    "/models/gpt-plain/provider: anthropic is none of this table's providers";
+  refuses ~why:"asks a model it does not tell of" "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.requests =
+             nth 0
+               (fun (r : Tables.Inference_driver_cases.requests_item) ->
+                 { r with model = "gemini-unheard-of" })
+               t.Tables.Inference_driver_cases.requests;
+         }))
+    "/requests/0/model: gemini-unheard-of is none of this table's models";
+  refuses ~why:"names two of a list's cases one name"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.unmade =
+             t.Tables.Inference_driver_cases.unmade
+             @ t.Tables.Inference_driver_cases.unmade;
+         }))
+    "/unmade/0/name: google-no-such-level names another case too";
+  refuses ~why:"says nothing of what came of an answer"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.answers =
+             nth 0
+               (fun (a : Tables.Inference_driver_cases.answers_item) ->
+                 { a with text = None })
+               t.Tables.Inference_driver_cases.answers;
+         }))
+    "/answers/0: what came of it is stated by [], and not by one of \
+     [text,elements,failure]";
+  refuses ~why:"has no case of a provider it tells of"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.limits =
+             List.filter
+               (fun (l : Tables.Inference_driver_cases.limits_item) ->
+                 not (String.starts_with ~prefix:"openai" l.name))
+               t.Tables.Inference_driver_cases.limits;
+         }))
+    "/limits: it has no case of the provider openai";
+  refuses ~why:"says twice what came of an answer" "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.answers =
+             nth 0
+               (fun (a : Tables.Inference_driver_cases.answers_item) ->
+                 { a with elements = Some [] })
+               t.Tables.Inference_driver_cases.answers;
+         }))
+    "/answers/0: what came of it is stated by [text,elements], and not by one \
+     of [text,elements,failure]";
+  refuses ~why:"learns limits of an answer with two bodies"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.limits =
+             nth 0
+               (fun (l : Tables.Inference_driver_cases.limits_item) ->
+                 { l with answer_text = Some "<html>" })
+               t.Tables.Inference_driver_cases.limits;
+         }))
+    "/limits/0: an answer has a status and one body, and this has \
+     [answer,answerText]";
+  refuses ~why:"answers with no body" "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.answers =
+             nth 0
+               (fun (a : Tables.Inference_driver_cases.answers_item) ->
+                 { a with answer = None })
+               t.Tables.Inference_driver_cases.answers;
+         }))
+    "/answers/0: an answer has a status and one body, and this has []";
+  refuses ~why:"posts a body nowhere" "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.requests =
+             nth 0
+               (fun (r : Tables.Inference_driver_cases.requests_item) ->
+                 { r with path = None })
+               t.Tables.Inference_driver_cases.requests;
+         }))
+    "/requests/0: a path and a body are of one request";
+  refuses ~why:"fails a driver in words worker/messages.json does not have"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.unmade =
+             nth 0
+               (fun (u : Tables.Inference_driver_cases.unmade_item) ->
+                 { u with failure = { u.failure with row = "unheard-of" } })
+               t.Tables.Inference_driver_cases.unmade;
+         }))
+    "/unmade/0/failure/row: unheard-of is no row of worker/messages.json that \
+     a case here fails in";
+  refuses ~why:"fails a driver as none of its failures"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.unmade =
+             nth 0
+               (fun (u : Tables.Inference_driver_cases.unmade_item) ->
+                 {
+                   u with
+                   failure = { u.failure with raises = Some "UnheardOfError" };
+                 })
+               t.Tables.Inference_driver_cases.unmade;
+         }))
+    "/unmade/0/failure/raises: UnheardOfError is no failure \
+     worker/failure-class-cases.json names";
+  refuses ~why:"logs what worker/messages.json does not"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.answers =
+             nth 0
+               (fun (a : Tables.Inference_driver_cases.answers_item) ->
+                 { a with logged = [ "unheard-of" ] })
+               t.Tables.Inference_driver_cases.answers;
+         }))
+    "/answers/0/logged/0: unheard-of is no row worker/messages.json logs";
+  refuses ~why:"parts three askings by one wait" "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.askings =
+             nth 0
+               (fun (a : Tables.Inference_driver_cases.askings_item) ->
+                 { a with least_waits_ms = [ 375 ] })
+               t.Tables.Inference_driver_cases.askings;
+         }))
+    "/askings/0/leastWaitsMs: 3 askings are parted by 1 waits";
+  refuses ~why:"asks a provider it does not tell of again"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.askings =
+             nth 0
+               (fun (a : Tables.Inference_driver_cases.askings_item) ->
+                 { a with provider = Some "ollama" })
+               t.Tables.Inference_driver_cases.askings;
+         }))
+    "/askings/0/provider: ollama is none of this table's providers";
+  refuses ~why:"counts a failure nothing states" "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.counted =
+             nth 0
+               (fun (c : Tables.Inference_driver_cases.counted_item) ->
+                 { c with fails = Some "unheard-of" })
+               t.Tables.Inference_driver_cases.counted;
+         }))
+    "/counted/0/fails: unheard-of is no error of worker/messages.json";
+  refuses ~why:"counts what cannot be read for a reason nothing states"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.counted =
+             nth 0
+               (fun (c : Tables.Inference_driver_cases.counted_item) ->
+                 {
+                   c with
+                   fails = Some "unreadable";
+                   detail = Some "unheard-of";
+                 })
+               t.Tables.Inference_driver_cases.counted;
+         }))
+    "/counted/0/detail: unheard-of is no detail of worker/messages.json";
+  refuses ~why:"counts what cannot be read and not why"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.counted =
+             nth 0
+               (fun (c : Tables.Inference_driver_cases.counted_item) ->
+                 { c with fails = Some "unreadable" })
+               t.Tables.Inference_driver_cases.counted;
+         }))
+    "/counted/0: a generation has a detail where it is `unreadable`, and \
+     nowhere else";
+  refuses ~why:"counts by an outcome telemetry does not"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.counted =
+             nth 0
+               (fun (c : Tables.Inference_driver_cases.counted_item) ->
+                 { c with outcome = Some "unheard-of" })
+               t.Tables.Inference_driver_cases.counted;
+         }))
+    "/counted/0/outcome: unheard-of is no outcome \
+     service-telemetry/telemetry.json counts";
+  refuses ~why:"leaves uncounted what is read" "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.counted =
+             nth 0
+               (fun (c : Tables.Inference_driver_cases.counted_item) ->
+                 { c with outcome = None })
+               t.Tables.Inference_driver_cases.counted;
+         }))
+    "/counted/0: a generation whose answer is read is counted";
+  refuses ~why:"gives a request up in words worker/messages.json does not have"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.askings =
+             nth 0
+               (fun (a : Tables.Inference_driver_cases.askings_item) ->
+                 { a with fails = Some "unheard-of" })
+               t.Tables.Inference_driver_cases.askings;
+         }))
+    "/askings/0/fails: unheard-of is no error of worker/messages.json";
   refuses ~why:"states how a provider EmbeddingConfig lacks is asked"
     "embedding/requests.json"
     (tables (fun (t : Tables.t) ->
@@ -4533,11 +4794,13 @@ let () =
      follows or applies that the registry lacks or records otherwise than its \
      table says, a service's own row of a message every service logs, an \
      inference provider whose key is unsaid or one InferenceProvider lacks, \
-     two inference providers called one name, a shape case its schema \
-     disagrees with, a server URL its variables disagree with, a malformed or \
-     ambiguous path, a path parameter undeclared or unnamed, a parameter or an \
-     operationId twice, a response keyed by no status, an operation without \
-     the 2xx or the 4xx it owes, a timing overridden where nothing is or where \
-     another is, an integer with no maximum or one past 2^53 - 1, or a \
-     protocol fact left to the code; and it reads each value as the type its \
-     schema states"
+     two inference providers called one name, a driver case whose provider, \
+     model, failure or log row nothing states, that says twice or not at all \
+     what came of it, whose askings its waits do not part, or that is counted \
+     as no generation is, a shape case its schema disagrees with, a server URL \
+     its variables disagree with, a malformed or ambiguous path, a path \
+     parameter undeclared or unnamed, a parameter or an operationId twice, a \
+     response keyed by no status, an operation without the 2xx or the 4xx it \
+     owes, a timing overridden where nothing is or where another is, an \
+     integer with no maximum or one past 2^53 - 1, or a protocol fact left to \
+     the code; and it reads each value as the type its schema states"

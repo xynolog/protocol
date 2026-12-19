@@ -203,7 +203,7 @@ What the files share is [`support.ml`](support.ml).
 | `halved` | [`halved.ml`](halved.ml) | F6 |
 | `resume` | [`resume.ml`](resume.ml) | D13 to D15, D18, U1 to U3 |
 | `cancel` | [`cancel.ml`](cancel.ml) | Q1 to Q5 |
-| `yield` | [`yield.ml`](yield.ml) | J3, Y1 to Y8 |
+| `yield` | [`yield.ml`](yield.ml) | J3, Y1 to Y8, F4 |
 | `yield_pdf` | [`yield_pdf.ml`](yield_pdf.ml) | Y10 to Y13, Y15 to Y20, Q3 |
 | `exported` | [`exported.ml`](exported.ml) | T1 to T4 |
 | `environment` | [`environment.ml`](environment.ml) | E1 to E11 |
@@ -221,6 +221,7 @@ hide.
 |---|---|
 | The budget of an Anthropic model whose own ceiling on what it writes leaves it 64 tokens or fewer to read | The document does not cover it. A model with 37 tokens of room fails its job where one with none is asked, and no case holds either until it is settled which is meant |
 | Which of a generation's two token counts is what the model read (T3) | The receiver keeps a metric's values apart from its attributes. `on_anthropic.ml` holds that the two counts are the two the provider reported, and that both directions are counted |
+| An engine of Google, OpenAI or Together (M6 to M8, D22 to D27, F15) | Not played. What its driver is told of a model is read from a catalogue whose form is the implementation's, so the suite has no document to start one with. Every implementation's own tests run [`definitions/tables/inference/driver_cases.ml`](../../../definitions/tables/inference/driver_cases.ml) against a server they play |
 | A stream that ends partway | Not written: the stand-in Anthropic ends a connection only before it answers |
 | A wait of two minutes that is waited, and a wait stated as a date (F11) | A case cannot wait two minutes. `on_anthropic.ml` holds a wait of two seconds as waited, and one of two minutes and a second as not waited, by `retry-after` and by `retry-after-ms`. The edge and the date are held by each driver's own tests, which move a clock |
 | A request of Anthropic refused with 408 or 409 (F10) | Not written. `on_anthropic.ml` holds 429, 500, 529 and a connection that ends as asked for three times, and 400 as asked for once. A 409 is asked for three times and then fails its job as deterministic ([F3](../../../contract/WORKER-SERVICE.md#failures)): whether both are meant is not settled |

@@ -4,7 +4,8 @@
    it holds that schema, its members in any order, or that reference's
    "$ref"; every "$ref" the files hold is one the walk gives; and every
    schema a member [schema], [calls], [returns], [stream] or [list] holds, a
-   lone "$ref" or one that states a "type", is one the walk gives. *)
+   lone "$ref" or one that states a "type", is one the walk gives, but within
+   the body a provider is sent: its members are the provider's own. *)
 
 let failures = ref 0
 
@@ -86,7 +87,7 @@ let rec written file pointer (json : Yojson.Safe.t) =
 
 (* Every schema of [json] that a member [schema], [calls], [returns],
    [stream] or [list] holds, a lone "$ref" or one that states a "type", in
-   [file], by its pointer. *)
+   [file], by its pointer, but for what a provider is sent. *)
 let rec stated file pointer (json : Yojson.Safe.t) =
   match json with
   | `Assoc members ->
@@ -100,7 +101,9 @@ let rec stated file pointer (json : Yojson.Safe.t) =
                    || List.map fst schema = [ "$ref" ] ->
                 [ (file, at) ]
             | _ -> [])
-          @ stated file at value)
+          @
+          if file = "inference/driver-cases.json" && key = "body" then []
+          else stated file at value)
         members
   | `List items ->
       List.concat

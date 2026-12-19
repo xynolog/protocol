@@ -262,6 +262,29 @@ let v =
           Budget
             {
               why =
+                "a reply ceiling of its own, and no rate stated: the reply is \
+                 capped at what the assumed rate writes in half the bound \
+                 (9,000 tokens)";
+              limits =
+                {
+                  context_tokens = 1048576;
+                  max_output_tokens = 65536;
+                  output_tokens_per_hour = None;
+                };
+              scaffold_tokens = 500;
+              types_per_call = 1;
+              budget =
+                {
+                  size = 4500;
+                  overlap = 64;
+                  floor = 128;
+                  ceiling = 1039076;
+                  output_budget = 9000;
+                };
+            };
+          Budget
+            {
+              why =
                 "a reply ceiling already under the duration cap stands as it is";
               limits =
                 {

@@ -650,6 +650,19 @@ let yield_empty (w : W.t) =
   Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
   said_nothing served [ "job:complete" ]
 
+let yield_no_object body (w : W.t) =
+  let job = yield_job w.own "anthropic-yield-no-object" "yield-markdown" in
+  Anthropic.script w.anthropic [ Anthropic.Body body ];
+  let served = started w in
+  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
+  expect_messages w.anthropic [ message claude.model "yield-markdown" ];
+  Check.equal "its failure" (failed ~will_retry:true job) failure;
+  says "its error" error
+    (Support.error "unreadable"
+       [ ("detail", detail "not-an-object" []); ("stopReason", "unknown") ]);
+  Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
+  said_nothing served [ "job:complete" ]
+
 let withheld (w : W.t) =
   let mark = highlighting_job w.own "anthropic-withheld" in
   let generation =
@@ -679,7 +692,8 @@ let withheld (w : W.t) =
     yield_failure;
   List.iter
     (fun error ->
-      says "its error" error (Support.error "withheld" [ ("why", "") ]))
+      says "its error" error
+        (Support.error "withheld" [ ("reason", "refusal"); ("why", "") ]))
     [ mark_error; yield_error ];
   expect_commits_count w 0;
   Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
@@ -979,6 +993,14 @@ let tests implementations =
           "fails a yield job whose model answers nothing, with no class, and \
            uploads nothing"
           yield_empty;
+        case
+          "fails a yield job whose provider answers what is no JSON, with no \
+           class, and uploads nothing"
+          (yield_no_object "<html>");
+        case
+          "fails a yield job whose provider answers JSON that is no object, \
+           with no class, and uploads nothing"
+          (yield_no_object "[]");
         case
           "fails a job as withheld, having asked once, when the provider \
            withholds its answer, and uses nothing the answer carried"

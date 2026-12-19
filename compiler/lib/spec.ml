@@ -314,10 +314,10 @@ let bounded file (json : Yojson.Safe.t) =
   in
   walk "" json
 
-(* Where a number of an answer-formats table, [file], states a bound. Its
-   elements are sent to a provider to hold a model's reply to, and not every
-   provider takes a schema that bounds a number: what reads the reply holds
-   the number to its bounds. *)
+(* Where a number of a schema a model is held to, in [file], states a bound.
+   It is sent to a provider to hold a model's reply to, and not every provider
+   takes a schema that bounds a number: what reads the reply holds the number
+   to its bounds. *)
 let unbounded file (json : Yojson.Safe.t) =
   let rec walk pointer (json : Yojson.Safe.t) =
     match json with
@@ -346,7 +346,7 @@ let unbounded file (json : Yojson.Safe.t) =
   walk "" json
 
 let bounds file =
-  if Places.is_answer_formats file then unbounded file else bounded file
+  if Places.holds_a_model file then unbounded file else bounded file
 
 (* Each JSON file of specs/src the model holds, as a path from it, and the
    value the file holds. [Repository.canonical] spells a value as its file's
