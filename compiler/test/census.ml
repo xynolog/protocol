@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 335
+let classified_on_the_model = 336
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3394,6 +3394,29 @@ let () =
          }))
     "/boot/0/bootRefusal: unheard-of is no refusal of \
      service-environment/boot-refusals.json";
+  refuses ~why:"has the Worker word a boot refusal every service shares"
+    "worker/messages.json"
+    (worker_messages (fun w ->
+         {
+           w with
+           boot =
+             nth 3
+               (function
+                 | Tables.Worker_messages.Shared_boot_refusal
+                     { name; situation; _ } ->
+                     Tables.Worker_messages.Own_boot_refusal
+                       {
+                         name;
+                         situation;
+                         refusal = "{path} is no WorkerConfig";
+                       }
+                 | Own_boot_refusal _ ->
+                     failwith "the fourth boot refusal is the worker's own")
+               w.boot;
+         }))
+    "/boot/3/refusal: words invalid, which \
+     service-environment/boot-refusals.json states: its row there is named by \
+     bootRefusal";
   refuses ~why:"has a Librarian share a boot refusal no service states"
     "librarian/messages.json"
     (tables (fun (t : Tables.t) ->

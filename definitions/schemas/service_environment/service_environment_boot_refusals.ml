@@ -60,36 +60,6 @@ let v =
                     ~required:[ "name"; "situation"; "refusal" ]
                     ~additional_properties:(Boolean_schema false) ())
                ~min_items:1 () );
-           ( "members",
-             Author.schema
-               ~description:
-                 "Each line of the refusal `invalid`: one for each way the \
-                  document is not its schema's."
-               ~type_:[ Array ]
-               ~items:
-                 (Author.schema ~type_:[ Object ]
-                    ~properties:
-                      [
-                        ( "name",
-                          Author.schema ~description:"The situation's name."
-                            ~type_:[ String ] ~min_length:1
-                            ~pattern:"^[a-z][a-z-]*[a-z]$" () );
-                        ( "situation",
-                          Author.schema
-                            ~description:
-                              "When it is written, and what fills each \
-                               `{name}` of its text."
-                            ~type_:[ String ] ~min_length:1 () );
-                        ( "line",
-                          Author.schema
-                            ~description:
-                              "The line, filled as the row's `situation` says."
-                            ~type_:[ String ] ~min_length:1 () );
-                      ]
-                    ~required:[ "name"; "situation"; "line" ]
-                    ~additional_properties:(Boolean_schema false) ())
-               ~min_items:1 () );
          ]
-       ~required:
-         [ "$comment"; "services"; "line"; "exitCode"; "refusals"; "members" ]
+       ~required:[ "$comment"; "services"; "line"; "exitCode"; "refusals" ]
        ~additional_properties:(Boolean_schema false) ())

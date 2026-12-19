@@ -82,35 +82,6 @@ let v =
                       ]
                     ())
                ~min_items:1 () );
-           ( "reasons",
-             Author.schema
-               ~description:"Each line of the `{reasons}` of `invalid`."
-               ~type_:[ Array ]
-               ~items:
-                 (Author.schema ~type_:[ Object ]
-                    ~properties:
-                      [
-                        ( "name",
-                          Author.schema ~description:"The situation's name."
-                            ~type_:[ String ] ~min_length:1
-                            ~pattern:"^[a-z][a-z-]*[a-z]$" () );
-                        ( "situation",
-                          Author.schema
-                            ~description:
-                              "When it is written, and what fills each \
-                               `{name}` of its text."
-                            ~type_:[ String ] ~min_length:1 () );
-                        ( "line",
-                          Author.schema
-                            ~description:
-                              "The line, indented by two spaces. A `{name}` in \
-                               it is filled with what the row's `situation` \
-                               names, and nothing else in it varies."
-                            ~type_:[ String ] ~min_length:1 () );
-                      ]
-                    ~required:[ "name"; "situation"; "line" ]
-                    ~additional_properties:(Boolean_schema false) ())
-               ~min_items:1 () );
            ( "job",
              Author.schema
                ~description:
@@ -328,7 +299,6 @@ let v =
          [
            "$comment";
            "boot";
-           "reasons";
            "job";
            "errors";
            "factory";

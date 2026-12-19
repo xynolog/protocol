@@ -48,7 +48,9 @@ Every text a case holds is Protocol's: the Archivist's refusals, its HTTP
 errors, the lines it logs and the words it refuses a boot in from
 [`definitions/tables/archivist/messages.ml`](../../../definitions/tables/archivist/messages.ml), the
 refusals to start from
-[`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml),
+[`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml)
+and a refused document's fault from
+[`definitions/tables/client/fault_words.ml`](../../../definitions/tables/client/fault_words.ml),
 and the vocabulary a knowledge base is seeded with, in its order, from
 [`definitions/tables/archivist/default_entity_types.ml`](../../../definitions/tables/archivist/default_entity_types.ml).
 
