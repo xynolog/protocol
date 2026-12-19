@@ -257,6 +257,15 @@ let out_of_bound (w : World.t) =
       ( "an empty motivation",
         "gather:referenced-by-requested",
         fields [ ("resourceId", "res-1"); ("motivation", "") ] );
+      ( "a page of no annotations",
+        "gather:referenced-by-requested",
+        `Assoc [ ("resourceId", `String "res-1"); ("limit", `Int 0) ] );
+      ( "a page of more than 100 annotations",
+        "gather:referenced-by-requested",
+        `Assoc [ ("resourceId", `String "res-1"); ("limit", `Int 101) ] );
+      ( "a page before the first annotation",
+        "gather:referenced-by-requested",
+        `Assoc [ ("resourceId", `String "res-1"); ("offset", `Int (-1)) ] );
     ]
 
 let taken_and_refused (w : World.t) kind emit_with =

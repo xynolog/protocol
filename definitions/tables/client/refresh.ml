@@ -11,32 +11,33 @@ let v =
          stream, does to it. `queries` names the live queries: the operation \
          of the registry each one `asks`, or the GET of the gateway's API it \
          `reads` when its answer grows with a document, and what one is kept \
-         `per` (a resource, an annotation, a set of filters; absent, the \
-         knowledge base has one). Each one's `value` is the schema of what its \
-         cache holds for a key: a component, or a member within one, named \
-         member by member (`#/properties/…`). What a query shows may be a view \
-         of its value: `annotations` shows its value's annotations, and \
-         `engines` each engine joined with the limits reported for it. A query \
-         marked `persisted` is one whose answers a client keeps across its \
-         lives, for the person signed in, under its name \
-         (definitions/tables/session/stored.ml, `cacheKeyPrefix`), each kept \
-         value its `value`; every other is held in memory alone. A persisted \
-         query's `value` is a component, or a member that is all the component \
-         holding it requires, so that a value kept by one client is held to \
-         the component when another reads it back. Every SDK's type for each \
-         query's value is generated from `value`, or held to it by a test. \
-         `refresh` has a row per trigger: `on`, a channel of \
-         definitions/tables/bus/registry.ml; or `stream`, what befalls the \
-         stream itself: `reopened`, the stream open again after a drop (never \
-         after a handoff, which misses nothing), or `unreadable`, an event on \
-         one of the table's channels that cannot be read. A row `refetches` \
-         queries (asks again, keeping the value shown meanwhile), `writes` \
-         those whose new value the event itself carries, and `removes` those \
-         whose entity the event says is gone, which then fail as \
-         `bus.not-found`. `reach` says which keys: `subject`, the resource the \
-         event names and, of that resource's annotations, the one it names, or \
-         each the client holds when it names none; or `held`, every key the \
-         client holds. `names` says where in the event (the frame's payload) a \
+         `per` (a resource, an annotation, a set of filters, or a resource and \
+         a set of filters; absent, the knowledge base has one). Each one's \
+         `value` is the schema of what its cache holds for a key: a component, \
+         or a member within one, named member by member (`#/properties/…`). \
+         What a query shows may be a view of its value: `annotations` shows \
+         its value's annotations, and `engines` each engine joined with the \
+         limits reported for it. A query marked `persisted` is one whose \
+         answers a client keeps across its lives, for the person signed in, \
+         under its name (definitions/tables/session/stored.ml, \
+         `cacheKeyPrefix`), each kept value its `value`; every other is held \
+         in memory alone. A persisted query's `value` is a component, or a \
+         member that is all the component holding it requires, so that a value \
+         kept by one client is held to the component when another reads it \
+         back. Every SDK's type for each query's value is generated from \
+         `value`, or held to it by a test. `refresh` has a row per trigger: \
+         `on`, a channel of definitions/tables/bus/registry.ml; or `stream`, \
+         what befalls the stream itself: `reopened`, the stream open again \
+         after a drop (never after a handoff, which misses nothing), or \
+         `unreadable`, an event on one of the table's channels that cannot be \
+         read. A row `refetches` queries (asks again, keeping the value shown \
+         meanwhile), `writes` those whose new value the event itself carries, \
+         and `removes` those whose entity the event says is gone, which then \
+         fail as `bus.not-found`. `reach` says which keys: `subject`, the \
+         resource the event names, with each set of filters the client holds \
+         it by, and, of that resource's annotations, the one it names, or each \
+         the client holds when it names none; or `held`, every key the client \
+         holds. `names` says where in the event (the frame's payload) a \
          `subject` row finds them: the way to the `resource` (a ResourceId) \
          and to the `annotation` (an AnnotationId), the names of the members \
          it is within and its own joined by dots, as a frame's refusal names a \
@@ -106,17 +107,17 @@ let v =
           Asks
             {
               name = "referencedBy";
-              per = Some Resource;
+              per = Some Resource_filters;
               asks = "gather:referenced-by-requested";
               persisted = None;
               value =
                 {
                   ref =
-                    Author.ref_at
-                      Definitions_schemas.Get_referenced_by_response.v
-                      "/properties/referencedBy";
+                    Author.ref Definitions_schemas.Get_referenced_by_response.v;
                 };
-              docs = "The annotations elsewhere that refer to a resource.";
+              docs =
+                "A page of the annotations elsewhere that refer to a resource, \
+                 one per resource and set of filters asked for.";
             };
           Asks
             {

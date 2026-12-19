@@ -10,13 +10,15 @@ let v =
          is read over HTTP. Every list or map an operation's reply carries is \
          bounded by its own schema (`maxItems`, `maxProperties`), or is named \
          here: `by` a member of the request (an array, so the answer is no \
-         larger than what was asked, or an integer with a `maximum`), or as \
-         one that `grows`, saying with what. A `grows` entry is an answer not \
-         yet bounded. Lists inside a resource's descriptor or an annotation \
-         are the record's, bounded by the write that made them, and are not \
-         walked. The compiler in compiler/ holds the registry to this table \
-         both ways: a list it names that is gone or bounded fails, and so does \
-         a reply's list it does not name.";
+         larger than what was asked, or an integer with a `maximum`), named by \
+         the members it is within and its own, joined by dots; as one the \
+         operation `never` states, saying why, where its reply's schema is \
+         another operation's too; or as one that `grows`, saying with what. A \
+         `grows` entry is an answer not yet bounded. Lists inside a resource's \
+         descriptor or an annotation are the record's, bounded by the write \
+         that made them, and are not walked. The compiler in compiler/ holds \
+         the registry to this table both ways: a list it names that is gone or \
+         bounded fails, and so does a reply's list it does not name.";
       replies =
         [
           ( "browse:resources-requested",
@@ -68,60 +70,21 @@ let v =
             ] );
           ( "gather:requested",
             [
-              ( "response.focus.suggestedReferences",
-                Grows { grows = "with the focus's neighbourhood in the graph" }
-              );
-              ( "response.focus.content.related",
-                Grows { grows = "with the focus's neighbourhood in the graph" }
-              );
-              ( "response.graph.nodes",
-                Grows { grows = "with the focus's neighbourhood in the graph" }
-              );
-              ( "response.graph.edges",
-                Grows { grows = "with the focus's neighbourhood in the graph" }
-              );
-              ( "response.semanticContext.similar",
-                Grows { grows = "with the passages the recall ranks" } );
               ( "response.semanticContext.excludedEntityTypes",
-                Grows { grows = "with the entity types the recall excluded" } );
-              ( "response.metadata.entityTypes",
-                Grows { grows = "with the focal anchor's entity types" } );
-              ( "response.metadata.entityTypeFrequencies",
-                Grows { grows = "with the knowledge base's entity types" } );
+                Never
+                  {
+                    never =
+                      "since a gather around an annotation excludes no entity \
+                       type";
+                  } );
             ] );
           ( "gather:resource-requested",
             [
-              ( "response.focus.suggestedReferences",
-                Grows { grows = "with the focus's neighbourhood in the graph" }
-              );
-              ( "response.focus.content.related",
-                Grows { grows = "with the focus's neighbourhood in the graph" }
-              );
-              ( "response.graph.nodes",
-                Grows { grows = "with the focus's neighbourhood in the graph" }
-              );
-              ( "response.graph.edges",
-                Grows { grows = "with the focus's neighbourhood in the graph" }
-              );
-              ( "response.semanticContext.similar",
-                Grows { grows = "with the passages the recall ranks" } );
               ( "response.semanticContext.excludedEntityTypes",
-                Grows { grows = "with the entity types the recall excluded" } );
-              ( "response.metadata.entityTypes",
-                Grows { grows = "with the focal anchor's entity types" } );
-              ( "response.metadata.entityTypeFrequencies",
-                Grows { grows = "with the knowledge base's entity types" } );
+                By { by = "options.excludeEntityTypes" } );
             ] );
           ( "gather:referenced-by-requested",
-            [
-              ( "response.referencedBy",
-                Grows
-                  {
-                    grows =
-                      "with the annotations elsewhere that refer to the \
-                       resource";
-                  } );
-            ] );
+            [ ("response.referencedBy", By { by = "limit" }) ] );
           ( "gather:limits-requested",
             [
               ( "response.limits",

@@ -1,5 +1,8 @@
 open Xynolog_protocol_schema
 
+let most_suggestions = 3
+let most_entity_types = 100
+
 let v =
   Author.component "GatheredContext"
     (Author.schema
@@ -110,7 +113,7 @@ let v =
                          ( "suggestedReferences",
                            Author.schema ~type_:[ Array ]
                              ~items:(Author.schema ~type_:[ String ] ())
-                             () );
+                             ~max_items:most_suggestions () );
                          ( "content",
                            Author.schema
                              ~description:
@@ -131,6 +134,9 @@ let v =
                                      ~type_:[ Object ]
                                      ~additional_properties:
                                        (Author.schema ~type_:[ String ] ())
+                                     ~max_properties:
+                                       (Gather_resource_request_options
+                                        .most_resources - 1)
                                      () );
                                ]
                              () );
@@ -162,6 +168,7 @@ let v =
                        ~type_:[ Array ]
                        ~items:
                          (Author.schema ~ref_:(Author.ref Semantic_match.v) ())
+                       ~max_items:Gather_resource_request_options.most_resources
                        () );
                    ( "excludedEntityTypes",
                      Author.schema
@@ -198,19 +205,20 @@ let v =
                          "Entity types associated with the focal anchor"
                        ~type_:[ Array ]
                        ~items:(Author.schema ~type_:[ String ] ())
-                       () );
+                       ~max_items:most_entity_types () );
                    ( "entityTypeFrequencies",
                      Author.schema
                        ~description:
-                         "Global frequency counts for entity types (for \
-                          IDF-like weighting). A KB-wide statistic, not a \
-                          neighborhood property — kept here rather than on the \
-                          graph."
+                         "How many of the knowledge base's resources carry \
+                          each of `entityTypes` (for IDF-like weighting): one \
+                          no resource carries is not named. A KB-wide \
+                          statistic, not a neighborhood property — kept here \
+                          rather than on the graph."
                        ~type_:[ Object ]
                        ~additional_properties:
                          (Author.schema ~type_:[ Integer ] ~minimum:0.
                             ~maximum:9007199254740991. ())
-                       () );
+                       ~max_properties:most_entity_types () );
                  ]
                () );
            ( "inferredRelationshipSummary",

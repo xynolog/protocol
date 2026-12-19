@@ -65,6 +65,16 @@ let listed extra =
 let list = listed []
 let found = listed [ ("matchKind", `String "semantic") ]
 
+(* A page of what refers to a resource, after the first [offset]. *)
+let referring offset =
+  `Assoc
+    [
+      ("referencedBy", `List []);
+      ("total", `Int 0);
+      ("offset", `Int offset);
+      ("limit", `Int 50);
+    ]
+
 (* The operations a refresh of the engines asks beside its own: each key
    holder's limits. *)
 let limits_operations () =
@@ -101,18 +111,20 @@ type held = {
   value : Yojson.Safe.t;
 }
 
-let per_resource observer query of_ operation response value =
+let per_resource ?(filters = []) observer query of_ operation response value =
   {
     observer;
     query;
     of_ = Some of_;
-    observe = [ ("query", `String query); ("resource", var of_) ];
+    observe =
+      ([ ("query", `String query); ("resource", var of_) ]
+      @ match filters with [] -> [] | _ -> [ ("filters", `Assoc filters) ]);
     asks =
       [
         Bus
           {
             operation;
-            payload = Some (`Assoc [ ("resourceId", var of_) ]);
+            payload = Some (`Assoc (("resourceId", var of_) :: filters));
             response;
           };
       ];
@@ -214,8 +226,12 @@ let held () =
          [ ("events", `List []); ("total", `Int 0); ("resourceId", var "r1") ])
       (`List []);
     per_resource "citing" "referencedBy" "r1" "gather:referenced-by-requested"
-      (`Assoc [ ("referencedBy", `List []) ])
-      (`List []);
+      (referring 0) (referring 0);
+    per_resource "citingOn" "referencedBy" "r1" "gather:referenced-by-requested"
+      ~filters:[ ("offset", `Int 50) ]
+      (referring 50) (referring 50);
+    per_resource "citingOther" "referencedBy" "r2"
+      "gather:referenced-by-requested" (referring 0) (referring 0);
     unkeyed "list" "resources"
       [ ("query", `String "resources") ]
       [ asked "browse:resources-requested" (Some (`Assoc [])) list ]

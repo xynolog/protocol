@@ -12,7 +12,7 @@ Gather adds no knowledge. It finds and assembles what is already there.
 |---|---|---|---|
 | `gather.annotation` | a stream that gives the context around one annotation | `gather:requested` | the librarian |
 | `gather.resource` | the context around a whole resource | `gather:resource-requested` | the librarian |
-| `gather.referencedBy` | a live query that gives the annotations elsewhere that refer to a resource | `gather:referenced-by-requested` | the librarian |
+| `gather.referencedBy` | a live query that gives a page of the annotations elsewhere that refer to a resource, newest first, with the total: `limit` annotations (50 when none is stated, 100 at most) after the first `offset` (none when none is stated), which the client sends only when its caller states them | `gather:referenced-by-requested` | the librarian |
 
 The replies are `gather:complete`, `gather:resource-complete` and `gather:referenced-by-result`, or their `-failed` counterparts.
 
@@ -26,7 +26,7 @@ The librarian answers two more requests on the wire. `gather:summary-requested` 
 |---|---|
 | `focus` | What the context is about. For an annotation: the annotation, its resource, and the selected text with what comes before and after it. For a resource: the resource |
 | `graph` | The neighborhood as a graph: resources and annotations as nodes, typed and directed edges between them |
-| `metadata` | The language and the kind of resource. For an annotation, also its entity types and how common each entity type is across the knowledge base |
+| `metadata` | The language and the kind of resource. For an annotation, also its entity types, 100 at most, and how many resources across the knowledge base carry each of them |
 | `semanticContext` | Passages elsewhere that are semantically similar, when the vector index has them |
 | `inferredRelationshipSummary` | For an annotation, a sentence or two from a model on how the passage relates to its neighborhood |
 
@@ -36,7 +36,7 @@ The lists a consumer usually wants (connected resources, what cites the source, 
 
 ## What refers to a resource
 
-`gather.referencedBy` gives one entry for each reference bound to the resource, read from the graph:
+`gather.referencedBy` gives a page of the references bound to the resource, read from the graph, with the `total` of them, and the `offset` and the `limit` of the page. Its filters are a `motivation`, to keep to annotations of that kind, an `offset` and a `limit`. The page, `referencedBy`, has one entry for each reference:
 
 | Part | Holds |
 |---|---|
@@ -45,7 +45,7 @@ The lists a consumer usually wants (connected resources, what cites the source, 
 | `target.source` | The resource the annotation is on |
 | `target.selector.exact` | The text the annotation covers |
 
-On the wire the request names the resource, and may name a `motivation` to keep to annotations of that kind. It is kept current as a [live query](../CACHE-SEMANTICS.md) is.
+It is kept current as a [live query](../CACHE-SEMANTICS.md) is.
 
 ## Rules
 
@@ -63,7 +63,7 @@ On the wire the request names the resource, and may name a `motivation` to keep 
 
 `gather.annotation` takes the size of the window of surrounding text: how much on each side of the annotation, counted in Unicode code points, 1,000 when none is stated. It also takes whether to include the text of the annotation's source (`includeSourceContext`) and of the resource it links to (`includeTargetContext`). Each is sent only when stated, `false` as well as `true`: see [Gathering around an annotation](../LIBRARIAN.md#gathering-around-an-annotation).
 
-`gather.resource` takes how many resources to take, whether to include their text, whether to ask a model for a summary, and entity types to leave out. It also takes `depth`, 1 to 3: how many links out from the resource the graph reaches, following both what a resource links to and what cites it. The SDKs send 2 when none is stated. A depth of 1 is the resource's own neighborhood; each further link out adds the resources those link to and are cited by, nearest first, as resource nodes joined by `link` edges. Beyond the first link out the graph takes no more resources once it holds 200, and states `truncated` when it left one out. The resources whose text is read, up to `maxResources`, are the nearest. See [The knowledge graph](../LIBRARIAN.md#the-knowledge-graph).
+`gather.resource` takes how many resources to take, whether to include their text, whether to ask a model for a summary, and entity types to leave out. It also takes `depth`, 1 to 3: how many links out from the resource the graph reaches, following both what a resource links to and what cites it. The SDKs send 2 when none is stated. A depth of 1 is the resource's own neighborhood; each further link out adds the resources those link to and are cited by, nearest first, as resource nodes joined by `link` edges. A graph holds at most 500 nodes, resources and annotations together, and at most 1,000 edges, and beyond the first link out it takes no more resources once it holds 200. It states `truncated` when any of the three left something out. The resources whose text is read, up to `maxResources`, are the nearest. See [The knowledge graph](../LIBRARIAN.md#the-knowledge-graph).
 
 ## Example
 
@@ -82,7 +82,8 @@ const context = await xynolog.gather.resource(resourceId, {
 
 // What refers to a resource
 const references = await xynolog.gather.referencedBy(resourceId).fresh();
-for (const ref of references) console.log(`${ref.resourceName ?? ref.target.source}: "${ref.target.selector.exact}"`);
+console.log(`${references.total} in all`);
+for (const ref of references.referencedBy) console.log(`${ref.resourceName ?? ref.target.source}: "${ref.target.selector.exact}"`);
 ```
 
 From the launcher: `xynolog gather <resourceId>` for a resource, and `xynolog gather <resourceId> <annotationId>` for an annotation.
