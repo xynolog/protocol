@@ -208,8 +208,7 @@ let tests implementations =
       Case.case ~timeout:120.0
         "gives up, and exits saying why, when the gateway it is told of does \
          not answer" (fun w ->
-          (* A port nothing listens on. A Weaver tries again a bounded number
-             of times, then ends. *)
+          (* A port nothing listens on. A Weaver signs in once, then ends. *)
           refuses ~timeout:110.0 w
             (W.changed w [ "gatewayUrl" ] (str "http://127.0.0.1:9"))
             [ matches {|127\.0\.0\.1:9|} ]);

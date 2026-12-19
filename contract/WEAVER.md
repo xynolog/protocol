@@ -19,14 +19,14 @@ weaver conformance suite
 ([`conformance/ocaml/weaver`](../conformance/ocaml/weaver/README.md)),
 which starts a Weaver as a process behind a real gateway and a real Archivist,
 records through the Archivist, and reads the graph back from a real database:
-the same cases judge every implementation. A path names a runner of one of the
-three case tables,
+the same cases judge every implementation. A path names a test. Some are
+runners of a case table, which every implementation runs through its own code:
 [`definitions/tables/weaver/fold_cases.ml`](../definitions/tables/weaver/fold_cases.ml),
 [`definitions/tables/graph/codec_cases.ml`](../definitions/tables/graph/codec_cases.ml)
 and
-[`definitions/tables/graph/store_cases.ml`](../definitions/tables/graph/store_cases.ml),
-which every implementation runs through its own code. A rule marked "Held by
-no case" is one nothing checks.
+[`definitions/tables/graph/store_cases.ml`](../definitions/tables/graph/store_cases.ml).
+The others are tests of Xynolog's own Weaver and of the crates it is built on.
+A rule marked "Held by no case" is one nothing checks.
 
 **The graph is a projection, and not a copy.** The record is the system of
 record: everything in the graph can be made again from it. The graph holds
@@ -46,7 +46,7 @@ Weaver defaults nothing it leaves out. It states the knowledge base it serves ([
 URL; the issuer the Weaver's service account signs in at; the graph database
 ([`GraphConfig`](../definitions/schemas/graph/graph_config.ml): its
 kind, and what that kind needs to be reached, with the name of the environment
-variable that holds its password); where the Archivist listens; the file the
+variable that holds its password where it takes one); where the Archivist listens; the file the
 Weaver keeps its cursors in
 ([`CursorsPath`](../definitions/schemas/components/schemas/cursors_path.ml)), on its
 own disk; the port its health answers on; and how it logs. Whoever starts a Weaver writes
@@ -55,7 +55,7 @@ it: the launcher for the Weaver it starts, and anyone else to the same schema.
 - **Started with no `--config`, with a path it cannot read, or with a document
   that is not the schema's, it refuses to start,** and says which. A refusal
   names a member of the document and what was expected of it, and never a
-  value found there. *Held by `weaver/tests/test_service.py` and `weaver/boot`.*
+  value found there. *Held by `weaver/tests/boot.rs` and `weaver/boot`.*
 
 - **A graph that lives in one process's memory is refused.** It could not be
   shared with a reader of the graph. *Held by `weaver/boot`.*
@@ -64,11 +64,12 @@ it: the launcher for the Weaver it starts, and anyone else to the same schema.
   With either unset or empty it refuses to start, and names what is missing,
   as `no-service-account` under `boot` in
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
-  *Held by `weaver/boot`, for the name of what is missing; its words are held
-  by no case.*
-- **The database's password is read from the variable its document names.**
-  With that variable unset it refuses to start, and names the variable.
-  *Held by `weaver/boot`.*
+  *Held by `weaver/tests/boot.rs`, and by `weaver/boot` for the name of what is missing.*
+- **The database's password is read from the variable its document names,**
+  where that kind of database takes one: a Neo4j does, and a JanusGraph does
+  not. With that variable unset or empty it refuses to start, and names the
+  variable.
+  *Held by `weaver/tests/boot.rs`, and by `weaver/boot` for a variable that is unset.*
 
 ## What it follows
 
@@ -82,10 +83,15 @@ Archivist's own surface.
   ([TRANSPORT-CONTRACT.md § What repairs a passing frame](./TRANSPORT-CONTRACT.md#what-repairs-a-passing-frame)).
   It follows every resource's log, and not `__system__`: nothing of the
   knowledge base's own log is the graph's. Its stream names every event of the
-  record. *Held by `weaver/tests/test_weaver.py` and `weaver/record`.*
+  record. *Held by `weaver/follow/tests/weaver.rs` and `weaver/record`.*
+- **Frames it fell behind and lost are swept for.** A Weaver so far behind its
+  stream that frames are let go of before it reads them sweeps the record, as
+  after a drop, and takes the events among them from it. Its stream did not
+  drop, so `streamDrops` in its [health](#health) does not count it.
+  *Held by `weaver/follow/tests/weaver.rs`.*
 - **A log with no cursor is taken from its first event.** A Weaver with no
   cursors at all takes the whole record, and ends with the graph the record
-  says. *Held by `weaver/repair` and `weaver/tests/test_properties.py`.*
+  says. *Held by `weaver/repair` and `weaver/follow/tests/properties.rs`.*
 - **It reads the record from the Archivist's surface, as its service
   account:** the record by position (`GET /events`, `GET /events/{resourceId}`)
   and a resource's annotations (`GET /resources/{id}/annotations`), whose
@@ -96,7 +102,8 @@ Archivist's own surface.
   passed by,** and logged, as `frame-unrecorded` in
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml). Which log it
   was of cannot be said, so nothing is done for it: the next sweep reads the
-  record. *Held by `weaver/tests/test_weaver.py`.*
+  record.
+  *Held by `weaver/follow/tests/weaver.rs`, and by `weaver/follow/tests/messages.rs` for the words of its line; that the line is logged is held by no case.*
 - **It answers one command,** `weave:rebuild` ([Rebuild](#rebuild)), and
   emits one signal, `weave:applied` ([What it has applied](#what-it-has-applied)).
   *Held by `weaver/repair`.*
@@ -109,38 +116,38 @@ history and the graph it leaves, and is the rule; this section says it in
 prose.
 
 A table holds the histories someone wrote. Xynolog's Weaver is held beyond
-them by `weaver/tests/test_properties.py`: over histories a generator
+them by `weaver/follow/tests/properties.rs`: over histories a generator
 makes, delivered in any order and some of them twice, its graph is what a
 second fold, which shares nothing with it, says the record leaves.
 
 - **Its fold applies the recorded events
   [`definitions/tables/weaver/folded.ml`](../definitions/tables/weaver/folded.ml) lists.** Every other event
   of a resource's log is taken as nothing: it changes nothing in the graph, and
-  its cursor passes it. *Held by `weaver/tests/test_weaver.py` and `weaver/record`.*
+  its cursor passes it. *Held by `weaver/follow/tests/folded.rs`, `weaver/follow/tests/weaver.rs` and `weaver/record`.*
 - **`yield:created` puts the resource in the graph as its event records it:**
   its name, format, checksum and entity types from the payload, its storage
   URI where the payload has one, not archived; dated at the event's
   `timestamp`; and by the `wasAttributedTo` the payload records. The date is
   never the moment the Weaver applied the event, and who it is by is never
   made from who sent the event.
-  *Held by `weaver/tests/test_fold_cases.py` and `weaver/record`.*
+  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/record`.*
 - **A `yield:created` that records no `wasAttributedTo` is refused**
   ([What it has applied](#what-it-has-applied)).
-  *Held by `weaver/tests/test_fold_cases.py`.*
+  *Held by `weaver/follow/tests/fold_cases.rs`.*
 - **`mark:archived` and `mark:unarchived` set the resource's one flag.**
-  *Held by `weaver/tests/test_fold_cases.py` and `weaver/record`.*
+  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/record`.*
 - **`mark:added` puts the annotation in the graph under the id its event gave
   it, by the creator the event records.** The record's creator is the party
   that asked for the annotation. The event's own `userId` is the party that
   sent it, which for work a person asked a worker for is the worker's agent;
   the graph never takes a creator from it.
-  *Held by `weaver/tests/test_fold_cases.py` and `weaver/record`.*
+  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/record`.*
 - **A `mark:added` whose annotation records no creator is refused**
   ([What it has applied](#what-it-has-applied)).
-  *Held by `weaver/tests/test_fold_cases.py`.*
+  *Held by `weaver/follow/tests/fold_cases.rs`.*
 - **`mark:removed` takes the annotation out.** Removing one that is not there
   changes nothing.
-  *Held by `weaver/tests/test_fold_cases.py` and `weaver/record`.*
+  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/record`.*
 - **`mark:body-updated` applies its operations, in order, to the body the
   graph holds, and dates the annotation `modified` at the event's
   `timestamp`,** which is what the record's view does. `add` adds an item not
@@ -148,10 +155,10 @@ second fold, which shares nothing with it, says the record leaves.
   holds: an annotation holds one link, the last one added; `remove` takes
   one out; `replace` puts one in another's place. An item is the same item as
   another of its type with the same `source`, or the same `value`.
-  *Held by `weaver/tests/test_fold_cases.py` and `weaver/record`.*
+  *Held by `weaver/follow/tests/fold_cases.rs`, `weaver/follow/tests/fold.rs` and `weaver/record`.*
 - **`mark:entity-tag-added` and `mark:entity-tag-removed` change the
   resource's entity types, which are a set.**
-  *Held by `weaver/tests/test_fold_cases.py` and `weaver/record`.*
+  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/record`.*
 
 ### What the graph holds
 
@@ -178,20 +185,20 @@ a store answers after what it was told, as every store must answer it.
   selector as given, its creator, when it was made and last changed, and the
   software that made it; its link to another resource; and its entity tags.
   A body item that is neither a link nor a tag is not held.
-  *Held by `images/shared/python/graph/tests/test_codec_cases.py`.*
+  *Held by `images/packages/rust/graph/tests/codec_cases.rs`.*
 - **A person is held as who they are, without a name.** A person's name is the
   directory's: the Archivist joins it onto every read, and a person can change
-  it. *Held by `images/shared/python/graph/tests/test_codec_cases.py` and `weaver/record`.*
+  it. *Held by `images/packages/rust/graph/tests/codec_cases.rs` and `weaver/record`.*
 - **An update leaves the annotation the current one becomes with the changed
   fields replaced, and a store writes that whole:** a link or a tag the update
   took away goes with it. An annotation is never moved to another resource.
-  *Held by `images/shared/python/graph/tests/test_codec_cases.py`.*
+  *Held by `images/packages/rust/graph/tests/codec_cases.rs`, and by `images/packages/rust/graph-drivers/tests/store_cases/mod.rs` for what a store writes.*
 - **Of a resource:** its id, name, entity types, format, checksum, storage
   URI, whether it is archived, when the record says it was created, and who
   the record says it is by.
-  *Held by `images/shared/python/graph/tests/test_codec_cases.py`.*
+  *Held by `images/packages/rust/graph/tests/codec_cases.rs`.*
 - **No store reads a clock.** Every date in the graph is one an event carried.
-  *Held by `images/shared/python/graph/tests/test_census.py`.*
+  *Held by `images/packages/rust/graph-drivers/tests/store_cases/mod.rs`, for the dates a store answers; that a store's source reads no clock is held by no case.*
 - **What a store answers after what it was told is what
   [`definitions/tables/graph/store_cases.ml`](../definitions/tables/graph/store_cases.ml)
   states:** a resource or an annotation stored again is the one it was; a
@@ -199,8 +206,7 @@ a store answers after what it was told, as every store must answer it.
   another's link goes to it; a listing is filtered, searched and ordered as
   it says; annotations are answered newest first; a connection is made by a
   reference alone; and entity types are counted the most first.
-  *Held by `images/shared/python/graph/tests/store_cases.py`, for the
-  in-memory store and for a Neo4j.*
+  *Held by `images/packages/rust/graph-drivers/tests/store_cases/mod.rs`, for the in-memory store, for a Neo4j and for a JanusGraph.*
 
 ### Order
 
@@ -209,10 +215,10 @@ a store answers after what it was told, as every store must answer it.
 - **The events of different resources are applied in no fixed order.** A link
   can reach the graph before the resource it points at, and the graph ends the
   same either way.
-  *Held by `weaver/tests/test_fold_cases.py` and `weaver/tests/test_properties.py`.*
+  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/follow/tests/properties.rs`.*
 - **An event delivered again is applied once,** whether it comes again at
   once or after later ones.
-  *Held by `weaver/tests/test_fold_cases.py` and `weaver/tests/test_properties.py`.*
+  *Held by `weaver/follow/tests/fold_cases.rs`, `weaver/follow/tests/weaver.rs` and `weaver/follow/tests/properties.rs`.*
 
 ## What it has applied
 
@@ -224,23 +230,23 @@ taken. It takes a log a run at a time, the run's events one by one in order.
   that signal to know the graph has caught up with something it just saw
   recorded. *Held by `weaver/record`.*
 - **What it signals for a resource only rises,** but where the resource is
-  rebuilt. *Held by `weaver/record` and `weaver/tests/test_properties.py`.*
+  rebuilt. *Held by `weaver/record` and `weaver/follow/tests/properties.rs`.*
 - **An event the graph cannot take as recorded is refused:** taken as nothing,
   its cursor passing it, and counted (`refused` in its [health](#health)).
-  *Held by `weaver/tests/test_fold_cases.py`.*
+  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/follow/tests/weaver.rs`.*
 - **A refused event is refused alone.** The events beside it are applied.
-  *Held by `weaver/tests/test_fold_cases.py`.*
+  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/follow/tests/weaver.rs`.*
 - **An event whose applying fails for any other reason stops its resource's
   log there:** the cursor stays below it, the log's later events wait, the
   stop is counted (`stopped` in its [health](#health)), and the next sweep takes
   the log on from there. No other resource's log waits for it.
-  *Held by `weaver/tests/test_weaver.py`.*
+  *Held by `weaver/follow/tests/weaver.rs`.*
 - **It keeps its cursors across a restart, on its own disk,** in the file its
   document names, and never in the knowledge base. A cursor is never a
   correctness input: a Weaver with none takes every log from its first event
   and ends with the same graph. A cursor above the last event of its log means
   the record was rewound: the resource is rebuilt ([Rebuild](#rebuild)).
-  *Held by `weaver/repair` and `weaver/tests/test_weaver.py`.*
+  *Held by `weaver/follow/tests/weaver.rs`, `weaver/follow/tests/properties.rs` and `weaver/repair`.*
 
 ## Boot
 
@@ -250,9 +256,10 @@ connects to the graph database; subscribes to every event of the record;
 opens its health port; sweeps the record once its stream is open; runs
 reconcile once that sweep is done.
 
-- **It gives up when the gateway does not answer.** It tries to sign in a
-  bounded number of times, then exits with a status other than 0, having said
-  which address did not answer. *Held by `weaver/boot`.*
+- **It signs in once, and gives up when the gateway does not answer.** It
+  exits with a status other than 0, having said which address did not
+  answer. Starting it again is left to whatever supervises it.
+  *Held by `weaver/boot`; that it signs in once is held by no case.*
 - **It serves the knowledge base its settings name, and no other.** Before it
   connects to the graph database it asks the knowledge base which it is
   (`browse:kb-requested`, which the Archivist answers from the committed
@@ -268,20 +275,21 @@ reconcile once that sweep is done.
   start saying what failed. Either way it exits with a status other than 0
   having read and written nothing of the graph. Told to stop while it asks,
   it exits with status 0.
-  *Held by `images/shared/python/service/tests/test_knowledge_base.py`, `weaver/tests/test_service.py`, for the stream it asks on, the order and its being told to stop while it asks, and `weaver/boot`.*
+  *Held by `images/packages/rust/service/tests/knowledge_base.rs`, `weaver/tests/boot.rs`, for the stream it asks on, the order and its being told to stop while it asks, and `weaver/boot`.*
 - **A knowledge base that answers with the domain its settings name is
   confirmed, and it says so in its log,** as
   [`definitions/tables/service_telemetry/messages.ml`](../definitions/tables/service_telemetry/messages.ml)
   states `confirmed`: with that domain, and the DID the knowledge base names
   its agent by. *Held by no case.*
 - **It gives up when the graph database does not answer** within its connect
-  deadline. *Held by `images/shared/python/service/tests/test_connect.py`.*
+  deadline. *Held by `images/packages/rust/service/tests/connect.rs`.*
 - **Its health answers before its first sweep is done,** and events recorded
   from then on are taken as they arrive, while the sweep and reconcile run.
   *Held by no case.*
 - **A reconcile that fails does not end the Weaver.** The failure is logged
   and reported in its [health](#health), and the Weaver goes on following the
-  record. *Held by no case.*
+  record.
+  *Held by `weaver/follow/tests/weaver.rs`; that the failure is logged is held by no case.*
 
 ## Reconcile
 
@@ -296,13 +304,15 @@ holds what the Weaver once applied to it.
   record states no creator of an annotation in the graph
   (`annotation-creator-unrecorded`); or an annotation in the graph is not what
   the graph is to hold of the record's (`annotation-content-mismatch`).
-  *Held by `weaver/tests/test_weaver.py` and `weaver/repair`, but for
-  `annotation-creator-unrecorded`, which is held by no case.*
+  *Held by `weaver/follow/tests/reconcile.rs`, `weaver/follow/tests/weaver.rs` and `weaver/repair`.*
+- **An annotation the record states no creator of is left out of what is
+  compared, unless the graph holds it.** The fold refused it
+  ([The fold](#the-fold)), so a graph without it is as the record leaves it.
+  *Held by `weaver/follow/tests/reconcile.rs` and `weaver/follow/tests/weaver.rs`.*
 - **Every divergent resource is logged as a warning, with the resource and the
   reason,** in the words of the reason's `divergent` row in
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
-  *Held by `weaver/tests/test_weaver.py`, for each reason but
-  `annotation-creator-unrecorded`.*
+  *Held by `weaver/follow/tests/messages.rs`, for the words of each reason's line; that the line is logged is held by no case.*
 - **A graph the Weaver has just built is not divergent.** Whatever the record's
   read answers that the graph stores, the fold stored, and whatever the read
   adds of its own, the graph does not hold.
@@ -312,7 +322,7 @@ holds what the Weaver once applied to it.
   before. *Held by `weaver/repair`.*
 - **A resource the catalog lists and the record holds no events for is an
   orphaned view.** It is counted, and not healed: there is nothing to rebuild
-  it from. *Held by `weaver/tests/test_weaver.py`.*
+  it from. *Held by `weaver/follow/tests/weaver.rs`.*
 - **A graph that was cleared is rebuilt whole** by this pass, when the Weaver
   next starts. *Held by `weaver/repair`.*
 - **It reports** how many resources it checked (`resourcesChecked`), how many
@@ -329,20 +339,20 @@ holds what the Weaver once applied to it.
   *Held by `weaver/repair`.*
 - **Another resource's annotation that links to the rebuilt one is not
   touched,** and is followed to it afterwards as before.
-  *Held by `weaver/repair` and `weaver/tests/test_weaver.py`.*
+  *Held by `weaver/repair` and `weaver/follow/tests/weaver.rs`.*
 - **`weave:rebuild` naming none rebuilds the whole graph:** the graph is
   cleared, with no resource's turn under way, and every resource's log taken
   again from its first event.
-  *Held by `weaver/repair` and `weaver/tests/test_properties.py`.*
+  *Held by `weaver/follow/tests/weaver.rs`, `weaver/follow/tests/properties.rs` and `weaver/repair`; that no resource's turn is under way is held by no case.*
 - **It answers `weave:rebuild-ok` when every log it took again reached its
   end, refused events among them, and `weave:rebuild-failed` when one stopped
   at an event it could not apply,** or the record could not be read.
-  *Held by `weaver/repair` and `weaver/tests/test_weaver.py`.*
+  *Held by `weaver/repair` and `weaver/follow/tests/weaver.rs`.*
 - **A `weave:rebuild` whose payload is not its channel's is passed by:**
   nothing is rebuilt and nothing is answered, and it is logged with its first
   fault, as `rebuild-malformed` in
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
-  *Held by `weaver/tests/test_weaver.py`.*
+  *Held by `weaver/follow/tests/weaver.rs`, and by `weaver/follow/tests/messages.rs` for the words of its line; that the line is logged is held by no case.*
 
 ## Health
 
@@ -368,7 +378,8 @@ The answer is a [`WeaverHealth`](../definitions/schemas/weaver/weaver_health.ml)
 ## Stopping
 
 - **On SIGTERM a Weaver stops applying, closes what it holds open, and exits
-  with status 0.** *Held by `weaver/boot`.*
+  with status 0.**
+  *Held by `weaver/boot`, and by `weaver/tests/boot.rs` for a Weaver told to stop while it signs in, while it asks the knowledge base which it is, and while it connects to the graph database.*
 
 ## Telemetry
 
@@ -390,7 +401,7 @@ The answer is a [`WeaverHealth`](../definitions/schemas/weaver/weaver_health.ml)
 - **An event it logs while a span is current carries that span's trace and
   its own id** (`trace_id` and `span_id`), in either form of its log. One
   logged in no span carries neither.
-  *Held by `images/shared/python/service/tests/test_log.py`.*
+  *Held by `images/packages/rust/logging/src/tests.rs`.*
 
 ## Environment
 
@@ -402,7 +413,7 @@ and no others:
 | Variable | What it is |
 |---|---|
 | `XYNOLOG_OIDC_CLIENT_ID`, `XYNOLOG_OIDC_CLIENT_SECRET` | Its service account at the knowledge base's issuer. Required |
-| the variable its document names | The graph database's password. Required. A stack the launcher starts names `NEO4J_PASSWORD`, and gives it the password the launcher keeps |
+| the variable its document names | The graph database's password. Required where the database is a Neo4j; a JanusGraph takes none, and its document names no variable. A stack the launcher starts names `NEO4J_PASSWORD`, and gives it the password the launcher keeps |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | The OTLP/HTTP collector its spans and metrics are exported to ([Telemetry](#telemetry)). Without it, and without the console exporter, it exports nothing and writes no span or metric anywhere |
 | `OTEL_SERVICE_NAME` | The `service.name` its spans and metrics carry; `xynolog-weaver` when unset or empty |
 | `OTEL_SDK_DISABLED` | Set to `true`, it exports nothing, whatever else is set |
@@ -422,7 +433,7 @@ What each telemetry variable does is what the Worker service's does
 ([WORKER-SERVICE.md](./WORKER-SERVICE.md#environment)).
 *Held by `weaver/environment`.*
 
-*Held by `weaver/boot`, `weaver/telemetry` and `weaver/environment`; that it reads no others is held by `weaver/tests/test_census.py`.*
+*Held by `weaver/boot`, `weaver/telemetry` and `weaver/environment`; that it reads no others is held by `images/scripts/check-service-environment.mjs`, which reads the source it is built from.*
 
 ## Not specified here
 
