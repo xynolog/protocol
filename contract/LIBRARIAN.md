@@ -1065,7 +1065,7 @@ opens its health port.
 - **It signs in once, and gives up when the gateway does not answer.** It
   exits with a status other than 0, having said which address did not
   answer. Starting it again is left to whatever supervises it.
-  *Held by `librarian/boot`.*
+  *Held by `librarian/boot`; that it signs in once is held by no case.*
 - **It serves the knowledge base its document names, and no other.** Before
   it reaches the graph database it asks the knowledge base which it is
   (`browse:kb-requested`, which the Archivist answers from the committed

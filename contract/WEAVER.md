@@ -46,7 +46,7 @@ Weaver defaults nothing it leaves out. It states the knowledge base it serves ([
 URL; the issuer the Weaver's service account signs in at; the graph database
 ([`GraphConfig`](../definitions/schemas/graph/graph_config.ml): its
 kind, and what that kind needs to be reached, with the name of the environment
-variable that holds its password); where the Archivist listens; the file the
+variable that holds its password where it takes one); where the Archivist listens; the file the
 Weaver keeps its cursors in
 ([`CursorsPath`](../definitions/schemas/components/schemas/cursors_path.ml)), on its
 own disk; the port its health answers on; and how it logs. Whoever starts a Weaver writes
@@ -65,9 +65,11 @@ it: the launcher for the Weaver it starts, and anyone else to the same schema.
   as `no-service-account` under `boot` in
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
   *Held by `weaver/tests/boot.rs`, and by `weaver/boot` for the name of what is missing.*
-- **The database's password is read from the variable its document names.**
-  With that variable unset it refuses to start, and names the variable.
-  *Held by `weaver/boot`.*
+- **The database's password is read from the variable its document names,**
+  where that kind of database takes one: a Neo4j does, and a JanusGraph does
+  not. With that variable unset or empty it refuses to start, and names the
+  variable.
+  *Held by `weaver/tests/boot.rs`, and by `weaver/boot` for a variable that is unset.*
 
 ## What it follows
 
@@ -82,6 +84,11 @@ Archivist's own surface.
   It follows every resource's log, and not `__system__`: nothing of the
   knowledge base's own log is the graph's. Its stream names every event of the
   record. *Held by `weaver/follow/tests/weaver.rs` and `weaver/record`.*
+- **Frames it fell behind and lost are swept for.** A Weaver so far behind its
+  stream that frames are let go of before it reads them sweeps the record, as
+  after a drop, and takes the events among them from it. Its stream did not
+  drop, so `streamDrops` in its [health](#health) does not count it.
+  *Held by `weaver/follow/tests/weaver.rs`.*
 - **A log with no cursor is taken from its first event.** A Weaver with no
   cursors at all takes the whole record, and ends with the graph the record
   says. *Held by `weaver/repair` and `weaver/follow/tests/properties.rs`.*
@@ -406,7 +413,7 @@ and no others:
 | Variable | What it is |
 |---|---|
 | `XYNOLOG_OIDC_CLIENT_ID`, `XYNOLOG_OIDC_CLIENT_SECRET` | Its service account at the knowledge base's issuer. Required |
-| the variable its document names | The graph database's password. Required. A stack the launcher starts names `NEO4J_PASSWORD`, and gives it the password the launcher keeps |
+| the variable its document names | The graph database's password. Required where the database is a Neo4j; a JanusGraph takes none, and its document names no variable. A stack the launcher starts names `NEO4J_PASSWORD`, and gives it the password the launcher keeps |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | The OTLP/HTTP collector its spans and metrics are exported to ([Telemetry](#telemetry)). Without it, and without the console exporter, it exports nothing and writes no span or metric anywhere |
 | `OTEL_SERVICE_NAME` | The `service.name` its spans and metrics carry; `xynolog-weaver` when unset or empty |
 | `OTEL_SDK_DISABLED` | Set to `true`, it exports nothing, whatever else is set |
