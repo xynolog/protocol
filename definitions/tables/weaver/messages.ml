@@ -72,6 +72,13 @@ let v =
                  unset or empty.";
               boot_refusal = "no-service-account";
             };
+          Shared_boot_refusal
+            {
+              name = "unset";
+              situation =
+                "The variable `graph.passwordEnv` names is unset or empty.";
+              boot_refusal = "unset";
+            };
         ];
       logged =
         [

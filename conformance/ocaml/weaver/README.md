@@ -97,7 +97,7 @@ their order.
   (either half), no password for the graph database, a graph that lives in
   one process's memory, settings that name another knowledge base than the
   one at its gateway (named both by their DIDs), a gateway that does not
-  answer. The first four, which are of its document, are held to the words of
+  answer. The first six, up to its password, are held to the words of
   [`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml),
   a document's fault to those of
   [`definitions/tables/client/fault_words.ml`](../../../definitions/tables/client/fault_words.ml);
