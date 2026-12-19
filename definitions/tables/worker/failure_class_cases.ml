@@ -31,21 +31,24 @@ let v =
          transient. (2) What an inference driver raised of a generation, \
          beside a status: a StructuredUnsupportedError, a structured \
          generation asked of a model not known to hold a reply to a schema, \
-         which the driver refuses with no request made, is deterministic; a \
-         StructuredReadError, a reply it could not read as the array asked \
-         for, is deterministic when its stop reason is max_tokens, and with \
-         any other stop reason is left unclassified; a ProviderWithheldError, \
-         an answer the provider withheld (a refusal, a content filter), is \
-         withheld. (3) An abort is transient. An abort is what the language \
-         raises when a call is torn down by the one who made it: JavaScript's \
-         AbortError, Python's asyncio.CancelledError. A driver reports its \
-         library's abort as the language's, and declares none of its own. (4) \
-         By status, where the failure carries one as a number: a driver's \
-         ProviderStatusError carries the status its provider refused a request \
-         with, a generation or what learns a model's limits, and the SDK's \
-         failure carries the status a gateway refused with. A status the `job` \
-         rule of definitions/tables/retry/rules.ml retries is transient, any \
-         other status of 400 or more is deterministic, and a status below 400 \
+         which the driver refuses with no request made, is deterministic; an \
+         OverWindowError, a generation whose prompt and length are together \
+         over its model's window, refused with nothing asked \
+         (WORKER-SERVICE.md Y2), is deterministic; a StructuredReadError, a \
+         reply it could not read as the array asked for, is deterministic when \
+         its stop reason is max_tokens, and with any other stop reason is left \
+         unclassified; a ProviderWithheldError, an answer the provider \
+         withheld (a refusal, a content filter), is withheld. (3) An abort is \
+         transient. An abort is what the language raises when a call is torn \
+         down by the one who made it: JavaScript's AbortError, Python's \
+         asyncio.CancelledError. A driver reports its library's abort as the \
+         language's, and declares none of its own. (4) By status, where the \
+         failure carries one as a number: a driver's ProviderStatusError \
+         carries the status its provider refused a request with, a generation \
+         or what learns a model's limits, and the SDK's failure carries the \
+         status a gateway refused with. A status the `job` rule of \
+         definitions/tables/retry/rules.ml retries is transient, any other \
+         status of 400 or more is deterministic, and a status below 400 \
          decides nothing. (5) Anything else is not classified: a connection \
          that ended or a network failure, whatever the library that reported \
          it calls it, and an answer about a model's limits that does not state \
@@ -58,10 +61,12 @@ let v =
          a plain failure; and it puts the `status` given on whichever it \
          built. Every worker runs every case against its own classifying of a \
          failure, in whatever language it is written, but a case whose failure \
-         its language cannot raise, as one whose types hold a status as a \
-         number cannot raise one whose status is text: its runner states which \
-         cases those are, and refuses any other it cannot build. Add a case \
-         here before changing an implementation.";
+         it cannot raise, as one whose types hold a status as a number cannot \
+         raise one whose status is text, and one that finds a generation over \
+         its model's window before its driver is asked raises a \
+         DeterministicJobError of it and no OverWindowError: its runner states \
+         which cases those are, and refuses any other it cannot build. Add a \
+         case here before changing an implementation.";
       cases =
         [
           {
@@ -127,6 +132,24 @@ let v =
                 (Object
                    {
                      name = Some "StructuredUnsupportedError";
+                     stop_reason = None;
+                     aborted = None;
+                     status = None;
+                     salvage = None;
+                     verdict = None;
+                   });
+            failure_class = Some Deterministic;
+          };
+          {
+            why =
+              "a generation whose prompt and length are together over its \
+               model's window, refused with nothing asked: the window is as \
+               small on every attempt";
+            failure =
+              Some
+                (Object
+                   {
+                     name = Some "OverWindowError";
                      stop_reason = None;
                      aborted = None;
                      status = None;

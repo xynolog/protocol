@@ -3,9 +3,9 @@
    reports, the settings it refuses to start on, what it refuses to start
    without, that it refuses to start where its settings name another
    knowledge base than the one at its gateway, and that a gateway it cannot
-   reach ends it. A refusal of its document (none named, one it cannot read,
-   one that is not JSON, one that is not its schema's) is held to the words of
-   definitions/tables/service_environment/boot_refusals.ml, and any other to
+   reach ends it. A refusal `boot` of definitions/tables/weaver/messages.ml
+   states is held to its words, which are
+   definitions/tables/service_environment/boot_refusals.ml's, and any other to
    what WEAVER.md says of it, and not to any words. *)
 
 open Xynolog_conformance
@@ -86,7 +86,7 @@ let matches pattern output =
     (Printf.sprintf "its output matches /%s/:\n%s" pattern output)
     (Check.matches_re pattern output)
 
-(* It says the refusal [name] of its document, in its line. *)
+(* It says the refusal [name], in its line. *)
 let says ?fault name fill =
   Boot_refusals.holds ~line:true ?fault ~service:Weaver ~schema:"WeaverConfig"
     name fill
@@ -197,14 +197,17 @@ let tests implementations =
                  ( "without " ^ variable,
                    None,
                    W.with_variable w variable None,
-                   [ contains variable ] ))
+                   [ says "no-service-account" [ ("missing", variable) ] ] ))
                [ "XYNOLOG_OIDC_CLIENT_ID"; "XYNOLOG_OIDC_CLIENT_SECRET" ]));
       Case.case
         "refuses to start without the graph database's password, and names the \
          variable its settings name" (fun w ->
           refuses w
             (W.with_variable w W.graph_password None)
-            [ contains W.graph_password ]);
+            [
+              says "unset"
+                [ ("field", "/graph/passwordEnv"); ("name", W.graph_password) ];
+            ]);
       Case.case
         "refuses a graph that lives in one process's memory: it could not be \
          shared with a reader" (fun w ->

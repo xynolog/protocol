@@ -67,11 +67,12 @@ it: the launcher for the Weaver it starts, and anyone else to the same schema.
   With either unset or empty it refuses to start, and names what is missing,
   as `no-service-account` under `boot` in
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
-  *Held by `weaver/tests/boot.rs`, and by `weaver/boot` for the name of what is missing.*
+  *Held by `weaver/tests/boot.rs`, and by `weaver/boot` for a half that is unset.*
 - **The database's password is read from the variable its document names,**
   where that kind of database takes one: a Neo4j does, and a JanusGraph does
   not. With that variable unset or empty it refuses to start, and names the
-  variable.
+  member and the variable, as `unset` under `boot` in
+  [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
   *Held by `weaver/tests/boot.rs`, and by `weaver/boot` for a variable that is unset.*
 
 ## What it follows
@@ -356,6 +357,10 @@ holds what the Weaver once applied to it.
   fault, as `rebuild-malformed` in
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
   *Held by `weaver/follow/tests/weaver.rs`, and by `weaver/follow/tests/messages.rs` for the words of its line; that the line is logged is held by no case.*
+- **A `weave:rebuild` among the frames a Weaver fell behind and lost is never
+  answered,** and nothing is rebuilt for it: the sweep that makes up for those
+  frames ([What it follows](#what-it-follows)) reads the record, and a command
+  is no part of the record. *Held by no case.*
 
 ## Health
 

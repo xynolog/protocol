@@ -12,6 +12,6 @@ let v =
           nothing about who answers. A private certificate authority is \
           trusted through the system certificates of the container that \
           connects. `http://` or `https://` is the server's Query API \
-          (`http://host:7474`). The Python Weaver and Librarian speak Bolt \
-          only, and refuse an HTTP address when they start."
+          (`http://host:7474`). A service that speaks Bolt only refuses an \
+          HTTP address when it starts."
        ~type_:[ String ] ~pattern:"^(bolt|bolt\\+s|http|https)://\\S+$" ())
