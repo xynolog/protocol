@@ -15,16 +15,15 @@ let v =
          once, to stderr, before the service exits with that table's \
          `exitCode`: a row that names `bootRefusal` is that table's refusal of \
          that name, its `{service}` `worker` and its `{schema}` \
-         `WorkerConfig`; any other row is the worker's own. `reasons` is each \
-         line of the `{reasons}` of `invalid`. `job` is how an error names the \
-         job, by its type, as `{job}`. `errors` is each error a job is failed \
-         with whose words a clause of WORKER-SERVICE.md names; an error no \
-         clause names is the implementation's to word; an error that repeats \
-         what another said (the record's refusal of a resource or of a commit, \
-         the claim's of a job the worker stopped holding) is that one's words, \
-         not these. `factory` is each refusal of the factory that makes an \
-         engine's client, carried as the `{refused}` of a refusal to start, of \
-         this table's `boot` and of \
+         `WorkerConfig`; any other row is the worker's own. `job` is how an \
+         error names the job, by its type, as `{job}`. `errors` is each error \
+         a job is failed with whose words a clause of WORKER-SERVICE.md names; \
+         an error no clause names is the implementation's to word; an error \
+         that repeats what another said (the record's refusal of a resource or \
+         of a commit, the claim's of a job the worker stopped holding) is that \
+         one's words, not these. `factory` is each refusal of the factory that \
+         makes an engine's client, carried as the `{refused}` of a refusal to \
+         start, of this table's `boot` and of \
          definitions/tables/librarian/messages.ml's. `details`, `waits`, \
          `said` and `stopDetails` are the words a hole of an error is made of: \
          `unreadable`'s `{detail}`, `wait-stated`'s `{said}`, \
@@ -61,16 +60,11 @@ let v =
               situation = "The file is not JSON.";
               boot_refusal = "not-json";
             };
-          Own_boot_refusal
+          Shared_boot_refusal
             {
               name = "invalid";
-              situation =
-                "The document is not a WorkerConfig: `{path}` is the path as \
-                 it was given, and `{reasons}` one line of `reasons`, for the \
-                 first way it is not.";
-              refusal =
-                "{path} is not a worker configuration document (WorkerConfig):\n\
-                 {reasons}";
+              situation = "The document is not a WorkerConfig.";
+              boot_refusal = "invalid";
             };
           Own_boot_refusal
             {
@@ -188,24 +182,6 @@ let v =
                  which varies.";
               refusal = "Cannot listen on port {port}: {why}";
             };
-        ];
-      reasons =
-        [
-          {
-            name = "missing";
-            situation =
-              "An object without a member its schema requires: `{member}` is \
-               the member's name.";
-            line = "  Missing required property: {member}";
-          };
-          {
-            name = "other";
-            situation =
-              "Any other way the document is not its schema's: `{member}` is \
-               the names on the way from the document to the member, joined by \
-               `.`, with no index of an array.";
-            line = "  {member}: is not what the schema states";
-          };
         ];
       job = { mark = "mark ({motivation})"; yield = "yield" };
       errors =

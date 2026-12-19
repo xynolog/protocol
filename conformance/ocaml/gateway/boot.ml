@@ -94,11 +94,11 @@ let output_of (code, lines) = (code, String.concat "\n" lines)
 
 (* What a refusal's output must hold: the refusal
    definitions/tables/service_environment/boot_refusals.ml names, filled, with
-   its {members} when it has them; or, for a refusal the table does not state,
-   a pattern. *)
+   the document's first fault when it says one; or, for a refusal the table
+   does not state, a pattern. *)
 type said =
-  | Table of
-      string * (string * string) list * (string * (string * string) list) list
+  | Table of string * (string * string) list
+  | Invalid of Boot_refusals.fault
   | Pattern of string
 
 (* A case that refuses: why, what it is started with, and what its output
@@ -114,27 +114,24 @@ type refusal = {
 let refusal ?args ?(change = Fun.id) ?changes why said =
   { why; said; start = (fun s -> (settings ~change s, env ?changes s, args)) }
 
-let missing pointer member =
-  Table
-    ( "invalid",
-      [],
-      [ ("missing", [ ("pointer", pointer); ("member", member) ]) ] )
-
 let schema = "GatewayConfig"
 
 (* Fail unless [output] holds what [said] says. *)
 let holds said (code, output) =
+  let refused ?fault name fill =
+    Check.equal
+      (Printf.sprintf "its exit code\n%s" output)
+      (`Int (Boot_refusals.exit_code ()))
+      (match code with Some c -> `Int c | None -> `Null);
+    Boot_refusals.holds ?fault ~service:Gateway ~schema name fill output
+  in
   match said with
   | Pattern pattern ->
       Check.that
         (Printf.sprintf "its output matches /%s/:\n%s" pattern output)
         (Check.matches_re pattern output)
-  | Table (name, fill, members) ->
-      Check.equal
-        (Printf.sprintf "its exit code\n%s" output)
-        (`Int (Boot_refusals.exit_code ()))
-        (match code with Some c -> `Int c | None -> `Null);
-      Boot_refusals.holds ~members ~service:Gateway ~schema name fill output
+  | Table (name, fill) -> refused name fill
+  | Invalid fault -> refused ~fault "invalid" []
 
 let temporary name = Filename.concat (Filename.get_temp_dir_name ()) name
 
@@ -153,45 +150,38 @@ let refusals =
       (Pattern "JWT_SECRET");
     refusal "no service-account client id"
       ~changes:[ ("XYNOLOG_OIDC_CLIENT_ID", None) ]
-      (Table
-         ("no-service-account", [ ("missing", "XYNOLOG_OIDC_CLIENT_ID") ], []));
+      (Table ("no-service-account", [ ("missing", "XYNOLOG_OIDC_CLIENT_ID") ]));
     refusal "no service-account secret"
       ~changes:[ ("XYNOLOG_OIDC_CLIENT_SECRET", None) ]
       (Table
-         ( "no-service-account",
-           [ ("missing", "XYNOLOG_OIDC_CLIENT_SECRET") ],
-           [] ));
+         ("no-service-account", [ ("missing", "XYNOLOG_OIDC_CLIENT_SECRET") ]));
     refusal "no knowledge-base domain"
       ~change:(Edit.remove_at [ "kb"; "domain" ])
-      (missing "/kb" "domain");
+      (Invalid (Boot_refusals.lacks "kb.domain"));
     refusal "no Archivist address"
       ~change:(Edit.remove_at [ "archivist"; "host" ])
-      (missing "/archivist" "host");
+      (Invalid (Boot_refusals.lacks "archivist.host"));
     refusal "no issuer"
       ~change:(Edit.remove_at [ "identity"; "issuer" ])
-      (missing "/identity" "issuer");
+      (Invalid (Boot_refusals.lacks "identity.issuer"));
     refusal "no subject claim"
       ~change:(Edit.remove_at [ "identity"; "subjectClaim" ])
-      (missing "/identity" "subjectClaim");
+      (Invalid (Boot_refusals.lacks "identity.subjectClaim"));
     refusal "a field the document does not declare"
       ~change:(Edit.set_at [ "corsOrigin" ] (`String "*"))
-      (Table
-         ( "invalid",
-           [],
-           [ ("undeclared", [ ("pointer", "/"); ("members", "corsOrigin") ]) ]
-         ));
+      (Invalid (Boot_refusals.malformed "corsOrigin"));
     refusal "a log format the document does not declare"
       ~change:(Edit.set_at [ "logFormat" ] (`String "text"))
-      (Table ("invalid", [], [ ("other", [ ("pointer", "/logFormat") ]) ]));
+      (Invalid (Boot_refusals.malformed "logFormat"));
     refusal "no capacity"
       ~change:(Edit.remove_at [ "capacity" ])
-      (missing "/" "capacity");
+      (Invalid (Boot_refusals.lacks "capacity"));
     refusal "no --config: there is no default path to fall back on"
       ~args:(fun _ -> [])
-      (Table ("unnamed", [], []));
+      (Table ("unnamed", []));
     {
       why = "a --config naming no file";
-      said = Table ("unreadable", [ ("path", Lazy.force absent) ], []);
+      said = Table ("unreadable", [ ("path", Lazy.force absent) ]);
       start =
         (fun s ->
           (settings s, env s, Some (fun _ -> [ "--config"; Lazy.force absent ])));
@@ -204,7 +194,7 @@ let refusals =
      in
      {
        why = "a document that is not JSON, naming the file";
-       said = Table ("not-json", [ ("path", Lazy.force path) ], []);
+       said = Table ("not-json", [ ("path", Lazy.force path) ]);
        start =
          (fun s ->
            Out_channel.with_open_bin (Lazy.force path) (fun out ->
@@ -212,7 +202,7 @@ let refusals =
            (settings s, env s, Some (fun _ -> [ "--config"; Lazy.force path ])));
      });
     refusal "a NATS plane with no servers" ~change:(signal None)
-      (missing "/signal" "servers");
+      (Invalid (Boot_refusals.lacks "signal.servers"));
     {
       why = "a broker nobody answers at";
       said = Pattern ".";
@@ -359,8 +349,7 @@ let broker_credentials shared =
           ( "a named variable that is unset",
             named,
             env ~changes:[ (password, Some "the-password") ] shared,
-            Table ("unset", [ ("field", "/signal/userEnv"); ("name", user) ], [])
-          );
+            Table ("unset", [ ("field", "/signal/userEnv"); ("name", user) ]) );
         ];
       with_gateway shared named
         (env

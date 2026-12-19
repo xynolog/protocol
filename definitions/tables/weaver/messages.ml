@@ -40,6 +40,12 @@ let v =
         [
           Shared_boot_refusal
             {
+              name = "invalid";
+              situation = "The document is not a WeaverConfig.";
+              boot_refusal = "invalid";
+            };
+          Shared_boot_refusal
+            {
               name = "no-service-account";
               situation =
                 "`XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is \

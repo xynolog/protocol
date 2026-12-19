@@ -39,18 +39,11 @@ let v =
               situation = "The file is not JSON.";
               boot_refusal = "not-json";
             };
-          Own_boot_refusal
+          Shared_boot_refusal
             {
               name = "invalid";
-              situation =
-                "The document is not a LibrarianConfig: `{path}` is the path \
-                 as it was given, and `{reasons}` one line of \
-                 definitions/tables/worker/messages.ml's `reasons`, for the \
-                 first way it is not.";
-              refusal =
-                "{path} is not a librarian configuration document \
-                 (LibrarianConfig):\n\
-                 {reasons}";
+              situation = "The document is not a LibrarianConfig.";
+              boot_refusal = "invalid";
             };
           Own_boot_refusal
             {

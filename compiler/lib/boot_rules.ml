@@ -1,6 +1,7 @@
 (* A refusal to start more than one service writes is stated once, in
    service-environment/boot-refusals.json: a service's own messages.json
-   names such a one by its row there, and by no name that table lacks. *)
+   names such a one by its row there, and by no name that table lacks, and
+   words none of its own under a name that table has. *)
 
 let shared = "service-environment/boot-refusals.json"
 let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
@@ -24,16 +25,25 @@ let refusals ~(read_json : string -> Yojson.Safe.t option) =
       List.concat
         (List.mapi
            (fun i row ->
-             match text (at "/bootRefusal" row) with
-             | Some name when not (List.mem name stated) ->
-                 [
-                   {
-                     Decode.file;
-                     pointer = "/boot" / string_of_int i / "bootRefusal";
-                     message =
-                       Printf.sprintf "%s is no refusal of %s" name shared;
-                   };
-                 ]
+             let refuse member message =
+               [
+                 {
+                   Decode.file;
+                   pointer = "/boot" / string_of_int i / member;
+                   message;
+                 };
+               ]
+             in
+             match (text (at "/bootRefusal" row), text (at "/name" row)) with
+             | Some name, _ when not (List.mem name stated) ->
+                 refuse "bootRefusal"
+                   (Printf.sprintf "%s is no refusal of %s" name shared)
+             | None, Some name when List.mem name stated ->
+                 refuse "refusal"
+                   (Printf.sprintf
+                      "words %s, which %s states: its row there is named by \
+                       bootRefusal"
+                      name shared)
              | _ -> [])
            (rows file "/boot" read_json)))
     Places.services

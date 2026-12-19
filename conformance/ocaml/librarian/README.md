@@ -142,7 +142,11 @@ the stand-in answers what the real Archivist answers when it is asked.
   knowledge base than the one at its gateway, and a gateway that does not
   answer. Each refusal must name the member of the document, or the
   variable, that is missing or refused, and the one of another knowledge
-  base names both by their DIDs.
+  base names both by their DIDs. A document that is not its schema's is
+  refused in the words of
+  [`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml)'s
+  `invalid`, its fault in those of
+  [`definitions/tables/client/fault_words.ml`](../../../definitions/tables/client/fault_words.ml).
 - **Finding things** ([`search.ml`](search.ml)): a reference search's
   candidates from each of its four sources, with a score and a reason, and
   its own resource left out, with its model's scoring and without, when the

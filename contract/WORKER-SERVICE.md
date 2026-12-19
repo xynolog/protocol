@@ -54,10 +54,11 @@ the name each clause gives it.
 - **B2.** A path that names no file, a file that is not JSON, and a document
   the schema refuses are each refused the same way: one line on stderr that
   begins `[fatal] ` and names the path, and exit status 1: `unreadable`,
-  `not-json` and `invalid`. A document the schema refuses is followed by one
-  of `reasons`, for the first way it is not the schema's: `missing` for a
-  required member that is absent. A reason names a member, and never a value
-  found in the document.
+  `not-json` and `invalid`. A document the schema refuses is refused for its
+  first fault, by the way to the member at fault and why it is one, in the
+  words every SDK says a fault in
+  ([`definitions/tables/client/fault_words.ml`](../definitions/tables/client/fault_words.ml)),
+  and never by a value found in the document.
   *Held by `worker-service/boot`.*
 - **B3.** The document carries no secret. The key the service proves itself
   with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its

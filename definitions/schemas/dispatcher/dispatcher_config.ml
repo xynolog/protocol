@@ -14,8 +14,10 @@ let v =
           field that needs one names the environment variable holding it. The \
           dispatcher's other inputs are the environment variables \
           definitions/tables/service_environment/variables.ml lists for it, \
-          and the ones this document names. A document that does not validate \
-          is refused at boot, naming each failing field."
+          and the ones this document names. A document that is not this \
+          schema's is refused at boot, by its first fault \
+          (definitions/tables/service_environment/boot_refusals.ml's \
+          `invalid`)."
        ~type_:[ Object ]
        ~properties:
          [

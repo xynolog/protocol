@@ -15,8 +15,10 @@ let v =
           `git.sync` are read from the committed `.xynolog/config.yaml` of the \
           tree at `root`. The Archivist's other inputs are the environment \
           variables definitions/tables/service_environment/variables.ml lists \
-          for it. A document that does not validate is refused at boot, naming \
-          each failing field."
+          for it. A document that is not this schema's is refused at boot, by \
+          its first fault \
+          (definitions/tables/service_environment/boot_refusals.ml's \
+          `invalid`)."
        ~type_:[ Object ]
        ~properties:
          [
