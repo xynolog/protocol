@@ -866,6 +866,9 @@ let create ?(git_sync = true) ?(engines = no_engines) ?(staging = [])
     ?(before = fun _ -> ()) ?(env = []) ?(git_tripwire = false) ?(accounts = [])
     ~gateway ~command () =
   let secret = Fresh.hex 24 in
+  (* The gateway's bus log is on: each request and reply it took, and each it
+     wrote to a stream, says where one was lost when a service fails to
+     start. *)
   let world =
     World.create ~command:gateway
       ~accounts:
@@ -875,6 +878,7 @@ let create ?(git_sync = true) ?(engines = no_engines) ?(staging = [])
              roles = [ Protocol.service_role () ];
            } )
         :: accounts)
+      ~env:[ ("XYNOLOG_BUS_LOG", Some "1") ]
       In_process
   in
   let base = Filename.temp_dir "conformance-kb-" "" in
