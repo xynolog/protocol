@@ -67,11 +67,12 @@ it: the launcher for the Weaver it starts, and anyone else to the same schema.
   With either unset or empty it refuses to start, and names what is missing,
   as `no-service-account` under `boot` in
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
-  *Held by `weaver/tests/boot.rs`, and by `weaver/boot` for the name of what is missing.*
+  *Held by `weaver/tests/boot.rs`, and by `weaver/boot` for a half that is unset.*
 - **The database's password is read from the variable its document names,**
   where that kind of database takes one: a Neo4j does, and a JanusGraph does
   not. With that variable unset or empty it refuses to start, and names the
-  variable.
+  member and the variable, as `unset` under `boot` in
+  [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
   *Held by `weaver/tests/boot.rs`, and by `weaver/boot` for a variable that is unset.*
 
 ## What it follows
