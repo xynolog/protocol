@@ -476,11 +476,13 @@ let end_to_end (w : W.t) =
     (generated job upload ~truncated:false)
     completion
 
+(* A source that compiles, and cites nothing. *)
+let tea = "= Tea\n\nTea is hot."
+
 let cites_nothing (w : W.t) =
-  let source = "= Tea\n\nTea is hot." in
   let first = pdf_job w in
   let second = pdf_job w in
-  Ollama.script w.ollama [ answer source; answer source ];
+  Ollama.script w.ollama [ answer tea; answer tea ];
   let served = W.start w in
   ignore (settled served first : Yojson.Safe.t);
   ignore (settled served second : Yojson.Safe.t);
@@ -574,6 +576,77 @@ let given_up (w : W.t) =
     (expect_logged served "pdf-repaired"
        [ [ ("attempt", "1") ]; [ ("attempt", "2") ] ]
       : Yojson.Safe.t list)
+
+(* A source that takes hours to compile: a loop within a loop. *)
+let endless =
+  "#let n = 0\n\
+   #for a in range(100000) { for b in range(100000) { n = n + 1 } }\n\
+   Tea is hot."
+
+(* A source that runs past the time a compile has is refused in the stated
+   words, and not before that time; and while it runs the service answers
+   for its limits, which are no part of the job. *)
+let runs_too_long (w : W.t) =
+  let bound = Protocol.client_timing "pdfCompileTimeoutMs" / 1000 in
+  let job = pdf_job w in
+  Ollama.script w.ollama [ Hold; answer tea ];
+  let served = W.start w in
+  Ollama.asked w.ollama 1;
+  (* Its compile begins once the model has answered, and so after this. *)
+  let began = Run.steady () in
+  Ollama.release w.ollama endless;
+  (* Long enough for the answer to be read, and its compile begun. *)
+  Run.sleep 2.0;
+  ignore (limits_asked w.own : Bus_stream.message);
+  expect_generations_count w 1;
+  Ollama.asked ~timeout:(float_of_int bound +. 15.0) w.ollama 2;
+  let took = Run.steady () -. began in
+  Check.that
+    (Printf.sprintf "its compile had its %d seconds: it was given %g" bound took)
+    (took >= float_of_int bound);
+  let completion = settled served job in
+  expect_generations_count w 2;
+  Check.equal "what the model is handed for what the compiler said"
+    (str (said "compile-timed-out" [ ("seconds", string_of_int bound) ]))
+    (str (asked_to_repair w 1 endless));
+  ignore
+    (expect_logged served "pdf-repaired" [ [ ("attempt", "1") ] ]
+      : Yojson.Safe.t list);
+  Check.equal "its completion"
+    (generated job (upload_of w) ~truncated:false)
+    completion
+
+(* A source that reads a file outside its directory, and one that names a
+   package to be fetched, each refused though the service's environment says
+   where files may be read from and what to fetch through. *)
+let reaches_nothing (w : W.t) =
+  let asked = Dynarray.create () in
+  let proxy =
+    Serve.start (fun request ->
+        Dynarray.add_last asked request.meth;
+        Reply { status = 502; headers = []; body = "" })
+  in
+  Fun.protect ~finally:proxy.stop @@ fun () ->
+  let reads = "#read(\"/etc/passwd\")" in
+  let fetches = "#import \"@preview/example:0.1.0\": *\n\nTea is hot." in
+  let job = pdf_job w in
+  Ollama.script w.ollama [ answer reads; answer fetches; answer tea ];
+  let served =
+    W.start ~unlisted:[ ("TYPST_ROOT", "/"); ("HTTPS_PROXY", proxy.origin) ] w
+  in
+  let completion = settled served job in
+  expect_generations_count w 3;
+  List.iteri
+    (fun at source ->
+      says "what the compiler said"
+        (asked_to_repair w (at + 1) source)
+        "error: ")
+    [ reads; fetches ];
+  Check.equal "what was asked of the service's proxy" (`List [])
+    (strs (Dynarray.to_list asked));
+  Check.equal "its completion"
+    (generated job (upload_of w) ~truncated:false)
+    completion
 
 (* The cancellation arrives while the model has a source to repair: what it
    answers is not compiled into anything uploaded. *)
@@ -778,6 +851,14 @@ let tests implementations =
          repaired;
        case "fails, with no class, a job whose second repair is refused too"
          given_up;
+       case ~timeout:90.0
+         "ends a compile that has run for its time, hands the source back to \
+          its model, and goes on with everything else meanwhile"
+         runs_too_long;
+       case
+         "refuses a source that reads a file outside its directory, or that \
+          names a package to be fetched"
+         reaches_nothing;
        case
          "stops a job that is cancelled while its model repairs a source, and \
           uploads nothing"

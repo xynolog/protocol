@@ -200,7 +200,7 @@ What the files share is [`support.ml`](support.ml).
 | `resume` | [`resume.ml`](resume.ml) | D13 to D15, D18, U1 to U3 |
 | `cancel` | [`cancel.ml`](cancel.ml) | Q1 to Q5 |
 | `yield` | [`yield.ml`](yield.ml) | J3, Y1 to Y8 |
-| `yield_pdf` | [`yield_pdf.ml`](yield_pdf.ml) | Y10 to Y13, Y15 to Y18, Q3 |
+| `yield_pdf` | [`yield_pdf.ml`](yield_pdf.ml) | Y10 to Y13, Y15 to Y20, Q3 |
 | `exported` | [`exported.ml`](exported.ml) | T1 to T4 |
 | `environment` | [`environment.ml`](environment.ml) | E1 to E11 |
 | `output` | [`output.ml`](output.ml) | O1 |
@@ -222,6 +222,8 @@ hide.
 | A request of Anthropic refused with 408 or 409 (F10) | Not written. `on_anthropic.ml` holds 429, 500, 529 and a connection that ends as asked for three times, and 400 as asked for once. A 409 is asked for three times and then fails its job as deterministic ([F3](../../../contract/WORKER-SERVICE.md#failures)): whether both are meant is not settled |
 | Whether a Smelter reads a made PDF as `yield_pdf.ml` has it read (Y15, Y16) | The case states the Smelter's answer: the words and the rectangles a Smelter read out of that PDF, as the `typst` 0.15.1 of the service's image laid it out. A service with another `typst` may lay it out otherwise, and then the case is measured again |
 | A compiler that cannot be run, or that leaves no PDF (Y11) | The suite starts the service with the compiler its image has |
+| A compile of the marked source, or the asking where its marks landed, that is not done in its time (Y19) | Not written: it would take the suite another thirty seconds, and the source without its marks would have to compile. `yield_pdf.ml` holds a source with no mark |
+| A compiler that asks for a package over the network itself, with no proxy (Y20), where the suite runs with no network | It is refused there whatever the service does. Where `packages.typst.org` answers, `yield_pdf.ml` catches it: the package is fetched, and the source compiles |
 | Which PDF of a source that cites is uploaded, the one compiled with its marks or the one without (Y13) | A mark draws nothing, and moves the letters beside it by a fraction of a point: the two read alike |
 | A document over 209715200 bytes (Y14) | Not written: the model's answer, or the PDF made of it, would be that large |
 | A real dispatcher, Archivist or Smelter | The suite stands in for them, so that it can hand a service answers a correct one never gives and see every message |

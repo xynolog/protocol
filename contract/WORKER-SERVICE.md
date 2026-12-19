@@ -24,8 +24,7 @@ rule marked "Held by no case" is one nothing checks.
 
 **What this document does not cover.** The budget of an Anthropic model whose
 `contextTokens` leave 64 tokens or fewer to read once its `maxOutputTokens`
-and the prompt are taken from them; and how long the compile of a PDF may
-take ([Y11](#to-pdf)).
+and the prompt are taken from them.
 
 **What an offset counts.** An offset into a text counts Unicode code points
 from the start of the text, exactly as it was decoded
@@ -1074,6 +1073,23 @@ error's under `errors`, and a logged one's under `logged`.
 - **Y18.** The reports are [Y8](#generation)'s, `creating-resource` and
   `complete-generated` after the last compile and before the upload. A repair
   reports nothing.
+  *Held by `worker-service/yield_pdf`.*
+- **Y19.** The compiler has `pdfCompileTimeoutMs`
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
+  for each run of it: the compile of a source, the compile of one with its
+  marks, and the asking where they landed. A run that is not done by then is
+  ended, and the source is as one the compiler refused, with the `said` row
+  `compile-timed-out` for what the compiler said: it is handed back as
+  [Y12](#to-pdf) says, or, where it was the marked source, uploaded without
+  its citations as [Y13](#to-pdf) says. While the compiler runs the service
+  goes on with everything else it does, at every knowledge base it serves.
+  *Held by `worker-service/yield_pdf`, for the compile of a source without marks.*
+- **Y20.** A source reaches nothing outside the directory it is compiled in.
+  The compiler reads no file outside it, gets nothing over the network, and is
+  told nothing of the service's environment, where a variable may say
+  otherwise. A source that names a file outside its directory, or a package
+  to be fetched, is refused, and is repaired as any other is
+  ([Y12](#to-pdf)).
   *Held by `worker-service/yield_pdf`.*
 
 ## Telemetry

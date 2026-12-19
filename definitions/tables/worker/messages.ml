@@ -27,18 +27,18 @@ let v =
          this table's `boot` and of \
          definitions/tables/librarian/messages.ml's. `details`, `waits`, \
          `said` and `stopDetails` are the words a hole of an error is made of: \
-         `unreadable`'s `{detail}`, `wait-stated`'s `{said}`, \
-         `anthropic-refused`'s `{said}` and `withheld`'s `{why}`. `logged` is \
-         each message a Worker service logs that no other service logs, at its \
-         `level`, with the facts named in `fields`, each of the form given, \
-         and the facts named in `carries` beside them. A message other \
-         services log too, such as `confirmed`, is \
-         definitions/tables/service_telemetry/messages.ml's, but for what an \
-         engine's driver logs of its generations and what a limits answer logs \
-         of the engines it leaves out: a Librarian asks its models through the \
-         same drivers and answers its limits requests the same way, and logs \
-         these rows as they are, as an error a driver fails with is one of \
-         `errors` in a Librarian too.";
+         `unreadable`'s `{detail}`, `wait-stated`'s `{said}`, the `{said}` of \
+         `anthropic-refused`, of `pdf-cut-off` and of `pdf-uncompiled`, and \
+         `withheld`'s `{why}`. `logged` is each message a Worker service logs \
+         that no other service logs, at its `level`, with the facts named in \
+         `fields`, each of the form given, and the facts named in `carries` \
+         beside them. A message other services log too, such as `confirmed`, \
+         is definitions/tables/service_telemetry/messages.ml's, but for what \
+         an engine's driver logs of its generations and what a limits answer \
+         logs of the engines it leaves out: a Librarian asks its models \
+         through the same drivers and answers its limits requests the same \
+         way, and logs these rows as they are, as an error a driver fails with \
+         is one of `errors` in a Librarian too.";
       boot =
         [
           Shared_boot_refusal
@@ -397,7 +397,7 @@ let v =
               "A yield job to PDF whose model was cut off in a source that \
                does not compile (Y12): `{maxTokens}` is the tokens asked for, \
                in decimal digits, and `{said}` what the compiler said, which \
-               varies.";
+               varies, or `said`'s `compile-timed-out`.";
             error =
               "Generation stopped at the maxTokens ceiling ({maxTokens} \
                tokens) and the cut-off Typst source does not compile — repair \
@@ -408,7 +408,8 @@ let v =
             situation =
               "A yield job to PDF whose source did not compile, and neither \
                did either repair of it (Y12): `{said}` is what the compiler \
-               said of the last, which varies.";
+               said of the last, which varies, or `said`'s \
+               `compile-timed-out`.";
             error = "Typst compilation failed after 2 repair attempts: {said}";
           };
           {
@@ -512,6 +513,18 @@ let v =
                of its body's `error.message`, or the body as it was sent where \
                it is not JSON whose `error` has a `message` that is a text.";
             said = "Anthropic API error ({status}): {message}";
+          };
+          {
+            name = "compile-timed-out";
+            situation =
+              "A PDF's source whose compile was ended (Y19), in the place of \
+               what the compiler says of one it refuses, wherever that is \
+               said: `{seconds}` is `pdfCompileTimeoutMs` in \
+               definitions/tables/client/timing.ml, in seconds, in decimal \
+               digits.";
+            said =
+              "error: the source was still compiling after {seconds} seconds \
+               and was stopped. Look for a loop that runs too long";
           };
         ];
       stop_details =

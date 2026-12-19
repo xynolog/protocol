@@ -247,8 +247,10 @@ let v =
            ( "said",
              Author.schema
                ~description:
-                 "Each `{said}` of `anthropic-refused`: what a provider's \
-                  refusal says."
+                 "Each `{said}` that is a refusal's own words: a provider's, \
+                  in `anthropic-refused`, and a PDF's compile's, in \
+                  `pdf-cut-off` and `pdf-uncompiled`, where the compiler had \
+                  none."
                ~type_:[ Array ]
                ~items:
                  (Author.schema ~type_:[ Object ]
