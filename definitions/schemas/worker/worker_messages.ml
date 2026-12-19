@@ -207,7 +207,7 @@ let v =
                         ( "said",
                           Author.schema
                             ~description:
-                              "The wait, as the header stated it. A `{name}` \
+                              "The wait, as the refusal stated it. A `{name}` \
                                in it is filled with what the row's `situation` \
                                names, and nothing else in it varies."
                             ~type_:[ String ] ~min_length:1 () );
@@ -218,10 +218,10 @@ let v =
            ( "said",
              Author.schema
                ~description:
-                 "Each `{said}` that is a refusal's own words: a provider's, \
-                  in `anthropic-refused`, and a PDF's compile's, in \
-                  `pdf-cut-off` and `pdf-uncompiled`, where the compiler had \
-                  none."
+                 "Each hole of an error that has words of its own: the \
+                  `{source}` of an error of learning a model's limits, by \
+                  provider, and the `{said}` of `pdf-cut-off` and \
+                  `pdf-uncompiled`, where the compiler had none."
                ~type_:[ Array ]
                ~items:
                  (Author.schema ~type_:[ Object ]
@@ -240,9 +240,9 @@ let v =
                         ( "said",
                           Author.schema
                             ~description:
-                              "What the refusal says. A `{name}` in it is \
-                               filled with what the row's `situation` names, \
-                               and nothing else in it varies."
+                              "The words. A `{name}` in it is filled with what \
+                               the row's `situation` names, and nothing else \
+                               in it varies."
                             ~type_:[ String ] ~min_length:1 () );
                       ]
                     ~required:[ "name"; "situation"; "said" ]
@@ -251,9 +251,10 @@ let v =
            ( "stopDetails",
              Author.schema
                ~description:
-                 "Each part of `withheld`'s `{why}`, in the order of its rows: \
-                  a part is there where its `situation` holds, and `{why}` is \
-                  empty where none does."
+                 "Each part of the `{why}` of `withheld` and of \
+                  `generation-failed`, in the order of its rows: a part is \
+                  there where its `situation` holds, and `{why}` is empty \
+                  where none does."
                ~type_:[ Array ]
                ~items:
                  (Author.schema ~type_:[ Object ]

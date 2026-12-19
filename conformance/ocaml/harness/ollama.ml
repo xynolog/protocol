@@ -14,13 +14,20 @@ type scripted =
       (** The model answered, and stopped; [usage] is the prompt's and the
           output's token counts, as a real Ollama reports them. *)
   | Fails of int * string  (** The provider refused: this status, this body. *)
+  | Body of string  (** Answered 200 with this body, which is no answer. *)
   | Hold
       (** Accepted, and not answered until [release], or until the client gives
           up on it. *)
   | Drop  (** The connection is ended with no answer. *)
 
 (* What POST /api/show does. *)
-type show = Context of int | Refuses of int | Drops
+type show =
+  | Context of int
+      (** A model of the architecture [standin], with this context length. *)
+  | Says of (string * Yojson.Safe.t) list
+      (** A model whose [model_info] is these members, in this order. *)
+  | Refuses of int
+  | Drops
 
 type t = {
   server : Serve.t;
@@ -71,6 +78,8 @@ let start ?(context_length = 8192) () =
         | Refuses status ->
             json status
               (`Assoc [ ("error", `String "the stand-in refuses /api/show") ])
+        | Says model_info ->
+            json 200 (`Assoc [ ("model_info", `Assoc model_info) ])
         | Context length ->
             json 200
               (`Assoc
@@ -113,6 +122,13 @@ let start ?(context_length = 8192) () =
                 Serve.Reply
                   {
                     status;
+                    headers = [ ("content-type", "application/json") ];
+                    body;
+                  }
+            | Some (Body body) ->
+                Serve.Reply
+                  {
+                    status = 200;
                     headers = [ ("content-type", "application/json") ];
                     body;
                   }

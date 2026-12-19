@@ -203,13 +203,13 @@ What the files share is [`support.ml`](support.ml).
 | `halved` | [`halved.ml`](halved.ml) | F6 |
 | `resume` | [`resume.ml`](resume.ml) | D13 to D15, D18, U1 to U3 |
 | `cancel` | [`cancel.ml`](cancel.ml) | Q1 to Q5 |
-| `yield` | [`yield.ml`](yield.ml) | J3, Y1 to Y8 |
+| `yield` | [`yield.ml`](yield.ml) | J3, Y1 to Y8, F4 |
 | `yield_pdf` | [`yield_pdf.ml`](yield_pdf.ml) | Y10 to Y13, Y15 to Y20, Q3 |
 | `exported` | [`exported.ml`](exported.ml) | T1 to T4 |
 | `environment` | [`environment.ml`](environment.ml) | E1 to E11 |
 | `output` | [`output.ml`](output.ml) | O1 |
 | `stop` | [`stop.ml`](stop.ml) | P1 to P3, R2, R5 |
-| `on_anthropic` | [`on_anthropic.ml`](on_anthropic.ml) | M5, D7, D20, D21, K8, F3 to F5, F10 to F14, Q4, Y3, Y9, T3, P2 |
+| `on_anthropic` | [`on_anthropic.ml`](on_anthropic.ml) | M5, D7, D20, D21, K8, F3 to F5, F10 to F15, Q4, Y3, Y9, T3, P2 |
 
 `on_pdf`, `on_anthropic` and `exported` are named apart from the harness's
 own `Pdf`, `Anthropic` and `Telemetry`, which a file of the same name would
@@ -221,9 +221,9 @@ hide.
 |---|---|
 | The budget of an Anthropic model whose own ceiling on what it writes leaves it 64 tokens or fewer to read | The document does not cover it. A model with 37 tokens of room fails its job where one with none is asked, and no case holds either until it is settled which is meant |
 | Which of a generation's two token counts is what the model read (T3) | The receiver keeps a metric's values apart from its attributes. `on_anthropic.ml` holds that the two counts are the two the provider reported, and that both directions are counted |
-| A stream that ends partway | Not written: the stand-in Anthropic ends a connection only before it answers |
-| A wait of two minutes that is waited, and a wait stated as a date (F11) | A case cannot wait two minutes. `on_anthropic.ml` holds a wait of two seconds as waited, and one of two minutes and a second as not waited, by `retry-after` and by `retry-after-ms`. The edge and the date are held by each driver's own tests, which move a clock |
-| A request of Anthropic refused with 409 (F10) | Not written. `on_anthropic.ml` holds 408, 429, 500, 529 and a connection that ends as asked for three times, and 400 as asked for once. A 409 is asked for three times and then fails its job as deterministic ([F3](../../../contract/WORKER-SERVICE.md#failures)): whether both are meant is not settled |
+| An engine of Google, OpenAI or Together (M6 to M8, D22 to D27, F15) | Not played. What its driver is told of a model is read from a catalogue whose form is the implementation's, so the suite has no document to start one with. Every implementation's own tests run [`definitions/tables/inference/driver_cases.ml`](../../../definitions/tables/inference/driver_cases.ml) against a server they play |
+| A stream that is ended as a whole one is, with its message not at its end | Not written: `on_anthropic.ml` holds one whose connection ends partway |
+| A wait of two minutes that is waited, and a wait stated as a date (F11) | A case cannot wait two minutes. `on_anthropic.ml` holds a wait of two seconds as waited, and one of two minutes and a second as not waited, by `retry-after` and by `retry-after-ms`. The edge and the date are `askings` of [`definitions/tables/inference/driver_cases.ml`](../../../definitions/tables/inference/driver_cases.ml), which each driver's own tests run, on a clock they move |
 | Whether a Smelter reads a made PDF as `yield_pdf.ml` has it read (Y15, Y16) | The case states the Smelter's answer: the words and the rectangles a Smelter read out of that PDF, as the `typst` 0.15.1 of the service's image laid it out. A service with another `typst` may lay it out otherwise, and then the case is measured again |
 | A compiler that cannot be run, or that leaves no PDF (Y11) | The suite starts the service with the compiler its image has |
 | A compile of the marked source, or the asking where its marks landed, that is not done in its time (Y19) | Not written: it would take the suite another thirty seconds, and the source without its marks would have to compile. `yield_pdf.ml` holds a source with no mark |
@@ -236,7 +236,7 @@ hide.
 | A sign-in, or the gateway's naming of the agent, accepted and never answered (R3) | Its deadline is the SDK's `httpRequestTimeoutMs`, thirty seconds, which a case cannot shorten. `knowledge_bases.ml` holds a grant whose connection ends unanswered |
 | A knowledge base whose stream is closed, so that nothing more can be claimed there (R3) | Nothing outside a service closes its stream: a transport's stream is `closed` only once its client is disposed ([TRANSPORT-CONTRACT § State](../../../contract/TRANSPORT-CONTRACT.md#state)). One a case ends through the proxy drops and is opened again, which `knowledge_bases.ml` holds as no trouble |
 | A knowledge base whose gateway refuses to name the agent (R2), or answers its naming with a status the `refresh` rule tries again (R3) | Not written: `knowledge_bases.ml` holds an issuer that refuses the sign-in, and one that answers it 503 or not at all, and `stop.ml` a claim refused as unauthorized |
-| M4, the time F9 gives a generation, P4 and R3's stalled job: the clocks | 1.5 seconds for a provider's limits, `inferenceTimeoutMs` for a generation and every asking of it, `heldJobStallMs` for a stalled job: ten and fifteen minutes. A service takes them from no document a case could shorten. The consumer repository holds them, on a clock it moves |
+| M4, the time F9 gives a generation, P4 and R3's stalled job: the clocks | `inferenceLimitsTimeoutMs` for a provider's limits, `inferenceTimeoutMs` for a generation and every asking of it, `heldJobStallMs` for a stalled job: ten and fifteen minutes. A service takes them from no document a case could shorten. The consumer repository holds them, on a clock it moves |
 | K6 for a piece taken to have missed mentions that can be cut smaller, and F7 for an answer not had in time or unreadable for a reason the provider does not state | Not written: `linking.ml` holds a count that answers no count, `halved.ml` holds the halving of a piece whose answer is cut off, and `failures.ml` that of one whose model finished and could not be read. A generation not had in time takes the `inferenceTimeoutMs` of F9 |
 | The commit whose acknowledgement is lost | [WORKER-CONTRACT A5](../../../contract/WORKER-CONTRACT.md#committing-annotations), held by the worker suite: a service waits a minute for an acknowledgement |
 

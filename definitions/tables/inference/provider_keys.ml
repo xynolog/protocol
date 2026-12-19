@@ -16,12 +16,12 @@ let v =
          provider, `key-required`'s `{called}` among them.";
       providers =
         [
-          ("anthropic", { key = Always; called = "Anthropic" });
-          ("google", { key = Always; called = "Google" });
-          ("llamacpp", { key = Where_set; called = "llama.cpp" });
-          ("ollama", { key = Never; called = "Ollama" });
-          ("openai", { key = Always; called = "OpenAI" });
-          ("together", { key = Always; called = "Together" });
-          ("vllm", { key = Where_set; called = "vLLM" });
+          (Anthropic, { key = Always; called = "Anthropic" });
+          (Google, { key = Always; called = "Google" });
+          (Llamacpp, { key = Where_set; called = "llama.cpp" });
+          (Ollama, { key = Never; called = "Ollama" });
+          (Openai, { key = Always; called = "OpenAI" });
+          (Together, { key = Always; called = "Together" });
+          (Vllm, { key = Where_set; called = "vLLM" });
         ];
     }

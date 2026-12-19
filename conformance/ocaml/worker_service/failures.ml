@@ -72,7 +72,10 @@ let spent (w : W.t) =
 
 let dropped (w : W.t) =
   let job, failure, _ = run_failing w "dropped" [ Ollama.Drop ] in
-  ignore (unclassed job failure true : string);
+  says "its error"
+    (unclassed job failure true)
+    (Support.error "generation-unanswered"
+       [ ("model", model); ("called", called K.Ollama) ]);
   expect_generations_count w 1
 
 let limits_refused (status, failure_class, will_retry) (w : W.t) =
@@ -85,8 +88,13 @@ let limits_refused (status, failure_class, will_retry) (w : W.t) =
      with. What the provider said is the stand-in's own, and left out: the
      rest of the error stands before it. *)
   says "its error" error
-    (Support.error "ollama-limits-refused"
-       [ ("model", model); ("status", string_of_int status); ("said", "") ]);
+    (Support.error "limits-refused"
+       [
+         ("model", model);
+         ("source", Support.said "limits-from-ollama" []);
+         ("status", string_of_int status);
+         ("message", "");
+       ]);
   expect_generations_count w 0
 
 let no_limits_stated (w : W.t) =
@@ -95,7 +103,8 @@ let no_limits_stated (w : W.t) =
   let job, failure, _ = run_failing w "no-limits-stated" [] in
   says "its error"
     (unclassed job failure true)
-    (Support.error "no-context-length" [ ("model", model) ]);
+    (Support.error "limits-unstated"
+       [ ("model", model); ("source", Support.said "limits-from-ollama" []) ]);
   expect_generations_count w 0
 
 let limits_dropped (w : W.t) =

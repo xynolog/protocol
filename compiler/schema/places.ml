@@ -24,11 +24,12 @@ let is_component file = String.starts_with ~prefix:components file
 let json_schema = "JsonSchema.json"
 let is_case_table table = String.ends_with ~suffix:"cases.json" table
 
-(* Whether [table] is an area's answer-formats.json: what a service asks a
-   model to answer in, each row's element a JSON Schema the model is held
-   to. *)
-let is_answer_formats table =
+(* Whether each JSON Schema in the rows of [table] is one a model is held to:
+   an area's answer-formats.json, what a service asks a model to answer in, and
+   inference/driver-cases.json, the requests that ask for it. *)
+let holds_a_model table =
   String.ends_with ~suffix:"/answer-formats.json" table
+  || table = "inference/driver-cases.json"
 
 let is_kebab name =
   name <> ""

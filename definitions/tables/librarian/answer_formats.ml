@@ -12,7 +12,8 @@ let v =
          named by it. Each `element` is the schema `elements` names for its \
          prompt (librarian/elements/) without its `$schema` and `$id`: a \
          provider is handed the schema's body, and nothing that names it, \
-         written as it is here, member for member.";
+         written as it is here, member for member, but for OpenAI, whose form \
+         of it is definitions/tables/inference/driver_cases.ml's.";
       formats =
         [
           {

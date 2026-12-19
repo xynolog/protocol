@@ -347,6 +347,19 @@ let unsupported_format (w : W.t) =
   expect_shows w [];
   made_nothing_of w served
 
+let no_object body (w : W.t) =
+  let job = markdown_job w in
+  Ollama.script w.ollama [ Ollama.Body body ];
+  let served = W.start w in
+  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
+  expect_generations w.ollama [ generation model "yield-markdown" ];
+  Check.equal "its failure" (failed ~will_retry:true job) failure;
+  says "its error" error
+    (Support.error "unreadable"
+       [ ("detail", detail "not-an-object" []); ("stopReason", "unknown") ]);
+  Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
+  said_nothing served [ "job:complete" ]
+
 let over_the_window (w : W.t) =
   (* The prompt kept as yield-markdown is 394 tokens, and the job asks for
      300 more: 694, one over this window. *)
@@ -393,6 +406,14 @@ let tests implementations =
            "fails as deterministic, having asked its model nothing and \
             uploaded nothing, a job for a format it does not generate"
            unsupported_format;
+         case
+           "fails a job whose provider answers what is no JSON, with no class, \
+            and uploads nothing"
+           (no_object "<html>");
+         case
+           "fails a job whose provider answers JSON that is no object, with no \
+            class, and uploads nothing"
+           (no_object "[]");
          case
            "fails as deterministic, having asked for no generation, a job \
             whose prompt and length are together over its model's window"

@@ -15,8 +15,11 @@ let v =
          (D1), and on an Anthropic one as `output_config`, `{\"format\": \
          {\"type\": \"json_schema\", \"schema\": {\"type\": \"array\", \
          \"items\": <element>}}}` (D20), the element written as it is here, \
-         member for member. A generation (a `yield` job) asks for no format: \
-         its answer is the document.";
+         member for member. What a Google, an OpenAI or a Together engine is \
+         sent of each (D23 to D25) is made of it in \
+         definitions/tables/inference/driver_cases.ml's `requests`. A \
+         generation (a `yield` job) asks for no format: its answer is the \
+         document.";
       formats =
         [
           {

@@ -141,15 +141,18 @@ the name each clause gives it.
   catalogue says of it,** which those providers' APIs do not say. The
   document's `modelCatalogue` is the catalogue file's path, which every
   document states. A Librarian whose matcher or gatherer is of one of those
-  providers refuses to start, by that member, where the file cannot be read
-  and where it states nothing of the model: `catalogue-refused`, which carries
-  the `factory` row `catalogue-unreadable` or `catalogue-lacks-model`. A
-  Librarian with no such model does not read the file.
+  providers refuses to start, by that member, where the file cannot be read,
+  where it states nothing of the model, and where the least reasoning effort
+  it names of the model is one the provider has no level for ([WORKER-SERVICE
+  D26](./WORKER-SERVICE.md#the-request)): `catalogue-refused`, which carries
+  the `factory` row `catalogue-unreadable`, `catalogue-lacks-model` or
+  `effort-unsendable`. A Librarian with no such model does not read the file.
   *Held by `librarian/tests/test_service.py` and `images/shared/python/inference/tests/test_factory.py`.*
-- **An implementation that makes no client of an actor's provider refuses to
-  start, by `matcher.engine.provider` or `gatherer.engine.provider`:**
-  `provider-unmade`, which carries the `factory` row `not-made`. It serves
-  only a document whose every actor it can make. *Held by no case.*
+- **An implementation that makes no client of an actor's provider, or that can
+  make none, refuses to start, by `matcher.engine.provider` or
+  `gatherer.engine.provider`:** `provider-unmade`, which carries the `factory`
+  row `not-made` or `unready`. It serves only a document whose every actor it
+  can make. *Held by no case.*
 
 ## What it answers
 
@@ -875,13 +878,15 @@ any other word, the empty text among them.
 - **`match:limits-requested` is answered with the limits of the Matcher's
   engine, and `gather:limits-requested` with those of the Gatherer's:** a list
   of one item, the `engine` and its `limits`: `contextTokens`,
-  `maxOutputTokens` and, where the provider says, `acceptsTemperature`.
+  `maxOutputTokens` and, where it is known, `acceptsTemperature`.
   *Held by `librarian/tests/test_librarian.py`, `images/shared/python/inference/tests/test_limits_report.py` and `librarian/search`.*
-- **A provider that has not said within 1.5 seconds, or that fails, leaves
-  the list empty, and the request is still answered on its result channel.**
-  A later request states the limits once the provider has said them. It logs
-  each engine it leaves out, and an answer it cannot send, as a Worker
-  service does: `limits-late`, `limits-unlearned` and `limits-unsent` of
+- **A provider that has not said within `inferenceLimitsTimeoutMs`
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)),
+  or that fails, leaves the list empty, and the request is still answered on
+  its result channel.** A later request states the limits once the provider has
+  said them. It logs each engine it leaves out, and an answer it cannot send,
+  as a Worker service does: `limits-late`, `limits-unlearned`, `limits-missed`
+  and `limits-unsent` of
   [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml)'s
   `logged`.
   *Held by `images/shared/python/inference/tests/test_limits_report.py`, and by `librarian/search`, for an answer within 5 seconds.*
@@ -1016,9 +1021,18 @@ asked for text.
   | `annotation-summary` | the Gatherer's model, for an annotation's summary | 500 | 0.5 |
 
   *Held by `librarian/tests/test_prompt_cases.py`.*
-- **A model whose `acceptsTemperature` is `false`, as every Anthropic
-  model's is, is sent no temperature.** *Held by the inference drivers' own
-  tests, in `images/shared/python/inference/tests/`.*
+- **A model whose `acceptsTemperature` is `false`, as every Anthropic model's
+  is, is sent no temperature,** and neither is a model of `google`, `openai`
+  or `together` whose `acceptsTemperature` is not stated. *Held by the
+  inference drivers' own tests, in `images/shared/python/inference/tests/`,
+  and by the `requests` of
+  [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
+- **What a provider is asked, what is made of its answer, and when it is asked
+  again, are a Worker service's:** [WORKER-SERVICE M5 to
+  M8](./WORKER-SERVICE.md#limits), [D20 and D23 to
+  D27](./WORKER-SERVICE.md#the-request), [F10 to F12 and
+  F15](./WORKER-SERVICE.md#failures), and the lines it logs,
+  [O2](./WORKER-SERVICE.md#output). *Held as each is there.*
 - **What a prompt may be given is bounded:** the score prompt lists at most
   twenty candidates and names at most five connected resources; the
   relationship prompt names at most ten connected resources, five citing

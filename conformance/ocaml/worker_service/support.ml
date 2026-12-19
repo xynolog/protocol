@@ -9,6 +9,7 @@ module W = Worker_service_world
 module P = Xynolog_protocol.Tables.Worker_prompt_cases
 module M = Xynolog_protocol.Tables.Worker_messages
 module S = Xynolog_protocol.Tables.Service_telemetry_messages
+module K = Xynolog_protocol.Tables.Inference_provider_keys
 
 let str s = `String s
 let strs items = `List (List.map str items)
@@ -1199,6 +1200,12 @@ let generated (job : W.job) (upload : Archivist_standin.upload) ~truncated =
 
 let messages () = (Protocol.tables ()).worker_messages
 
+(* What a service's words call [provider], as
+   definitions/tables/inference/provider_keys.ml states it. *)
+let called provider =
+  (List.assoc provider (Protocol.tables ()).inference_provider_keys.providers)
+    .K.called
+
 (* What a worker's log says of a knowledge base it serves, as
    definitions/tables/worker/messages.ml's [logged] row [name] states it. *)
 let kb_log name =
@@ -1317,6 +1324,19 @@ let said name fill =
       failwith
         ("definitions/tables/worker/messages.ml states no refusal's words "
        ^ name)
+
+(* What definitions/tables/worker/messages.ml states a worker says of why an
+   answer was withheld, for [name], filled. *)
+let stop_detail name fill =
+  match
+    List.find_opt
+      (fun (row : M.stop_details_item) -> row.name = name)
+      (messages ()).stop_details
+  with
+  | Some row -> Protocol.fill_template row.said fill
+  | None ->
+      failwith
+        ("definitions/tables/worker/messages.ml states no stop detail " ^ name)
 
 (* The error definitions/tables/worker/messages.ml states for [name], filled. *)
 let error name fill =

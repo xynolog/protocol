@@ -30,6 +30,8 @@ type span = {
 type metric = {
   instruments : string Dynarray.t;
       (** counter, up-down counter, gauge, histogram *)
+  units : string Dynarray.t;
+      (** Each unit it came with, as it was sent: empty where it had none. *)
   attributes : (string * value Dynarray.t) Dynarray.t;
       (** Key → every value it carried. *)
   values : float Dynarray.t;
@@ -48,7 +50,12 @@ type t = {
 (* ── One shape for both encodings ──────────────────────────────────── *)
 
 type point = { point_attributes : (string * value) list; number : float option }
-type exported = { metric_name : string; data : (string * point list) list }
+
+type exported = {
+  metric_name : string;
+  unit : string;
+  data : (string * point list) list;
+}
 
 let sorted resource = List.sort (fun (a, _) (b, _) -> compare a b) resource
 
@@ -149,7 +156,7 @@ let metrics_of_protobuf body =
                     ]
                 | Some (Exponential_histogram _ | Summary _) | None -> []
               in
-              (resource, { metric_name = m.name; data }))
+              (resource, { metric_name = m.name; unit = m.unit_; data }))
             sm.metrics)
         rm.scope_metrics)
     request.resource_metrics
@@ -271,7 +278,12 @@ let metrics_of_json body =
                         | _ -> None)
                       [ "sum"; "gauge"; "histogram" ]
                   in
-                  (resource, { metric_name; data }))
+                  ( resource,
+                    {
+                      metric_name;
+                      unit = Option.value ~default:"" (text m [ "unit" ]);
+                      data;
+                    } ))
                 (text m [ "name" ]))
             (list sm [ "metrics" ]))
         (list rm [ "scopeMetrics" ]))
@@ -312,6 +324,7 @@ let metric_named metrics name =
       let metric =
         {
           instruments = Dynarray.create ();
+          units = Dynarray.create ();
           attributes = Dynarray.create ();
           values = Dynarray.create ();
           resources = Dynarray.create ();
@@ -323,6 +336,7 @@ let metric_named metrics name =
 let take_metric metrics (resource, exported) =
   let metric = metric_named metrics exported.metric_name in
   add_once metric.resources resource;
+  add_once metric.units exported.unit;
   List.iter
     (fun (instrument, points) ->
       add_once metric.instruments instrument;
