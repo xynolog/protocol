@@ -19,8 +19,10 @@ let v =
           worker signs in with at every knowledge base is \
           `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; \
           each knowledge base names the client that holds its public half \
-          there. A document that does not validate is refused at boot, naming \
-          each failing field."
+          there. A document that is not this schema's is refused at boot, by \
+          its first fault \
+          (definitions/tables/service_environment/boot_refusals.ml's \
+          `invalid`)."
        ~type_:[ Object ]
        ~properties:
          [

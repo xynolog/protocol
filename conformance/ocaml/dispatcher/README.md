@@ -45,7 +45,9 @@ Every text a case holds is Protocol's: the dispatcher's refusals and the
 error its sweep records from
 [`definitions/tables/dispatcher/messages.ml`](../../../definitions/tables/dispatcher/messages.ml),
 the refusals to start from
-[`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml),
+[`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml)
+and a refused document's fault from
+[`definitions/tables/client/fault_words.ml`](../../../definitions/tables/client/fault_words.ml),
 the gateway's `peer-unavailable` failure from
 [`definitions/tables/gateway/messages.ml`](../../../definitions/tables/gateway/messages.ml), and each
 job type's retry budget from

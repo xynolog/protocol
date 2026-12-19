@@ -13,20 +13,20 @@ let v =
          word, with each `{name}` filled as the row's `situation` says and \
          nothing else varying. `{service}` is the service's name, as \
          `services` writes it, and `{schema}` its document's schema: \
-         `GatewayConfig`, `ArchivistConfig` or `DispatcherConfig`. A Worker \
-         service, a Librarian and a Weaver refuse in `line` too, and exit with \
-         `exitCode`, in the words of their own tables' `boot` \
-         (definitions/tables/worker/messages.ml, \
+         `GatewayConfig`, `ArchivistConfig`, `DispatcherConfig` or \
+         `SmelterConfig`. A Worker service, a Librarian and a Weaver refuse in \
+         `line` too, and exit with `exitCode`, in the words of their own \
+         tables' `boot` (definitions/tables/worker/messages.ml, \
          definitions/tables/librarian/messages.ml, \
          definitions/tables/weaver/messages.ml), a row of which may be one of \
          `refusals`, with `{service}` `worker`, `librarian` or `weaver` and \
-         `{schema}` `WorkerConfig`, `LibrarianConfig` or `WeaverConfig`. The \
-         Weaver's `boot` has no row for some of its refusals, whose words are \
-         the implementation's. The refusals are checked in the order they are \
-         listed, and the first that fails is the one written. A refusal never \
-         carries a value of the document or of the environment: it names \
-         members and variables.";
-      services = [ Gateway; Archivist; Dispatcher ];
+         `{schema}` `WorkerConfig`, `LibrarianConfig` or `WeaverConfig`. Some \
+         refusals of the Smelter and of the Weaver have no row, and their \
+         words are the implementation's. The refusals are checked in the order \
+         they are listed, and the first that fails is the one written. A \
+         refusal never carries a value of the document or of the environment: \
+         it names members and variables.";
+      services = [ Gateway; Archivist; Dispatcher; Smelter ];
       line = "[fatal] {refusal}";
       exit_code = 1;
       refusals =
@@ -62,11 +62,14 @@ let v =
             name = "invalid";
             situation =
               "The document is not its schema's: `{path}` is the path as it \
-               was given, and `{members}` is one line of `members` for each \
-               way it is not, each on a line of its own.";
+               was given, and `{fault}` the document's first fault, named as a \
+               payload's is (TRANSPORT-CONTRACT.md § Identity), in the words \
+               definitions/tables/client/fault_words.ml says one in. A \
+               Gateway's `signal` of `nats` with no `servers`, which its \
+               schema does not refuse, `lacks` `signal.servers`.";
             refusal =
-              "{path} is not a {service} configuration document ({schema}):\n\
-               {members}";
+              "{path} is not a {service} configuration document ({schema}): \
+               {fault}";
           };
           {
             name = "no-service-account";
@@ -89,33 +92,6 @@ let v =
                `{name}` the variable.";
             refusal =
               "{field} names the environment variable {name}, which is not set";
-          };
-        ];
-      members =
-        [
-          {
-            name = "missing";
-            situation =
-              "An object without a member its schema requires: `{pointer}` is \
-               the object's JSON pointer, `/` for the document itself, and \
-               `{member}` the member.";
-            line = "  {pointer} is missing {member}";
-          };
-          {
-            name = "undeclared";
-            situation =
-              "An object with members its schema does not declare: `{pointer}` \
-               is the object's JSON pointer, `/` for the document itself, and \
-               `{members}` the members, joined by `, `.";
-            line = "  {pointer} does not declare {members}";
-          };
-          {
-            name = "other";
-            situation =
-              "Any other way a member is not its schema's: `{pointer}` is the \
-               member's JSON pointer, and `{why}` the validator's words, which \
-               vary and never carry the member's value.";
-            line = "  {pointer} {why}";
           };
         ];
     }

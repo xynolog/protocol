@@ -99,9 +99,9 @@ the name each clause gives it.
 
 - **Started with no `--config`, with a path it cannot read, or with a document
   that is not the schema's, it refuses to start,** and says which: `unnamed`,
-  `unreadable`, `not-json` or `invalid`. A refusal
-  names a member of the document and what was expected of it, and never a
-  value found there. *Held by `librarian/tests/test_service.py`.*
+  `unreadable`, `not-json` or `invalid`. A document that is not the schema's is
+  refused for its first fault, by the way to the member at fault and why it is
+  one, and never by a value found there. *Held by `librarian/tests/test_service.py`.*
 - **Without any one member of the document it refuses to start, and names the
   member that is missing:** the gateway's URL, the issuer, the Archivist's
   address, a graph database, a vector index, an embedding provider, a model for either actor, the settle

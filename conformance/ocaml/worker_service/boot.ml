@@ -20,8 +20,9 @@ let fatal err =
 
 (* The refusal definitions/tables/worker/messages.ml's boot row [name] states,
    as a pattern, in the line a refusal is written in: its placeholders filled
-   from [fill], [reasons] held as its reasons, and any other as some text. *)
-let boot_pattern ?reasons name fill =
+   from [fill] and from the document's first [fault], and any other as some
+   text. *)
+let boot_pattern ?fault name fill =
   let refusal =
     match
       List.find_opt
@@ -32,13 +33,10 @@ let boot_pattern ?reasons name fill =
         (messages ()).boot
     with
     | Some (Own_boot_refusal { refusal; _ }) ->
-        Boot_refusals.pattern_of
-          ?held:(Option.map (fun r -> [ ("reasons", r) ]) reasons)
-          refusal fill
+        Boot_refusals.pattern_of refusal fill
     | Some (Shared_boot_refusal { boot_refusal; _ }) ->
-        Boot_refusals.pattern_of
-          (Boot_refusals.refusal boot_refusal)
-          (Boot_refusals.fill_of ~service:Worker ~schema fill)
+        Boot_refusals.refusal_pattern ?fault ~service:Worker ~schema
+          boot_refusal fill
     | None ->
         failwith
           ("definitions/tables/worker/messages.ml states no boot refusal "
@@ -48,26 +46,14 @@ let boot_pattern ?reasons name fill =
     ~held:[ ("refusal", refusal) ]
     (Boot_refusals.table ()).line []
 
-(* The line definitions/tables/worker/messages.ml's [reasons] row [name]
-   states, filled. *)
-let reason name fill =
-  match
-    List.find_opt
-      (fun (row : M.reasons_item) -> row.name = name)
-      (messages ()).reasons
-  with
-  | Some row -> Boot_refusals.pattern_of row.line fill
-  | None ->
-      failwith ("definitions/tables/worker/messages.ml states no reason " ^ name)
-
 let matches_whole pattern text =
   Re.execp (Re.compile (Re.whole_string pattern)) text
 
 (* Fail unless a refused worker said one [fatal] line, the refusal [name]
-   filled from [fill]. *)
-let says_once name fill (refusal : Worker_service.refusal) =
+   filled from [fill], of the document's first [fault] when it says one. *)
+let says_once ?fault name fill (refusal : Worker_service.refusal) =
   match fatal refusal.err with
-  | [ line ] when matches_whole (boot_pattern name fill) line -> ()
+  | [ line ] when matches_whole (boot_pattern ?fault name fill) line -> ()
   | lines ->
       failwith
         (Printf.sprintf
@@ -78,29 +64,15 @@ let says_once name fill (refusal : Worker_service.refusal) =
             in\n\
             %s"
            name
-           (String.concat ", " (List.map (fun (k, v) -> k ^ "=" ^ v) fill))
+           (String.concat ", "
+              (List.map
+                 (fun (k, v) -> k ^ "=" ^ v)
+                 (fill
+                 @ Option.to_list
+                     (Option.map
+                        (fun f -> ("fault", Boot_refusals.said f))
+                        fault))))
            (String.concat "\n" lines) refusal.err)
-
-(* Fail unless a refused worker said its document is no WorkerConfig: the
-   head, and under it the one reason [why]. *)
-let says_invalid why (refusal : Worker_service.refusal) =
-  let lines = String.split_on_char '\n' refusal.err in
-  let rec from = function
-    | line :: (next :: _ as _rest)
-      when String.starts_with ~prefix:"[fatal]" line ->
-        Some (line ^ "\n" ^ next)
-    | _ :: rest -> from rest
-    | [] -> None
-  in
-  match from lines with
-  | Some said when matches_whole (boot_pattern ~reasons:why "invalid" []) said
-    ->
-      ()
-  | _ ->
-      failwith
-        ("its stderr does not say, in definitions/tables/worker/messages.ml's \
-          words, that its document is no WorkerConfig for the one reason the \
-          case gave it:\n" ^ refusal.err)
 
 let code_of (refusal : Worker_service.refusal) =
   match refusal.code with Some c -> `Int c | None -> `Null
@@ -204,7 +176,7 @@ let not_json w =
         (refused ~verbatim:(Text {|gatewayUrl = "http://gateway"|}) w))
 
 (* Each member a document must have: what it is, the change that takes it
-   away, and the member its refusal names. *)
+   away, and the way to it, which its refusal names. *)
 let missing =
   [
     ( "its knowledge bases",
@@ -212,22 +184,22 @@ let missing =
       "knowledgeBases" );
     ( "a knowledge base's domain",
       in_first_kb (Edit.remove_at [ "domain" ]),
-      "domain" );
+      "knowledgeBases.domain" );
     ( "a knowledge base's gateway",
       in_first_kb (Edit.remove_at [ "gatewayUrl" ]),
-      "gatewayUrl" );
+      "knowledgeBases.gatewayUrl" );
     ( "the account a knowledge base names",
       in_first_kb (Edit.remove_at [ "identity" ]),
-      "identity" );
+      "knowledgeBases.identity" );
     ( "a knowledge base's issuer",
       in_first_kb (Edit.remove_at [ "identity"; "issuer" ]),
-      "issuer" );
+      "knowledgeBases.identity.issuer" );
     ( "the client a knowledge base names",
       in_first_kb (Edit.remove_at [ "identity"; "clientId" ]),
-      "clientId" );
+      "knowledgeBases.identity.clientId" );
     ( "the engines a knowledge base is offered",
       in_first_kb (Edit.remove_at [ "engines" ]),
-      "engines" );
+      "knowledgeBases.engines" );
     ( "its model catalogue",
       Edit.remove_at [ "modelCatalogue" ],
       "modelCatalogue" );
@@ -236,24 +208,24 @@ let missing =
     ("its log format", Edit.remove_at [ "logFormat" ], "logFormat");
     ( "an engine's provider and model",
       in_first_engine (Edit.remove_at [ "engine" ]),
-      "engine" );
+      "knowledgeBases.engines.engine" );
     ( "the jobs an engine is used for",
       in_first_engine (Edit.remove_at [ "jobs" ]),
-      "jobs" );
+      "knowledgeBases.engines.jobs" );
     ( "the address of an engine's provider",
       in_first_engine (Edit.remove_at [ "baseUrl" ]),
-      "baseUrl" );
+      "knowledgeBases.engines.baseUrl" );
   ]
 
 let lacking change member w =
   dialling_nothing w (fun () ->
-      says_invalid
-        (reason "missing" [ ("member", member) ])
+      says_once
+        ~fault:(Boot_refusals.lacks member)
+        "invalid" []
         (refused ~verbatim:(Json (change (settings_of w))) w))
 
 (* Each other way a document is no WorkerConfig: what it has, the change
-   that makes it so, and the names on the way to the member its refusal
-   names. *)
+   that makes it so, and the way to the member its refusal names. *)
 let wrong =
   [
     ( "no knowledge base at all",
@@ -286,7 +258,7 @@ let wrong =
 let having change member w =
   dialling_nothing w (fun () ->
       let refusal = refused ~verbatim:(Json (change (settings_of w))) w in
-      says_invalid (reason "other" [ ("member", member) ]) refusal;
+      says_once ~fault:(Boot_refusals.malformed member) "invalid" [] refusal;
       not_said "the value it found" refusal "hunter2-not-a-name";
       not_said "the URL it found" refusal "http://dispatcher")
 

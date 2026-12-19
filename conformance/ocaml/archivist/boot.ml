@@ -10,8 +10,8 @@ open Case
 
 let schema = "ArchivistConfig"
 
-let holds ?members name fill output =
-  Boot_refusals.holds ~line:true ?members ~service:Archivist ~schema name fill
+let holds ?fault name fill output =
+  Boot_refusals.holds ~line:true ?fault ~service:Archivist ~schema name fill
     output
 
 (* A launch like the world's, on a port of its own: its document changed by
@@ -128,34 +128,33 @@ let unstarted =
 let actors_engine engine =
   Edit.set_at [ "engines"; "actors" ] (`Assoc [ ("matcher", `Assoc engine) ])
 
-(* A document broken as a case means it, and the line of members the
-   refusal names it by. *)
+(* A document broken as a case means it, and the fault its refusal says. *)
 let broken =
   [
     ( "missing the gateway",
       Edit.remove_at [ "gatewayUrl" ],
-      ("missing", [ ("pointer", "/"); ("member", "gatewayUrl") ]) );
+      Boot_refusals.lacks "gatewayUrl" );
     ( "missing the issuer",
       Edit.remove_at [ "identity" ],
-      ("missing", [ ("pointer", "/"); ("member", "identity") ]) );
+      Boot_refusals.lacks "identity" );
     ( "missing the working tree",
       Edit.remove_at [ "root" ],
-      ("missing", [ ("pointer", "/"); ("member", "root") ]) );
+      Boot_refusals.lacks "root" );
     ( "missing the state volume",
       Edit.remove_at [ "stateHome" ],
-      ("missing", [ ("pointer", "/"); ("member", "stateHome") ]) );
+      Boot_refusals.lacks "stateHome" );
     ( "missing the anchored-text store",
       Edit.remove_at [ "anchoredTextDir" ],
-      ("missing", [ ("pointer", "/"); ("member", "anchoredTextDir") ]) );
+      Boot_refusals.lacks "anchoredTextDir" );
     ( "missing a staging bound",
       Edit.remove_at [ "staging"; "maxWaitMs" ],
-      ("missing", [ ("pointer", "/staging"); ("member", "maxWaitMs") ]) );
+      Boot_refusals.lacks "staging.maxWaitMs" );
     ( "not saying whether to rebuild",
       Edit.remove_at [ "skipRebuild" ],
-      ("missing", [ ("pointer", "/"); ("member", "skipRebuild") ]) );
+      Boot_refusals.lacks "skipRebuild" );
     ( "with an engine of a provider it does not know",
       actors_engine [ ("provider", str "mistral"); ("model", str "m") ],
-      ("other", [ ("pointer", "/engines/actors/matcher/provider") ]) );
+      Boot_refusals.malformed "engines.actors.matcher.provider" );
     ( "with an engine carrying a credential",
       actors_engine
         [
@@ -163,13 +162,12 @@ let broken =
           ("model", str "m");
           ("apiKey", str "hunter2");
         ],
-      ( "undeclared",
-        [ ("pointer", "/engines/actors/matcher"); ("members", "apiKey") ] ) );
+      Boot_refusals.malformed "engines.actors.matcher.apiKey" );
     ( "with a field the schema does not have",
       (function
       | `Assoc members -> `Assoc (members @ [ ("stateDir", str "/state") ])
       | other -> other),
-      ("undeclared", [ ("pointer", "/"); ("members", "stateDir") ]) );
+      Boot_refusals.malformed "stateDir" );
   ]
 
 let without_account w =
@@ -256,11 +254,11 @@ let tests implementations =
               holds name fill (refused how l)))
         unstarted
     @ List.map
-        (fun (what, change, members) ->
+        (fun (what, change, fault) ->
           case (Printf.sprintf "refuses a document %s, naming the field" what)
             (fun w ->
               let output = refused what (launch ~change w) in
-              holds ~members:[ members ] "invalid" [] output;
+              holds ~fault "invalid" [] output;
               Check.that "the secret's value is not in its output"
                 (not (Check.matches_re "hunter2" output))))
         broken

@@ -68,9 +68,12 @@ Whoever starts a Smelter writes it: the launcher for the Smelter it starts,
 and anyone else to the same schema.
 
 - **Started with no `--config`, with a path it cannot read, or with a document
-  that is not the schema's, it refuses to start,** and says which. A refusal
-  names a member of the document and what was expected of it, and never a
-  value found there. *Held by `smelter/tests/boot.rs` and `images/packages/rust/core/tests/read_held.rs`.*
+  that is not the schema's, it refuses to start,** and says which:
+  `unnamed`, `unreadable`, `not-json` or `invalid` of
+  [`definitions/tables/service_environment/boot_refusals.ml`](../definitions/tables/service_environment/boot_refusals.ml).
+  A document that is not the schema's is refused for its first fault, by the
+  way to the member at fault and why it is one, and never by a value found
+  there. *Held by `smelter/tests/boot.rs` and `images/packages/rust/core/tests/read_held.rs`.*
 - **Without the gateway's URL, the issuer, the Archivist's address, the
   vector database's host or the variable its token is in, the embedding
   provider's kind, model or address, how many PDFs it works on at once, or
