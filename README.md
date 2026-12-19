@@ -87,8 +87,10 @@ suite's requirements.
 
 ## CI and provenance
 
-CI runs `make validate` and scans every lockfile for advisories nobody has
-judged (`build-tools/advisories.py`). Coverage reporting is not enabled: the
+CI runs `make validate` in the OCaml toolchain's image from
+`ghcr.io/xynolog/ci-build-tools`, refuses a file that names a container image
+`ci-images.json` does not declare (`build-tools/ci-images.py`), and scans every
+lockfile for advisories nobody has judged (`build-tools/advisories.py`). Coverage reporting is not enabled: the
 executable conformance suites exercise consumer processes and external stores
 supplied by each implementation, so a protocol-only coverage percentage would
 not represent implementation coverage.

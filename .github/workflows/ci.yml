@@ -29,14 +29,26 @@ jobs:
     permissions:
       issues: write
 
+  # The OCaml toolchain's image, which `make validate` runs in, is pulled from
+  # build-tools' package, ghcr.io/xynolog/ci-build-tools.
   protocol:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
       - name: Make help lists every public target
         run: python3 build-tools/test_make_help.py --root .
+      - name: No file names an image but as ci-images.json declares it
+        run: python3 build-tools/ci-images.py --root . check
+      - uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - run: make validate
 
   # No dependency in any lockfile has a published advisory that advisories.toml
