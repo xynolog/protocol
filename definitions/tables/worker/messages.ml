@@ -260,7 +260,8 @@ let v =
               "A generation that ended with no status and no whole answer, on \
                every asking it was given (WORKER-SERVICE.md F10): its \
                connection was not made, or ended first, as one that ends part \
-               of the way through a stream does. `{model}` is the model, and \
+               of the way through a stream does, or with no message in it, or \
+               it held an event that is not JSON. `{model}` is the model, and \
                `{called}` is the provider's `called` in \
                definitions/tables/inference/provider_keys.ml.";
             error =
@@ -270,13 +271,14 @@ let v =
           {
             name = "generation-failed";
             situation =
-              "A generation an OpenAI engine's provider answered with a \
-               `status` of `failed`, for a reason that withholds nothing \
-               (WORKER-SERVICE.md F15): `{called}` is the provider's `called` \
+              "A generation the provider says failed, for a reason that \
+               withholds nothing (WORKER-SERVICE.md F15): an OpenAI answer \
+               with a `status` of `failed`, or an `error` event in the stream \
+               an Anthropic answer is. `{called}` is the provider's `called` \
                in definitions/tables/inference/provider_keys.ml, `{code}` the \
-               answer's `error.code`, or `unknown` where it states none, and \
-               `{why}` `stopDetails`' `explanation`, where its situation \
-               holds.";
+               OpenAI answer's `error.code` or the Anthropic event's \
+               `error.type`, or `unknown` where it states none, and `{why}` \
+               `stopDetails`' `explanation`, where its situation holds.";
             error = "{called} reported that the generation failed: {code}{why}";
           };
           {
@@ -637,7 +639,7 @@ let v =
                `stop_details.explanation`, a Google candidate's \
                `finishMessage`, the `refusal` of an OpenAI answer's part of \
                that `type`, or the `error.message` of an OpenAI answer that \
-               failed.";
+               failed or of an `error` event in an Anthropic stream.";
             said = ": {explanation}";
           };
         ];
@@ -1016,11 +1018,26 @@ let v =
             level = Debug;
             situation =
               "An engine left out of a limits answer because its limits were \
-               not learned within 1.5 seconds (WORKER-SERVICE.md M4, \
-               LIBRARIAN.md § Limits): `{provider}` is its provider and \
-               `{model}` its model.";
+               not learned in time (WORKER-SERVICE.md M4, LIBRARIAN.md § \
+               Limits): `{provider}` is its provider and `{model}` its model, \
+               and `{budgetMs}` is `inferenceLimitsTimeoutMs` of \
+               definitions/tables/client/timing.ml, in decimal digits.";
             message = "Limits report: consult exceeded budget — engine left out";
-            fields = [ ("engine", "{provider} {model}"); ("budgetMs", "1500") ];
+            fields =
+              [ ("engine", "{provider} {model}"); ("budgetMs", "{budgetMs}") ];
+            carries = [];
+          };
+          {
+            name = "limits-missed";
+            level = Warn;
+            situation =
+              "Requests a service never read, because it fell behind the \
+               stream that carries them, where it answers limits \
+               (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{missed}` is \
+               how many, in decimal digits. Which they were is not known, so \
+               none is answered, and each asker's own wait ends its request.";
+            message = "Limits report fell behind the requests for limits";
+            fields = [ ("missed", "{missed}") ];
             carries = [];
           };
           {

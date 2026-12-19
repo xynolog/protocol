@@ -7,7 +7,11 @@ open Tables.Inference_driver_cases
 let messages = snd (Author.lower Worker.Messages.v)
 
 let called provider =
-  (List.assoc provider (snd (Author.lower Provider_keys.v)).providers).called
+  let named (name, _) =
+    Tables.Inference_provider_keys.inference_provider_value name
+    = inference_provider_value provider
+  in
+  (snd (List.find named (snd (Author.lower Provider_keys.v)).providers)).called
 
 (* [text], each [{name}] of [holes] in it filled. Refused where one it has is
    left, or one given is not in it. *)
@@ -36,7 +40,9 @@ let detail name holes =
   filled found.detail holes
 
 let source provider =
-  (row "said" ("limits-from-" ^ provider) messages.said
+  (row "said"
+     ("limits-from-" ^ inference_provider_value provider)
+     messages.said
      (fun (r : Tables.Worker_messages.said_item) -> r.name))
     .said
 
@@ -110,9 +116,9 @@ let facts ?accepts_temperature ?holds_to_schema ?thinking_off ?efforts
     least_budget;
   }
 
-let gemini = facts "google" 1048576 65536
-let gpt = facts "openai" 400000 128000
-let together = facts "together" 262144 16384
+let gemini = facts Google 1048576 65536
+let gpt = facts Openai 400000 128000
+let together = facts Together 262144 16384
 
 (* Every effort, from the least. *)
 let efforts = [ "none"; "minimal"; "low"; "medium"; "high"; "xhigh"; "max" ]
@@ -127,49 +133,48 @@ let between least next = Printf.sprintf "gpt-from-%s-to-%s" least next
 let models =
   List.map
     (fun (least, next) ->
-      (between least next, facts "openai" 400000 128000 ~efforts:[ next; least ]))
+      (between least next, facts Openai 400000 128000 ~efforts:[ next; least ]))
     (neighbours efforts)
   @ [
       ( "gemini-by-level",
-        facts "google" 1048576 65536 ~accepts_temperature:true
+        facts Google 1048576 65536 ~accepts_temperature:true
           ~holds_to_schema:true
           ~efforts:[ "high"; "low"; "medium" ]
           ~least_budget:128 );
-      ("gemini-by-extra-high", facts "google" 1048576 65536 ~efforts:[ "xhigh" ]);
-      ("gemini-by-no-level", facts "google" 1048576 65536 ~efforts:[ "max" ]);
-      ( "gemini-from-none",
-        facts "google" 1048576 65536 ~efforts:[ "none"; "low" ] );
+      ("gemini-by-extra-high", facts Google 1048576 65536 ~efforts:[ "xhigh" ]);
+      ("gemini-by-no-level", facts Google 1048576 65536 ~efforts:[ "max" ]);
+      ("gemini-from-none", facts Google 1048576 65536 ~efforts:[ "none"; "low" ]);
       ( "gemini-by-toggle-alone",
-        facts "google" 1048576 65536 ~thinking_off:() ~efforts:[ "max" ] );
+        facts Google 1048576 65536 ~thinking_off:() ~efforts:[ "max" ] );
       ( "gemini-by-nothing-alone",
-        facts "google" 1048576 65536 ~efforts:[ "none" ] ~least_budget:0 );
+        facts Google 1048576 65536 ~efforts:[ "none" ] ~least_budget:0 );
       ( "gemini-by-toggle",
-        facts "google" 1048576 65536 ~accepts_temperature:true ~thinking_off:()
+        facts Google 1048576 65536 ~accepts_temperature:true ~thinking_off:()
           ~efforts:[ "low"; "high" ] );
-      ("gemini-by-nothing", facts "google" 1048576 65536 ~least_budget:0);
+      ("gemini-by-nothing", facts Google 1048576 65536 ~least_budget:0);
       ( "gemini-by-budget",
-        facts "google" 1048576 65536 ~accepts_temperature:false
+        facts Google 1048576 65536 ~accepts_temperature:false
           ~holds_to_schema:false ~least_budget:512 );
       ("gemini-plain", gemini);
       ("gemini/plain", gemini);
       ( "gpt-by-effort",
-        facts "openai" 400000 128000 ~accepts_temperature:true
+        facts Openai 400000 128000 ~accepts_temperature:true
           ~holds_to_schema:true
           ~efforts:[ "medium"; "high"; "low" ] );
       ( "gpt-by-no-effort",
-        facts "openai" 400000 128000 ~accepts_temperature:true
+        facts Openai 400000 128000 ~accepts_temperature:true
           ~holds_to_schema:true ~efforts:[ "none"; "low"; "high" ] );
       ( "gpt-without-temperature",
-        facts "openai" 400000 128000 ~accepts_temperature:false
+        facts Openai 400000 128000 ~accepts_temperature:false
           ~holds_to_schema:false ~efforts:[ "none"; "high" ] );
       ( "gpt-with-temperature",
-        facts "openai" 128000 16384 ~accepts_temperature:true );
+        facts Openai 128000 16384 ~accepts_temperature:true );
       ("gpt-plain", gpt);
       ( "standin/by-toggle",
-        facts "together" 262144 16384 ~accepts_temperature:true
+        facts Together 262144 16384 ~accepts_temperature:true
           ~holds_to_schema:true ~thinking_off:() ~efforts:[ "low"; "high" ] );
       ( "standin/by-effort",
-        facts "together" 131072 131072 ~accepts_temperature:true
+        facts Together 131072 131072 ~accepts_temperature:true
           ~efforts:[ "high"; "low" ] );
       ("standin/plain", together);
     ]
@@ -267,18 +272,18 @@ let limits =
        nothing is claimed of it";
     of_gemini "google-states-one" "gemini-by-level" ~status:200
       ~answer:(gemini_states [ ("inputTokenLimit", `Int 1048576) ])
-      ~failure:(unstated "google" "gemini-by-level")
+      ~failure:(unstated Google "gemini-by-level")
       "a ceiling Google leaves out is not taken from the other, or from the \
        catalogue";
     of_gemini "google-states-none-of-one" "gemini-by-level" ~status:200
       ~answer:
         (gemini_states
            [ ("inputTokenLimit", `Int 1048576); ("outputTokenLimit", `Int 0) ])
-      ~failure:(unstated "google" "gemini-by-level")
+      ~failure:(unstated Google "gemini-by-level")
       "nor is a ceiling of nothing one";
     of_gemini "google-answers-no-json" "gemini-by-level" ~status:200
       ~answer_text:"<html>"
-      ~failure:(unstated "google" "gemini-by-level")
+      ~failure:(unstated Google "gemini-by-level")
       "an answer that is no JSON states no limits";
     of_gemini "google-named-with-a-slash" "gemini/plain" ~status:200
       ~answer:
@@ -291,7 +296,7 @@ let limits =
     of_gemini "google-never-answers" "gemini-by-level" ~askings:3
       ~failure:
         (failed "limits-unanswered"
-           [ ("model", "gemini-by-level"); ("source", source "google") ])
+           [ ("model", "gemini-by-level"); ("source", source Google) ])
       "a connection that ends unanswered on every asking leaves the limits \
        unanswered";
     of_gemini "google-refuses" "gemini-by-level" ~status:403
@@ -307,7 +312,7 @@ let limits =
                  ] );
            ])
       ~failure:
-        (refused_limits "google" "gemini-by-level" 403 "the key is not valid")
+        (refused_limits Google "gemini-by-level" 403 "the key is not valid")
       "the error says the status and the words of the body's error.message";
     limits_case "openai-temperature-with-effort" "gpt-by-effort"
       ~limits:(learned 400000 128000 ~accepts_temperature:false)
@@ -357,22 +362,22 @@ let limits =
         (`Assoc
            [ ("error", `Assoc [ ("message", `String "the key is not valid") ]) ])
       ~failure:
-        (refused_limits "together" "standin/plain" 401 "the key is not valid")
+        (refused_limits Together "standin/plain" 401 "the key is not valid")
       "the error says the status and the words of the body's error.message";
     of_together "together-answers-no-json" "standin/plain" ~status:200
       ~answer_text:"<html>"
-      ~failure:(unstated "together" "standin/plain")
+      ~failure:(unstated Together "standin/plain")
       "an answer that is no JSON states no limits";
     of_together "together-lacks-the-model" "standin/plain" ~status:200
       ~answer:
         (`List
            [ listed "standin/by-effort" [ ("context_length", `Int 131072) ] ])
-      ~failure:(unstated "together" "standin/plain")
+      ~failure:(unstated Together "standin/plain")
       "a model Together does not list is not given the catalogue's window: \
        there is no such model to ask";
     of_together "together-answers-no-list" "standin/plain" ~status:200
       ~answer:(`Assoc [ ("data", `List [ listed "standin/plain" [] ]) ])
-      ~failure:(unstated "together" "standin/plain")
+      ~failure:(unstated Together "standin/plain")
       "Together's list is an array, and nothing is read of anything else";
   ]
 
@@ -513,7 +518,9 @@ let of_each_format provider ask =
   List.map
     (fun ((elements : elements), element) ->
       ask ~elements
-        (Printf.sprintf "%s-array-of-%s" provider elements.format)
+        (Printf.sprintf "%s-array-of-%s"
+           (inference_provider_value provider)
+           elements.format)
         (Printf.sprintf "an array of the %s's %s, as %s is asked for one"
            (service_value elements.service)
            elements.format (called provider))
@@ -563,7 +570,7 @@ let requests =
     of_google "google-named-with-a-slash" "gemini/plain"
       "a model's name is one segment of the path, whatever it holds";
   ]
-  @ of_each_format "google" (fun ~elements name why element ->
+  @ of_each_format Google (fun ~elements name why element ->
       of_google ~elements name "gemini-by-level" why
         ~config:
           [
@@ -602,7 +609,7 @@ let requests =
           ~members:[ effort least ]
           (Printf.sprintf "%s is less than %s" least next))
       (neighbours efforts)
-  @ of_each_format "openai" (fun ~elements name why element ->
+  @ of_each_format Openai (fun ~elements name why element ->
       of_openai ~elements name "gpt-by-effort" why
         ~members:[ effort "low"; strict_array element ])
   @ [
@@ -621,7 +628,7 @@ let requests =
         ~max_tokens:200000
         "the length asked for is sent as it is, whatever the model's ceiling";
     ]
-  @ of_each_format "together" (fun ~elements name why element ->
+  @ of_each_format Together (fun ~elements name why element ->
       of_together_model ~elements name "standin/by-toggle" why
         ~members:[ temperature; no_reasoning; held_to_array element ])
   @ [
@@ -751,6 +758,7 @@ let several n stop_reason =
 
 (* What a driver makes of an answer it has none of, [model]'s of [provider]. *)
 let of_no_answer provider model =
+  let named case = inference_provider_value provider ^ case in
   let refused status message =
     failed ~raises:"ProviderStatusError" ~status "refused"
       [
@@ -760,7 +768,7 @@ let of_no_answer provider model =
       ]
   in
   [
-    had (provider ^ "-refuses") model ~status:400
+    had (named "-refuses") model ~status:400
       ~answer:
         (`Assoc
            [
@@ -771,23 +779,19 @@ let of_no_answer provider model =
       "a refusal's error says its status and the words of its body's \
        error.message";
     had
-      (provider ^ "-refuses-in-no-json")
+      (named "-refuses-in-no-json")
       model ~status:404 ~answer_text:"no such page"
       ~failure:(refused 404 "no such page")
       ~logged:[ "generation-refused" ]
       "or its body as it was sent, where that is not such JSON";
-    had
-      (provider ^ "-never-answers")
-      model
+    had (named "-never-answers") model
       ~failure:
         (failed "generation-unanswered"
            [ ("model", model); ("called", called provider) ])
       ~logged:[ "generation-unanswered" ]
       "a connection that ends unanswered on every asking has no answer, and no \
        status";
-    had
-      (provider ^ "-answers-no-json")
-      model ~status:200 ~answer_text:"<html>"
+    had (named "-answers-no-json") model ~status:200 ~answer_text:"<html>"
       ~failure:(unreadable ~stop_reason:"unknown" (detail "not-an-object" []))
       ~logged:[ "not-an-object" ] "an answer that is no JSON is no JSON object";
   ]
@@ -839,7 +843,7 @@ let answers =
              ( "failure",
                (failed "refused"
                   [
-                    ("called", called "google");
+                    ("called", called Google);
                     ("status", "429");
                     ("message", "the quota is spent");
                   ])
@@ -1016,7 +1020,7 @@ let answers =
         ~failure:
           (failed "generation-failed"
              [
-               ("called", called "openai");
+               ("called", called Openai);
                ("code", "server_error");
                ("why", explained "The model broke.");
              ])
@@ -1029,7 +1033,7 @@ let answers =
       read "openai-failed-unsaid" "gpt-by-effort" ~output_tokens:9
         ~failure:
           (failed "generation-failed"
-             [ ("called", called "openai"); ("code", "unknown"); ("why", "") ])
+             [ ("called", called Openai); ("code", "unknown"); ("why", "") ])
         ~logged:[ "generation-failed" ]
         (openai_says ~status:"failed" [])
         "a code the provider does not state is unknown";
@@ -1157,19 +1161,28 @@ let answers =
            [ choice [ content (Yojson.Safe.to_string (`Assoc highlight)) ] ])
         "JSON that is no array is not read as one";
     ]
-  @ of_no_answer "google" "gemini-by-level"
-  @ of_no_answer "openai" "gpt-by-effort"
-  @ of_no_answer "together" "standin/by-effort"
+  @ of_no_answer Google "gemini-by-level"
+  @ of_no_answer Openai "gpt-by-effort"
+  @ of_no_answer Together "standin/by-effort"
 
 (* ── Askings ─────────────────────────────────────────────────────────── *)
 
-let ended : item_answers_item = { status = None; headers = None; body = None }
+let ended : item_answers_item =
+  { status = None; headers = None; date_in = None; body = None }
 
-let status ?headers ?body status : item_answers_item =
-  { status = Some status; headers; body }
+let status ?headers ?date_in ?body status : item_answers_item =
+  { status = Some status; headers; date_in; body }
 
-let asking ?provider ?fails ~waits name answers why : askings_item =
-  { why; name; provider; answers; least_waits_ms = waits; fails }
+let asking ?provider ?fails ?most ~waits name answers why : askings_item =
+  {
+    why;
+    name;
+    provider;
+    answers;
+    least_waits_ms = waits;
+    most_waits_ms = most;
+    fails;
+  }
 
 let askings =
   List.map
@@ -1205,26 +1218,47 @@ let askings =
         (List.init 3 (fun _ ->
              status 503 ~headers:[ ("x-should-retry", "false") ]))
         "and neither does one that says not to";
-      asking "wait-in-seconds" ~waits:[ 2000 ]
+      asking "wait-in-seconds" ~waits:[ 2000 ] ~most:[ 2250 ]
         [ status 429 ~headers:[ ("retry-after", "2") ]; status 200 ]
         "a wait the refusal states is waited";
-      asking "wait-in-milliseconds" ~waits:[ 1500 ]
+      asking "wait-in-milliseconds" ~waits:[ 1500 ] ~most:[ 1750 ]
         [
           status 429
             ~headers:[ ("retry-after-ms", "1500"); ("retry-after", "60") ];
           status 200;
         ]
         "a wait stated in milliseconds is the one waited, where both are";
-      asking "longest-wait" ~waits:[ 120000 ]
+      asking "longest-wait" ~waits:[ 120000 ] ~most:[ 120250 ]
         [ status 503 ~headers:[ ("retry-after", "120") ]; status 200 ]
         "two minutes is waited";
       asking "longer-than-the-longest" ~fails:"wait-stated" ~waits:[]
         [ status 429 ~headers:[ ("retry-after", "121") ] ]
         "longer than two minutes is not, and the request is not asked again";
-      asking "google-wait-in-its-body" ~provider:"google" ~waits:[ 1500 ]
+      asking "no-wait" ~waits:[ 0 ] ~most:[ 250 ]
+        [ status 429 ~headers:[ ("retry-after", "0") ]; status 200 ]
+        "a wait of none is a wait stated, and shorter than the least of one \
+         that states none";
+      asking "wait-until-a-date" ~waits:[ 2500 ] ~most:[ 4250 ]
+        [
+          status 503 ~headers:[ ("retry-after", "{date}") ] ~date_in:4;
+          status 200;
+        ]
+        "a date is waited for";
+      asking "wait-until-a-date-gone-by" ~waits:[ 0 ] ~most:[ 250 ]
+        [
+          status 503 ~headers:[ ("retry-after", "{date}") ] ~date_in:(-60);
+          status 200;
+        ]
+        "one gone by is a wait of none";
+      asking "wait-until-too-late-a-date" ~fails:"wait-stated" ~waits:[]
+        [ status 429 ~headers:[ ("retry-after", "{date}") ] ~date_in:130 ]
+        "and one more than two minutes off is not waited for";
+      asking "google-wait-in-its-body" ~provider:Google ~waits:[ 1500 ]
+        ~most:[ 1750 ]
         [ status 429 ~body:(google_waits "1.5s"); status 200 ]
         "Google says how long in its refusal's body, and that is waited";
-      asking "google-wait-in-a-header-too" ~provider:"google" ~waits:[ 2000 ]
+      asking "google-wait-in-a-header-too" ~provider:Google ~waits:[ 2000 ]
+        ~most:[ 2250 ]
         [
           status 429
             ~headers:[ ("retry-after", "2") ]
@@ -1232,14 +1266,16 @@ let askings =
           status 200;
         ]
         "a header is heard before the body";
-      asking "google-longest-wait" ~provider:"google" ~waits:[ 120000 ]
+      asking "google-longest-wait" ~provider:Google ~waits:[ 120000 ]
+        ~most:[ 120250 ]
         [ status 503 ~body:(google_waits "120s"); status 200 ]
         "two minutes said there is waited";
-      asking "google-longer-than-the-longest" ~provider:"google"
+      asking "google-longer-than-the-longest" ~provider:Google
         ~fails:"wait-stated" ~waits:[]
         [ status 429 ~body:(google_waits "120.5s") ]
         "and longer is not";
-      asking "openai-wait-in-its-body" ~provider:"openai" ~waits:[ 375 ]
+      asking "openai-wait-in-its-body" ~provider:Openai ~waits:[ 375 ]
+        ~most:[ 59999 ]
         [ status 429 ~body:(google_waits "60s"); status 200 ]
         "no other provider's body is heard";
     ]
@@ -1337,8 +1373,9 @@ let v =
          `provider` a case names, and of a request that learns limits as of a \
          generation: `answers` is what becomes of each asking, and \
          `leastWaitsMs` the least the driver waits before each one after the \
-         first. A test that moves a clock need not wait them. `counted` is the \
-         `inference.outcome` \
+         first. `mostWaitsMs` is the most, where a driver that hears the wrong \
+         wait, or none, would wait another time. A test that moves a clock \
+         need not wait them. `counted` is the `inference.outcome` \
          (definitions/tables/service_telemetry/telemetry.ml) a generation is \
          counted with (WORKER-SERVICE.md T3), by what came of it, on each of \
          the `providers` it names, Ollama and Anthropic among them. A \
@@ -1346,7 +1383,7 @@ let v =
          filled.";
       providers =
         [
-          ( "google",
+          ( Google,
             {
               key_header = "x-goog-api-key";
               key_value = "{key}";
@@ -1355,7 +1392,7 @@ let v =
               connect_seconds = 10;
               limits_seconds = Some 60;
             } );
-          ( "openai",
+          ( Openai,
             {
               key_header = "authorization";
               key_value = "Bearer {key}";
@@ -1364,7 +1401,7 @@ let v =
               connect_seconds = 10;
               limits_seconds = None;
             } );
-          ( "together",
+          ( Together,
             {
               key_header = "authorization";
               key_value = "Bearer {key}";
@@ -1398,7 +1435,7 @@ let v =
                       [
                         ("effort", effort);
                         ("model", model);
-                        ("called", called "google");
+                        ("called", called Google);
                       ];
                   raises = None;
                   status = None;

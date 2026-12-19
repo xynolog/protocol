@@ -346,6 +346,7 @@ let v =
             name = "xynolog.bus.emit";
             services = [ Gateway ];
             instrument = Counter;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning = "Emits the gateway accepted.";
@@ -363,6 +364,7 @@ let v =
             name = "xynolog.bus.reply.suppressed";
             services = [ Gateway ];
             instrument = Counter;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning =
@@ -374,6 +376,7 @@ let v =
             name = "xynolog.bus.resume_gap";
             services = [ Gateway ];
             instrument = Counter;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning = "Resumes answered with a gap, by the gap's reason.";
@@ -384,6 +387,7 @@ let v =
             name = "xynolog.bus.unanswerable";
             services = [ Gateway ];
             instrument = Counter;
+            unit = None;
             when_ = Traffic;
             planes = Some [ In_process ];
             meaning =
@@ -395,6 +399,7 @@ let v =
             name = "xynolog.sse.subscribers";
             services = [ Gateway ];
             instrument = Up_down_counter;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning = "Open bus streams.";
@@ -404,6 +409,7 @@ let v =
             name = "xynolog.gateway.refused";
             services = [ Gateway ];
             instrument = Counter;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning =
@@ -433,6 +439,7 @@ let v =
             name = "xynolog.gateway.unauthenticated";
             services = [ Gateway ];
             instrument = Counter;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning =
@@ -457,6 +464,7 @@ let v =
             name = "xynolog.bus.correlation.size";
             services = [ Gateway ];
             instrument = Gauge;
+            unit = None;
             when_ = Export;
             planes = None;
             meaning = "Outstanding request claims, and the cap on them.";
@@ -482,6 +490,7 @@ let v =
                 Librarian;
               ];
             instrument = Gauge;
+            unit = Some S;
             when_ = Export;
             planes = None;
             meaning = "When the process started.";
@@ -500,6 +509,7 @@ let v =
                 Librarian;
               ];
             instrument = Gauge;
+            unit = Some Ms;
             when_ = Export;
             planes = None;
             meaning =
@@ -527,6 +537,7 @@ let v =
                 Librarian;
               ];
             instrument = Gauge;
+            unit = Some By;
             when_ = Export;
             planes = None;
             meaning = "Memory in use, allocated, allowed, and resident.";
@@ -559,6 +570,7 @@ let v =
                 Librarian;
               ];
             instrument = Gauge;
+            unit = None;
             when_ = Supervised;
             planes = None;
             meaning = "Lives the supervisor recorded, less one.";
@@ -577,6 +589,7 @@ let v =
                 Librarian;
               ];
             instrument = Counter;
+            unit = None;
             when_ = Fatal;
             planes = None;
             meaning = "A fatal error, just before the process exits.";
@@ -597,6 +610,7 @@ let v =
             name = "xynolog.job.queue.size";
             services = [ Dispatcher ];
             instrument = Gauge;
+            unit = None;
             when_ = Export;
             planes = None;
             meaning = "The jobs in the queue, by status.";
@@ -621,6 +635,7 @@ let v =
             name = "xynolog.vector.index.size";
             services = [ Smelter ];
             instrument = Gauge;
+            unit = None;
             when_ = Export;
             planes = None;
             meaning =
@@ -632,6 +647,7 @@ let v =
             name = "xynolog.archivist.fact_pump.depth";
             services = [ Archivist ];
             instrument = Gauge;
+            unit = None;
             when_ = Export;
             planes = None;
             meaning =
@@ -644,11 +660,12 @@ let v =
             name = "xynolog.git.duration";
             services = [ Archivist ];
             instrument = Histogram;
+            unit = Some Ms;
             when_ = Traffic;
             planes = None;
             meaning =
-              "How long each git command the staging driver ran took, in \
-               milliseconds, the failing ones too.";
+              "How long each git command the staging driver ran took, the \
+               failing ones too.";
             attributes =
               [
                 {
@@ -663,6 +680,7 @@ let v =
             name = "xynolog.git.staging.failures";
             services = [ Archivist ];
             instrument = Counter;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning =
@@ -680,6 +698,7 @@ let v =
             name = "xynolog.job.outcome";
             services = [ Worker ];
             instrument = Counter;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning = "The jobs a worker concluded, by how.";
@@ -719,9 +738,10 @@ let v =
             name = "xynolog.job.duration";
             services = [ Worker ];
             instrument = Histogram;
+            unit = Some Ms;
             when_ = Traffic;
             planes = None;
-            meaning = "How long a worker held a job, in milliseconds.";
+            meaning = "How long a worker held a job.";
             attributes =
               [
                 {
@@ -758,6 +778,7 @@ let v =
             name = "xynolog.inference.calls";
             services = [ Worker; Librarian ];
             instrument = Counter;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning =
@@ -792,11 +813,10 @@ let v =
             name = "xynolog.inference.duration";
             services = [ Worker; Librarian ];
             instrument = Histogram;
+            unit = Some Ms;
             when_ = Traffic;
             planes = None;
-            meaning =
-              "How long each generation took, in milliseconds, the failing \
-               ones too.";
+            meaning = "How long each generation took, the failing ones too.";
             attributes =
               [
                 {
@@ -826,6 +846,7 @@ let v =
             name = "xynolog.inference.tokens";
             services = [ Worker; Librarian ];
             instrument = Counter;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning =
@@ -860,6 +881,7 @@ let v =
             name = "xynolog.detection.calls";
             services = [ Worker ];
             instrument = Counter;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning =
@@ -907,11 +929,11 @@ let v =
             name = "xynolog.detection.call.duration";
             services = [ Worker ];
             instrument = Histogram;
+            unit = Some Ms;
             when_ = Traffic;
             planes = None;
             meaning =
-              "How long each of those generations took, in milliseconds, the \
-               failing ones too.";
+              "How long each of those generations took, the failing ones too.";
             attributes =
               [
                 {
@@ -953,6 +975,7 @@ let v =
             name = "xynolog.detection.call.items";
             services = [ Worker ];
             instrument = Histogram;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning =
@@ -999,6 +1022,7 @@ let v =
             name = "xynolog.detection.call.tokens";
             services = [ Worker ];
             instrument = Histogram;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning =
@@ -1051,6 +1075,7 @@ let v =
             name = "xynolog.detection.anchors";
             services = [ Worker ];
             instrument = Counter;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning =
@@ -1090,6 +1115,7 @@ let v =
             name = "xynolog.gather.degraded";
             services = [ Librarian ];
             instrument = Counter;
+            unit = None;
             when_ = Traffic;
             planes = None;
             meaning =

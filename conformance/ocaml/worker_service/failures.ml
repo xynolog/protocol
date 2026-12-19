@@ -72,7 +72,10 @@ let spent (w : W.t) =
 
 let dropped (w : W.t) =
   let job, failure, _ = run_failing w "dropped" [ Ollama.Drop ] in
-  ignore (unclassed job failure true : string);
+  says "its error"
+    (unclassed job failure true)
+    (Support.error "generation-unanswered"
+       [ ("model", model); ("called", "Ollama") ]);
   expect_generations_count w 1
 
 let limits_refused (status, failure_class, will_retry) (w : W.t) =

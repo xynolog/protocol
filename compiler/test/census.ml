@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 359
+let classified_on_the_model = 361
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3492,7 +3492,7 @@ let () =
          }))
     "/boot/0/bootRefusal: unheard-of is no refusal of \
      service-environment/boot-refusals.json";
-  refuses ~why:"says whether a provider InferenceProvider lacks takes a key"
+  refuses ~why:"does not say whether an inference provider takes a key"
     "inference/provider-keys.json"
     (tables (fun (t : Tables.t) ->
          {
@@ -3501,18 +3501,12 @@ let () =
              {
                t.inference_provider_keys with
                providers =
-                 t.inference_provider_keys.providers
-                 @ [
-                     ( "mistral",
-                       {
-                         Tables.Inference_provider_keys.key = Always;
-                         called = "Mistral";
-                       } );
-                   ];
+                 List.remove_assoc Tables.Inference_provider_keys.Vllm
+                   t.inference_provider_keys.providers;
              };
          }))
     "/providers: the providers are \
-     [anthropic,google,llamacpp,mistral,ollama,openai,together,vllm], and \
+     [anthropic,google,llamacpp,ollama,openai,together], and \
      InferenceProvider's are \
      [anthropic,google,llamacpp,ollama,openai,together,vllm]";
   refuses ~why:"calls two inference providers one name"
@@ -3526,7 +3520,7 @@ let () =
                providers =
                  List.map
                    (fun (name, provider) ->
-                     if name = "ollama" then
+                     if name = Tables.Inference_provider_keys.Ollama then
                        ( name,
                          {
                            provider with
@@ -3545,9 +3539,9 @@ let () =
     "inference/driver-cases.json"
     (driver_cases (fun t ->
          let google =
-           List.assoc "google" t.Tables.Inference_driver_cases.providers
+           List.assoc Tables.Inference_driver_cases.Google t.providers
          in
-         { t with providers = t.providers @ [ ("ollama", google) ] }))
+         { t with providers = t.providers @ [ (Ollama, google) ] }))
     "/providers/ollama: ollama is no provider inference/provider-keys.json \
      says always takes a key";
   refuses ~why:"tells of a model of a provider it does not"
@@ -3560,7 +3554,7 @@ let () =
                (fun (name, (facts : Tables.Inference_driver_cases.models_value))
                   ->
                  if name = "gpt-plain" then
-                   (name, { facts with provider = "anthropic" })
+                   (name, { facts with provider = Anthropic })
                  else (name, facts))
                t.Tables.Inference_driver_cases.models;
          }))
@@ -3718,10 +3712,44 @@ let () =
            Tables.Inference_driver_cases.askings =
              nth 0
                (fun (a : Tables.Inference_driver_cases.askings_item) ->
-                 { a with provider = Some "ollama" })
+                 { a with provider = Some Ollama })
                t.Tables.Inference_driver_cases.askings;
          }))
     "/askings/0/provider: ollama is none of this table's providers";
+  refuses ~why:"states a date and not which" "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.askings =
+             nth 0
+               (fun (a : Tables.Inference_driver_cases.askings_item) ->
+                 {
+                   a with
+                   answers =
+                     nth 1
+                       (fun (r :
+                              Tables.Inference_driver_cases.item_answers_item)
+                          ->
+                         { r with headers = Some [ ("retry-after", "{date}") ] })
+                       a.answers;
+                 })
+               t.Tables.Inference_driver_cases.askings;
+         }))
+    "/askings/0/answers/1: a header is a `{date}` where there is a dateIn, and \
+     nowhere else";
+  refuses ~why:"has a driver wait no longer than less than its least"
+    "inference/driver-cases.json"
+    (driver_cases (fun t ->
+         {
+           t with
+           Tables.Inference_driver_cases.askings =
+             nth 0
+               (fun (a : Tables.Inference_driver_cases.askings_item) ->
+                 { a with most_waits_ms = Some [ 375; 749 ] })
+               t.Tables.Inference_driver_cases.askings;
+         }))
+    "/askings/0/mostWaitsMs: each is the most of a wait `leastWaitsMs` has, \
+     and no less than it";
   refuses ~why:"counts a failure nothing states" "inference/driver-cases.json"
     (driver_cases (fun t ->
          {
@@ -4826,14 +4854,15 @@ let () =
      follows or applies that the registry lacks or records otherwise than its \
      table says, a service's own row of a message every service logs, a fact \
      logged by a name the logger writes itself, an inference provider whose \
-     key is unsaid or one InferenceProvider lacks, two inference providers \
-     called one name, a driver case whose provider, model, failure or log row \
-     nothing states, that says twice or not at all what came of it, whose \
-     askings its waits do not part, or that is counted as no generation is, a \
-     shape case its schema disagrees with, a server URL its variables disagree \
-     with, a malformed or ambiguous path, a path parameter undeclared or \
-     unnamed, a parameter or an operationId twice, a response keyed by no \
-     status, an operation without the 2xx or the 4xx it owes, a timing \
-     overridden where nothing is or where another is, an integer with no \
-     maximum or one past 2^53 - 1, or a protocol fact left to the code; and it \
-     reads each value as the type its schema states"
+     key is unsaid, two inference providers called one name, a driver case \
+     whose provider, model, failure or log row nothing states, that says twice \
+     or not at all what came of it, whose askings its waits do not part, that \
+     states a date and not which, whose most wait is less than its least, or \
+     that is counted as no generation is, a shape case its schema disagrees \
+     with, a server URL its variables disagree with, a malformed or ambiguous \
+     path, a path parameter undeclared or unnamed, a parameter or an \
+     operationId twice, a response keyed by no status, an operation without \
+     the 2xx or the 4xx it owes, a timing overridden where nothing is or where \
+     another is, an integer with no maximum or one past 2^53 - 1, or a \
+     protocol fact left to the code; and it reads each value as the type its \
+     schema states"

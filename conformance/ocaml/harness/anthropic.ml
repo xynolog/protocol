@@ -37,7 +37,11 @@ type scripted =
   | Fails of { status : int; body : string; headers : (string * string) list }
       (** The provider refused: this status and this body, with these headers
           beside its own. *)
-  | Body of string  (** Answered 200 with this body, which is no message. *)
+  | Body of string  (** Answered 200 with this body, as it is. *)
+  | Cut_short of { text : string; last : string option }
+      (** Answered as a stream whose connection ends once this text has come,
+          and then [last], where there is one, as it is: the model's stop
+          reason, its tokens and the stream's end never do. *)
   | Hold
       (** Accepted, and not answered until [release], or until the worker gives
           up on it. *)
@@ -185,13 +189,71 @@ type outcome =
   | Holds
   | Drops
   | Replies of Serve.reply
-  | Streams of { headers : (string * string) list; events : string list }
+  | Streams of {
+      headers : (string * string) list;
+      events : string list;
+      ends : bool;  (** Or the connection ends after the last of them. *)
+    }
+
+let stream_headers =
+  [ ("content-type", "text/event-stream"); ("cache-control", "no-cache") ]
+
+let event kind data =
+  Printf.sprintf "event: %s\ndata: %s\n\n" kind
+    (Yojson.Safe.to_string (`Assoc (("type", `String kind) :: data)))
+
+(* A stream as the provider begins one: [message] opens empty, having read
+   [input] tokens, and [text] follows in pieces. *)
+let begun message ~input text =
+  [
+    event "message_start"
+      [
+        ( "message",
+          `Assoc
+            (message
+            @ [
+                ("content", `List []);
+                ("stop_reason", `Null);
+                ( "usage",
+                  `Assoc
+                    [ ("input_tokens", `Int input); ("output_tokens", `Int 1) ]
+                );
+              ]) );
+      ];
+    event "content_block_start"
+      [
+        ("index", `Int 0);
+        ( "content_block",
+          `Assoc [ ("type", `String "text"); ("text", `String "") ] );
+      ];
+  ]
+  @ List.map
+      (fun piece ->
+        event "content_block_delta"
+          [
+            ("index", `Int 0);
+            ( "delta",
+              `Assoc [ ("type", `String "text_delta"); ("text", `String piece) ]
+            );
+          ])
+      (pieces text)
 
 (* What [reply] makes of a generation that asked with [members]. *)
 let outcome t members reply =
   t.answered <- t.answered + 1;
   let id = Printf.sprintf "standin_%d" t.answered in
   let request_id = ("request-id", "req_" ^ id) in
+  let message =
+    [
+      ("id", `String ("msg_" ^ id));
+      ("type", `String "message");
+      ("role", `String "assistant");
+    ]
+    @ (match field "model" members with
+      | Some model -> [ ("model", model) ]
+      | None -> [])
+    @ [ ("stop_sequence", `Null) ]
+  in
   match reply with
   | Hold -> Holds
   | Drop -> Drops
@@ -210,75 +272,25 @@ let outcome t members reply =
           headers = [ ("content-type", "application/json"); request_id ];
           body;
         }
+  | Cut_short { text; last } ->
+      Streams
+        {
+          headers = stream_headers @ [ request_id ];
+          events = begun message ~input:1 text @ Option.to_list last;
+          ends = false;
+        }
   | Answer { text; usage; stop_reason } -> (
       let stop_reason = Option.value ~default:"end_turn" stop_reason in
-      let message =
-        [
-          ("id", `String ("msg_" ^ id));
-          ("type", `String "message");
-          ("role", `String "assistant");
-        ]
-        @ (match field "model" members with
-          | Some model -> [ ("model", model) ]
-          | None -> [])
-        @ [ ("stop_sequence", `Null) ]
-      in
       match field "stream" members with
       | Some (`Bool true) ->
-          (* A stream, as the provider sends one: the message opens empty, its
-             text follows in pieces, and its stop reason and what it wrote
-             come last. *)
-          let event kind data =
-            Printf.sprintf "event: %s\ndata: %s\n\n" kind
-              (Yojson.Safe.to_string (`Assoc (("type", `String kind) :: data)))
-          in
+          (* A stream, as the provider sends one: its stop reason and what it
+             wrote come last. *)
           Streams
             {
-              headers =
-                [
-                  ("content-type", "text/event-stream");
-                  ("cache-control", "no-cache");
-                  request_id;
-                ];
+              headers = stream_headers @ [ request_id ];
+              ends = true;
               events =
-                [
-                  event "message_start"
-                    [
-                      ( "message",
-                        `Assoc
-                          (message
-                          @ [
-                              ("content", `List []);
-                              ("stop_reason", `Null);
-                              ( "usage",
-                                `Assoc
-                                  [
-                                    ("input_tokens", `Int usage.input);
-                                    ("output_tokens", `Int 1);
-                                  ] );
-                            ]) );
-                    ];
-                  event "content_block_start"
-                    [
-                      ("index", `Int 0);
-                      ( "content_block",
-                        `Assoc
-                          [ ("type", `String "text"); ("text", `String "") ] );
-                    ];
-                ]
-                @ List.map
-                    (fun piece ->
-                      event "content_block_delta"
-                        [
-                          ("index", `Int 0);
-                          ( "delta",
-                            `Assoc
-                              [
-                                ("type", `String "text_delta");
-                                ("text", `String piece);
-                              ] );
-                        ])
-                    (pieces text)
+                begun message ~input:usage.input text
                 @ [
                     event "content_block_stop" [ ("index", `Int 0) ];
                     event "message_delta"
@@ -474,12 +486,15 @@ let start ~api_key ~models ~facts () =
                         Serve.Held answered
                     | Drops -> Serve.Dropped
                     | Replies reply -> Serve.Reply reply
-                    | Streams { headers; events } ->
+                    | Streams { headers; events; ends } ->
                         Serve.Stream
                           {
                             status = 200;
                             headers;
-                            events = (fun write -> List.iter write events);
+                            events =
+                              (fun write ->
+                                List.iter write events;
+                                if not ends then raise Serve.Drop);
                           }))
           | _ ->
               Dynarray.add_last violations
@@ -560,7 +575,8 @@ let release t reply =
         | Holds -> Dynarray.add_last t.held held
         | Drops -> resolve None
         | Replies reply -> resolve (Some reply)
-        | Streams { headers; events } ->
+        | Streams { ends = false; _ } -> resolve None
+        | Streams { headers; events; ends = true } ->
             resolve
               (Some { status = 200; headers; body = String.concat "" events }))
     waiting

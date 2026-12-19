@@ -333,6 +333,7 @@ type span_row = {
 type metric_row = {
   metric : string;
   instrument : string;  (** As the receiver reports what a metric came as. *)
+  unit : string;  (** As a metric carries it: empty where it has none. *)
   metric_expected : bool;
   metric_attributes : attribute list;
 }
@@ -356,6 +357,11 @@ let instrument_word : Service_rows.instrument -> string = function
   | Up_down_counter -> "up-down counter"
   | Gauge -> "gauge"
   | Histogram -> "histogram"
+
+let unit_word : Service_rows.unit -> string = function
+  | Ms -> "ms"
+  | S -> "s"
+  | By -> "By"
 
 let sdk_instrument_word :
     Sdk_rows.service_telemetry_telemetry_instrument -> string = function
@@ -473,6 +479,7 @@ let telemetry ?plane (service : service) =
             {
               metric = r.name;
               instrument = instrument_word r.instrument;
+              unit = Option.fold ~none:"" ~some:unit_word r.unit;
               metric_expected = expected r.when_ r.planes;
               metric_attributes = attributes r.attributes;
             }
@@ -485,6 +492,7 @@ let telemetry ?plane (service : service) =
               {
                 metric = r.name;
                 instrument = sdk_instrument_word r.instrument;
+                unit = "";
                 metric_expected = true;
                 metric_attributes = sdk_attributes r.attributes;
               }
@@ -523,6 +531,7 @@ let sdk_telemetry ?transport () =
             {
               metric = r.name;
               instrument = sdk_instrument_word r.instrument;
+              unit = "";
               metric_expected = true;
               metric_attributes = sdk_attributes r.attributes;
             }
