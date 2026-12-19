@@ -15,8 +15,10 @@ let v =
           is a value here: the graph database's password is named by the \
           environment variable that holds it, and the Weaver's own service \
           account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` \
-          in its environment. A document that does not validate is refused at \
-          boot, naming each failing field."
+          in its environment. A document that is not this schema's is refused \
+          at boot, by its first fault \
+          (definitions/tables/service_environment/boot_refusals.ml's \
+          `invalid`)."
        ~type_:[ Object ]
        ~properties:
          [

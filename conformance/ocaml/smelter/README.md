@@ -39,6 +39,10 @@ states.
 Every text a case holds is Protocol's: what a Smelter logs and the words of
 a refused rebuild from
 [`definitions/tables/smelter/messages.ml`](../../../definitions/tables/smelter/messages.ml), the
+words of a refused document from
+[`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml)
+and of its fault from
+[`definitions/tables/client/fault_words.ml`](../../../definitions/tables/client/fault_words.ml), the
 members of its health from
 [`SmelterHealth`](../../../definitions/schemas/smelter/smelter_health.ml) and of a
 reconcile's summary from

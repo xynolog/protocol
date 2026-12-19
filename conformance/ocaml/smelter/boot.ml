@@ -13,32 +13,20 @@ open Xynolog_conformance
 open Support
 
 (* Each setting SMELTER.md § Settings says a Smelter refuses to start
-   without: the member of its document taken away, and what its refusal
-   names. *)
+   without, and the way to the member of its document taken away. *)
 let required =
   [
-    ( "the knowledge base it serves",
-      [ "kb" ],
-      {|Missing required property: kb\b|} );
-    ("the gateway's URL", [ "gatewayUrl" ], "gatewayUrl");
-    ("the issuer", [ "identity"; "issuer" ], "issuer");
-    ("the Archivist's address", [ "archivist" ], "archivist");
-    ( "the vector database's host",
-      [ "vectors"; "host" ],
-      "Missing required property: host" );
+    ("the knowledge base it serves", [ "kb" ]);
+    ("the gateway's URL", [ "gatewayUrl" ]);
+    ("the issuer", [ "identity"; "issuer" ]);
+    ("the Archivist's address", [ "archivist" ]);
+    ("the vector database's host", [ "vectors"; "host" ]);
     ( "the variable its token for the vector database is in",
-      [ "vectors"; "tokenEnv" ],
-      "Missing required property: tokenEnv" );
-    ( "the embedding provider's kind",
-      [ "embedding"; "type" ],
-      "Missing required property: type" );
-    ( "the embedding provider's model",
-      [ "embedding"; "model" ],
-      "Missing required property: model" );
-    ( "the embedding provider's address",
-      [ "embedding"; "baseUrl" ],
-      "Missing required property: baseUrl" );
-    ("how many PDFs it works on at once", [ "pdfsAtOnce" ], "pdfsAtOnce");
+      [ "vectors"; "tokenEnv" ] );
+    ("the embedding provider's kind", [ "embedding"; "type" ]);
+    ("the embedding provider's model", [ "embedding"; "model" ]);
+    ("the embedding provider's address", [ "embedding"; "baseUrl" ]);
+    ("how many PDFs it works on at once", [ "pdfsAtOnce" ]);
   ]
 
 let health_of_itself (w : W.t) =
@@ -117,20 +105,23 @@ let stops (w : W.t) =
   Check.equal "whether its start made the index anew" (`Bool false)
     (Check.at (W.health w) [ "index"; "madeAnew" ])
 
-(* A Smelter launched as [launch] refused to start: not with 0, and its
-   output says [said]. *)
-let refuses (w : W.t) launch said =
+(* What a Smelter launched as [launch] wrote as it refused to start, which
+   it does not exit with 0 from. *)
+let refused (w : W.t) launch =
   stopped w;
   let code, output = W.refused w launch in
   Check.that "it exits with other than 0" (code <> Some 0);
-  Check.that
-    (Printf.sprintf "its output matches /%s/:\n%s" said output)
-    (Check.matches_re said output)
+  output
 
 let without_variable variable (w : W.t) =
-  refuses w (W.with_variable w variable None) variable
+  Check.contains_text "its output" variable
+    (refused w (W.with_variable w variable None))
 
-let without_setting path said (w : W.t) = refuses w (W.changed w path None) said
+let without_setting path (w : W.t) =
+  Boot_refusals.holds ~line:true
+    ~fault:(Boot_refusals.lacks (String.concat "." path))
+    ~service:Smelter ~schema:"SmelterConfig" "invalid" []
+    (refused w (W.changed w path None))
 
 let not_fetched (w : W.t) =
   (* A Smelter asks its provider how wide the model's vectors are when it
@@ -256,11 +247,11 @@ let tests implementations =
             (without_variable Qdrant.token_variable);
         ]
       @ List.map
-          (fun (what, path, said) ->
+          (fun (what, path) ->
             Case.case
               (Printf.sprintf
                  "refuses to start without %s, and says which is missing" what)
-              (without_setting path said))
+              (without_setting path))
           required)
   @ cases ~category
       [

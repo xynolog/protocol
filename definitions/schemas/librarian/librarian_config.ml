@@ -14,8 +14,10 @@ let v =
           embedding provider's key and a model provider's key are each named \
           by the environment variable that holds it, and the Librarian's own \
           service account is `XYNOLOG_OIDC_CLIENT_ID` and \
-          `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that \
-          does not validate is refused at boot, naming each failing field."
+          `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is \
+          not this schema's is refused at boot, by its first fault \
+          (definitions/tables/service_environment/boot_refusals.ml's \
+          `invalid`)."
        ~type_:[ Object ]
        ~properties:
          [
