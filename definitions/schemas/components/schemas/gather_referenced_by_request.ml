@@ -4,8 +4,8 @@ let v =
   Author.component "GatherReferencedByRequest"
     (Author.schema
        ~description:
-         "Request for the annotations elsewhere that refer to a resource. The \
-          Librarian answers from the graph."
+         "Request for a page of the annotations elsewhere that refer to a \
+          resource. The Librarian answers from the graph."
        ~type_:[ Object ]
        ~properties:
          [
@@ -17,5 +17,16 @@ let v =
                   annotation that refers to the resource is answered where \
                   none is stated."
                () );
+           ( "offset",
+             Author.schema
+               ~description:
+                 "How many of the annotations that refer to the resource are \
+                  passed over before the page begins."
+               ~type_:[ Integer ] ~default:(Int_literal 0) ~minimum:0.
+               ~maximum:9007199254740991. () );
+           ( "limit",
+             Author.schema ~description:"The most annotations a page has."
+               ~type_:[ Integer ] ~default:(Int_literal 50) ~minimum:1.
+               ~maximum:1e+02 () );
          ]
        ~required:[ "resourceId" ] ())

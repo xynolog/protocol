@@ -42,6 +42,7 @@ let v =
                                       String_literal "resource";
                                       String_literal "annotation";
                                       String_literal "filters";
+                                      String_literal "resource-filters";
                                     ]
                                   () );
                               ( "asks",
@@ -109,6 +110,7 @@ let v =
                                       String_literal "resource";
                                       String_literal "annotation";
                                       String_literal "filters";
+                                      String_literal "resource-filters";
                                     ]
                                   () );
                               ( "reads",

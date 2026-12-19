@@ -507,12 +507,37 @@ failure, and is the rule.
 - **A resource is asked once, and the resource the graph is built around is
   not asked again.** Nothing waits for a resource further out.
   *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
-- **From the second link out on, a graph that holds 200 resource nodes takes
-  no more.** A resource that is not in it is not added, no edge runs to it
-  or from it, and it is not asked. The graph then states `truncated` as
-  true, and a graph the ceiling kept nothing out of does not state it. The
-  graph one link out is not cut.
+- **A graph holds at most 500 nodes, resources and annotations together, and
+  at most 1,000 edges.** Its schema states both
+  ([`knowledge_graph.ml`](../definitions/schemas/components/schemas/knowledge_graph.ml)).
+  *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
+- **What is kept is what comes first in the order the rules above give:** the
+  resource, its connections, the citations of it, the annotations on it, and
+  then each link further out. The graph database answers annotations newest
+  first
+  ([`definitions/tables/graph/store_cases.ml`](../definitions/tables/graph/store_cases.ml)),
+  so of the citations, and of the annotations on the resource, the newest are
+  kept.
+  *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
+- **Each thing is taken whole or not at all.** A connection is its edge, and
+  the node of the resource at its other end. A citation is its annotation's
+  node, its two edges and its citing resource's node. An annotation on the
+  resource is its node and its edge. A link further out is its edge and the
+  node of the resource it reached. A node the graph has already takes no
+  room. One there is no room for, of nodes or of edges, is left out, and the
+  next is taken where there is room for it.
+  *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
+- **From the second link out on, a graph that holds 200 resource nodes or
+  more takes no further one,** and a link to or from a resource it does not
+  take is left out. The graph one link out has the first two bounds alone.
   *Held by `librarian/tests/test_knowledge_graph_cases.py` and `librarian/tests/test_resource_gather.py`.*
+- **A resource that is left out is asked nothing, and its view is not read.**
+  *Held by `librarian/tests/test_knowledge_graph_cases.py`, for what is asked.*
+- **A graph that left anything out for want of room, under any of the three
+  bounds, states `truncated` as true, and no other graph states it.** What the
+  graph has already, as a link found twice is, is not left out for want of
+  room.
+  *Held by `librarian/tests/test_knowledge_graph_cases.py` and `librarian/gather`, for a graph that is not.*
 - **A resource neither the graph database nor the views hold is unknown:**
   the build fails at once, and nothing waits.
   *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
@@ -660,12 +685,16 @@ order of the rules below.
   ([The knowledge graph](#the-knowledge-graph)), and is the context's
   `graph`. A build that fails fails the gather.
   *Held by `librarian/tests/test_annotation_gather.py`, and by `librarian/gather`, for the graph.*
-- **The graph database is asked how many resources carry each entity type,**
-  and the answer is `metadata.entityTypeFrequencies`. A read that fails
-  fails the gather. `metadata.entityTypes` are those the annotation's tagging
-  bodies state, `metadata.language` is the resource's, and
-  `metadata.resourceType` is `document`.
-  *Held by `librarian/tests/test_annotation_gather.py`, and by `librarian/gather`, for the frequencies and the entity types.*
+- **`metadata.entityTypes` are those the annotation's tagging bodies state,
+  in their order, and the first 100 of them where they state more.**
+  `metadata.language` is the resource's, and `metadata.resourceType` is
+  `document`.
+  *Held by `librarian/tests/test_annotation_gather.py`, and by `librarian/gather`, for the entity types.*
+- **The graph database is asked how many resources carry each entity type,
+  and `metadata.entityTypeFrequencies` is its answer for each of
+  `metadata.entityTypes`, and for no other.** One that no resource carries is
+  not named. A read that fails fails the gather.
+  *Held by `librarian/tests/test_annotation_gather.py`, and by `librarian/gather`, for the frequencies.*
 - **Where a selection was cut, the Gatherer's model is asked for the
   relationship sentence** (the relationship prompt), made from the passage
   and the lists read off the graph. A model that fails leaves the context
@@ -677,7 +706,8 @@ order of the rules below.
   on another resource.** Each is named by its resource's view, and one whose
   resource has no view, a view that cannot be read, or a view that states an
   empty name, is left out. The matches are `semanticContext`, which is
-  absent where there are none. An embedding or an index that fails here
+  absent where there are none, and states no `excludedEntityTypes`: this
+  gather excludes none. An embedding or an index that fails here
   leaves the context without it, and the gather goes on, counted
   (`projection` `vectors`). An index with no such collection fails the
   gather.
@@ -784,11 +814,15 @@ order of the rules below.
 
 ## What refers to a resource
 
-`gather:referenced-by-requested` names a resource, and may name a
-`motivation`, which is one an annotation can have: the schema of the request
-states which those are, and a gateway refuses any other word, the empty text
-among them.
+`gather:referenced-by-requested` names a resource, and may carry an `offset`
+and a `limit`. It may name a `motivation`, which is one an annotation can
+have: the schema of the request states which those are, and a gateway refuses
+any other word, the empty text among them.
 
+- **A `limit` is 1 to 100, and an `offset` is 0 or more.** The schema of the
+  request states the bounds, so a gateway refuses a request outside them
+  before a Librarian is asked.
+  *Held by `gateway/emit`.*
 - **The resource's view is read first, and a resource with no view fails
   the request.** A resource nobody made is no resource nothing refers to.
   *Held by `librarian/tests/test_referenced_by.py` and `librarian/search`.*
@@ -796,11 +830,22 @@ among them.
   resource,** of that motivation where one is named, and all of them where
   none is named. A graph that fails fails the request.
   *Held by `librarian/tests/test_referenced_by.py`, and by `librarian/search`, for the annotations and the motivation, and `gateway/emit`, for a word that is no motivation.*
-- **Each resource those annotations are on is read once, from the graph, and
-  from the views where the graph has none or its read fails.** A resource
-  whose view cannot be read is one nobody holds.
+- **The page is the `limit` of them, 50 where none is given, that follow the
+  first `offset`, 0 where none is given, in the graph's order:** newest
+  first, and by id where two were made at one moment
+  ([`definitions/tables/graph/store_cases.ml`](../definitions/tables/graph/store_cases.ml)),
+  so that pages neither repeat nor drop an annotation while none is added or
+  taken away.
+  *Held by `librarian/tests/test_referenced_by.py` and `librarian/search`.*
+- **Each resource the page's annotations are on is read once, from the
+  graph, and from the views where the graph has none or its read fails.** A
+  resource whose view cannot be read is one nobody holds.
   *Held by `librarian/tests/test_referenced_by.py` and `librarian/tests/test_grace.py`.*
-- **The answer has one entry for each annotation, in the graph's order:** its
+- **The reply carries the page as `referencedBy`; `total`, how many
+  annotations the graph answered in all; and the `offset` and the `limit` the
+  page was made with.**
+  *Held by `librarian/tests/test_referenced_by.py` and `librarian/search`.*
+- **The page has one entry for each annotation, in the graph's order:** its
   `id`; `resourceName`, the name of the resource it is on; and `target`, with
   that resource as `source` and, as `selector.exact`, the words its quote
   selector states, or the empty string where it has none. An entry states no

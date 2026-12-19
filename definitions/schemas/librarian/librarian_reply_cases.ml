@@ -122,7 +122,9 @@ let v =
                                          "A suggestion, without the white \
                                           space at its two ends."
                                        ~type_:[ String ] ~min_length:1 ())
-                                  ~min_items:1 ~max_items:3 () );
+                                  ~min_items:1
+                                  ~max_items:Gathered_context.most_suggestions
+                                  () );
                             ]
                           ~required:
                             [ "why"; "reader"; "elements"; "suggestions" ]

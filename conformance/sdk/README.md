@@ -189,11 +189,12 @@ closed client for something. Its operations:
 | `sync` | | `null`, after everything the client reported before it |
 
 A `query` names what is observed: `{"query": "resource", "resource": id}`, and
-likewise `annotations`, `events`, `referencedBy`; `annotation` with `resource`
-and `annotation`; `resources` with optional `filters`; `matchedResources` with
-`search` and optional `filters`; `entityTypes`; `tagSchemas`; `engines`. Each
-is a query of definitions/tables/client/refresh.ml, by its name there. An
-observer of `annotations` is given what `browse.annotations` returns
+likewise `annotations`, `events`; `annotation` with `resource` and
+`annotation`; `referencedBy` with `resource` and optional `filters`;
+`resources` with optional `filters`; `matchedResources` with `search` and
+optional `filters`; `entityTypes`; `tagSchemas`; `engines`. Each is a query of
+definitions/tables/client/refresh.ml, by its name there. An observer of
+`annotations` is given what `browse.annotations` returns
 (definitions/tables/client/surface.ml): the list of a resource's annotations,
 not the `GetAnnotationsResponse` the cache holds it in.
 

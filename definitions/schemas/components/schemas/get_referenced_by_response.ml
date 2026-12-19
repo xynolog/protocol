@@ -2,7 +2,10 @@ open Xynolog_protocol_schema
 
 let v =
   Author.component "GetReferencedByResponse"
-    (Author.schema ~type_:[ Object ]
+    (Author.schema
+       ~description:
+         "One page of the annotations elsewhere that refer to a resource."
+       ~type_:[ Object ]
        ~properties:
          [
            ( "referencedBy",
@@ -14,5 +17,22 @@ let v =
                          Get_referenced_by_response_referenced_by_item.v)
                     ())
                () );
+           ( "total",
+             Author.schema
+               ~description:
+                 "How many annotations refer to the resource in all, of the \
+                  motivation the request states where it states one, and not \
+                  only on this page."
+               ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
+           ( "offset",
+             Author.schema
+               ~description:
+                 "How many of the annotations that refer to the resource were \
+                  passed over before this page, as the request stated."
+               ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
+           ( "limit",
+             Author.schema ~description:"The limit the page was made with."
+               ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991. () );
          ]
-       ~required:[ "referencedBy" ] ())
+       ~required:[ "referencedBy"; "total"; "offset"; "limit" ]
+       ())

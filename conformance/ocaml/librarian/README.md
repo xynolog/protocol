@@ -151,15 +151,16 @@ the stand-in answers what the real Archivist answers when it is asked.
   matched, a later page, blank text, its filters by name and by meaning, the
   floor a hit by meaning must reach, a PDF's empty preview, and the empty page
   of a Librarian whose token reads another knowledge base's index and none of
-  its own; what refers to a resource, and the failure for a resource nobody
-  made; the names of the persons a page and a candidate mention; and the
-  limits each actor reports of its own engine, with a provider that does not
-  answer left out.
+  its own; what refers to a resource, a page at a time, and the failure for a
+  resource nobody made; the names of the persons a page and a candidate
+  mention; and the limits each actor reports of its own engine, with a
+  provider that does not answer left out.
 - **Gathering** ([`gather.ml`](gather.ml)): around an annotation, the
   annotation and its resource, the text selected with what is before and
   after it, a linked resource with its text and summary, and without the
-  summary when its model fails on it, the knowledge graph, entity types and
-  their frequencies, the sentence its model writes, similar passages, each
+  summary when its model fails on it, the knowledge graph, entity types, of
+  an annotation of more than a context states too, and their frequencies, the
+  sentence its model writes, similar passages, each
   option, and each failure; around a resource, its text and its neighbours',
   a summary and suggestions when asked, with the texts and without them,
   similar passages by its own vectors, and each failure; an annotation's
