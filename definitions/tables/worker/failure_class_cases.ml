@@ -57,8 +57,11 @@ let v =
          for `aborted`, its language's abort; for a description with neither, \
          a plain failure; and it puts the `status` given on whichever it \
          built. Every worker runs every case against its own classifying of a \
-         failure, in whatever language it is written. Add a case here before \
-         changing an implementation.";
+         failure, in whatever language it is written, but a case whose failure \
+         its language cannot raise, as one whose types hold a status as a \
+         number cannot raise one whose status is text: its runner states which \
+         cases those are, and refuses any other it cannot build. Add a case \
+         here before changing an implementation.";
       cases =
         [
           {
