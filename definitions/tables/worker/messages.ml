@@ -1134,5 +1134,387 @@ let v =
               ];
             carries = [ "exactPreview" ];
           };
+          {
+            name = "claim-declined";
+            level = Warn;
+            situation =
+              "A claim refused for any reason but `unauthorized`, after which \
+               the engine claims again at its next idle moment (P3): \
+               `{domain}` is the knowledge base's domain. `code` is the \
+               refusal's code as the SDK says it, or null where the refusal \
+               was the worker's own, and `refusal` what it said.";
+            message = "Claim declined; parked until the next wake-up";
+            fields = [ ("domain", "{domain}") ];
+            carries = [ "code"; "refusal" ];
+          };
+          {
+            name = "cancel-requested";
+            level = Info;
+            situation =
+              "A cancellation that names the job an engine holds, as it \
+               arrives (Q4): `{jobId}` is the job.";
+            message =
+              "Cancel requested for active job — stopping at its next stopping \
+               place";
+            fields = [ ("jobId", "{jobId}") ];
+            carries = [];
+          };
+          {
+            name = "job-failed";
+            level = Error;
+            situation =
+              "What stopped a job's work, or the settling of it (F1): \
+               `{jobId}` is the job. `error` is the failure's words, and \
+               `failureClass` its class, or null where it has none.";
+            message = "Job failed";
+            fields = [ ("jobId", "{jobId}") ];
+            carries = [ "error"; "failureClass" ];
+          };
+          {
+            name = "failure-unsent";
+            level = Error;
+            situation =
+              "A `job:fail` the bus did not take (F1): `{jobId}` is the job. \
+               `error` is why, in words.";
+            message = "Job failure could not be reported";
+            fields = [ ("jobId", "{jobId}") ];
+            carries = [ "error" ];
+          };
+          {
+            name = "generation-out-of-time";
+            level = Warn;
+            situation =
+              "A generation ended because it was not answered in its time \
+               (F9): `{provider}` is the engine's provider, `{model}` its \
+               model, and `{boundMs}` `inferenceTimeoutMs` in \
+               definitions/tables/client/timing.ml, in decimal digits.";
+            message = "Aborting in-flight inference call at the timeout bound";
+            fields =
+              [
+                ("provider", "{provider}");
+                ("model", "{model}");
+                ("label", "{provider}:{model}");
+                ("boundMs", "{boundMs}");
+              ];
+            carries = [];
+          };
+          {
+            name = "piece-halved";
+            level = Warn;
+            situation =
+              "A piece that is asked about again in halves (F6, F7): `{depth}` \
+               is how many halvings make a half, `1` for a half of a piece of \
+               the text, `{pieceChars}` the piece's length in code points, and \
+               `{size}` the size its halves are cut at, in tokens, each in \
+               decimal digits. `error` is why, in words.";
+            message =
+              "Chunk call failed at a size-shaped bound — subdividing and \
+               retrying smaller";
+            fields =
+              [
+                ("depth", "{depth}");
+                ("pieceChars", "{pieceChars}");
+                ("nextChunkSizeTokens", "{size}");
+              ];
+            carries = [ "error" ];
+          };
+          {
+            name = "piece-asked-again";
+            level = Warn;
+            situation =
+              "A piece that cannot be cut smaller, whose answer was cut off \
+               and which is asked about once more (F5): `{pieceChars}` is its \
+               length in code points, and `{pieceTokens}` its tokens (D3), \
+               each in decimal digits. `error` is why, in words.";
+            message =
+              "Floor-size piece truncated — re-rolling once before giving up";
+            fields =
+              [
+                ("pieceChars", "{pieceChars}"); ("pieceTokens", "{pieceTokens}");
+              ];
+            carries = [ "error" ];
+          };
+          {
+            name = "piece-kept";
+            level = Warn;
+            situation =
+              "A piece that cannot be cut smaller, whose extraction is taken \
+               to have missed mentions and is kept all the same (K5): \
+               `{pieceChars}` is its length in code points, `{pieceTokens}` \
+               its tokens (D3), and `{mentions}` how many mentions it found, \
+               each in decimal digits. `error` says what was found and what \
+               was counted.";
+            message =
+              "Floor-size piece still flagged as collapsed — accepting its \
+               under-reported salvage and continuing";
+            fields =
+              [
+                ("pieceChars", "{pieceChars}");
+                ("pieceTokens", "{pieceTokens}");
+                ("salvaged", "{mentions}");
+              ];
+            carries = [ "error" ];
+          };
+          {
+            name = "extraction-asked";
+            level = Debug;
+            situation =
+              "An entity type of a linking job, before its first piece is \
+               asked about (K4): `{entityType}` is the type, `{textLength}` \
+               the text's length in code points, `{size}` the size its pieces \
+               open at, `{ceiling}` the most that size may become (D7), and \
+               `{output}` the tokens an answer is given (D3, D21), each number \
+               in decimal digits.";
+            message = "Sending entity extraction request";
+            fields =
+              [
+                ("entityTypes", "{entityType}");
+                ("chars", "{textLength}");
+                ("openingChunkSizeTokens", "{size}");
+                ("ceilingChunkSizeTokens", "{ceiling}");
+                ("outputBudget", "{output}");
+              ];
+            carries = [];
+          };
+          {
+            name = "extraction-answered";
+            level = Debug;
+            situation =
+              "An extraction's answer, whatever is then made of it (K4): \
+               `{at}` is where its piece of the text starts, `{textLength}` \
+               the text's length, `{size}` the size the piece was cut at, in \
+               tokens, `{pieceChars}` the length of what was asked about, the \
+               piece or a half of it, and `{items}` how many elements the \
+               answer holds, each in decimal digits, and each length and place \
+               in code points.";
+            message = "Got entity extraction response";
+            fields =
+              [
+                ("at", "{at}");
+                ("totalChars", "{textLength}");
+                ("chunkSizeTokens", "{size}");
+                ("pieceChars", "{pieceChars}");
+                ("items", "{items}");
+              ];
+            carries = [];
+          };
+          {
+            name = "count-failed";
+            level = Warn;
+            situation =
+              "A count that failed, and so checked nothing (K6): \
+               `{pieceChars}` is the length of its piece in code points, in \
+               decimal digits. `error` is why, in words.";
+            message =
+              "Count-verifier call failed — yield check skipped for this chunk";
+            fields = [ ("pieceChars", "{pieceChars}") ];
+            carries = [ "error" ];
+          };
+          {
+            name = "count-unanswered";
+            level = Warn;
+            situation =
+              "A count whose answer answers no count, and so checked nothing \
+               (K6): `{pieceChars}` is the length of its piece in code points, \
+               and `{elements}` how many elements the answer holds, each in \
+               decimal digits, and `{stopReason}` why the model stopped, as \
+               `unreadable` says it.";
+            message =
+              "Count-verifier answer carried no count — yield check skipped \
+               for this chunk";
+            fields =
+              [
+                ("pieceChars", "{pieceChars}");
+                ("stopReason", "{stopReason}");
+                ("elements", "{elements}");
+              ];
+            carries = [];
+          };
+          {
+            name = "proposals-read";
+            level = Debug;
+            situation =
+              "A commenting or a tagging job's answer, read (D8): \
+               `{motivation}` is the job's motivation, `{proposals}` how many \
+               of the answer's elements are proposals, and `{elements}` how \
+               many it holds, each number in decimal digits.";
+            message = "Read the proposals of a reply";
+            fields =
+              [
+                ("motivation", "{motivation}");
+                ("proposals", "{proposals}");
+                ("elements", "{elements}");
+              ];
+            carries = [];
+          };
+          {
+            name = "mention-malformed";
+            level = Debug;
+            situation =
+              "An element of an extraction's answer that is no proposal (D8). \
+               `entity` is the element, as the model answered it.";
+            message = "Dropped malformed LLM entity";
+            fields = [];
+            carries = [ "entity" ];
+          };
+          {
+            name = "mention-of-another-type";
+            level = Warn;
+            situation =
+              "A mention of another entity type than the one asked for (K4): \
+               `{exact}` is its text as the model quoted it, and \
+               `{entityType}` the type the model gave it.";
+            message =
+              "Mention dropped — not of an entity type that was asked for";
+            fields = [ ("text", "{exact}"); ("entityType", "{entityType}") ];
+            carries = [];
+          };
+          {
+            name = "mention-unfound";
+            level = Error;
+            situation =
+              "A mention whose text is nowhere in the resource (D8): `{exact}` \
+               is its text as the model quoted it, and `{entityType}` its \
+               type.";
+            message = "Entity dropped — text not found in source";
+            fields = [ ("text", "{exact}"); ("entityType", "{entityType}") ];
+            carries = [];
+          };
+          {
+            name = "proposal-unfound";
+            level = Warn;
+            situation =
+              "A proposal of a highlighting, a commenting or an assessing job \
+               whose text is nowhere in the resource (D8): `{motivation}` is \
+               the job's motivation, and `{exact}` the text as the model \
+               quoted it.";
+            message = "Proposal dropped — text not found in source";
+            fields = [ ("motivation", "{motivation}"); ("text", "{exact}") ];
+            carries = [];
+          };
+          {
+            name = "tag-unfound";
+            level = Warn;
+            situation =
+              "A proposal of a tagging job whose text is nowhere in the \
+               resource (D8): `{category}` is the category asked for, and \
+               `{exact}` the text as the model quoted it.";
+            message = "Proposal dropped — text not found in source";
+            fields =
+              [
+                ("motivation", "tagging");
+                ("category", "{category}");
+                ("text", "{exact}");
+              ];
+            carries = [];
+          };
+          {
+            name = "anchored-in-doubt";
+            level = Warn;
+            situation =
+              "A span whose place may not be the one the model meant (D8): \
+               `{label}` is what it is, as `xynolog.detection.anchors` counts \
+               it under `detection.label` \
+               (definitions/tables/service_telemetry/telemetry.ml), `{exact}` \
+               its text as the model quoted it, and `{anchorMethod}` how its \
+               place was found, `first-of-many` or `fuzzy-match` \
+               (definitions/tables/annotations/reconcile_cases.ml).";
+            message = "Annotation anchored via degraded method";
+            fields =
+              [
+                ("label", "{label}");
+                ("text", "{exact}");
+                ("anchorMethod", "{anchorMethod}");
+              ];
+            carries = [];
+          };
+          {
+            name = "task-unknown";
+            level = Warn;
+            situation =
+              "A yield job whose `task` is none GenerationJobRequest names, \
+               and is the instruction its prompt gives, as it is written (Y2): \
+               `{task}` is the task.";
+            message =
+              "Unknown task — using it verbatim as the framing instruction";
+            fields = [ ("task", "{task}") ];
+            carries = [];
+          };
+          {
+            name = "structure-unknown";
+            level = Warn;
+            situation =
+              "A yield job whose `structure` is not empty and none \
+               GenerationJobRequest names, and is what its prompt asks the \
+               document to be organized as, as it is written (Y2): \
+               `{structure}` is the structure.";
+            message =
+              "Unknown structure — passing it through as freeform organization \
+               guidance";
+            fields = [ ("structure", "{structure}") ];
+            carries = [];
+          };
+          {
+            name = "citation-unshown";
+            level = Warn;
+            situation =
+              "A citation of a resource the context did not show (Y4): \
+               `{resourceId}` is the id the model wrote.";
+            message =
+              "Citation token references an id absent from the provided \
+               context — dropped";
+            fields = [ ("resourceId", "{resourceId}") ];
+            carries = [];
+          };
+          {
+            name = "citation-annotation-unshown";
+            level = Warn;
+            situation =
+              "A citation of a resource the context showed, by an annotation \
+               it did not (Y4): `{resourceId}` is the resource, and \
+               `{annotationId}` the annotation's id as the model wrote it.";
+            message =
+              "Citation token references an annotation absent from the \
+               provided context — dropped";
+            fields =
+              [
+                ("resourceId", "{resourceId}");
+                ("annotationId", "{annotationId}");
+              ];
+            carries = [];
+          };
+          {
+            name = "citation-unnamed";
+            level = Warn;
+            situation =
+              "A mark without a claim whose source the context named only by \
+               its id (Y4): `{resourceId}` is the source.";
+            message =
+              "Citation token names a source the context gave no name but its \
+               id — dropped";
+            fields = [ ("resourceId", "{resourceId}") ];
+            carries = [];
+          };
+          {
+            name = "extension-of-another-format";
+            level = Warn;
+            situation =
+              "A document whose `storageUri` does not end in its media type's \
+               `extension` (definitions/tables/media_types/registry.ml), in \
+               capital letters or small (Y5): `{jobId}` is the job, \
+               `{storageUri}` its `storageUri`, `{mediaType}` the document's \
+               media type, and `{extension}` that extension.";
+            message =
+              "Storage URI extension does not match the generated format — \
+               writing it as requested";
+            fields =
+              [
+                ("jobId", "{jobId}");
+                ("storageUri", "{storageUri}");
+                ("format", "{mediaType}");
+                ("expectedExtension", "{extension}");
+              ];
+            carries = [];
+          };
         ];
     }

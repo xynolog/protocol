@@ -52,6 +52,12 @@ writes nothing anywhere: no file, no node and no edge of the graph, and in
 the vector index no collection, no payload index and no point.
 *Held by `librarian/tests/test_census.py`, for code that names nothing that writes, and by `librarian/barriers`, for a Librarian that answers a gather and a text search as it did before it was stopped.*
 
+**What it logs.** Where a rule says a line is logged by a name, such as
+`view-unread`, the line is the row of that name under `logged` in
+[`definitions/tables/librarian/messages.ml`](../definitions/tables/librarian/messages.ml):
+its level, its words and the facts beside them.
+*Held by no case, for a line's words against its row; what the Librarian's own tests read of a line is held where its rule says.*
+
 ## Settings
 
 A Librarian reads its settings from a configuration document, the protocol's
@@ -181,10 +187,10 @@ anchored text from the gateway's `GET /resources/{id}/anchored-text`.
   `referenceId`, one of `gather:requested` its `annotationId`, and one of
   `gather:resource-requested` its `resourceId`.**
   *Held by `librarian/tests/test_librarian.py`, `librarian/search` and `librarian/gather`.*
-- **A request whose payload is not what its channel carries is logged, and is
-  answered on its failure channel where it has a correlation id and states
-  what that failure names.** The failure says the request's first fault, as
-  the wire's `answer` says it
+- **A request whose payload is not what its channel carries is logged
+  (`request-malformed`), and is answered on its failure channel where it has a
+  correlation id and states what that failure names.** The failure says the
+  request's first fault, as the wire's `answer` says it
   ([EVENT-BUS.md](./EVENT-BUS.md#correlation-requestresponse-over-a-fan-out-bus)),
   and nothing of what the faulty member held.
   *Held by `librarian/tests/test_librarian.py`.*
@@ -193,7 +199,8 @@ anchored text from the gateway's `GET /resources/{id}/anchored-text`.
   it knows how far the Weaver has applied a resource's events and what the
   Smelter decided of a resource's bytes
   ([The two waits](#the-two-waits)). It follows no recorded event. A signal
-  whose payload is not its channel's is logged and passed by.
+  whose payload is not its channel's is logged and passed by
+  (`signal-malformed`).
   *Held by `librarian/tests/test_service.py` and `librarian/tests/test_librarian.py`.*
 - **Its stream names the requests it answers, the signals it follows and
   the replies of the three reads it asks the Archivist, and no other.** It
@@ -266,7 +273,9 @@ rule; this section says it in prose.
 - **A neighbour and a vector hit are each read back as a resource from the
   graph, and from the views when the graph has none or its read fails.** One
   neither holds is no candidate, and neither is one whose view cannot be
-  read: the search is answered with the others.
+  read: the search is answered with the others. How many were described from
+  their views is logged, the neighbours (`neighbours-from-views`) apart from
+  the hits (`vector-hits-from-views`), and not where none was.
   *Held by `librarian/tests/test_score_cases.py`, `librarian/tests/test_grace.py` and `librarian/tests/test_reference_search.py`, and by `librarian/barriers`, for a vector hit the graph does not hold yet.*
 - **A listing by name that fails fails the search,** with the failure's
   message. *Held by `librarian/tests/test_score_cases.py`.*
@@ -424,17 +433,20 @@ search as what each store answers and the page that follows, and is the rule.
   *Held by `librarian/tests/test_search_cases.py` and `librarian/search`.*
 - **A resource is kept when its score is the semantic floor or more.** The
   kept are ordered by score, the highest first, and by nothing else. `total`
-  is how many are kept. *Held by `librarian/tests/test_search_cases.py` and `librarian/search`.*
+  is how many are kept. How the scores fell about the floor is logged, for
+  whoever sets it (`text-scores`). *Held by `librarian/tests/test_search_cases.py` and `librarian/search`.*
 - **The first `limit` of the kept are read back, each in turn, from the
   graph, and from the views where the graph has no such resource or fails.**
   One neither has, and one whose view cannot be read, is left out of the
-  page, and the others are read. A resource read from its view is counted in
-  a line of the log. Each resource of the page carries
+  page, and the others are read. How many were read from their views is
+  logged (`text-hits-from-views`). Each resource of the page carries
   its chunk's text as `content`, and the page is `semantic`, also where
   nothing is kept. *Held by `librarian/tests/test_search_cases.py`, and by `librarian/search`, for the page and each chunk's text, and `librarian/barriers`, for a resource read from its view.*
 - **Where the embedding or the index fails, the answer is the page with no
   resources, a total of 0, and `lexical`.** A search that found nothing does
-  not become a failure. An index with no such collection fails the search.
+  not become a failure: what failed is logged as a warning
+  (`text-unanswered-by-meaning`). An index with no such collection fails the
+  search.
   *Held by `librarian/tests/test_search_cases.py`, and by `librarian/search`, for an embedding that fails and for an index that refuses the Librarian's token.*
 - **Each resource of a lexical page is given a preview as `content`; a
   semantic page's `content` is left as it is.**
@@ -598,7 +610,7 @@ within a bound, and nothing else it does waits.
   *Held by `librarian/tests/test_knowledge_graph_cases.py`, and by `librarian/barriers`, for a wait of 700 milliseconds or more that ends well inside the request's own.*
 - **A graph that never comes to hold the resource fails the gather,** with a
   message that says the graph is behind the views and that the resource is
-  not missing. It is logged as a warning and counted
+  not missing. It is logged as a warning (`graph-behind`) and counted
   (`xynolog.gather.degraded`, `projection` `graph`).
   *Held by `librarian/tests/test_knowledge_graph_cases.py`, and by `librarian/barriers`, for the failure and its message.*
 - **The wait for the index, which only a gather of a resource makes, and
@@ -614,7 +626,8 @@ within a bound, and nothing else it does waits.
   *Held by `librarian/tests/test_resource_gather.py` and `librarian/tests/test_progress.py`, and by `librarian/barriers`, for a resource the Smelter then indexes, for one it skips, and for an indexed resource and an image asked of a Librarian that has heard no decision.*
 - **An index that does not settle within the bound leaves the context
   without `semanticContext`, and the gather is answered.** It is logged as a
-  warning and counted (`xynolog.gather.degraded`, `projection` `vectors`).
+  warning (`index-unsettled`) and counted (`xynolog.gather.degraded`,
+  `projection` `vectors`).
   *Held by `librarian/tests/test_resource_gather.py`, and by `librarian/barriers`, for the answer, when it comes and the warning.*
 - **The counter has five values of `projection`:** `graph`, a graph that
   did not come to hold the resource; `vectors`, an index that failed or did
@@ -831,7 +844,8 @@ any other word, the empty text among them.
   *Held by `librarian/tests/test_referenced_by.py` and `librarian/search`.*
 - **The graph database is asked for the annotations that refer to the
   resource,** of that motivation where one is named, and all of them where
-  none is named. A graph that fails fails the request.
+  none is named. What is asked for is logged, for whoever reads the log
+  closely (`citations-sought`). A graph that fails fails the request.
   *Held by `librarian/tests/test_referenced_by.py`, and by `librarian/search`, for the annotations and the motivation, and `gateway/emit`, for a word that is no motivation.*
 - **The page is the `limit` of them, 50 where none is given, that follow the
   first `offset`, 0 where none is given, in the graph's order:** newest
@@ -842,7 +856,9 @@ any other word, the empty text among them.
   *Held by `librarian/tests/test_referenced_by.py` and `librarian/search`.*
 - **Each resource the page's annotations are on is read once, from the
   graph, and from the views where the graph has none or its read fails.** A
-  resource whose view cannot be read is one nobody holds.
+  resource whose view cannot be read is one nobody holds. One described from
+  its view is logged (`citing-from-view`), and so, as a warning, is one nobody
+  holds (`citing-undescribed`).
   *Held by `librarian/tests/test_referenced_by.py` and `librarian/tests/test_grace.py`.*
 - **The reply carries the page as `referencedBy`; `total`, how many
   annotations the graph answered in all; and the `offset` and the `limit` the
@@ -894,8 +910,8 @@ projection, and answers the profiles of the principals a reader names
   mentions,** and a reply that mentions no one asks nothing. A principal the
   projection holds no profile of is not named.
   *Held by `librarian/tests/test_naming_cases.py` and `librarian/tests/test_record.py`.*
-- **A projection that cannot be read is logged as a warning, and the reply
-  is sent with no one named.**
+- **A projection that cannot be read is logged as a warning
+  (`profiles-unread`), and the reply is sent with no one named.**
   *Held by `librarian/tests/test_naming_cases.py`, `librarian/tests/test_search_cases.py` and `librarian/tests/test_referenced_by.py`.*
 - **The replies to the two gathers, to a summary, to what refers to a
   resource and to the two limits requests are not named here:** what refers
@@ -926,9 +942,9 @@ This one states them together.
   warning.** No counter counts it ([Known defects](#known-defects)).
   *Held by `librarian/tests/test_reference_search.py` and `librarian/tests/test_search_cases.py`.*
 - **A view that only adds to an answer, and cannot be read, is passed over
-  with a warning that names its resource:** one candidate of a search, one
-  hit of a page, one related resource, one similar passage, the name of a
-  citing resource, the resource an annotation links to. A view that is not
+  with a warning that names its resource (`view-unread`):** one candidate of
+  a search, one hit of a page, one related resource, one similar passage, the
+  name of a citing resource, the resource an annotation links to. A view that is not
   there is no failure, and nothing is logged of it.
   *Held by `librarian/tests/test_grace.py`, `librarian/tests/test_reference_search.py`, `librarian/tests/test_annotation_gather.py`, `librarian/tests/test_resource_gather.py` and `librarian/tests/test_referenced_by.py`.*
 - **A file that is there and is no view is never taken for a view that is

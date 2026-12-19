@@ -438,7 +438,7 @@ let v =
                nothing before that state says the job has gone quiet \
                (`mark:delegate-timeout`). Not a deadline on the job: the job \
                goes on, the state keeps following it, and a completion that \
-               arrives later still ends it. Above the worker's heartbeat, so \
+               arrives later still ends it. Above `inferenceHeartbeatMs`, so \
                reaching it means silence and not a long call.";
           };
           {
@@ -523,6 +523,35 @@ let v =
                model can write one that runs for days. A source of 64000 \
                tokens of prose compiles in under a fifth of a second, so one \
                that reaches this is at fault, and is not only long.";
+          };
+          {
+            name = "inferenceTimeoutMs";
+            value = Integer 600000;
+            record = None;
+            member = None;
+            docs =
+              "How long a worker gives one generation, from its request to the \
+               whole of its answer, with every asking again of it and the \
+               waits between them (WORKER-SERVICE.md F9). One not answered by \
+               then is ended. Without it a request its provider never answers \
+               holds its engine for good, since an engine that holds a job \
+               claims no other. A slow model on a long prompt writes for \
+               minutes, and not for tens of them: a detection asks for no more \
+               than is written in half of this \
+               (definitions/tables/worker/chunk_plan_cases.ml).";
+          };
+          {
+            name = "inferenceHeartbeatMs";
+            value = Integer 15000;
+            record = None;
+            member = None;
+            docs =
+              "How often a worker says again where a detection stands while it \
+               awaits a generation (`job:report-progress`). A text that is one \
+               piece crosses no boundary between pieces, so a job on it would \
+               otherwise say nothing from its first asking to its last, and \
+               whoever follows it would take minutes of silence for a job that \
+               died (`delegateSilenceMs`, `heldJobStallMs`).";
           };
           {
             name = "anchoredTextReaskMs";

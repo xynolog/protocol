@@ -188,7 +188,7 @@ What the files share is [`support.ml`](support.ml).
 | `started` | [`started.ml`](started.ml) | G1 to G5, H1 |
 | `knowledge_bases` | [`knowledge_bases.ml`](knowledge_bases.ml) | G1, G4, G5, H1, R1 to R4 |
 | `limits` | [`limits.ml`](limits.ml) | M1 to M3, M5 |
-| `highlighting` | [`highlighting.ml`](highlighting.ml) | J1, J2, D1 to D3, D8, D9, D11 to D13, D15 to D17, K1 |
+| `highlighting` | [`highlighting.ml`](highlighting.ml) | J1, J2, D1 to D3, D8, D9, D11 to D13, D15 to D17, K1, F9 |
 | `commenting` | [`commenting.ml`](commenting.ml) | D8, D9, D12, D17, K2 |
 | `assessing` | [`assessing.ml`](assessing.ml) | D5, D12, D17, K3 |
 | `linking` | [`linking.ml`](linking.ml) | D8, D12 to D15, D18, K4 to K6 |
@@ -209,7 +209,7 @@ What the files share is [`support.ml`](support.ml).
 | `environment` | [`environment.ml`](environment.ml) | E1 to E11 |
 | `output` | [`output.ml`](output.ml) | O1 |
 | `stop` | [`stop.ml`](stop.ml) | P1 to P3, R2, R5 |
-| `on_anthropic` | [`on_anthropic.ml`](on_anthropic.ml) | M5, D20, D21, K8, F3 to F5, F10 to F15, Q4, Y3, Y9, T3, P2 |
+| `on_anthropic` | [`on_anthropic.ml`](on_anthropic.ml) | M5, D7, D20, D21, K8, F3 to F5, F10 to F15, Q4, Y3, Y9, T3, P2 |
 
 `on_pdf`, `on_anthropic` and `exported` are named apart from the harness's
 own `Pdf`, `Anthropic` and `Telemetry`, which a file of the same name would
@@ -236,9 +236,8 @@ hide.
 | A sign-in, or the gateway's naming of the agent, accepted and never answered (R3) | Its deadline is the SDK's `httpRequestTimeoutMs`, thirty seconds, which a case cannot shorten. `knowledge_bases.ml` holds a grant whose connection ends unanswered |
 | A knowledge base whose stream is closed, so that nothing more can be claimed there (R3) | Nothing outside a service closes its stream: a transport's stream is `closed` only once its client is disposed ([TRANSPORT-CONTRACT § State](../../../contract/TRANSPORT-CONTRACT.md#state)). One a case ends through the proxy drops and is opened again, which `knowledge_bases.ml` holds as no trouble |
 | A knowledge base whose gateway refuses to name the agent (R2), or answers its naming with a status the `refresh` rule tries again (R3) | Not written: `knowledge_bases.ml` holds an issuer that refuses the sign-in, and one that answers it 503 or not at all, and `stop.ml` a claim refused as unauthorized |
-| M4, F9, P4 and R3's stalled job: the clocks | `inferenceLimitsTimeoutMs` for a provider's limits, a second and a half; ten minutes for a generation and every asking of it, fifteen minutes for a stalled job. A service takes them from no document a case could shorten |
-| D7, the size of a piece following the provider's usage | Not written. On a model whose window is shared, as the stand-in Ollama's is, the ceiling of a piece is where it opens unless the window is far over what any fixture fills. A model of the stand-in Anthropic has two ceilings, and a case on it could hold the rule |
-| K6 for a piece taken to have missed mentions that can be cut smaller, and F7 for an answer not had in time or unreadable for a reason the provider does not state | Not written: `linking.ml` holds a count that answers no count, `halved.ml` holds the halving of a piece whose answer is cut off, and `failures.ml` that of one whose model finished and could not be read. A generation not had in time takes the ten minutes of F9 |
+| M4, the time F9 gives a generation, P4 and R3's stalled job: the clocks | `inferenceLimitsTimeoutMs` for a provider's limits, `inferenceTimeoutMs` for a generation and every asking of it, `heldJobStallMs` for a stalled job: ten and fifteen minutes. A service takes them from no document a case could shorten. The consumer repository holds them, on a clock it moves |
+| K6 for a piece taken to have missed mentions that can be cut smaller, and F7 for an answer not had in time or unreadable for a reason the provider does not state | Not written: `linking.ml` holds a count that answers no count, `halved.ml` holds the halving of a piece whose answer is cut off, and `failures.ml` that of one whose model finished and could not be read. A generation not had in time takes the `inferenceTimeoutMs` of F9 |
 | The commit whose acknowledgement is lost | [WORKER-CONTRACT A5](../../../contract/WORKER-CONTRACT.md#committing-annotations), held by the worker suite: a service waits a minute for an acknowledgement |
 
 ## Adding an implementation

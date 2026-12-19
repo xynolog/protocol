@@ -42,7 +42,7 @@ let v =
          has a reply ceiling of its own: reply = maxOutputTokens and text = \
          contextTokens - reply - scaffoldTokens, unless that leaves the text 0 \
          or less, where the shared split is used instead. A call must end \
-         inside the worker's ten-minute bound on it: safe = floor(rate x \
+         inside the bound on it, `inferenceTimeoutMs`: safe = floor(rate x \
          300000 / 3600000), half the bound at the provider's \
          outputTokensPerHour, or at 108000 an hour where it states none; when \
          reply is more than safe, text becomes floor(text x (safe / reply)), \
