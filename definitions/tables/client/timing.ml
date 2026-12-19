@@ -582,5 +582,18 @@ let v =
                connection that has just opened is not handed every check \
                together.";
           };
+          {
+            name = "inferenceLimitsTimeoutMs";
+            value = Integer 1500;
+            record = None;
+            member = None;
+            docs =
+              "How long a service asked for its engines' limits waits for what \
+               a provider says of one (WORKER-SERVICE.md M4, LIBRARIAN.md § \
+               Limits). An engine not heard of by then is left out of the \
+               answer, so that one provider that is slow or gone does not keep \
+               back what the others said. Whoever asks is choosing a model, \
+               and is told of the rest at once.";
+          };
         ];
     }

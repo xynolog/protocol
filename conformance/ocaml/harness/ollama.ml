@@ -21,7 +21,13 @@ type scripted =
   | Drop  (** The connection is ended with no answer. *)
 
 (* What POST /api/show does. *)
-type show = Context of int | Refuses of int | Drops
+type show =
+  | Context of int
+      (** A model of the architecture [standin], with this context length. *)
+  | Says of (string * Yojson.Safe.t) list
+      (** A model whose [model_info] is these members, in this order. *)
+  | Refuses of int
+  | Drops
 
 type t = {
   server : Serve.t;
@@ -72,6 +78,8 @@ let start ?(context_length = 8192) () =
         | Refuses status ->
             json status
               (`Assoc [ ("error", `String "the stand-in refuses /api/show") ])
+        | Says model_info ->
+            json 200 (`Assoc [ ("model_info", `Assoc model_info) ])
         | Context length ->
             json 200
               (`Assoc

@@ -1318,6 +1318,19 @@ let said name fill =
         ("definitions/tables/worker/messages.ml states no refusal's words "
        ^ name)
 
+(* What definitions/tables/worker/messages.ml states a worker says of why an
+   answer was withheld, for [name], filled. *)
+let stop_detail name fill =
+  match
+    List.find_opt
+      (fun (row : M.stop_details_item) -> row.name = name)
+      (messages ()).stop_details
+  with
+  | Some row -> Protocol.fill_template row.said fill
+  | None ->
+      failwith
+        ("definitions/tables/worker/messages.ml states no stop detail " ^ name)
+
 (* The error definitions/tables/worker/messages.ml states for [name], filled. *)
 let error name fill =
   match

@@ -132,6 +132,21 @@ let remembers (w : W.t) =
   Check.equal "how often it asked of its models' limits" (`Int asked)
     (`Int (Dynarray.length w.ollama.shows))
 
+(* The length the model's own architecture states is none. *)
+let a_length_of_none (w : W.t) =
+  let first, second = two_of W.ollama_engines in
+  w.ollama.show <-
+    Ollama.Says
+      [
+        ("general.architecture", str "standin");
+        ("standin.context_length", `Int 0);
+        ("standin.vision.context_length", `Int 4096);
+      ];
+  ignore (started w W.ollama_engines : W.served);
+  Check.equal "its limits"
+    (answered [ limit first (shared 4096); limit second (shared 4096) ])
+    (payload_at w.own)
+
 let of_anthropic (w : W.t) =
   let first, second = two_of W.anthropic_engines in
   (* The second reads and writes less. *)
@@ -229,6 +244,10 @@ let tests implementations =
         "remembers what a provider said, and asks it again only for a model it \
          could not learn of"
         remembers;
+      case
+        "takes a context length of 0 as none stated, and the one beside it as \
+         the model's"
+        a_length_of_none;
       case
         "answers, of an Anthropic model, what its provider says it reads and \
          writes, and that it takes no temperature, having asked of each model \

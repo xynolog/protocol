@@ -19,6 +19,8 @@ let v =
                  "Each provider, by its name (InferenceProvider): every \
                   provider, and no other."
                ~type_:[ Object ]
+               ~property_names:
+                 (Author.schema ~ref_:(Author.ref Inference_provider.v) ())
                ~additional_properties:
                  (Author.schema ~type_:[ Object ]
                     ~properties:

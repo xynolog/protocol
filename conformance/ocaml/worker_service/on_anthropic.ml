@@ -422,7 +422,8 @@ let linking_four_at_once (w : W.t) =
     (completed job [ ("found", `Int 2); ("persisted", `Int 2) ])
     completion
 
-let refused_thrice (status, kind, words) (w : W.t) =
+let refused_thrice ?(failure_class = "transient") ?(will_retry = true)
+    (status, kind, words) (w : W.t) =
   let job =
     highlighting_job w.own ("anthropic-refused-" ^ string_of_int status)
   in
@@ -442,9 +443,7 @@ let refused_thrice (status, kind, words) (w : W.t) =
   Check.that
     (Printf.sprintf "it waited %g ms before its third asking" (at 2 -. at 1))
     (at 2 -. at 1 >= 745.0);
-  Check.equal "its failure"
-    (failed ~failure_class:"transient" ~will_retry:true job)
-    failure;
+  Check.equal "its failure" (failed ~failure_class ~will_retry job) failure;
   (* The error says what the provider said the last time: its status and
      its body. *)
   says "its error" error (string_of_int status);
@@ -534,15 +533,21 @@ let unlearned_told_to_wait (w : W.t) =
     (strs (anthropic_requests w));
   expect_sequence served (made_nothing job)
 
+(* The error of a generation no whole answer came to. *)
+let unanswered =
+  Support.error "generation-unanswered"
+    [ ("model", claude.model); ("called", "Anthropic") ]
+
 let dropped (w : W.t) =
   let job = highlighting_job w.own "anthropic-dropped" in
   Anthropic.script w.anthropic
     [ Anthropic.Drop; Anthropic.Drop; Anthropic.Drop ];
   let served = started w in
-  let failure, _ = failure_of (settled ~channel:"job:fail" served job) in
+  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
   expect_messages w.anthropic
     [ highlighting (); highlighting (); highlighting () ];
   Check.equal "its failure" (failed ~will_retry:true job) failure;
+  says "its error" error unanswered;
   expect_sequence served (made_nothing job)
 
 let unlearned (status, failure_class, askings) (w : W.t) =
@@ -700,6 +705,62 @@ let withheld (w : W.t) =
   Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
   said_nothing served [ "job:complete" ]
 
+(* An answer the provider withheld, saying so [category] and [explanation]:
+   the message as it sends one. *)
+let refusing ~category ~explanation =
+  Anthropic.Body
+    (json_text
+       (`Assoc
+          [
+            ("id", str "msg_withheld");
+            ("type", str "message");
+            ("role", str "assistant");
+            ("model", str claude.model);
+            ("content", `List []);
+            ("stop_reason", str "refusal");
+            ("stop_sequence", `Null);
+            ( "stop_details",
+              `Assoc
+                [
+                  ("type", str "refusal");
+                  ("category", category);
+                  ("explanation", explanation);
+                ] );
+            ( "usage",
+              `Assoc [ ("input_tokens", `Int 412); ("output_tokens", `Int 3) ]
+            );
+          ]))
+
+let withheld_for_a_reason (w : W.t) =
+  let first = yield_job w.own "anthropic-withheld-why" "yield-markdown" in
+  let second = yield_job w.own "anthropic-withheld-of" "yield-markdown" in
+  let explanation = "This request could enable cyber harm." in
+  Anthropic.script w.anthropic
+    [
+      refusing ~category:(str "cyber") ~explanation:(str explanation);
+      refusing ~category:(str "cyber") ~explanation:`Null;
+    ];
+  let served = started w in
+  let error_of job =
+    let failure, error = failure_of (settled ~channel:"job:fail" served job) in
+    Check.equal "its failure"
+      (failed ~failure_class:"withheld" ~will_retry:false job)
+      failure;
+    error
+  in
+  let withheld why =
+    Support.error "withheld" [ ("reason", "refusal"); ("why", why) ]
+  in
+  let category = stop_detail "category" [ ("category", "cyber") ] in
+  Check.equal "what it says of an answer withheld for both"
+    (str
+       (withheld
+          (category ^ stop_detail "explanation" [ ("explanation", explanation) ])))
+    (str (error_of first));
+  Check.equal "what it says of one with no explanation"
+    (str (withheld category))
+    (str (error_of second))
+
 let streamed (w : W.t) =
   let written =
     "Ada Lovelace published the first program in 1843 \u{2014} a method for \
@@ -734,6 +795,23 @@ let streamed (w : W.t) =
     second;
   expect_sequence served (all_but_last yielded @ yielded)
 
+(* 21334 tokens, which is asked for as a stream. *)
+let stream_unfinished ?(said = unanswered) reply (w : W.t) =
+  let job = yield_job w.own "anthropic-yield-unfinished" "yield-21334" in
+  Anthropic.script w.anthropic [ reply ];
+  let served = started w in
+  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
+  (* Once: the provider answered, and may have written most of it. *)
+  expect_messages w.anthropic
+    [ message ~stream:true claude.model "yield-21334" ];
+  Check.equal "its failure" (failed ~will_retry:true job) failure;
+  says "its error" error said;
+  Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
+  said_nothing served [ "job:complete" ]
+
+let cut_short ?last () =
+  Anthropic.Cut_short { text = "Charles Babbage designed the engine in"; last }
+
 (* Each attribute a metric carried, with every value it carried. *)
 let carried (metric : Otlp.metric) =
   `Assoc
@@ -741,6 +819,52 @@ let carried (metric : Otlp.metric) =
        (fun (key, values) ->
          (key, `List (List.map otlp_json (Dynarray.to_list values))))
        (Dynarray.to_list metric.attributes))
+
+(* The tokens [otlp] got of a worker's generations, read and written. *)
+let tokens_counted otlp =
+  Run.eventually "the tokens of the generation, read and written" 15.0
+    (fun () ->
+      match
+        Otlp.metric otlp (Protocol.metric_name "xynolog.inference.tokens")
+      with
+      | Some metric -> (
+          match carried_under metric "inference.direction" with
+          | Some directions
+            when List.length (List.sort_uniq compare directions) = 2 ->
+              Some metric
+          | _ -> None)
+      | None -> None)
+
+let values_counted (metric : Otlp.metric) =
+  `List
+    (List.map
+       (fun v -> `Float v)
+       (List.sort_uniq compare (Dynarray.to_list metric.values)))
+
+(* A stream states a count of what was written as it begins, and the whole of
+   it as it ends. *)
+let counted_of_a_stream (w : W.t) =
+  let otlp = Otlp.start () in
+  Fun.protect
+    ~finally:(fun () -> Otlp.close otlp)
+    (fun () ->
+      let job = yield_job w.own "anthropic-streamed-tokens" "yield-21334" in
+      Anthropic.script w.anthropic
+        [
+          Anthropic.Answer
+            {
+              text = "Ada Lovelace published the first program in 1843.";
+              usage = { input = 394; output = 12 };
+              stop_reason = None;
+            };
+        ];
+      let served = started ~env:(exporting otlp) w in
+      ignore (settled served job : Yojson.Safe.t);
+      expect_messages w.anthropic
+        [ message ~stream:true claude.model "yield-21334" ];
+      Check.equal "the tokens it counted"
+        (`List [ `Float 12.0; `Float 394.0 ])
+        (values_counted (tokens_counted otlp)))
 
 let counted otlp (w : W.t) =
   let job = highlighting_job w.own "anthropic-telemetry" in
@@ -775,20 +899,7 @@ let counted otlp (w : W.t) =
        ])
     (`Assoc (List.map (fun (k, v) -> (k, otlp_json v)) span.attributes));
   (* The two counts the provider stated, and no other. *)
-  let tokens =
-    Run.eventually "the tokens of the generation, read and written" 15.0
-      (fun () ->
-        match
-          Otlp.metric otlp (Protocol.metric_name "xynolog.inference.tokens")
-        with
-        | Some metric -> (
-            match carried_under metric "inference.direction" with
-            | Some directions
-              when List.length (List.sort_uniq compare directions) = 2 ->
-                Some metric
-            | _ -> None)
-        | None -> None)
-  in
+  let tokens = tokens_counted otlp in
   let distinct key =
     `List (List.map otlp_json (List.sort_uniq compare (values_of tokens key)))
   in
@@ -802,10 +913,7 @@ let counted otlp (w : W.t) =
     (distinct "inference.direction");
   Check.equal "the tokens it counted"
     (`List [ `Float 571.0; `Float 4127.0 ])
-    (`List
-       (List.map
-          (fun v -> `Float v)
-          (List.sort_uniq compare (Dynarray.to_list tokens.values))));
+    (values_counted tokens);
   (* What learned the model's limits is no generation: of the three
      requests, the two askings of the one generation are counted, as one. *)
   Check.equal "what it asked its provider"
@@ -832,10 +940,7 @@ let counted otlp (w : W.t) =
   Check.equal "what its count of generations carries" ended (carried calls);
   Check.equal "its count of generations"
     (`List [ `Float 1.0 ])
-    (`List
-       (List.map
-          (fun v -> `Float v)
-          (List.sort_uniq compare (Dynarray.to_list calls.values))));
+    (values_counted calls);
   let durations =
     metric "the time the generation took" "xynolog.inference.duration"
   in
@@ -1006,6 +1111,57 @@ let tests implementations =
           "fails a job as withheld, having asked once, when the provider \
            withholds its answer, and uses nothing the answer carried"
           withheld;
+        case
+          "says of an answer withheld what its provider says of why: its \
+           category, and its explanation where it gives one"
+          withheld_for_a_reason;
+        case
+          "asks for a stream once, and fails its job with no class, uploading \
+           nothing, when the connection ends before the answer does"
+          (stream_unfinished (cut_short ()));
+        case
+          "asks for a stream once, and fails its job with no class, uploading \
+           nothing, when an event of it is not JSON"
+          (stream_unfinished
+             (cut_short ~last:"event: message_delta\ndata: <html>\n\n" ()));
+        case
+          "asks for a stream once, and fails its job with no class, uploading \
+           nothing and saying what its provider says, when the provider \
+           reports an error in it"
+          (stream_unfinished
+             ~said:
+               (Support.error "generation-failed"
+                  [
+                    ("called", "Anthropic");
+                    ("code", "overloaded_error");
+                    ( "why",
+                      stop_detail "explanation"
+                        [ ("explanation", "Overloaded") ] );
+                  ])
+             (cut_short
+                ~last:
+                  (Anthropic.event "error"
+                     [
+                       ( "error",
+                         `Assoc
+                           [
+                             ("type", str "overloaded_error");
+                             ("message", str "Overloaded");
+                           ] );
+                     ])
+                ()));
+        case
+          "asks for a stream once, and fails its job with no class, uploading \
+           nothing, when what is answered is a page and no stream"
+          (stream_unfinished (Anthropic.Body "<html>"));
+        case "counts the tokens a stream states as it ends" counted_of_a_stream;
+        case
+          "asks three times for a generation refused with 409, and then fails \
+           its job as deterministic"
+          (refused_thrice ~failure_class:"deterministic" ~will_retry:false
+             ( 409,
+               "conflict_error",
+               "another request holds what this one asks for" ));
         case
           "asks for a generation of more than 21333 tokens as a stream, and \
            for one of 21333 as one answer; and makes the same of either, cut \

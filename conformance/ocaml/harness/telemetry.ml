@@ -244,6 +244,14 @@ let held_to ~whole (otlp : Otlp.t)
                     (Printf.sprintf "%s arrived as a %s, not a %s" name
                        instrument row.instrument))
               (Dynarray.to_list metric.instruments)
+            @ List.filter_map
+                (fun unit ->
+                  if unit = row.unit then None
+                  else
+                    Some
+                      (Printf.sprintf "%s arrived in %S, not in %S" name unit
+                         row.unit))
+                (Dynarray.to_list metric.units)
             @ outside_the_row name row.metric_attributes
                 (List.map
                    (fun (k, values) -> (k, Dynarray.to_list values))

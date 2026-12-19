@@ -221,6 +221,21 @@ let v =
                                 String_literal "histogram";
                               ]
                             () );
+                        ( "unit",
+                          Author.schema
+                            ~description:
+                              "What its values are in, as UCUM writes it: the \
+                               unit the metric is exported with. Absent where \
+                               its values count things, and it is exported \
+                               with none."
+                            ~type_:[ String ]
+                            ~enum:
+                              [
+                                String_literal "ms";
+                                String_literal "s";
+                                String_literal "By";
+                              ]
+                            () );
                         ( "when",
                           Author.schema
                             ~ref_:

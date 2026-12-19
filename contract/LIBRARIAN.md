@@ -864,11 +864,13 @@ any other word, the empty text among them.
   of one item, the `engine` and its `limits`: `contextTokens`,
   `maxOutputTokens` and, where it is known, `acceptsTemperature`.
   *Held by `librarian/tests/test_librarian.py`, `images/shared/python/inference/tests/test_limits_report.py` and `librarian/search`.*
-- **A provider that has not said within 1.5 seconds, or that fails, leaves
-  the list empty, and the request is still answered on its result channel.**
-  A later request states the limits once the provider has said them. It logs
-  each engine it leaves out, and an answer it cannot send, as a Worker
-  service does: `limits-late`, `limits-unlearned` and `limits-unsent` of
+- **A provider that has not said within `inferenceLimitsTimeoutMs`
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)),
+  or that fails, leaves the list empty, and the request is still answered on
+  its result channel.** A later request states the limits once the provider has
+  said them. It logs each engine it leaves out, and an answer it cannot send,
+  as a Worker service does: `limits-late`, `limits-unlearned`, `limits-missed`
+  and `limits-unsent` of
   [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml)'s
   `logged`.
   *Held by `images/shared/python/inference/tests/test_limits_report.py`, and by `librarian/search`, for an answer within 5 seconds.*

@@ -90,6 +90,8 @@ let v =
                  "Each provider the model catalogue tells of, by its name \
                   (InferenceProvider), and what is so of every request of it."
                ~type_:[ Object ] ~min_properties:1
+               ~property_names:
+                 (Author.schema ~ref_:(Author.ref Inference_provider.v) ())
                ~additional_properties:
                  (closed ~description:"How the provider is asked."
                     ~required:
@@ -143,7 +145,9 @@ let v =
                     ~description:"What the model catalogue says of a model."
                     ~required:[ "provider"; "contextTokens"; "maxOutputTokens" ]
                     [
-                      ("provider", text "Its provider: one of `providers`.");
+                      ( "provider",
+                        Author.schema ~ref_:(Author.ref Inference_provider.v) ()
+                      );
                       ( "contextTokens",
                         whole ~least:1. "The window the catalogue states." );
                       ( "maxOutputTokens",
@@ -341,16 +345,16 @@ let v =
              listed ~min_items:1
                ~description:
                  "When a request is asked again, whether it is a generation or \
-                  learns limits, of any provider but Ollama."
+                  learns limits, of any provider but Ollama, or of the \
+                  `provider` a case names."
                (closed ~description:"A request asked until it is done."
                   ~required:[ "why"; "name"; "answers"; "leastWaitsMs" ]
                   [
                     why;
                     name;
                     ( "provider",
-                      text
-                        "The one of `providers` asked. Absent where it is so \
-                         of every provider but Ollama." );
+                      Author.schema ~ref_:(Author.ref Inference_provider.v) ()
+                    );
                     ( "answers",
                       listed ~min_items:1
                         ~description:
@@ -367,12 +371,25 @@ let v =
                                Author.schema
                                  ~description:
                                    "The headers of the answer that say when to \
-                                    ask again. Absent where none does."
+                                    ask again, where `{date}` is the moment \
+                                    `dateIn` says, as HTTP writes a date. \
+                                    Absent where none does."
                                  ~type_:[ Object ] ~min_properties:1
                                  ~additional_properties:
                                    (Author.schema ~type_:[ String ]
                                       ~min_length:1 ())
                                  () );
+                             ( "dateIn",
+                               Author.schema
+                                 ~description:
+                                   "How many seconds after the answer is sent \
+                                    the `{date}` of its headers is. A date has \
+                                    whole seconds, so it may be read as up to \
+                                    a second sooner, and sooner by what the \
+                                    answer took to come. Below 0, it has gone \
+                                    by. Absent where no header has one."
+                                 ~type_:[ Integer ] ~minimum:(-86400.)
+                                 ~maximum:86400. () );
                              ( "body",
                                Author.schema
                                  ~description:
@@ -388,6 +405,15 @@ let v =
                         ~description:
                           "The least wait before each asking after the first, \
                            in milliseconds, in order."
+                        (whole "A wait.") );
+                    ( "mostWaitsMs",
+                      listed
+                        ~description:
+                          "The most wait before each, in order: a quarter of a \
+                           second over a wait the refusal states, for the \
+                           driver to ask again, or just short of one it states \
+                           where no driver should hear it. Absent where only a \
+                           least is stated."
                         (whole "A wait.") );
                     ( "fails",
                       Author.schema

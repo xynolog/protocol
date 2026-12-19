@@ -12,9 +12,11 @@
      driver's own failures, as worker/failure-class-cases.json names it, and
      what is logged is a row there. An answer has one body, and a connection
      that ended unanswered none. A request asked again is waited for once
-     before each asking but the first. A generation is counted with an outcome
-     service-telemetry/telemetry.json gives it, and is always counted where its
-     answer was read; what cannot be read, and nothing else, has a detail. *)
+     before each asking but the first, for a most that is no less than its
+     least, and a header that states a date is given the moment it states. A
+     generation is counted with an outcome service-telemetry/telemetry.json
+     gives it, and is always counted where its answer was read; what cannot be
+     read, and nothing else, has a detail. *)
 
 let keys = "inference/provider-keys.json"
 let cases = "inference/driver-cases.json"
@@ -212,6 +214,33 @@ let driver_cases ~(read_json : string -> Yojson.Safe.t option) =
           refuse (pointer / "leastWaitsMs") "%d askings are parted by %d waits"
             (List.length answers) (List.length waits)
       | _ -> ());
+      (match (at "/leastWaitsMs" case, at "/mostWaitsMs" case) with
+      | Some (`List least), Some (`List most)
+        when List.length least <> List.length most
+             || List.exists2
+                  (fun least most ->
+                    match (least, most) with
+                    | `Int least, `Int most -> most < least
+                    | _ -> false)
+                  least most ->
+          refuse (pointer / "mostWaitsMs")
+            "each is the most of a wait `leastWaitsMs` has, and no less than it"
+      | _ -> ());
+      List.iteri
+        (fun i answer ->
+          let dated =
+            match at "/headers" answer with
+            | Some (`Assoc headers) ->
+                List.exists (fun (_, value) -> value = `String "{date}") headers
+            | _ -> false
+          in
+          if dated <> has "/dateIn" answer then
+            refuse
+              (pointer / "answers" / string_of_int i)
+              "a header is a `{date}` where there is a dateIn, and nowhere else")
+        (match at "/answers" case with
+        | Some (`List answers) -> answers
+        | _ -> []);
       (match text (at "/provider" case) with
       | Some provider when not (List.mem provider providers) ->
           refuse (pointer / "provider") "%s is none of this table's providers"

@@ -279,7 +279,8 @@ each of its models can take.
   <baseUrl>/api/show` with `{"model": <model>}`. The context length is the
   member of `model_info` named `<architecture>.context_length`, where
   `<architecture>` is `model_info`'s `general.architecture`, or failing that
-  any member whose name ends `.context_length`. It is stated as both
+  any member whose name ends `.context_length`. One that is no whole number
+  above 0 states no length, and is passed over. It is stated as both
   `contextTokens` and `maxOutputTokens`: what goes in and what comes out share
   one window. `acceptsTemperature` is `true`.
   *Held by `worker-service/limits`.*
@@ -287,14 +288,17 @@ each of its models can take.
   needed, and keeps the answer. An answer it could not get is not kept: that
   model is left out of the reply, the request is still answered, and the
   provider is asked again the next time the limits are needed. A job that
-  needed the answer fails ([F14](#failures)). The service logs each engine
-  it leaves out so, as
+  needed the answer fails ([F14](#failures)). The service logs each engine it
+  leaves out so, as
   [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml)
-  states `limits-unlearned`, and a reply it cannot send, `limits-unsent`.
-  *Held by `worker-service/limits`, and by `images/shared/python/inference/tests/test_limits_report.py`, for what is logged.*
-- **M4.** A provider that has not answered within 1.5 seconds is left out of
-  that reply, and the service logs it, `limits-late`. What the provider
-  answers later is kept, as any answer is ([M3](#limits)).
+  states `limits-unlearned`, and a reply it cannot send, `limits-unsent`. A
+  service that falls behind the stream its requests come on answers none of
+  those it missed, and logs how many they were, `limits-missed`.
+  *Held by `worker-service/limits`, and by `images/shared/python/inference/tests/test_limits_report.py`, for what is logged, but for `limits-missed`, which no case holds.*
+- **M4.** A provider that has not answered within `inferenceLimitsTimeoutMs`
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
+  is left out of that reply, and the service logs it, `limits-late`. What the
+  provider answers later is kept, as any answer is ([M3](#limits)).
   *Held by `images/shared/python/inference/tests/test_limits_report.py`.*
 - **M5.** An Anthropic model's limits are asked of its provider in one
   request, `GET <baseUrl>/v1/models/<model>`. It carries the engine's key
@@ -830,24 +834,25 @@ deterministic, so that no attempt is spent on them again.
   status from 500 up), and deterministic for any other status of 400 or more.
   The error says what the provider said, its status and its body's words:
   `refused`. On an Ollama engine the request is not made again within the
-  attempt; on an engine of any other provider it may be ([F10](#failures)),
-  and the job fails by the last answer. A generation that fails with no status
-  has no class: a connection that ends with no whole answer,
-  `generation-unanswered`.
+  attempt; on an engine of any other provider it may be ([F10](#failures)), and
+  the job fails by the last answer. A generation that fails with no status has
+  no class: a connection that ends with no whole answer,
+  `generation-unanswered`, and one the provider says failed,
+  `generation-failed` ([F15](#failures)).
   *Held by `worker-service/failures`, `worker-service/on_anthropic`, and by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **F4.** An answer that cannot be read, from a model that finished, has no
-  class, `unreadable`: one that is not JSON, one that is JSON and not an
-  array, and one with nothing in it. So has an answer given whole, and not as
-  a stream ([Y9](#generation)), whose body is not a JSON object: its detail is
+  class, `unreadable`: one that is not JSON, one that is JSON and not an array,
+  and one with nothing in it. So has an answer given whole, and not as a stream
+  ([Y9](#generation)), whose body is not a JSON object: its detail is
   `not-an-object`, and its `{stopReason}` is `unknown`. So has an answer that
-  holds more than the one asked for,
-  `several`, and an OpenAI engine's that is JSON and not the object asked for,
-  `no-elements` ([D24](#the-request)). The job fails so only once smaller pieces
-  have been asked about as [F7](#failures) says: over a text that fits one
-  piece, the text, the first of its halves, and the first half of that, three
-  requests in all. An answer with nothing in it cannot be read whatever was
-  asked for: a `yield` job whose model answers nothing fails so, and uploads
-  nothing.
+  holds more than the one asked for, `several`, and an OpenAI engine's that is
+  JSON and not the object asked for, `no-elements` ([D24](#the-request)). The
+  job fails so only once smaller pieces have been asked about as
+  [F7](#failures) says: over a text that fits one piece, the text, the first of
+  its halves, and the first half of that, three requests in all. An answer with
+  nothing in it cannot be read whatever was asked for: a `yield` job whose
+  model answers nothing fails so, and uploads nothing. A stream with no message
+  in it never came whole, and is none of these ([F10](#failures)).
   *Held by `worker-service/failures`, `worker-service/yield`, `worker-service/on_anthropic`, and by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **F5.** An answer the model was cut off in (Ollama's `done_reason`
   `length`, Anthropic's `stop_reason` `max_tokens`, and what
@@ -891,29 +896,35 @@ deterministic, so that no attempt is spent on them again.
   request that learns a model's limits whose provider says nothing for a
   minute.
   *Held by no case, but for the ten seconds and the minute, by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
-- **F10.** An engine of any provider but Ollama asks again, within the
-  attempt, for a request its provider refused with 408, 409, 429 or a status
-  of 500 or more, and for one whose connection ended unanswered: the same
-  request, twice more at most, three askings in all. This is so of every
-  request it makes: a generation, and the one that learns a model's limits
-  ([M5, M6 and M8](#limits)). A request answered on a later asking is
-  answered, and nothing is said of the refusals before it. One refused or
-  ended all three times fails as [F3](#failures) says of a generation, and as
-  [F14](#failures) says of a request that learns a model's limits. A request
-  refused with any other status is not made again, and neither is one whose
-  refusal says to wait longer than two minutes ([F11](#failures)).
+- **F10.** An engine of any provider but Ollama asks again, within the attempt,
+  for a request its provider refused with 408, 409, 429 or a status of 500 or
+  more, and for one whose connection ended unanswered: the same request, twice
+  more at most, three askings in all. This is so of every request it makes: a
+  generation, and the one that learns a model's limits ([M5, M6 and
+  M8](#limits)). A request answered on a later asking is answered, and nothing
+  is said of the refusals before it. One refused or ended all three times fails
+  as [F3](#failures) says of a generation, and as [F14](#failures) says of a
+  request that learns a model's limits. A request refused with any other status
+  is not made again, and neither is one whose refusal says to wait longer than
+  two minutes ([F11](#failures)). Nor is one whose answer is a stream
+  ([Y9](#generation)) that has begun: the provider has answered, and may have
+  written most of it. Where it ends before its message does, or with no message
+  in it, or holds an event that is not JSON, it fails as a connection that ends
+  unanswered does, `generation-unanswered`. Where the provider reports an error
+  in it, [F15](#failures) says how it fails.
   *Held by `worker-service/on_anthropic`, and by the `askings` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **F11.** Before it asks again such an engine waits: as long as the refusal
   says, when it says and that is two minutes or less; and otherwise at least
   three eighths of a second before the second asking and at least three
   quarters before the third. A refusal says how long by its `retry-after-ms`,
-  in milliseconds, or by its `retry-after`, in seconds or as a date. Google's
-  says it in its body: where neither header is there, by the `retryDelay`, in
-  seconds with an `s` after them, of the `google.rpc.RetryInfo` among its
-  `error.details`. One that says longer than two minutes is not waited, and the request is not made
-  again: the job fails by that refusal at once, as [F3](#failures) says of a
-  generation and [F14](#failures) of a request that learns a model's limits,
-  and its error says, beside what the provider said, the wait it stated, as the refusal
+  in milliseconds, or by its `retry-after`, in seconds or as a date, where a
+  date gone by is a wait of none. Google's says it in its body: where neither
+  header is there, by the `retryDelay`, in seconds with an `s` after them, of
+  the `google.rpc.RetryInfo` among its `error.details`. One that says longer
+  than two minutes is not waited, and the request is not made again: the job
+  fails by that refusal at once, as [F3](#failures) says of a generation and
+  [F14](#failures) of a request that learns a model's limits, and its error
+  says, beside what the provider said, the wait it stated, as the refusal
   stated it: `wait-stated`. Nothing else of a refusal is heard, an
   `x-should-retry` among it.
   *Held as [F10](#failures) is.*
@@ -941,7 +952,7 @@ deterministic, so that no attempt is spent on them again.
   not made again, and the job says it
   will not be retried, whatever budget it has left ([JOBS.md §
   Retries](./JOBS.md#retries)).
-  *Held by `worker-service/on_anthropic`, by `images/shared/python/inference/tests/test_anthropic.py`, for what Anthropic said of why, and by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
+  *Held by `worker-service/on_anthropic`, and by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **F13.** A job that needs an array of objects from a model not known to hold
   a reply to a schema fails as deterministic, with no generation asked for. No
   attempt changes what is known of the model, so the job says it will not be
@@ -970,9 +981,11 @@ deterministic, so that no attempt is spent on them again.
 - **F15.** A generation an OpenAI engine's provider answers with a `status` of
   `failed`, for any code [F12](#failures) does not name, fails the job with no
   class, `generation-failed`, which says the code, or `unknown` where none is
-  stated, and the provider's words. The request is not made again within the
-  attempt.
-  *Held by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), which each implementation's own tests run.*
+  stated, and the provider's words. So does one whose provider reports an error
+  within the stream an Anthropic engine's answer is ([Y9](#generation)), an
+  event of the type `error`: the code is its `error.type`, and the words are
+  its `error.message`. The request is not made again within the attempt.
+  *Held by `worker-service/on_anthropic`, for a stream, and by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), which each implementation's own tests run.*
 
 ## Resuming
 
