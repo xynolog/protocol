@@ -298,6 +298,24 @@ let v =
             failure_class = Some Transient;
           };
           {
+            why =
+              "409 is a conflict with what something else holds just then, \
+               which the job rule retries: by the next attempt it may have let \
+               go";
+            failure =
+              Some
+                (Object
+                   {
+                     name = None;
+                     stop_reason = None;
+                     aborted = None;
+                     status = Some (Integer 409);
+                     salvage = None;
+                     verdict = None;
+                   });
+            failure_class = Some Transient;
+          };
+          {
             why = "429 is the provider saying not now";
             failure =
               Some

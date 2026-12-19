@@ -514,8 +514,7 @@ let linking_four_at_once (w : W.t) =
     (completed job [ ("found", `Int 2); ("persisted", `Int 2) ])
     completion
 
-let refused_thrice ?(failure_class = "transient") ?(will_retry = true)
-    (status, kind, words) (w : W.t) =
+let refused_thrice (status, kind, words) (w : W.t) =
   let job =
     highlighting_job w.own ("anthropic-refused-" ^ string_of_int status)
   in
@@ -535,7 +534,9 @@ let refused_thrice ?(failure_class = "transient") ?(will_retry = true)
   Check.that
     (Printf.sprintf "it waited %g ms before its third asking" (at 2 -. at 1))
     (at 2 -. at 1 >= 745.0);
-  Check.equal "its failure" (failed ~failure_class ~will_retry job) failure;
+  Check.equal "its failure"
+    (failed ~failure_class:"transient" ~will_retry:true job)
+    failure;
   (* The error says what the provider said the last time: its status and
      its body. *)
   says "its error" error (string_of_int status);
@@ -1155,6 +1156,7 @@ let tests implementations =
             (refused_thrice refusal))
         [
           (408, "timeout_error", "the request took too long to arrive");
+          (409, "conflict_error", "another request holds what this one asks for");
           (429, "rate_limit_error", over_its_rate);
           (500, "api_error", "the provider failed");
           (529, "overloaded_error", "the provider is overloaded");
@@ -1257,13 +1259,6 @@ let tests implementations =
            nothing, when what is answered is a page and no stream"
           (stream_unfinished (Anthropic.Body "<html>"));
         case "counts the tokens a stream states as it ends" counted_of_a_stream;
-        case
-          "asks three times for a generation refused with 409, and then fails \
-           its job as deterministic"
-          (refused_thrice ~failure_class:"deterministic" ~will_retry:false
-             ( 409,
-               "conflict_error",
-               "another request holds what this one asks for" ));
         case
           "asks for a generation of more than 21333 tokens as a stream, and \
            for one of 21333 as one answer; and makes the same of either, cut \
