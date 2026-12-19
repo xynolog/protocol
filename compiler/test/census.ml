@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 331
+let classified_on_the_model = 334
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -2693,6 +2693,35 @@ let () =
     "/replies/match:search-requested/response/by: is useSemanticScoring of \
      match:search-requested, which is neither an array nor an integer with a \
      maximum";
+  let excluded_by by =
+    reply_bounds
+      (named "gather:resource-requested"
+         (named "response.semanticContext.excludedEntityTypes" (fun _ ->
+              Tables.Bus_reply_bounds.By { by })))
+  in
+  refuses ~why:"bounds a list by no member within a member of its request"
+    "bus/reply-bounds.json"
+    (excluded_by "options.nowhere")
+    "/replies/gather:resource-requested/response.semanticContext.excludedEntityTypes/by: \
+     is options.nowhere, which is no member of gather:resource-requested";
+  refuses ~why:"bounds a list by a member within another that bounds nothing"
+    "bus/reply-bounds.json"
+    (excluded_by "options.includeContent")
+    "/replies/gather:resource-requested/response.semanticContext.excludedEntityTypes/by: \
+     is options.includeContent of gather:resource-requested, which is neither \
+     an array nor an integer with a maximum";
+  refuses ~why:"says a reply never states a list its schema bounds"
+    "bus/reply-bounds.json"
+    (reply_bounds
+       (named "gather:requested" (fun entries ->
+            entries
+            @ [
+                ( "response.graph.nodes",
+                  Tables.Bus_reply_bounds.Never { never = "since it is none" }
+                );
+              ])))
+    "/replies/gather:requested/response.graph.nodes: names \
+     response.graph.nodes of gather:complete, which its schema bounds";
   refuses ~why:"has a description of an offset leave its unit out"
     "components/schemas/TextPositionSelector.json"
     (schema "components/schemas/TextPositionSelector.json"

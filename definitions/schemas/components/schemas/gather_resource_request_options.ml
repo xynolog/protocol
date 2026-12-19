@@ -1,5 +1,8 @@
 open Xynolog_protocol_schema
 
+(* The most resources a gather takes, the one it is around among them. *)
+let most_resources = 200
+
 let v =
   Author.component "GatherResourceRequestOptions"
     (Author.schema ~description:"Gathering configuration" ~type_:[ Object ]
@@ -15,8 +18,12 @@ let v =
                ~type_:[ Integer ] ~minimum:1. ~maximum:3. () );
            ( "maxResources",
              Author.schema
-               ~description:"Maximum number of related resources to include"
-               ~type_:[ Integer ] ~minimum:1. ~maximum:2e+02 () );
+               ~description:
+                 "The most resources the context takes, the resource it is \
+                  gathered around among them, and the most passages like it"
+               ~type_:[ Integer ] ~minimum:1.
+               ~maximum:(float_of_int most_resources)
+               () );
            ( "includeContent",
              Author.schema
                ~description:

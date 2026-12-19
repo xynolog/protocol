@@ -10,13 +10,14 @@ let v =
          generates them from this table. A default the service decides is not \
          here: the request's schema states it as its member's `default` \
          (BrowseResourcesRequest's page, MatchResourcesRequest's page, \
-         MatchSearchRequest's `useSemanticScoring`, GatherAnnotationOptions' \
-         context), and a client sends nothing for a member its caller leaves \
-         out, so that the service's default is the only one. A row names what \
-         takes the option as definitions/tables/client/surface.ml does \
-         (`method`), its `parameter`, and, where the parameter is an object of \
-         options, its `option`. `value` is the default, of the option's \
-         schema: the parameter's, or its option's, where \
+         GatherReferencedByRequest's page, MatchSearchRequest's \
+         `useSemanticScoring`, GatherAnnotationOptions' context), and a client \
+         sends nothing for a member its caller leaves out, so that the \
+         service's default is the only one. A row names what takes the option \
+         as definitions/tables/client/surface.ml does (`method`), its \
+         `parameter`, and, where the parameter is an object of options, its \
+         `option`. `value` is the default, of the option's schema: the \
+         parameter's, or its option's, where \
          definitions/tables/client/surface.ml states the parameter's schema, \
          and the row's own `schema` where it does not. `sends` is where in the \
          request a call sends it, as a JSON Pointer into a surface case's \

@@ -2,7 +2,8 @@
    question; an answer whose size follows a document or a collection is read
    over HTTP. bus/reply-bounds.json names each list or map an operation's
    reply carries that its own schema does not bound: one bounded by a member
-   of the request ([by]), or one that grows.
+   of the request ([by]), one its operation never states ([never]), or one
+   that grows.
 
    So every list or map a reply carries is bounded by its schema or named
    there, and every one named is carried and unbounded, by an operation of
@@ -90,19 +91,23 @@ let by_path collections =
     (fun path -> List.find_opt (fun c -> c.path = path) (List.rev collections))
     (List.rev paths)
 
-(* The schema of [request]'s member [name], its [$ref] followed. *)
-let member ~ids ~(schema_at : Validate.schemas) request name =
-  let at : Validate.place =
-    { file = Places.components ^ request ^ ".json"; pointer = "" }
+(* The schema of [request]'s member at the end of [way], the names of the
+   members it is within and its own joined by dots, each [$ref] followed. *)
+let member ~ids ~(schema_at : Validate.schemas) request way =
+  let rec within (at : Validate.place) names =
+    match (schema_at at, names) with
+    | Some (Schema { ref_ = Some r; _ }), _ ->
+        let file, pointer = Decode.resolve ids r in
+        within { file; pointer } names
+    | found, [] -> found
+    | Some (Schema { properties = Some properties; _ }), name :: names
+      when List.mem_assoc name properties ->
+        within { at with pointer = at.pointer / "properties" / name } names
+    | _ -> None
   in
-  match schema_at at with
-  | Some (Schema { properties = Some properties; _ }) -> (
-      match List.assoc_opt name properties with
-      | Some (Schema { ref_ = Some r; _ }) ->
-          let file, pointer = Decode.resolve ids r in
-          schema_at { file; pointer }
-      | other -> other)
-  | _ -> None
+  within
+    { file = Places.components ^ request ^ ".json"; pointer = "" }
+    (String.split_on_char '.' way)
 
 let bounds (schema : Schema.t) =
   match schema with
@@ -195,7 +200,7 @@ let refusals ~ids ~(schema_at : Validate.schemas)
       in
       let by =
         match entry with
-        | Grows _ -> []
+        | Never _ | Grows _ -> []
         | By { by } -> (
             let asked =
               match channel o.request with

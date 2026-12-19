@@ -36,13 +36,33 @@ let v =
                                    ( "by",
                                      Author.schema
                                        ~description:
-                                         "The member of the request that \
-                                          bounds it: an array, or an integer \
-                                          with a maximum."
+                                         "The way to the member of the request \
+                                          that bounds it, an array or an \
+                                          integer with a maximum: the names of \
+                                          the members it is within and its \
+                                          own, joined by dots."
                                        ~type_:[ String ]
-                                       ~pattern:"^[a-z][A-Za-z]*$" () );
+                                       ~pattern:
+                                         "^[a-z][A-Za-z]*(\\.[a-z][A-Za-z]*)*$"
+                                       () );
                                  ]
                                ~required:[ "by" ]
+                               ~additional_properties:(Boolean_schema false) ();
+                             Author.schema ~title:"Never"
+                               ~description:
+                                 "A list or map of a schema the reply shares \
+                                  with another operation's, which this one \
+                                  never states."
+                               ~type_:[ Object ]
+                               ~properties:
+                                 [
+                                   ( "never",
+                                     Author.schema
+                                       ~description:"Why it never states it."
+                                       ~type_:[ String ] ~pattern:"^since \\S"
+                                       () );
+                                 ]
+                               ~required:[ "never" ]
                                ~additional_properties:(Boolean_schema false) ();
                              Author.schema ~title:"Grows"
                                ~description:

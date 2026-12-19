@@ -815,17 +815,31 @@ let pdf_preview (w : W.t) =
 
 (* ── the references bound to a resource ─────────────────────────────── *)
 
-let referenced_by (w : W.t) ?motivation resource_id =
+let referenced_by (w : W.t) ?motivation ?(page = []) resource_id =
   W.answered w "gather:referenced-by-requested"
     (`Assoc
        (("resourceId", `String resource_id)
-       ::
-       (match motivation with
-       | Some m -> [ ("motivation", `String m) ]
-       | None -> [])))
+        ::
+        (match motivation with
+        | Some m -> [ ("motivation", `String m) ]
+        | None -> [])
+       @ page))
 
-let nothing_refers =
-  `Assoc [ ("response", `Assoc [ ("referencedBy", `List []) ]) ]
+(* The page a request that states none is answered with. *)
+let first_page entries =
+  `Assoc
+    [
+      ( "response",
+        `Assoc
+          [
+            ("referencedBy", `List entries);
+            ("total", `Int (List.length entries));
+            ("offset", `Int 0);
+            ("limit", `Int 50);
+          ] );
+    ]
+
+let nothing_refers = first_page []
 
 let bound_reference (w : W.t) =
   let citing = W.created w fox ~name:"Ledger of the hunt" in
@@ -834,27 +848,19 @@ let bound_reference (w : W.t) =
   W.bound w citing reference cited;
   W.woven w [ citing; cited ];
   Check.equal "what refers to the cited resource"
-    (`Assoc
+    (first_page
        [
-         ( "response",
-           `Assoc
-             [
-               ( "referencedBy",
-                 `List
-                   [
-                     `Assoc
-                       [
-                         ("id", `String reference);
-                         ("resourceName", `String "Ledger of the hunt");
-                         ( "target",
-                           `Assoc
-                             [
-                               ("source", `String citing);
-                               ("selector", `Assoc [ ("exact", `String "fox") ]);
-                             ] );
-                       ];
-                   ] );
-             ] );
+         `Assoc
+           [
+             ("id", `String reference);
+             ("resourceName", `String "Ledger of the hunt");
+             ( "target",
+               `Assoc
+                 [
+                   ("source", `String citing);
+                   ("selector", `Assoc [ ("exact", `String "fox") ]);
+                 ] );
+           ];
        ])
     (referenced_by w cited);
   (* The reference is in the citing resource, and nothing is bound to that
@@ -878,6 +884,49 @@ let one_motivation (w : W.t) =
              [ "response"; "referencedBy" ])));
   Check.equal "the highlighting references" nothing_refers
     (referenced_by w ~motivation:"highlighting" cited)
+
+let pages_of_references (w : W.t) =
+  let citing = W.created w fox ~name:"Ledger of the pack" in
+  let cited = W.created w tide ~name:"Table of the floods" in
+  let references =
+    List.map
+      (fun word ->
+        let reference = W.referenced w citing word in
+        W.bound w citing reference cited;
+        reference)
+      [ "quick"; "brown"; "lazy" ]
+  in
+  W.woven w [ citing; cited ];
+  let page ~offset ~limit =
+    Check.at
+      (referenced_by w cited
+         ~page:[ ("offset", `Int offset); ("limit", `Int limit) ])
+      [ "response" ]
+  in
+  let on page = ids "id" (Check.list page [ "referencedBy" ]) in
+  let every = on (Check.at (referenced_by w cited) [ "response" ]) in
+  Check.equal "every reference, in some order"
+    (`List (List.sort compare (List.map (fun id -> `String id) references)))
+    (`List (List.sort compare every));
+  let two = page ~offset:0 ~limit:2 and rest = page ~offset:2 ~limit:2 in
+  Check.matching "the first page"
+    [ ("total", `Int 3); ("offset", `Int 0); ("limit", `Int 2) ]
+    two;
+  Check.matching "the second page"
+    [ ("total", `Int 3); ("offset", `Int 2); ("limit", `Int 2) ]
+    rest;
+  Check.that "the first page has two" (List.length (on two) = 2);
+  Check.equal "the pages, one after the other" (`List every)
+    (`List (on two @ on rest));
+  Check.equal "a page past the last"
+    (`Assoc
+       [
+         ("referencedBy", `List []);
+         ("total", `Int 3);
+         ("offset", `Int 3);
+         ("limit", `Int 2);
+       ])
+    (page ~offset:3 ~limit:2)
 
 let nothing_refers_to (w : W.t) =
   let alone = W.created w tide ~name:"Table of the springs" in
@@ -1096,6 +1145,10 @@ let tests implementations =
     bound
       "keeps to the references of one motivation, where the request states one"
       one_motivation;
+    bound
+      "answers a page of the references at the limit and the offset it is \
+       told, each reference on one page, with how many there are in all"
+      pages_of_references;
     bound "answers an empty list for a resource nothing refers to"
       nothing_refers_to;
     bound

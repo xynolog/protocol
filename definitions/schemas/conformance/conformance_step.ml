@@ -500,7 +500,8 @@ let v =
                                "An argument's value, or a pattern that \
                                 resolves to one (conformance/sdk/README.md, \
                                 \"Values\"): JSON by nature. The filters of a \
-                                query kept per set of filters."
+                                query kept per set of filters, or per resource \
+                                and set of filters."
                              () );
                        ]
                      ~required:[ "query" ]

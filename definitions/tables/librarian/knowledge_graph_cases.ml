@@ -1,5 +1,267 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Librarian_knowledge_graph_cases
+module Graph = Definitions_schemas.Knowledge_graph
+
+(* The cases at the bounds. Each thing's id is its kind and its place, so a
+   case says which it has by their places. *)
+
+let many count make = List.init count make
+let text s = `String s
+let resource_id at = Printf.sprintf "res-%03d" at
+let annotation_id at = Printf.sprintf "ann-%03d" at
+
+let described id =
+  `Assoc
+    [
+      ("@context", text "https://schema.org/");
+      ("@id", text id);
+      ("name", text id);
+      ("representations", `List []);
+    ]
+
+let connected id = { resource = described id; bidirectional = false }
+let unconnected : further_value = { connections = []; referenced_by = [] }
+
+let annotation ~on motivation id =
+  `Assoc
+    [
+      ("@context", text "http://www.w3.org/ns/anno.jsonld");
+      ("type", text "Annotation");
+      ("id", text id);
+      ("motivation", text motivation);
+      ("target", text on);
+      ("created", text "2020-03-04T05:06:07.000Z");
+    ]
+
+let highlight = annotation ~on:"res-main" "highlighting"
+let citation ~on = annotation ~on "linking"
+
+let resource_node id =
+  `Assoc
+    [
+      ("id", text id);
+      ("type", text "resource");
+      ("label", text id);
+      ("entityTypes", `List []);
+    ]
+
+let annotation_node motivation ~on id =
+  `Assoc
+    [
+      ("id", text id);
+      ("type", text "annotation");
+      ("label", text motivation);
+      ("entityTypes", `List []);
+      ("annotation", annotation ~on motivation id);
+    ]
+
+let edge type_ source target =
+  [ ("source", text source); ("target", text target); ("type", text type_) ]
+
+(* The edge of a connection, which says whether it goes both ways. *)
+let link source target =
+  `Assoc (edge "link" source target @ [ ("bidirectional", `Bool false) ])
+
+let on_it id = `Assoc (edge "annotation-of" id "res-main")
+
+let cites ~on id =
+  [ `Assoc (edge "annotation-of" id on); `Assoc (edge "cites" id "res-main") ]
+
+let bounded ?depth ?(connections = []) ?(referenced_by = []) ?(annotations = [])
+    ?(further : (string * further_value) list option) ?(truncated = false)
+    ~nodes ~edges why =
+  Answers
+    {
+      why;
+      resource = "res-main";
+      depth;
+      graph =
+        {
+          resource = [ Some (described "res-main") ];
+          connections;
+          referenced_by;
+          annotations;
+          further;
+        };
+      views = [];
+      applied = false;
+      waited = 0;
+      knowledge_graph =
+        `Assoc
+          ([
+             ("nodes", `List (resource_node "res-main" :: nodes));
+             ("edges", `List edges);
+           ]
+          @ if truncated then [ ("truncated", `Bool true) ] else []);
+    }
+
+(* Resources that each link to every other, as the store answers them. *)
+let all_linked ids : (string * further_value) list =
+  List.map
+    (fun id ->
+      ( id,
+        {
+          unconnected with
+          connections =
+            List.map connected (List.filter (fun other -> other <> id) ids);
+        } ))
+    ids
+
+let links_among ids =
+  List.concat_map
+    (fun id ->
+      List.filter_map
+        (fun other -> if other = id then None else Some (link id other))
+        ids)
+    ids
+
+let first count items = List.filteri (fun at _ -> at < count) items
+
+let at_the_bounds =
+  let highlighted = annotation_node "highlighting" ~on:"res-main" in
+  let cited_from on = annotation_node "linking" ~on in
+  let room = Graph.most_nodes - 1 in
+  let annotations count = many count annotation_id in
+  let resources count = many count resource_id in
+  [
+    (let on = annotations room in
+     bounded
+       "a graph of exactly the most nodes is not truncated: the resource and \
+        each annotation on it"
+       ~annotations:(List.map highlight on) ~nodes:(List.map highlighted on)
+       ~edges:(List.map on_it on));
+    (let on = annotations room in
+     bounded
+       "one annotation more than there is room for is left out, the last the \
+        store gives, and the graph is truncated"
+       ~annotations:(List.map highlight (annotations (room + 1)))
+       ~nodes:(List.map highlighted on) ~edges:(List.map on_it on)
+       ~truncated:true);
+    (let taken = resources room in
+     bounded
+       "connections are taken first: where they leave no room, the last of \
+        them, the citation and the annotation on the resource are left out"
+       ~connections:(List.map connected (resources (room + 1)))
+       ~referenced_by:[ citation ~on:"res-citing" "ann-citing" ]
+       ~annotations:[ highlight "ann-on" ]
+       ~nodes:(List.map resource_node taken)
+       ~edges:(List.map (link "res-main") taken)
+       ~truncated:true);
+    (* The citing resource is a node, so the citations from it leave one place
+       when they are two fewer than there is room for. *)
+    (let cited = annotations (room - 2) in
+     let last = "ann-last" in
+     bounded
+       "a citation is taken whole or not at all: with room for one node, a \
+        citation from a resource the graph has not is left out, both its nodes \
+        and both its edges, and the next, from a resource it has, is taken"
+       ~referenced_by:
+         (List.map (citation ~on:"res-citing") cited
+         @ [
+             citation ~on:"res-other" "ann-other";
+             citation ~on:"res-citing" last;
+           ])
+       ~nodes:
+         (resource_node "res-citing"
+         :: List.map (cited_from "res-citing") (cited @ [ last ]))
+       ~edges:(List.concat_map (cites ~on:"res-citing") (cited @ [ last ]))
+       ~truncated:true);
+    (let on = annotations (room - 1) in
+     bounded
+       "a graph with no room for a node takes a link between two it has, and \
+        leaves out one to a resource it has not, which is asked nothing"
+       ~depth:2
+       ~connections:[ connected "res-near" ]
+       ~annotations:(List.map highlight on)
+       ~further:
+         [
+           ( "res-near",
+             {
+               unconnected with
+               connections = [ connected "res-far"; connected "res-main" ];
+             } );
+         ]
+       ~nodes:(resource_node "res-near" :: List.map highlighted on)
+       ~edges:
+         ((link "res-main" "res-near" :: List.map on_it on)
+         @ [ link "res-near" "res-main" ])
+       ~truncated:true);
+    (* 31 resources that each link to the 30 others are 930 edges, and the
+       links to them and to as many more as make up the rest are 70. *)
+    (let ids = resources 31 in
+     let others =
+       many
+         (Graph.most_edges - (31 * 31))
+         (fun at -> Printf.sprintf "res-other-%02d" at)
+     in
+     let near = ids @ others in
+     let further = all_linked ids in
+     let further =
+       List.map
+         (fun (id, (answers : further_value)) ->
+           if id = resource_id 30 then
+             ( id,
+               {
+                 answers with
+                 referenced_by =
+                   [ citation ~on:(resource_id 0) "ann-found-again" ];
+               } )
+           else (id, answers))
+         further
+     in
+     bounded
+       "a graph of exactly the most edges is not truncated, and a link found \
+        again, which it has, is not left out for want of room"
+       ~depth:2 ~connections:(List.map connected near)
+       ~further:(further @ List.map (fun id -> (id, unconnected)) others)
+       ~nodes:(List.map resource_node near)
+       ~edges:(List.map (link "res-main") near @ links_among ids));
+    (let ids = resources 33 in
+     bounded
+       "links are taken until there is no room for an edge, in the order they \
+        are found: the rest are left out, and so is a resource one of them \
+        would have added, which is asked nothing"
+       ~depth:2 ~connections:(List.map connected ids)
+       ~further:
+         (List.map
+            (fun (id, (answers : further_value)) ->
+              if id = resource_id 32 then
+                ( id,
+                  {
+                    answers with
+                    connections = connected "res-far" :: answers.connections;
+                  } )
+              else (id, answers))
+            (all_linked ids))
+       ~nodes:(List.map resource_node ids)
+       ~edges:
+         (List.map (link "res-main") ids
+         @ first (Graph.most_edges - List.length ids) (links_among ids))
+       ~truncated:true);
+    (let ids = resources (Graph.most_resources_further_out + 10) in
+     bounded
+       "the bound of resource nodes is of the links beyond the first: the \
+        first link out takes more, and then no further one is taken, while a \
+        link between two the graph has is"
+       ~depth:2 ~connections:(List.map connected ids)
+       ~further:
+         (List.map
+            (fun id ->
+              ( id,
+                if id = resource_id 0 then
+                  {
+                    connections =
+                      [ connected "res-far"; connected (resource_id 1) ];
+                    referenced_by = [ citation ~on:"res-citing" "ann-citing" ];
+                  }
+                else unconnected ))
+            ids)
+       ~nodes:(List.map resource_node ids)
+       ~edges:
+         (List.map (link "res-main") ids
+         @ [ link (resource_id 0) (resource_id 1) ])
+       ~truncated:true);
+  ]
 
 let v =
   Author.table "librarian" "knowledge-graph-cases" ~stamp
@@ -98,15 +360,25 @@ let v =
          asked again; a link found twice is one edge, the first found; and two \
          resources that each link to the other have an edge each way, unless \
          the first found says it goes both ways. Nothing waits for a resource \
-         further out. THE CEILING. From the second link out on, a graph that \
-         holds 200 resource nodes takes no more: a resource that is not in it \
-         is not added, no edge runs to it or from it, and it is not asked. The \
-         graph then states `truncated` as true. A graph the ceiling kept no \
-         resource out of does not state `truncated`. The graph one link out is \
-         not cut. No case here states the ceiling, because 200 resources \
-         written out are more than a reader can check: A Librarian holds it \
-         over a graph of its own making, beside the table's cases. Add a case \
-         here before changing an implementation.";
+         further out. THE BOUNDS. A graph holds at most as many nodes, and at \
+         most as many edges, as KnowledgeGraph's schema allows (`maxItems`). \
+         It takes each thing in the order above, whole or not at all. A \
+         connection is its edge, and the node of the resource at its other \
+         end. A citation is its annotation's node, its two edges, and its \
+         citing resource's node. An annotation on the resource is its node and \
+         its edge. A link further out is its edge, and the node of the \
+         resource it reached. A node the graph has already takes no room. A \
+         thing there is no room for, of nodes or of edges, is left out, and \
+         the next is taken where there is room for it. From the second link \
+         out on there is a third bound: a graph that holds 200 resource nodes \
+         or more takes no further one, and a link to or from a resource it \
+         does not take is left out. A resource that is left out is asked \
+         nothing, and its view is not read. A graph that left anything out for \
+         want of room states `truncated` as true, and no other graph states \
+         it: what the graph has already, and what the rules above leave out, \
+         is not left out for want of room. The cases at the bounds, which are \
+         the last ones, are written by the functions above the table. Add a \
+         case here before changing an implementation.";
       cases =
         [
           Answers
@@ -5851,5 +6123,6 @@ let v =
                         ] );
                   ];
             };
-        ];
+        ]
+        @ at_the_bounds;
     }

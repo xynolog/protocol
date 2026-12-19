@@ -2596,23 +2596,88 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      Value
+                        {
+                          parameter = "filters";
+                          schema =
+                            Some
+                              (Reference
+                                 {
+                                   ref =
+                                     Author.ref
+                                       Definitions_schemas.Referenced_by_filters
+                                       .v;
+                                   type_arguments = None;
+                                 });
+                          required = false;
+                          absent = None;
+                          refused = None;
+                        };
                     ];
                   returns =
                     Some
                       (Reference
                          {
                            ref =
-                             Author.ref_at
-                               Definitions_schemas.Get_referenced_by_response.v
-                               "/properties/referencedBy";
+                             Author.ref
+                               Definitions_schemas.Get_referenced_by_response.v;
                            type_arguments = None;
                          });
                   cases =
                     [
                       {
-                        why = None;
+                        why = Some "no filters: the page is the Librarian's";
                         args = `Assoc [ ("resourceId", `String "res-1") ];
                         sends = `Assoc [ ("resourceId", `String "res-1") ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why = None;
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "filters",
+                                `Assoc
+                                  [
+                                    ("motivation", `String "linking");
+                                    ("limit", `Int 5);
+                                  ] );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ("motivation", `String "linking");
+                              ("limit", `Int 5);
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why =
+                          Some
+                            "a page further on: the annotations before it are \
+                             passed over";
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "filters",
+                                `Assoc
+                                  [ ("limit", `Int 50); ("offset", `Int 100) ]
+                              );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ("limit", `Int 50);
+                              ("offset", `Int 100);
+                            ];
                         answers = None;
                         then_ = None;
                         correlation_id = None;

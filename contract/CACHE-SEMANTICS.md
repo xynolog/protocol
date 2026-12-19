@@ -59,7 +59,7 @@ table refreshes only the client's caches, so a host invalidates its own.
 
 | Term | Meaning |
 |---|---|
-| **Key** | A value identifying one logical cache entry. For `resource(id)` the key is `id`; for `resources(filters)` the key is `JSON.stringify(filters)`; for `entityTypes()` the key is the empty tuple. Keys are per-cache, not global. |
+| **Key** | A value identifying one logical cache entry. For `resource(id)` the key is `id`; for `resources(filters)` the key is `JSON.stringify(filters)`; for `referencedBy(id, filters)` it is both, the resource and its filters; for `entityTypes()` the key is the empty tuple. Keys are per-cache, not global. |
 | **Entry** | The current value (or absence) associated with a key. |
 | **Observer** | A caller who holds the `Observable<CacheState<V>>` returned from a live-query method (e.g. `browse.resource(id)`). Observers receive the current state and every subsequent change. |
 | **Fetch** | An async operation (via `Bus.request`) that produces a value to store. |

@@ -1,5 +1,12 @@
 open Xynolog_protocol_schema
 
+let most_nodes = 500
+let most_edges = 1000
+
+(* The most resource nodes a graph holds once it reaches past its first link
+   out. *)
+let most_resources_further_out = 200
+
 let v =
   Author.component "KnowledgeGraph"
     (Author.schema
@@ -34,7 +41,7 @@ let v =
                            ]
                          "type")
                     ())
-               () );
+               ~max_items:most_nodes () );
            ( "edges",
              Author.schema ~type_:[ Array ]
                ~items:
@@ -64,13 +71,16 @@ let v =
                       ]
                     ~required:[ "source"; "target"; "type" ]
                     ())
-               () );
+               ~max_items:most_edges () );
            ( "truncated",
              Author.schema
                ~description:
-                 "Whether the graph stopped taking resources at its ceiling of \
-                  200 resource nodes, so that a resource within the depth \
-                  asked for is not in it. Present, and true, only then"
+                 (Printf.sprintf
+                    "Whether one of the graph's bounds kept something within \
+                     the depth asked for out of it: the most nodes it holds, \
+                     %d; the most edges, %d; or, beyond the first link out, \
+                     the most resource nodes, %d. Present, and true, only then"
+                    most_nodes most_edges most_resources_further_out)
                ~type_:[ Boolean ] () );
          ]
        ~required:[ "nodes"; "edges" ] ())

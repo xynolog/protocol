@@ -246,7 +246,7 @@ let entity_types (w : W.t) =
   let source = W.created w fox ~name:"A fox and a dog" in
   let other = W.created w tide ~name:"A salt marsh" in
   let reference =
-    W.referenced w source "fox" ~entity_types:[ "Mammal"; "Predator" ]
+    W.referenced w source "fox" ~entity_types:[ "Fable"; "Predator" ]
   in
   (* No other case of this file gives a resource either of these two. *)
   W.tagged w source "Fable";
@@ -256,10 +256,37 @@ let entity_types (w : W.t) =
   Ollama.script w.gatherer [ answer "The passage names a mammal." ];
   let response = Check.at (gathered w reference source) [ "response" ] in
   Check.equal "the entity types"
-    (`List [ `String "Mammal"; `String "Predator" ])
+    (`List [ `String "Fable"; `String "Predator" ])
     (Check.at response [ "metadata"; "entityTypes" ]);
-  Check.matching "how many resources have each"
-    [ ("Fable", `Int 2); ("Almanac", `Int 1) ]
+  (* No resource is a Predator, and the annotation is no Almanac. *)
+  Check.equal "how many resources have each of the annotation's"
+    (`Assoc [ ("Fable", `Int 2) ])
+    (Check.at response [ "metadata"; "entityTypeFrequencies" ])
+
+let most_entity_types (w : W.t) =
+  let most =
+    Yojson.Safe.Util.to_int
+      (Check.at
+         (Protocol.component_json Gateway "GatheredContext")
+         [ "properties"; "metadata"; "properties"; "entityTypes"; "maxItems" ])
+  in
+  let stated = List.init (most + 1) (Printf.sprintf "Kind %03d") in
+  let source = W.created w fox ~name:"A fox and a dog" in
+  let reference = W.referenced w source "fox" ~entity_types:stated in
+  let last = List.nth stated most in
+  W.tagged w source (List.hd stated);
+  W.tagged w source last;
+  W.ready w [ source ];
+  Ollama.script w.gatherer [ answer "The passage is of many kinds." ];
+  let response = Check.at (gathered w reference source) [ "response" ] in
+  Check.equal "the first of the entity types"
+    (`List
+       (List.filter_map
+          (fun kind -> if kind = last then None else Some (`String kind))
+          stated))
+    (Check.at response [ "metadata"; "entityTypes" ]);
+  Check.equal "how many resources have each of those"
+    (`Assoc [ (List.hd stated, `Int 1) ])
     (Check.at response [ "metadata"; "entityTypeFrequencies" ])
 
 let sentence_fails (w : W.t) =
@@ -323,6 +350,9 @@ let similar_passages (w : W.t) =
   Ollama.script w.gatherer [ answer "The passage is about a bird that calls." ];
   let reply = gathered w focal source in
   let similar = listed reply [ "response"; "semanticContext"; "similar" ] in
+  (* A gather around an annotation excludes no entity type, and says none. *)
+  absent "excludedEntityTypes" reply
+    [ "response"; "semanticContext"; "excludedEntityTypes" ];
   let found = one_of "resourceId" elsewhere similar in
   Check.matching "the passage of the other resource"
     [
@@ -1060,8 +1090,12 @@ let tests implementations =
       pdf_target;
     annotation
       "states the entity types of the annotation, and how many resources of \
-       the knowledge base have each entity type"
+       the knowledge base have each of them, and of no other"
       entity_types;
+    annotation
+      "states the first 100 entity types of an annotation of more, and how \
+       many resources have each of those"
+      most_entity_types;
     annotation
       "answers without the relationship sentence when its model fails on it, \
        and with everything else"

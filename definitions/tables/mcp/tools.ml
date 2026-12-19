@@ -373,7 +373,9 @@ let v =
             title = "A resource's relations";
             description =
               "What a resource links to and is linked from, and the \
-               annotations elsewhere that refer to it.";
+               annotations elsewhere that refer to it, newest first, a page at \
+               a time: `limit` annotations from `offset` on. The answer's \
+               `total` says how many refer to it.";
             calls = [ "browse.resourceGraph"; "gather.referencedBy" ];
             read_only = Some ();
             destructive = None;
@@ -384,6 +386,18 @@ let v =
                     name = "resourceId";
                     required = true;
                     schema = "ResourceId";
+                  };
+                Argument_member
+                  {
+                    from = "GatherReferencedByRequest";
+                    member = "limit";
+                    optional = None;
+                  };
+                Argument_member
+                  {
+                    from = "GatherReferencedByRequest";
+                    member = "offset";
+                    optional = None;
                   };
               ];
             result =
@@ -401,6 +415,27 @@ let v =
                              {
                                from = "GetReferencedByResponse";
                                member = "referencedBy";
+                               required = true;
+                             } );
+                         ( "total",
+                           Result_member
+                             {
+                               from = "GetReferencedByResponse";
+                               member = "total";
+                               required = true;
+                             } );
+                         ( "offset",
+                           Result_member
+                             {
+                               from = "GetReferencedByResponse";
+                               member = "offset";
+                               required = true;
+                             } );
+                         ( "limit",
+                           Result_member
+                             {
+                               from = "GetReferencedByResponse";
+                               member = "limit";
                                required = true;
                              } );
                        ];
