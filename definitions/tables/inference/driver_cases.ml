@@ -176,6 +176,9 @@ let models =
       ( "standin/by-effort",
         facts Together 131072 131072 ~accepts_temperature:true
           ~efforts:[ "high"; "low" ] );
+      ( "standin/without-temperature",
+        facts Together 262144 16384 ~accepts_temperature:false
+          ~holds_to_schema:false );
       ("standin/plain", together);
     ]
 
@@ -342,6 +345,17 @@ let limits =
         (`List [ listed "standin/by-effort" [ ("context_length", `Int 32768) ] ])
       ~limits:(learned 32768 32768 ~accepts_temperature:true)
       "what it writes is never stated as more than the window it shares";
+    of_together "together-no-temperature" "standin/without-temperature"
+      ~status:200
+      ~answer:
+        (`List
+           [
+             listed "standin/without-temperature"
+               [ ("context_length", `Int 262144) ];
+           ])
+      ~limits:(learned 262144 16384 ~accepts_temperature:false)
+      "the catalogue says whether a Together model takes a temperature, and \
+       not only that it says";
     of_together "together-states-no-window" "standin/plain" ~status:200
       ~answer:(`List [ listed "standin/plain" [ ("context_length", `Null) ] ])
       ~limits:(learned 262144 16384) ~logged:[ "together-window" ]
@@ -615,12 +629,16 @@ let requests =
   @ [
       unsaid "openai-array-refused" "gpt-without-temperature"
         "a model the catalogue says holds no reply to a schema is not asked";
+      unsaid "openai-array-unsaid" "gpt-plain"
+        "and neither is one it does not say holds a reply to a schema";
       of_together_model "together-thinking-off" "standin/by-toggle"
         ~members:[ temperature; no_reasoning ]
         "thinking that can be turned off is, and no effort is sent beside it";
       of_together_model "together-least-effort" "standin/by-effort"
         ~members:[ temperature; ("reasoning_effort", `String "low") ]
         "with no way to turn it off, the least effort of those named";
+      of_together_model "together-no-temperature" "standin/without-temperature"
+        "no temperature to a model that refuses one";
       of_together_model "together-nothing-said" "standin/plain"
         "a model the catalogue says nothing of is sent neither, and no \
          temperature";
@@ -632,6 +650,8 @@ let requests =
       of_together_model ~elements name "standin/by-toggle" why
         ~members:[ temperature; no_reasoning; held_to_array element ])
   @ [
+      unsaid "together-array-refused" "standin/without-temperature"
+        "a model the catalogue says holds no reply to a schema is not asked";
       unsaid "together-array-unsaid" "standin/plain"
         "a model the catalogue does not say holds a reply to a schema is not \
          asked";
