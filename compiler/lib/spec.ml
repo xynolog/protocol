@@ -240,7 +240,8 @@ let mappings ids file (json : Yojson.Safe.t) =
 (* Where an integer, in [file], states no maximum or no minimum, or one past
    the largest integer every SDK's numbers hold exactly (2^53 - 1) or below
    the least (-(2^53 - 1)): Protocol bounds every integer on both sides, so
-   every SDK refuses the same values, and no decoder's own bound decides. *)
+   every SDK refuses the same values, and no decoder's own bound decides. The
+   integers of a schema a model is held to are [unbounded]'s. *)
 let largest_integer = 9007199254740991
 let least_integer = -largest_integer
 
@@ -312,6 +313,40 @@ let bounded file (json : Yojson.Safe.t) =
     | _ -> []
   in
   walk "" json
+
+(* Where a number of an answer-formats table, [file], states a bound. Its
+   elements are sent to a provider to hold a model's reply to, and not every
+   provider takes a schema that bounds a number: what reads the reply holds
+   the number to its bounds. *)
+let unbounded file (json : Yojson.Safe.t) =
+  let rec walk pointer (json : Yojson.Safe.t) =
+    match json with
+    | `Assoc members ->
+        List.concat_map
+          (fun (key, (value : Yojson.Safe.t)) ->
+            match (key, value) with
+            | ( ("minimum" | "maximum" | "exclusiveMinimum" | "exclusiveMaximum"),
+                (`Int _ | `Intlit _ | `Float _) ) ->
+                [
+                  refusal file pointer
+                    (Printf.sprintf
+                       "states %s, and a schema a model is held to bounds no \
+                        number: not every provider takes one that does"
+                       key);
+                ]
+            | _ -> walk (pointer ^ "/" ^ Decode.escape key) value)
+          members
+    | `List items ->
+        List.concat
+          (List.mapi
+             (fun i item -> walk (pointer ^ "/" ^ string_of_int i) item)
+             items)
+    | _ -> []
+  in
+  walk "" json
+
+let bounds file =
+  if Places.is_answer_formats file then unbounded file else bounded file
 
 (* Each JSON file of specs/src the model holds, as a path from it, and the
    value the file holds. [Repository.canonical] spells a value as its file's
@@ -720,7 +755,7 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   let stated =
     Hashtbl.fold
       (fun file (kind, json) found ->
-        identity kind file json @ mappings ids file json @ bounded file json
+        identity kind file json @ mappings ids file json @ bounds file json
         @ found)
       decoded []
     |> List.sort compare

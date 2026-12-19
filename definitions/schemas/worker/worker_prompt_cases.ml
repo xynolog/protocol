@@ -251,6 +251,31 @@ let v =
                                   ~ref_:(Author.ref Generation_job_params.v)
                                   ~description:"What the job was created with."
                                   () );
+                              ( "repair",
+                                Author.schema
+                                  ~description:
+                                    "What the prompt hands back, when it asks \
+                                     again for a PDF whose source did not \
+                                     compile (WORKER-SERVICE.md Y12)."
+                                  ~type_:[ Object ]
+                                  ~properties:
+                                    [
+                                      ( "error",
+                                        Author.schema
+                                          ~description:
+                                            "What the compiler said of the \
+                                             source."
+                                          ~type_:[ String ] ~min_length:1 () );
+                                      ( "source",
+                                        Author.schema
+                                          ~description:
+                                            "The source that did not compile, \
+                                             its citation marks taken out."
+                                          ~type_:[ String ] ~min_length:1 () );
+                                    ]
+                                  ~required:[ "error"; "source" ]
+                                  ~additional_properties:(Boolean_schema false)
+                                  () );
                               ( "piece",
                                 Author.schema
                                   ~ref_:

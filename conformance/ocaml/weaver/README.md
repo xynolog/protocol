@@ -9,9 +9,8 @@ The suite imports nothing from a Weaver, and nothing a Weaver is built on.
 What names one is the one entry of `weaverServices` in the run's
 [implementations file](../../README.md#implementation-manifest), whatever its
 name; the suite refuses a file whose `weaverServices` names none, or more
-than one. Xynolog's names the Weaver in Python, run by the interpreter of its
-project's locked environment, built in the consumer repository. Another
-implementation is judged by a run of its own, with a file of its own.
+than one. Xynolog's names its own Weaver, built in the consumer repository.
+Another implementation is judged by a run of its own, with a file of its own.
 
 A Weaver is given its settings as the protocol's configuration document,
 [`WeaverConfig`](../../../definitions/schemas/weaver/weaver_config.ml), at the path

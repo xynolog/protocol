@@ -122,8 +122,7 @@ let refuses_another_kb (w : W.t) =
   Check.contains_text "its output" other.did output
 
 let gives_up (w : W.t) =
-  (* A port nothing listens on. A Librarian tries to sign in there a bounded
-     number of times, which may be once, then ends. *)
+  (* A port nothing listens on. A Librarian signs in once, then ends. *)
   refuses ~timeout:120.0 w
     (W.changed w [ "gatewayUrl" ] (Some (`String "http://127.0.0.1:9")))
     (names "127.0.0.1:9")

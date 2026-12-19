@@ -22,8 +22,7 @@ file `<case>.ml` there. The suite starts the service as a process and
 meets it only at its boundary, so the same cases judge every implementation. A
 rule marked "Held by no case" is one nothing checks.
 
-**What this document does not cover.** A `yield` job to PDF, and so the
-citations of a generated PDF; and the budget of an Anthropic model whose
+**What this document does not cover.** The budget of an Anthropic model whose
 `contextTokens` leave 64 tokens or fewer to read once its `maxOutputTokens`
 and the prompt are taken from them.
 
@@ -883,10 +882,11 @@ stopping place, and not at once.
   last unit, of whatever motivation.
   *Held by `worker-service/cancel`.*
 - **Q3.** A `yield` job stops before it uploads. When the cancellation has
-  arrived by the time its model has answered, nothing is uploaded, nothing is
+  arrived by the time its model has answered, a repair's answer
+  ([Y12](#to-pdf)) as any other, nothing is uploaded, nothing is
   committed, and the job is settled with `job:cancel`. Once the upload has
   been sent the job runs to its end and is settled as it would have been.
-  *Held by `worker-service/cancel`.*
+  *Held by `worker-service/cancel`, `worker-service/yield_pdf`.*
 - **Q4.** A cancellation does not interrupt a generation that is under way:
   the request to the provider is not ended, and the job stops at the next of
   the places above. So a cancelled job holds its engine, and its provider goes
@@ -994,6 +994,104 @@ focused on a resource or on an annotation.
   asked for without `stream`, and answered as one message. The job makes the
   same of either.
   *Held by `worker-service/on_anthropic`.*
+
+### To PDF
+
+For a job whose `outputMediaType` is `application/pdf` the model writes a
+source in Typst, and the service compiles it with the `typst` program its
+image carries. The clauses above hold of such a job too, but for what these
+say otherwise. A message a clause names is a row of
+[`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml): an
+error's under `errors`, and a logged one's under `logged`.
+
+- **Y10.** The prompt asks for Typst markup, as
+  [`definitions/tables/worker/prompt_cases.ml`](../definitions/tables/worker/prompt_cases.ml)'s
+  `yield-pdf` states it. The source is what the model answers, as
+  [Y3](#generation) reads an answer, with its citation marks taken out as
+  [Y4](#generation) says.
+  *Held by `worker-service/yield_pdf`.*
+- **Y11.** A source is compiled with the creation time `1700000000`, in
+  seconds since 1970 (`--creation-timestamp`), whenever it is compiled, so one
+  source is one PDF to the last byte. It is compiled alone, in a directory
+  made for the one compile and removed however the compile ends. A compiler
+  that cannot be run, or that says it compiled and leaves no PDF, fails the
+  job, with no class: the source is not at fault, and is not repaired.
+  *Held by `worker-service/yield_pdf`, for the time.*
+- **Y12.** A source the compiler refuses is handed back to the model to
+  repair: one more generation, at the same length and temperature, whose
+  prompt is the first's with what the compiler said, whole, and the source it
+  refused, its citation marks out, as `yield-pdf-repair` states. The document,
+  its citations and `truncated` are then of that answer alone. A job repairs
+  twice at most, and logs each, `pdf-repaired`. Where the second repair's
+  source is refused too, the job fails, `pdf-uncompiled`. A refused source the
+  model was cut off in, a repair's or the first, is not repaired: none
+  restores what was never written, and the job fails, `pdf-cut-off`. Neither
+  failure has a class. Nothing is uploaded.
+  *Held by `worker-service/yield_pdf`.*
+- **Y13.** A source that cites is compiled with a mark at the end of each
+  claim, and that PDF is the one uploaded. The service asks the compiler where
+  each mark landed, of the same marked source: its page, and its point in the
+  PDF's own coordinates, from the bottom left of the page. Where the marked
+  source does not compile, or the compiler does not say, the PDF uploaded is
+  of the source without marks and no citation is made, `citations-unmarked`.
+  A mark with no point of its own, as one on a page whose height is not fixed
+  has none, makes no citation, `citation-unlanded`. A source that cites
+  nothing is compiled without marks.
+  *Held by `worker-service/yield_pdf`, but for which of the two PDFs is uploaded.*
+- **Y14.** A document of more than 209715200 bytes, a PDF's or a text's, is
+  not uploaded: the job fails, `output-too-large`, with no class. It is the
+  most the Smelter reads of a PDF (`largestPdfBytes` in
+  [`definitions/tables/smelter/extraction_cases.ml`](../definitions/tables/smelter/extraction_cases.ml)).
+  *Held by no case.*
+- **Y15.** Once the PDF is uploaded, and its link of [Y6](#generation)
+  committed, a job with a citation to make asks for the PDF's text, the
+  Smelter's, as [J2](#what-a-job-reads) asks for one, and reads none of its
+  bytes. A text not there yet, `not-yet`, is asked for again at once, as many
+  times in all as `generatedTextAsksCount` in
+  [`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)
+  states, and before each further asking the job says its last report again.
+  Where there is no text to be had, the job makes no citation, logs it,
+  `pdf-text-absent`, and completes: the last asking answered `not-yet`, any
+  asking answered with anything else that is not a text, and any asking that
+  failed. The resource exists by then, and is whole without its citations. A
+  job with no citation to make does not ask.
+  *Held by `worker-service/yield_pdf`.*
+- **Y16.** A claim is looked for in that text by the words the compiler
+  rendered: the source's, with no backslash before an ASCII punctuation
+  character. Which of the places the words are at is the claim's is as
+  [`definitions/tables/annotations/pdf_locate_cases.ml`](../definitions/tables/annotations/pdf_locate_cases.ml)'s
+  `claims` and `landing` state: the one where the compiler says the claim
+  ended. A claim at no such place makes no citation, `citation-unfound`: a
+  citation is never made in the wrong place.
+  *Held by `worker-service/yield_pdf`, `definitions/tables/annotations/pdf_locate_cases.ml`.*
+- **Y17.** The citations are committed as [Y7](#generation) says, but that
+  each is anchored by where its claim is on the page: its `selector` is a
+  `FragmentSelector` for each line, as [D10](#anchoring) states them, and then
+  a `TextQuoteSelector` with no `prefix` and no `suffix`, whose `exact` is the
+  PDF's own text there, a line's end in it as it is. Its `anchor` is of that
+  text and that `exact`, in code points.
+  *Held by `worker-service/yield_pdf`.*
+- **Y18.** The reports are [Y8](#generation)'s, `creating-resource` and
+  `complete-generated` after the last compile and before the upload. A repair
+  reports nothing.
+  *Held by `worker-service/yield_pdf`.*
+- **Y19.** The compiler has `pdfCompileTimeoutMs`
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
+  for each run of it: the compile of a source, the compile of one with its
+  marks, and the asking where they landed. A run that is not done by then is
+  ended, and the source is as one the compiler refused, with the `said` row
+  `compile-timed-out` for what the compiler said: it is handed back as
+  [Y12](#to-pdf) says, or, where it was the marked source, uploaded without
+  its citations as [Y13](#to-pdf) says. While the compiler runs the service
+  goes on with everything else it does, at every knowledge base it serves.
+  *Held by `worker-service/yield_pdf`, for the compile of a source without marks.*
+- **Y20.** A source reaches nothing outside the directory it is compiled in.
+  The compiler reads no file outside it, gets nothing over the network, and is
+  told nothing of the service's environment, where a variable may say
+  otherwise. A source that names a file outside its directory, or a package
+  to be fetched, is refused, and is repaired as any other is
+  ([Y12](#to-pdf)).
+  *Held by `worker-service/yield_pdf`.*
 
 ## Telemetry
 

@@ -19,6 +19,7 @@ let suite : Xynolog_conformance.Suite.t =
             On_anthropic.tests;
             Stop.tests;
             Yield.tests;
+            Yield_pdf.tests;
             Environment.tests;
             On_pdf.tests;
             Exported.tests;
