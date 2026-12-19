@@ -264,6 +264,98 @@ let with_message body content =
            members)
   | other -> other
 
+(* A piece of a text: where it starts and ends, the size it is cut at, the
+   tokens of the answer it is given, and where the next one starts. *)
+type piece = { from : int; upto : int; size : int; used : int; next : int }
+
+(* A model of [facts], asked [max_tokens] for each piece of [about], answers
+   each of [pieces] in the tokens it says it used, and the piece after is cut
+   by that. *)
+let sized_by_usage name ~facts ~max_tokens ~about pieces (w : W.t) =
+  Hashtbl.replace w.anthropic.models claude.model facts;
+  let job = highlighting_job ~about w.own name in
+  Anthropic.script w.anthropic
+    (List.map
+       (fun { used; _ } ->
+         Anthropic.Answer
+           {
+             text = "[]";
+             usage = { input = 412; output = used };
+             stop_reason = None;
+           })
+       pieces);
+  let served = started w in
+  ignore (settled served job : Yojson.Safe.t);
+  (* What is asked of the short text is what is asked of a piece, with the
+     piece in its place. *)
+  let asked { from; upto; _ } =
+    let body =
+      match highlighting () with
+      | `Assoc members ->
+          `Assoc
+            (List.map
+               (fun (k, v) ->
+                 if k = "max_tokens" then (k, `Int max_tokens) else (k, v))
+               members)
+      | other -> other
+    in
+    with_message body
+      (replaced ~from:(String.trim text)
+         ~into:(String.trim (code_point_slice about from upto))
+         (prompt "highlighting"))
+  in
+  expect_messages w.anthropic (List.map asked pieces);
+  Check.equal "its checkpoints"
+    (`List
+       (List.map
+          (fun { size; next; _ } ->
+            checkpoint job
+              [
+                ( "highlighting",
+                  cursor ~next ~size ~found:0 ~emitted:0 ~errors:0 );
+              ])
+          pieces))
+    (checkpoints served)
+
+(* Asked 600 tokens for each piece, and with a window it comes nowhere near:
+   the first is cut at 300. *)
+let followed =
+  sized_by_usage "anthropic-usage"
+    ~facts:{ W.anthropic_model with Anthropic.max_output_tokens = 600 }
+    ~max_tokens:600 ~about:long_text
+    [
+      (* A token under half: the next is half as large again. *)
+      { from = 0; upto = 960; size = 300; used = 299; next = 704 };
+      (* A token over eight tenths: the next is seven tenths of this. *)
+      { from = 704; upto = 2403; size = 450; used = 481; next = 2147 };
+      (* Half, and no less: the next is as large. *)
+      { from = 2147; upto = 3365; size = 315; used = 300; next = 3109 };
+      { from = 3109; upto = 3847; size = 315; used = 57; next = 3847 };
+    ]
+
+(* Asked 300 tokens for each piece, the first cut at 150, and with a window
+   that leaves 170 for a piece beside the answer and the prompt. *)
+let bounded =
+  sized_by_usage "anthropic-usage-bounds"
+    ~facts:
+      {
+        W.anthropic_model with
+        Anthropic.max_input_tokens = 737;
+        max_output_tokens = 300;
+      }
+    ~max_tokens:300
+    ~about:(code_point_slice long_text 0 1441)
+    [
+      (* Half as large again would be 225. *)
+      { from = 0; upto = 479; size = 150; used = 57; next = 223 };
+      (* Seven tenths would be 119. *)
+      { from = 223; upto = 880; size = 170; used = 290; next = 624 };
+      (* And 89. *)
+      { from = 624; upto = 960; size = 128; used = 290; next = 704 };
+      { from = 704; upto = 1201; size = 128; used = 200; next = 945 };
+      { from = 945; upto = 1441; size = 128; used = 200; next = 1441 };
+    ]
+
 let linking_four_at_once (w : W.t) =
   let types = [ "Person"; "Place"; "Date"; "Machine"; "Number" ] in
   let job = mark_job w.own "anthropic-linking" (linking types) in
@@ -914,6 +1006,15 @@ let tests implementations =
           "takes four of the entity types of a linking job at once, in the \
            job's order, each an extraction and then a count"
           linking_four_at_once;
+        case
+          "cuts the next piece half as large again when an answer used less \
+           than half of what it was given, and seven tenths the size when it \
+           used more than eight tenths"
+          followed;
+        case
+          "cuts no piece larger than the model's window leaves room for, and \
+           none under 128 tokens, whatever the answers before it used"
+          bounded;
       ]
     @ List.map
         (fun ((status, _, _) as refusal) ->
@@ -924,6 +1025,7 @@ let tests implementations =
                status)
             (refused_thrice refusal))
         [
+          (408, "timeout_error", "the request took too long to arrive");
           (429, "rate_limit_error", over_its_rate);
           (500, "api_error", "the provider failed");
           (529, "overloaded_error", "the provider is overloaded");
