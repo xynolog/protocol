@@ -73,12 +73,12 @@ and anyone else to the same schema.
   [`definitions/tables/service_environment/boot_refusals.ml`](../definitions/tables/service_environment/boot_refusals.ml).
   A document that is not the schema's is refused for its first fault, by the
   way to the member at fault and why it is one, and never by a value found
-  there. *Held by `smelter/tests/boot.rs` and `images/packages/rust/core/tests/read_held.rs`.*
+  there. *Held by `smelter/tests/boot.rs` and `images/packages/rust/core/tests/read.rs`.*
 - **Without the gateway's URL, the issuer, the Archivist's address, the
   vector database's host or the variable its token is in, the embedding
   provider's kind, model or address, how many PDFs it works on at once, or
   the file of its cursors, it refuses to start,** and names the member that
-  is missing. *Held by `images/packages/rust/core/tests/read_held.rs` and `smelter/boot`.*
+  is missing. *Held by `images/packages/rust/core/tests/read.rs` and `smelter/boot`.*
 - **An index that lives in one process's memory is refused.** Nothing else
   could search it. *Held by `smelter/tests/boot.rs`.*
 - **Its service account is `XYNOLOG_OIDC_CLIENT_ID` and
