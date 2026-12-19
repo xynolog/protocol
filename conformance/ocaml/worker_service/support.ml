@@ -9,6 +9,7 @@ module W = Worker_service_world
 module P = Xynolog_protocol.Tables.Worker_prompt_cases
 module M = Xynolog_protocol.Tables.Worker_messages
 module S = Xynolog_protocol.Tables.Service_telemetry_messages
+module K = Xynolog_protocol.Tables.Inference_provider_keys
 
 let str s = `String s
 let strs items = `List (List.map str items)
@@ -1198,6 +1199,12 @@ let generated (job : W.job) (upload : Archivist_standin.upload) ~truncated =
 (* ── What a worker says ─────────────────────────────────────────────── *)
 
 let messages () = (Protocol.tables ()).worker_messages
+
+(* What a service's words call [provider], as
+   definitions/tables/inference/provider_keys.ml states it. *)
+let called provider =
+  (List.assoc provider (Protocol.tables ()).inference_provider_keys.providers)
+    .K.called
 
 (* What a worker's log says of a knowledge base it serves, as
    definitions/tables/worker/messages.ml's [logged] row [name] states it. *)

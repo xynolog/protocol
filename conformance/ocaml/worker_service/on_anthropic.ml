@@ -534,9 +534,9 @@ let unlearned_told_to_wait (w : W.t) =
   expect_sequence served (made_nothing job)
 
 (* The error of a generation no whole answer came to. *)
-let unanswered =
+let unanswered () =
   Support.error "generation-unanswered"
-    [ ("model", claude.model); ("called", "Anthropic") ]
+    [ ("model", claude.model); ("called", called K.Anthropic) ]
 
 let dropped (w : W.t) =
   let job = highlighting_job w.own "anthropic-dropped" in
@@ -547,7 +547,7 @@ let dropped (w : W.t) =
   expect_messages w.anthropic
     [ highlighting (); highlighting (); highlighting () ];
   Check.equal "its failure" (failed ~will_retry:true job) failure;
-  says "its error" error unanswered;
+  says "its error" error (unanswered ());
   expect_sequence served (made_nothing job)
 
 let unlearned (status, failure_class, askings) (w : W.t) =
@@ -752,14 +752,14 @@ let withheld_for_a_reason (w : W.t) =
     Support.error "withheld" [ ("reason", "refusal"); ("why", why) ]
   in
   let category = stop_detail "category" [ ("category", "cyber") ] in
-  Check.equal "what it says of an answer withheld for both"
-    (str
-       (withheld
-          (category ^ stop_detail "explanation" [ ("explanation", explanation) ])))
-    (str (error_of first));
-  Check.equal "what it says of one with no explanation"
-    (str (withheld category))
-    (str (error_of second))
+  let explained text = stop_detail "explanation" [ ("explanation", text) ] in
+  says "its error for both" (error_of first)
+    (withheld (category ^ explained explanation));
+  let unexplained = error_of second in
+  says "its error for a category alone" unexplained (withheld category);
+  Check.that
+    ("it says no explanation where none is given: " ^ unexplained)
+    (not (Re.execp (Re.compile (Re.str (category ^ explained ""))) unexplained))
 
 let streamed (w : W.t) =
   let written =
@@ -805,9 +805,18 @@ let stream_unfinished ?(said = unanswered) reply (w : W.t) =
   expect_messages w.anthropic
     [ message ~stream:true claude.model "yield-21334" ];
   Check.equal "its failure" (failed ~will_retry:true job) failure;
-  says "its error" error said;
+  says "its error" error (said ());
   Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
   said_nothing served [ "job:complete" ]
+
+(* The error of a generation its provider says failed, overloaded. *)
+let overloaded () =
+  Support.error "generation-failed"
+    [
+      ("called", called K.Anthropic);
+      ("code", "overloaded_error");
+      ("why", stop_detail "explanation" [ ("explanation", "Overloaded") ]);
+    ]
 
 let cut_short ?last () =
   Anthropic.Cut_short { text = "Charles Babbage designed the engine in"; last }
@@ -1128,16 +1137,7 @@ let tests implementations =
           "asks for a stream once, and fails its job with no class, uploading \
            nothing and saying what its provider says, when the provider \
            reports an error in it"
-          (stream_unfinished
-             ~said:
-               (Support.error "generation-failed"
-                  [
-                    ("called", "Anthropic");
-                    ("code", "overloaded_error");
-                    ( "why",
-                      stop_detail "explanation"
-                        [ ("explanation", "Overloaded") ] );
-                  ])
+          (stream_unfinished ~said:overloaded
              (cut_short
                 ~last:
                   (Anthropic.event "error"

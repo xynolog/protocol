@@ -75,7 +75,7 @@ let dropped (w : W.t) =
   says "its error"
     (unclassed job failure true)
     (Support.error "generation-unanswered"
-       [ ("model", model); ("called", "Ollama") ]);
+       [ ("model", model); ("called", called K.Ollama) ]);
   expect_generations_count w 1
 
 let limits_refused (status, failure_class, will_retry) (w : W.t) =
