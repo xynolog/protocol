@@ -120,6 +120,10 @@ let reap () =
   let file = Lazy.force register in
   if Sys.file_exists file then Sys.remove file
 
+(* The processes this program started, but for those that had exited when the
+   last was. *)
+let started_here : t list ref = ref []
+
 (* Start [command] with [env]. Its stdin is a pipe closed at once, unless
    [input]: then the suite writes to it ([write]) and closes it
    ([close_input]). *)
@@ -176,17 +180,25 @@ let spawn ?(input = false) name command env =
               | `Signaled _ -> None);
             Eio.Condition.broadcast said);
         ]);
-  {
-    name;
-    output;
-    stdout;
-    stderr;
-    drained;
-    said;
-    input = given;
-    process = started;
-    exited;
-  }
+  let t =
+    {
+      name;
+      output;
+      stdout;
+      stderr;
+      drained;
+      said;
+      input = given;
+      process = started;
+      exited;
+    }
+  in
+  started_here :=
+    t
+    :: List.filter
+         (fun t -> not (Eio.Promise.is_resolved t.exited))
+         !started_here;
+  t
 
 let stdin t =
   match Eio.Promise.await t.input with
@@ -244,7 +256,20 @@ let killed_if_failing t wait =
       Eio.Cancel.protect (fun () -> crash t);
       Printexc.raise_with_backtrace failure backtrace
 
-(* Wait until [ready] answers, every 50 ms: fail with its output when it exits
+(* What [t] wrote, then the last lines of every other process still running:
+   a process that never became ready may have been waiting on one of them. *)
+let account t =
+  String.concat "\n"
+    (output t
+    @ List.concat_map
+        (fun other ->
+          if other == t || not (running other) then []
+          else
+            Printf.sprintf "the %s, still running, last wrote:" other.name
+            :: tail 50 other)
+        !started_here)
+
+(* Wait until [ready] answers, every 50 ms: fail with its account when it exits
    first, or after [timeout] seconds, and with what [ready] raised when it
    raises. A wait that fails, however it fails, kills it. *)
 let until_ready t ~timeout what ready =
@@ -253,13 +278,11 @@ let until_ready t ~timeout what ready =
     if not (running t) then
       failwith
         (Printf.sprintf "the %s exited before %s (%s):\n%s" t.name what
-           (exited_text t)
-           (String.concat "\n" (output t)))
+           (exited_text t) (account t))
     else if ready () then ()
     else if Run.now () > deadline then
       failwith
-        (Printf.sprintf "the %s did not %s in time:\n%s" t.name what
-           (String.concat "\n" (output t)))
+        (Printf.sprintf "the %s did not %s in time:\n%s" t.name what (account t))
     else (
       Run.sleep 0.05;
       poll ())
