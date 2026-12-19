@@ -772,9 +772,9 @@ let v =
                not, on an engine of any provider but Ollama: `{model}` is the \
                model, `{textLength}` the text's length in code points, in \
                decimal digits, and `{stopReason}` why the model stopped, as \
-               `unreadable` says it. `requestId` is what the provider names \
-               the answer by: an Anthropic answer's `request-id` header, an \
-               OpenAI answer's `x-request-id` header, a Google answer's \
+               `unreadable` says it. `providerRequestId` is what the provider \
+               names the answer by: an Anthropic answer's `request-id` header, \
+               an OpenAI answer's `x-request-id` header, a Google answer's \
                `responseId`, or a Together answer's `id`; or null where it has \
                none.";
             message = "Text generation completed";
@@ -784,7 +784,7 @@ let v =
                 ("textLength", "{textLength}");
                 ("stopReason", "{stopReason}");
               ];
-            carries = [ "requestId" ];
+            carries = [ "providerRequestId" ];
           };
           {
             name = "answered-structured";
@@ -794,8 +794,8 @@ let v =
                engine of any provider but Ollama: `{model}` is the model, \
                `{items}` how many objects it holds, in decimal digits, and \
                `{stopReason}` why the model stopped, as `unreadable` says it. \
-               `requestId` is what the provider names the answer by: an \
-               Anthropic answer's `request-id` header, an OpenAI answer's \
+               `providerRequestId` is what the provider names the answer by: \
+               an Anthropic answer's `request-id` header, an OpenAI answer's \
                `x-request-id` header, a Google answer's `responseId`, or a \
                Together answer's `id`; or null where it has none.";
             message = "Structured generation completed";
@@ -805,7 +805,7 @@ let v =
                 ("items", "{items}");
                 ("stopReason", "{stopReason}");
               ];
-            carries = [ "requestId" ];
+            carries = [ "providerRequestId" ];
           };
           {
             name = "anthropic-empty";

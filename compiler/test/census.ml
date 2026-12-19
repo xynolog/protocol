@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 357
+let classified_on_the_model = 359
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3200,6 +3200,38 @@ let () =
     "/logged/0/message: \"Knowledge base confirmed\" is \
      service-telemetry/messages.json's, which every service it names logs from \
      there";
+  refuses ~why:"has the worker carry a fact by a name the logger writes"
+    "worker/messages.json"
+    (worker_messages (fun w ->
+         {
+           w with
+           logged =
+             nth 0
+               (fun (l : Tables.Worker_messages.smelter_messages_logged_item) ->
+                 { l with carries = [ "requestId" ] })
+               w.logged;
+         }))
+    "/logged/0/carries/0: requestId is a name the logger writes itself \
+     (service-telemetry/log-lines.json)";
+  refuses ~why:"has every service log a fact by a name the logger writes"
+    "service-telemetry/messages.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           service_telemetry_messages =
+             {
+               t.service_telemetry_messages with
+               logged =
+                 nth 0
+                   (fun (l :
+                          Tables.Service_telemetry_messages
+                          .smelter_messages_logged_item) ->
+                     { l with fields = [ ("trace_id", "{trace}") ] })
+                   t.service_telemetry_messages.logged;
+             };
+         }))
+    "/logged/0/fields/trace_id: trace_id is a name the logger writes itself \
+     (service-telemetry/log-lines.json)";
   refuses ~why:"has the Smelter apply a channel the registry lacks"
     "smelter/applied.json"
     (tables (fun (t : Tables.t) ->
@@ -4792,15 +4824,16 @@ let () =
      control schema named by other than its $id, a retry row its rule's sets \
      disagree with, a base64 case RFC 4648 disagrees with, a channel a service \
      follows or applies that the registry lacks or records otherwise than its \
-     table says, a service's own row of a message every service logs, an \
-     inference provider whose key is unsaid or one InferenceProvider lacks, \
-     two inference providers called one name, a driver case whose provider, \
-     model, failure or log row nothing states, that says twice or not at all \
-     what came of it, whose askings its waits do not part, or that is counted \
-     as no generation is, a shape case its schema disagrees with, a server URL \
-     its variables disagree with, a malformed or ambiguous path, a path \
-     parameter undeclared or unnamed, a parameter or an operationId twice, a \
-     response keyed by no status, an operation without the 2xx or the 4xx it \
-     owes, a timing overridden where nothing is or where another is, an \
-     integer with no maximum or one past 2^53 - 1, or a protocol fact left to \
-     the code; and it reads each value as the type its schema states"
+     table says, a service's own row of a message every service logs, a fact \
+     logged by a name the logger writes itself, an inference provider whose \
+     key is unsaid or one InferenceProvider lacks, two inference providers \
+     called one name, a driver case whose provider, model, failure or log row \
+     nothing states, that says twice or not at all what came of it, whose \
+     askings its waits do not part, or that is counted as no generation is, a \
+     shape case its schema disagrees with, a server URL its variables disagree \
+     with, a malformed or ambiguous path, a path parameter undeclared or \
+     unnamed, a parameter or an operationId twice, a response keyed by no \
+     status, an operation without the 2xx or the 4xx it owes, a timing \
+     overridden where nothing is or where another is, an integer with no \
+     maximum or one past 2^53 - 1, or a protocol fact left to the code; and it \
+     reads each value as the type its schema states"
