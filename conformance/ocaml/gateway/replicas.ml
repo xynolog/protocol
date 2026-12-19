@@ -181,14 +181,14 @@ let first_message_means_subscribed { world = w; _ } =
       Proxy.close proxy)
   @@ fun () ->
   Proxy.hold proxy;
+  Eio.Fiber.fork ~sw:(Run.sw ()) (fun () ->
+      Run.sleep 1.0;
+      Proxy.release proxy);
   let stream =
     World.open_stream ~origin:slow.origin w
       (World.person w "slow-to-be-heard")
       (body ~global:[ broadcast ] ())
   in
-  Eio.Fiber.fork ~sw:(Run.sw ()) (fun () ->
-      Run.sleep 1.0;
-      Proxy.release proxy);
   ignore
     (Bus_stream.next stream "the stream's first message" (fun _ -> true)
       : Bus_stream.message);
