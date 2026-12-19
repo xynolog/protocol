@@ -39,9 +39,9 @@ states.
 Every text a case holds is Protocol's: what a Smelter logs and the words of
 a refused rebuild from
 [`definitions/tables/smelter/messages.ml`](../../../definitions/tables/smelter/messages.ml), the
-words of a refused document from
+words of a refusal to start from
 [`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml)
-and of its fault from
+and of a document's fault from
 [`definitions/tables/client/fault_words.ml`](../../../definitions/tables/client/fault_words.ml), the
 members of its health from
 [`SmelterHealth`](../../../definitions/schemas/smelter/smelter_health.ml) and of a
@@ -125,8 +125,10 @@ case about what happens while the reconcile runs starts the Smelter to
   reconcile with nothing to mend, and after events and a reconcile; that an
   event recorded while its start's reconcile runs is applied then; a clean
   stop; every refusal to start, without either half of its service account,
-  without its token for the index, and without each setting it is told; and
-  that a provider answering 404 as it starts is asked again.
+  without its token for the index, and without each setting it is told; that
+  its log says the knowledge base is confirmed; that it gives up, naming the
+  address, when the gateway or the issuer does not answer; and that a
+  provider answering 404 as it starts is asked again.
 - **As the record changes** ([`index.ml`](index.ml)): what a recorded text
   becomes, by the table's points and the provider's vectors; a long text's
   several points; an update, an archive and an unarchive; an annotation
@@ -162,7 +164,8 @@ case about what happens while the reconcile runs starts the Smelter to
   each text given the vector that came back for it; one request at a time; a
   provider that says it is busy, which is asked again; and a request that
   fails, which leaves its resource with no points, and holds up no other
-  resource, until the Smelter next starts.
+  resource, until the Smelter next starts; and that each event of a turn
+  that fails is logged.
 - **What it exports** ([`telemetry.ml`](telemetry.ml)): told where to
   export, a Smelter exports under its own name every row
   [`definitions/tables/service_telemetry/telemetry.ml`](../../../definitions/tables/service_telemetry/telemetry.ml)

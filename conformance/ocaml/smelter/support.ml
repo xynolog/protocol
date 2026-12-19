@@ -151,6 +151,7 @@ let expect_only summary work =
 (* ── What a Smelter says ────────────────────────────────────────────── *)
 
 module M = Xynolog_protocol.Tables.Smelter_messages
+module T = Xynolog_protocol.Tables.Service_telemetry_messages
 
 let messages () = (Protocol.tables ()).smelter_messages
 
@@ -180,10 +181,24 @@ let refusal name fill =
       failwith
         ("definitions/tables/smelter/messages.ml states no refusal " ^ name)
 
-(* The facts of a line of a Smelter's output that logs [row]'s message: the
-   JSON object written after it. None for a line that logs another. *)
-let facts_of (row : M.logged_item) line =
-  match Re.exec_opt (Re.compile (Re.str row.message)) line with
+(* The message definitions/tables/service_telemetry/messages.ml says every
+   service logs of the knowledge base it confirmed. *)
+let confirmed () =
+  match
+    List.find_opt
+      (fun (r : T.smelter_messages_logged_item) -> r.name = "confirmed")
+      (Protocol.tables ()).service_telemetry_messages.logged
+  with
+  | Some row -> row
+  | None ->
+      failwith
+        "definitions/tables/service_telemetry/messages.ml states no logged \
+         message confirmed"
+
+(* The facts of a line of a Smelter's output that logs [message]: the JSON
+   object written after it. None for a line that logs another. *)
+let facts_of message line =
+  match Re.exec_opt (Re.compile (Re.str message)) line with
   | None -> None
   | Some found -> (
       let after = Re.Group.stop found 0 in
@@ -198,53 +213,79 @@ let facts_of (row : M.logged_item) line =
           | _ -> None
           | exception Yojson.Json_error _ -> None))
 
-(* Whether [line] is at [row]'s level: the bracketed level a line names
-   begins with the level's name, in any case. *)
-let at_level (row : M.logged_item) line =
+(* Whether [line] is at [level]: the bracketed level a line names begins with
+   the level's name, in any case. *)
+let at_level level line =
   Re.execp
     (Re.compile
        (Re.seq
           [
             Re.char '[';
-            Re.no_case (Re.str (M.log_level_value row.level));
+            Re.no_case (Re.str level);
             Re.rep (Re.compl [ Re.char ']' ]);
             Re.char ']';
           ]))
     line
 
-(* Wait for a line of [lines ()] that logs [name] at its level, each of its
-   fields as [fill] fills it and each fact it carries there: that line's
-   facts. *)
+(* The facts of each of [lines] that logs [message] at [level], with each of
+   [fields] and each fact it [carries]. *)
+let facts_logged ~level ~message ~fields ~carries lines =
+  List.filter_map
+    (fun line ->
+      match facts_of message line with
+      | Some facts
+        when at_level level line
+             && List.for_all
+                  (fun (field, value) ->
+                    match Protocol.at facts [ field ] with
+                    | Some (`String s) -> s = value
+                    | Some (`Int n) -> string_of_int n = value
+                    | _ -> false)
+                  fields
+             && List.for_all
+                  (fun fact -> Protocol.at facts [ fact ] <> None)
+                  carries ->
+          Some facts
+      | _ -> None)
+    lines
+
+let filled fields fill =
+  List.map
+    (fun (field, form) -> (field, Protocol.fill_template form fill))
+    fields
+
+(* The facts of each of [lines] that logs [name] at its level, each of its
+   fields as [fill] fills it and each fact it carries there. *)
+let logged_lines lines name fill =
+  let row = logged name in
+  facts_logged
+    ~level:(M.log_level_value row.level)
+    ~message:row.message ~fields:(filled row.fields fill) ~carries:row.carries
+    lines
+
+(* Wait for a line of [lines ()] that logs [name], as [logged_lines] reads
+   one: that line's facts. *)
 let logged_line ?(timeout = 10.0) lines name fill =
   let row = logged name in
-  let wanted =
-    List.map
-      (fun (field, form) -> (field, Protocol.fill_template form fill))
-      row.fields
-  in
   Run.eventually
     (Printf.sprintf "a line of its output that logs %S with %s" row.message
-       (String.concat ", " (List.map (fun (k, v) -> k ^ "=" ^ v) wanted)))
+       (String.concat ", "
+          (List.map (fun (k, v) -> k ^ "=" ^ v) (filled row.fields fill))))
     timeout
     (fun () ->
-      List.find_map
-        (fun line ->
-          match facts_of row line with
-          | Some facts
-            when at_level row line
-                 && List.for_all
-                      (fun (field, value) ->
-                        match Protocol.at facts [ field ] with
-                        | Some (`String s) -> s = value
-                        | Some (`Int n) -> string_of_int n = value
-                        | _ -> false)
-                      wanted
-                 && List.for_all
-                      (fun fact -> Protocol.at facts [ fact ] <> None)
-                      row.carries ->
-              Some facts
-          | _ -> None)
-        (lines ()))
+      match logged_lines (lines ()) name fill with
+      | facts :: _ -> Some facts
+      | [] -> None)
+
+(* The facts of each of [lines] that says the knowledge base of [domain] is
+   confirmed, which names the Smelter by [did]. *)
+let confirmed_lines lines ~domain ~did =
+  let row = confirmed () in
+  facts_logged
+    ~level:(T.log_level_value row.level)
+    ~message:row.message
+    ~fields:(filled row.fields [ ("domain", domain); ("did", did) ])
+    ~carries:row.carries lines
 
 (* ── What a case records ────────────────────────────────────────────── *)
 

@@ -254,7 +254,7 @@ entity types from its description as the Archivist answers it then.
   the Archivist is asked once whether the resource is archived. Nothing waits
   for more to arrive, and one that arrives once the turn has begun is taken
   in a run of its own. Where the turn fails, each of its events is logged.
-  *Held by `smelter/follow/tests/smelter.rs`; that each event of a turn that fails is logged is held by no case.*
+  *Held by `smelter/follow/tests/smelter.rs`, and by `smelter/provider` for the log of a turn that fails.*
 - **The events of different resources are applied in no fixed order,** and
   the index ends the same either way.
   *Held by `smelter/follow/tests/properties.rs` and `smelter/follow/tests/smelter.rs`.*
@@ -431,7 +431,7 @@ states what each kind of document becomes.
   model, and the two numbers a text is cut by. Where the model is served is
   no part of it. The two collections that are searched each state it, and an
   index whose two state different things states nothing.
-  *Held by `smelter/follow/tests/index_stamp.rs` and `images/packages/rust/vectors-drivers/tests/store_contract/mod.rs`, and for a Qdrant by `images/packages/rust/vectors-drivers/examples/qdrant_live.rs`; that an index whose two collections state different things states nothing is held by no case.*
+  *Held by `smelter/follow/tests/index_stamp.rs` and `images/packages/rust/vectors-drivers/tests/store_contract/mod.rs`, and for a Qdrant by `images/packages/rust/vectors-drivers/examples/qdrant_live.rs`; that an index whose two collections state different things states nothing, by `images/packages/rust/vectors-drivers/tests/qdrant.rs`.*
 - **What a search of the index answers is what
   [`definitions/tables/vectors/store_cases.ml`](../definitions/tables/vectors/store_cases.ml) states.**
   *Held by `images/packages/rust/vectors-drivers/tests/store_contract/mod.rs` and `images/shared/python/vectors/tests/store_contract.py`, for the in-memory store and for a Qdrant.*
@@ -486,12 +486,16 @@ asked again; and how many times a start asks again.
 A Smelter starts in this order: it reads its settings; signs in; asks the
 knowledge base which it is, on a stream that names no command; reaches its
 embedding provider and its vector database; holds the index to what it makes
-one by, and forgets its cursors where it made the index again; opens its
-stream, which names every event of the record and the command it answers,
+one by, and where it makes the index again, forgets its cursors first; opens
+its stream, which names every event of the record and the command it answers,
 and follows the record; opens its health port. Once it follows the record and
 its stream is open, it sweeps the record, and a resource no cursor names is
 started by a reconcile.
 
+- **It signs in once, and gives up when the issuer or the gateway does not
+  answer.** It exits with a status other than 0, having said which address
+  did not answer. Starting it again is left to whatever supervises it.
+  *Held by `smelter/boot`; that it signs in once is held by no case.*
 - **It serves the knowledge base its settings name, and no other.** Before it
   reaches its vector database it asks the knowledge base which it is
   (`browse:kb-requested`, which the Archivist answers from the committed
@@ -516,18 +520,19 @@ started by a reconcile.
   confirmed, and it says so in its log,** as
   [`definitions/tables/service_telemetry/messages.ml`](../definitions/tables/service_telemetry/messages.ml)
   states `confirmed`: with that domain, and the DID the knowledge base names
-  its agent by. *Held by no case.*
+  its agent by. *Held by `smelter/boot`.*
 - **It gives up when the embedding provider or the vector database does not
   answer within a minute,** and exits with a status other than 0.
   *Held by `images/packages/rust/service/tests/connect.rs`.*
 - **An index that states another model or another cut than the Smelter is
   configured with, or states nothing, is made again:** emptied, and as wide
-  as the provider's vectors are then, before anything is followed. A warning
-  in the log says what the index stated and what the Smelter makes one by,
-  its [health](#health) says that this start made the index again, it
-  forgets its cursors, and so every resource is started by a reconcile,
-  which indexes every resource and every annotation again. An index that holds nothing and states nothing is given its stamp
-  with no warning. The stamp says what made the vectors, and nothing of
+  as the provider's vectors are then, before anything is followed. It
+  forgets its cursors first, so a start that ends part way leaves none, and
+  every resource is started by a reconcile, which indexes every resource and
+  every annotation again. A warning in the log says what the index stated and
+  what the Smelter makes one by, and its [health](#health) says that this
+  start made the index again. An index that holds nothing and states nothing
+  is given its stamp with no warning. The stamp says what made the vectors, and nothing of
   whether the index holds what the record holds now: the record, the index's
   collections and the anchored-text store are kept apart, one may be restored
   or cleared without the others, and no stamp says so. That is the
@@ -536,11 +541,11 @@ started by a reconcile.
 - **Its health answers while a start's reconcile runs,** and events recorded
   from then on are applied as they arrive.
   *Held by `smelter/boot`.*
-- **A reconcile that fails does not end the Smelter.** The failure is logged
-  and reported in its [health](#health), the Smelter goes on applying what
+- **A reconcile that fails does not end the Smelter.** The failure is
+  reported in its [health](#health), the Smelter goes on applying what
   arrives, and the start is begun again, a second later and then twice as
   long each time, up to a minute.
-  *Held by `smelter/follow/tests/smelter.rs`; that the failure is logged is held by no case.*
+  *Held by `smelter/follow/tests/smelter.rs`.*
 
 ## Reconcile
 
@@ -699,13 +704,13 @@ every resource had a cursor at its start.
   not be listed, or its start's reconcile failed, and the sweep is tried
   again); `stopped`, how many resources' logs a failed taking has stopped
   until the next sweep; `refused`, how many events it refused as recorded;
-  and `streamDrops`, how many times its stream has dropped since it started,
-  each logged as a warning. What is recorded while the stream is down is not
-  delivered when it opens again: the stream names no scope, and the gateway
-  gives a stream what it missed for a scope alone
+  and `streamDrops`, how many times its stream has dropped since it started.
+  What is recorded while the stream is down is not delivered when it opens
+  again: the stream names no scope, and the gateway gives a stream what it
+  missed for a scope alone
   ([TRANSPORT-HTTP.md § Event id and resumption](./TRANSPORT-HTTP.md#event-id-and-resumption)).
   The sweep at the reopening takes it from the record.
-  *Held by `smelter/follow/tests/smelter.rs` and `smelter/boot`; that each drop is logged as a warning is held by no case.*
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/boot`.*
 - **`eventsProcessed` is the number of events it has applied since it
   started:** events of the kinds that do something
   ([`definitions/tables/smelter/applied.ml`](../definitions/tables/smelter/applied.ml)), and not refused.
@@ -727,7 +732,8 @@ every resource had a cursor at its start.
 ## Stopping
 
 - **On SIGTERM a Smelter stops applying, closes what it holds open, writes its
-  cursors, and exits with status 0.** *Held by `smelter/boot`.*
+  cursors, and exits with status 0.**
+  *Held by `smelter/boot`, and by `smelter/tests/boot.rs` for a Smelter told to stop while it signs in, while it asks the knowledge base which it is, while it connects to the vector database, and while it makes its index again.*
 
 ## Telemetry
 
@@ -757,7 +763,7 @@ every resource had a cursor at its start.
 - **An event it logs while a span is current carries that span's trace and
   its own id** (`trace_id` and `span_id`), in either form of its log. One
   logged in no span carries neither.
-  *Held by no case.*
+  *Held by `images/packages/rust/logging/src/tests.rs`.*
 
 ## Environment
 
@@ -790,7 +796,7 @@ What each telemetry variable does is what the Worker service's does
 ([WORKER-SERVICE.md](./WORKER-SERVICE.md#environment)).
 *Held by `smelter/environment`.*
 
-*Held by `smelter/boot`, `smelter/telemetry` and `smelter/environment`; that it reads no others is held by no case.*
+*Held by `smelter/boot`, `smelter/telemetry` and `smelter/environment`; that it reads no others is held by `images/scripts/check-service-environment.mjs`, which reads the source it is built from.*
 
 ## Not specified here
 

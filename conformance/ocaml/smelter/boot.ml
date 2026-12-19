@@ -113,15 +113,47 @@ let refused (w : W.t) launch =
   Check.that "it exits with other than 0" (code <> Some 0);
   output
 
-let without_variable variable (w : W.t) =
-  Check.contains_text "its output" variable
+(* [output] says the refusal [name], in its line. *)
+let says ?fault name fill output =
+  Boot_refusals.holds ~line:true ?fault ~service:Smelter ~schema:"SmelterConfig"
+    name fill output
+
+let without_account variable (w : W.t) =
+  says "no-service-account"
+    [ ("missing", variable) ]
+    (refused w (W.with_variable w variable None))
+
+let without_token (w : W.t) =
+  let variable = Qdrant.token_variable in
+  says "unset"
+    [ ("field", "/vectors/tokenEnv"); ("name", variable) ]
     (refused w (W.with_variable w variable None))
 
 let without_setting path (w : W.t) =
-  Boot_refusals.holds ~line:true
+  says
     ~fault:(Boot_refusals.lacks (String.concat "." path))
-    ~service:Smelter ~schema:"SmelterConfig" "invalid" []
+    "invalid" []
     (refused w (W.changed w path None))
+
+let says_it_confirmed (w : W.t) =
+  stopped w;
+  W.start w;
+  let kb = w.kb.world.kb in
+  let client = List.assoc "XYNOLOG_OIDC_CLIENT_ID" w.base.env in
+  (* A Smelter that answers for itself has said it: it asks the knowledge base
+     which it is before it opens its health port. *)
+  Check.equal "how often its log says the knowledge base is confirmed" (`Int 1)
+    (`Int
+       (List.length
+          (confirmed_lines (W.output w) ~domain:kb.domain
+             ~did:(Protocol.agent_did kb.domain (Issuer.subject_of client)))))
+
+(* An address nothing listens at. *)
+let nobody = "http://127.0.0.1:9"
+
+let gives_up path (w : W.t) =
+  Check.contains_text "its output" nobody
+    (refused w (W.changed w path (Some (str nobody))))
 
 let not_fetched (w : W.t) =
   (* A Smelter asks its provider how wide the model's vectors are when it
@@ -238,13 +270,13 @@ let tests implementations =
                 "refuses to start without %s, half of its service account, and \
                  names it"
                 variable)
-             (without_variable variable))
+             (without_account variable))
          [ "XYNOLOG_OIDC_CLIENT_ID"; "XYNOLOG_OIDC_CLIENT_SECRET" ]
       @ [
           Case.case
             "refuses to start without its token for the index, and names the \
              variable its settings name"
-            (without_variable Qdrant.token_variable);
+            without_token;
         ]
       @ List.map
           (fun (what, path) ->
@@ -255,6 +287,18 @@ let tests implementations =
           required)
   @ cases ~category
       [
+        Case.case
+          "says in its log, once, that the knowledge base its settings name is \
+           confirmed, with its domain and the DID it names the Smelter by"
+          says_it_confirmed;
+        Case.case ~timeout:120.0
+          "gives up, and exits saying which address it is, when the gateway it \
+           is told of does not answer"
+          (gives_up [ "gatewayUrl" ]);
+        Case.case ~timeout:120.0
+          "gives up, and exits saying which address it is, when the issuer it \
+           is told of does not answer"
+          (gives_up [ "identity"; "issuer" ]);
         Case.case
           "asks its embedding provider again when it answers 404 as the \
            Smelter starts: the model is taken to be on its way"

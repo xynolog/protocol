@@ -262,6 +262,73 @@ let batch_fails (w : W.t) =
   Check.that "it has more points than one request carries"
     (List.length (resources w refused) > slice ())
 
+let turn_fails (w : W.t) =
+  let first = "the words quoted first" in
+  let together = [ "the words quoted next"; "the words quoted last" ] in
+  let resource =
+    W.created w
+      (Printf.sprintf "A text that holds %s.\n"
+         (String.concat ", " (first :: together)))
+      plain ~name:"Quoted three times"
+  in
+  indexed "the decision" w resource;
+  let said = List.length (W.output w) in
+  let before = Ollama_embed.mark w.provider in
+  (* The first annotation's request is accepted and not answered, and the one
+     after it fails. *)
+  Ollama_embed.script w.provider
+    [
+      Ollama_embed.Hold;
+      Ollama_embed.Fails (500, {|{"error":"the model failed"}|});
+    ];
+  let applied = W.annotated w resource first in
+  Run.eventually "the provider to be asked for the first quoted text's vector"
+    10.0 (fun () -> if Ollama_embed.held w.provider = 1 then Some () else None);
+  (* Two more are recorded while that one has its turn, so they are the next.
+     Their events have come once the Smelter has skipped a resource recorded
+     after them: they came before its own, on one stream, and skipping it asks
+     the provider nothing. *)
+  let unapplied = List.map (W.annotated w resource) together in
+  let skipped =
+    W.created w not_a_pdf pdf ~name:"Recorded after the annotations"
+  in
+  Check.like "the decision of what was recorded after them"
+    (`Assoc [ ("outcome", str "skipped") ])
+    (W.settled w skipped);
+  Ollama_embed.release w.provider;
+  (* One request carries both, and fails, and each event of that turn is
+     logged. *)
+  let events =
+    Run.eventually "a line of its output for each event of the turn that failed"
+      20.0 (fun () ->
+        match
+          logged_lines
+            (List.filteri (fun at _ -> at >= said) (W.output w))
+            "event-failed"
+            [
+              ("resourceId", resource);
+              ("provider", "ollama");
+              ("model", W.embedding_model);
+              ("status", "500");
+            ]
+        with
+        | _ :: _ :: _ as events -> Some events
+        | _ -> None)
+  in
+  Check.equal "how many lines there are" (`Int 2) (`Int (List.length events));
+  Check.equal "the requests"
+    (`List [ strs [ first ]; strs together ])
+    (`List (texts_since w before));
+  Check.that "the annotation that had its turn before them has its point"
+    (Qdrant.annotation_point w.index applied <> None);
+  (* What that turn left undone is found when the Smelter next starts. *)
+  W.restart w;
+  List.iter
+    (fun annotation ->
+      Check.that "each of the two has its point once it has started again"
+        (Qdrant.annotation_point w.index annotation <> None))
+    unapplied
+
 let tests implementations =
   in_world implementations "provider"
     ~category:[ "a Smelter, asking its embedding provider" ]
@@ -284,4 +351,8 @@ let tests implementations =
         "gives a resource no points when a request of its batch fails, and \
          finds the resource again when it next starts"
         batch_fails;
+      Case.case
+        "gives the annotations added while it was at work on the one before \
+         them one request, and when it fails, logs each one's event"
+        turn_fails;
     ]
