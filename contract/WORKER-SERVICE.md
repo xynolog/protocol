@@ -22,6 +22,11 @@ file `<case>.ml` there. The suite starts the service as a process and
 meets it only at its boundary, so the same cases judge every implementation. A
 rule marked "Held by no case" is one nothing checks.
 
+**What it logs.** Where a rule says a line is logged by a name, such as
+`claim-declined`, the line is the row of that name under `logged` in
+[`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml):
+its level, its words and the facts beside them.
+
 **What this document does not cover.** The budget of an Anthropic model whose
 `contextTokens` leave 64 tokens or fewer to read once its `maxOutputTokens`
 and the prompt are taken from them.
@@ -408,7 +413,7 @@ job is one unit for each of its `categories`.
   again, and one that used more than eight tenths makes it seven tenths the
   size. `size` is never under the lesser of `input` and 128, nor over the
   greater of `input` and `C − S − output`.
-  *Held by no case.*
+  *Held by `worker-service/on_anthropic`.*
 
 ### Anchoring
 
@@ -435,8 +440,15 @@ job is one unit for each of its `categories`.
   makes no annotation, and is counted in the job's `found` and in its `errors`
   ([D15](#committing-and-where-a-job-stands)). A proposal that is not an
   object with a string `exact`, and the other members its kind requires, is
-  no proposal: it is neither committed nor counted.
-  *Held by `worker-service/highlighting`, `worker-service/linking`, `worker-service/commenting`, `worker-service/anchoring`, `definitions/tables/annotations/reconcile_cases.ml`.*
+  no proposal: it is neither committed nor counted. The service logs a
+  proposal whose words are nowhere, `proposal-unfound`, `tag-unfound` in a
+  tagging job and `mention-unfound` in a linking one; an element of a linking
+  job's answer that is no proposal, `mention-malformed`; how many of the
+  elements of a commenting or a tagging job's answer are proposals,
+  `proposals-read`; and a span whose place may not be the one the model
+  meant, `anchored-in-doubt`: the first of several that nothing chose among,
+  or one that only a looser search found.
+  *Held by `worker-service/highlighting`, `worker-service/linking`, `worker-service/commenting`, `worker-service/anchoring`, `definitions/tables/annotations/reconcile_cases.ml`, and by `worker/tests/test_parsers.py`, `worker/tests/test_anchor_audit.py`, `worker/tests/test_detection.py` and `worker/tests/test_processors.py`, for what is logged.*
 - **D9.** A span on text is anchored by two selectors: a
   `TextPositionSelector`, the offsets of its first code point and of the one
   after its last; and a `TextQuoteSelector`, its `exact`, with `prefix` and
@@ -610,26 +622,31 @@ be written in, unless that is English.
   cannot be answered in words: an array of the `count` element, with a
   `num_predict` of 32. The count is the `count` of the answer's one element, a
   whole number of 0 or more. A mention whose `entityType` is not, character
-  for character, the type being asked for makes no annotation, and is counted
-  in the job's `found` and `errors`. A reference's body is a list of one
+  for character, the type being asked for makes no annotation, is logged,
+  `mention-of-another-type`, and is counted in the job's `found` and
+  `errors`. A reference's body is a list of one
   `TextualBody`: the entity type as `value`, `purpose` `tagging`, `format`
-  `text/plain`, and `language` as for a comment.
-  *Held by `worker-service/linking`, `worker-service/prompts`.*
+  `text/plain`, and `language` as for a comment. The service logs each type
+  as it begins it, `extraction-asked`, and each extraction's answer,
+  `extraction-answered`.
+  *Held by `worker-service/linking`, `worker-service/prompts`, and by `worker/tests/test_detection.py`, for what is logged.*
 - **K5.** An extraction that found fewer than half of what the count reports
   is taken to have missed mentions. Over a piece that cannot be cut smaller,
-  what was found is kept and committed all the same: the job's result counts
-  the piece in `underReportedPieces`, and its reports state, with the entity
-  type among the finished, the pieces kept so, what they found and what was
-  counted (`underReported`).
-  *Held by `worker-service/linking`.*
+  what was found is kept and committed all the same. The service logs the
+  piece, `piece-kept`; the job's result counts it in `underReportedPieces`,
+  and its reports state, with the entity type among the finished, the pieces
+  kept so, what they found and what was counted (`underReported`).
+  *Held by `worker-service/linking`, and by `worker/tests/test_chunk_plan.py`, for what is logged.*
 - **K6.** Over a piece that can be cut smaller, an extraction taken to have
   missed mentions is asked again in halves instead, as a piece whose answer
   was cut off is ([F6](#failures)). A count that fails, or answers no count,
   checks nothing: one cut off, one of no element or of more than one, and
   one whose element has no whole number of 0 or more as its `count` answer
-  none. What its piece found is kept, and the job's result counts the piece
-  in `uncheckedPieces`. A job whose provider checks no yield has none.
-  *Held by `worker-service/linking`.*
+  none. The service logs the first as `count-failed` and the others as
+  `count-unanswered`. What its piece found is kept, and the job's result
+  counts the piece in `uncheckedPieces`. A job whose provider checks no yield
+  has none.
+  *Held by `worker-service/linking`, and by `worker/tests/test_detection.py`, for what is logged.*
 - **K7.** A **tagging** job takes its `categories` one at a time, in the job's
   order, each over the whole text. Its prompt states the schema the dispatcher
   handed over with the job (its `name`, `description` and `domain`) and the
@@ -696,8 +713,11 @@ deterministic, so that no attempt is spent on them again.
   `transient`, `deterministic` or `withheld`, as
   [`definitions/tables/worker/failure_class_cases.ml`](../definitions/tables/worker/failure_class_cases.ml)
   gives each failure its own, and a failure the table gives none has no
-  class. After it the service claims again.
-  *Held by `worker-service/failures`.*
+  class. The service logs each failure, `job-failed`, one that stopped only
+  the settling of a job among them. A `job:fail` the gateway does not take is
+  logged too, `failure-unsent`, and is not sent again: the dispatcher's sweep
+  fails a job nothing more is heard of. After it the service claims again.
+  *Held by `worker-service/failures`, and by `worker/tests/test_held_job.py`, for what is logged.*
 - **F2.** A failure carries the checkpoint the job last stated
   ([D13 and D14](#committing-and-where-a-job-stands)): the cursor of each
   unit the job has begun, in `unitCursors`, a finished type's among them, and
@@ -732,7 +752,8 @@ deterministic, so that no attempt is spent on them again.
   `length`, Anthropic's `stop_reason` `max_tokens`) is not used, whatever it
   carried. Over a piece that cannot be cut smaller the same request is made a
   second time, and no more; cut off again, the job fails as deterministic.
-  *Held by `worker-service/failures`, `worker-service/on_anthropic`.*
+  The service logs the second asking, `piece-asked-again`.
+  *Held by `worker-service/failures`, `worker-service/on_anthropic`, and by `worker/tests/test_chunk_plan.py`, for what is logged.*
 - **F6.** A piece that can be cut smaller is asked again in halves when its
   answer is cut off: pieces of half the piece's own size, its tokens halved
   and rounded down, cut as [D4](#pieces) cuts them, each asked in turn, and
@@ -746,8 +767,9 @@ deterministic, so that no attempt is spent on them again.
   of one piece are all cut at one size, a short last half among them,
   whatever its own length. The piece after one asked a second time whole
   ([F5](#failures)), or kept as it was, is cut at the size that one was cut
-  at. No piece is cut under the size [D7](#pieces) never goes under.
-  *Held by `worker-service/halved`.*
+  at. No piece is cut under the size [D7](#pieces) never goes under. The
+  service logs each piece it halves, `piece-halved`.
+  *Held by `worker-service/halved`, and by `worker/tests/test_chunk_plan.py`, for what is logged.*
 - **F7.** A piece whose answer cannot be read, or is not had in time, is
   asked again in halves as [F6](#failures) says: one unreadable for a reason
   the provider does not state for as long as one cut off is, and any other
@@ -758,13 +780,15 @@ deterministic, so that no attempt is spent on them again.
   with no class, and the unit's cursor is not said
   ([WORKER-CONTRACT A5](./WORKER-CONTRACT.md#committing-annotations)).
   *Held by `worker-service/failures`.*
-- **F9.** A generation is given ten minutes. One not answered by then is
-  ended, and when no smaller piece is to be asked for instead
-  ([F6](#failures)) the job fails as transient. While a detection awaits a
-  generation, it reports where it stands again every fifteen seconds. On an
-  Anthropic engine the ten minutes are of every asking of the one generation
-  ([F10](#failures)) and of the waits between them.
-  *Held by no case.*
+- **F9.** A generation is given `inferenceTimeoutMs`
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)).
+  One not answered by then is ended, which the service logs,
+  `generation-out-of-time`, and when no smaller piece is to be asked for
+  instead ([F6](#failures)) the job fails as transient. While a detection
+  awaits a generation, it reports where it stands again every
+  `inferenceHeartbeatMs`. On an Anthropic engine the time is of every asking
+  of the one generation ([F10](#failures)) and of the waits between them.
+  *Held by `worker-service/highlighting`, for the report, and by `worker/tests/test_inference_call.py`, on a clock it moves, for the time and for what is logged.*
 - **F10.** An Anthropic engine asks again, within the attempt, for a request
   its provider refused with 408, 409, 429 or a status of 500 or more, and for
   one whose connection ended unanswered: the same request, twice more at
@@ -890,9 +914,10 @@ stopping place, and not at once.
   the request to the provider is not ended, and the job stops at the next of
   the places above. So a cancelled job holds its engine, and its provider goes
   on working on an answer nobody will use, until the model answers or the
-  ten-minute bound of [F9](#failures) ends the request. A cancellation can
-  take that long to take effect.
-  *Held by `worker-service/cancel`, `worker-service/on_anthropic`.*
+  bound of [F9](#failures) ends the request. A cancellation can take that long
+  to take effect, and so the service logs it as it arrives,
+  `cancel-requested`.
+  *Held by `worker-service/cancel`, `worker-service/on_anthropic`, and by `worker/tests/test_held_job.py`, for what is logged.*
 - **Q5.** A cancelled job reports no completion: no `complete-created` and no
   `complete-generated`. Once it has stopped it makes no progress report at
   all: a `mark` job, none after the checkpoint of the piece it stopped on; a
@@ -916,13 +941,17 @@ focused on a resource or on an annotation.
   job's `maxTokens`, or `generationStallAssumedTokensCount` in
   [`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml). The prompt is made of the
   job's `title`, `task`, `prompt`, `entityTypes`, languages, `structure` and
-  `cite`, and of its context. On an Ollama engine the request is
+  `cite`, and of its context. A `task` and a `structure` that are none
+  [`GenerationJobRequest`](../definitions/schemas/components/schemas/generation_job_request.ml)
+  names are put in it as they are written, and the service logs each,
+  `task-unknown` and `structure-unknown`; an empty `structure` asks for
+  none. On an Ollama engine the request is
   [D1](#the-request)'s with no `format`: the length is `num_predict`, and
   `num_ctx` is as [D3](#the-request) works it out. There a job whose prompt
   and length are together over the model's `contextTokens`, in tokens as
   [D3](#the-request) counts them, fails as deterministic, `over-window`, and
   the generation is not asked for.
-  *Held by `worker-service/yield`.*
+  *Held by `worker-service/yield`, and by `worker/tests/test_generation_prompts.py`, for what is logged.*
 - **Y3.** What the model answers is the document, less the white space at its
   ends and a code fence around it. When the model was cut off (Ollama's
   `done_reason` `length`, Anthropic's `stop_reason` `max_tokens`) the
@@ -940,15 +969,19 @@ focused on a resource or on an annotation.
   [`definitions/tables/worker/citation_cases.ml`](../definitions/tables/worker/citation_cases.ml) states
   both. An id the context did not show makes none, and neither does a mark
   without a claim whose source the context named only by its id: it is taken
-  out with the spaces and tabs before it.
-  *Held by `worker-service/yield`.*
+  out with the spaces and tabs before it. The service logs each citation it
+  does not make, by why: `citation-unshown`, `citation-annotation-unshown` and
+  `citation-unnamed`.
+  *Held by `worker-service/yield`, and by `worker/tests/test_citation_cases.py`, for what is logged.*
 - **Y5.** The document is uploaded to the gateway, `POST /resources`, as the
   job's `title` in `name`, its media type in `format`, at the job's
   `storageUri` as given, with the job's `jobId`, the `generator` of
   [G4](#the-agent), the job's `resourceId` as `sourceResourceId`, and, where
   the job has them, its `prompt` as `generationPrompt`, its `language` and its
-  `entityTypes`.
-  *Held by `worker-service/yield`.*
+  `entityTypes`. A `storageUri` whose extension is not its media type's is
+  used as given all the same, and the service logs it,
+  `extension-of-another-format`.
+  *Held by `worker-service/yield`, and by `worker/tests/test_held_job.py`, for what is logged.*
 - **Y6.** A job focused on a resource then commits, on that resource, one
   annotation that links it to what was made. It is an annotation of the
   resource as a whole, as
@@ -1232,10 +1265,11 @@ these for the Worker service, but the keys its document names.
   ([R2](#knowledge-bases)): the grant is gone, and no later claim there
   changes that. When it was the last knowledge base not refused, the service
   exits with status 1 ([R5](#knowledge-bases)). A claim refused for any other
-  reason refuses nothing: the engine claims at its next idle moment
+  reason refuses nothing: the service logs it, `claim-declined`, and the
+  engine claims at its next idle moment
   ([WORKER-CONTRACT C7](./WORKER-CONTRACT.md#claiming)).
-  *Held by `worker-service/stop`.*
+  *Held by `worker-service/stop`, and by `worker/tests/test_agent.py`, for what is logged.*
 - **P4.** A held job that stalls
   ([WORKER-CONTRACT V2](./WORKER-CONTRACT.md#liveness)) ends its knowledge
   base's work, which the service starts again ([R3](#knowledge-bases)).
-  *Held by no case.*
+  *Held by `worker/tests/test_agent.py` and `worker/tests/test_service.py`, on a clock they move.*
