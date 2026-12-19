@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 333
+let classified_on_the_model = 335
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -1801,6 +1801,62 @@ let () =
             { count with minimum = Some (-9007199254740992.) })))
     "/properties/retryCount: is an integer whose minimum is below \
      -9007199254740991, the least every SDK's numbers hold exactly";
+  refuses ~why:"has an integer with no maximum in a schema a table holds"
+    "mcp/tools.json"
+    (mcp_tool 21 (fun t ->
+         {
+           t with
+           result =
+             some "result"
+               (function
+                 | Tables.Mcp_tools.Members m ->
+                     Tables.Mcp_tools.Members
+                       {
+                         members =
+                           named "reached"
+                             (function
+                               | Tables.Mcp_tools.Result_own r ->
+                                   Tables.Mcp_tools.Result_own
+                                     {
+                                       r with
+                                       own =
+                                         keywords
+                                           (fun own ->
+                                             { own with maximum = None })
+                                           r.own;
+                                     }
+                               | _ -> failwith "not the tool's own")
+                             m.members;
+                       }
+                 | _ -> failwith "no members")
+               t.result;
+         }))
+    "/tools/21/result/members/reached/own: is an integer with no maximum: \
+     every integer states one, 9007199254740991 at the most";
+  refuses ~why:"bounds a number a model answers with"
+    "worker/answer-formats.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           worker_answer_formats =
+             {
+               t.worker_answer_formats with
+               formats =
+                 nth 5
+                   (fun (f : Tables.Worker_answer_formats.formats_item) ->
+                     {
+                       f with
+                       element =
+                         keywords
+                           (property "count" (fun count ->
+                                { count with minimum = Some 0. }))
+                           f.element;
+                     })
+                   t.worker_answer_formats.formats;
+             };
+         }))
+    "/formats/5/element/properties/count: states minimum, and a schema a model \
+     is held to bounds no number: not every provider takes one that does";
   refuses ~why:"lacks a path item a document names" "openapi.json"
     (fun (spec : Spec.t) ->
       { spec with path_items = without "paths/get-health.json" spec.path_items })

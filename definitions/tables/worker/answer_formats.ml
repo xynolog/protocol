@@ -106,15 +106,13 @@ let v =
             name = "count";
             about =
               "The count a linking job asks of a piece beside its extraction: \
-               how many mentions of the type it holds (K4).";
+               how many mentions of the type it holds (K4). It states no \
+               `minimum` and no `maximum`, which not every provider takes in a \
+               schema: the Worker reads a whole number of 0 or more, and \
+               anything else as no count (K6).";
             element =
               Author.schema ~type_:[ Object ]
-                ~properties:
-                  [
-                    ( "count",
-                      Author.schema ~type_:[ Integer ] ~minimum:0.
-                        ~maximum:9007199254740991. () );
-                  ]
+                ~properties:[ ("count", Author.schema ~type_:[ Integer ] ()) ]
                 ~required:[ "count" ]
                 ~additional_properties:(Boolean_schema false) ();
           };
