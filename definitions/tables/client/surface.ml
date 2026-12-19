@@ -8134,10 +8134,11 @@ let v =
             docs =
               "The first fault a body has as a component schema, and what \
                every SDK says of it as it refuses it, in the words of \
-               definitions/tables/client/fault_words.ml: for an SDK whose HTTP \
-               transport is a package of its own, which reads its answers and \
-               holds its stream's frames by them. Held by the table of what \
-               each schema requires (the consumer-owned generator).";
+               definitions/tables/client/fault_words.ml. Every SDK makes the \
+               fault and what is said of it public, so that a service refuses \
+               its settings document, and a transport an answer or a stream's \
+               frame, in the same words. Held by the table of what each schema \
+               requires (the consumer-owned generator).";
             members =
               [
                 Function { member = "faultSaid"; named = None };
