@@ -525,8 +525,9 @@ let v =
           {
             name = "not-an-object";
             situation =
-              "An answer whose body is not a JSON object, so that it states no \
-               text and no reason the model stopped, which is then `unknown`.";
+              "An answer given whole, and not as a stream, whose body is not a \
+               JSON object, so that it states no text and no reason the model \
+               stopped, which is then `unknown`.";
             detail = "the provider's answer is not a JSON object";
           };
           {
@@ -941,9 +942,9 @@ let v =
             name = "not-an-object";
             level = Error;
             situation =
-              "An answer whose body is not a JSON object (`details`' \
-               `not-an-object`): `{provider}` is the provider, and `{model}` \
-               the model.";
+              "An answer given whole, and not as a stream, whose body is not a \
+               JSON object (`details`' `not-an-object`): `{provider}` is the \
+               provider, and `{model}` the model.";
             message = "The provider's answer is not a JSON object";
             fields = [ ("provider", "{provider}"); ("model", "{model}") ];
             carries = [];

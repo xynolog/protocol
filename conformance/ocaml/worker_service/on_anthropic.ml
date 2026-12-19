@@ -650,6 +650,7 @@ let yield_empty (w : W.t) =
   Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
   said_nothing served [ "job:complete" ]
 
+(* 300 tokens, which is asked for whole: no stream is read. *)
 let yield_no_object body (w : W.t) =
   let job = yield_job w.own "anthropic-yield-no-object" "yield-markdown" in
   Anthropic.script w.anthropic [ Anthropic.Body body ];
@@ -994,12 +995,12 @@ let tests implementations =
            uploads nothing"
           yield_empty;
         case
-          "fails a yield job whose provider answers what is no JSON, with no \
-           class, and uploads nothing"
+          "fails a yield job whose provider, asked for an answer whole, \
+           answers what is no JSON, with no class, and uploads nothing"
           (yield_no_object "<html>");
         case
-          "fails a yield job whose provider answers JSON that is no object, \
-           with no class, and uploads nothing"
+          "fails a yield job whose provider, asked for an answer whole, \
+           answers JSON that is no object, with no class, and uploads nothing"
           (yield_no_object "[]");
         case
           "fails a job as withheld, having asked once, when the provider \

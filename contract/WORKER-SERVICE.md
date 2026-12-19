@@ -837,9 +837,10 @@ deterministic, so that no attempt is spent on them again.
   *Held by `worker-service/failures`, `worker-service/on_anthropic`, and by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **F4.** An answer that cannot be read, from a model that finished, has no
   class, `unreadable`: one that is not JSON, one that is JSON and not an
-  array, and one with nothing in it. So has an answer whose body is not a
-  JSON object: its detail is `not-an-object`, and its `{stopReason}` is
-  `unknown`. So has an answer that holds more than the one asked for,
+  array, and one with nothing in it. So has an answer given whole, and not as
+  a stream ([Y9](#generation)), whose body is not a JSON object: its detail is
+  `not-an-object`, and its `{stopReason}` is `unknown`. So has an answer that
+  holds more than the one asked for,
   `several`, and an OpenAI engine's that is JSON and not the object asked for,
   `no-elements` ([D24](#the-request)). The job fails so only once smaller pieces
   have been asked about as [F7](#failures) says: over a text that fits one
