@@ -555,12 +555,20 @@ let given_up (w : W.t) =
   Ollama.script w.ollama [ answer broken; answer broken; answer broken ];
   let served = W.start w in
   let said = fails w served job ~asks:3 "pdf-uncompiled" [] in
-  (* The three sources are one, and the compiler says the same of each: what
-     it said is handed back whole. *)
+  (* The three sources are one, and the compiler says the same of each but for
+     the line that names its file, which is in a directory of its own: what it
+     said is handed back whole. *)
+  let without_its_file said =
+    strs
+      (List.filter
+         (fun line -> not (Re.execp (Re.compile (Re.str "\u{250c}")) line))
+         (String.split_on_char '\n' said))
+  in
   List.iter
     (fun n ->
-      Check.equal "what the compiler said, as the model is handed it" (str said)
-        (str (asked_to_repair w n broken_source)))
+      Check.equal "what the compiler said, as the model is handed it"
+        (without_its_file said)
+        (without_its_file (asked_to_repair w n broken_source)))
     [ 1; 2 ];
   ignore
     (expect_logged served "pdf-repaired"
