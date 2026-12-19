@@ -202,7 +202,7 @@ anchored text from the gateway's `GET /resources/{id}/anchored-text`.
   in the index and nothing in a view.** Connecting to the graph database
   makes no constraint and no index there, and connecting to the vector index
   makes no collection and no payload index.
-  *Held by `librarian/tests/test_census.py`, and by `images/shared/python/graph/tests/neo4j_live.py` and `images/shared/python/vectors/tests/qdrant_live.py`, for the two readers against a database.*
+  *Held by `librarian/tests/test_census.py`, and by `images/packages/rust/graph-drivers/examples/neo4j_live.rs`, `images/shared/python/graph/tests/neo4j_live.py` and `images/shared/python/vectors/tests/qdrant_live.py`, for the two readers against a database.*
 - **It reads the index of the knowledge base it serves, and no other's:** the
   collections named from that knowledge base's DID, as
   [SMELTER.md](./SMELTER.md#the-index) states. A Qdrant that holds other
@@ -399,7 +399,7 @@ search as what each store answers and the page that follows, and is the rule.
   name answers the text: a name that is the text, then one that begins with
   it, then one that has every word of it, then the rest; within each, the
   newest first, and by id where two were made at one moment.
-  *Held by `librarian/tests/test_search_cases.py` and `librarian/search`, and by `images/shared/python/graph/tests/store_cases.py`, for what matches and the order.*
+  *Held by `librarian/tests/test_search_cases.py` and `librarian/search`, and by `images/packages/rust/graph-drivers/tests/store_cases/mod.rs` and `images/shared/python/graph/tests/store_cases.py`, for what matches and the order.*
 - **A graph that fails fails the search,** on the failure channel.
   *Held by `librarian/tests/test_search_cases.py`.*
 - **Where the graph's total is more than 0, or the offset is more than 0,
