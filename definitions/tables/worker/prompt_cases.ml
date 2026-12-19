@@ -13,13 +13,15 @@ let v =
          before changing an implementation. WHAT A CASE STATES. `name` names \
          the prompt. `job` is the kind of job that asks it, and `params` what \
          that job was created with: a `mark` job's MarkJobParams, a `yield` \
-         job's GenerationJobParams. `schema` is the tag schema the Dispatcher \
-         hands a tagging job beside them (JobParams). `asks` is the row of \
-         definitions/tables/worker/answer_formats.ml the answer is asked for \
-         in; a generation asks for none. `about` is the one entity type a \
-         linking prompt asks of (K4), or the one category a tagging prompt \
-         does (K7). `piece` is the text the prompt carries: the job's text, or \
-         the piece of it the chunk plan cut \
+         job's GenerationJobParams. `repair` is what a generation asked again \
+         hands back to its model (Y12): the source that did not compile, and \
+         what the compiler said of it. `schema` is the tag schema the \
+         Dispatcher hands a tagging job beside them (JobParams). `asks` is the \
+         row of definitions/tables/worker/answer_formats.ml the answer is \
+         asked for in; a generation asks for none. `about` is the one entity \
+         type a linking prompt asks of (K4), or the one category a tagging \
+         prompt does (K7). `piece` is the text the prompt carries: the job's \
+         text, or the piece of it the chunk plan cut \
          (definitions/tables/worker/chunk_plan_cases.ml), or, for a \
          generation, what of its context it carries. `prompt` is the prompt: \
          lines are parted by a line feed, and it ends with no line feed. \
@@ -3658,6 +3660,7 @@ let v =
                           ("metadata", `Assoc []);
                         ] );
                   ];
+              repair = None;
               piece =
                 "Ada Lovelace published the first program in 1843 — a method \
                  for computing Bernoulli numbers on the Analytical Engine.\n\n\
@@ -3809,6 +3812,7 @@ let v =
                           ("metadata", `Assoc []);
                         ] );
                   ];
+              repair = None;
               piece =
                 "Ada Lovelace published the first program in 1843 — a method \
                  for computing Bernoulli numbers on the Analytical Engine.\n\n\
@@ -3941,6 +3945,7 @@ let v =
                           ("metadata", `Assoc []);
                         ] );
                   ];
+              repair = None;
               piece =
                 "Ada Lovelace published the first program in 1843 — a method \
                  for computing Bernoulli numbers on the Analytical Engine.\n\n\
@@ -4110,6 +4115,7 @@ let v =
                           ("metadata", `Assoc []);
                         ] );
                   ];
+              repair = None;
               piece =
                 "...on the Analytical Engine.\n\n\n\
                  **[Charles Babbage]**\n\
@@ -4142,6 +4148,311 @@ let v =
                       context_length = 8192;
                       options =
                         { num_predict = 500; num_ctx = 762; temperature = 0.7 };
+                    };
+                ];
+            };
+          Yield
+            {
+              why =
+                "a yield job for a PDF in sections, which the model writes as \
+                 Typst, focused on a resource whose name has punctuation, \
+                 citing its sources";
+              name = "yield-pdf";
+              params =
+                `Assoc
+                  [
+                    ("title", `String "The Analytical Engine");
+                    ( "storageUri",
+                      `String "file://generated/analytical-engine.pdf" );
+                    ("prompt", `String "Write one section.");
+                    ("language", `String "en");
+                    ("temperature", `Float 0.2);
+                    ("maxTokens", `Int 300);
+                    ("structure", `String "sections");
+                    ("cite", `Bool true);
+                    ("outputMediaType", `String "application/pdf");
+                    ( "context",
+                      `Assoc
+                        [
+                          ( "focus",
+                            `Assoc
+                              [
+                                ("kind", `String "resource");
+                                ( "resource",
+                                  `Assoc
+                                    [
+                                      ("@context", `String "https://schema.org");
+                                      ("@id", `String "res-ws-yield-source");
+                                      ( "name",
+                                        `String "Notes on the engine (1843)" );
+                                      ( "representations",
+                                        `List
+                                          [
+                                            `Assoc
+                                              [
+                                                ( "mediaType",
+                                                  `String "text/markdown" );
+                                                ( "storageUri",
+                                                  `String
+                                                    "file://worker-service/res-ws-yield-source"
+                                                );
+                                                ("rel", `String "original");
+                                              ];
+                                          ] );
+                                    ] );
+                                ( "content",
+                                  `Assoc
+                                    [
+                                      ( "main",
+                                        `String
+                                          "Ada Lovelace published the first \
+                                           program in 1843 — a method for \
+                                           computing Bernoulli numbers on the \
+                                           Analytical Engine.\n\n\
+                                           Charles Babbage designed the engine \
+                                           in London, but it was never built. \
+                                           Lovelace argued that the engine \
+                                           could manipulate symbols as well as \
+                                           numbers; nobody tested that claim \
+                                           for a century.\n\n\
+                                           The program was naïve by later \
+                                           standards, and London ignored it. \
+                                           London was wrong.\n" );
+                                      ("related", `Assoc []);
+                                    ] );
+                              ] );
+                          ( "graph",
+                            `Assoc [ ("nodes", `List []); ("edges", `List []) ]
+                          );
+                          ("metadata", `Assoc []);
+                        ] );
+                  ];
+              repair = None;
+              piece =
+                "Ada Lovelace published the first program in 1843 — a method \
+                 for computing Bernoulli numbers on the Analytical Engine.\n\n\
+                 Charles Babbage designed the engine in London, but it was \
+                 never built. Lovelace argued that the engine could manipulate \
+                 symbols as well as numbers; nobody tested that claim for a \
+                 century.\n\n\
+                 The program was naïve by later standards, and London ignored \
+                 it. London was wrong.\n";
+              prompt =
+                "Generate a concise, informative resource about \"The \
+                 Analytical Engine\".\n\
+                 Instruction: Write one section.\n\n\n\
+                 Resource context:\n\
+                 - Resource: Notes on the engine (1843) [res-ws-yield-source]\n\n\
+                 Resource content:\n\
+                 ---\n\
+                 Ada Lovelace published the first program in 1843 — a method \
+                 for computing Bernoulli numbers on the Analytical Engine.\n\n\
+                 Charles Babbage designed the engine in London, but it was \
+                 never built. Lovelace argued that the engine could manipulate \
+                 symbols as well as numbers; nobody tested that claim for a \
+                 century.\n\n\
+                 The program was naïve by later standards, and London ignored \
+                 it. London was wrong.\n\n\
+                 ---\n\n\
+                 Requirements:\n\
+                 - Aim for approximately 300 tokens of content\n\
+                 - Be factual and informative\n\
+                 - Organize the content into titled sections (= Heading) with \
+                 well-structured paragraphs\n\
+                 - Ground every claim in the provided context. Cite each claim \
+                 by wrapping its words, where they stand in your sentence, as \
+                 [[<id>: the claim's words]], where <id> is an id shown in \
+                 square brackets in the context above (for a passage labeled \
+                 [abc], write [[abc: the words that passage supports]]). A \
+                 claim drawn from several passages lists their ids, separated \
+                 by commas: [[abc,def: the claim's words]]. Wrap only the \
+                 words a source supports, cite each source once per claim, and \
+                 cite only ids that appear in the context. Prefer wrapping \
+                 words: a bare [[<id>]] is replaced by that source's name, so \
+                 write one only where the source's name belongs in your \
+                 sentence.\n\
+                 - Write the response as Typst markup (the Typst typesetting \
+                 language — not markdown, not LaTeX)\n\
+                 - Headings are written as = Heading (deeper levels == \
+                 Subheading); everything else is plain prose paragraphs\n\
+                 - Do not emit markdown syntax or code fences";
+              requests =
+                [
+                  Ollama
+                    {
+                      context_length = 8192;
+                      options =
+                        { num_predict = 300; num_ctx = 873; temperature = 0.2 };
+                    };
+                  Anthropic
+                    {
+                      max_input_tokens = 200000;
+                      max_output_tokens = 64000;
+                      max_tokens = 300;
+                      stream = false;
+                    };
+                ];
+            };
+          Yield
+            {
+              why =
+                "the same job, asked again with the source the compiler \
+                 refused and what the compiler said of it";
+              name = "yield-pdf-repair";
+              params =
+                `Assoc
+                  [
+                    ("title", `String "The Analytical Engine");
+                    ( "storageUri",
+                      `String "file://generated/analytical-engine.pdf" );
+                    ("prompt", `String "Write one section.");
+                    ("language", `String "en");
+                    ("temperature", `Float 0.2);
+                    ("maxTokens", `Int 300);
+                    ("structure", `String "sections");
+                    ("cite", `Bool true);
+                    ("outputMediaType", `String "application/pdf");
+                    ( "context",
+                      `Assoc
+                        [
+                          ( "focus",
+                            `Assoc
+                              [
+                                ("kind", `String "resource");
+                                ( "resource",
+                                  `Assoc
+                                    [
+                                      ("@context", `String "https://schema.org");
+                                      ("@id", `String "res-ws-yield-source");
+                                      ( "name",
+                                        `String "Notes on the engine (1843)" );
+                                      ( "representations",
+                                        `List
+                                          [
+                                            `Assoc
+                                              [
+                                                ( "mediaType",
+                                                  `String "text/markdown" );
+                                                ( "storageUri",
+                                                  `String
+                                                    "file://worker-service/res-ws-yield-source"
+                                                );
+                                                ("rel", `String "original");
+                                              ];
+                                          ] );
+                                    ] );
+                                ( "content",
+                                  `Assoc
+                                    [
+                                      ( "main",
+                                        `String
+                                          "Ada Lovelace published the first \
+                                           program in 1843 — a method for \
+                                           computing Bernoulli numbers on the \
+                                           Analytical Engine.\n\n\
+                                           Charles Babbage designed the engine \
+                                           in London, but it was never built. \
+                                           Lovelace argued that the engine \
+                                           could manipulate symbols as well as \
+                                           numbers; nobody tested that claim \
+                                           for a century.\n\n\
+                                           The program was naïve by later \
+                                           standards, and London ignored it. \
+                                           London was wrong.\n" );
+                                      ("related", `Assoc []);
+                                    ] );
+                              ] );
+                          ( "graph",
+                            `Assoc [ ("nodes", `List []); ("edges", `List []) ]
+                          );
+                          ("metadata", `Assoc []);
+                        ] );
+                  ];
+              repair =
+                Some
+                  {
+                    error =
+                      "error: unclosed delimiter\n\
+                      \  ┌─ doc.typ:3:14\n\
+                      \  │\n\
+                       3 │ It was never [built.\n\
+                      \  │              ^\n";
+                    source = "= The Analytical Engine\n\nIt was never [built.";
+                  };
+              piece =
+                "Ada Lovelace published the first program in 1843 — a method \
+                 for computing Bernoulli numbers on the Analytical Engine.\n\n\
+                 Charles Babbage designed the engine in London, but it was \
+                 never built. Lovelace argued that the engine could manipulate \
+                 symbols as well as numbers; nobody tested that claim for a \
+                 century.\n\n\
+                 The program was naïve by later standards, and London ignored \
+                 it. London was wrong.\n";
+              prompt =
+                "Generate a concise, informative resource about \"The \
+                 Analytical Engine\".\n\
+                 Instruction: Write one section.\n\n\
+                 Your previous attempt failed to compile. Fix the error and \
+                 return the complete corrected document — full source, not a \
+                 diff.\n\
+                 Compile error:\n\
+                 error: unclosed delimiter\n\
+                \  ┌─ doc.typ:3:14\n\
+                \  │\n\
+                 3 │ It was never [built.\n\
+                \  │              ^\n\n\
+                 Previous source:\n\
+                 = The Analytical Engine\n\n\
+                 It was never [built.\n\n\n\
+                 Resource context:\n\
+                 - Resource: Notes on the engine (1843) [res-ws-yield-source]\n\n\
+                 Resource content:\n\
+                 ---\n\
+                 Ada Lovelace published the first program in 1843 — a method \
+                 for computing Bernoulli numbers on the Analytical Engine.\n\n\
+                 Charles Babbage designed the engine in London, but it was \
+                 never built. Lovelace argued that the engine could manipulate \
+                 symbols as well as numbers; nobody tested that claim for a \
+                 century.\n\n\
+                 The program was naïve by later standards, and London ignored \
+                 it. London was wrong.\n\n\
+                 ---\n\n\
+                 Requirements:\n\
+                 - Aim for approximately 300 tokens of content\n\
+                 - Be factual and informative\n\
+                 - Organize the content into titled sections (= Heading) with \
+                 well-structured paragraphs\n\
+                 - Ground every claim in the provided context. Cite each claim \
+                 by wrapping its words, where they stand in your sentence, as \
+                 [[<id>: the claim's words]], where <id> is an id shown in \
+                 square brackets in the context above (for a passage labeled \
+                 [abc], write [[abc: the words that passage supports]]). A \
+                 claim drawn from several passages lists their ids, separated \
+                 by commas: [[abc,def: the claim's words]]. Wrap only the \
+                 words a source supports, cite each source once per claim, and \
+                 cite only ids that appear in the context. Prefer wrapping \
+                 words: a bare [[<id>]] is replaced by that source's name, so \
+                 write one only where the source's name belongs in your \
+                 sentence.\n\
+                 - Write the response as Typst markup (the Typst typesetting \
+                 language — not markdown, not LaTeX)\n\
+                 - Headings are written as = Heading (deeper levels == \
+                 Subheading); everything else is plain prose paragraphs\n\
+                 - Do not emit markdown syntax or code fences";
+              requests =
+                [
+                  Ollama
+                    {
+                      context_length = 8192;
+                      options =
+                        { num_predict = 300; num_ctx = 962; temperature = 0.2 };
+                    };
+                  Anthropic
+                    {
+                      max_input_tokens = 200000;
+                      max_output_tokens = 64000;
+                      max_tokens = 300;
+                      stream = false;
                     };
                 ];
             };

@@ -391,6 +391,35 @@ let v =
                asked for are together over the context window of '{model}' \
                ({contextTokens} tokens)";
           };
+          {
+            name = "pdf-cut-off";
+            situation =
+              "A yield job to PDF whose model was cut off in a source that \
+               does not compile (Y12): `{maxTokens}` is the tokens asked for, \
+               in decimal digits, and `{said}` what the compiler said, which \
+               varies.";
+            error =
+              "Generation stopped at the maxTokens ceiling ({maxTokens} \
+               tokens) and the cut-off Typst source does not compile — repair \
+               cannot help; raise maxTokens. Compile error: {said}";
+          };
+          {
+            name = "pdf-uncompiled";
+            situation =
+              "A yield job to PDF whose source did not compile, and neither \
+               did either repair of it (Y12): `{said}` is what the compiler \
+               said of the last, which varies.";
+            error = "Typst compilation failed after 2 repair attempts: {said}";
+          };
+          {
+            name = "output-too-large";
+            situation =
+              "A yield job that made a document of more than 209715200 bytes \
+               (Y14): `{bytes}` is how many it is, in decimal digits.";
+            error =
+              "Generated artifact exceeds the output byte budget: {bytes} \
+               bytes > 209715200. Refusing a runaway generation.";
+          };
         ];
       factory =
         [
@@ -755,6 +784,88 @@ let v =
             message = "Limits report could not be sent";
             fields = [ ("operation", "{operation}") ];
             carries = [ "error" ];
+          };
+          {
+            name = "pdf-repaired";
+            level = Warn;
+            situation =
+              "A PDF's source the compiler refused, handed back to the model \
+               (Y12): `{attempt}` is which repair it is, `1` or `2`. `error` \
+               is what the compiler said, or its first 500 code points.";
+            message = "Typst compile failed — feeding the error back for repair";
+            fields = [ ("attempt", "{attempt}") ];
+            carries = [ "error" ];
+          };
+          {
+            name = "citations-unmarked";
+            level = Warn;
+            situation =
+              "A PDF whose source compiles, and does not with each claim's end \
+               marked, so that it is uploaded without its citations (Y13): \
+               `{citations}` is how many there were, in decimal digits. \
+               `error` is what the compiler said, or its first 500 code \
+               points.";
+            message =
+              "PDF citations dropped — the source does not compile with each \
+               claim's end marked";
+            fields = [ ("citations", "{citations}") ];
+            carries = [ "error" ];
+          };
+          {
+            name = "citation-unlanded";
+            level = Warn;
+            situation =
+              "A citation of a PDF the compiler gives no point for (Y13): \
+               `{citedResourceId}` is the resource it cites. `exactPreview` is \
+               its claim, or the claim's first 80 code points.";
+            message =
+              "PDF citation dropped — the compiler gave no point on its page \
+               for where the claim ended";
+            fields = [ ("citedResourceId", "{citedResourceId}") ];
+            carries = [ "exactPreview" ];
+          };
+          {
+            name = "pdf-text-absent";
+            level = Warn;
+            situation =
+              "A PDF the job made whose text is not to be had, so that none of \
+               its citations is made (Y15): `{jobId}` is the job, \
+               `{resourceId}` the PDF's resource, and `{citations}` how many \
+               there were, in decimal digits. `reason` says why: the answer's \
+               `declined`, or its `kind` where it states none, or the \
+               failure's words where the asking failed.";
+            message =
+              "PDF citations dropped — the generated artifact's text is not to \
+               be had";
+            fields =
+              [
+                ("jobId", "{jobId}");
+                ("resourceId", "{resourceId}");
+                ("citations", "{citations}");
+              ];
+            carries = [ "reason" ];
+          };
+          {
+            name = "citation-unfound";
+            level = Warn;
+            situation =
+              "A citation whose claim is not in the PDF's text where the \
+               compiler says it ended (Y16): `{jobId}` is the job, \
+               `{resourceId}` the PDF's resource, `{citedResourceId}` the \
+               resource it cites, and `{landedPage}` the page the compiler \
+               says, in decimal digits. `exactPreview` is the claim, or its \
+               first 80 code points.";
+            message =
+              "PDF citation dropped — the claim is not in the rendered text \
+               where the compiler says it ended";
+            fields =
+              [
+                ("jobId", "{jobId}");
+                ("resourceId", "{resourceId}");
+                ("citedResourceId", "{citedResourceId}");
+                ("landedPage", "{landedPage}");
+              ];
+            carries = [ "exactPreview" ];
           };
         ];
     }

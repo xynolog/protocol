@@ -200,6 +200,7 @@ What the files share is [`support.ml`](support.ml).
 | `resume` | [`resume.ml`](resume.ml) | D13 to D15, D18, U1 to U3 |
 | `cancel` | [`cancel.ml`](cancel.ml) | Q1 to Q5 |
 | `yield` | [`yield.ml`](yield.ml) | J3, Y1 to Y8 |
+| `yield_pdf` | [`yield_pdf.ml`](yield_pdf.ml) | Y10 to Y13, Y15 to Y18, Q3 |
 | `exported` | [`exported.ml`](exported.ml) | T1 to T4 |
 | `environment` | [`environment.ml`](environment.ml) | E1 to E11 |
 | `output` | [`output.ml`](output.ml) | O1 |
@@ -219,7 +220,10 @@ hide.
 | A stream that ends partway | Not written: the stand-in Anthropic ends a connection only before it answers |
 | A wait of two minutes that is waited, and a wait stated as a date (F11) | A case cannot wait two minutes. `on_anthropic.ml` holds a wait of two seconds as waited, and one of two minutes and a second as not waited, by `retry-after` and by `retry-after-ms`. The edge and the date are held by each driver's own tests, which move a clock |
 | A request of Anthropic refused with 408 or 409 (F10) | Not written. `on_anthropic.ml` holds 429, 500, 529 and a connection that ends as asked for three times, and 400 as asked for once. A 409 is asked for three times and then fails its job as deterministic ([F3](../../../contract/WORKER-SERVICE.md#failures)): whether both are meant is not settled |
-| A `yield` job to PDF, and the citations of a generated PDF | It needs the `typst` binary in the suite's environment |
+| Whether a Smelter reads a made PDF as `yield_pdf.ml` has it read (Y15, Y16) | The case states the Smelter's answer: the words and the rectangles a Smelter read out of that PDF, as the `typst` 0.15.1 of the service's image laid it out. A service with another `typst` may lay it out otherwise, and then the case is measured again |
+| A compiler that cannot be run, or that leaves no PDF (Y11) | The suite starts the service with the compiler its image has |
+| Which PDF of a source that cites is uploaded, the one compiled with its marks or the one without (Y13) | A mark draws nothing, and moves the letters beside it by a fraction of a point: the two read alike |
+| A document over 209715200 bytes (Y14) | Not written: the model's answer, or the PDF made of it, would be that large |
 | A real dispatcher, Archivist or Smelter | The suite stands in for them, so that it can hand a service answers a correct one never gives and see every message |
 | How long a knowledge base in trouble waits after its first start again, and its ceiling (R3) | The first wait is stated in the log and held as waited; the doubling and `maxReconnectMs` take seconds to a minute that a case cannot shorten. The consumer repository holds them, on a clock it moves |
 | A knowledge base whose confirmation is not answered in time, or is answered that nothing answers it for as long as it is asked again (R1, R3) | The request's deadline is the SDK's `busRequestTimeoutMs`, thirty seconds, and asking again while nothing answers takes about five and a half minutes, neither of which a case can shorten. The suite answers `browse:kb-requested` from the start, so the gateway never answers that nothing does. `knowledge_bases.ml` holds a confirmation held unanswered for less, and, as the trouble that is started again, a grant its issuer answers 503 or ends unanswered; the consumer repository holds the asking again, on a clock it moves |
