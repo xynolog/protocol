@@ -53,11 +53,12 @@ own disk; the port its health answers on; and how it logs. Whoever starts a Weav
 it: the launcher for the Weaver it starts, and anyone else to the same schema.
 
 - **Started with no `--config`, with a path it cannot read, or with a document
-  that is not the schema's, it refuses to start,** and says which. A document
-  that is not the schema's is refused, as `invalid` under `boot` in
-  [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml),
-  for its first fault, by the way to the member at fault and why it is one,
-  and never by a value found there. *Held by `weaver/tests/test_service.py` and `weaver/boot`.*
+  that is not the schema's, it refuses to start,** and says which: `unnamed`,
+  `unreadable`, `not-json` or `invalid` under `boot` in
+  [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
+  A document that is not the schema's is refused for its first fault, by the
+  way to the member at fault and why it is one, and never by a value found
+  there. *Held by `weaver/tests/test_service.py` and `weaver/boot`.*
 
 - **A graph that lives in one process's memory is refused.** It could not be
   shared with a reader of the graph. *Held by `weaver/boot`.*

@@ -3,11 +3,10 @@
    reports, the settings it refuses to start on, what it refuses to start
    without, that it refuses to start where its settings name another
    knowledge base than the one at its gateway, and that a gateway it cannot
-   reach ends it. A refusal of a document that is not its schema's is held to
-   the words of definitions/tables/service_environment/boot_refusals.ml's
-   `invalid`, and any other to what WEAVER.md says of it, and not to any
-   words: definitions/tables/weaver/messages.ml states the words of some
-   alone. *)
+   reach ends it. A refusal of its document (none named, one it cannot read,
+   one that is not JSON, one that is not its schema's) is held to the words of
+   definitions/tables/service_environment/boot_refusals.ml, and any other to
+   what WEAVER.md says of it, and not to any words. *)
 
 open Xynolog_conformance
 open Support
@@ -87,10 +86,13 @@ let matches pattern output =
     (Printf.sprintf "its output matches /%s/:\n%s" pattern output)
     (Check.matches_re pattern output)
 
+(* It says the refusal [name] of its document, in its line. *)
+let says ?fault name fill =
+  Boot_refusals.holds ~line:true ?fault ~service:Weaver ~schema:"WeaverConfig"
+    name fill
+
 (* Its document's first fault is the member at [way], which it lacks. *)
-let lacks way =
-  Boot_refusals.holds ~line:true ~fault:(Boot_refusals.lacks way)
-    ~service:Weaver ~schema:"WeaverConfig" "invalid" []
+let lacks way = says ~fault:(Boot_refusals.lacks way) "invalid" []
 
 let never value output =
   Check.that
@@ -112,16 +114,19 @@ let without_config (w : W.t) =
       ( "started with no --config",
         Some (fun _ -> []),
         w.base,
-        [ contains "--config" ] );
+        [ says "unnamed" [] ] );
       ( "started with --config and no path",
         Some (fun _ -> [ "--config" ]),
         w.base,
-        [ contains "--config" ] );
+        [ says "unnamed" [] ] );
     ]
 
 let unreadable (w : W.t) =
   let path = unused_path () in
-  refuses ~args:(fun _ -> [ "--config"; path ]) w w.base [ contains path ]
+  refuses
+    ~args:(fun _ -> [ "--config"; path ])
+    w w.base
+    [ says "unreadable" [ ("path", path) ] ]
 
 let not_json (w : W.t) =
   let path = unused_path () in
@@ -130,7 +135,10 @@ let not_json (w : W.t) =
   Fun.protect
     ~finally:(fun () -> Sys.remove path)
     (fun () ->
-      refuses ~args:(fun _ -> [ "--config"; path ]) w w.base [ contains path ])
+      refuses
+        ~args:(fun _ -> [ "--config"; path ])
+        w w.base
+        [ says "not-json" [ ("path", path) ] ])
 
 let lacking_a_member (w : W.t) =
   refuses w

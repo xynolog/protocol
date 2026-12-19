@@ -98,9 +98,9 @@ their order.
   (either half), no password for the graph database, a graph that lives in
   one process's memory, settings that name another knowledge base than the
   one at its gateway (named both by their DIDs), a gateway that does not
-  answer. A document that is not its schema's is refused in the words of
-  [`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml)'s
-  `invalid`, its fault in those of
+  answer. The first four, which are of its document, are held to the words of
+  [`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml),
+  a document's fault to those of
   [`definitions/tables/client/fault_words.ml`](../../../definitions/tables/client/fault_words.ml);
   any other refusal is held to what WEAVER.md says of it, and to no words.
 - **Its environment** ([`environment.ml`](environment.ml)): what each

@@ -40,6 +40,26 @@ let v =
         [
           Shared_boot_refusal
             {
+              name = "unnamed";
+              situation =
+                "Started without `--config <path>` or `--config=<path>` naming \
+                 a path.";
+              boot_refusal = "unnamed";
+            };
+          Shared_boot_refusal
+            {
+              name = "unreadable";
+              situation = "The path names no file the service can read.";
+              boot_refusal = "unreadable";
+            };
+          Shared_boot_refusal
+            {
+              name = "not-json";
+              situation = "The file is not JSON.";
+              boot_refusal = "not-json";
+            };
+          Shared_boot_refusal
+            {
               name = "invalid";
               situation = "The document is not a WeaverConfig.";
               boot_refusal = "invalid";
