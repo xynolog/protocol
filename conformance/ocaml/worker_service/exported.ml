@@ -36,9 +36,7 @@ let names_as_the_spec (_ : W.t) =
             (Check.at (schema "MarkJobParams") [ "discriminator"; "mapping" ])))
   in
   let job_types = Check.at (schema "JobType") [ "enum" ] in
-  let providers =
-    Check.at (schema "Engine") [ "properties"; "provider"; "enum" ]
-  in
+  let providers = Check.at (schema "InferenceProvider") [ "enum" ] in
   let span_row name =
     match
       List.find_opt (fun (r : Protocol.span_row) -> r.name = name) spans
