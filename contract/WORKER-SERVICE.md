@@ -850,14 +850,14 @@ deterministic, so that no attempt is spent on them again.
 - **F3.** A generation the provider refuses fails the job in the class its
   status gives, as
   [`definitions/tables/worker/failure_class_cases.ml`](../definitions/tables/worker/failure_class_cases.ml)
-  states it: transient for a status the job rule retries (408, 429, and every
-  status from 500 up), and deterministic for any other status of 400 or more.
-  The error says what the provider said, its status and its body's words:
-  `refused`. On an Ollama engine the request is not made again within the
-  attempt; on an engine of any other provider it may be ([F10](#failures)), and
-  the job fails by the last answer. A generation that fails with no status has
-  no class: a connection that ends with no whole answer,
-  `generation-unanswered`, and one the provider says failed,
+  states it: transient for a status the job rule retries (408, 409, 429, and
+  every status from 500 up), and deterministic for any other status of 400 or
+  more. The error says what the provider said, its status and its body's
+  words: `refused`. On an Ollama engine the request is not made again within
+  the attempt; on an engine of any other provider it may be
+  ([F10](#failures)), and the job fails by the last answer. A generation that
+  fails with no status has no class: a connection that ends with no whole
+  answer, `generation-unanswered`, and one the provider says failed,
   `generation-failed` ([F15](#failures)).
   *Held by `worker-service/failures`, `worker-service/on_anthropic`, and by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **F4.** An answer that cannot be read, from a model that finished, has no

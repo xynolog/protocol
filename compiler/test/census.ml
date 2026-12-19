@@ -1629,7 +1629,7 @@ let () =
            transport =
              { r.transport with statuses = [ 408; 413; 429; 500; 502; 503 ] };
          }))
-    "/rules/26/retries: is true, and retry/rules.json's transport set says \
+    "/rules/27/retries: is true, and retry/rules.json's transport set says \
      false";
   refuses ~why:"has a retry row the idempotent methods disagree with"
     "retry/cases.json"
@@ -1639,13 +1639,13 @@ let () =
            transport =
              { r.transport with idempotent_methods = [ "GET"; "HEAD"; "PUT" ] };
          }))
-    "/rules/28/retries: is true, and retry/rules.json's transport set says \
+    "/rules/29/retries: is true, and retry/rules.json's transport set says \
      false";
   refuses ~why:"has a retry row the no-response verdict disagrees with"
     "retry/cases.json"
     (retry_rules (fun r ->
          { r with refresh = { r.refresh with no_response = false } }))
-    "/rules/36/retries: is true, and retry/rules.json's refresh set says false";
+    "/rules/37/retries: is true, and retry/rules.json's refresh set says false";
   refuses ~why:"has a follow row its codes disagree with" "retry/cases.json"
     (retry_rules (fun r ->
          {
@@ -1655,7 +1655,7 @@ let () =
                codes = [ "bus.peer-unavailable"; "rate-limited"; "unavailable" ];
              };
          }))
-    "/rules/44/retries: is true, and retry/rules.json's follow set says false";
+    "/rules/45/retries: is true, and retry/rules.json's follow set says false";
   refuses ~why:"retries at a follow code of no vocabulary it names"
     "retry/rules.json"
     (retry_rules (fun r ->
