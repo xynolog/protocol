@@ -614,16 +614,23 @@ let service_environment
          variables for the service"
   | names -> names
 
-(* A duration definitions/tables/client/timing.ml states, in milliseconds. *)
+(* What definitions/tables/client/timing.ml states as [name]: a duration, in
+   milliseconds, or a count. *)
 let client_timing name =
   match
     List.find_opt
       (fun (row : Tables.Client_timing.timing_item) -> row.name = name)
       (tables ()).client_timing.timing
   with
-  | Some { value = Integer ms; _ } when String.ends_with ~suffix:"Ms" name -> ms
+  | Some { value = Integer n; _ }
+    when List.exists
+           (fun suffix -> String.ends_with ~suffix name)
+           [ "Ms"; "Count" ] ->
+      n
   | _ ->
-      failwith ("definitions/tables/client/timing.ml states no duration " ^ name)
+      failwith
+        ("definitions/tables/client/timing.ml states no duration or count "
+       ^ name)
 
 (* ── Knowledge bases and principals ───────────────────────────────────── *)
 

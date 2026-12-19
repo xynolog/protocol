@@ -17,6 +17,13 @@ let process_mgr () = Eio.Stdenv.process_mgr (env ())
 let sleep seconds = Eio.Time.sleep (clock ()) seconds
 let now () = Eio.Time.now (clock ())
 
+(* Seconds on a clock that is never set, for holding how long something took
+   to a part of a second: the one [now] reads is put right as it runs, by as
+   much as half a second at once in a virtual machine. *)
+let steady () =
+  let at = Eio.Time.Mono.now (Eio.Stdenv.mono_clock (env ())) in
+  Int64.to_float (Mtime.to_uint64_ns at) /. 1e9
+
 let main program =
   Eio_main.run (fun env ->
       Eio.Switch.run (fun sw ->

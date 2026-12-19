@@ -510,6 +510,21 @@ let v =
                resource and without the citations.";
           };
           {
+            name = "pdfCompileTimeoutMs";
+            value = Integer 30000;
+            record = None;
+            member = None;
+            docs =
+              "How long a worker lets one run of the `typst` program go on: a \
+               compile of the source its model wrote for a PDF, and the asking \
+               where that source's marks landed. One still running here is \
+               ended, and the source is as one the compiler refused \
+               (WORKER-SERVICE.md Y19). Typst is a language with loops, and a \
+               model can write one that runs for days. A source of 64000 \
+               tokens of prose compiles in under a fifth of a second, so one \
+               that reaches this is at fault, and is not only long.";
+          };
+          {
             name = "anchoredTextReaskMs";
             value = Integer 5000;
             record = None;

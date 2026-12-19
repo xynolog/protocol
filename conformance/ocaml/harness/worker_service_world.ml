@@ -611,6 +611,7 @@ let forget kb =
   Dynarray.clear archivist.calls;
   Hashtbl.reset archivist.anchored_texts;
   archivist.mode.refuse_uploads <- None;
+  archivist.mode.anchored_text_fails <- false;
   violations
 
 (* ── A running worker, as one knowledge base it serves meets it ─────── *)

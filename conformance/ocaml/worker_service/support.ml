@@ -1304,6 +1304,20 @@ let wait name fill =
   | None ->
       failwith ("definitions/tables/worker/messages.ml states no wait " ^ name)
 
+(* What definitions/tables/worker/messages.ml states a refusal's own words
+   are, for [name], filled. *)
+let said name fill =
+  match
+    List.find_opt
+      (fun (row : M.said_item) -> row.name = name)
+      (messages ()).said
+  with
+  | Some row -> Protocol.fill_template row.said fill
+  | None ->
+      failwith
+        ("definitions/tables/worker/messages.ml states no refusal's words "
+       ^ name)
+
 (* The error definitions/tables/worker/messages.ml states for [name], filled. *)
 let error name fill =
   match
