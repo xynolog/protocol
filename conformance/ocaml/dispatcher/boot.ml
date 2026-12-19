@@ -9,8 +9,8 @@ open Case
 
 let schema = "DispatcherConfig"
 
-let holds ?members name fill output =
-  Boot_refusals.holds ~line:true ?members ~service:Dispatcher ~schema name fill
+let holds ?fault name fill output =
+  Boot_refusals.holds ~line:true ?fault ~service:Dispatcher ~schema name fill
     output
 
 (* A launch like the world's, on a port of its own: its document changed by
@@ -105,28 +105,27 @@ let unstarted =
           [ ("path", path) ] ) );
   ]
 
-(* A document broken as a case means it, and the line of members the
-   refusal names it by. *)
+(* A document broken as a case means it, and the fault its refusal says. *)
 let broken =
   [
     ( "missing a clock",
       Edit.remove_at [ "timing"; "tickMs" ],
-      ("missing", [ ("pointer", "/timing"); ("member", "tickMs") ]) );
+      Boot_refusals.lacks "timing.tickMs" );
     ( "missing the broker",
       Edit.remove_at [ "queue"; "servers" ],
-      ("missing", [ ("pointer", "/queue"); ("member", "servers") ]) );
+      Boot_refusals.lacks "queue.servers" );
     ( "missing the issuer",
       Edit.remove_at [ "identity" ],
-      ("missing", [ ("pointer", "/"); ("member", "identity") ]) );
+      Boot_refusals.lacks "identity" );
     ( "missing the gateway",
       Edit.remove_at [ "gatewayUrl" ],
-      ("missing", [ ("pointer", "/"); ("member", "gatewayUrl") ]) );
+      Boot_refusals.lacks "gatewayUrl" );
     ( "missing the knowledge base it serves",
       Edit.remove_at [ "kb" ],
-      ("missing", [ ("pointer", "/"); ("member", "kb") ]) );
+      Boot_refusals.lacks "kb" );
     ( "carrying a secret's value where its name belongs",
       Edit.set_at [ "queue"; "password" ] (str "hunter2"),
-      ("undeclared", [ ("pointer", "/queue"); ("members", "password") ]) );
+      Boot_refusals.malformed "queue.password" );
   ]
 
 let unset_variable w =
@@ -200,11 +199,11 @@ let tests implementations =
               holds name fill (refused how l)))
         unstarted
     @ List.map
-        (fun (what, change, members) ->
+        (fun (what, change, fault) ->
           case (Printf.sprintf "refuses a document %s, naming the field" what)
             (fun w ->
               let output = refused what (launch ~change w) in
-              holds ~members:[ members ] "invalid" [] output;
+              holds ~fault "invalid" [] output;
               Check.that "the secret's value is not in its output"
                 (not (Check.matches_re "hunter2" output))))
         broken

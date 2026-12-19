@@ -36,7 +36,11 @@ Every text a case holds is Protocol's:
   [`definitions/tables/worker/answer_formats.ml`](../../../definitions/tables/worker/answer_formats.ml);
 - what a service says when it refuses to start, fails a job or logs a
   knowledge base's trouble, from
-  [`definitions/tables/worker/messages.ml`](../../../definitions/tables/worker/messages.ml);
+  [`definitions/tables/worker/messages.ml`](../../../definitions/tables/worker/messages.ml)
+  and, for a refusal to start it shares,
+  [`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml);
+- what it says is a refused document's fault, from
+  [`definitions/tables/client/fault_words.ml`](../../../definitions/tables/client/fault_words.ml);
 - what it logs when a knowledge base is confirmed, from
   [`definitions/tables/service_telemetry/messages.ml`](../../../definitions/tables/service_telemetry/messages.ml);
 - the members of its health, from

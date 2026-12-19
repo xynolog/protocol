@@ -7,13 +7,14 @@ let v =
       comment =
         "What every SDK says of a value's first fault \
          (definitions/schemas/client/types/fault.ml), word for word: the words \
-         a refusal of a frame, a payload, an answer or a job's params ends \
-         with, and what the `refusals` module's `faultSaid` gives \
-         (definitions/tables/client/surface.ml). A fault's `reason` picks its \
-         row, and `ofMember` picks between two rows of one reason: `true` is a \
-         fault whose `member` is not empty, `false` one of the value itself, \
-         whose `member` is empty. `lacks` has one row, since what a value \
-         lacks is always a member of it, which the fault names.";
+         a refusal of a frame, a payload, an answer, a job's params or a \
+         service's configuration document ends with, and what the `refusals` \
+         module's `faultSaid` gives (definitions/tables/client/surface.ml). A \
+         fault's `reason` picks its row, and `ofMember` picks between two rows \
+         of one reason: `true` is a fault whose `member` is not empty, `false` \
+         one of the value itself, whose `member` is empty. `lacks` has one \
+         row, since what a value lacks is always a member of it, which the \
+         fault names.";
       faults =
         [
           {

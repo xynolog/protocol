@@ -14,57 +14,61 @@ open Support
 (* A knowledge base the gateway does not serve, which a Librarian's settings
    are made to name. *)
 let elsewhere () = Protocol.kb_identity "a comment is not part of the value"
-
-(* What a Librarian says of a member its configuration document lacks: the
-   words every service that reads a document refuses one with. *)
-let missing member =
-  Re.seq [ Re.str ("Missing required property: " ^ member); Re.eow ]
+let names setting output = Check.contains_text "its output" setting output
 
 (* Each way a Librarian's settings can be ones it refuses to start on: how,
    the member of its document changed (taken away where no value is given),
-   and what its refusal names. *)
+   and what its output is held to. *)
 let refused_settings () =
-  let without how path member = (how, path, None, missing member) in
+  let invalid how path value fault =
+    ( how,
+      path,
+      value,
+      Boot_refusals.holds ~line:true ~fault ~service:Librarian
+        ~schema:"LibrarianConfig" "invalid" [] )
+  in
+  let without how path =
+    invalid how path None (Boot_refusals.lacks (String.concat "." path))
+  in
   [
-    without "without the knowledge base it serves" [ "kb" ] "kb";
-    without "without the gateway's address" [ "gatewayUrl" ] "gatewayUrl";
-    without "without the issuer" [ "identity"; "issuer" ] "issuer";
-    without "without the Archivist's address" [ "archivist" ] "archivist";
-    without "without a graph database" [ "graph" ] "graph";
-    without "without a vector database" [ "vectors" ] "vectors";
-    without "without an embedding provider" [ "embedding" ] "embedding";
-    without "without the Matcher's model" [ "matcher" ] "matcher";
-    without "without the Gatherer's model" [ "gatherer" ] "gatherer";
+    without "without the knowledge base it serves" [ "kb" ];
+    without "without the gateway's address" [ "gatewayUrl" ];
+    without "without the issuer" [ "identity"; "issuer" ];
+    without "without the Archivist's address" [ "archivist" ];
+    without "without a graph database" [ "graph" ];
+    without "without a vector database" [ "vectors" ];
+    without "without an embedding provider" [ "embedding" ];
+    without "without the Matcher's model" [ "matcher" ];
+    without "without the Gatherer's model" [ "gatherer" ];
     (* A store in one process's memory could not be shared with the service
        that writes it. *)
     ( "on a graph that lives in one process's memory",
       [ "graph" ],
       Some (`Assoc [ ("type", `String "memory") ]),
-      Re.str "graph.type is memory" );
+      names "graph.type is memory" );
     ( "on a vector index that lives in one process's memory",
       [ "vectors" ],
       Some (`Assoc [ ("type", `String "memory") ]),
-      Re.str "vectors.type is memory" );
+      names "vectors.type is memory" );
     (* A gather's two waits, for the graph and for the vectors, must both end
        before a worker that holds a job is called stalled. *)
     ( "on a settle bound as long as the stall of a held job",
       [ "gather"; "settleTimeoutMs" ],
       Some (`Int (Protocol.client_timing "heldJobStallMs")),
-      Re.str "gather.settleTimeoutMs must be less than" );
-    ( "on a settle bound of no time at all",
-      [ "gather"; "settleTimeoutMs" ],
-      Some (`Int 0),
-      Re.str "gather.settleTimeoutMs" );
+      names "gather.settleTimeoutMs must be less than" );
+    invalid "on a settle bound of no time at all"
+      [ "gather"; "settleTimeoutMs" ]
+      (Some (`Int 0))
+      (Boot_refusals.malformed "gather.settleTimeoutMs");
   ]
 
-(* A Librarian launched as [launch] refused to start, and its output holds
-   what [named] matches. *)
-let refuses ?timeout (w : W.t) launch named =
+(* A Librarian launched as [launch] refused to start, and its output is what
+   [held] holds it to. *)
+let refuses ?timeout (w : W.t) launch held =
   let code, output = W.refused ?timeout w launch in
   let output = String.concat "\n" output in
   Check.that ("it exited saying nothing is wrong:\n" ^ output) (code <> Some 0);
-  if not (Re.execp (Re.compile named) output) then
-    failwith ("its output does not name the setting:\n" ^ output)
+  held output
 
 let health (w : W.t) =
   W.running_librarian w;
@@ -82,11 +86,11 @@ let stops (w : W.t) =
   Check.that "it exits with 0" (W.stop_librarian w = Some 0);
   W.start_librarian w
 
-let refuses_settings (_, path, value, named) (w : W.t) =
-  refuses w (W.changed w path value) named
+let refuses_settings (_, path, value, held) (w : W.t) =
+  refuses w (W.changed w path value) held
 
 let refuses_without variable (w : W.t) =
-  refuses w (W.with_variable w variable None) (Re.str variable)
+  refuses w (W.with_variable w variable None) (names variable)
 
 (* A Librarian whose document names [variable] by [member], started with
    that variable unset, refuses naming the member, and never the variable:
@@ -121,7 +125,7 @@ let gives_up (w : W.t) =
   (* A port nothing listens on. A Librarian signs in once, then ends. *)
   refuses ~timeout:120.0 w
     (W.changed w [ "gatewayUrl" ] (Some (`String "http://127.0.0.1:9")))
-    (Re.str "127.0.0.1:9")
+    (names "127.0.0.1:9")
 
 let tests implementations =
   let world = world_of "boot" implementations in
