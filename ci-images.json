@@ -1,0 +1,6 @@
+{
+  "package": "ci-protocol",
+  "elsewhere": {
+    "definitions/tables/stack/cases.ml": "The cases name the image of a stack's store as data. Nothing here runs it."
+  }
+}
