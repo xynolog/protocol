@@ -1,12 +1,29 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Librarian_messages
 
+(* The row of a [which] the graph is behind the record on: a resource of that
+   kind described from its view. *)
+let from_views name ~which ~when_ ~message =
+  {
+    name;
+    level = Info;
+    situation =
+      when_ ^ " that had " ^ which
+      ^ " the graph does not hold, or could not read, and the views do, so \
+         that each is described from its view: `{count}` is how many, in \
+         decimal digits.";
+    message;
+    fields = [ ("count", "{count}") ];
+    carries = [];
+  }
+
 let v =
   Author.table "librarian" "messages" ~stamp
     {
       comment =
         "The words of a Librarian's refusals to start on its document or its \
-         environment (LIBRARIAN.md § Settings), word for word. A text's \
+         environment (LIBRARIAN.md § Settings), and of the messages it logs \
+         that a reader of its output relies on, word for word. A text's \
          `{name}` is filled as the row's `situation` says, and nothing else in \
          it varies. `boot` is each such refusal, written in \
          definitions/tables/service_environment/boot_refusals.ml's `line`, \
@@ -16,7 +33,14 @@ let v =
          `LibrarianConfig`; any other row is the Librarian's own. A refusal \
          names the member of the document that is refused, and never a \
          variable the document names: a secret written where its variable's \
-         name belongs is a value found in the document.";
+         name belongs is a value found in the document. `logged` is each such \
+         message of its own it logs, at its `level`, with the facts named in \
+         `fields`, each of the form given, and the facts named in `carries` \
+         beside them. What other services log too is stated once for all of \
+         them: `confirmed` in \
+         definitions/tables/service_telemetry/messages.ml, and what a driver \
+         of a model and a limits answer log in \
+         definitions/tables/worker/messages.ml.";
       boot =
         [
           Shared_boot_refusal
@@ -147,5 +171,171 @@ let v =
                  `not-made`.";
               refusal = "{actor}.engine.provider is {provider}: {refused}";
             };
+        ];
+      logged =
+        [
+          {
+            name = "request-malformed";
+            level = Error;
+            situation =
+              "A request whose payload is not its channel's (LIBRARIAN.md § \
+               What it answers), answered or not: `{channel}` is the channel, \
+               and `{fault}` the frame's first fault, in the words of \
+               definitions/tables/client/fault_words.ml.";
+            message = "A request that is not its channel's was not handled";
+            fields = [ ("channel", "{channel}"); ("fault", "{fault}") ];
+            carries = [];
+          };
+          {
+            name = "signal-malformed";
+            level = Error;
+            situation =
+              "A signal it follows (definitions/tables/librarian/followed.ml) \
+               whose payload is not its channel's: `{channel}` is the channel, \
+               and `{fault}` the frame's first fault, in the words of \
+               definitions/tables/client/fault_words.ml.";
+            message = "A signal that is not its channel's was passed by";
+            fields = [ ("channel", "{channel}"); ("fault", "{fault}") ];
+            carries = [];
+          };
+          {
+            name = "view-unread";
+            level = Warn;
+            situation =
+              "A view that only adds to an answer and cannot be read \
+               (LIBRARIAN.md § What a failed read does): `{resourceId}` is the \
+               resource it is the view of. `error` says why.";
+            message =
+              "A resource's view could not be read: the answer is made without \
+               it";
+            fields = [ ("resourceId", "{resourceId}") ];
+            carries = [ "error" ];
+          };
+          {
+            name = "profiles-unread";
+            level = Warn;
+            situation =
+              "A reply whose principals are to be named, where the profiles of \
+               those it mentions cannot be read (LIBRARIAN.md § Names). \
+               `error` says why.";
+            message = "Profiles projection unreadable: this reply names no one";
+            fields = [];
+            carries = [ "error" ];
+          };
+          from_views "neighbours-from-views" ~which:"neighbours"
+            ~when_:"A reference search (LIBRARIAN.md § Reference search)"
+            ~message:"[graph lag] neighborhood candidates hydrated from view";
+          from_views "vector-hits-from-views"
+            ~which:"resources the vector index answered"
+            ~when_:"A reference search (LIBRARIAN.md § Reference search)"
+            ~message:"[graph lag] semantic candidates hydrated from view";
+          from_views "text-hits-from-views" ~which:"resources on its page"
+            ~when_:
+              "A text search answered by meaning (LIBRARIAN.md § Text search)"
+            ~message:"[graph lag] text search hits hydrated from view";
+          {
+            name = "text-scores";
+            level = Debug;
+            situation =
+              "A text search the vector index answered (LIBRARIAN.md § Text \
+               search): `{chunkHits}` is how many chunks it answered, \
+               `{resources}` how many resources they are of, and \
+               `{aboveFloor}` and `{belowFloor}` how many of those are kept \
+               and are not, each in decimal digits. `topScore` and \
+               `bottomScore` are the highest and the lowest score of those \
+               resources, each null where there are none, and `floor` the \
+               semantic floor: three numbers.";
+            message = "Semantic score distribution of a text search";
+            fields =
+              [
+                ("chunkHits", "{chunkHits}");
+                ("resources", "{resources}");
+                ("aboveFloor", "{aboveFloor}");
+                ("belowFloor", "{belowFloor}");
+              ];
+            carries = [ "topScore"; "bottomScore"; "floor" ];
+          };
+          {
+            name = "text-unanswered-by-meaning";
+            level = Warn;
+            situation =
+              "A text search whose embedding or whose read of the vector index \
+               failed (LIBRARIAN.md § Text search). `reason` says why.";
+            message =
+              "A text search could not be answered by meaning, and is answered \
+               as finding nothing";
+            fields = [];
+            carries = [ "reason" ];
+          };
+          {
+            name = "graph-behind";
+            level = Warn;
+            situation =
+              "A gather of a resource the views hold, and the graph did not \
+               come to hold within the wait for it (LIBRARIAN.md § The two \
+               waits): `{resourceId}` is the resource, and `{lastSequence}` \
+               the sequence number its view states, in decimal digits.";
+            message =
+              "Gather degraded: the graph did not come to hold a resource its \
+               view holds";
+            fields =
+              [
+                ("resourceId", "{resourceId}");
+                ("lastSequence", "{lastSequence}");
+              ];
+            carries = [];
+          };
+          {
+            name = "index-unsettled";
+            level = Warn;
+            situation =
+              "A gather of a resource whose bytes the Smelter decided nothing \
+               of within the settle bound (LIBRARIAN.md § The two waits): \
+               `{resourceId}` is the resource.";
+            message =
+              "Gather degraded: no similar passages, the vector index did not \
+               settle within the bound";
+            fields = [ ("resourceId", "{resourceId}") ];
+            carries = [];
+          };
+          {
+            name = "citations-sought";
+            level = Debug;
+            situation =
+              "A request for what refers to a resource, before anything is \
+               read (LIBRARIAN.md § What refers to a resource): `{resourceId}` \
+               is the resource, and `{motivation}` the motivation the request \
+               names, or `all` where it names none.";
+            message = "Looking for annotations referencing resource";
+            fields =
+              [ ("resourceId", "{resourceId}"); ("motivation", "{motivation}") ];
+            carries = [];
+          };
+          {
+            name = "citing-from-view";
+            level = Info;
+            situation =
+              "A resource a page's annotations are on (LIBRARIAN.md § What \
+               refers to a resource) that the graph does not hold, or could \
+               not read, and the views do: `{resourceId}` is the resource.";
+            message =
+              "A citing resource was read from its view: the graph does not \
+               hold it";
+            fields = [ ("resourceId", "{resourceId}") ];
+            carries = [];
+          };
+          {
+            name = "citing-undescribed";
+            level = Warn;
+            situation =
+              "A resource a page's annotations are on that neither the graph \
+               nor a view that can be read describes, so that its entries \
+               state no name (LIBRARIAN.md § What refers to a resource): \
+               `{resourceId}` is the resource. Where its view could not be \
+               read, `view-unread` is logged too.";
+            message = "Referenced resource not found in graph or view";
+            fields = [ ("resourceId", "{resourceId}") ];
+            carries = [];
+          };
         ];
     }

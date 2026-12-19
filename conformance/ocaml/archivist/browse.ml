@@ -513,7 +513,7 @@ let lists_directory (w : A.t) =
 let answer_too_large (w : A.t) =
   let reader = A.person w "reader" in
   (* Each entry names its file twice, by name and by path: 24,000 names of
-     200 characters are more than the 8 MiB a bus message may be. *)
+     200 characters are more than twice the 4 MiB a bus message may be. *)
   let wide = w.dirs.root // "wide" in
   Sys.mkdir wide 0o755;
   for n = 0 to 23_999 do
