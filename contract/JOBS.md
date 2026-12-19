@@ -60,6 +60,10 @@ dispatcher's other inputs are the environment variables
 for it: its service account, `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET`, the bus log, and
 the telemetry variables.
 
+**The dispatcher signs in once, and gives up when the gateway does not answer.** It exits with
+status 1, having said which address did not answer. Starting it again is left to whatever
+supervises it.
+
 **Who may emit a job channel is the bus registry's `mayEmit`.** Any authenticated principal may
 send the four requests. Only a principal whose token carries `xynolog-worker` may emit the five
 one-way channels, and the gateway refuses anyone else 403. The dispatcher admits a `job:claim` only

@@ -357,6 +357,10 @@ holds what the Weaver once applied to it.
   fault, as `rebuild-malformed` in
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
   *Held by `weaver/follow/tests/weaver.rs`, and by `weaver/follow/tests/messages.rs` for the words of its line; that the line is logged is held by no case.*
+- **A `weave:rebuild` among the frames a Weaver fell behind and lost is never
+  answered,** and nothing is rebuilt for it: the sweep that makes up for those
+  frames ([What it follows](#what-it-follows)) reads the record, and a command
+  is no part of the record. *Held by no case.*
 
 ## Health
 

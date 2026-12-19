@@ -601,7 +601,8 @@ The Archivist boots in this order, and a failure at any step ends the process wi
    `boot`.
 4. Sign in: its own account's token at the issuer, which is its bearer on the bus; the gateway
    names it by that account, as an agent, and answers its DID at `GET /api/users/me`. The token is
-   renewed before it expires.
+   renewed before it expires. It signs in once, and gives up when the gateway does not answer,
+   saying which address did not; starting it again is left to whatever supervises it.
 5. **Ask the gateway which knowledge base it serves:** the `resource` of its protected-resource
    metadata (`GET /.well-known/oauth-protected-resource`, public), the audience of every token it
    admits. Where it is not the tree's (`https://<domain>` with each `:` written `/`), refuse to
