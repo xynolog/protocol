@@ -492,10 +492,6 @@ and follows the record; opens its health port. Once it follows the record and
 its stream is open, it sweeps the record, and a resource no cursor names is
 started by a reconcile.
 
-- **It signs in once, and gives up when the gateway does not answer.** It
-  exits with a status other than 0, having said which address did not
-  answer. Starting it again is left to whatever supervises it.
-  *Held by no case.*
 - **It serves the knowledge base its settings name, and no other.** Before it
   reaches its vector database it asks the knowledge base which it is
   (`browse:kb-requested`, which the Archivist answers from the committed
@@ -731,8 +727,7 @@ every resource had a cursor at its start.
 ## Stopping
 
 - **On SIGTERM a Smelter stops applying, closes what it holds open, writes its
-  cursors, and exits with status 0.**
-  *Held by `smelter/boot`, and by `smelter/tests/boot.rs` for a Smelter told to stop while it signs in, while it asks the knowledge base which it is, while it connects to the vector database, and while it makes its index again.*
+  cursors, and exits with status 0.** *Held by `smelter/boot`.*
 
 ## Telemetry
 
@@ -762,7 +757,7 @@ every resource had a cursor at its start.
 - **An event it logs while a span is current carries that span's trace and
   its own id** (`trace_id` and `span_id`), in either form of its log. One
   logged in no span carries neither.
-  *Held by `images/packages/rust/logging/src/tests.rs`.*
+  *Held by no case.*
 
 ## Environment
 
@@ -795,7 +790,7 @@ What each telemetry variable does is what the Worker service's does
 ([WORKER-SERVICE.md](./WORKER-SERVICE.md#environment)).
 *Held by `smelter/environment`.*
 
-*Held by `smelter/boot`, `smelter/telemetry` and `smelter/environment`; that it reads no others is held by `images/scripts/check-service-environment.mjs`, which reads the source it is built from.*
+*Held by `smelter/boot`, `smelter/telemetry` and `smelter/environment`; that it reads no others is held by no case.*
 
 ## Not specified here
 
