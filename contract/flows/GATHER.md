@@ -91,7 +91,7 @@ From the launcher: `xynolog gather <resourceId>` for a resource, and `xynolog ga
 ## Where it is implemented
 
 - The SDK namespace: [sdk/typescript/sdk/src/namespaces/gather.ts](https://github.com/xynolog/sdk/tree/main/typescript/sdk/src/namespaces/gather.ts)
-- The Gatherer, in the Librarian: [annotation_gather.py](https://github.com/xynolog/images/tree/main/librarian/src/xynolog_librarian/annotation_gather.py) and [resource_gather.py](https://github.com/xynolog/images/tree/main/librarian/src/xynolog_librarian/resource_gather.py)
-- What refers to a resource: [referenced_by.py](https://github.com/xynolog/images/tree/main/librarian/src/xynolog_librarian/referenced_by.py)
+- The Gatherer, in the Librarian: [annotation_gather.rs](https://github.com/xynolog/images/tree/main/librarian/answers/src/annotation_gather.rs) and [resource_gather.rs](https://github.com/xynolog/images/tree/main/librarian/answers/src/resource_gather.rs)
+- What refers to a resource: [referenced_by.rs](https://github.com/xynolog/images/tree/main/librarian/answers/src/referenced_by.rs)
 - The launcher verb: [cli/internal/launcher/verbs/gather.go](https://github.com/xynolog/cli/tree/main/internal/launcher/verbs/gather.go)
 - The channels and their payloads: [definitions/tables/bus/registry.ml](../../definitions/tables/bus/registry.ml)

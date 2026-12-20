@@ -33,13 +33,14 @@ let v =
          `LibrarianConfig`; any other row is the Librarian's own. A refusal \
          names the member of the document that is refused, and never a \
          variable the document names: a secret written where its variable's \
-         name belongs is a value found in the document. `logged` is each such \
-         message of its own it logs, at its `level`, with the facts named in \
-         `fields`, each of the form given, and the facts named in `carries` \
-         beside them. What other services log too is stated once for all of \
-         them: `confirmed` in \
-         definitions/tables/service_telemetry/messages.ml, and what a driver \
-         of a model and a limits answer log in \
+         name belongs is a value found in the document. `failures` is each \
+         failure of a request that is the Librarian's own, as its `message`, \
+         on the request's failure channel. `logged` is each such message of \
+         its own it logs, at its `level`, with the facts named in `fields`, \
+         each of the form given, and the facts named in `carries` beside them. \
+         What other services log too is stated once for all of them: \
+         `confirmed` in definitions/tables/service_telemetry/messages.ml, and \
+         what a driver of a model and a limits answer log in \
          definitions/tables/worker/messages.ml.";
       boot =
         [
@@ -166,9 +167,51 @@ let v =
                  `not-made` or `unready`.";
               refusal = "{actor}.engine.provider is {provider}: {refused}";
             };
+          Own_boot_refusal
+            {
+              name = "schema-unheld";
+              situation =
+                "An actor whose model's provider says that it does not hold a \
+                 reply to a schema, or does not say that it does (LIBRARIAN.md \
+                 § Boot): `{actor}` is the actor, `matcher` or `gatherer`, \
+                 `{model}` its model, and `{refused}` \
+                 definitions/tables/worker/messages.ml's `errors` row \
+                 `no-structured-outputs` or `catalogue-no-structured-outputs`.";
+              refusal = "{actor}.engine.model is {model}: {refused}";
+            };
+        ];
+      failures =
+        [
+          {
+            name = "busy";
+            situation =
+              "A request that arrives while as many of its channel wait as \
+               definitions/tables/librarian/places.ml lets wait: `{channel}` \
+               is the channel, and `{waiting}` how many wait, in decimal \
+               digits.";
+            message =
+              "The librarian is busy: {waiting} requests on {channel} already \
+               wait to be answered. Ask again later";
+          };
         ];
       logged =
         [
+          {
+            name = "schema-unanswered";
+            level = Warn;
+            situation =
+              "An actor whose model's provider did not say, within \
+               `inferenceSchemaTimeoutMs` of \
+               definitions/tables/client/timing.ml, whether the model holds a \
+               reply to a schema, or failed to (LIBRARIAN.md § Boot): \
+               `{actor}` is the actor, `matcher` or `gatherer`, and `{model}` \
+               its model. `error` says why.";
+            message =
+              "Not known whether a model holds a reply to a schema: the \
+               Librarian starts without knowing";
+            fields = [ ("actor", "{actor}"); ("model", "{model}") ];
+            carries = [ "error" ];
+          };
           {
             name = "request-malformed";
             level = Error;
@@ -214,6 +257,65 @@ let v =
                those it mentions cannot be read (LIBRARIAN.md § Names). \
                `error` says why.";
             message = "Profiles projection unreadable: this reply names no one";
+            fields = [];
+            carries = [ "error" ];
+          };
+          {
+            name = "preview-unread";
+            level = Warn;
+            situation =
+              "A resource of a lexical page whose bytes, which are its text, \
+               cannot be read or decoded (LIBRARIAN.md § Text search): \
+               `{resourceId}` is the resource. `error` says why.";
+            message =
+              "A resource's text could not be read: it is found without a \
+               preview";
+            fields = [ ("resourceId", "{resourceId}") ];
+            carries = [ "error" ];
+          };
+          {
+            name = "reply-unsent";
+            level = Error;
+            situation =
+              "A reply that cannot be sent, once the transport gives up \
+               (LIBRARIAN.md § Order): `{channel}` is the channel of the \
+               request. `correlationId` is the request's, and `error` says \
+               why.";
+            message = "A reply could not be sent";
+            fields = [ ("channel", "{channel}") ];
+            carries = [ "correlationId"; "error" ];
+          };
+          {
+            name = "failure-unsent";
+            level = Error;
+            situation =
+              "The failure that tells whoever asked of a `reply-unsent`, where \
+               it cannot be sent either: `{channel}` is the channel of the \
+               request. `correlationId` is the request's, and `error` says \
+               why.";
+            message = "Nor was the failure that says so";
+            fields = [ ("channel", "{channel}") ];
+            carries = [ "correlationId"; "error" ];
+          };
+          {
+            name = "search-without-vectors";
+            level = Warn;
+            situation =
+              "A reference search whose embedding or whose read of the vector \
+               index failed (LIBRARIAN.md § Reference search). `error` says \
+               why.";
+            message = "Vector search failed, falling back to structural search";
+            fields = [];
+            carries = [ "error" ];
+          };
+          {
+            name = "search-without-scores";
+            level = Warn;
+            situation =
+              "A reference search whose model gave no scores (LIBRARIAN.md § \
+               Reference search). `error` says why.";
+            message =
+              "Inference semantic scoring failed, using structural scores only";
             fields = [];
             carries = [ "error" ];
           };

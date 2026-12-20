@@ -107,7 +107,7 @@ the name each clause gives it.
   `knowledgeBases[<k>].engines[<index>].engine.provider`, `provider-unmade`,
   which carries `not-made` or `unready`: it serves only a document whose every
   engine it can make.
-  *Held by `worker-service/boot`, for a variable that is not set and for a document that states no catalogue, by `worker/tests/test_service.py` and `images/shared/python/inference/tests/test_factory.py`, for a key or a catalogue, and by no case, for `provider-unmade`.*
+  *Held by `worker-service/boot`, for a variable that is not set and for a document that states no catalogue, by `worker/tests/boot.rs` and `worker/src/tests/config.rs`, for the Worker's own refusals, and by `images/packages/rust/inference-drivers/tests/factory.rs`, `images/packages/rust/inference-drivers/tests/google/catalogue.rs` and `images/packages/rust/inference-drivers/tests/unready.rs`, for what each carries.*
 - **B5.** All of the above is settled before anything is dialled. A service
   that refuses to start has asked nothing of the issuer, the gateway or a
   provider.
@@ -202,7 +202,7 @@ again), `working` (confirmed, its engines claiming), or `refused`.
   the request's deadline, or none for as long as it is asked again, is trouble
   ([R3](#knowledge-bases)). Told to stop while it asks, the service asks no
   more.
-  *Held by `worker-service/knowledge_bases`, and by `worker/tests/test_agent.py` and `worker/tests/test_service.py` for its asking again, the stream it asks on being closed before its own opens, and its being told to stop while it asks.*
+  *Held by `worker-service/knowledge_bases`, and by `images/packages/rust/service/tests/knowledge_base.rs`, for its asking again and its being told to stop while it asks, by `worker/tests/boot.rs`, for the stream it asks on being closed before its own opens, and by `worker/src/tests/life.rs`, for no answer being trouble.*
 - **R2.** A refused knowledge base stays refused until the service is started
   again: its stream is closed, its engines claim nothing there, and the
   service does not sign in there again. A knowledge base is refused when its
@@ -299,12 +299,12 @@ each of its models can take.
   states `limits-unlearned`, and a reply it cannot send, `limits-unsent`. A
   service that falls behind the stream its requests come on answers none of
   those it missed, and logs how many they were, `limits-missed`.
-  *Held by `worker-service/limits`, and by `images/shared/python/inference/tests/test_limits_report.py`, for what is logged, but for `limits-missed`, which no case holds.*
+  *Held by `worker-service/limits`, and by `images/packages/rust/inference/tests/limits_report.rs`, for what is logged.*
 - **M4.** A provider that has not answered within `inferenceLimitsTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
   is left out of that reply, and the service logs it, `limits-late`. What the
   provider answers later is kept, as any answer is ([M3](#limits)).
-  *Held by `images/shared/python/inference/tests/test_limits_report.py`.*
+  *Held by `images/packages/rust/inference/tests/limits_report.rs`.*
 - **M5.** An Anthropic model's limits are asked of its provider in one
   request, `GET <baseUrl>/v1/models/<model>`. It carries the engine's key
   ([B4](#configuration)) as `Authorization: Bearer <key>`, and
@@ -582,7 +582,7 @@ job is one unit for each of its `categories`.
   `proposals-read`; and a span whose place may not be the one the model
   meant, `anchored-in-doubt`: the first of several that nothing chose among,
   or one that only a looser search found.
-  *Held by `worker-service/highlighting`, `worker-service/linking`, `worker-service/commenting`, `worker-service/anchoring`, `definitions/tables/annotations/reconcile_cases.ml`, and by `worker/tests/test_parsers.py`, `worker/tests/test_anchor_audit.py`, `worker/tests/test_detection.py` and `worker/tests/test_processors.py`, for what is logged.*
+  *Held by `worker-service/highlighting`, `worker-service/linking`, `worker-service/commenting`, `worker-service/anchoring`, `definitions/tables/annotations/reconcile_cases.ml`, and by `worker/jobs/tests/parsers.rs`, `worker/jobs/tests/jobs/mark/linking.rs` and `worker/jobs/tests/jobs/mark/counts.rs`, for what is logged.*
 - **D9.** A span on text is anchored by two selectors: a
   `TextPositionSelector`, the offsets of its first code point and of the one
   after its last; and a `TextQuoteSelector`, its `exact`, with `prefix` and
@@ -763,14 +763,14 @@ order, on an Ollama model, and four at a time on any other
   `text/plain`, and `language` as for a comment. The service logs each type
   as it begins it, `extraction-asked`, and each extraction's answer,
   `extraction-answered`.
-  *Held by `worker-service/linking`, `worker-service/prompts`, and by `worker/tests/test_detection.py`, for what is logged.*
+  *Held by `worker-service/linking`, `worker-service/prompts`, and by `worker/jobs/tests/jobs/mark/counts.rs`, for what is logged.*
 - **K5.** An extraction that found fewer than half of what the count reports
   is taken to have missed mentions. Over a piece that cannot be cut smaller,
   what was found is kept and committed all the same. The service logs the
   piece, `piece-kept`; the job's result counts it in `underReportedPieces`,
   and its reports state, with the entity type among the finished, the pieces
   kept so, what they found and what was counted (`underReported`).
-  *Held by `worker-service/linking`, and by `worker/tests/test_chunk_plan.py`, for what is logged.*
+  *Held by `worker-service/linking`, and by `worker/jobs/tests/jobs/mark/counts.rs`, for what is logged.*
 - **K6.** Over a piece that can be cut smaller, an extraction taken to have
   missed mentions is asked again in halves instead, as a piece whose answer
   was cut off is ([F6](#failures)). A count that fails, or answers no count,
@@ -781,7 +781,7 @@ order, on an Ollama model, and four at a time on any other
   counts the piece in `uncheckedPieces`. A job whose provider checks no yield
   has none: those of Anthropic, Google, Ollama, OpenAI and Together each
   check it.
-  *Held by `worker-service/linking`, by `worker/tests/test_detection.py`, for what is logged, and, for Google, OpenAI and Together, by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
+  *Held by `worker-service/linking`, by `worker/jobs/tests/jobs/mark/counts.rs`, for what is logged, and, for Google, OpenAI and Together, by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **K7.** A **tagging** job takes its `categories` one at a time, in the job's
   order, each over the whole text. Its prompt states the schema the dispatcher
   handed over with the job (its `name`, `description` and `domain`) and the
@@ -852,7 +852,7 @@ deterministic, so that no attempt is spent on them again.
   the settling of a job among them. A `job:fail` the gateway does not take is
   logged too, `failure-unsent`, and is not sent again: the dispatcher's sweep
   fails a job nothing more is heard of. After it the service claims again.
-  *Held by `worker-service/failures`, and by `worker/tests/test_held_job.py`, for what is logged.*
+  *Held by `worker-service/failures`, and by `worker/src/tests/held_job.rs`, for what is logged.*
 - **F2.** A failure carries the checkpoint the job last stated
   ([D13 and D14](#committing-and-where-a-job-stands)): the cursor of each
   unit the job has begun, in `unitCursors`, a finished type's among them, and
@@ -893,7 +893,7 @@ deterministic, so that no attempt is spent on them again.
   carried. Over a piece that cannot be cut smaller the same request is made a
   second time, and no more; cut off again, the job fails as deterministic.
   The service logs the second asking, `piece-asked-again`.
-  *Held by `worker-service/failures`, `worker-service/on_anthropic`, and by `worker/tests/test_chunk_plan.py`, for what is logged.*
+  *Held by `worker-service/failures`, `worker-service/on_anthropic`, and by `worker/jobs/tests/chunk_plan.rs`, for what is logged.*
 - **F6.** A piece that can be cut smaller is asked again in halves when its
   answer is cut off: pieces of half the piece's own size, its tokens halved
   and rounded down, cut as [D4](#pieces) cuts them, each asked in turn, and
@@ -909,7 +909,7 @@ deterministic, so that no attempt is spent on them again.
   ([F5](#failures)), or kept as it was, is cut at the size that one was cut
   at. No piece is cut under the size [D7](#pieces) never goes under. The
   service logs each piece it halves, `piece-halved`.
-  *Held by `worker-service/halved`, and by `worker/tests/test_chunk_plan.py`, for what is logged.*
+  *Held by `worker-service/halved`, and by `worker/jobs/tests/chunk_plan.rs`, for what is logged.*
 - **F7.** A piece whose answer cannot be read, or is not had in time, is
   asked again in halves as [F6](#failures) says: one unreadable for a reason
   the provider does not state for as long as one cut off is, and any other
@@ -932,7 +932,7 @@ deterministic, so that no attempt is spent on them again.
   bounds an answer; a connection not made within ten seconds has ended
   unanswered, and so has a request that learns a model's limits whose provider
   says nothing for a minute.
-  *Held by `worker-service/highlighting`, for the report; by `worker/tests/test_inference_call.py`, on a clock it moves, for the time and for what is logged; and by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), for the ten seconds and the minute.*
+  *Held by `worker-service/highlighting`, for the report; by `worker/jobs/tests/inference_call.rs`, on a clock it moves, for the time and for what is logged; and by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), for the ten seconds and the minute.*
 - **F10.** An engine of any provider but Ollama asks again, within the attempt,
   for a request its provider refused with 408, 409, 429 or a status of 500 or
   more, and for one whose connection ended unanswered: the same request, twice
@@ -1014,7 +1014,7 @@ deterministic, so that no attempt is spent on them again.
   `limits-unanswered`, and an answer that does not state the limits,
   `limits-unstated`. What could not be learned is not kept ([M3](#limits)),
   and the next job asks again.
-  *Held by `worker-service/failures`, `worker-service/on_anthropic`, by `images/shared/python/inference/tests/test_anthropic.py`, for an Anthropic engine's `limits-unanswered` and `limits-unstated`, and by the `limits` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
+  *Held by `worker-service/failures`, `worker-service/on_anthropic`, by `images/packages/rust/inference-drivers/tests/anthropic/limits.rs`, for an Anthropic engine's `limits-unanswered` and `limits-unstated`, and by the `limits` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **F15.** A generation an OpenAI engine's provider answers with a `status` of
   `failed`, for any code [F12](#failures) does not name, fails the job with no
   class, `generation-failed`, which says the code, or `unknown` where none is
@@ -1091,7 +1091,7 @@ stopping place, and not at once.
   bound of [F9](#failures) ends the request. A cancellation can take that long
   to take effect, and so the service logs it as it arrives,
   `cancel-requested`.
-  *Held by `worker-service/cancel`, `worker-service/on_anthropic`, and by `worker/tests/test_held_job.py`, for what is logged.*
+  *Held by `worker-service/cancel`, `worker-service/on_anthropic`, and by `worker/src/tests/held_job.rs`, for what is logged.*
 - **Q5.** A cancelled job reports no completion: no `complete-created` and no
   `complete-generated`. Once it has stopped it makes no progress report at
   all: a `mark` job, none after the checkpoint of the piece it stopped on; a
@@ -1125,7 +1125,7 @@ focused on a resource or on an annotation.
   and length are together over the model's `contextTokens`, in tokens as
   [D3](#the-request) counts them, fails as deterministic, `over-window`, and
   the generation is not asked for.
-  *Held by `worker-service/yield`, and by `worker/tests/test_generation_prompts.py`, for what is logged.*
+  *Held by `worker-service/yield`, and by `worker/jobs/tests/generation_prompts.rs`, for what is logged.*
 - **Y3.** What the model answers is the document, less the white space at its
   ends and a code fence around it. When the model was cut off
   ([F5](#failures)) the document is kept, and the job says `truncated`.
@@ -1145,7 +1145,7 @@ focused on a resource or on an annotation.
   out with the spaces and tabs before it. The service logs each citation it
   does not make, by why: `citation-unshown`, `citation-annotation-unshown` and
   `citation-unnamed`.
-  *Held by `worker-service/yield`, and by `worker/tests/test_citation_cases.py`, for what is logged.*
+  *Held by `worker-service/yield`, and by `worker/jobs/tests/citation_cases.rs` and `worker/jobs/tests/jobs/generation/text.rs`, for what is logged.*
 - **Y5.** The document is uploaded to the gateway, `POST /resources`, as the
   job's `title` in `name`, its media type in `format`, at the job's
   `storageUri` as given, with the job's `jobId`, the `generator` of
@@ -1154,7 +1154,7 @@ focused on a resource or on an annotation.
   `entityTypes`. A `storageUri` whose extension is not its media type's is
   used as given all the same, and the service logs it,
   `extension-of-another-format`.
-  *Held by `worker-service/yield`, and by `worker/tests/test_held_job.py`, for what is logged.*
+  *Held by `worker-service/yield`, and by `worker/jobs/tests/jobs/generation/text.rs`, for what is logged.*
 - **Y6.** A job focused on a resource then commits, on that resource, one
   annotation that links it to what was made. It is an annotation of the
   resource as a whole, as
@@ -1434,7 +1434,7 @@ these for the Worker service, but the keys its document names.
   `not-an-object`, `several`, `withheld` and `generation-failed`. Of a
   generation that has no answer, once it is not asked again:
   `generation-refused` or `generation-unanswered`.
-  *Held by `images/shared/python/inference/tests/test_ollama.py` and `images/shared/python/inference/tests/test_anthropic.py`, and, for the other providers' answers, by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
+  *Held by `images/packages/rust/inference-drivers/tests/ollama/logged.rs`, `images/packages/rust/inference-drivers/tests/anthropic_logged/main.rs` and `images/packages/rust/inference-drivers/tests/google_logged/main.rs`, and, for the other providers' answers, by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 
 ## Stopping
 
@@ -1453,8 +1453,8 @@ these for the Worker service, but the keys its document names.
   reason refuses nothing: the service logs it, `claim-declined`, and the
   engine claims at its next idle moment
   ([WORKER-CONTRACT C7](./WORKER-CONTRACT.md#claiming)).
-  *Held by `worker-service/stop`, and by `worker/tests/test_agent.py`, for what is logged.*
+  *Held by `worker-service/stop`, and by `worker/src/tests/engine.rs`, for what is logged.*
 - **P4.** A held job that stalls
   ([WORKER-CONTRACT V2](./WORKER-CONTRACT.md#liveness)) ends its knowledge
   base's work, which the service starts again ([R3](#knowledge-bases)).
-  *Held by `worker/tests/test_agent.py` and `worker/tests/test_service.py`, on a clock they move.*
+  *Held by `worker/src/tests/engine.rs`, `worker/src/tests/agent.rs` and `worker/src/tests/knowledge_base.rs`, on a clock they move.*

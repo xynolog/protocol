@@ -264,17 +264,30 @@ let at_once_after_restart (w : W.t) =
   let image =
     W.created w image ~name:"A plate of a wheel" ~format:"image/png"
   in
-  W.ready w [ lone; image ];
+  (* Its media type has a text, and its bytes have none. *)
+  let blank = W.created w " \n\t\n" ~name:"A label, left blank" in
+  let archived =
+    W.created w "A cartwright planes the floor of a tumbril.\n" ~name:"Tumbril"
+  in
+  W.ready w [ lone; image; blank; archived ];
   indexed w lone;
+  Check.matching "its decision"
+    [ ("outcome", `String "skipped") ]
+    (W.settled w blank);
+  W.archived w archived;
+  Run.eventually "the archived text's points to be out of the index" 20.0
+    (fun () ->
+      if Qdrant.points_of w.index "resources" archived = [] then Some ()
+      else None);
   (* The Librarian that answers next has heard the Smelter say nothing of
-     these two resources. *)
+     these resources. *)
   W.restart_librarian w;
   List.iter
     (fun resource ->
       let gathered = gather_plain w resource in
       no_semantic_context gathered;
       has_node (Check.at gathered [ "response" ]) resource "resource")
-    [ lone; image ];
+    [ lone; image; blank; archived ];
   Check.equal "no line says a gather is degraded" (`List [])
     (`List (List.map (fun l -> `String l) (degraded_lines (W.output w))))
 
@@ -406,8 +419,9 @@ let tests implementations =
   @ [
       case
         "answers at once, after it is started again, a gather for an indexed \
-         resource that nothing is like and one for an image: it has heard no \
-         decision of either, and waits for none"
+         resource that nothing is like, for an image, for a text the Smelter \
+         skipped and for an archived one: it has heard no decision of any, and \
+         waits for none"
         at_once_after_restart;
       case ~max_duration:240.0
         "answers without similar passages when the Smelter has not decided by \

@@ -953,10 +953,12 @@ let v =
                                           ~description:
                                             "The `content` each resource is \
                                              given, in the order of \
-                                             `resources`."
+                                             `resources`, and null for one \
+                                             that is given none."
                                           ~type_:[ Array ]
                                           ~items:
-                                            (Author.schema ~type_:[ String ] ())
+                                            (Author.schema
+                                               ~type_:[ String; Null ] ())
                                           () );
                                     ]
                                   ~required:

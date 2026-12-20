@@ -9,12 +9,10 @@ what the Librarian does against
 The suite imports nothing from a Librarian. What names one is the one entry
 of `librarianServices` in the run's
 [implementations file](../../README.md#implementation-manifest), whatever its
-name. Xynolog's names the Librarian in Python (the consumer repository), run
-by the interpreter of its project's locked environment. The Weaver and the
-Smelter it starts are the one entry of `weaverServices` and the one of
-`smelterServices`. The suite refuses a file in which any of the three maps
-names none, or more than one: another implementation is judged by a run of
-its own, with a file of its own.
+name. The Weaver and the Smelter it starts are the one entry of
+`weaverServices` and the one of `smelterServices`. The suite refuses a file in
+which any of the three maps names none, or more than one: another
+implementation is judged by a run of its own, with a file of its own.
 
 A Librarian writes nothing, so the suite reads no store to judge it. What a
 Librarian reads, the graph and the vector index, is written here by the two
@@ -130,8 +128,8 @@ the stand-in answers what the real Archivist answers when it is asked.
 
 ## What it checks
 
-- **As a process** ([`boot.ml`](boot.ml)): what its health reports; a clean
-  stop; and every refusal to start: no knowledge base, no gateway address, no
+- **As a process** ([`boot.ml`](boot.ml)): what its health reports, as it
+  starts and once its index or a model has failed it; a clean stop; and every refusal to start: no knowledge base, no gateway address, no
   issuer, no address for the Archivist, no graph database, no vector
   database, no embedding provider, no model for an actor, a graph or a vector
   index that lives in one process's memory, a settle bound that is no time at
@@ -139,8 +137,9 @@ the stand-in answers what the real Archivist answers when it is asked.
   ([`definitions/tables/client/timing.ml`](../../../definitions/tables/client/timing.ml)'s
   `heldJobStallMs`), half a service account, no password for the graph
   database, no token for the vector index, settings that name another
-  knowledge base than the one at its gateway, and a gateway that does not
-  answer. Each refusal must name the member of the document, or the
+  knowledge base than the one at its gateway, a model that holds no reply to
+  a schema, and a gateway that does not answer; and that it starts where a
+  model's provider does not say. Each refusal must name the member of the document, or the
   variable, that is missing or refused, and the one of another knowledge
   base names both by their DIDs. A document that is not its schema's is
   refused in the words of
@@ -168,15 +167,18 @@ the stand-in answers what the real Archivist answers when it is asked.
   option, and each failure; around a resource, its text and its neighbours',
   a summary and suggestions when asked, with the texts and without them,
   similar passages by its own vectors, and each failure; an annotation's
-  summary; and that gathers for one resource are answered one at a time.
+  summary; that gathers for one resource are answered one at a time; and how
+  many requests of one kind are answered and wait, the one after them told
+  that the Librarian is busy.
 - **When a writer is behind** ([`barriers.ml`](barriers.ml)): with the
   Weaver or the Smelter stopped by the suite, a gather that waits for the
   graph and one that fails saying the graph is behind; a search answered from
   a view for a resource the graph does not hold yet; a gather that waits for
   the Smelter's decision, one answered at once for a resource the Smelter
   skips, one answered at once, by a Librarian that has heard no decision, for
-  an indexed resource that nothing is like and for an image, and one answered
-  without similar passages when the settle bound passes; and a Librarian that
+  an indexed resource that nothing is like, for an image, for a text the
+  Smelter skipped and for an archived one, and one answered without similar
+  passages when the settle bound passes; and a Librarian that
   answers as before after it is started again. No case measures how long a
   wait is: each bound is held by the Librarian's own tests, on a clock they
   move.
@@ -188,9 +190,18 @@ the stand-in answers what the real Archivist answers when it is asked.
   Its traffic is a gather whose model answers and reports its tokens, one
   whose model fails, one around a bound reference whose model fails on the
   linked resource's summary and on the relationship sentence, one that reads
-  a PDF's text, one the Smelter does not decide in time, and one for a
-  resource the graph does not come to hold: every way a request of a model
-  ends, and everything a gather can go without.
+  a PDF's text, one the Smelter does not decide in time, one for a resource
+  the graph does not come to hold, a reference search whose model fails, and
+  a text search whose embedding fails: every way a request of a model ends,
+  and everything a gather or a search can go without.
+- **Its environment** ([`environment.ml`](environment.ml)): what each
+  variable
+  [`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
+  lists for it changes: the name its telemetry is exported under; nothing
+  exported, and nothing written, with no endpoint and no console exporter,
+  and nothing exported with the SDK disabled; spans, and then metrics alone,
+  written to its output; the bus log's line for the answer it sends; and the
+  restarts a supervisor's events log counts.
 
 ## Running it
 

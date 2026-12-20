@@ -81,10 +81,12 @@ let v =
          is shorter. Any other resource previews as the empty string and its \
          bytes are not read: one with no representation, one whose \
          representation states no `storageUri`, a PDF, whose text is derived \
-         and not decoded, and an image, which has no text. A read that fails \
-         previews as the empty string, and the other resources keep theirs. No \
-         text of these cases has a character outside the Basic Multilingual \
-         Plane. Add a case here before changing an implementation.";
+         and not decoded, and an image, which has no text. A resource whose \
+         read fails is given no `content`, which `previews` states as null: \
+         that its text could not be read is not that it has none. The other \
+         resources keep theirs. No text of these cases has a character outside \
+         the Basic Multilingual Plane. Add a case here before changing an \
+         implementation.";
       cases =
         [
           Search
@@ -2294,7 +2296,8 @@ let v =
                     ];
                   previews =
                     [
-                      "01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789";
+                      Some
+                        "01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789";
                     ];
                 };
             };
@@ -2361,8 +2364,8 @@ let v =
                     ];
                   previews =
                     [
-                      "Black Hawk was a Sauk leader.";
-                      "# Keokuk\n\nA Sauk chief.";
+                      Some "Black Hawk was a Sauk leader.";
+                      Some "# Keokuk\n\nA Sauk chief.";
                     ];
                 };
             };
@@ -2399,7 +2402,7 @@ let v =
                       ( "res-a",
                         Answers { text = ""; content_type = "text/plain" } );
                     ];
-                  previews = [ "" ];
+                  previews = [ Some "" ];
                 };
             };
           Preview
@@ -2438,7 +2441,7 @@ let v =
                             content_type = "text/troff";
                           } );
                     ];
-                  previews = [ ".TH XYNOLOG 1" ];
+                  previews = [ Some ".TH XYNOLOG 1" ];
                 };
             };
           Preview
@@ -2469,7 +2472,7 @@ let v =
                         ];
                     ];
                   served = [];
-                  previews = [ "" ];
+                  previews = [ Some "" ];
                 };
             };
           Preview
@@ -2500,7 +2503,7 @@ let v =
                         ];
                     ];
                   served = [];
-                  previews = [ "" ];
+                  previews = [ Some "" ];
                 };
             };
           Preview
@@ -2532,7 +2535,7 @@ let v =
                         ];
                     ];
                   served = [];
-                  previews = [ "" ];
+                  previews = [ Some "" ];
                 };
             };
           Preview
@@ -2553,7 +2556,7 @@ let v =
                         ];
                     ];
                   served = [];
-                  previews = [ "" ];
+                  previews = [ Some "" ];
                 };
             };
           Preview
@@ -2583,14 +2586,14 @@ let v =
                         ];
                     ];
                   served = [];
-                  previews = [ "" ];
+                  previews = [ Some "" ];
                 };
             };
           Preview
             {
               why =
-                "a read that fails previews as the empty string, and the \
-                 resources beside it keep their previews";
+                "a resource whose read fails is given no preview, and the \
+                 resources beside it keep theirs";
               preview =
                 {
                   resources =
@@ -2658,7 +2661,7 @@ let v =
                             content_type = "text/plain";
                           } );
                     ];
-                  previews = [ ""; "Keokuk is still here."; "" ];
+                  previews = [ None; Some "Keokuk is still here."; Some "" ];
                 };
             };
         ];
