@@ -9,21 +9,21 @@ let v =
           /api/show, M2; Anthropic's Models API, M5; Google's models.get, M6; \
           the window of Together's model list, M8), and otherwise from the \
           model catalogue the service's document names (B4): all of an OpenAI \
-          model's (M7), and what a Together model writes. Semantics differ by \
-          provider shape: Anthropic and Google report maximum input tokens in \
-          contextTokens with a separate output ceiling in maxOutputTokens; \
-          Ollama reports the shared input+output window and mirrors it into \
-          both fields (there is no separate output ceiling), so \
-          maxOutputTokens === contextTokens signals a shared window."
+          model's (M7), and what a Together model writes and the most input it \
+          takes. contextTokens is the most input a model takes, and \
+          maxOutputTokens the most it writes. Ollama has one window for both \
+          and no separate ceiling on either, so it reports the window as both: \
+          maxOutputTokens === contextTokens is read as a shared window."
        ~type_:[ Object ]
        ~properties:
          [
            ( "contextTokens",
              Author.schema
                ~description:
-                 "The context window in tokens. Anthropic and Google: maximum \
-                  input tokens (output has its own ceiling). Ollama, OpenAI \
-                  and Together: the shared input+output window."
+                 "The most input the model takes, in tokens. Ollama: its \
+                  window, which what it writes shares. OpenAI and Together: \
+                  the window too, where nothing states that the model takes \
+                  less input than that."
                ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991. () );
            ( "maxOutputTokens",
              Author.schema

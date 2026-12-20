@@ -150,6 +150,10 @@ let v =
                       );
                       ( "contextTokens",
                         whole ~least:1. "The window the catalogue states." );
+                      ( "maxInputTokens",
+                        whole ~least:1.
+                          "The most input the catalogue says it takes. Absent \
+                           where the catalogue states no such number." );
                       ( "maxOutputTokens",
                         whole ~least:1. "The most the catalogue says it writes."
                       );

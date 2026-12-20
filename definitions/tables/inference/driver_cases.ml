@@ -104,10 +104,11 @@ let formats =
 (* ── The models ──────────────────────────────────────────────────────── *)
 
 let facts ?accepts_temperature ?holds_to_schema ?thinking_off ?efforts
-    ?least_budget provider context_tokens max_output_tokens =
+    ?least_budget ?max_input_tokens provider context_tokens max_output_tokens =
   {
     provider;
     context_tokens;
+    max_input_tokens;
     max_output_tokens;
     accepts_temperature;
     holds_to_schema;
@@ -170,6 +171,7 @@ let models =
       ( "gpt-with-temperature",
         facts Openai 128000 16384 ~accepts_temperature:true );
       ("gpt-plain", gpt);
+      ("gpt-of-less-input", facts Openai 400000 128000 ~max_input_tokens:272000);
       ( "standin/by-toggle",
         facts Together 262144 16384 ~accepts_temperature:true
           ~holds_to_schema:true ~thinking_off:() ~efforts:[ "low"; "high" ] );
@@ -180,6 +182,8 @@ let models =
         facts Together 262144 16384 ~accepts_temperature:false
           ~holds_to_schema:false );
       ("standin/plain", together);
+      ( "standin/of-less-input",
+        facts Together 1048576 65536 ~max_input_tokens:1000000 );
     ]
 
 (* ── Limits ──────────────────────────────────────────────────────────── *)
@@ -329,6 +333,11 @@ let limits =
     limits_case "openai-temperature-unsaid" "gpt-plain"
       ~limits:(learned 400000 128000)
       "where the catalogue does not say, nothing is claimed";
+    limits_case "openai-takes-less-than-its-window" "gpt-of-less-input"
+      ~limits:(learned 272000 128000)
+      "of a model that takes less input than its window, what is stated is the \
+       most it takes: a prompt over that is refused, though the window has \
+       room for it";
     of_together "together-states-a-window" "standin/by-toggle" ~status:200
       ~answer:
         (`List
@@ -345,6 +354,26 @@ let limits =
         (`List [ listed "standin/by-effort" [ ("context_length", `Int 32768) ] ])
       ~limits:(learned 32768 32768 ~accepts_temperature:true)
       "what it writes is never stated as more than the window it shares";
+    of_together "together-takes-less-than-its-window" "standin/of-less-input"
+      ~status:200
+      ~answer:
+        (`List
+           [
+             listed "standin/of-less-input" [ ("context_length", `Int 1048576) ];
+           ])
+      ~limits:(learned 1000000 65536)
+      "Together states a window, and the most input a model takes is the \
+       catalogue's word";
+    of_together "together-window-under-the-input" "standin/of-less-input"
+      ~status:200
+      ~answer:
+        (`List
+           [
+             listed "standin/of-less-input" [ ("context_length", `Int 524288) ];
+           ])
+      ~limits:(learned 524288 65536)
+      "a window under the most input the catalogue says the model takes is the \
+       lesser of the two, and is what is stated";
     of_together "together-no-temperature" "standin/without-temperature"
       ~status:200
       ~answer:
