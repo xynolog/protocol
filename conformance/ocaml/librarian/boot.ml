@@ -204,6 +204,67 @@ let refuses_another_kb (w : W.t) =
   Check.contains_text "its output" w.kb.world.kb.did output;
   Check.contains_text "its output" other.did output
 
+(* ── A model that holds no reply to a schema ────────────────────────── *)
+
+let anthropic_key = "LIBRARIAN_ANTHROPIC_KEY"
+let claude = "claude-sonnet-5"
+
+(* Run [body] with the world's launch, the Matcher's model changed to one of a
+   stand-in Anthropic that says whether it holds a reply to a schema as
+   [structured_outputs] does. *)
+let on_anthropic (w : W.t) ~structured_outputs body =
+  let api_key = "a-key-of-the-stand-in" in
+  let provider =
+    Anthropic.start ~api_key ~models:[ claude ]
+      ~facts:
+        {
+          max_input_tokens = 200_000;
+          max_output_tokens = 64_000;
+          structured_outputs;
+        }
+      ()
+  in
+  Fun.protect
+    ~finally:(fun () -> Anthropic.close provider)
+    (fun () ->
+      let launch =
+        W.changed w [ "matcher" ]
+          (Some
+             (`Assoc
+                [
+                  ( "engine",
+                    `Assoc
+                      [
+                        ("provider", `String "anthropic");
+                        ("model", `String claude);
+                      ] );
+                  ("baseUrl", `String provider.origin);
+                  ("apiKeyEnv", `String anthropic_key);
+                ]))
+      in
+      body provider { launch with env = (anthropic_key, api_key) :: launch.env };
+      Check.that "it made no generation"
+        (Dynarray.length provider.generations = 0);
+      Check.that "it asked the stand-in nothing it does not serve"
+        (Dynarray.length provider.violations = 0))
+
+let refuses_model_without_schemas (w : W.t) =
+  on_anthropic w ~structured_outputs:false (fun _ launch ->
+      refuses w launch (names ("matcher.engine.model is " ^ claude)))
+
+let starts_on_a_model_unheard_of (w : W.t) =
+  on_anthropic w ~structured_outputs:true (fun provider launch ->
+      provider.models_refusal <- Some { status = 403; headers = [] };
+      Fun.protect
+        ~finally:(fun () -> W.restart_librarian w)
+        (fun () ->
+          W.restart_librarian w ~launch;
+          Check.equal "its health" (health_where w ()) (W.health w);
+          Check.that "its log says it does not know"
+            (List.exists
+               (mentions "not known whether a model holds a reply to a schema")
+               (W.output w))))
+
 let gives_up (w : W.t) =
   (* A port nothing listens on. A Librarian signs in once, then ends. *)
   refuses ~timeout:120.0 w
@@ -264,6 +325,14 @@ let tests implementations =
         "refuses to start on settings that name another knowledge base than \
          the one at its gateway, and names both"
         refuses_another_kb;
+      case ~category:refusing
+        "refuses to start on a model whose provider says it holds no reply to \
+         a schema, and names the setting"
+        refuses_model_without_schemas;
+      case
+        "starts when a provider does not say whether its model holds a reply \
+         to a schema, and says in its log that it does not know"
+        starts_on_a_model_unheard_of;
       case ~category:refusing ~max_duration:150.0
         "gives up, and exits saying where it was told the gateway is, when the \
          gateway does not answer"

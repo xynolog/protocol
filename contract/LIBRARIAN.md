@@ -1063,21 +1063,35 @@ asked for text.
 ## Order
 
 A Librarian takes every frame of its stream as it is delivered, in the order
-of delivery, and hands each request to a lane or begins it at once.
+of delivery. It begins each request at once, gives it a place to wait, or
+says it is busy, and takes the next.
 
-- **A gather takes its turn in a lane of its channel and its resource.**
-  Gathers around the annotations of one resource are handled one at a time,
-  in the order they arrive, and so are gathers around one resource. Gathers
-  of different resources are handled together, and a gather around a
-  resource and one around an annotation on it are too.
+- **Each of the six requests that read a store has places of its own:** as
+  many are answered at once, and as many more wait, as
+  [`definitions/tables/librarian/places.ml`](../definitions/tables/librarian/places.ml)
+  states. One that waits is begun when one before it ends, in the order they
+  arrived. So one slow request holds up no other while there is a place, and
+  requests of one kind hold up none of another.
+  *Held by `librarian/answers/tests/answers/librarian.rs`, and by `librarian/search`, for a reference search answered while another waits for its model.*
+- **A request that arrives when no more may wait is refused at once,** on its
+  failure channel, in the words `failures` states as `busy` in
+  [`definitions/tables/librarian/messages.ml`](../definitions/tables/librarian/messages.ml).
+  No store and no model is asked for it, and whoever asked may ask again.
+  *Held by `librarian/answers/tests/answers/librarian.rs` and `librarian/gather`.*
+- **Gathers around the annotations of one resource are handled one at a time,
+  in the order they arrive, and so are gathers around one resource.** One
+  that waits for an earlier one of its resource is one of those that wait,
+  and one behind it that waits for none is begun before it. Gathers of
+  different resources are handled together, and a gather around a resource
+  and one around an annotation on it are too.
   *Held by `librarian/answers/tests/answers/librarian.rs`, and by `librarian/gather`, for gathers around annotations, of one resource and of two.*
-- **Reference searches share one lane:** they are handled one at a time, in
-  the order they arrive, whatever resource each is of
-  ([Known defects](#known-defects)).
-  *Held by `librarian/answers/tests/answers/librarian.rs`.*
-- **Text searches, requests for what refers to a resource, summaries and
-  limits are each handled as they arrive,** together with whatever else is
-  being handled.
+- **A model is asked for no more at once than the client of its provider
+  says to ask:** one generation at a time of an Ollama model, whose speed is
+  its hardware's, so that more at once only wait there. A generation that
+  waits is begun in the order it was asked for, whatever request it is for.
+  *Held by `librarian/answers/tests/answers/librarian.rs` and `librarian/gather`.*
+- **A request for limits has no place and waits for none.** It reads no store
+  and makes no generation, and is answered while every place is taken.
   *Held by `librarian/answers/tests/answers/librarian.rs`.*
 - **A signal is noted the moment it is delivered, and waits behind no
   request,** so a gather that is waiting for one is woken while it is in
@@ -1096,7 +1110,8 @@ of delivery, and hands each request to a lane or begins it at once.
 ## Boot
 
 A Librarian starts in this order: it reads its document, its service account
-and each secret its document names; signs in; asks the knowledge base which
+and each secret its document names; asks whether each actor's model holds a
+reply to a schema; signs in; asks the knowledge base which
 it is, on a stream that names no request; reaches the graph database, then
 the vector index; opens its stream on the bus and begins to take requests;
 opens its health port.
@@ -1107,6 +1122,19 @@ opens its health port.
   Matcher's key and the Gatherer's. A Librarian that cannot start on one of
   them says so in one line on its standard error, which begins `[fatal] `,
   and writes nothing else. *Held by `librarian/tests/boot.rs`.*
+- **It refuses to start on a model that holds no reply to a schema.** Each
+  actor asks its model for elements a provider holds to a schema
+  ([The prompts](#the-prompts)), and no request of a model that cannot would
+  ever be answered. So before it signs in it asks of both models at once, and
+  makes no generation to do it. Where a provider says that its model does not,
+  or does not say that it does, it refuses to start (`schema-unheld`). Where a
+  provider fails to say, or has not said within
+  [`inferenceSchemaTimeoutMs`](../definitions/tables/client/timing.ml), it
+  logs a warning (`schema-unanswered`) and starts: a provider that is down is
+  no reason to answer nothing. What each provider says, and which are sent no
+  request for it, is the driver's
+  ([WORKER-SERVICE.md](./WORKER-SERVICE.md#the-request)).
+  *Held by `librarian/tests/boot.rs` and `librarian/boot`.*
 - **It signs in once, and gives up when the gateway does not answer.** It
   exits with a status other than 0, having said which address did not
   answer. Starting it again is left to whatever supervises it.
@@ -1135,7 +1163,7 @@ opens its health port.
 - **It gives up when the graph database or the vector index does not answer
   within sixty seconds,** says which, and exits with a status other than 0.
   *Held by `images/packages/rust/service/tests/connect.rs`.*
-- **It reaches no embedding provider and no model at start.** It makes no
+- **It makes no embedding and no generation at start.** It makes no
   collection, so it has no width of a vector to learn.
   *Held by no case.*
 - **Every refusal to start ends the process with a status other than 0.**
@@ -1280,22 +1308,6 @@ What each telemetry variable does is what the Worker service's does
 ([WORKER-SERVICE.md](./WORKER-SERVICE.md#environment)).
 
 *Held by `librarian/boot`, `librarian/telemetry` and `librarian/tests/test_census.py`.*
-
-## Known defects
-
-Each of these is what today's Librarian does, and is wrong. Another
-implementation does not copy them. Each names the module of
-`librarian/src/xynolog_librarian` it is in.
-
-- **A model whose provider cannot hold a reply to a schema is found at the
-  first search or gather, and not at start.** Every reference search is then
-  answered without its scores, and every gather that asks for a summary
-  without it, each with a warning (`reference_search.py`,
-  `resource_gather.py`).
-- **Reference searches are handled one at a time for the whole knowledge
-  base,** so one slow model holds every other search (`librarian.py`).
-- **Nothing bounds how many text searches, summaries and requests for what
-  refers to a resource are handled together** (`librarian.py`).
 
 ## Not specified here
 

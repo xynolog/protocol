@@ -624,5 +624,16 @@ let v =
                back what the others said. Whoever asks is choosing a model, \
                and is told of the rest at once.";
           };
+          {
+            name = "inferenceSchemaTimeoutMs";
+            value = Integer 1500;
+            record = None;
+            member = None;
+            docs =
+              "How long a Librarian that starts waits to learn whether each of \
+               its actors' models holds a reply to a schema (LIBRARIAN.md § \
+               Boot). A provider not heard of by then does not keep it from \
+               starting: it logs that it does not know, and starts.";
+          };
         ];
     }

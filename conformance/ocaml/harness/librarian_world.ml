@@ -241,7 +241,9 @@ let refused ?(timeout = 60.0) t launch =
     (fun () ->
       Services.refused_librarian
         (services_launch t launch ~home)
-        ~named:(Services.named_variables t.base.document)
+        ~named:
+          (Services.named_variables t.base.document
+          @ Services.named_variables launch.document)
         ~timeout)
 
 (* What the running Librarian's health answers, held to LibrarianHealth. *)

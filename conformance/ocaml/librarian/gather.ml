@@ -991,6 +991,19 @@ let summary_no_such_annotation (w : W.t) =
 
 (* ── for two annotations of one resource ────────────────────────────── *)
 
+(* A gather around an annotation that reads no text, and so asks no model and
+   embeds nothing. *)
+let without_text (w : W.t) annotation source =
+  asked_of annotation source (Some [ ("includeSourceContext", `Bool false) ])
+  |> W.ask w "gather:requested"
+
+let answered_reply = function
+  | W.Answered reply -> reply
+  | Failed failure ->
+      failwith
+        ("a request failed, and should have been answered: "
+        ^ Yojson.Safe.to_string failure)
+
 let one_after_the_other (w : W.t) =
   let source = W.created w fox ~name:"A text of nine words" in
   let other = W.created w tide ~name:"A text of nine more" in
@@ -998,20 +1011,9 @@ let one_after_the_other (w : W.t) =
   let second = W.highlighted w source "lazy" in
   let elsewhere = W.highlighted w other "marsh" in
   W.ready w [ source; other ];
-  (* Each gather makes one generation, about the word its highlight selects.
-     The first is held. *)
-  let holds word prompt = Re.execp (Re.compile (Re.str word)) prompt in
-  w.gatherer.choose <-
-    Some
-      (fun body ->
-        let prompt = Yojson.Safe.Util.(member "prompt" body |> to_string) in
-        if holds "quick" prompt then Some Ollama.Hold
-        else if holds "lazy" prompt then
-          Some (answer "The second gather of the resource.")
-        else if holds "marsh" prompt then
-          Some (answer "A gather of another resource.")
-        else None);
-  let about word = List.filter (holds word) (prompts w.gatherer) in
+  (* The first gather makes a generation, which is held. Every other asks no
+     model, so none waits for that one's. *)
+  w.gatherer.choose <- Some (fun _ -> Some Ollama.Hold);
   Eio.Switch.run (fun sw ->
       let held =
         Eio.Fiber.fork_promise ~sw (fun () ->
@@ -1019,49 +1021,104 @@ let one_after_the_other (w : W.t) =
       in
       Ollama.asked w.gatherer 1;
       let behind =
-        Eio.Fiber.fork_promise ~sw (fun () ->
-            W.ask w "gather:requested" (asked_of second source None))
+        Eio.Fiber.fork_promise ~sw (fun () -> without_text w second source)
       in
       (* While the first is held, a gather for another resource is answered,
          and then another: time enough for the second gather of the first
-         resource to have asked its model, were it not waiting. *)
+         resource to have been answered, were it not waiting. *)
       for _ = 1 to 2 do
-        Check.equal "the gather of another resource"
-          (`String "A gather of another resource.")
+        Check.equal "the gather of another resource" (`String elsewhere)
           (Check.at
-             (gathered w elsewhere other)
-             [ "response"; "inferredRelationshipSummary" ])
+             (answered_reply (without_text w elsewhere other))
+             [ "annotationId" ])
       done;
-      Check.that "one prompt about the held gather"
-        (List.length (about "quick") = 1);
-      Check.that "two prompts about the other resource"
-        (List.length (about "marsh") = 2);
-      Check.that "none about the gather behind it" (about "lazy" = []);
-      (* Released, the first is answered, and only then is the second's
-         generation asked for. *)
+      Check.that "the gather behind the held one is not answered"
+        (Eio.Promise.peek behind = None);
+      (* Released, the first is answered, and then the second. *)
       Ollama.release w.gatherer "The first gather of the resource.";
-      let reply promise =
-        match Eio.Promise.await_exn promise with
-        | W.Answered reply -> reply
-        | Failed failure ->
-            failwith
-              ("a gather failed, and both should have been answered: "
-              ^ Yojson.Safe.to_string failure)
-      in
-      let one = reply held and two = reply behind in
+      let one = answered_reply (Eio.Promise.await_exn held)
+      and two = answered_reply (Eio.Promise.await_exn behind) in
       Check.equal "the first's annotation" (`String first)
         (Check.at one [ "annotationId" ]);
       Check.equal "the first's sentence"
         (`String "The first gather of the resource.")
         (Check.at one [ "response"; "inferredRelationshipSummary" ]);
       Check.equal "the second's annotation" (`String second)
-        (Check.at two [ "annotationId" ]);
-      Check.equal "the second's sentence"
-        (`String "The second gather of the resource.")
-        (Check.at two [ "response"; "inferredRelationshipSummary" ]);
-      Check.that "one prompt about the second" (List.length (about "lazy") = 1);
-      Check.contains_text "the last prompt" "lazy"
-        (List.nth (prompts w.gatherer) (List.length (prompts w.gatherer) - 1)))
+        (Check.at two [ "annotationId" ]))
+
+(* ── how much is taken on at once ───────────────────────────────────── *)
+
+(* The words a request is refused in that no place is left for
+   (definitions/tables/librarian/messages.ml's failure `busy`). *)
+let busy channel =
+  let tables = Protocol.tables () in
+  match
+    List.find_opt
+      (fun (row :
+             Xynolog_protocol.Tables.Librarian_messages
+             .archivist_messages_unsent_item) -> row.name = "busy")
+      tables.librarian_messages.failures
+  with
+  | Some row ->
+      Protocol.fill_template row.message
+        [
+          ("channel", channel);
+          ("waiting", string_of_int tables.librarian_places.waiting);
+        ]
+  | None -> failwith "the table states no failure busy"
+
+let more_than_it_takes_on (w : W.t) =
+  let { at_once; waiting; _ } : Xynolog_protocol.Tables.Librarian_places.t =
+    (Protocol.tables ()).librarian_places
+  in
+  let source = W.created w fox ~name:"A fox and a dog" in
+  let highlight = W.highlighted w source "fox" in
+  W.ready w [ source ];
+  let summary () =
+    W.ask ~timeout:60.0 w "gather:summary-requested"
+      (asked_of highlight source None)
+  in
+  (* No summary is answered before its model is, and the model answers none:
+     as many as are answered at once, as many as wait, and one more. *)
+  w.gatherer.choose <- Some (fun _ -> Some Ollama.Hold);
+  Eio.Switch.run (fun sw ->
+      let refused, refuse = Eio.Promise.create () in
+      let asked =
+        List.init
+          (at_once + waiting + 1)
+          (fun _ ->
+            Eio.Fiber.fork_promise ~sw (fun () ->
+                match summary () with
+                | W.Failed failure ->
+                    ignore (Eio.Promise.try_resolve refuse (Ok failure) : bool);
+                    false
+                | Answered _ -> true
+                | exception never_told ->
+                    ignore
+                      (Eio.Promise.try_resolve refuse (Error never_told) : bool);
+                    raise never_told))
+      in
+      Check.equal "what the one too many is told"
+        (`String (busy "gather:summary-requested"))
+        (Check.at (Eio.Promise.await_exn refused) [ "message" ]);
+      (* Another kind of request has places of its own, and a question about
+         the model itself waits for none. *)
+      ignore (answered_reply (without_text w highlight source) : Yojson.Safe.t);
+      ignore
+        (W.answered w "gather:limits-requested" (`Assoc []) : Yojson.Safe.t);
+      (* An Ollama model is asked for one generation at a time. *)
+      Ollama.asked w.gatherer 1;
+      Check.that "its model was asked for one generation" (generations w = 1);
+      (* Answered, every one that was taken is. *)
+      w.gatherer.choose <-
+        Some (fun _ -> Some (answer "The passage names an animal."));
+      Ollama.release w.gatherer "The passage names an animal.";
+      let answered =
+        List.filter Fun.id (List.map Eio.Promise.await_exn asked)
+      in
+      Check.equal "how many were answered"
+        (`Int (at_once + waiting))
+        (`Int (List.length answered)))
 
 let tests implementations =
   let world = world_of "gather" implementations in
@@ -1199,4 +1256,9 @@ let tests implementations =
         "answers the gathers for one resource one after the other, and does \
          not hold a gather for another resource behind them"
         one_after_the_other;
+      case "more than it takes on at once" ~max_duration:180.0
+        "answers as many of one kind at once as the table states, has as many \
+         more wait, and tells the next that it is busy; and asks an Ollama \
+         model for one generation at a time"
+        more_than_it_takes_on;
     ]

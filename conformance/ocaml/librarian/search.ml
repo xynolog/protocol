@@ -579,6 +579,35 @@ let embedding_fails_candidates (w : W.t) =
          not (Re.execp (Re.compile (Re.str "semantic similarity")) (reason one)))
        (candidates found))
 
+let beside_a_slow_one (w : W.t) =
+  let target = W.created w "A small falcon of open moor.\n" ~name:"Merlin" in
+  let source =
+    W.created w "A merlin hunts low over the heather.\n" ~name:"Moor log"
+  in
+  let reference = W.referenced w source "merlin" in
+  W.ready w [ target; source ];
+  let context = gathered w source reference in
+  w.matcher.choose <- Some (fun _ -> Some Ollama.Hold);
+  Eio.Switch.run (fun sw ->
+      let held =
+        Eio.Fiber.fork_promise ~sw (fun () ->
+            W.answered w "match:search-requested"
+              (search_body ~semantic:true source reference context))
+      in
+      Ollama.asked w.matcher 1;
+      (* A search that asks no model is answered while the first waits for
+         its own. *)
+      let beside =
+        W.answered w "match:search-requested"
+          (search_body source reference context)
+      in
+      reason_has "the target"
+        (one_of "@id" target (candidates beside))
+        "name match";
+      Check.that "the held search is not answered" (Eio.Promise.peek held = None);
+      Ollama.release w.matcher "[]";
+      ignore (Eio.Promise.await_exn held : Yojson.Safe.t))
+
 (* ── resources by text ──────────────────────────────────────────────── *)
 
 let later_page_lexical (w : W.t) =
@@ -1085,6 +1114,10 @@ let tests implementations =
       "answers all the same when its model fails: the candidates are scored \
        without it, and no reason says the model matched"
       model_fails;
+    candidates
+      "answers a search that asks no model while another waits for its model: \
+       one slow search holds up no other"
+      beside_a_slow_one;
     candidates
       "answers no more candidates than the limit, and those are the best"
       limited;

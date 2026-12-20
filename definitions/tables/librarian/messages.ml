@@ -33,13 +33,14 @@ let v =
          `LibrarianConfig`; any other row is the Librarian's own. A refusal \
          names the member of the document that is refused, and never a \
          variable the document names: a secret written where its variable's \
-         name belongs is a value found in the document. `logged` is each such \
-         message of its own it logs, at its `level`, with the facts named in \
-         `fields`, each of the form given, and the facts named in `carries` \
-         beside them. What other services log too is stated once for all of \
-         them: `confirmed` in \
-         definitions/tables/service_telemetry/messages.ml, and what a driver \
-         of a model and a limits answer log in \
+         name belongs is a value found in the document. `failures` is each \
+         failure of a request that is the Librarian's own, as its `message`, \
+         on the request's failure channel. `logged` is each such message of \
+         its own it logs, at its `level`, with the facts named in `fields`, \
+         each of the form given, and the facts named in `carries` beside them. \
+         What other services log too is stated once for all of them: \
+         `confirmed` in definitions/tables/service_telemetry/messages.ml, and \
+         what a driver of a model and a limits answer log in \
          definitions/tables/worker/messages.ml.";
       boot =
         [
@@ -166,9 +167,51 @@ let v =
                  `not-made` or `unready`.";
               refusal = "{actor}.engine.provider is {provider}: {refused}";
             };
+          Own_boot_refusal
+            {
+              name = "schema-unheld";
+              situation =
+                "An actor whose model's provider says that it does not hold a \
+                 reply to a schema, or does not say that it does (LIBRARIAN.md \
+                 § Boot): `{actor}` is the actor, `matcher` or `gatherer`, \
+                 `{model}` its model, and `{refused}` \
+                 definitions/tables/worker/messages.ml's `errors` row \
+                 `no-structured-outputs` or `catalogue-no-structured-outputs`.";
+              refusal = "{actor}.engine.model is {model}: {refused}";
+            };
+        ];
+      failures =
+        [
+          {
+            name = "busy";
+            situation =
+              "A request that arrives while as many of its channel wait as \
+               definitions/tables/librarian/places.ml lets wait: `{channel}` \
+               is the channel, and `{waiting}` how many wait, in decimal \
+               digits.";
+            message =
+              "The librarian is busy: {waiting} requests on {channel} already \
+               wait to be answered. Ask again later";
+          };
         ];
       logged =
         [
+          {
+            name = "schema-unanswered";
+            level = Warn;
+            situation =
+              "An actor whose model's provider did not say, within \
+               `inferenceSchemaTimeoutMs` of \
+               definitions/tables/client/timing.ml, whether the model holds a \
+               reply to a schema, or failed to (LIBRARIAN.md § Boot): \
+               `{actor}` is the actor, `matcher` or `gatherer`, and `{model}` \
+               its model. `error` says why.";
+            message =
+              "Not known whether a model holds a reply to a schema: the \
+               Librarian starts without knowing";
+            fields = [ ("actor", "{actor}"); ("model", "{model}") ];
+            carries = [ "error" ];
+          };
           {
             name = "request-malformed";
             level = Error;

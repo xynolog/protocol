@@ -139,8 +139,9 @@ the stand-in answers what the real Archivist answers when it is asked.
   ([`definitions/tables/client/timing.ml`](../../../definitions/tables/client/timing.ml)'s
   `heldJobStallMs`), half a service account, no password for the graph
   database, no token for the vector index, settings that name another
-  knowledge base than the one at its gateway, and a gateway that does not
-  answer. Each refusal must name the member of the document, or the
+  knowledge base than the one at its gateway, a model that holds no reply to
+  a schema, and a gateway that does not answer; and that it starts where a
+  model's provider does not say. Each refusal must name the member of the document, or the
   variable, that is missing or refused, and the one of another knowledge
   base names both by their DIDs. A document that is not its schema's is
   refused in the words of
@@ -168,7 +169,9 @@ the stand-in answers what the real Archivist answers when it is asked.
   option, and each failure; around a resource, its text and its neighbours',
   a summary and suggestions when asked, with the texts and without them,
   similar passages by its own vectors, and each failure; an annotation's
-  summary; and that gathers for one resource are answered one at a time.
+  summary; that gathers for one resource are answered one at a time; and how
+  many requests of one kind are answered and wait, the one after them told
+  that the Librarian is busy.
 - **When a writer is behind** ([`barriers.ml`](barriers.ml)): with the
   Weaver or the Smelter stopped by the suite, a gather that waits for the
   graph and one that fails saying the graph is behind; a search answered from
