@@ -1142,5 +1142,26 @@ let v =
                 };
               ];
           };
+          {
+            name = "xynolog.search.degraded";
+            services = [ Librarian ];
+            instrument = Counter;
+            unit = None;
+            when_ = Traffic;
+            planes = None;
+            meaning =
+              "Searches answered without something, by what each went without: \
+               what the vector index holds, where the embedding or the index \
+               failed; or the scores a model gives the candidates of a \
+               reference, where the model failed.";
+            attributes =
+              [
+                {
+                  key = "source";
+                  only = None;
+                  values = Some [ String "vectors"; String "scores" ];
+                };
+              ];
+          };
         ];
     }

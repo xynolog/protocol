@@ -130,8 +130,8 @@ the stand-in answers what the real Archivist answers when it is asked.
 
 ## What it checks
 
-- **As a process** ([`boot.ml`](boot.ml)): what its health reports; a clean
-  stop; and every refusal to start: no knowledge base, no gateway address, no
+- **As a process** ([`boot.ml`](boot.ml)): what its health reports, as it
+  starts and once its index or a model has failed it; a clean stop; and every refusal to start: no knowledge base, no gateway address, no
   issuer, no address for the Archivist, no graph database, no vector
   database, no embedding provider, no model for an actor, a graph or a vector
   index that lives in one process's memory, a settle bound that is no time at
@@ -175,8 +175,9 @@ the stand-in answers what the real Archivist answers when it is asked.
   a view for a resource the graph does not hold yet; a gather that waits for
   the Smelter's decision, one answered at once for a resource the Smelter
   skips, one answered at once, by a Librarian that has heard no decision, for
-  an indexed resource that nothing is like and for an image, and one answered
-  without similar passages when the settle bound passes; and a Librarian that
+  an indexed resource that nothing is like, for an image, for a text the
+  Smelter skipped and for an archived one, and one answered without similar
+  passages when the settle bound passes; and a Librarian that
   answers as before after it is started again. No case measures how long a
   wait is: each bound is held by the Librarian's own tests, on a clock they
   move.
@@ -188,9 +189,10 @@ the stand-in answers what the real Archivist answers when it is asked.
   Its traffic is a gather whose model answers and reports its tokens, one
   whose model fails, one around a bound reference whose model fails on the
   linked resource's summary and on the relationship sentence, one that reads
-  a PDF's text, one the Smelter does not decide in time, and one for a
-  resource the graph does not come to hold: every way a request of a model
-  ends, and everything a gather can go without.
+  a PDF's text, one the Smelter does not decide in time, one for a resource
+  the graph does not come to hold, a reference search whose model fails, and
+  a text search whose embedding fails: every way a request of a model ends,
+  and everything a gather or a search can go without.
 
 ## Running it
 

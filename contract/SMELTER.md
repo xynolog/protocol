@@ -300,6 +300,11 @@ and says so.
   *Held by `smelter/follow/tests/smelter.rs`, `smelter/follow/tests/properties.rs`, `smelter/index` and `smelter/pdf`.*
 - **`indexed` is signalled once the points are written.**
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
+- **`skipped` is signalled once the index says so:** the resource's points
+  are out of it, and what it remembers of the skip is in it. Whoever asks the
+  index after the signal, or never hears the signal, learns of the skip
+  there.
+  *Held by `smelter/follow/tests/smelter.rs`.*
 - **`skipped` carries its reason,** one of six: `no-extractor`, the media
   type has no text; `empty`, the text is nothing but white space;
   `no-text-layer`, `encrypted`, `corrupt` and `too-large`, the ways a PDF is

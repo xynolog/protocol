@@ -217,6 +217,63 @@ let v =
             fields = [];
             carries = [ "error" ];
           };
+          {
+            name = "preview-unread";
+            level = Warn;
+            situation =
+              "A resource of a lexical page whose bytes, which are its text, \
+               cannot be read or decoded (LIBRARIAN.md § Text search): \
+               `{resourceId}` is the resource. `error` says why.";
+            message =
+              "A resource's text could not be read: it is found without a \
+               preview";
+            fields = [ ("resourceId", "{resourceId}") ];
+            carries = [ "error" ];
+          };
+          {
+            name = "reply-unsent";
+            level = Error;
+            situation =
+              "A reply that cannot be sent, once the transport gives up \
+               (LIBRARIAN.md § Order): `{channel}` is the channel of the \
+               request. `error` says why.";
+            message = "A reply could not be sent";
+            fields = [ ("channel", "{channel}") ];
+            carries = [ "error" ];
+          };
+          {
+            name = "failure-unsent";
+            level = Error;
+            situation =
+              "The failure that tells whoever asked of a `reply-unsent`, where \
+               it cannot be sent either: `{channel}` is the channel of the \
+               request. `error` says why.";
+            message = "Nor was the failure that says so";
+            fields = [ ("channel", "{channel}") ];
+            carries = [ "error" ];
+          };
+          {
+            name = "search-without-vectors";
+            level = Warn;
+            situation =
+              "A reference search whose embedding or whose read of the vector \
+               index failed (LIBRARIAN.md § Reference search). `error` says \
+               why.";
+            message = "Vector search failed, falling back to structural search";
+            fields = [];
+            carries = [ "error" ];
+          };
+          {
+            name = "search-without-scores";
+            level = Warn;
+            situation =
+              "A reference search whose model gave no scores (LIBRARIAN.md § \
+               Reference search). `error` says why.";
+            message =
+              "Inference semantic scoring failed, using structural scores only";
+            fields = [];
+            carries = [ "error" ];
+          };
           from_views "neighbours-from-views" ~which:"neighbours"
             ~when_:"A reference search (LIBRARIAN.md § Reference search)"
             ~message:"[graph lag] neighborhood candidates hydrated from view";

@@ -14,6 +14,11 @@ let tide = "Twice each day high water floods a salt marsh.\n"
 (* The eight bytes a PNG begins with, and no more: a media type with no text. *)
 let image = "\x89PNG\r\n\x1a\n"
 
+(* A knowledge base of the token table's that is not the suite's: a token
+   that reads its collections reads none of the world's. *)
+let other_kb () =
+  (Protocol.kb_identity "plain scalars, and a version, which names nothing").did
+
 (* What a provider that fails answers. *)
 let fails =
   Ollama.Fails (500, {|{"error":"the stand-in fails this generation"}|})

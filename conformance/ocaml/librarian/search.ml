@@ -8,9 +8,6 @@ open Support
 let member = Yojson.Safe.Util.member
 
 (* Another knowledge base than the one the suite's Librarian serves. *)
-let other_kb () =
-  (Protocol.kb_identity "plain scalars, and a version, which names nothing").did
-
 (* A text the stand-in provider puts at least [least] near [to_] and at most
    [most]. No text is near another but by chance, so texts are tried until
    one is. *)

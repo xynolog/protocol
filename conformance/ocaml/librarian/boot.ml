@@ -1,6 +1,6 @@
 (* How a Librarian starts, answers for itself and stops
    (LIBRARIAN.md § Settings, § Boot, § Health, § Stopping): what its health
-   reports, that it stops cleanly, every setting it refuses to start without
+   reports, also once a store or a model has failed it, that it stops cleanly, every setting it refuses to start without
    or refuses the value of, that it refuses to start where its settings name
    another knowledge base than the one at its gateway, and that it gives up
    when the gateway does not answer.
@@ -70,16 +70,99 @@ let refuses ?timeout (w : W.t) launch held =
   Check.that ("it exited saying nothing is wrong:\n" ^ output) (code <> Some 0);
   held output
 
+(* What a Librarian that has just started answers, with how the last thing it
+   asked of its vector index, its embedding model and the Gatherer's model
+   ended. *)
+let health_where (w : W.t) ?(vectors = "answered") ?(embedding = "unasked")
+    ?(gatherer = "unasked") () =
+  `Assoc
+    [
+      ("status", `String "ok");
+      ("kb", `String w.kb.world.kb.did);
+      ("actors", `List [ `String "matcher"; `String "gatherer" ]);
+      ("stream", `String "open");
+      ( "stores",
+        `Assoc [ ("graph", `String "answered"); ("vectors", `String vectors) ]
+      );
+      ( "models",
+        `Assoc
+          [
+            ("embedding", `String embedding);
+            ("matcher", `String "unasked");
+            ("gatherer", `String gatherer);
+          ] );
+    ]
+
 let health (w : W.t) =
-  W.running_librarian w;
-  Check.equal "its health"
-    (`Assoc
-       [
-         ("status", `String "ok");
-         ("kb", `String w.kb.world.kb.did);
-         ("actors", `List [ `String "matcher"; `String "gatherer" ]);
-       ])
+  (* Only a Librarian that has just started has asked its models nothing. *)
+  W.restart_librarian w;
+  Check.equal "its health" (health_where w ()) (W.health w)
+
+(* A search no name matches, which is asked of the embedding model and then
+   of the index. *)
+let by_meaning (w : W.t) =
+  ignore
+    (W.answered w "match:resources-requested"
+       (`Assoc [ ("search", `String "Eider down lines the nest") ])
+      : Yojson.Safe.t)
+
+let health_of_models (w : W.t) =
+  let resource = W.created w tide ~name:"Salt marsh" in
+  W.ready w [ resource ];
+  W.restart_librarian w;
+  w.embedder.choose <- Some (fun _ -> Some (Ollama_embed.Fails (500, "{}")));
+  by_meaning w;
+  Check.equal "its health once its embedding model has failed"
+    (health_where w ~embedding:"failed" ())
+    (W.health w);
+  w.embedder.choose <- None;
+  by_meaning w;
+  Check.equal "its health once its embedding model has answered again"
+    (health_where w ~embedding:"answered" ())
+    (W.health w);
+  let summarized () =
+    ignore
+      (W.answered w "gather:resource-requested"
+         (`Assoc
+            [
+              ("resourceId", `String resource);
+              ( "options",
+                `Assoc
+                  [
+                    ("depth", `Int 1);
+                    ("maxResources", `Int 1);
+                    ("includeContent", `Bool false);
+                    ("includeSummary", `Bool true);
+                  ] );
+            ])
+        : Yojson.Safe.t)
+  in
+  Ollama.script w.gatherer [ fails ];
+  summarized ();
+  Check.equal "its health once the Gatherer's model has failed"
+    (health_where w ~embedding:"answered" ~gatherer:"failed" ())
+    (W.health w);
+  Ollama.script w.gatherer
+    [ answer "A marsh that floods."; answer {|[{"suggestion":"Read on"}]|} ];
+  summarized ();
+  Check.equal "its health once the Gatherer's model has answered again"
+    (health_where w ~embedding:"answered" ~gatherer:"answered" ())
     (W.health w)
+
+let health_of_index (w : W.t) =
+  W.restart_librarian w
+    ~launch:
+      (W.with_variable w Qdrant.token_variable
+         (Some
+            (Qdrant.minted w.stores.vectors.key
+               (Qdrant.claims (other_kb ()) "librarian"))));
+  Fun.protect
+    ~finally:(fun () -> W.restart_librarian w)
+    (fun () ->
+      by_meaning w;
+      Check.equal "its health once its index has refused it"
+        (health_where w ~vectors:"failed" ~embedding:"answered" ())
+        (W.health w))
 
 let stops (w : W.t) =
   W.running_librarian w;
@@ -138,9 +221,18 @@ let tests implementations =
   in
   [
     case
-      "answers at its health port for itself, for the knowledge base it serves \
-       and for the two actors it runs"
+      "answers at its health port for itself: the knowledge base it serves, \
+       the two actors it runs, its stream, and how the last thing it asked of \
+       each store and model ended"
       health;
+    case ~max_duration:180.0
+      "says in its health that a model failed the last thing it was asked, \
+       until the model next answers, and that it is ok all the same"
+      health_of_models;
+    case ~max_duration:180.0
+      "says in its health that its index failed the last thing it was asked, \
+       and that it is ok all the same"
+      health_of_index;
     case "stops when it is told to, and says nothing is wrong by its exit" stops;
   ]
   @ List.map
