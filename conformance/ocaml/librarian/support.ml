@@ -26,12 +26,6 @@ let world_of file implementations =
     ~make:(fun () -> W.create implementations)
     ~close:W.close
 
-(* What [asking] came to, and how many milliseconds it took. *)
-let timed asking =
-  let began = Run.steady () in
-  let value = asking () in
-  (value, (Run.steady () -. began) *. 1000.0)
-
 (* The ids of a reply's list of items, each read at [key]. *)
 let ids key items = List.map (fun item -> Check.at item [ key ]) items
 

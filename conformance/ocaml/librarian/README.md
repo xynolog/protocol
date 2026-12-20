@@ -177,7 +177,9 @@ the stand-in answers what the real Archivist answers when it is asked.
   skips, one answered at once, by a Librarian that has heard no decision, for
   an indexed resource that nothing is like and for an image, and one answered
   without similar passages when the settle bound passes; and a Librarian that
-  answers as before after it is started again.
+  answers as before after it is started again. No case measures how long a
+  wait is: each bound is held by the Librarian's own tests, on a clock they
+  move.
 - **What it exports** ([`telemetry.ml`](telemetry.ml)): a Librarian told
   where to export, held to the telemetry table in both directions: every row
   the table lists for it arrives, under its name, and nothing arrives that

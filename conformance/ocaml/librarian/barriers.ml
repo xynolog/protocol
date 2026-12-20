@@ -7,6 +7,13 @@
    Smelter's decision, for no longer than its settle bound; and a Librarian
    that was stopped answers as it did before, for it owns no store.
 
+   No case here measures how long a wait is: a suite cannot set the clock of a
+   process beside it, so each bound is held by the Librarian's own tests, on a
+   clock they move. A case here holds what a wait leads to. Where a gather is
+   to wait for nothing, the settle bound is the world's, which is longer than
+   any reply is waited for: a gather that waited it out would not be
+   answered.
+
    A store is behind here because its writer is stopped. Every case that
    stops one starts it again, whatever happens in between. *)
 
@@ -27,7 +34,6 @@ let plain =
 (* A settle bound short enough for a case to wait out, and one a Librarian
    starts on. *)
 let short_settle_ms = 2_000
-let settle_ms = float_of_int W.settle_timeout_ms
 
 let gather_plain (w : W.t) resource_id =
   W.answered w "gather:resource-requested"
@@ -89,10 +95,9 @@ let graph_behind (w : W.t) =
         ignore
           (Run.eventually ("the view of " ^ made) 10.0 (fun () ->
                Archivist_world.view w.kb made));
-        let behind, ms =
-          timed (fun () ->
-              W.failed w "gather:resource-requested"
-                (`Assoc [ ("resourceId", `String made); ("options", plain) ]))
+        let behind =
+          W.failed w "gather:resource-requested"
+            (`Assoc [ ("resourceId", `String made); ("options", plain) ])
         in
         (* The record holds the resource, so the failure is about the graph,
            and not that there is no such resource. *)
@@ -102,11 +107,6 @@ let graph_behind (w : W.t) =
           (mentions "graph" (message behind));
         Check.that "the failure is not that there is no such resource"
           (not (mentions "not found" (message behind)));
-        (* It waited for the Weaver, for about a second, and did not leave
-           the request to its timeout. *)
-        Check.that
-          (Printf.sprintf "it waited about a second, not %.0f ms" ms)
-          (ms >= 700.0 && ms < 10_000.0);
         Check.that "the Weaver applied nothing of it"
           (W.applied_signals w made = []);
         (* A resource nobody made is no resource, whatever the graph holds. *)
@@ -216,21 +216,21 @@ let waits_for_smelter (w : W.t) =
     (fun () -> if Ollama_embed.held provider = 1 then Some () else None);
   Eio.Switch.run (fun sw ->
       let asking =
-        Eio.Fiber.fork_promise ~sw (fun () ->
-            timed (fun () -> gather_plain w resource))
+        Eio.Fiber.fork_promise ~sw (fun () -> gather_plain w resource)
       in
-      Run.sleep 1.0;
+      (* Nothing a Librarian sends says that a gather has begun to wait. So ten
+         that have nothing to wait for are asked after it, each once the one
+         before it is answered: one that did not wait is answered among them. *)
+      for _ = 1 to 10 do
+        ignore (gather_plain w neighbour : Yojson.Safe.t)
+      done;
       Check.that
         "the gather is not answered while the Smelter has decided nothing"
         (Eio.Promise.peek asking = None);
       (* Answered well inside the 15 seconds a Smelter gives a request, the
          resource is indexed, and the gather goes on. *)
       Ollama_embed.release provider;
-      let gathered, ms = Eio.Promise.await_exn asking in
-      Check.that
-        (Printf.sprintf "it waited for the Smelter, and not its bound: %.0f ms"
-           ms)
-        (ms >= 1_000.0 && ms < settle_ms);
+      let gathered = Eio.Promise.await_exn asking in
       match passage_of gathered neighbour with
       | Some passage ->
           Check.matching "the neighbour's passage"
@@ -250,12 +250,9 @@ let skipped (content, format) (w : W.t) =
   let resource = W.created w content ~name:"Skipped" ~format in
   (* Asked before the Smelter is waited for: its decision, that it skips the
      resource, ends the wait. *)
-  let gathered, ms = timed (fun () -> gather_plain w resource) in
+  let gathered = gather_plain w resource in
   no_semantic_context gathered;
   has_node (Check.at gathered [ "response" ]) resource "resource";
-  Check.that
-    (Printf.sprintf "it did not wait out its settle bound: %.0f ms" ms)
-    (ms < settle_ms /. 2.0);
   Check.matching "its decision"
     [ ("outcome", `String "skipped") ]
     (W.settled w resource)
@@ -274,12 +271,9 @@ let at_once_after_restart (w : W.t) =
   W.restart_librarian w;
   List.iter
     (fun resource ->
-      let gathered, ms = timed (fun () -> gather_plain w resource) in
+      let gathered = gather_plain w resource in
       no_semantic_context gathered;
-      has_node (Check.at gathered [ "response" ]) resource "resource";
-      Check.that
-        (Printf.sprintf "it answered at once, not in %.0f ms" ms)
-        (ms < settle_ms /. 2.0))
+      has_node (Check.at gathered [ "response" ]) resource "resource")
     [ lone; image ];
   Check.equal "no line says a gather is degraded" (`List [])
     (`List (List.map (fun l -> `String l) (degraded_lines (W.output w))))
@@ -303,15 +297,10 @@ let settle_bound (w : W.t) =
                Smelter. *)
             W.woven w [ made ];
             let said = List.length (W.output w) in
-            let gathered, ms = timed (fun () -> gather_plain w made) in
-            (* Answered, with its graph and without the passages: after about
-               the bound, and not before it. *)
+            let gathered = gather_plain w made in
+            (* Answered, with its graph and without the passages. *)
             has_node (Check.at gathered [ "response" ]) made "resource";
             no_semantic_context gathered;
-            let bound = float_of_int short_settle_ms in
-            Check.that
-              (Printf.sprintf "it waited out the bound, and no more: %.0f ms" ms)
-              (ms >= bound -. 100.0 && ms < bound +. 10_000.0);
             Check.that "the Smelter decided nothing of it"
               (W.settled_signals w made = []);
             let degraded =
@@ -369,11 +358,7 @@ let as_before (w : W.t) =
   (* The Librarian that answers next has heard neither writer say anything
      of these two resources. *)
   W.restart_librarian w;
-  let gathered_after, ms = timed (fun () -> gather_plain w first) in
-  Check.equal "the gather, as before" gathered_before gathered_after;
-  Check.that
-    (Printf.sprintf "it answered at once, not in %.0f ms" ms)
-    (ms < settle_ms /. 2.0);
+  Check.equal "the gather, as before" gathered_before (gather_plain w first);
   Check.equal "the search, as before" found_before (search ());
   Check.equal "no line says a gather is degraded" (`List [])
     (`List (List.map (fun l -> `String l) (degraded_lines (W.output w))))
@@ -390,8 +375,8 @@ let tests implementations =
        in its graph"
       made_this_moment;
     case
-      "fails a gather for a resource the graph is behind on, soon and saying \
-       so; and answers it once the Weaver has caught up"
+      "fails a gather for a resource the graph is behind on, and says so; and \
+       answers it once the Weaver has caught up"
       graph_behind;
     case
       "answers a text search by meaning with a resource the graph does not \
