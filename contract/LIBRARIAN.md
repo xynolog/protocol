@@ -578,14 +578,14 @@ reads them through its own code, and its runner of the table is
 - **A citation is a `cites` edge to the main resource from an annotation that
   an `annotation-of` edge places on a resource.** That resource cites the
   main resource, once however many of its annotations do.
-  *Held by `librarian/answers/tests/answers/derive_views_cases.rs`, `worker/tests/test_derive_views_cases.py` and each SDK's runner of the table.*
+  *Held by `librarian/answers/tests/answers/derive_views_cases.rs` and each SDK's runner of the table.*
 - **A connection is any other edge whose source is the main resource,**
   whatever its type, with the name and entity types of its target's node and
   the edge's `bidirectional` flag, which is false where the edge states none.
   *Held by `librarian/answers/tests/answers/derive_views_cases.rs` and each SDK's runner of the table.*
 - **The sibling entity types are those of the annotation nodes on the main
   resource, but for the focal annotation,** each once.
-  *Held by `librarian/answers/tests/answers/derive_views_cases.rs`, `worker/tests/test_derive_views_cases.py` and each SDK's runner of the table.*
+  *Held by `librarian/answers/tests/answers/derive_views_cases.rs` and each SDK's runner of the table.*
 
 ## The two waits
 
