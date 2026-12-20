@@ -326,11 +326,13 @@ each of its models can take.
   left out where it says nothing.
   *Held by the `limits` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), which each implementation's own tests run.*
 - **M7.** An OpenAI model's limits are the model catalogue's, and its provider,
-  which states none, is asked nothing. `acceptsTemperature` is `false` where
-  the catalogue says the model takes no temperature, and where the least
-  reasoning effort it names is not `none`, since such a model is sent none
-  ([D24](#the-request)); otherwise it is what the catalogue says, and is left
-  out where it says nothing.
+  which states none, is asked nothing. `contextTokens` is the most input the
+  catalogue says the model takes, or its window where the catalogue states no
+  such number, and `maxOutputTokens` is what it says the model writes.
+  `acceptsTemperature` is what the catalogue says, and is left out where it
+  says nothing; but of a model it says takes a temperature, whose least
+  reasoning effort is not `none`, it is `false`, since such a model is sent
+  none ([D24](#the-request)).
   *Held as [M6](#limits) is.*
 - **M8.** A Together model's window is asked of its provider in one request,
   `GET <baseUrl>/models`, with the engine's key as `Authorization: Bearer
@@ -338,9 +340,10 @@ each of its models can take.
   array, and the model's entry in it the one whose `id` is the model:
   `contextTokens` is its `context_length`, or, where that is no whole number
   of at least 1, the window the model catalogue states, which the service logs,
-  `together-window`. `maxOutputTokens` is what the catalogue says the model
-  writes, or `contextTokens` where that is less. `acceptsTemperature` is as
-  [M6](#limits) says.
+  `together-window`; and where the catalogue says the model takes less input
+  than that window, the most it takes. `maxOutputTokens` is what the catalogue
+  says the model writes, or `contextTokens` where that is less.
+  `acceptsTemperature` is as [M6](#limits) says.
   *Held as [M6](#limits) is.*
 
 ## What a job reads
@@ -428,7 +431,7 @@ job is one unit for each of its `categories`.
   *Held by `worker-service/on_anthropic`.*
 - **D22.** On a Google, an OpenAI or a Together engine the budget is
   [D3](#the-request)'s where the model's `maxOutputTokens` is not less than
-  its `contextTokens`, the two then sharing one window. Otherwise it is
+  its `contextTokens`, the two then taken to share one window. Otherwise it is
   [D21](#the-request)'s, with 9000 in the place of 10666, these providers
   stating no rate; and where that leaves no `input`, because the ceiling all
   but fills the window, it is [D3](#the-request)'s. The length asked for is
@@ -505,6 +508,16 @@ job is one unit for each of its `categories`.
   `input_tokens` and `output_tokens`; and of `prompt_tokens` and
   `completion_tokens`. What it does not state is not counted.
   *Held by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), which each implementation's own tests run.*
+- **D28.** Whether an engine's model holds a reply to a schema is known with no
+  generation asked for, and a service may ask it before any. Of an Ollama
+  model it is so. Of an Anthropic model it is what the provider answers the
+  request that learns its limits ([M5](#limits)), which is sent where that
+  answer is not kept already; where the request fails, as [F14](#failures)
+  says, it is not known, and is asked for again the next time. Of a Google, an
+  OpenAI and a Together model it is the model catalogue's word, and the
+  provider is asked nothing. A model not known to hold one is refused in the
+  words of [F13](#failures), as a job that needs one is.
+  *Held by the `requests` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), each of whose arrays is asked of a model that holds one or fails in those words.*
 
 ### Pieces
 
