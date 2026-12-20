@@ -277,7 +277,7 @@ Every SDK writes the log, and so does the gateway, through the Rust SDK's. Each 
 |---|---|
 | TypeScript | [`bus-log.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/bus-log.ts) |
 | Rust: the gateway, and a client of the Rust SDK | [`bus_log.rs`](https://github.com/xynolog/sdk/tree/main/rust/sdk/src/bus_log.rs) |
-| Python: a client of the Python SDK, the Worker among them | [`_bus_log.py`](https://github.com/xynolog/sdk/tree/main/python/sdk/src/xynolog/_bus_log.py) |
+| Python: a client of the Python SDK | [`_bus_log.py`](https://github.com/xynolog/sdk/tree/main/python/sdk/src/xynolog/_bus_log.py) |
 | Go: a client of the Go SDK, the launcher's verbs among them | [`buslog.go`](https://github.com/xynolog/sdk/tree/main/go/buslog.go) |
 | Kotlin: a client of the Kotlin SDK, in Kotlin or Java | [`BusLog.kt`](https://github.com/xynolog/sdk/tree/main/kotlin/sdk/src/main/kotlin/xynolog/bus/BusLog.kt) |
 | C# | [`BusLog.cs`](https://github.com/xynolog/sdk/tree/main/csharp/sdk/src/Xynolog/Http/BusLog.cs) |

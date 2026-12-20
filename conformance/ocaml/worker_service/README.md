@@ -16,8 +16,8 @@ The suite imports nothing from a Worker service, and nothing a Worker service
 is built on. What names one is the one entry of `workerServices` in the run's
 [implementations file](../../README.md#implementation-manifest), whatever its
 name; the suite refuses a file whose `workerServices` names none, or more than
-one. Xynolog's names the Python service, `python -P -m xynolog_worker` by the
-interpreter of its project's environment, built in the consumer repository.
+one. Xynolog's names the Rust Worker's binary, built in the consumer
+repository.
 Another implementation is judged by a run of its own, with a file of its own.
 
 A Worker service is given its settings as the protocol's configuration
