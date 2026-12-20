@@ -41,7 +41,7 @@ prompts;
 from a model's reply; and
 [`definitions/tables/principals/naming_cases.ml`](../definitions/tables/principals/naming_cases.ml), how
 principals are named, which the Archivist runs too. The runner of each is the file named for it in
-`librarian/tests`, such as `test_score_cases.py`. The others are tests of
+`librarian/answers/tests/answers`, such as `score_cases.rs`. The others are tests of
 Xynolog's own Librarian and of the packages it is built on. A rule marked
 "Held by no case" is one nothing checks.
 
@@ -50,13 +50,13 @@ read from a store another service writes, or made by a model from what was
 read. A Librarian that is stopped and started again has lost nothing. It
 writes nothing anywhere: no file, no node and no edge of the graph, and in
 the vector index no collection, no payload index and no point.
-*Held by `librarian/tests/test_census.py`, for code that names nothing that writes, and by `librarian/barriers`, for a Librarian that answers a gather and a text search as it did before it was stopped.*
+*Held by `librarian/answers/tests/census.rs`, for code that names nothing that writes, and by `librarian/barriers`, for a Librarian that answers a gather and a text search as it did before it was stopped.*
 
 **What it logs.** Where a rule says a line is logged by a name, such as
 `view-unread`, the line is the row of that name under `logged` in
 [`definitions/tables/librarian/messages.ml`](../definitions/tables/librarian/messages.ml):
 its level, its words and the facts beside them.
-*Held by no case, for a line's words against its row; what the Librarian's own tests read of a line is held where its rule says.*
+*Held by `librarian/answers/tests/answers/messages.rs`.*
 
 ## Settings
 
@@ -101,27 +101,27 @@ the name each clause gives it.
   that is not the schema's, it refuses to start,** and says which: `unnamed`,
   `unreadable`, `not-json` or `invalid`. A document that is not the schema's is
   refused for its first fault, by the way to the member at fault and why it is
-  one, and never by a value found there. *Held by `librarian/tests/test_service.py`.*
+  one, and never by a value found there. *Held by `librarian/tests/boot.rs`.*
 - **Without any one member of the document it refuses to start, and names the
   member that is missing:** the gateway's URL, the issuer, the Archivist's
   address, a graph database, a vector index, an embedding provider, a model for either actor, the settle
   bound, the semantic floor, its port, or how it logs: `invalid`.
-  *Held by `librarian/tests/test_service.py` and `librarian/boot`.*
+  *Held by `librarian/tests/boot.rs` and `librarian/boot`.*
 - **A graph that lives in one process's memory is refused, and so is a vector
   index that does.** Neither is the store another service writes:
   `graph-in-memory` and `vectors-in-memory`.
-  *Held by `librarian/tests/test_config.py` and `librarian/boot`.*
+  *Held by `librarian/tests/boot.rs` and `librarian/boot`.*
 - **A settle bound that is not a whole number above 0 is refused, and so is
   one that, with the 875 milliseconds a gather can wait for the graph
   ([The knowledge graph](#the-knowledge-graph)), is not less than the time
   after which a held job is called stalled**
   ([`heldJobStallMs`](../definitions/tables/client/timing.ml)). The refusal names
   `gather.settleTimeoutMs`: `invalid` for the first, `settle-too-long` for the
-  second. *Held by `librarian/tests/test_config.py` and `librarian/boot`.*
+  second. *Held by `librarian/tests/boot.rs` and `librarian/boot`.*
 - **Its service account is `XYNOLOG_OIDC_CLIENT_ID` and
   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment** ([Environment](#environment)).
   With either missing or empty it refuses to start, and names the one that is
-  missing: `service-account-unset`. *Held by `librarian/tests/test_service.py` and `librarian/boot`.*
+  missing: `service-account-unset`. *Held by `librarian/tests/boot.rs` and `librarian/boot`.*
 - **A secret is read from the variable the document names for it:** the graph
   database's password, the embedding provider's key, the vector index's
   token, and the key of each actor's model. With that variable unset or empty
@@ -136,7 +136,7 @@ the name each clause gives it.
   refused by the member, `matcher.apiKeyEnv` or `gatherer.apiKeyEnv`:
   `api-key-unnamed`, which carries the `factory` row `key-required` of
   [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml).
-  *Held by `librarian/tests/test_config.py` and `librarian/tests/test_service.py`, and by `librarian/boot`, for the graph database's password and the vector index's token.*
+  *Held by `librarian/tests/boot.rs`, and by `librarian/boot`, for the graph database's password and the vector index's token.*
 - **A model of `google`, `openai` or `together` is asked with what a model
   catalogue says of it,** which those providers' APIs do not say. The
   document's `modelCatalogue` is the catalogue file's path, which every
@@ -152,7 +152,7 @@ the name each clause gives it.
   make none, refuses to start, by `matcher.engine.provider` or
   `gatherer.engine.provider`:** `provider-unmade`, which carries the `factory`
   row `not-made` or `unready`. It serves only a document whose every actor it
-  can make. *Held by no case.*
+  can make. *Held by `librarian/tests/boot.rs`, for a provider no client is made of.*
 
 ## What it answers
 
@@ -182,18 +182,18 @@ anchored text from the gateway's `GET /resources/{id}/anchored-text`.
   | `gather:referenced-by-requested` | `gather:referenced-by-result` | `gather:referenced-by-failed` | [What refers to a resource](#what-refers-to-a-resource) |
   | `gather:limits-requested` | `gather:limits-result` | `gather:limits-failed` | [Limits](#limits) of the Gatherer's engine |
 
-  *Held by `librarian/tests/test_librarian.py`, and by `librarian/search` and `librarian/gather`, for a result of each of the eight.*
+  *Held by `librarian/answers/tests/answers/librarian.rs`, and by `librarian/search` and `librarian/gather`, for a result of each of the eight.*
 - **A failure of `match:search-requested` carries the request's
   `referenceId`, one of `gather:requested` its `annotationId`, and one of
   `gather:resource-requested` its `resourceId`.**
-  *Held by `librarian/tests/test_librarian.py`, `librarian/search` and `librarian/gather`.*
+  *Held by `librarian/answers/tests/answers/librarian.rs`, `librarian/search` and `librarian/gather`.*
 - **A request whose payload is not what its channel carries is logged
   (`request-malformed`), and is answered on its failure channel where it has a
   correlation id and states what that failure names.** The failure says the
   request's first fault, as the wire's `answer` says it
   ([EVENT-BUS.md](./EVENT-BUS.md#correlation-requestresponse-over-a-fan-out-bus)),
   and nothing of what the faulty member held.
-  *Held by `librarian/tests/test_librarian.py`.*
+  *Held by `librarian/answers/tests/answers/librarian.rs` and `librarian/answers/tests/answers/messages.rs`.*
 - **It follows the signals
   [`definitions/tables/librarian/followed.ml`](../definitions/tables/librarian/followed.ml) lists,** by which
   it knows how far the Weaver has applied a resource's events and what the
@@ -201,23 +201,23 @@ anchored text from the gateway's `GET /resources/{id}/anchored-text`.
   ([The two waits](#the-two-waits)). It follows no recorded event. A signal
   whose payload is not its channel's is logged and passed by
   (`signal-malformed`).
-  *Held by `librarian/tests/test_service.py` and `librarian/tests/test_librarian.py`.*
+  *Held by `librarian/answers/tests/answers/librarian.rs` and `librarian/answers/tests/answers/messages.rs`.*
 - **Its stream names the requests it answers, the signals it follows and
   the replies of the three reads it asks the Archivist, and no other.** It
   asks the bus only `browse:resource-requested`, `browse:annotation-requested`
   and `browse:profiles-requested`; what else it needs of another service it
   reads over HTTP, or from a store.
-  *Held by `librarian/tests/test_service.py` and `librarian/tests/test_census.py`.*
+  *Held by `librarian/answers/tests/answers/librarian.rs`.*
 - **It records nothing, and puts no node and no edge in the graph, no point
   in the index and nothing in a view.** Connecting to the graph database
   makes no constraint and no index there, and connecting to the vector index
   makes no collection and no payload index.
-  *Held by `librarian/tests/test_census.py`, and by `images/packages/rust/graph-drivers/examples/neo4j_live.rs`, `images/shared/python/graph/tests/neo4j_live.py` and `images/shared/python/vectors/tests/qdrant_live.py`, for the two readers against a database.*
+  *Held by `librarian/answers/tests/census.rs`, and by `images/packages/rust/graph-drivers/examples/neo4j_live.rs` and `images/packages/rust/vectors-drivers/examples/qdrant_live.rs`, for the two readers against a database.*
 - **It reads the index of the knowledge base it serves, and no other's:** the
   collections named from that knowledge base's DID, as
   [SMELTER.md](./SMELTER.md#the-index) states. A Qdrant that holds other
   knowledge bases' indexes answers it none of their points.
-  *Held by `images/shared/python/vectors/tests/qdrant_live.py`, against a Qdrant.*
+  *Held by `images/packages/rust/vectors-drivers/examples/qdrant_live.rs`, against a Qdrant.*
 - **It presents its token on every request to the index,** in Qdrant's
   `api-key` header: the value of the variable its document's
   `vectors.tokenEnv` names. The token reads the three collections of the
@@ -230,19 +230,19 @@ anchored text from the gateway's `GET /resources/{id}/anchored-text`.
   reads none of its own: the index refuses each search of it, which is an
   index that fails, as each operation's own rules say, and not an index
   with no such collection.
-  *Held by `images/shared/python/vectors/tests/qdrant_live.py`, against a Qdrant that asks for a token, and by `librarian/search`, for a text search by a Librarian given another knowledge base's token.*
+  *Held by `images/packages/rust/vectors-drivers/examples/qdrant_live.rs`, against a Qdrant that asks for a token, and by `librarian/search`, for a text search by a Librarian given another knowledge base's token.*
 - **A search of a collection the Smelter has not made yet fails,** and makes
   none. An index nobody has started is no index that found nothing: a
   reference search, a text search and both gathers each answer on their
   failure channel, saying the index has no such collection. Every other
   failure of the index is as each operation's own rules say.
-  *Held by `images/shared/python/vectors/tests/qdrant_live.py`, and by `librarian/tests/test_reference_search.py`, `librarian/tests/test_search_cases.py` and `librarian/tests/test_annotation_gather.py`.*
+  *Held by `images/packages/rust/vectors-drivers/examples/qdrant_live.rs`, and by `librarian/answers/tests/answers/reference_search.rs`, `librarian/answers/tests/answers/text_search.rs`, `librarian/answers/tests/answers/annotation_gather.rs` and `librarian/answers/tests/answers/resource_gather.rs`.*
 - **A resource the Archivist answers `not-found` for has no view; any other
   failure of the read is a failure,** and is never taken for a resource with
   no view. Of a resource the record holds, an annotation the Archivist refuses
   is one its view does not hold. It mounts no state volume and opens no file
   of the record.
-  *Held by `librarian/tests/test_record.py`.*
+  *Held by `librarian/answers/tests/answers/record.rs`.*
 
 ## Reference search
 
@@ -255,10 +255,10 @@ rule; this section says it in prose.
 
 - **The search term is the focus's selected text and its hint, each left out
   when it is absent or empty, joined by one space.**
-  *Held by `librarian/tests/test_score_cases.py`, and by `librarian/search`, for a reference with no hint.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`, and by `librarian/search`, for a reference with no hint.*
 - **A context whose focus is not an annotation is answered on the failure
   channel, and no source is asked.**
-  *Held by `librarian/tests/test_score_cases.py`, and by `librarian/search`, for the failure and for no embedding and no model being asked.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`, and by `librarian/search`, for the failure and for no embedding and no model being asked.*
 - **Four sources are read.** The graph's listing by name, for at most 20
   resources by the term. The graph's listing by entity type, for at most 50
   resources of the context's entity types, and only when the context has any.
@@ -269,119 +269,119 @@ rule; this section says it in prose.
   only when the term is not blank: nothing, or nothing but what Unicode
   gives the White_Space property. The two listings and the index are asked
   together.
-  *Held by `librarian/tests/test_reference_search.py`, for what a blank term is, by `librarian/tests/test_score_cases.py`, and by `librarian/search`, for a candidate from each of the four and one embedding of the term.*
+  *Held by `librarian/answers/tests/answers/reference_search.rs`, for what a blank term is, by `librarian/answers/tests/answers/score_cases.rs`, and by `librarian/search`, for a candidate from each of the four and one embedding of the term.*
 - **A neighbour and a vector hit are each read back as a resource from the
   graph, and from the views when the graph has none or its read fails.** One
   neither holds is no candidate, and neither is one whose view cannot be
   read: the search is answered with the others. How many were described from
   their views is logged, the neighbours (`neighbours-from-views`) apart from
   the hits (`vector-hits-from-views`), and not where none was.
-  *Held by `librarian/tests/test_score_cases.py`, `librarian/tests/test_grace.py` and `librarian/tests/test_reference_search.py`, and by `librarian/barriers`, for a vector hit the graph does not hold yet.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`, `librarian/answers/tests/answers/grace.rs` and `librarian/answers/tests/answers/reference_search.rs`, by `librarian/answers/tests/answers/messages.rs`, for the two lines, and by `librarian/barriers`, for a vector hit the graph does not hold yet.*
 - **A listing by name that fails fails the search,** with the failure's
-  message. *Held by `librarian/tests/test_score_cases.py`.*
+  message. *Held by `librarian/answers/tests/answers/score_cases.rs`.*
 - **A listing by entity type that fails fails the search too.**
-  *Held by `librarian/tests/test_reference_search.py`.*
+  *Held by `librarian/answers/tests/answers/reference_search.rs`.*
 - **An embedding or an index that fails has answered no hits,** and the
   search goes on with the other sources.
-  *Held by `librarian/tests/test_score_cases.py` and `librarian/tests/test_reference_search.py`, and by `librarian/search`, for an embedding that fails.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs` and `librarian/answers/tests/answers/reference_search.rs`, and by `librarian/search`, for an embedding that fails.*
 - **A resource is one candidate however many sources found it,** and is
   counted as found by each source that answered it.
-  *Held by `librarian/tests/test_score_cases.py`.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`.*
 - **The request's own resource is no candidate,** whichever source answers
   it. A reference does not refer to the resource it is on.
-  *Held by `librarian/tests/test_score_cases.py`, and by `librarian/search`, for a resource that holds the quoted text.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`, and by `librarian/search`, for a resource that holds the quoted text.*
 - **The answer is the candidates ordered by score, the highest first.**
   Candidates of one score stay in the order they were found: the listing by
   name, the listing by entity type, the neighbours in the order of the
   graph's edges, the vector index's hits. Each candidate is its resource's
   description with `score` and `matchReason` added.
-  *Held by `librarian/tests/test_score_cases.py`, and by `librarian/search`, for the highest score first and what each candidate carries.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`, and by `librarian/search`, for the highest score first and what each candidate carries.*
 - **When the request states a `limit`, the answer is at most that many of
   the first candidates.**
-  *Held by `librarian/tests/test_score_cases.py` and `librarian/search`.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs` and `librarian/search`.*
 - **A `limit` is 1 to 200.** The schema of the request states the bounds, so
   a gateway refuses a request outside them before a Librarian is asked. A
   Librarian asked by another way fails a `limit` less than 1, in the words
   `limit must be at least 1`, and asks no source.
-  *Held by `librarian/tests/test_reference_search.py`, and by `gateway/emit`, for the bounds of a text search's.*
+  *Held by `librarian/answers/tests/answers/reference_search.rs`, and by `gateway/emit`, for the bounds of a text search's.*
 
 ### The score
 
 A candidate's score is the sum of these terms, added in this order.
 
 - **The sum is rounded to two decimals, a half going up.**
-  *Held by `librarian/tests/test_reference_search.py`.*
+  *Held by `librarian/answers/tests/answers/reference_search.rs`.*
 - **Entity types,** only when the context and the candidate each have any:
   30 times the types they share divided by the distinct types of both
   together; and, for each shared type, 5 divided by the base-2 logarithm of
   one more than the type's frequency in the context's
   `metadata.entityTypeFrequencies`. A type with no stated frequency, or with
   one below 1, counts as seen once.
-  *Held by `librarian/tests/test_score_cases.py`, and by `librarian/tests/test_reference_search.py`, for a frequency below 0.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`.*
 - **Connection:** 20 when the context's graph connects the request's
   resource to the candidate both ways, 10 when it connects it one way.
-  *Held by `librarian/tests/test_score_cases.py`.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`.*
 - **What cites the request's resource adds nothing to any candidate.** It
   says nothing of the candidate.
-  *Held by `librarian/tests/test_score_cases.py`.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`.*
 - **Name,** the candidate's name and the term compared without regard to the
   case of letters: 25 when they are equal, else 15 when the name begins with
   the term, else 10 when the name has the term in it. A blank term matches
-  no name. *Held by `librarian/tests/test_score_cases.py`.*
+  no name. *Held by `librarian/answers/tests/answers/score_cases.rs`.*
 - **Recency,** for a candidate that states `dateCreated`: 5 times one less
   the candidate's age in days divided by 30, and nothing from thirty days
   on. Nothing for a date after the moment of the search, and nothing for a
   `dateCreated` that cannot be read as a date.
-  *Held by `librarian/tests/test_score_cases.py`, and by `librarian/tests/test_reference_search.py`, for what is no date.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`, and by `librarian/answers/tests/answers/reference_search.rs`, for what is no date.*
 - **Vector index:** 25 times the hit's score, and of several hits of one
   resource the highest of their scores. Such a resource is read back once.
-  *Held by `librarian/tests/test_score_cases.py`.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`.*
 - **Several sources:** 3 for each source that found the candidate, when more
-  than one did. *Held by `librarian/tests/test_score_cases.py`.*
+  than one did. *Held by `librarian/answers/tests/answers/score_cases.rs`.*
 - **The reason is what the score was made of, in this order, joined by `; `:**
   `entity types: ` and the shared types, joined by `, `; `bidirectional
   connection` or `connected`; `exact name match`, `prefix name match` or
   `contains name match`; `semantic similarity` for a vector hit; and the
   count of sources followed by ` retrieval sources`, when more than one found
   it. A candidate with none of these has the reason `candidate`.
-  *Held by `librarian/tests/test_score_cases.py`, and by `librarian/search`, for the entity types, a connection, a name match and a vector hit.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`, and by `librarian/search`, for the entity types, a connection, a name match and a vector hit.*
 
 ### The model's score
 
 - **The Matcher's model is asked once, with the score prompt
   ([The prompts](#the-prompts)), for at most twenty candidates,** unless the
   request states `useSemanticScoring` as false or there is no candidate.
-  *Held by `librarian/tests/test_score_cases.py`, and by `librarian/search`, for the one prompt and for none where the request asks for no scoring by a model.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`, and by `librarian/search`, for the one prompt and for none where the request asks for no scoring by a model.*
 - **It is shown the twenty candidates of the highest scores,** numbered from
   1 with the highest first, and those of one score in the order they were
-  found. *Held by `librarian/tests/test_score_cases.py`.*
+  found. *Held by `librarian/answers/tests/answers/score_cases.rs`.*
 - **What a comment or an assessment says is a line of the prompt:** the text
   of the first item of the annotation's body whose purpose is `commenting`
   or `assessing`. An item that is there for another purpose, or states none,
-  is not shown. *Held by `librarian/tests/test_reference_search.py`.*
+  is not shown. *Held by `librarian/answers/tests/answers/reference_search.rs`.*
 - **Each score it gives a candidate it was shown adds 25 times that score,**
   and the sum is rounded to two decimals again. A score above 0.5 adds
   `semantic match` to the reason, and is the whole reason of a candidate
   whose reason was `candidate`.
-  *Held by `librarian/tests/test_score_cases.py`, and by `librarian/search`, for a higher score and the reason.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`, and by `librarian/search`, for a higher score and the reason.*
 - **The scores are asked for as elements:** an array whose every element
   the model's provider holds to a schema, a candidate's number as
   `candidate` and its score as `score`
   ([`definitions/tables/librarian/prompt_cases.ml`](../definitions/tables/librarian/prompt_cases.ml) states
   the schema). No text of a reply is read.
-  *Held by `librarian/tests/test_prompt_cases.py` and `librarian/tests/test_reference_search.py`, and by `librarian/search`, for a request that states a schema.*
+  *Held by `librarian/answers/tests/answers/prompt_cases.rs` and `librarian/answers/tests/answers/reference_search.rs`, and by `librarian/search`, for a request that states a schema.*
 - **An element gives a score, as
   [`definitions/tables/librarian/reply_cases.ml`](../definitions/tables/librarian/reply_cases.ml) states,**
   when its `candidate` is the whole number of a candidate that was shown and
   its `score` is a number from 0 to 1. Every other element gives nothing,
   and is no error: a provider holds a reply to a shape, and not to these.
   Where two elements score one candidate, the later is read.
-  *Held by `librarian/tests/test_reply_cases.py`.*
+  *Held by `librarian/answers/tests/answers/reply_cases.rs`.*
 - **A model that fails, or whose reply gives no score, leaves the scores as
   they were,** and the search is answered. A reply that is no array, one cut
   off at the token limit, and a model whose provider cannot hold a reply to
   a schema are each a model that fails.
-  *Held by `librarian/tests/test_score_cases.py`, `librarian/tests/test_reference_search.py` and `librarian/tests/test_reply_cases.py`, and by `librarian/search`, for a model that fails.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`, `librarian/answers/tests/answers/reference_search.rs` and `librarian/answers/tests/answers/reply_cases.rs`, and by `librarian/search`, for a model that fails.*
 
 ## Text search
 
@@ -395,12 +395,12 @@ search as what each store answers and the page that follows, and is the rule.
   is what Unicode gives the White_Space property. A text that is then empty
   finds nothing, and no store is asked:** the page has no resources, a total
   of 0, and is `lexical`.
-  *Held by `librarian/tests/test_search_cases.py` and `librarian/search`.*
+  *Held by `librarian/answers/tests/answers/search_cases.rs` and `librarian/answers/tests/answers/text_search.rs`, and by `librarian/search`.*
 - **A `limit` is 1 to 200, and an `offset` is 0 or more.** The schema of the
   request states the bounds, so a gateway refuses a request outside them
   before a Librarian is asked. A Librarian asked by another way fails a
   `limit` less than 1, in the words `limit must be at least 1`, and asks no
-  store. *Held by `librarian/tests/test_search_cases.py` and `gateway/emit`.*
+  store. *Held by `librarian/answers/tests/answers/text_search.rs` and `gateway/emit`.*
 - **Otherwise the graph's listing is asked,** with the text, with `archived`
   and the entity type where they are given, with the offset, which is 0 where
   none is given, and with the limit, which is 50 where none is given. The
@@ -411,57 +411,57 @@ search as what each store answers and the page that follows, and is the rule.
   name answers the text: a name that is the text, then one that begins with
   it, then one that has every word of it, then the rest; within each, the
   newest first, and by id where two were made at one moment.
-  *Held by `librarian/tests/test_search_cases.py` and `librarian/search`, and by `images/packages/rust/graph-drivers/tests/store_cases/mod.rs` and `images/shared/python/graph/tests/store_cases.py`, for what matches and the order.*
+  *Held by `librarian/answers/tests/answers/search_cases.rs` and `librarian/search`, and by `images/packages/rust/graph-drivers/tests/store_cases/mod.rs`, for what matches and the order.*
 - **A graph that fails fails the search,** on the failure channel.
-  *Held by `librarian/tests/test_search_cases.py`.*
+  *Held by `librarian/answers/tests/answers/search_cases.rs`.*
 - **Where the graph's total is more than 0, or the offset is more than 0,
   the page is the graph's and is `lexical`,** and nothing else is asked. Only
   a first page that found nothing is answered by meaning.
-  *Held by `librarian/tests/test_search_cases.py` and `librarian/search`.*
+  *Held by `librarian/answers/tests/answers/search_cases.rs` and `librarian/search`.*
 - **A search for archived resources is answered by the graph alone:** where
   `archived` is true and nothing matched, the page is the graph's, empty and
   `lexical`, and nothing is embedded. The index holds no chunk of an archived
   resource ([SMELTER.md](./SMELTER.md#what-each-event-does)).
-  *Held by `librarian/tests/test_search_cases.py` and `librarian/search`.*
+  *Held by `librarian/answers/tests/answers/search_cases.rs` and `librarian/search`.*
 - **Otherwise the text is embedded once, and the vector index is asked for
   four times the page's limit of chunks.** Its hits are folded to one for
   each resource: the hit with the highest score, with that chunk's text.
-  *Held by `librarian/tests/test_search_cases.py`, and by `librarian/search`, for the one embedding and one hit for each resource.*
+  *Held by `librarian/answers/tests/answers/search_cases.rs`, and by `librarian/search`, for the one embedding and one hit for each resource.*
 - **A search kept to an entity type asks the index for chunks of resources
   of that type alone.** A search that states `archived` as false is asked of
   it as one that states no `archived` is.
-  *Held by `librarian/tests/test_search_cases.py` and `librarian/search`.*
+  *Held by `librarian/answers/tests/answers/search_cases.rs` and `librarian/search`.*
 - **A resource is kept when its score is the semantic floor or more.** The
   kept are ordered by score, the highest first, and by nothing else. `total`
   is how many are kept. How the scores fell about the floor is logged, for
-  whoever sets it (`text-scores`). *Held by `librarian/tests/test_search_cases.py` and `librarian/search`.*
+  whoever sets it (`text-scores`). *Held by `librarian/answers/tests/answers/search_cases.rs` and `librarian/search`, and by `librarian/answers/tests/answers/messages.rs`, for the line.*
 - **The first `limit` of the kept are read back, each in turn, from the
   graph, and from the views where the graph has no such resource or fails.**
   One neither has, and one whose view cannot be read, is left out of the
   page, and the others are read. How many were read from their views is
   logged (`text-hits-from-views`). Each resource of the page carries
   its chunk's text as `content`, and the page is `semantic`, also where
-  nothing is kept. *Held by `librarian/tests/test_search_cases.py`, and by `librarian/search`, for the page and each chunk's text, and `librarian/barriers`, for a resource read from its view.*
+  nothing is kept. *Held by `librarian/answers/tests/answers/search_cases.rs`, by `librarian/answers/tests/answers/messages.rs`, for the line, and by `librarian/search`, for the page and each chunk's text, and `librarian/barriers`, for a resource read from its view.*
 - **Where the embedding or the index fails, the answer is the page with no
   resources, a total of 0, and `lexical`.** A search that found nothing does
   not become a failure: what failed is logged as a warning
   (`text-unanswered-by-meaning`). An index with no such collection fails the
   search.
-  *Held by `librarian/tests/test_search_cases.py`, and by `librarian/search`, for an embedding that fails and for an index that refuses the Librarian's token.*
+  *Held by `librarian/answers/tests/answers/search_cases.rs` and `librarian/answers/tests/answers/text_search.rs`, by `librarian/answers/tests/answers/messages.rs`, for the line, and by `librarian/search`, for an embedding that fails and for an index that refuses the Librarian's token.*
 - **Each resource of a lexical page is given a preview as `content`; a
   semantic page's `content` is left as it is.**
-  *Held by `librarian/tests/test_search_cases.py` and `librarian/search`.*
+  *Held by `librarian/answers/tests/answers/search_cases.rs` and `librarian/answers/tests/answers/text_search.rs`, and by `librarian/search`.*
 - **A preview is the first 200 code points of the resource's text, for a
   resource whose bytes are its text;** the bytes are read once, by the
   resource's id. A resource with no stored bytes, one whose text is derived,
   and one that has no text preview as the empty string, and no bytes are
   read. A read that fails previews as the empty string, and the other
   resources keep theirs.
-  *Held by `librarian/tests/test_search_cases.py` and `librarian/tests/test_resource_text.py`, and by `librarian/search`, for a text shorter than 200 code points and for a PDF.*
+  *Held by `librarian/answers/tests/answers/search_cases.rs`, `librarian/answers/tests/answers/text_search.rs` and `librarian/answers/tests/answers/resource_text.rs`, and by `librarian/search`, for a text shorter than 200 code points and for a PDF.*
 - **The reply carries the page's resources, `total`, the `offset` and the
   `limit` the search was made with, and `matchKind`,** and its principals
   are named ([Names](#names)).
-  *Held by `librarian/tests/test_search_cases.py` and `librarian/search`.*
+  *Held by `librarian/answers/tests/answers/text_search.rs` and `librarian/search`.*
 
 ## The knowledge graph
 
@@ -474,7 +474,7 @@ failure, and is the rule.
 - **The first node is the resource. Then each of its connections is a node
   and an edge from the resource to it,** the edge's `type` `link`, with the
   connection's `bidirectional` flag.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`, and by `librarian/gather`, for the resource first and a resource a reference links to.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`, and by `librarian/gather`, for the resource first and a resource a reference links to.*
 - **Then each annotation elsewhere that refers to the resource:** its citing
   resource is a node, named and typed by its view, or named by its id and
   with no entity types where it has no view that can be read; the annotation
@@ -484,22 +484,22 @@ failure, and is the rule.
   the resource itself is not a citation. A citing resource that is a node
   already, as one the resource links to is, keeps the name it has, and its
   view is not read for it.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`, and by `librarian/tests/test_resource_gather.py`, for which views are read and for one that cannot be.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`, and by `librarian/answers/tests/answers/resource_gather.rs`, for which views are read and for one that cannot be.*
 - **Then each annotation on the resource is a node, with an `annotation-of`
   edge to the resource.**
-  *Held by `librarian/tests/test_knowledge_graph_cases.py` and `librarian/gather`.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs` and `librarian/gather`.*
 - **An annotation's node carries the whole annotation,** with its motivation
   as its label and the entity types its tagging bodies state.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`.*
 - **A thing is a node once,** and keeps the name it was first given. Each
   connection has its edge all the same.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`.*
 - **A graph is built to a depth, 1 to 3: how many links out from the
   resource it reaches.** The rules above are the graph one link out, a depth
   of 1, and it comes first in the graph whatever the depth. A gather around
   an annotation builds to 1, and a gather around a resource to the `depth`
   it states.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`, `librarian/tests/test_annotation_gather.py` and `librarian/tests/test_resource_gather.py`, and by `librarian/gather`, for a chain of three resources at a depth of 1 and of 2.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`, `librarian/answers/tests/answers/annotation_gather.rs` and `librarian/answers/tests/answers/resource_gather.rs`, and by `librarian/gather`, for a chain of three resources at a depth of 1 and of 2.*
 - **Each further link out starts from the resources the step before added,
   in the order they were added.** Each is asked for what it links to, and
   then for what cites it. What it links to is a resource node, named and
@@ -508,24 +508,24 @@ failure, and is the rule.
   What cites it is a resource node, named and typed by its view, or named by
   its id where it has no view, and a `link` edge runs from it, with no
   `bidirectional` flag. So the graph's resource nodes are nearest first.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`, and by `librarian/gather`, for the edge from the second resource of a chain to the third.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`, and by `librarian/gather`, for the edge from the second resource of a chain to the third.*
 - **Only the resource the graph is built around has annotations as nodes.**
   The annotations on a resource further out, and those that cite it, are not
   read as nodes.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`.*
 - **Beyond the first link out, a link found twice is one edge, the first
   found.** Two resources that each link to the other have an edge each way,
   unless the first found says it goes both ways: that edge then stands for
   both. A link back to the resource the graph is built around adds no node
   and has its edge.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`.*
 - **A resource is asked once, and the resource the graph is built around is
   not asked again.** Nothing waits for a resource further out.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`.*
 - **A graph holds at most 500 nodes, resources and annotations together, and
   at most 1,000 edges.** Its schema states both
   ([`knowledge_graph.ml`](../definitions/schemas/components/schemas/knowledge_graph.ml)).
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`.*
 - **What is kept is what comes first in the order the rules above give:** the
   resource, its connections, the citations of it, the annotations on it, and
   then each link further out. The graph database answers annotations newest
@@ -533,7 +533,7 @@ failure, and is the rule.
   ([`definitions/tables/graph/store_cases.ml`](../definitions/tables/graph/store_cases.ml)),
   so of the citations, and of the annotations on the resource, the newest are
   kept.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`.*
 - **Each thing is taken whole or not at all.** A connection is its edge, and
   the node of the resource at its other end. A citation is its annotation's
   node, its two edges and its citing resource's node. An annotation on the
@@ -541,24 +541,24 @@ failure, and is the rule.
   node of the resource it reached. A node the graph has already takes no
   room. One there is no room for, of nodes or of edges, is left out, and the
   next is taken where there is room for it.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`.*
 - **From the second link out on, a graph that holds 200 resource nodes or
   more takes no further one,** and a link to or from a resource it does not
   take is left out. The graph one link out has the first two bounds alone.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py` and `librarian/tests/test_resource_gather.py`.*
+  *Held by `librarian/answers/tests/answers/graph_bounds.rs`, `librarian/answers/tests/answers/knowledge_graph_cases.rs` and `librarian/answers/tests/answers/resource_gather.rs`.*
 - **A resource that is left out is asked nothing, and its view is not read.**
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`, for what is asked.*
+  *Held by `librarian/answers/tests/answers/graph_bounds.rs`, for its view, and `librarian/answers/tests/answers/knowledge_graph_cases.rs`, for what is asked.*
 - **A graph that left anything out for want of room, under any of the three
   bounds, states `truncated` as true, and no other graph states it.** What the
   graph has already, as a link found twice is, is not left out for want of
   room.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py` and `librarian/gather`, for a graph that is not.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs` and `librarian/answers/tests/answers/graph_bounds.rs`, and by `librarian/gather`, for a graph that is not.*
 - **A resource neither the graph database nor the views hold is unknown:**
   the build fails at once, and nothing waits.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`.*
 - **A resource the views hold and the graph database does not is waited
   for** ([The two waits](#the-two-waits)).
-  *Held by `librarian/tests/test_knowledge_graph_cases.py` and `librarian/barriers`.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs` and `librarian/barriers`.*
 
 ### The lists read off a graph
 
@@ -578,14 +578,14 @@ reads them through its own code, and its runner of the table is
 - **A citation is a `cites` edge to the main resource from an annotation that
   an `annotation-of` edge places on a resource.** That resource cites the
   main resource, once however many of its annotations do.
-  *Held by `librarian/tests/test_derive_views_cases.py`, `worker/tests/test_derive_views_cases.py` and each SDK's runner of the table.*
+  *Held by `librarian/answers/tests/answers/derive_views_cases.rs`, `worker/tests/test_derive_views_cases.py` and each SDK's runner of the table.*
 - **A connection is any other edge whose source is the main resource,**
   whatever its type, with the name and entity types of its target's node and
   the edge's `bidirectional` flag, which is false where the edge states none.
-  *Held by `librarian/tests/test_derive_views_cases.py` and each SDK's runner of the table.*
+  *Held by `librarian/answers/tests/answers/derive_views_cases.rs` and each SDK's runner of the table.*
 - **The sibling entity types are those of the annotation nodes on the main
   resource, but for the focal annotation,** each once.
-  *Held by `librarian/tests/test_derive_views_cases.py`, `worker/tests/test_derive_views_cases.py` and each SDK's runner of the table.*
+  *Held by `librarian/answers/tests/answers/derive_views_cases.rs`, `worker/tests/test_derive_views_cases.py` and each SDK's runner of the table.*
 
 ## The two waits
 
@@ -599,7 +599,7 @@ within a bound, and nothing else it does waits.
   of a resource makes its entry new, one that states nothing new among them.
   A Librarian that hears no signal forgets nothing: it holds no more than it
   did, and what it holds still answers a wait.
-  *Held by `librarian/tests/test_progress.py`.*
+  *Held by `librarian/answers/tests/answers/progress.rs`.*
 - **The wait for the graph.** When the views hold a resource and the graph
   database does not, the build waits at most 500 milliseconds for
   `weave:applied` to reach the sequence number the resource's view states,
@@ -607,12 +607,12 @@ within a bound, and nothing else it does waits.
   the resource, or the signal did not come, it reads again after 25 more
   milliseconds, then after 50, 100 and 200 more, and the first read that
   holds the resource ends the wait: 875 milliseconds at most.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`.*
 - **A graph that never comes to hold the resource fails the gather,** with a
   message that says the graph is behind the views and that the resource is
   not missing. It is logged as a warning (`graph-behind`) and counted
   (`xynolog.gather.degraded`, `projection` `graph`).
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`, and by `librarian/barriers`, for the failure and its message.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`, by `librarian/answers/tests/answers/messages.rs`, for the line, and by `librarian/barriers`, for the failure and its message.*
 - **The wait for the index, which only a gather of a resource makes, and
   only for bytes the index does not hold yet.** When the index answers no
   match for the resource, it is asked what it holds of the resource. Points
@@ -623,12 +623,12 @@ within a bound, and nothing else it does waits.
   the settle bound at most, for `smelt:settled` to state a decision of
   exactly that checksum. A decision it already keeps ends the wait at once.
   On `indexed` it asks the index again; on `skipped` it does not.
-  *Held by `librarian/tests/test_resource_gather.py` and `librarian/tests/test_progress.py`, and by `librarian/barriers`, for a resource the Smelter then indexes, for one it skips, and for an indexed resource and an image asked of a Librarian that has heard no decision.*
+  *Held by `librarian/answers/tests/answers/resource_gather.rs` and `librarian/answers/tests/answers/progress.rs`, and by `librarian/barriers`, for a resource the Smelter then indexes, for one it skips, and for an indexed resource and an image asked of a Librarian that has heard no decision.*
 - **An index that does not settle within the bound leaves the context
   without `semanticContext`, and the gather is answered.** It is logged as a
   warning (`index-unsettled`) and counted (`xynolog.gather.degraded`,
   `projection` `vectors`).
-  *Held by `librarian/tests/test_resource_gather.py`, and by `librarian/barriers`, for the answer and the warning.*
+  *Held by `librarian/answers/tests/answers/resource_gather.rs`, by `librarian/answers/tests/answers/messages.rs`, for the line, and by `librarian/barriers`, for the answer and the warning.*
 - **The counter has five values of `projection`:** `graph`, a graph that
   did not come to hold the resource; `vectors`, an index that failed or did
   not settle in time; and three for what a model failed to give:
@@ -637,9 +637,9 @@ within a bound, and nothing else it does waits.
   relationship sentence
   ([What a failed read does](#what-a-failed-read-does)). A gather is counted
   once for each it went without.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`, for a graph that stayed behind, `librarian/tests/test_resource_gather.py` and `librarian/tests/test_annotation_gather.py`, for the others, and by `librarian/telemetry`, for each value arriving.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`, for a graph that stayed behind, `librarian/answers/tests/answers/resource_gather.rs` and `librarian/answers/tests/answers/annotation_gather.rs`, for the others, `librarian/answers/tests/answers/projections.rs`, for how each is counted, and by `librarian/telemetry`, for each value arriving.*
 - **A wait that fails in any way but running out fails the gather.**
-  *Held by `librarian/tests/test_knowledge_graph_cases.py` and `librarian/tests/test_resource_gather.py`.*
+  *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs` and `librarian/answers/tests/answers/resource_gather.rs`.*
 
 ## Gathering around an annotation
 
@@ -652,28 +652,28 @@ order of the rules below.
 - **A `contextWindow` less than 100 or more than 5,000 fails the gather,**
   and nothing is read. The schema of the request states the same bounds, so
   a gateway refuses such a request before a Librarian is asked.
-  *Held by `librarian/tests/test_window_cases.py` and `librarian/tests/test_annotation_gather.py`, by `gateway/emit`, and by `librarian/gather`, for a window of 99 and one of 5,001, and no model asked.*
+  *Held by `librarian/answers/tests/answers/window_cases.rs` and `librarian/answers/tests/answers/annotation_gather.rs`, by `gateway/emit`, and by `librarian/gather`, for a window of 99 and one of 5,001, and no model asked.*
 - **The resource's view is read, and the annotation is found in it by its
   id.** A resource with no view, an annotation the view does not hold, and an
   annotation whose target names another resource each fail the gather.
-  *Held by `librarian/tests/test_annotation_gather.py`, and by `librarian/gather`, for an annotation the view does not hold and for one on another resource.*
+  *Held by `librarian/answers/tests/answers/annotation_gather.rs`, and by `librarian/gather`, for an annotation the view does not hold and for one on another resource.*
 - **Where the annotation's body links to a resource, that resource's view is
   read,** and its description is the focus's `targetResource`. A link to a
   resource with no view, or with one that cannot be read, gives none.
-  *Held by `librarian/tests/test_annotation_gather.py`, and by `librarian/gather`, for a link to a resource that has a view.*
+  *Held by `librarian/answers/tests/answers/annotation_gather.rs`, and by `librarian/gather`, for a link to a resource that has a view.*
 - **The selected text is cut from the resource's text,** when
   `includeSourceContext` is true. A resource with no stored bytes fails the
   gather. A resource whose text is not there, a PDF the Smelter has not yet
   derived the text of or a media type with none, gives no selected text, and
   the gather goes on.
-  *Held by `librarian/tests/test_annotation_gather.py`, and by `librarian/gather`, for a text that is there, with and without the option.*
+  *Held by `librarian/answers/tests/answers/annotation_gather.rs`, and by `librarian/gather`, for a text that is there, with and without the option.*
 - **A resource's text is its bytes decoded, read from the Archivist, where
   its media type says its bytes are its text; its anchored text, read from
   the gateway, where its text is derived; and nothing where the media type
   has no text**
   ([`definitions/tables/media_types/registry.ml`](../definitions/tables/media_types/registry.ml)).
   A read of bytes that fails fails the gather.
-  *Held by `librarian/tests/test_resource_text.py`, and by `librarian/gather`, for a text and for a PDF.*
+  *Held by `librarian/answers/tests/answers/resource_text.rs`, and by `librarian/gather`, for a text and for a PDF.*
 - **The cut is the selection, and `contextWindow` of text before it and after
   it, counted in Unicode code points,** as
   [`definitions/tables/librarian/window_cases.ml`](../definitions/tables/librarian/window_cases.ml) states.
@@ -688,7 +688,7 @@ order of the rules below.
   with no selector, and a selector of another kind give no selected text,
   and the gather goes on. An annotation's summary places an annotation by
   the same rule.
-  *Held by `librarian/tests/test_window_cases.py`, and by `librarian/gather`, for a window of 100 and for none stated.*
+  *Held by `librarian/answers/tests/answers/window_cases.rs`, and by `librarian/gather`, for a window of 100 and for none stated.*
 - **The linked resource's text is read, when `includeTargetContext` is true
   and it has stored bytes,** and, where the text has anything in it, the
   focus's `targetContext` is the start of
@@ -696,27 +696,27 @@ order of the rules below.
   the Gatherer's model (the resource-summary prompt). A model that fails
   leaves `targetContext` with the text and no summary, and the gather goes
   on, counted (`projection` `summary`).
-  *Held by `librarian/tests/test_annotation_gather.py`, and by `librarian/gather`, for the option, a text shorter than that, a PDF's text, the summary, and a model that fails on it.*
+  *Held by `librarian/answers/tests/answers/annotation_gather.rs`, and by `librarian/gather`, for the option, a text shorter than that, a PDF's text, the summary, and a model that fails on it.*
 - **The knowledge graph of the resource is built, one link out**
   ([The knowledge graph](#the-knowledge-graph)), and is the context's
   `graph`. A build that fails fails the gather.
-  *Held by `librarian/tests/test_annotation_gather.py`, and by `librarian/gather`, for the graph.*
+  *Held by `librarian/answers/tests/answers/annotation_gather.rs`, and by `librarian/gather`, for the graph.*
 - **`metadata.entityTypes` are those the annotation's tagging bodies state,
   in their order, and the first 100 of them where they state more.**
   `metadata.language` is the resource's, and `metadata.resourceType` is
   `document`.
-  *Held by `librarian/tests/test_annotation_gather.py`, and by `librarian/gather`, for the entity types.*
+  *Held by `librarian/answers/tests/answers/annotation_gather.rs`, and by `librarian/gather`, for the entity types.*
 - **The graph database is asked how many resources carry each entity type,
   and `metadata.entityTypeFrequencies` is its answer for each of
   `metadata.entityTypes`, and for no other.** One that no resource carries is
   not named. A read that fails fails the gather.
-  *Held by `librarian/tests/test_annotation_gather.py`, and by `librarian/gather`, for the frequencies.*
+  *Held by `librarian/answers/tests/answers/annotation_gather.rs`, and by `librarian/gather`, for the frequencies.*
 - **Where a selection was cut, the Gatherer's model is asked for the
   relationship sentence** (the relationship prompt), made from the passage
   and the lists read off the graph. A model that fails leaves the context
   without `inferredRelationshipSummary`, and the gather goes on, counted
   (`projection` `relationship`).
-  *Held by `librarian/tests/test_annotation_gather.py` and `librarian/gather`.*
+  *Held by `librarian/answers/tests/answers/annotation_gather.rs` and `librarian/gather`.*
 - **Where the selected text is not empty, it is embedded, and the vector
   index is asked for at most 10 annotations that score 0.5 or more and are
   on another resource.** Each is named by its resource's view, and one whose
@@ -727,7 +727,7 @@ order of the rules below.
   leaves the context without it, and the gather goes on, counted
   (`projection` `vectors`). An index with no such collection fails the
   gather.
-  *Held by `librarian/tests/test_annotation_gather.py`, and by `librarian/gather`, for the one embedding, a match on another resource with its name, and none from the annotation's own.*
+  *Held by `librarian/answers/tests/answers/annotation_gather.rs`, and by `librarian/gather`, for the one embedding, a match on another resource with its name, and none from the annotation's own.*
 
 ## Gathering around a resource
 
@@ -740,18 +740,18 @@ order of the rules below.
 - **A `depth` less than 1 or more than 3 fails the gather,** and nothing is
   read. The schema of the request states the same bounds, so a gateway
   refuses such a request before a Librarian is asked.
-  *Held by `librarian/tests/test_resource_gather.py`, and by `librarian/gather`, for a depth of 4.*
+  *Held by `librarian/answers/tests/answers/resource_gather.rs`, and by `librarian/gather`, for a depth of 4.*
 - **The resource's view is read.** A resource with no view fails the gather.
-  *Held by `librarian/tests/test_resource_gather.py`, `librarian/gather` and `librarian/barriers`.*
+  *Held by `librarian/answers/tests/answers/resource_gather.rs`, `librarian/gather` and `librarian/barriers`.*
 - **The resource's text is read when `includeContent` or `includeSummary`
   is true.** It is the focus's `content.main` where it is not empty and
   `includeContent` is true. The focus states `content` whenever
   `includeContent` is true, and not otherwise.
-  *Held by `librarian/tests/test_resource_gather.py`, and by `librarian/gather`, for a text, for a PDF, and for a summary asked for without the texts.*
+  *Held by `librarian/answers/tests/answers/resource_gather.rs`, and by `librarian/gather`, for a text, for a PDF, and for a summary asked for without the texts.*
 - **The knowledge graph of the resource is built, `depth` links out**
   ([The knowledge graph](#the-knowledge-graph)), and is the context's
   `graph`. A build that fails fails the gather.
-  *Held by `librarian/tests/test_resource_gather.py`, and by `librarian/gather`, for the graph at a depth of 1 and of 2, and `librarian/barriers`, for a build that fails.*
+  *Held by `librarian/answers/tests/answers/resource_gather.rs`, and by `librarian/gather`, for the graph at a depth of 1 and of 2, and `librarian/barriers`, for a build that fails.*
 - **The related resources are the first `maxResources` less one of the
   graph's resource nodes, but for the resource itself,** which are the
   nearest to it. The view of each is
@@ -759,14 +759,14 @@ order of the rules below.
   When `includeContent` is true the
   text of each is read, and `content.related` holds each text that is not
   empty, by resource id. A read of bytes that fails fails the gather.
-  *Held by `librarian/tests/test_resource_gather.py`, and by `librarian/gather`, for how many are read and what is held of each.*
+  *Held by `librarian/answers/tests/answers/resource_gather.rs`, and by `librarian/gather`, for how many are read and what is held of each.*
 - **When `includeSummary` is true and the resource's text is not empty, the
   Gatherer's model is asked:** first for a
   summary (the resource-summary prompt), then for suggestions (the
   reference-suggestions prompt, with the resource's name and its first
   entity type). They are the focus's `summary` and `suggestedReferences`.
   Where `includeSummary` is false the model is asked nothing.
-  *Held by `librarian/tests/test_resource_gather.py` and `librarian/gather`.*
+  *Held by `librarian/answers/tests/answers/resource_gather.rs` and `librarian/gather`.*
 - **The suggestions are asked for as elements, and read as
   [`definitions/tables/librarian/reply_cases.ml`](../definitions/tables/librarian/reply_cases.ml) states:**
   an array whose every element the provider holds to a schema, one
@@ -775,34 +775,34 @@ order of the rules below.
   none leaves the focus with no `suggestedReferences`, and with its summary:
   an empty list is never answered. A reply that is no array, or is cut off
   at the token limit, is a model that fails.
-  *Held by `librarian/tests/test_reply_cases.py` and `librarian/tests/test_resource_gather.py`, and by `librarian/gather`, for a reply of two suggestions.*
+  *Held by `librarian/answers/tests/answers/reply_cases.rs` and `librarian/answers/tests/answers/resource_gather.rs`, and by `librarian/gather`, for a reply of two suggestions.*
 - **A model that fails at either leaves the context with neither, and the
   gather is answered.** It is logged as a warning and counted
   (`xynolog.gather.degraded`, `projection` `suggestions`).
-  *Held by `librarian/tests/test_resource_gather.py`, and by `librarian/gather`, for the answer.*
+  *Held by `librarian/answers/tests/answers/resource_gather.rs`, and by `librarian/gather`, for the answer.*
 - **The vector index is asked for what is like the resource:** at most
   `maxResources` passages of other resources that score 0.5 or more against
   the resource's own stored vectors, without those of the entity types the
   request excludes. Nothing is embedded. Where the index answers no match
   and does not hold the resource's bytes yet, the gather waits for the index
   ([The two waits](#the-two-waits)).
-  *Held by `librarian/tests/test_resource_gather.py`, `librarian/gather` and `librarian/barriers`.*
+  *Held by `librarian/answers/tests/answers/resource_gather.rs`, `librarian/gather` and `librarian/barriers`.*
 - **Each match is named by its resource's view, and one whose resource has
   no view, a view that cannot be read, or a view that states an empty name,
   is left out.** The matches
   are `semanticContext`, with the entity types that were excluded where any
   were; it is absent where there are no matches.
-  *Held by `librarian/tests/test_resource_gather.py`, and by `librarian/gather`, for the names and the excluded entity types, and `librarian/barriers`, for none.*
+  *Held by `librarian/answers/tests/answers/resource_gather.rs`, by `librarian/answers/tests/answers/annotation_gather.rs`, for each that is left out, and by `librarian/gather`, for the names and the excluded entity types, and `librarian/barriers`, for none.*
 - **An index that fails leaves the context without `semanticContext`, and
   the gather is answered.** It is logged as a warning and counted
   (`xynolog.gather.degraded`, `projection` `vectors`), and nothing waits. An
   index with no such collection fails the gather.
-  *Held by `librarian/tests/test_resource_gather.py`.*
+  *Held by `librarian/answers/tests/answers/resource_gather.rs`.*
 - **`metadata` states the resource's language and `resourceType`
   `document`,** and no entity types. The language is the one the resource's
   primary representation states, and `metadata` states none where that
   states none.
-  *Held by `librarian/tests/test_resource_gather.py`.*
+  *Held by `librarian/answers/tests/answers/resource_gather.rs`.*
 
 ## An annotation's summary
 
@@ -813,20 +813,20 @@ order of the rules below.
   view does not hold, an annotation whose target names another resource, a
   text that is not there, and a target that nothing places in the text each
   fail the request.
-  *Held by `librarian/tests/test_summary.py` and `librarian/tests/test_window_cases.py`, and by `librarian/gather`, for an annotation the view does not hold.*
+  *Held by `librarian/answers/tests/answers/summary.rs` and `librarian/answers/tests/answers/window_cases.rs`, and by `librarian/gather`, for an annotation the view does not hold.*
 - **The text is cut around what the annotation selects, 200 code points on
   each side,** by the rule a gather places an annotation by
   ([Gathering around an annotation](#gathering-around-an-annotation)), as
   [`definitions/tables/librarian/window_cases.ml`](../definitions/tables/librarian/window_cases.ml) states.
-  *Held by `librarian/tests/test_window_cases.py`.*
+  *Held by `librarian/answers/tests/answers/window_cases.rs`.*
 - **The Gatherer's model is asked for the summary** (the annotation-summary
   prompt). A model that fails fails the request.
-  *Held by `librarian/tests/test_summary.py`, and by `librarian/gather`, for the one prompt and the model it is sent to.*
+  *Held by `librarian/answers/tests/answers/summary.rs`, and by `librarian/gather`, for the one prompt and the model it is sent to.*
 - **The answer is the `summary`; `relevantFields`, with the resource's id,
   its name and the annotation's entity types; and `context`:** the last 200 code
   points of the text before the selection, the selection, and the first 200
   of the text after it.
-  *Held by `librarian/tests/test_summary.py` and `librarian/gather`.*
+  *Held by `librarian/answers/tests/answers/summary.rs` and `librarian/gather`.*
 
 ## What refers to a resource
 
@@ -841,37 +841,36 @@ any other word, the empty text among them.
   *Held by `gateway/emit`.*
 - **The resource's view is read first, and a resource with no view fails
   the request.** A resource nobody made is no resource nothing refers to.
-  *Held by `librarian/tests/test_referenced_by.py` and `librarian/search`.*
+  *Held by `librarian/answers/tests/answers/referenced_by.rs` and `librarian/search`.*
 - **The graph database is asked for the annotations that refer to the
   resource,** of that motivation where one is named, and all of them where
   none is named. What is asked for is logged, for whoever reads the log
   closely (`citations-sought`). A graph that fails fails the request.
-  *Held by `librarian/tests/test_referenced_by.py`, and by `librarian/search`, for the annotations and the motivation, and `gateway/emit`, for a word that is no motivation.*
+  *Held by `librarian/answers/tests/answers/referenced_by.rs`, by `librarian/answers/tests/answers/messages.rs`, for the line, and by `librarian/search`, for the annotations and the motivation, and `gateway/emit`, for a word that is no motivation.*
 - **The page is the `limit` of them, 50 where none is given, that follow the
   first `offset`, 0 where none is given, in the graph's order:** newest
   first, and by id where two were made at one moment
   ([`definitions/tables/graph/store_cases.ml`](../definitions/tables/graph/store_cases.ml)),
   so that pages neither repeat nor drop an annotation while none is added or
   taken away.
-  *Held by `librarian/tests/test_referenced_by.py` and `librarian/search`.*
+  *Held by `librarian/answers/tests/answers/referenced_by.rs` and `librarian/search`.*
 - **Each resource the page's annotations are on is read once, from the
   graph, and from the views where the graph has none or its read fails.** A
   resource whose view cannot be read is one nobody holds. One described from
   its view is logged (`citing-from-view`), and so, as a warning, is one nobody
   holds (`citing-undescribed`).
-  *Held by `librarian/tests/test_referenced_by.py` and `librarian/tests/test_grace.py`.*
+  *Held by `librarian/answers/tests/answers/referenced_by.rs`, `librarian/answers/tests/answers/grace.rs` and `librarian/answers/tests/answers/messages.rs`.*
 - **The reply carries the page as `referencedBy`; `total`, how many
   annotations the graph answered in all; and the `offset` and the `limit` the
   page was made with.**
-  *Held by `librarian/tests/test_referenced_by.py` and `librarian/search`.*
+  *Held by `librarian/answers/tests/answers/referenced_by.rs` and `librarian/search`.*
 - **The page has one entry for each annotation, in the graph's order:** its
   `id`; `resourceName`, the name of the resource it is on; and `target`, with
   that resource as `source` and, as `selector.exact`, the words its quote
   selector states, or the empty string where it has none. An entry states no
   `resourceName` where nobody holds a description of its resource, and where
-  the name is empty: no name is made up for it. Its principals are named
-  ([Names](#names)).
-  *Held by `librarian/tests/test_referenced_by.py`, and by `librarian/search`, for an entry.*
+  the name is empty: no name is made up for it.
+  *Held by `librarian/answers/tests/answers/referenced_by.rs`, and by `librarian/search`, for an entry.*
 
 ## Limits
 
@@ -879,7 +878,7 @@ any other word, the empty text among them.
   engine, and `gather:limits-requested` with those of the Gatherer's:** a list
   of one item, the `engine` and its `limits`: `contextTokens`,
   `maxOutputTokens` and, where it is known, `acceptsTemperature`.
-  *Held by `librarian/tests/test_librarian.py`, `images/shared/python/inference/tests/test_limits_report.py` and `librarian/search`.*
+  *Held by `librarian/answers/tests/answers/librarian.rs`, `images/packages/rust/inference/tests/limits_report.rs` and `librarian/search`.*
 - **A provider that has not said within `inferenceLimitsTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)),
   or that fails, leaves the list empty, and the request is still answered on
@@ -889,7 +888,7 @@ any other word, the empty text among them.
   and `limits-unsent` of
   [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml)'s
   `logged`.
-  *Held by `images/shared/python/inference/tests/test_limits_report.py`, and by `librarian/search`, for an answer within 5 seconds.*
+  *Held by `images/packages/rust/inference/tests/limits_report.rs`, and by `librarian/search`, for an answer within 5 seconds.*
 
 ## Names
 
@@ -905,14 +904,14 @@ projection, and answers the profiles of the principals a reader names
   principal whose `@id` the projection does not hold is left as it is,
   whatever text the `@id` is. Nothing else of the reply changes, as
   [`definitions/tables/principals/naming_cases.ml`](../definitions/tables/principals/naming_cases.ml) states.
-  *Held by `librarian/tests/test_naming_cases.py` and `librarian/tests/test_reference_search.py`, and by `librarian/search`, for a text search's lexical page, its semantic one, and a candidate of a reference.*
+  *Held by `librarian/answers/tests/answers/naming.rs`, `librarian/answers/tests/answers/reference_search.rs` and `librarian/answers/tests/answers/text_search.rs`, and by `librarian/search`, for a text search's lexical page, its semantic one, and a candidate of a reference.*
 - **The principals are asked for once for each reply, by the DIDs it
   mentions,** and a reply that mentions no one asks nothing. A principal the
   projection holds no profile of is not named.
-  *Held by `librarian/tests/test_naming_cases.py` and `librarian/tests/test_record.py`.*
+  *Held by `librarian/answers/tests/answers/naming.rs` and `librarian/answers/tests/answers/record.rs`.*
 - **A projection that cannot be read is logged as a warning
   (`profiles-unread`), and the reply is sent with no one named.**
-  *Held by `librarian/tests/test_naming_cases.py`, `librarian/tests/test_search_cases.py` and `librarian/tests/test_referenced_by.py`.*
+  *Held by `librarian/answers/tests/answers/naming.rs`, `librarian/answers/tests/answers/text_search.rs` and `librarian/answers/tests/answers/messages.rs`.*
 - **The replies to the two gathers, to a summary, to what refers to a
   resource and to the two limits requests are not named here:** what refers
   to a resource names no principal, and a gather's resources and annotations
@@ -933,28 +932,28 @@ This one states them together.
   listing, in the build of a knowledge graph, in a count of entity types and
   in a list of what refers to a resource; and the model, in an annotation's
   summary, which is nothing but what the model says.
-  *Held by `librarian/tests/test_annotation_gather.py`, `librarian/tests/test_resource_gather.py`, `librarian/tests/test_summary.py`, `librarian/tests/test_referenced_by.py`, `librarian/tests/test_score_cases.py` and `librarian/tests/test_search_cases.py`.*
+  *Held by `librarian/answers/tests/answers/annotation_gather.rs`, `librarian/answers/tests/answers/resource_gather.rs`, `librarian/answers/tests/answers/summary.rs`, `librarian/answers/tests/answers/referenced_by.rs`, `librarian/answers/tests/answers/score_cases.rs`, `librarian/answers/tests/answers/reference_search.rs` and `librarian/answers/tests/answers/search_cases.rs`.*
 - **A gather that goes without a part is answered, logged as a warning and
   counted** on `xynolog.gather.degraded`, by what it went without
   ([The two waits](#the-two-waits)).
-  *Held by `librarian/tests/test_annotation_gather.py` and `librarian/tests/test_resource_gather.py`.*
+  *Held by `librarian/answers/tests/answers/annotation_gather.rs` and `librarian/answers/tests/answers/resource_gather.rs`.*
 - **A search that goes without a source is answered, and logged as a
   warning.** No counter counts it ([Known defects](#known-defects)).
-  *Held by `librarian/tests/test_reference_search.py` and `librarian/tests/test_search_cases.py`.*
+  *Held by `librarian/answers/tests/answers/score_cases.rs`, `librarian/answers/tests/answers/reference_search.rs` and `librarian/answers/tests/answers/search_cases.rs`, and by `librarian/answers/tests/answers/messages.rs`, for a text search's line; that a reference search's line is logged is held by no case.*
 - **A view that only adds to an answer, and cannot be read, is passed over
   with a warning that names its resource (`view-unread`):** one candidate of
   a search, one hit of a page, one related resource, one similar passage, the
   name of a citing resource, the resource an annotation links to. A view that is not
   there is no failure, and nothing is logged of it.
-  *Held by `librarian/tests/test_grace.py`, `librarian/tests/test_reference_search.py`, `librarian/tests/test_annotation_gather.py`, `librarian/tests/test_resource_gather.py` and `librarian/tests/test_referenced_by.py`.*
+  *Held by `librarian/answers/tests/answers/grace.rs`, `librarian/answers/tests/answers/reference_search.rs`, `librarian/answers/tests/answers/annotation_gather.rs`, `librarian/answers/tests/answers/resource_gather.rs` and `librarian/answers/tests/answers/referenced_by.rs`, and by `librarian/answers/tests/answers/messages.rs`, for the line.*
 - **A file that is there and is no view is never taken for a view that is
   not there.** It is a failure that names the file: of the request, for the
   view the answer is about, and a warning, for one that only adds.
-  *Held by `librarian/tests/test_record.py` and `librarian/tests/test_grace.py`.*
+  *Held by `librarian/answers/tests/answers/record.rs` and `librarian/answers/tests/answers/grace.rs`.*
 - **An index with no such collection fails every request that asks it,**
   where an index that fails in any other way does not: nobody has started
   the index, and that is no empty answer.
-  *Held by `librarian/tests/test_reference_search.py`, `librarian/tests/test_search_cases.py`, `librarian/tests/test_annotation_gather.py` and `librarian/tests/test_resource_gather.py`.*
+  *Held by `librarian/answers/tests/answers/reference_search.rs`, `librarian/answers/tests/answers/text_search.rs`, `librarian/answers/tests/answers/annotation_gather.rs` and `librarian/answers/tests/answers/resource_gather.rs`.*
 
 | Operation | Read | When it fails |
 |---|---|---|
@@ -1003,13 +1002,13 @@ array a provider holds to a schema the table states; the other three are
 asked for text.
 
 - **Each prompt's text is the table's,** made from what the table says it is
-  made from. *Held by `librarian/tests/test_prompt_cases.py`.*
+  made from. *Held by `librarian/answers/tests/answers/prompt_cases.rs`.*
 - **The schema a provider holds each element to is sent as
   [`definitions/tables/librarian/answer_formats.ml`](../definitions/tables/librarian/answer_formats.ml) states
   it,** in the row named by its prompt: the schema `definitions/tables/librarian/prompt_cases.ml`'s
   `elements` names for it, without its `$schema` and `$id`. A provider is
   handed the schema's body and nothing that names it. *Held by
-  `librarian/tests/test_prompt_cases.py`.*
+  `librarian/answers/tests/answers/prompt_cases.rs`.*
 - **Each is sent with a token limit and a temperature of its own:**
 
   | Prompt | Asked by | Token limit | Temperature |
@@ -1020,11 +1019,11 @@ asked for text.
   | `reference-suggestions` | the Gatherer's model, in a gather around a resource | 200 | 0.8 |
   | `annotation-summary` | the Gatherer's model, for an annotation's summary | 500 | 0.5 |
 
-  *Held by `librarian/tests/test_prompt_cases.py`.*
+  *Held by `librarian/answers/tests/answers/prompt_cases.rs`.*
 - **A model whose `acceptsTemperature` is `false`, as every Anthropic model's
   is, is sent no temperature,** and neither is a model of `google`, `openai`
   or `together` whose `acceptsTemperature` is not stated. *Held by the
-  inference drivers' own tests, in `images/shared/python/inference/tests/`,
+  inference drivers' own tests, in `images/packages/rust/inference-drivers/tests/`,
   and by the `requests` of
   [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **What a provider is asked, what is made of its answer, and when it is asked
@@ -1041,14 +1040,14 @@ asked for text.
   prompt at most the first 500 of a stub; and the annotation-summary prompt
   the last 200 before the passage and the first 200 after it. A cut of a
   text counts Unicode code points, and splits no character.
-  *Held by `librarian/tests/test_prompt_cases.py`.*
+  *Held by `librarian/answers/tests/answers/prompt_cases.rs`.*
 - **A prompt and token limit an Ollama model's `contextTokens` cannot hold
   together is not sent:** the driver refuses it as it refuses a yield job's
   ([WORKER-SERVICE.md Y2](./WORKER-SERVICE.md#generation)), in the words of the
   row `over-window` of
   [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml),
   and the model is read as failed ([What a failed read does](#what-a-failed-read-does)).
-  *Held by `images/shared/python/inference/tests/test_ollama.py`, for the refusal.*
+  *Held by `images/packages/rust/inference-drivers/tests/ollama/requests.rs`, for the refusal.*
 
 ## Order
 
@@ -1060,21 +1059,21 @@ of delivery, and hands each request to a lane or begins it at once.
   in the order they arrive, and so are gathers around one resource. Gathers
   of different resources are handled together, and a gather around a
   resource and one around an annotation on it are too.
-  *Held by `librarian/tests/test_librarian.py`, and by `librarian/gather`, for gathers around annotations, of one resource and of two.*
+  *Held by `librarian/answers/tests/answers/librarian.rs`, and by `librarian/gather`, for gathers around annotations, of one resource and of two.*
 - **Reference searches share one lane:** they are handled one at a time, in
   the order they arrive, whatever resource each is of
   ([Known defects](#known-defects)).
-  *Held by `librarian/tests/test_librarian.py`.*
+  *Held by `librarian/answers/tests/answers/librarian.rs`.*
 - **Text searches, requests for what refers to a resource, summaries and
   limits are each handled as they arrive,** together with whatever else is
   being handled.
-  *Held by `librarian/tests/test_librarian.py`.*
+  *Held by `librarian/answers/tests/answers/librarian.rs`.*
 - **A signal is noted the moment it is delivered, and waits behind no
   request,** so a gather that is waiting for one is woken while it is in
-  hand. *Held by `librarian/tests/test_librarian.py`.*
+  hand. *Held by `librarian/answers/tests/answers/librarian.rs`.*
 - **A request that fails is answered on its failure channel, and the
   requests after it are handled.**
-  *Held by `librarian/tests/test_librarian.py`.*
+  *Held by `librarian/answers/tests/answers/librarian.rs`.*
 - **A reply that cannot be sent is logged, and ends nothing:** whoever asked
   is left to the end of its own wait. *Held by no case.*
 
@@ -1091,7 +1090,7 @@ opens its health port.
   password, the embedding provider's key, the vector index's token, the
   Matcher's key and the Gatherer's. A Librarian that cannot start on one of
   them says so in one line on its standard error, which begins `[fatal] `,
-  and writes nothing else. *Held by `librarian/tests/test_service.py`.*
+  and writes nothing else. *Held by `librarian/tests/boot.rs`.*
 - **It signs in once, and gives up when the gateway does not answer.** It
   exits with a status other than 0, having said which address did not
   answer. Starting it again is left to whatever supervises it.
@@ -1111,7 +1110,7 @@ opens its health port.
   start saying what failed. Either way it exits with a status other than 0
   having reached neither the graph database nor the vector index. Told to
   stop while it asks, it exits with status 0.
-  *Held by `images/shared/python/service/tests/test_knowledge_base.py`, `librarian/tests/test_service.py`, for the stream it asks on, the order and its being told to stop while it asks, and `librarian/boot`.*
+  *Held by `images/packages/rust/service/tests/knowledge_base.rs`, `librarian/tests/boot.rs`, for the stream it asks on, the order and its being told to stop while it asks, and `librarian/boot`.*
 - **A knowledge base that answers with the domain its document names is
   confirmed, and it says so in its log,** as
   [`definitions/tables/service_telemetry/messages.ml`](../definitions/tables/service_telemetry/messages.ml)
@@ -1119,12 +1118,12 @@ opens its health port.
   its agent by. *Held by no case.*
 - **It gives up when the graph database or the vector index does not answer
   within sixty seconds,** says which, and exits with a status other than 0.
-  *Held by `images/shared/python/service/tests/test_connect.py`.*
+  *Held by `images/packages/rust/service/tests/connect.rs`.*
 - **It reaches no embedding provider and no model at start.** It makes no
   collection, so it has no width of a vector to learn.
-  *Held by `librarian/tests/test_service.py`, for a reader of the index that is made with nothing dialled.*
+  *Held by no case.*
 - **Every refusal to start ends the process with a status other than 0.**
-  *Held by `librarian/tests/test_service.py` and `librarian/boot`.*
+  *Held by `librarian/tests/boot.rs` and `librarian/boot`.*
 - **It loads nothing and makes nothing at start:** no view, no graph and no
   index is read into it, nothing is made in a store
   ([What it answers](#what-it-answers)), and it runs no repair.
@@ -1137,15 +1136,15 @@ The answer is a [`LibrarianHealth`](../definitions/schemas/librarian/librarian_h
 - **`GET /health`, on the port its document states, answers `200` with a
   JSON object:** `status`; `kb`; and `actors`, the two it runs, `matcher`
   and `gatherer`. Any other path answers `404`.
-  *Held by `librarian/tests/test_service.py`, `images/shared/python/service/tests/test_health.py` and `librarian/boot`.*
+  *Held by `librarian/tests/boot.rs`, `images/packages/rust/service/tests/health.rs` and `librarian/boot`.*
 - **`kb` is the DID of the knowledge base it serves:** the one its document
   names, which that knowledge base said it is before the Librarian reached
   its stores ([Boot](#boot)).
-  *Held by `librarian/tests/test_service.py` and `librarian/boot`.*
+  *Held by `librarian/tests/boot.rs` and `librarian/boot`.*
 - **The health port opens last,** after the Librarian has begun to take
   requests from the bus. So a Librarian whose health answers is answering. A
   port it cannot take ends it as a refusal to start does.
-  *Held by `images/shared/python/service/tests/test_health.py`, for a port that is held and answers nothing until it is told to.*
+  *Held by `librarian/tests/boot.rs`, and by `images/packages/rust/service/tests/health.rs`, for a port that is held and answers nothing until it is told to.*
 - **`status` is `ok` whenever the Librarian answers**
   ([Known defects](#known-defects)). *Held by no case.*
 
@@ -1155,11 +1154,11 @@ The answer is a [`LibrarianHealth`](../definitions/schemas/librarian/librarian_h
   hand, leaves the bus, closes its health port and its connections to the
   vector index and the graph database, and exits with status 0.** It does
   the same on SIGINT.
-  *Held by `librarian/tests/test_librarian.py`, for what is given up, and by `librarian/boot`, for the exit and its status.*
+  *Held by `librarian/answers/tests/answers/librarian.rs`, for what is given up, and by `librarian/boot`, for the exit and its status.*
 - **A gather that is waiting when it stops is let go:** a wait for the graph
   ends as if the signal had come, and a wait for the index ends with no
   decision, uncounted.
-  *Held by `librarian/tests/test_progress.py`, `librarian/tests/test_resource_gather.py` and `librarian/tests/test_librarian.py`.*
+  *Held by `librarian/answers/tests/answers/progress.rs`, `librarian/answers/tests/answers/resource_gather.rs` and `librarian/answers/tests/answers/librarian.rs`.*
 
 ## Telemetry
 
@@ -1184,20 +1183,20 @@ The answer is a [`LibrarianHealth`](../definitions/schemas/librarian/librarian_h
   *Held by `librarian/telemetry`.*
 - **What is counted of a request of a model is the driver's to count,** the
   same whichever service asks.
-  *Held by `images/shared/python/inference/tests/test_telemetry.py`.*
+  *Held by `images/packages/rust/inference/tests/telemetry.rs`.*
 - **What is logged of a request of a model is the driver's to log,** the
   same whichever service asks: what
   [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml)
   states under `logged` for the engine's provider
   ([WORKER-SERVICE.md O2](./WORKER-SERVICE.md#output)).
-  *Held by `images/shared/python/inference/tests/test_ollama.py` and `images/shared/python/inference/tests/test_anthropic.py`.*
+  *Held by `images/packages/rust/inference-drivers/tests/ollama/logged.rs` and `images/packages/rust/inference-drivers/tests/anthropic_logged/main.rs`.*
 - **A request is handled in the trace its frame was sent under,** so the
   frames it sends in reply, and the lines it logs, are of that trace.
-  *Held by no case.*
+  *Held by `librarian/answers/tests/answers/librarian.rs`, for the frames it sends.*
 - **An event it logs while a span is current carries that span's trace and
   its own id** (`trace_id` and `span_id`), in either form of its log. One
   logged in no span carries neither.
-  *Held by `images/shared/python/service/tests/test_log.py`.*
+  *Held by `images/packages/rust/logging/src/tests.rs`.*
 
 ## Environment
 
@@ -1229,8 +1228,7 @@ supervisor reads those two and `XYNOLOG_SUPERVISE`, and sets
 `SUPERVISE_EVENTS`.
 
 What each telemetry variable does is what the Worker service's does
-([WORKER-SERVICE.md](./WORKER-SERVICE.md#environment)): the Librarian's code
-for it is the Worker's, held to it by `librarian/tests/test_census.py`.
+([WORKER-SERVICE.md](./WORKER-SERVICE.md#environment)).
 
 *Held by `librarian/boot`, `librarian/telemetry` and `librarian/tests/test_census.py`.*
 
