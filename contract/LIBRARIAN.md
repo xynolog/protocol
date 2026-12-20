@@ -147,7 +147,7 @@ the name each clause gives it.
   D26](./WORKER-SERVICE.md#the-request)): `catalogue-refused`, which carries
   the `factory` row `catalogue-unreadable`, `catalogue-lacks-model` or
   `effort-unsendable`. A Librarian with no such model does not read the file.
-  *Held by `librarian/tests/test_service.py` and `images/shared/python/inference/tests/test_factory.py`.*
+  *Held by `images/packages/rust/inference-drivers/tests/factory.rs`, by `images/packages/rust/inference-drivers/tests/google/catalogue.rs`, for an effort a provider has no level for, and by `librarian/tests/boot.rs`, for a model the catalogue states nothing of.*
 - **An implementation that makes no client of an actor's provider, or that can
   make none, refuses to start, by `matcher.engine.provider` or
   `gatherer.engine.provider`:** `provider-unmade`, which carries the `factory`
@@ -1308,7 +1308,7 @@ supervisor reads those two and `XYNOLOG_SUPERVISE`, and sets
 What each telemetry variable does is what the Worker service's does
 ([WORKER-SERVICE.md](./WORKER-SERVICE.md#environment)).
 
-*Held by `librarian/boot`, `librarian/telemetry` and `librarian/tests/test_census.py`.*
+*Held by `librarian/boot`, `librarian/telemetry` and `librarian/environment`; that it reads no others is held by `images/scripts/check-service-environment.mjs`, which reads the source it is built from.*
 
 ## Not specified here
 

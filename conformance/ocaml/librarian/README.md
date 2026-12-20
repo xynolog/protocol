@@ -9,8 +9,7 @@ what the Librarian does against
 The suite imports nothing from a Librarian. What names one is the one entry
 of `librarianServices` in the run's
 [implementations file](../../README.md#implementation-manifest), whatever its
-name. Xynolog's names the Librarian in Python (the consumer repository), run
-by the interpreter of its project's locked environment. The Weaver and the
+name. The Weaver and the
 Smelter it starts are the one entry of `weaverServices` and the one of
 `smelterServices`. The suite refuses a file in which any of the three maps
 names none, or more than one: another implementation is judged by a run of
@@ -196,6 +195,14 @@ the stand-in answers what the real Archivist answers when it is asked.
   the graph does not come to hold, a reference search whose model fails, and
   a text search whose embedding fails: every way a request of a model ends,
   and everything a gather or a search can go without.
+- **Its environment** ([`environment.ml`](environment.ml)): what each
+  variable
+  [`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
+  lists for it changes: the name its telemetry is exported under; nothing
+  exported, and nothing written, with no endpoint and no console exporter,
+  and nothing exported with the SDK disabled; spans, and then metrics alone,
+  written to its output; the bus log's line for the answer it sends; and the
+  restarts a supervisor's events log counts.
 
 ## Running it
 

@@ -78,7 +78,7 @@ From the launcher: `xynolog match <resourceId> <annotationId>` for a reference's
 ## Where it is implemented
 
 - The SDK namespace: [sdk/typescript/sdk/src/namespaces/match.ts](https://github.com/xynolog/sdk/tree/main/typescript/sdk/src/namespaces/match.ts)
-- The Matcher, in the Librarian: [reference_search.py](https://github.com/xynolog/images/tree/main/librarian/src/xynolog_librarian/reference_search.py)
-- The search for resources by text: [text_search.py](https://github.com/xynolog/images/tree/main/librarian/src/xynolog_librarian/text_search.py)
+- The Matcher, in the Librarian: [reference_search.rs](https://github.com/xynolog/images/tree/main/librarian/answers/src/reference_search.rs)
+- The search for resources by text: [text_search.rs](https://github.com/xynolog/images/tree/main/librarian/answers/src/text_search.rs)
 - The launcher verb: [cli/internal/launcher/verbs/match.go](https://github.com/xynolog/cli/tree/main/internal/launcher/verbs/match.go)
 - The channels and their payloads: [definitions/tables/bus/registry.ml](../../definitions/tables/bus/registry.ml)
