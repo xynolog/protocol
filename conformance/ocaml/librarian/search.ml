@@ -580,11 +580,13 @@ let embedding_fails_candidates (w : W.t) =
        (candidates found))
 
 let beside_a_slow_one (w : W.t) =
-  let target = W.created w "A small falcon of open moor.\n" ~name:"Merlin" in
-  let source =
-    W.created w "A merlin hunts low over the heather.\n" ~name:"Moor log"
+  let target =
+    W.created w "A dark falcon that chases dragonflies.\n" ~name:"Hobby"
   in
-  let reference = W.referenced w source "merlin" in
+  let source =
+    W.created w "A hobby hunts late over the reservoir.\n" ~name:"Reservoir log"
+  in
+  let reference = W.referenced w source "hobby" in
   W.ready w [ target; source ];
   let context = gathered w source reference in
   w.matcher.choose <- Some (fun _ -> Some Ollama.Hold);

@@ -294,6 +294,10 @@ let tests implementations =
       "says in its health that its index failed the last thing it was asked, \
        and that it is ok all the same"
       health_of_index;
+    case
+      "starts when a provider does not say whether its model holds a reply to \
+       a schema, and says in its log that it does not know"
+      starts_on_a_model_unheard_of;
     case "stops when it is told to, and says nothing is wrong by its exit" stops;
   ]
   @ List.map
@@ -329,10 +333,6 @@ let tests implementations =
         "refuses to start on a model whose provider says it holds no reply to \
          a schema, and names the setting"
         refuses_model_without_schemas;
-      case
-        "starts when a provider does not say whether its model holds a reply \
-         to a schema, and says in its log that it does not know"
-        starts_on_a_model_unheard_of;
       case ~category:refusing ~max_duration:150.0
         "gives up, and exits saying where it was told the gateway is, when the \
          gateway does not answer"
