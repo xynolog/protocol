@@ -28,9 +28,9 @@ let world_of file implementations =
 
 (* What [asking] came to, and how many milliseconds it took. *)
 let timed asking =
-  let began = Run.now () in
+  let began = Run.steady () in
   let value = asking () in
-  (value, (Run.now () -. began) *. 1000.0)
+  (value, (Run.steady () -. began) *. 1000.0)
 
 (* The ids of a reply's list of items, each read at [key]. *)
 let ids key items = List.map (fun item -> Check.at item [ key ]) items
