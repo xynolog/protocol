@@ -279,10 +279,11 @@ let v =
             situation =
               "A reply that cannot be sent, once the transport gives up \
                (LIBRARIAN.md § Order): `{channel}` is the channel of the \
-               request. `error` says why.";
+               request. `correlationId` is the request's, and `error` says \
+               why.";
             message = "A reply could not be sent";
             fields = [ ("channel", "{channel}") ];
-            carries = [ "error" ];
+            carries = [ "correlationId"; "error" ];
           };
           {
             name = "failure-unsent";
@@ -290,10 +291,11 @@ let v =
             situation =
               "The failure that tells whoever asked of a `reply-unsent`, where \
                it cannot be sent either: `{channel}` is the channel of the \
-               request. `error` says why.";
+               request. `correlationId` is the request's, and `error` says \
+               why.";
             message = "Nor was the failure that says so";
             fields = [ ("channel", "{channel}") ];
-            carries = [ "error" ];
+            carries = [ "correlationId"; "error" ];
           };
           {
             name = "search-without-vectors";

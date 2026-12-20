@@ -1072,24 +1072,25 @@ says it is busy, and takes the next.
   states. One that waits is begun when one before it ends, in the order they
   arrived. So one slow request holds up no other while there is a place, and
   requests of one kind hold up none of another.
-  *Held by `librarian/answers/tests/answers/librarian.rs`, and by `librarian/search`, for a reference search answered while another waits for its model.*
+  *Held by `librarian/answers/tests/answers/places.rs`, and by `librarian/search`, for a reference search answered while another waits for its model.*
 - **A request that arrives when no more may wait is refused at once,** on its
   failure channel, in the words `failures` states as `busy` in
   [`definitions/tables/librarian/messages.ml`](../definitions/tables/librarian/messages.ml).
   No store and no model is asked for it, and whoever asked may ask again.
-  *Held by `librarian/answers/tests/answers/librarian.rs` and `librarian/gather`.*
+  *Held by `librarian/answers/tests/answers/places.rs`, `librarian/answers/tests/answers/librarian.rs` and `librarian/gather`.*
 - **Gathers around the annotations of one resource are handled one at a time,
   in the order they arrive, and so are gathers around one resource.** One
   that waits for an earlier one of its resource is one of those that wait,
   and one behind it that waits for none is begun before it. Gathers of
   different resources are handled together, and a gather around a resource
   and one around an annotation on it are too.
-  *Held by `librarian/answers/tests/answers/librarian.rs`, and by `librarian/gather`, for gathers around annotations, of one resource and of two.*
-- **A model is asked for no more at once than the client of its provider
-  says to ask:** one generation at a time of an Ollama model, whose speed is
-  its hardware's, so that more at once only wait there. A generation that
-  waits is begun in the order it was asked for, whatever request it is for.
-  *Held by `librarian/answers/tests/answers/librarian.rs` and `librarian/gather`.*
+  *Held by `librarian/answers/tests/answers/places.rs` and `librarian/answers/tests/answers/librarian.rs`, and by `librarian/gather`, for gathers around annotations, of one resource and of two.*
+- **Each actor asks its model for no more at once than the client of its
+  provider says to ask:** one generation at a time of an Ollama model, whose
+  speed is its hardware's, so that more at once only wait there. A generation
+  that waits is begun in the order it was asked for, whatever request it is
+  for. Two actors of one model each keep to it on their own.
+  *Held by `librarian/answers/tests/answers/asked.rs` and `librarian/gather`.*
 - **A request for limits has no place and waits for none.** It reads no store
   and makes no generation, and is answered while every place is taken.
   *Held by `librarian/answers/tests/answers/librarian.rs`.*

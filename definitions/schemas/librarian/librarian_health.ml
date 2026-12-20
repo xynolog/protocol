@@ -1,17 +1,10 @@
 open Xynolog_protocol_schema
 
-let answered_or_failed =
-  Author.schema ~type_:[ String ]
-    ~enum:[ String_literal "answered"; String_literal "failed" ]
+let store ~description =
+  Author.schema ~ref_:(Author.ref Librarian_store_asked.v) ~description ()
 
-let unasked_answered_or_failed =
-  Author.schema ~type_:[ String ]
-    ~enum:
-      [
-        String_literal "unasked";
-        String_literal "answered";
-        String_literal "failed";
-      ]
+let model ~description =
+  Author.schema ~ref_:(Author.ref Librarian_model_asked.v) ~description ()
 
 let v =
   Author.schema_file "librarian" "LibrarianHealth"
@@ -56,49 +49,41 @@ let v =
            ( "stores",
              Author.schema
                ~description:
-                 "How the last thing it asked of each of its stores ended. \
-                  Reaching a store at its start is such a thing, so neither is \
-                  ever unasked."
+                 "How the last thing it asked of each of its stores ended."
                ~type_:[ Object ]
                ~properties:
                  [
-                   ( "graph",
-                     answered_or_failed ~description:"Its graph database." () );
+                   ("graph", store ~description:"Its graph database.");
                    ( "vectors",
-                     answered_or_failed
+                     store
                        ~description:
                          "Its vector index. One that says it has no such \
-                          collection answered."
-                       () );
+                          collection answered." );
                  ]
                ~required:[ "graph"; "vectors" ]
                ~additional_properties:(Boolean_schema false) () );
            ( "models",
              Author.schema
                ~description:
-                 "How the last thing it asked of each of its models ended, and \
-                  `unasked` of one it has asked nothing since it started."
+                 "How the last thing it asked of each of its models ended."
                ~type_:[ Object ]
                ~properties:
                  [
                    ( "embedding",
-                     unasked_answered_or_failed
+                     model
                        ~description:
                          "The model that makes the vector of a search's words, \
-                          by its last embedding."
-                       () );
+                          by its last embedding." );
                    ( "matcher",
-                     unasked_answered_or_failed
+                     model
                        ~description:
                          "The model that scores the candidates of a reference, \
-                          by its last generation."
-                       () );
+                          by its last generation." );
                    ( "gatherer",
-                     unasked_answered_or_failed
+                     model
                        ~description:
                          "The model that writes what a gather and a summary \
-                          carry, by its last generation."
-                       () );
+                          carry, by its last generation." );
                  ]
                ~required:[ "embedding"; "matcher"; "gatherer" ]
                ~additional_properties:(Boolean_schema false) () );
