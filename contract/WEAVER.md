@@ -107,7 +107,7 @@ Archivist's own surface.
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml). Which log it
   was of cannot be said, so nothing is done for it: the next sweep reads the
   record.
-  *Held by `weaver/follow/tests/weaver.rs`, and by `weaver/follow/tests/messages.rs` for the words of its line; that the line is logged is held by no case.*
+  *Held by `weaver/follow/tests/weaver.rs`, and by `weaver/follow/tests/messages.rs` for its line.*
 - **It answers one command,** `weave:rebuild` ([Rebuild](#rebuild)), and
   emits one signal, `weave:applied` ([What it has applied](#what-it-has-applied)).
   *Held by `weaver/repair`.*
@@ -202,7 +202,7 @@ a store answers after what it was told, as every store must answer it.
   the record says it is by.
   *Held by `images/packages/rust/graph/tests/codec_cases.rs`.*
 - **No store reads a clock.** Every date in the graph is one an event carried.
-  *Held by `images/packages/rust/graph-drivers/tests/store_cases/mod.rs`, for the dates a store answers; that a store's source reads no clock is held by no case.*
+  *Held by `images/packages/rust/graph-drivers/tests/store_cases/mod.rs`, for the dates a store answers, and by `images/packages/rust/graph/clippy.toml` and `images/packages/rust/graph-drivers/clippy.toml`, for a store's source reading no clock.*
 - **What a store answers after what it was told is what
   [`definitions/tables/graph/store_cases.ml`](../definitions/tables/graph/store_cases.ml)
   states:** a resource or an annotation stored again is the one it was; a
@@ -316,7 +316,7 @@ holds what the Weaver once applied to it.
 - **Every divergent resource is logged as a warning, with the resource and the
   reason,** in the words of the reason's `divergent` row in
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
-  *Held by `weaver/follow/tests/messages.rs`, for the words of each reason's line; that the line is logged is held by no case.*
+  *Held by `weaver/follow/tests/messages.rs`.*
 - **A graph the Weaver has just built is not divergent.** Whatever the record's
   read answers that the graph stores, the fold stored, and whatever the read
   adds of its own, the graph does not hold.
@@ -347,7 +347,7 @@ holds what the Weaver once applied to it.
 - **`weave:rebuild` naming none rebuilds the whole graph:** the graph is
   cleared, with no resource's turn under way, and every resource's log taken
   again from its first event.
-  *Held by `weaver/follow/tests/weaver.rs`, `weaver/follow/tests/properties.rs` and `weaver/repair`; that no resource's turn is under way is held by no case.*
+  *Held by `weaver/follow/tests/weaver.rs`, `weaver/follow/tests/properties.rs` and `weaver/repair`.*
 - **It answers `weave:rebuild-ok` when every log it took again reached its
   end, refused events among them, and `weave:rebuild-failed` when one stopped
   at an event it could not apply,** or the record could not be read.
@@ -356,7 +356,7 @@ holds what the Weaver once applied to it.
   nothing is rebuilt and nothing is answered, and it is logged with its first
   fault, as `rebuild-malformed` in
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
-  *Held by `weaver/follow/tests/weaver.rs`, and by `weaver/follow/tests/messages.rs` for the words of its line; that the line is logged is held by no case.*
+  *Held by `weaver/follow/tests/weaver.rs`, and by `weaver/follow/tests/messages.rs` for its line.*
 - **A `weave:rebuild` among the frames a Weaver fell behind and lost is never
   answered,** and nothing is rebuilt for it: the sweep that makes up for those
   frames ([What it follows](#what-it-follows)) reads the record, and a command
