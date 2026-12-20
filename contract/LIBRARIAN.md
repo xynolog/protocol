@@ -1135,7 +1135,7 @@ opens its health port.
   no reason to answer nothing. What each provider says, and which are sent no
   request for it, is the driver's
   ([WORKER-SERVICE.md](./WORKER-SERVICE.md#the-request)).
-  *Held by `librarian/tests/boot.rs` and `librarian/boot`.*
+  *Held by `librarian/answers/tests/answers/schemas.rs`, `librarian/tests/boot.rs`, for a refusal before it signs in, and `librarian/boot`.*
 - **It signs in once, and gives up when the gateway does not answer.** It
   exits with a status other than 0, having said which address did not
   answer. Starting it again is left to whatever supervises it.

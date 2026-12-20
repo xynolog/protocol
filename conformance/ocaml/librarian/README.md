@@ -9,11 +9,10 @@ what the Librarian does against
 The suite imports nothing from a Librarian. What names one is the one entry
 of `librarianServices` in the run's
 [implementations file](../../README.md#implementation-manifest), whatever its
-name. The Weaver and the
-Smelter it starts are the one entry of `weaverServices` and the one of
-`smelterServices`. The suite refuses a file in which any of the three maps
-names none, or more than one: another implementation is judged by a run of
-its own, with a file of its own.
+name. The Weaver and the Smelter it starts are the one entry of
+`weaverServices` and the one of `smelterServices`. The suite refuses a file in
+which any of the three maps names none, or more than one: another
+implementation is judged by a run of its own, with a file of its own.
 
 A Librarian writes nothing, so the suite reads no store to judge it. What a
 Librarian reads, the graph and the vector index, is written here by the two
