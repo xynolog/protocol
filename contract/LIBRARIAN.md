@@ -607,7 +607,7 @@ within a bound, and nothing else it does waits.
   the resource, or the signal did not come, it reads again after 25 more
   milliseconds, then after 50, 100 and 200 more, and the first read that
   holds the resource ends the wait: 875 milliseconds at most.
-  *Held by `librarian/tests/test_knowledge_graph_cases.py`, and by `librarian/barriers`, for a wait of 700 milliseconds or more that ends well inside the request's own.*
+  *Held by `librarian/tests/test_knowledge_graph_cases.py`.*
 - **A graph that never comes to hold the resource fails the gather,** with a
   message that says the graph is behind the views and that the resource is
   not missing. It is logged as a warning (`graph-behind`) and counted
@@ -628,7 +628,7 @@ within a bound, and nothing else it does waits.
   without `semanticContext`, and the gather is answered.** It is logged as a
   warning (`index-unsettled`) and counted (`xynolog.gather.degraded`,
   `projection` `vectors`).
-  *Held by `librarian/tests/test_resource_gather.py`, and by `librarian/barriers`, for the answer, when it comes and the warning.*
+  *Held by `librarian/tests/test_resource_gather.py`, and by `librarian/barriers`, for the answer and the warning.*
 - **The counter has five values of `projection`:** `graph`, a graph that
   did not come to hold the resource; `vectors`, an index that failed or did
   not settle in time; and three for what a model failed to give:

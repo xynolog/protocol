@@ -37,8 +37,11 @@ let matcher_model = "conformance-matcher"
 let gatherer_model = "conformance-gatherer"
 let embedding_model = "conformance-embedder"
 
-(* What a deployment that states neither is given. *)
-let settle_timeout_ms = 15_000
+(* Far longer than a reply is waited for, and less than a Librarian refuses to
+   start on: a gather that waits it out is not answered, and its case fails. *)
+let settle_timeout_ms = 600_000
+
+(* What a deployment that does not state it is given. *)
 let semantic_floor = 0.6
 
 (* Who records and who asks, where a case does not say. *)
