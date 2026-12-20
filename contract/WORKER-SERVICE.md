@@ -517,7 +517,7 @@ job is one unit for each of its `categories`.
   OpenAI and a Together model it is the model catalogue's word, and the
   provider is asked nothing. A model not known to hold one is refused in the
   words of [F13](#failures), as a job that needs one is.
-  *Held by the `requests` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), each of whose arrays is asked of a model that holds one or fails in those words.*
+  *Held by the `requests` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), for a Google, an OpenAI and a Together model: each array there is asked of a model that holds one, or fails in those words. Held by `images/packages/rust/inference-drivers/tests/anthropic/limits.rs` and `images/packages/rust/inference-drivers/tests/ollama/limits.rs` for the other two.*
 
 ### Pieces
 
