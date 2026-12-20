@@ -147,7 +147,7 @@ the name each clause gives it.
   D26](./WORKER-SERVICE.md#the-request)): `catalogue-refused`, which carries
   the `factory` row `catalogue-unreadable`, `catalogue-lacks-model` or
   `effort-unsendable`. A Librarian with no such model does not read the file.
-  *Held by `librarian/tests/test_service.py` and `images/shared/python/inference/tests/test_factory.py`.*
+  *Held by `images/packages/rust/inference-drivers/tests/factory.rs`, by `images/packages/rust/inference-drivers/tests/google/catalogue.rs`, for an effort a provider has no level for, and by `librarian/tests/boot.rs`, for a model the catalogue states nothing of.*
 - **An implementation that makes no client of an actor's provider, or that can
   make none, refuses to start, by `matcher.engine.provider` or
   `gatherer.engine.provider`:** `provider-unmade`, which carries the `factory`
@@ -455,9 +455,11 @@ search as what each store answers and the page that follows, and is the rule.
   resource whose bytes are its text;** the bytes are read once, by the
   resource's id. A resource with no stored bytes, one whose text is derived,
   and one that has no text preview as the empty string, and no bytes are
-  read. A read that fails previews as the empty string, and the other
-  resources keep theirs.
-  *Held by `librarian/answers/tests/answers/search_cases.rs`, `librarian/answers/tests/answers/text_search.rs` and `librarian/answers/tests/answers/resource_text.rs`, and by `librarian/search`, for a text shorter than 200 code points and for a PDF.*
+  read. A resource whose bytes cannot be read, or are not the text they are
+  served as, is given no `content`: that its text could not be read is not
+  that it has none. It is logged as a warning (`preview-unread`), and the
+  other resources keep theirs.
+  *Held by `librarian/answers/tests/answers/search_cases.rs`, `librarian/answers/tests/answers/text_search.rs` and `librarian/answers/tests/answers/resource_text.rs`, by `librarian/answers/tests/answers/messages.rs`, for the line, and by `librarian/search`, for a text shorter than 200 code points and for a PDF.*
 - **The reply carries the page's resources, `total`, the `offset` and the
   `limit` the search was made with, and `matchKind`,** and its principals
   are named ([Names](#names)).
@@ -614,16 +616,23 @@ within a bound, and nothing else it does waits.
   (`xynolog.gather.degraded`, `projection` `graph`).
   *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`, by `librarian/answers/tests/answers/messages.rs`, for the line, and by `librarian/barriers`, for the failure and its message.*
 - **The wait for the index, which only a gather of a resource makes, and
-  only for bytes the index does not hold yet.** When the index answers no
-  match for the resource, it is asked what it holds of the resource. Points
-  of the bytes the resource's description states are a resource that is
-  indexed and that nothing is like: nothing waits. Nothing waits either for
-  a resource whose description states no checksum, or a media type that has
-  no text, which the Smelter does not index. Otherwise the gather waits, for
-  the settle bound at most, for `smelt:settled` to state a decision of
-  exactly that checksum. A decision it already keeps ends the wait at once.
-  On `indexed` it asks the index again; on `skipped` it does not.
-  *Held by `librarian/answers/tests/answers/resource_gather.rs` and `librarian/answers/tests/answers/progress.rs`, and by `librarian/barriers`, for a resource the Smelter then indexes, for one it skips, and for an indexed resource and an image asked of a Librarian that has heard no decision.*
+  only for bytes the Smelter has decided nothing of yet.** When the index
+  answers no match for the resource, nothing waits for a resource whose
+  description states no checksum, for one of a media type that has no text,
+  or for one that is archived: the Smelter keeps none of them in the index.
+  Otherwise the index is asked what it holds of the resource. Points of the
+  bytes the description states are a resource that is indexed and that
+  nothing is like: nothing waits. Where it holds no point of the resource, it
+  is asked what it remembers of a skip of it
+  ([SMELTER.md](./SMELTER.md#what-it-decides)): a skip of the bytes the
+  description states is a resource that will have none, and nothing waits.
+  Otherwise the gather waits, for the settle bound at most, for
+  `smelt:settled` to state a decision of exactly that checksum. A decision it
+  already keeps ends the wait at once. On `indexed` it asks the index again;
+  on `skipped` it does not. So whether a gather waits does not depend on what
+  the Librarian has heard: one that has just started waits for no bytes that
+  were decided before it did.
+  *Held by `librarian/answers/tests/answers/resource_gather.rs` and `librarian/answers/tests/answers/progress.rs`, and by `librarian/barriers`, for a resource the Smelter then indexes, for one it skips, and, asked of a Librarian that has heard no decision, for an indexed resource, an image, a text of white space alone and an archived text.*
 - **An index that does not settle within the bound leaves the context
   without `semanticContext`, and the gather is answered.** It is logged as a
   warning (`index-unsettled`) and counted (`xynolog.gather.degraded`,
@@ -937,9 +946,11 @@ This one states them together.
   counted** on `xynolog.gather.degraded`, by what it went without
   ([The two waits](#the-two-waits)).
   *Held by `librarian/answers/tests/answers/annotation_gather.rs` and `librarian/answers/tests/answers/resource_gather.rs`.*
-- **A search that goes without a source is answered, and logged as a
-  warning.** No counter counts it ([Known defects](#known-defects)).
-  *Held by `librarian/answers/tests/answers/score_cases.rs`, `librarian/answers/tests/answers/reference_search.rs` and `librarian/answers/tests/answers/search_cases.rs`, and by `librarian/answers/tests/answers/messages.rs`, for a text search's line; that a reference search's line is logged is held by no case.*
+- **A search that goes without a source is answered, logged as a warning and
+  counted** on `xynolog.search.degraded`, by the `source` it went without:
+  `vectors`, where the embedding or the index failed, and `scores`, where the
+  model of a reference search did. A search is counted once for each.
+  *Held by `librarian/answers/tests/answers/score_cases.rs`, `librarian/answers/tests/answers/reference_search.rs` and `librarian/answers/tests/answers/search_cases.rs`, by `librarian/answers/tests/answers/messages.rs`, for the three lines, and by `librarian/telemetry`, for each value arriving.*
 - **A view that only adds to an answer, and cannot be read, is passed over
   with a warning that names its resource (`view-unread`):** one candidate of
   a search, one hit of a page, one related resource, one similar passage, the
@@ -958,15 +969,15 @@ This one states them together.
 | Operation | Read | When it fails |
 |---|---|---|
 | reference search | the listing by name, the listing by entity type | the search fails |
-| | the embedding of the term, the vector index | answered from the other sources; logged |
+| | the embedding of the term, the vector index | answered from the other sources; logged (`search-without-vectors`), counted `vectors` |
 | | a candidate's description: the graph | read from its view |
 | | a candidate's description: its view | that candidate is left out; logged |
-| | the model | answered with the scores as they were; logged |
+| | the model | answered with the scores as they were; logged (`search-without-scores`), counted `scores` |
 | text search | the listing | the search fails |
-| | the embedding, the vector index | the empty `lexical` page; logged |
+| | the embedding, the vector index | the empty `lexical` page; logged, counted `vectors` |
 | | a hit's description: the graph | read from its view |
 | | a hit's description: its view | that hit is left out; logged |
-| | a preview's bytes | the empty string |
+| | a preview's bytes | that resource has no `content`; logged |
 | | the people the reply names | no one is named; logged |
 | gather around an annotation | the resource's view | the gather fails |
 | | the linked resource's view | no `targetResource`; logged |
@@ -1052,21 +1063,36 @@ asked for text.
 ## Order
 
 A Librarian takes every frame of its stream as it is delivered, in the order
-of delivery, and hands each request to a lane or begins it at once.
+of delivery. It begins each request at once, gives it a place to wait, or
+says it is busy, and takes the next.
 
-- **A gather takes its turn in a lane of its channel and its resource.**
-  Gathers around the annotations of one resource are handled one at a time,
-  in the order they arrive, and so are gathers around one resource. Gathers
-  of different resources are handled together, and a gather around a
-  resource and one around an annotation on it are too.
-  *Held by `librarian/answers/tests/answers/librarian.rs`, and by `librarian/gather`, for gathers around annotations, of one resource and of two.*
-- **Reference searches share one lane:** they are handled one at a time, in
-  the order they arrive, whatever resource each is of
-  ([Known defects](#known-defects)).
-  *Held by `librarian/answers/tests/answers/librarian.rs`.*
-- **Text searches, requests for what refers to a resource, summaries and
-  limits are each handled as they arrive,** together with whatever else is
-  being handled.
+- **Each of the six requests that read a store has places of its own:** as
+  many are answered at once, and as many more wait, as
+  [`definitions/tables/librarian/places.ml`](../definitions/tables/librarian/places.ml)
+  states. One that waits is begun when one before it ends, in the order they
+  arrived. So one slow request holds up no other while there is a place, and
+  requests of one kind hold up none of another.
+  *Held by `librarian/answers/tests/answers/places.rs`, and by `librarian/search`, for a reference search answered while another waits for its model.*
+- **A request that arrives when no more may wait is refused at once,** on its
+  failure channel, in the words `failures` states as `busy` in
+  [`definitions/tables/librarian/messages.ml`](../definitions/tables/librarian/messages.ml).
+  No store and no model is asked for it, and whoever asked may ask again.
+  *Held by `librarian/answers/tests/answers/places.rs`, `librarian/answers/tests/answers/librarian.rs` and `librarian/gather`.*
+- **Gathers around the annotations of one resource are handled one at a time,
+  in the order they arrive, and so are gathers around one resource.** One
+  that waits for an earlier one of its resource is one of those that wait,
+  and one behind it that waits for none is begun before it. Gathers of
+  different resources are handled together, and a gather around a resource
+  and one around an annotation on it are too.
+  *Held by `librarian/answers/tests/answers/places.rs` and `librarian/answers/tests/answers/librarian.rs`, and by `librarian/gather`, for gathers around annotations, of one resource and of two.*
+- **Each actor asks its model for no more at once than the client of its
+  provider says to ask:** one generation at a time of an Ollama model, whose
+  speed is its hardware's, so that more at once only wait there. A generation
+  that waits is begun in the order it was asked for, whatever request it is
+  for. Two actors of one model each keep to it on their own.
+  *Held by `librarian/answers/tests/answers/asked.rs` and `librarian/gather`.*
+- **A request for limits has no place and waits for none.** It reads no store
+  and makes no generation, and is answered while every place is taken.
   *Held by `librarian/answers/tests/answers/librarian.rs`.*
 - **A signal is noted the moment it is delivered, and waits behind no
   request,** so a gather that is waiting for one is woken while it is in
@@ -1074,13 +1100,19 @@ of delivery, and hands each request to a lane or begins it at once.
 - **A request that fails is answered on its failure channel, and the
   requests after it are handled.**
   *Held by `librarian/answers/tests/answers/librarian.rs`.*
-- **A reply that cannot be sent is logged, and ends nothing:** whoever asked
-  is left to the end of its own wait. *Held by no case.*
+- **A reply that cannot be sent is told to whoever asked, on the failure
+  channel,** in the words `unsent` states as `not-sent` in
+  [`definitions/tables/archivist/messages.ml`](../definitions/tables/archivist/messages.ml),
+  and is logged (`reply-unsent`). A failure that cannot be sent either is
+  logged (`failure-unsent`), and whoever asked is left to the end of its own
+  wait. Neither ends anything else the Librarian does.
+  *Held by `librarian/answers/tests/answers/librarian.rs`, and by `librarian/answers/tests/answers/messages.rs`, for the two lines.*
 
 ## Boot
 
 A Librarian starts in this order: it reads its document, its service account
-and each secret its document names; signs in; asks the knowledge base which
+and each secret its document names; asks whether each actor's model holds a
+reply to a schema; signs in; asks the knowledge base which
 it is, on a stream that names no request; reaches the graph database, then
 the vector index; opens its stream on the bus and begins to take requests;
 opens its health port.
@@ -1091,6 +1123,19 @@ opens its health port.
   Matcher's key and the Gatherer's. A Librarian that cannot start on one of
   them says so in one line on its standard error, which begins `[fatal] `,
   and writes nothing else. *Held by `librarian/tests/boot.rs`.*
+- **It refuses to start on a model that holds no reply to a schema.** Each
+  actor asks its model for elements a provider holds to a schema
+  ([The prompts](#the-prompts)), and no request of a model that cannot would
+  ever be answered. So before it signs in it asks of both models at once, and
+  makes no generation to do it. Where a provider says that its model does not,
+  or does not say that it does, it refuses to start (`schema-unheld`). Where a
+  provider fails to say, or has not said within
+  [`inferenceSchemaTimeoutMs`](../definitions/tables/client/timing.ml), it
+  logs a warning (`schema-unanswered`) and starts: a provider that is down is
+  no reason to answer nothing. What each provider says, and which are sent no
+  request for it, is the driver's
+  ([WORKER-SERVICE.md](./WORKER-SERVICE.md#the-request)).
+  *Held by `librarian/answers/tests/answers/schemas.rs`, `librarian/tests/boot.rs`, for a refusal before it signs in, and `librarian/boot`.*
 - **It signs in once, and gives up when the gateway does not answer.** It
   exits with a status other than 0, having said which address did not
   answer. Starting it again is left to whatever supervises it.
@@ -1119,7 +1164,7 @@ opens its health port.
 - **It gives up when the graph database or the vector index does not answer
   within sixty seconds,** says which, and exits with a status other than 0.
   *Held by `images/packages/rust/service/tests/connect.rs`.*
-- **It reaches no embedding provider and no model at start.** It makes no
+- **It makes no embedding and no generation at start.** It makes no
   collection, so it has no width of a vector to learn.
   *Held by no case.*
 - **Every refusal to start ends the process with a status other than 0.**
@@ -1133,20 +1178,51 @@ opens its health port.
 
 The answer is a [`LibrarianHealth`](../definitions/schemas/librarian/librarian_health.ml).
 
-- **`GET /health`, on the port its document states, answers `200` with a
-  JSON object:** `status`; `kb`; and `actors`, the two it runs, `matcher`
-  and `gatherer`. Any other path answers `404`.
+A Librarian's health answers for the Librarian alone, and from what it holds:
+to answer, it asks nothing of the gateway, its stores or its models. Whether
+each of those is up is its own to say, and whoever runs the stack watches
+each for that. What only the Librarian knows is here: which knowledge base it
+serves, whether requests reach it, and how the last thing it asked of each
+store and each model ended.
+
+- **`GET /health`, on the port its document states, answers `200` with a JSON
+  object of six members:** `status`, `kb`, `actors`, `stream`, `stores` and
+  `models`. Any other path answers `404`.
   *Held by `librarian/tests/boot.rs`, `images/packages/rust/service/tests/health.rs` and `librarian/boot`.*
+- **`status` is `ok` whenever the Librarian answers.** It says that the
+  process is up and answering, and nothing else: a Librarian whose stream is
+  down, or whose stores and models all fail it, answers `ok`, and says what
+  is so in the members beside it.
+  *Held by `librarian/boot`, for a Librarian whose index or whose model failed it.*
 - **`kb` is the DID of the knowledge base it serves:** the one its document
   names, which that knowledge base said it is before the Librarian reached
   its stores ([Boot](#boot)).
   *Held by `librarian/tests/boot.rs` and `librarian/boot`.*
+- **`actors` is the two it runs,** `matcher` and `gatherer`.
+  *Held by `librarian/tests/boot.rs` and `librarian/boot`.*
+- **`stream` is the state of the Librarian's own stream of the bus,** one of
+  the seven of
+  [TRANSPORT-HTTP.md § Connection lifecycle](./TRANSPORT-HTTP.md#connection-lifecycle).
+  Requests reach it while it is `open`. It is the Librarian's stream, and no
+  report on the gateway.
+  *Held by `librarian/boot`, for a stream that is open.*
+- **`stores` is how the last thing it asked of each store ended,** `graph`
+  and `vectors`: `answered` or `failed`. Reaching a store at its start is the
+  first such thing. An index that says it has no such collection answered.
+  *Held by `librarian/boot`, for both at its start and for an index that refuses it.*
+- **`models` is how the last thing it asked of each model ended,**
+  `embedding`, `matcher` and `gatherer`: `answered`, `failed`, or `unasked`
+  of a model it has asked nothing since it started. Of the two actors' models
+  it is the last generation, and a question about the model itself, of its
+  limits, is none. A model fails where it cannot be reached, where it
+  refuses, and where what it wrote is not what it was asked for. A generation
+  that was not asked for, as one the model's window cannot hold is not, and
+  one that was given up before it ended, change nothing.
+  *Held by `librarian/boot`, for a model not asked yet, one that fails and one that then answers.*
 - **The health port opens last,** after the Librarian has begun to take
-  requests from the bus. So a Librarian whose health answers is answering. A
-  port it cannot take ends it as a refusal to start does.
+  requests from the bus. So a Librarian whose health answers has begun to
+  answer. A port it cannot take ends it as a refusal to start does.
   *Held by `librarian/tests/boot.rs`, and by `images/packages/rust/service/tests/health.rs`, for a port that is held and answers nothing until it is told to.*
-- **`status` is `ok` whenever the Librarian answers**
-  ([Known defects](#known-defects)). *Held by no case.*
 
 ## Stopping
 
@@ -1172,11 +1248,13 @@ The answer is a [`LibrarianHealth`](../definitions/schemas/librarian/librarian_h
   span for each frame it sends and each it receives on the bus, and a count
   of the frames it sent; a span for each read of a resource's anchored text;
   a count, the tokens and the duration of each request of a model; and the
-  count of gathers that went without something, `xynolog.gather.degraded`
-  ([The two waits](#the-two-waits)). Every span and metric it exports is one
-  of those rows, of the row's kind, carrying only the row's attributes; and
-  every one of those rows that its work can make arrives, with every
-  attribute the row does not mark as conditional. All of it is exported under
+  counts of gathers and of searches that went without something,
+  `xynolog.gather.degraded` ([The two waits](#the-two-waits)) and
+  `xynolog.search.degraded`
+  ([What a failed read does](#what-a-failed-read-does)). Every span and
+  metric it exports is one of those rows, of the row's kind, carrying only
+  the row's attributes; and every one of those rows that its work can make
+  arrives, with every attribute the row does not mark as conditional. All of it is exported under
   the resource the table's `resource` rows list for the librarian: its name,
   its version, and `xynolog.kb`, the DID of the knowledge base its document's
   `kb` names.
@@ -1230,36 +1308,7 @@ supervisor reads those two and `XYNOLOG_SUPERVISE`, and sets
 What each telemetry variable does is what the Worker service's does
 ([WORKER-SERVICE.md](./WORKER-SERVICE.md#environment)).
 
-*Held by `librarian/boot`, `librarian/telemetry` and `librarian/tests/test_census.py`.*
-
-## Known defects
-
-Each of these is what today's Librarian does, and is wrong. Another
-implementation does not copy them. Each names the module of
-`librarian/src/xynolog_librarian` it is in.
-
-- **A resource the Smelter skipped, of a media type that has text, is
-  waited for once the Librarian no longer keeps the Smelter's decision of
-  it:** a PDF the Smelter declined to derive the text of, or a text of
-  white space alone. The index holds no point of it, so a gather of it,
-  asked of a Librarian that was started again or has forgotten, waits the
-  whole settle bound and is counted as one the index did not settle for
-  (`resource_gather.py`).
-- **A preview whose bytes cannot be read is the empty string, and nothing
-  is logged** (`resource_text.py`).
-- **A search that went without a source is logged and not counted.** Only a
-  gather has a counter (`reference_search.py`, `text_search.py`).
-- **A model whose provider cannot hold a reply to a schema is found at the
-  first search or gather, and not at start.** Every reference search is then
-  answered without its scores, and every gather that asks for a summary
-  without it, each with a warning (`reference_search.py`,
-  `resource_gather.py`).
-- **Reference searches are handled one at a time for the whole knowledge
-  base,** so one slow model holds every other search (`librarian.py`).
-- **Nothing bounds how many text searches, summaries and requests for what
-  refers to a resource are handled together** (`librarian.py`).
-- **`status` is `ok` whenever the Librarian answers,** whatever is true of
-  the gateway, its stores or its models (`service.py`).
+*Held by `librarian/boot`, `librarian/telemetry` and `librarian/environment`; that it reads no others is held by `images/scripts/check-service-environment.mjs`, which reads the source it is built from.*
 
 ## Not specified here
 

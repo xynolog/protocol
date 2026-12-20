@@ -1,6 +1,6 @@
 (* How a Librarian starts, answers for itself and stops
    (LIBRARIAN.md § Settings, § Boot, § Health, § Stopping): what its health
-   reports, that it stops cleanly, every setting it refuses to start without
+   reports, also once a store or a model has failed it, that it stops cleanly, every setting it refuses to start without
    or refuses the value of, that it refuses to start where its settings name
    another knowledge base than the one at its gateway, and that it gives up
    when the gateway does not answer.
@@ -70,16 +70,99 @@ let refuses ?timeout (w : W.t) launch held =
   Check.that ("it exited saying nothing is wrong:\n" ^ output) (code <> Some 0);
   held output
 
+(* What a Librarian that has just started answers, with how the last thing it
+   asked of its vector index, its embedding model and the Gatherer's model
+   ended. *)
+let health_where (w : W.t) ?(vectors = "answered") ?(embedding = "unasked")
+    ?(gatherer = "unasked") () =
+  `Assoc
+    [
+      ("status", `String "ok");
+      ("kb", `String w.kb.world.kb.did);
+      ("actors", `List [ `String "matcher"; `String "gatherer" ]);
+      ("stream", `String "open");
+      ( "stores",
+        `Assoc [ ("graph", `String "answered"); ("vectors", `String vectors) ]
+      );
+      ( "models",
+        `Assoc
+          [
+            ("embedding", `String embedding);
+            ("matcher", `String "unasked");
+            ("gatherer", `String gatherer);
+          ] );
+    ]
+
 let health (w : W.t) =
-  W.running_librarian w;
-  Check.equal "its health"
-    (`Assoc
-       [
-         ("status", `String "ok");
-         ("kb", `String w.kb.world.kb.did);
-         ("actors", `List [ `String "matcher"; `String "gatherer" ]);
-       ])
+  (* Only a Librarian that has just started has asked its models nothing. *)
+  W.restart_librarian w;
+  Check.equal "its health" (health_where w ()) (W.health w)
+
+(* A search no name matches, which is asked of the embedding model and then
+   of the index. *)
+let by_meaning (w : W.t) =
+  ignore
+    (W.answered w "match:resources-requested"
+       (`Assoc [ ("search", `String "Eider down lines the nest") ])
+      : Yojson.Safe.t)
+
+let health_of_models (w : W.t) =
+  let resource = W.created w tide ~name:"Salt marsh" in
+  W.ready w [ resource ];
+  W.restart_librarian w;
+  w.embedder.choose <- Some (fun _ -> Some (Ollama_embed.Fails (500, "{}")));
+  by_meaning w;
+  Check.equal "its health once its embedding model has failed"
+    (health_where w ~embedding:"failed" ())
+    (W.health w);
+  w.embedder.choose <- None;
+  by_meaning w;
+  Check.equal "its health once its embedding model has answered again"
+    (health_where w ~embedding:"answered" ())
+    (W.health w);
+  let summarized () =
+    ignore
+      (W.answered w "gather:resource-requested"
+         (`Assoc
+            [
+              ("resourceId", `String resource);
+              ( "options",
+                `Assoc
+                  [
+                    ("depth", `Int 1);
+                    ("maxResources", `Int 1);
+                    ("includeContent", `Bool false);
+                    ("includeSummary", `Bool true);
+                  ] );
+            ])
+        : Yojson.Safe.t)
+  in
+  Ollama.script w.gatherer [ fails ];
+  summarized ();
+  Check.equal "its health once the Gatherer's model has failed"
+    (health_where w ~embedding:"answered" ~gatherer:"failed" ())
+    (W.health w);
+  Ollama.script w.gatherer
+    [ answer "A marsh that floods."; answer {|[{"suggestion":"Read on"}]|} ];
+  summarized ();
+  Check.equal "its health once the Gatherer's model has answered again"
+    (health_where w ~embedding:"answered" ~gatherer:"answered" ())
     (W.health w)
+
+let health_of_index (w : W.t) =
+  W.restart_librarian w
+    ~launch:
+      (W.with_variable w Qdrant.token_variable
+         (Some
+            (Qdrant.minted w.stores.vectors.key
+               (Qdrant.claims (other_kb ()) "librarian"))));
+  Fun.protect
+    ~finally:(fun () -> W.restart_librarian w)
+    (fun () ->
+      by_meaning w;
+      Check.equal "its health once its index has refused it"
+        (health_where w ~vectors:"failed" ~embedding:"answered" ())
+        (W.health w))
 
 let stops (w : W.t) =
   W.running_librarian w;
@@ -121,6 +204,67 @@ let refuses_another_kb (w : W.t) =
   Check.contains_text "its output" w.kb.world.kb.did output;
   Check.contains_text "its output" other.did output
 
+(* ── A model that holds no reply to a schema ────────────────────────── *)
+
+let anthropic_key = "LIBRARIAN_ANTHROPIC_KEY"
+let claude = "claude-sonnet-5"
+
+(* Run [body] with the world's launch, the Matcher's model changed to one of a
+   stand-in Anthropic that says whether it holds a reply to a schema as
+   [structured_outputs] does. *)
+let on_anthropic (w : W.t) ~structured_outputs body =
+  let api_key = "a-key-of-the-stand-in" in
+  let provider =
+    Anthropic.start ~api_key ~models:[ claude ]
+      ~facts:
+        {
+          max_input_tokens = 200_000;
+          max_output_tokens = 64_000;
+          structured_outputs;
+        }
+      ()
+  in
+  Fun.protect
+    ~finally:(fun () -> Anthropic.close provider)
+    (fun () ->
+      let launch =
+        W.changed w [ "matcher" ]
+          (Some
+             (`Assoc
+                [
+                  ( "engine",
+                    `Assoc
+                      [
+                        ("provider", `String "anthropic");
+                        ("model", `String claude);
+                      ] );
+                  ("baseUrl", `String provider.origin);
+                  ("apiKeyEnv", `String anthropic_key);
+                ]))
+      in
+      body provider { launch with env = (anthropic_key, api_key) :: launch.env };
+      Check.that "it made no generation"
+        (Dynarray.length provider.generations = 0);
+      Check.that "it asked the stand-in nothing it does not serve"
+        (Dynarray.length provider.violations = 0))
+
+let refuses_model_without_schemas (w : W.t) =
+  on_anthropic w ~structured_outputs:false (fun _ launch ->
+      refuses w launch (names ("matcher.engine.model is " ^ claude)))
+
+let starts_on_a_model_unheard_of (w : W.t) =
+  on_anthropic w ~structured_outputs:true (fun provider launch ->
+      provider.models_refusal <- Some { status = 403; headers = [] };
+      Fun.protect
+        ~finally:(fun () -> W.restart_librarian w)
+        (fun () ->
+          W.restart_librarian w ~launch;
+          Check.equal "its health" (health_where w ()) (W.health w);
+          Check.that "its log says it does not know"
+            (List.exists
+               (mentions "not known whether a model holds a reply to a schema")
+               (W.output w))))
+
 let gives_up (w : W.t) =
   (* A port nothing listens on. A Librarian signs in once, then ends. *)
   refuses ~timeout:120.0 w
@@ -138,9 +282,22 @@ let tests implementations =
   in
   [
     case
-      "answers at its health port for itself, for the knowledge base it serves \
-       and for the two actors it runs"
+      "answers at its health port for itself: the knowledge base it serves, \
+       the two actors it runs, its stream, and how the last thing it asked of \
+       each store and model ended"
       health;
+    case ~max_duration:180.0
+      "says in its health that a model failed the last thing it was asked, \
+       until the model next answers, and that it is ok all the same"
+      health_of_models;
+    case ~max_duration:180.0
+      "says in its health that its index failed the last thing it was asked, \
+       and that it is ok all the same"
+      health_of_index;
+    case
+      "starts when a provider does not say whether its model holds a reply to \
+       a schema, and says in its log that it does not know"
+      starts_on_a_model_unheard_of;
     case "stops when it is told to, and says nothing is wrong by its exit" stops;
   ]
   @ List.map
@@ -172,6 +329,10 @@ let tests implementations =
         "refuses to start on settings that name another knowledge base than \
          the one at its gateway, and names both"
         refuses_another_kb;
+      case ~category:refusing
+        "refuses to start on a model whose provider says it holds no reply to \
+         a schema, and names the setting"
+        refuses_model_without_schemas;
       case ~category:refusing ~max_duration:150.0
         "gives up, and exits saying where it was told the gateway is, when the \
          gateway does not answer"

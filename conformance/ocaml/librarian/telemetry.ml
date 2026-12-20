@@ -123,10 +123,28 @@ let exports_exactly_the_table otlp (w : W.t) =
   W.bound w fable reference marsh;
   W.ready w [ fable ];
   Ollama.script w.gatherer [ fails; fails ];
+  let gathered =
+    W.answered w "gather:requested"
+      (`Assoc
+         [ ("annotationId", `String reference); ("resourceId", `String fable) ])
+  in
+  (* Two searches that go without something: the scores a model gives a
+     reference's candidates, and what the index answers of a text no name
+     matches. Both answered. *)
+  w.matcher.choose <- Some (fun _ -> Some fails);
   ignore
-    (W.answered w "gather:requested"
+    (W.answered w "match:search-requested"
        (`Assoc
-          [ ("annotationId", `String reference); ("resourceId", `String fable) ]));
+          [
+            ("resourceId", `String fable);
+            ("referenceId", `String reference);
+            ("context", Check.at gathered [ "response" ]);
+          ]));
+  w.embedder.choose <- Some (fun _ -> Some (Ollama_embed.Fails (500, "{}")));
+  ignore
+    (W.answered w "match:resources-requested"
+       (`Assoc [ ("search", `String "Eider down lines the nest") ]));
+  w.embedder.choose <- None;
   (* A text that is derived from a resource's bytes is asked of the gateway. *)
   let pdf =
     W.created w
@@ -171,11 +189,12 @@ let exports_exactly_the_table otlp (w : W.t) =
   Check.that "the span is exported under the Librarian's name"
     (List.assoc_opt "service.name" span.resource
     = Some (Otlp.Text "xynolog-librarian"));
-  (* Each way a request of a model ends, the tokens read and written, and each thing a gather went without. *)
+  (* Each way a request of a model ends, the tokens read and written, and each thing a gather or a search went without. *)
   every_value_of otlp "xynolog.inference.calls" "inference.outcome";
   every_value_of otlp "xynolog.inference.duration" "inference.outcome";
   every_value_of otlp "xynolog.inference.tokens" "inference.direction";
   every_value_of otlp "xynolog.gather.degraded" "projection";
+  every_value_of otlp "xynolog.search.degraded" "source";
   match Telemetry.outside_the_table otlp Librarian (Some w.kb.world.kb.did) with
   | [] -> ()
   | unlisted ->

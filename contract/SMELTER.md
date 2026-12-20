@@ -300,6 +300,11 @@ and says so.
   *Held by `smelter/follow/tests/smelter.rs`, `smelter/follow/tests/properties.rs`, `smelter/index` and `smelter/pdf`.*
 - **`indexed` is signalled once the points are written.**
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
+- **`skipped` is signalled once the index says so:** the resource's points
+  are out of it, and what it remembers of the skip is in it. Whoever asks the
+  index after the signal, or never hears the signal, learns of the skip
+  there.
+  *Held by `smelter/follow/tests/smelter.rs`.*
 - **`skipped` carries its reason,** one of six: `no-extractor`, the media
   type has no text; `empty`, the text is nothing but white space;
   `no-text-layer`, `encrypted`, `corrupt` and `too-large`, the ways a PDF is
@@ -434,7 +439,7 @@ states what each kind of document becomes.
   *Held by `smelter/follow/tests/index_stamp.rs` and `images/packages/rust/vectors-drivers/tests/store_contract/mod.rs`, and for a Qdrant by `images/packages/rust/vectors-drivers/examples/qdrant_live.rs`; that an index whose two collections state different things states nothing is held by no case.*
 - **What a search of the index answers is what
   [`definitions/tables/vectors/store_cases.ml`](../definitions/tables/vectors/store_cases.ml) states.**
-  *Held by `images/packages/rust/vectors-drivers/tests/store_contract/mod.rs` and `images/shared/python/vectors/tests/store_contract.py`, for the in-memory store and for a Qdrant.*
+  *Held by `images/packages/rust/vectors-drivers/tests/store_contract/mod.rs`, for the in-memory store and for a Qdrant.*
 
 ## The embedding provider
 
@@ -450,30 +455,30 @@ asked again; and how many times a start asks again.
   says so where the provider asks.** Voyage is told `input_type: document`;
   whoever searches the index tells it `query`. An Ollama is told neither: its
   API has no such member.
-  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs`, `images/shared/python/vectors/tests/test_voyage.py` and `images/shared/python/vectors/tests/test_ollama.py`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs`.*
 
 - **A batch of texts is cut into slices of 128, each one request, made in
   the order of the texts,** and the vectors are given back in that order.
-  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs`, `images/shared/python/vectors/tests/test_slices.py` and `smelter/provider`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs` and `smelter/provider`.*
 - **Each request has 15 seconds of its own,** counted from when it is sent
   and not from when its batch began. Asking a busy provider again is within
   them.
-  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs` and `images/shared/python/vectors/tests/test_slices.py`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs`.*
 - **One request at a time is made of an Ollama, and four of Voyage,** however
   many resources are being indexed.
-  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs`, `images/shared/python/vectors/tests/test_slices.py` and `smelter/provider`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs` and `smelter/provider`.*
 - **A request for the vectors of documents that a provider answers 429 or
   503 is asked again,** after 1, 2 and 4 seconds, while the request's own 15
   seconds allow the wait. A provider that says it is busy four times fails
   the request with that status. A query is asked once: whoever searches is
   waiting.
-  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs`, `images/shared/python/vectors/tests/test_slices.py` and `smelter/provider`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs` and `smelter/provider`.*
 - **A request that fails fails its whole batch, and says which provider,
   which model, what status and which slice,** as `event-failed` in
   [`definitions/tables/smelter/messages.ml`](../definitions/tables/smelter/messages.ml) where it was an
   event's. The resource it was for gets no
   points from that attempt.
-  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs`, `images/shared/python/vectors/tests/test_slices.py` and `smelter/provider`.*
+  *Held by `images/packages/rust/vectors-drivers/tests/providers.rs` and `smelter/provider`.*
 - **A provider that answers 404 when the Smelter starts is taken to be still
   fetching the model, and one that cannot be reached to be still starting:
   either is asked again,** up to twelve times, within the time the Smelter

@@ -1,5 +1,5 @@
-(* The librarian suite: boot, barriers, search, gather and telemetry. Each
-   file is a world of its own. *)
+(* The librarian suite: boot, barriers, search, gather, telemetry and
+   environment. Each file is a world of its own. *)
 
 (* One world at a time: the files share one graph database and one vector
    database, each cleared when a file's world is made, and the health ports
@@ -18,5 +18,6 @@ let suite : Xynolog_conformance.Suite.t =
             Search.tests;
             Gather.tests;
             Telemetry.tests;
+            Environment.tests;
           ]);
   }
