@@ -389,6 +389,13 @@ let limits =
       ~answer:(`List [ listed "standin/plain" [ ("context_length", `Null) ] ])
       ~limits:(learned 262144 16384) ~logged:[ "together-window" ]
       "a model listed without a window has the catalogue's, and that is logged";
+    of_together "together-states-no-window-and-takes-less"
+      "standin/of-less-input" ~status:200
+      ~answer:
+        (`List [ listed "standin/of-less-input" [ ("context_length", `Null) ] ])
+      ~limits:(learned 1000000 65536) ~logged:[ "together-window" ]
+      "a window that is the catalogue's is held to the most input the model \
+       takes too, and what is logged is the window";
     of_together "together-states-a-window-of-nothing" "standin/plain"
       ~status:200
       ~answer:(`List [ listed "standin/plain" [ ("context_length", `Int 0) ] ])
