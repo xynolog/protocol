@@ -1,0 +1,227 @@
+# The xyno URI scheme
+
+**Working draft 00 · Xynolog Protocol · Adam Pingel**
+
+The [provisional registration request](#iana-registration-request) below
+has not been submitted.
+
+## Purpose
+
+A Xynolog URI names a knowledge base, a resource in it, or an annotation
+on that resource. A link names what it links to, and never acts.
+
+Two researchers have copies of the same knowledge base. One pastes a
+reference to an annotation into a message. The other follows it on a
+different machine, with a different application and a different local
+copy. They need agree only on the identity and the meaning of the link.
+
+```text
+xyno:did:web:example.org:research
+xyno:did:web:example.org:research/resources/r1
+xyno:did:web:example.org:research/resources/r1/annotations/a1
+```
+
+All three names contain the complete knowledge-base DID,
+`did:web:example.org:research`. The first literal slash, if present,
+ends the DID. Each subsequent pair of path segments selects a named
+object within its parent. A link identifies no particular revision.
+
+## Why a scheme
+
+A DID URL can carry a path. Registering a native application for `did:`,
+however, would ask the operating system to send it unrelated DIDs as well.
+An HTTPS link can serve as a persistent identifier, but dispatch through
+associated domains requires cooperation between sites and applications.
+A common redirect service would introduce a shared intermediary.
+
+The `xyno:` prefix lets a sender identify the applicable protocol to a
+generic URI dispatcher, across independently administered domains. It
+also tells a reader which rules give the suffix its meaning. This works
+without a Xynolog-specific service at the DID's domain. A client can
+interpret a link using the knowledge bases it already knows.
+
+## Syntax
+
+The key words MUST, MUST NOT, SHOULD and MAY in this draft have the
+meanings in [BCP 14](https://www.rfc-editor.org/info/bcp14) when in
+capitals. The grammar uses [RFC 5234](https://www.rfc-editor.org/rfc/rfc5234)
+ABNF with [RFC 7405](https://www.rfc-editor.org/rfc/rfc7405) string
+literals. ALPHA and DIGIT are the RFC 5234 core rules.
+
+```abnf
+xyno-uri       = %i"xyno:" kb-identity [ resource-path ]
+kb-identity    = %s"did:web:" did-part *( ":" did-part )
+did-part       = 1*( ALPHA / DIGIT / "." / "-" / "_" / pct-encoded )
+pct-encoded    = "%" upper-hex upper-hex
+upper-hex      = DIGIT / %x41-46
+resource-path  = %s"/resources/" resource-id [ annotation-path ]
+annotation-path = %s"/annotations/" annotation-id
+resource-id    = object-id
+annotation-id  = object-id
+object-id      = 1*128( ALPHA / DIGIT / "-" / "_" )
+```
+
+A reader MUST match the whole input and apply the additional rules below.
+
+* Only `did:web` is defined. A reader MUST reject other identity systems
+  and DID methods. It MAY distinguish an unsupported method from malformed
+  input. Future methods require a specification of their identity and
+  comparison rules before use.
+* No DID part may be empty, `.` or `..`. Escaped dots are forbidden by
+  the [canonical spelling rules](#canonical-percent-encoding) below.
+  Matching the grammar establishes neither a valid DNS registration nor
+  control of a DID.
+* The [resource ID](../definitions/schemas/components/schemas/resource_id.ml)
+  `__system__` is reserved for knowledge-base events and MUST NOT name a
+  resource. [Annotation IDs](../definitions/schemas/components/schemas/annotation_id.ml)
+  have the same alphabet and length limit.
+* The scheme uses the rootless path form of [RFC 3986 §3](https://www.rfc-editor.org/rfc/rfc3986#section-3).
+  There is no URI authority. No leading slash, trailing slash, query or
+  fragment belongs to a Xynolog link. Readers MUST reject extra input,
+  including an empty query or fragment delimiter.
+
+## Writing and comparing links
+
+Writers MUST emit lowercase `xyno:`, followed by the exact knowledge-base
+DID and the applicable suffix. Readers MUST accept ASCII case variations
+of the outer scheme only. Compare the DID and both IDs case-sensitively.
+An absent ID differs from any present ID.
+
+### Canonical percent encoding
+
+The wire form is ASCII. Apply these rules when assigning a knowledge-base
+identity, writing a link and reading a link. Writers and readers MUST
+reject a noncanonical DID rather than silently changing its identity.
+
+1. Only DID parts can contain escapes. Each escape MUST use two uppercase
+   hexadecimal digits. For example, the port separator in
+   `did:web:localhost%3A4000` stays `%3A`.
+2. Escapes for [RFC 3986 unreserved characters](https://www.rfc-editor.org/rfc/rfc3986#section-2.3)
+   are forbidden. Write letters, digits, `-`, `.` and `_` literally.
+   [DID syntax](https://www.w3.org/TR/did-core/#did-syntax) excludes
+   literal `~`, so this profile admits neither `~` nor `%7E`.
+3. Split only on literal delimiters. Copy valid escapes verbatim. Never
+   decode an escape into a separator, recursively unescape a value or
+   re-encode the percent sign. For example, `%3A` is data within one
+   part, while a literal colon separates two parts.
+
+These restrictions keep valid links unchanged under [percent-encoding
+normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2.2).
+Validate the original spelling before a URL library can normalize it.
+When constructing a DID, follow the [did:web method](https://w3c-ccg.github.io/did-method-web/).
+A URL library may expose the entire part after `xyno:` as an opaque
+path. Exchange complete links since relative resolution is not portable
+across such libraries.
+
+## Processing and transport
+
+Parsing yields a knowledge-base DID and, optionally, a resource ID and an
+annotation ID. Parsing requires no network access. The scheme defines no
+command, default retrieval operation, media type or required resolver.
+
+A recipient may store a citation, compare identities, or select an
+accessible copy. A client with several copies may ask the user to choose.
+A client with none can report that the named knowledge base is unavailable.
+Copies may have diverged. A missing object in one copy does not invalidate
+the name or imply that another copy contains the same revision.
+
+The [transport contract](../contract/TRANSPORT-CONTRACT.md) applies after
+a client chooses an operation. For example, given the annotation above,
+a client can use the Event Transport to request annotation `a1` on `r1`.
+It can use the Content Transport to read the bytes of `r1` or the
+collection of its annotations. The [Browse operations](../contract/flows/BROWSE.md)
+specify these choices. Neither transport is encoded in the link.
+
+A reader MUST NOT derive a gateway endpoint by replacing `xyno:` with
+`https:`. The [token audience](../definitions/tables/kb_identity/cases.ml)
+and the endpoint of a running instance are separate from the link.
+The collection route `/resources/r1/annotations` in the
+[HTTP binding](../contract/TRANSPORT-HTTP.md) has no corresponding
+collection identifier in this scheme.
+
+## Examples and interoperability
+
+The following links are valid under this proposal.
+
+```text
+xyno:did:web:example.org
+xyno:did:web:example.org:group:research
+xyno:did:web:example.org:kb:resources:r1
+xyno:did:web:example.org:kb/resources/r1
+xyno:did:web:example.org:kb/resources/r1/annotations/a1
+XYNO:did:web:Example.ORG:KB/resources/R_1/annotations/a-2
+xyno:did:web:localhost%3A4000:demo
+```
+
+The third link names the knowledge base whose DID ends in
+`:kb:resources:r1`. The fourth names resource `r1` in the knowledge base
+whose DID ends in `:kb`. The uppercase scheme in the sixth
+example is accepted on input and written back as `xyno:`.
+
+| Rejected input | Reason |
+| --- | --- |
+| `xyno://example.org/kb` | Authority syntax |
+| `xyno:did:key:z6MkExample` | Unsupported method |
+| `xyno:did:web:example.org::kb` | Empty DID part |
+| `xyno:did:web:example.org:%2E.` | Escaped dot |
+| `xyno:did:web:localhost%3a4000` | Lowercase escape digit |
+| `xyno:did:web:example.org:%72esearch` | Escaped unreserved letter |
+| `xyno:did:web:example.org:%7E` | Escaped tilde |
+| `xyno:did:web:example.org:%zz` | Malformed escape |
+| `xyno:did:web:example.org/resources/__system__` | Reserved resource ID |
+| `xyno:did:web:example.org/resources/r%31` | Escape in an object ID |
+| `xyno:did:web:example.org/resources/r1/annotations` | Missing annotation ID |
+| `xyno:did:web:example.org/annotations/a1` | Missing resource |
+| `xyno:did:web:example.org?edit` | Query |
+| `xyno:did:web:example.org#r1` | Fragment |
+
+## Security and privacy
+
+Treat links from files, browsers, the clipboard and OS dispatch as
+untrusted input. Validate the original spelling before lookup. A handler
+registration proves neither the sender's identity nor the handler's
+trustworthiness. A link grants no access. Enforce authentication and
+authorization independently for every operation.
+
+A client MUST NOT treat the embedded domain as permission to contact a
+host, acquire credentials, clone a repository or execute a command.
+Keep gateway selection under local policy. Verify that a selected
+instance reports the expected knowledge-base identity before using it.
+That comparison alone cannot establish the trustworthiness of the instance.
+
+Links disclose the knowledge-base name and may reveal relationships
+between resources and annotations. Avoid secrets in identifiers and
+avoid sending complete links to third-party resolvers, logs or analytics
+without considering that disclosure. Domain ownership can change over
+time. A stable spelling alone cannot prove continuity of control.
+
+## IANA registration request
+
+Draft for [RFC 7595 §7.4](https://www.rfc-editor.org/rfc/rfc7595#section-7.4).
+Before submission, confirm the proposed public contact and change
+controller, replace the reference with a published, immutable revision
+and recheck the [URI Schemes registry](https://www.iana.org/assignments/uri-schemes/).
+
+```text
+Scheme name: xyno
+
+Status: Provisional
+
+Applications/protocols that use this scheme name:
+  The Xynolog Protocol defines references to knowledge bases,
+  resources and annotations. The xyno scheme lets applications
+  exchange these references through generic URI dispatch across
+  independently administered domains. The identifier embeds the
+  knowledge base's did:web identity. It specifies no deployment,
+  transport, representation or command.
+
+Contact:
+  Adam Pingel <oss@pingel.org>
+
+Change controller:
+  Adam Pingel <oss@pingel.org>
+
+References:
+  Pingel, A., "The xyno URI scheme", Xynolog Protocol, draft 00,
+  https://github.com/xynolog/protocol/blob/<revision>/drafts/xyno-uri.md
+```
