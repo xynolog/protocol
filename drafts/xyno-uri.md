@@ -2,10 +2,8 @@
 
 **Working draft 00 · Xynolog Protocol · Adam Pingel**
 
-This proposal has no effect on the current [link contract](../contract/README.md)
-or its [conformance cases](../definitions/tables/identifiers/link_cases.ml).
-They still specify `xynolog://`. The [provisional registration request](#iana-registration-request)
-below has not been submitted.
+The [provisional registration request](#iana-registration-request) below
+has not been submitted.
 
 ## Purpose
 
@@ -48,13 +46,14 @@ The key words MUST, MUST NOT, SHOULD and MAY in this draft have the
 meanings in [BCP 14](https://www.rfc-editor.org/info/bcp14) when in
 capitals. The grammar uses [RFC 5234](https://www.rfc-editor.org/rfc/rfc5234)
 ABNF with [RFC 7405](https://www.rfc-editor.org/rfc/rfc7405) string
-literals. ALPHA, DIGIT and HEXDIG are the RFC 5234 core rules.
+literals. ALPHA and DIGIT are the RFC 5234 core rules.
 
 ```abnf
 xyno-uri       = %i"xyno:" kb-identity [ resource-path ]
 kb-identity    = %s"did:web:" did-part *( ":" did-part )
 did-part       = 1*( ALPHA / DIGIT / "." / "-" / "_" / pct-encoded )
-pct-encoded    = "%" HEXDIG HEXDIG
+pct-encoded    = "%" upper-hex upper-hex
+upper-hex      = DIGIT / %x41-46
 resource-path  = %s"/resources/" resource-id [ annotation-path ]
 annotation-path = %s"/annotations/" annotation-id
 resource-id    = object-id
@@ -68,10 +67,10 @@ A reader MUST match the whole input and apply the additional rules below.
   and DID methods. It MAY distinguish an unsupported method from malformed
   input. Future methods require a specification of their identity and
   comparison rules before use.
-* Each DID part MUST be nonempty and MUST NOT equal `.` or `..` after
-  interpreting percent escapes once. This check does not change the stored
-  spelling. The grammar describes the Xynolog link profile. Matching it
-  establishes neither a valid DNS registration nor control of a DID.
+* No DID part may be empty, `.` or `..`. Escaped dots are forbidden by
+  the [canonical spelling rules](#canonical-percent-encoding) below.
+  Matching the grammar establishes neither a valid DNS registration nor
+  control of a DID.
 * The [resource ID](../definitions/schemas/components/schemas/resource_id.ml)
   `__system__` is reserved for knowledge-base events and MUST NOT name a
   resource. [Annotation IDs](../definitions/schemas/components/schemas/annotation_id.ml)
@@ -88,26 +87,31 @@ DID and the applicable suffix. Readers MUST accept ASCII case variations
 of the outer scheme only. Compare the DID and both IDs case-sensitively.
 An absent ID differs from any present ID.
 
-The wire form is ASCII. Copy an already encoded DID as supplied. For
-example, a port separator in a DID remains `%3A`. A writer MUST NOT
-double-encode the percent sign. Raw non-ASCII input is outside this
-grammar. Apply the [did:web method](https://w3c-ccg.github.io/did-method-web/)
-rules when constructing the DID upstream.
+### Canonical percent encoding
 
-Split on literal delimiters before examining escapes. Never decode an
-escape into a new separator or turn an ID into a filesystem path.
-Use the original string when parsing. A URL library may expose the entire
-part after `xyno:` as an opaque path. Exchange complete links, since
-relative resolution is not portable across such libraries.
+The wire form is ASCII. Apply these rules when assigning a knowledge-base
+identity, writing a link and reading a link. Writers and readers MUST
+reject a noncanonical DID rather than silently changing its identity.
 
-**Open issue before publication.** Existing Xynolog identities preserve
-escape spelling. Generic [URI normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2.2)
-can uppercase escape digits or decode escapes for unreserved characters.
-This draft preserves existing DID spelling and requires exact matching
-after outer-scheme folding. Before adoption, decide whether to require
-canonical escapes at identity creation and how to handle existing aliases.
-An application MUST NOT silently select a different knowledge base after
-normalization.
+1. Only DID parts can contain escapes. Each escape MUST use two uppercase
+   hexadecimal digits. For example, the port separator in
+   `did:web:localhost%3A4000` stays `%3A`.
+2. Escapes for [RFC 3986 unreserved characters](https://www.rfc-editor.org/rfc/rfc3986#section-2.3)
+   are forbidden. Write letters, digits, `-`, `.` and `_` literally.
+   [DID syntax](https://www.w3.org/TR/did-core/#did-syntax) excludes
+   literal `~`, so this profile admits neither `~` nor `%7E`.
+3. Split only on literal delimiters. Copy valid escapes verbatim. Never
+   decode an escape into a separator, recursively unescape a value or
+   re-encode the percent sign. For example, `%3A` is data within one
+   part, while a literal colon separates two parts.
+
+These restrictions keep valid links unchanged under [percent-encoding
+normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2.2).
+Validate the original spelling before a URL library can normalize it.
+When constructing a DID, follow the [did:web method](https://w3c-ccg.github.io/did-method-web/).
+A URL library may expose the entire part after `xyno:` as an opaque
+path. Exchange complete links since relative resolution is not portable
+across such libraries.
 
 ## Processing and transport
 
@@ -151,8 +155,7 @@ xyno:did:web:localhost%3A4000:demo
 
 The third link names the knowledge base whose DID ends in
 `:kb:resources:r1`. The fourth names resource `r1` in the knowledge base
-whose DID ends in `:kb`. These are distinct even though the existing
-slash-based spelling would collide. The uppercase scheme in the sixth
+whose DID ends in `:kb`. The uppercase scheme in the sixth
 example is accepted on input and written back as `xyno:`.
 
 | Rejected input | Reason |
@@ -160,7 +163,10 @@ example is accepted on input and written back as `xyno:`.
 | `xyno://example.org/kb` | Authority syntax |
 | `xyno:did:key:z6MkExample` | Unsupported method |
 | `xyno:did:web:example.org::kb` | Empty DID part |
-| `xyno:did:web:example.org:%2e.` | Encoded dot segment |
+| `xyno:did:web:example.org:%2E.` | Escaped dot |
+| `xyno:did:web:localhost%3a4000` | Lowercase escape digit |
+| `xyno:did:web:example.org:%72esearch` | Escaped unreserved letter |
+| `xyno:did:web:example.org:%7E` | Escaped tilde |
 | `xyno:did:web:example.org:%zz` | Malformed escape |
 | `xyno:did:web:example.org/resources/__system__` | Reserved resource ID |
 | `xyno:did:web:example.org/resources/r%31` | Escape in an object ID |
@@ -168,11 +174,6 @@ example is accepted on input and written back as `xyno:`.
 | `xyno:did:web:example.org/annotations/a1` | Missing resource |
 | `xyno:did:web:example.org?edit` | Query |
 | `xyno:did:web:example.org#r1` | Fragment |
-
-The existing `xynolog://` form is a different scheme. A client supporting
-both can parse each with its own rules and compare the resulting identities.
-Changing only the prefix cannot translate between the two. This draft
-changes no token audience, gateway route, event or stored identifier.
 
 ## Security and privacy
 
