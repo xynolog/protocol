@@ -28,6 +28,12 @@ object within its parent. A link identifies no particular revision.
 
 ## Why a scheme
 
+A DID identifies a subject independently of its classification. The
+`xyno` scheme supplies the interpretive context of the Xynolog Protocol,
+allowing a consumer to determine the kind of object referenced and its
+relationship to a knowledge base without resolving the underlying
+identifier.
+
 A DID URL can carry a path. Registering a native application for `did:`,
 however, would ask the operating system to send it unrelated DIDs as well.
 An HTTPS link can serve as a persistent identifier, but dispatch through
