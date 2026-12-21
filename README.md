@@ -5,6 +5,9 @@
 The cross-implementation contracts shared by the Xynolog SDKs, services,
 CLI, Desktop app, and independent implementations.
 
+The [xyno URI scheme draft](drafts/xyno-uri.md) proposes a link format and
+a provisional IANA registration. The current link contract remains in force.
+
 ## What is here
 
 | Path | What it is |
