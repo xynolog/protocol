@@ -55,7 +55,7 @@ Each verb's contract is in **[flows/](flows/README.md)**.
 
 **Coordination is first-class.** `beckon:focus`, `beckon:sparkle`, `browse:click` and `browse:resource-open` reach every connected participant as protocol events, not as one viewer's local state. An agent can direct a person's attention to what it found, and a person can direct an agent's.
 
-**A link names what it links to, and never acts.** `xynolog://example.org/my-kb` is the knowledge base `did:web:example.org:my-kb`, `…/resources/<id>` after it one of its resources, and `…/annotations/<id>` after that one of the resource's annotations. It names a knowledge base by its permanent identity, so it means the same on every machine, and it says nothing of where a copy of one runs. **[`definitions/tables/identifiers/link_cases.ml`](../definitions/tables/identifiers/link_cases.ml)** states how every link is written and read.
+**A link names what it links to, and never acts.** `xyno:did:web:example.org:my-kb` is the knowledge base `did:web:example.org:my-kb`, `…/resources/<id>` after it one of its resources, and `…/annotations/<id>` after that one of the resource's annotations. It names a knowledge base by its permanent identity, so it means the same on every machine, and it says nothing of where a copy of one runs. **[`definitions/tables/identifiers/link_cases.ml`](../definitions/tables/identifiers/link_cases.ml)** states how every link is written and read.
 
 ## One authority, generated clients
 

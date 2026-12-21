@@ -63,34 +63,6 @@ let v =
              named "spelling"
                "A link that is read, and is not how what it names is written."
            );
-           ( "unwritable",
-             Author.schema ~type_:[ Array ]
-               ~items:
-                 (Author.schema ~type_:[ Object ]
-                    ~properties:
-                      [
-                        why;
-                        knowledge_base "A knowledge base no link names.";
-                        ( "reason",
-                          Author.schema
-                            ~description:
-                              "Why: its own link would be read as a resource's \
-                               or as an annotation's, while its resources and \
-                               their annotations have links; or its did is no \
-                               did:web, and no link names it or anything in \
-                               it."
-                            ~type_:[ String ]
-                            ~enum:
-                              [
-                                String_literal "reads-as-resource";
-                                String_literal "reads-as-annotation";
-                                String_literal "not-did-web";
-                              ]
-                            () );
-                      ]
-                    ~required:[ "why"; "knowledgeBase"; "reason" ]
-                    ~additional_properties:(Boolean_schema false) ())
-               ~min_items:1 () );
            ( "refused",
              Author.schema ~type_:[ Array ]
                ~items:
@@ -109,7 +81,7 @@ let v =
                     ~additional_properties:(Boolean_schema false) ())
                ~min_items:1 () );
          ]
-       ~required:[ "links"; "spellings"; "unwritable"; "refused" ]
+       ~required:[ "links"; "spellings"; "refused" ]
        ~additional_properties:(Boolean_schema false)
        ~all_of:[ Author.schema ~ref_:(Author.ref Case_table.v) () ]
        ())

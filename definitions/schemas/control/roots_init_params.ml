@@ -20,8 +20,9 @@ let v =
              Author.schema
                ~description:
                  "The permanent did:web domain, in colon-path form, such as \
-                  owner.github.io:repo."
-               ~type_:[ String ] ~min_length:1 () );
+                  owner.github.io:repo, spelled as its DID spells it \
+                  (definitions/schemas/components/schemas/kb_did.ml)."
+               ~type_:[ String ] ~pattern:Kb_did.domain () );
            ( "name",
              Author.schema
                ~description:"Project name. Absent: the directory basename."

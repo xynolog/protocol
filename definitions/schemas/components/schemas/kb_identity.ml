@@ -24,7 +24,7 @@ let v =
                  "Its did:web domain: its permanent identity, the source of \
                   the audience its tokens must carry, and the authority its \
                   people and agents are named under."
-               ~type_:[ String ] ~min_length:1 ~pattern:"^\\S+$" () );
+               ~type_:[ String ] ~pattern:Kb_did.domain () );
          ]
        ~required:[ "name"; "domain" ]
        ~additional_properties:(Boolean_schema false) ())
