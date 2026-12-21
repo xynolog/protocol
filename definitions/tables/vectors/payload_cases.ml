@@ -1250,20 +1250,19 @@ let v =
           Collections_named
             {
               why =
-                "a domain may hold any character but white space: the DID's \
-                 UTF-8 bytes are hashed, so a character outside ASCII names \
-                 the same collections in every language";
+                "a character outside ASCII is percent-encoded in a domain, and \
+                 the DID is hashed as it is spelled, with nothing decoded";
               collections_named =
                 {
-                  kb = "did:web:bücher.example";
+                  kb = "did:web:b%C3%BCcher.example";
                   names =
                     {
                       resources =
-                        "7ad8e1e381bcfd7654f4ed84c214aeae6e40a9512761ae58d077b5fbabf4ae18-resources";
+                        "fbd8514bc8ef76b88aa4dc590b5aff393f2dcf38ea640f49ea00a8abc4e2f104-resources";
                       annotations =
-                        "7ad8e1e381bcfd7654f4ed84c214aeae6e40a9512761ae58d077b5fbabf4ae18-annotations";
+                        "fbd8514bc8ef76b88aa4dc590b5aff393f2dcf38ea640f49ea00a8abc4e2f104-annotations";
                       declined =
-                        "7ad8e1e381bcfd7654f4ed84c214aeae6e40a9512761ae58d077b5fbabf4ae18-declined";
+                        "fbd8514bc8ef76b88aa4dc590b5aff393f2dcf38ea640f49ea00a8abc4e2f104-declined";
                     };
                 };
             };

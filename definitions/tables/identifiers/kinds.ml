@@ -296,6 +296,44 @@ let v =
                   id = "did:web:localhost%3A4000";
                   why = "a domain with a port, percent-encoded";
                 };
+                {
+                  id = "did:web:example.org:group:deep-kb";
+                  why = "a domain of several parts";
+                };
+                {
+                  id = "did:web:Example.ORG:My_KB";
+                  why = "a DID keeps its case";
+                };
+                {
+                  id = "did:web:b%C3%BCcher.example";
+                  why = "a character outside ASCII, percent-encoded";
+                };
+                {
+                  id = "did:web:example.org:a%2Fb%3Fc%23d";
+                  why =
+                    "one that a URL reads as its own, which its escape keeps \
+                     from being read so";
+                };
+                {
+                  id = "did:web:example.org:%2572esearch";
+                  why = "an escaped `%`, which is not unescaped again";
+                };
+                {
+                  id = "did:web:example.org:.kb:...";
+                  why = "a part that begins with a dot, and one of three";
+                };
+                {
+                  id =
+                    "did:web:example.org:"
+                    ^ String.concat "" (List.init 60 (fun _ -> "%E7%9F%A5"));
+                  why = "as many escapes as a name needs";
+                };
+                {
+                  id =
+                    "did:web:example.org"
+                    ^ String.concat "" (List.init 200 (fun _ -> ":a"));
+                  why = "as many parts as a domain has";
+                };
               ];
             refuses =
               [
@@ -316,6 +354,57 @@ let v =
                   id = "did:web:kb.example\n";
                   why = "a line end is whitespace too";
                 };
+                {
+                  id = "did:WEB:kb.example";
+                  why = "a method's name is lower case";
+                };
+                {
+                  id = "did:web:example.org::kb";
+                  why = "no part of a domain is empty";
+                };
+                { id = "did:web:example.org:"; why = "nor is the last" };
+                { id = "did:web::kb"; why = "nor the first" };
+                {
+                  id = "did:web:example.org:..";
+                  why = "nor is one `..`, which a path takes as a step";
+                };
+                { id = "did:web:."; why = "nor `.`, the host among them" };
+                { id = "did:web:example.org/kb"; why = "a DID has no path" };
+                { id = "did:web:example.org?kb"; why = "nor a query" };
+                { id = "did:web:example.org#kb"; why = "nor a fragment" };
+                { id = "did:web:a@b"; why = "nor a user before its host" };
+                { id = "did:web:[::1]"; why = "nor an address in brackets" };
+                {
+                  id = "did:web:kb.example:a,b=c";
+                  why = "nor any other punctuation, which it percent-encodes";
+                };
+                {
+                  id = "did:web:bücher.example";
+                  why = "a character outside ASCII is percent-encoded";
+                };
+                {
+                  id = "did:web:localhost%3a4000";
+                  why =
+                    "an escape's digits are upper case: a DID has one spelling";
+                };
+                {
+                  id = "did:web:example.org:%72esearch";
+                  why = "a letter is written as itself, and never escaped";
+                };
+                { id = "did:web:kb%31.example"; why = "a digit too" };
+                { id = "did:web:kb%2Eexample"; why = "a `.` too" };
+                { id = "did:web:example.org:my%2Dkb"; why = "a `-` too" };
+                { id = "did:web:example.org:my%5Fkb"; why = "a `_` too" };
+                { id = "did:web:example.org:a~b"; why = "a DID holds no `~`" };
+                {
+                  id = "did:web:example.org:a%7Eb";
+                  why = "nor one escaped, which a URL library may unescape";
+                };
+                {
+                  id = "did:web:a%zz";
+                  why = "`%` begins two hexadecimal digits";
+                };
+                { id = "did:web:a%2"; why = "two, and not one" };
               ];
           };
         ];

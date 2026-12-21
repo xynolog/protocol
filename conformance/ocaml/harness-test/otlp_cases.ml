@@ -220,13 +220,14 @@ let resource_of attributes =
     ~attributes:(List.map (fun (key, value) -> attribute key value) attributes)
     ()
 
-(* A service's resource, naming a knowledge base whose domain holds %, ,
-   and =, which a DID passes through intact; and another, naming none. *)
+(* A service's resource, naming a knowledge base whose domain holds escapes, a
+   `,`'s and an `=`'s among them, which stay as the DID spells them; and
+   another, naming none. *)
 let service_attributes =
   [
     ("service.name", "otlp-receiver");
     ("service.version", "0.0.0");
-    ("xynolog.kb", "did:web:example.org%3A8443:kb,a=b");
+    ("xynolog.kb", "did:web:example.org%3A8443:kb%2Ca%3Db");
   ]
 
 let another_attributes =

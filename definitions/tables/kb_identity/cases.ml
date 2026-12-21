@@ -175,6 +175,104 @@ let v =
             resource = None;
           };
           {
+            why =
+              "a domain with an escape in lower case is refused: a DID has one \
+               spelling, and two copies of a knowledge base that spelled \
+               theirs apart would be two knowledge bases";
+            dir = "lower-spelled-kb";
+            config =
+              Some
+                "project:\n\
+                \  name: Refused\n\
+                 git:\n\
+                \  sync: true\n\
+                 site:\n\
+                \  domain: \"localhost%3a4000:lower-spelled-kb\"\n\
+                \  siteName: Refused\n";
+            refused = true;
+            name = None;
+            domain = None;
+            did = None;
+            resource = None;
+          };
+          {
+            why =
+              "a domain with a letter escaped is refused: a letter is written \
+               as itself";
+            dir = "letter-spelled-kb";
+            config =
+              Some
+                "project:\n\
+                \  name: Refused\n\
+                 git:\n\
+                \  sync: true\n\
+                 site:\n\
+                \  domain: \"example.github.io:%6Cetter-spelled-kb\"\n\
+                \  siteName: Refused\n";
+            refused = true;
+            name = None;
+            domain = None;
+            did = None;
+            resource = None;
+          };
+          {
+            why =
+              "a domain with a character outside ASCII is refused: it is \
+               percent-encoded";
+            dir = "unescaped-kb";
+            config =
+              Some
+                "project:\n\
+                \  name: Refused\n\
+                 git:\n\
+                \  sync: true\n\
+                 site:\n\
+                \  domain: \"bücher.example:unescaped-kb\"\n\
+                \  siteName: Refused\n";
+            refused = true;
+            name = None;
+            domain = None;
+            did = None;
+            resource = None;
+          };
+          {
+            why = "a domain with an empty part is refused";
+            dir = "empty-part-kb";
+            config =
+              Some
+                "project:\n\
+                \  name: Refused\n\
+                 git:\n\
+                \  sync: true\n\
+                 site:\n\
+                \  domain: \"example.github.io::empty-part-kb\"\n\
+                \  siteName: Refused\n";
+            refused = true;
+            name = None;
+            domain = None;
+            did = None;
+            resource = None;
+          };
+          {
+            why =
+              "a domain with a `/` in it is refused: `:` keeps its parts apart";
+            dir = "slash-kb";
+            config =
+              Some
+                "project:\n\
+                \  name: Refused\n\
+                 git:\n\
+                \  sync: true\n\
+                 site:\n\
+                \  domain: \"example.github.io/slash-kb\"\n\
+                \  siteName: Refused\n";
+            refused = true;
+            name = None;
+            domain = None;
+            did = None;
+            resource = None;
+          };
+          {
             why = "an empty name is refused";
             dir = "empty-name-kb";
             config =

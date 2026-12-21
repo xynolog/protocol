@@ -17,19 +17,19 @@ let v =
          make two DIDs whose databases meet. The DID is hashed and not written \
          into the name: Neo4j takes a database's name of 3 to 63 characters, \
          beginning with a letter, of the letters, the digits, `.` and `-`, and \
-         a DID holds `:`, may hold `%` and characters outside ASCII, and may \
-         be longer than that. The name begins `kb-` because it must begin with \
-         a letter, and it keeps 60 digits because 63 characters is the longest \
-         a name may be; the 240 bits they keep are more than any two knowledge \
-         bases need to stay apart. Neo4j reads a name without regard to case, \
-         and these are in lower case already. Each case is a knowledge base's \
-         DID (`kb`) and the `database` its graph is in. WHO RUNS WHAT. The \
-         launcher names the database: in the Weaver's document and the \
-         Librarian's (`Neo4jGraphConfig.database`), and to a Neo4j it runs, \
-         which makes the database when it first starts, as its one database. A \
-         Neo4j somebody else runs must already hold it. The Weaver and the \
-         Librarian are told the name, and work nothing out. Add a case here \
-         before changing an implementation.";
+         a DID holds `:`, may hold `%`, and may be longer than that. The name \
+         begins `kb-` because it must begin with a letter, and it keeps 60 \
+         digits because 63 characters is the longest a name may be; the 240 \
+         bits they keep are more than any two knowledge bases need to stay \
+         apart. Neo4j reads a name without regard to case, and these are in \
+         lower case already. Each case is a knowledge base's DID (`kb`) and \
+         the `database` its graph is in. WHO RUNS WHAT. The launcher names the \
+         database: in the Weaver's document and the Librarian's \
+         (`Neo4jGraphConfig.database`), and to a Neo4j it runs, which makes \
+         the database when it first starts, as its one database. A Neo4j \
+         somebody else runs must already hold it. The Weaver and the Librarian \
+         are told the name, and work nothing out. Add a case here before \
+         changing an implementation.";
       cases =
         [
           {
@@ -83,12 +83,11 @@ let v =
           };
           {
             why =
-              "a domain may hold any character but white space: the DID's \
-               UTF-8 bytes are hashed, so a character outside ASCII names the \
-               same database in every language";
-            kb = "did:web:bücher.example";
+              "a character outside ASCII is percent-encoded in a domain, and \
+               the DID is hashed as it is spelled, with nothing decoded";
+            kb = "did:web:b%C3%BCcher.example";
             database =
-              "kb-7ad8e1e381bcfd7654f4ed84c214aeae6e40a9512761ae58d077b5fbabf4";
+              "kb-fbd8514bc8ef76b88aa4dc590b5aff393f2dcf38ea640f49ea00a8abc4e2";
           };
         ];
     }
