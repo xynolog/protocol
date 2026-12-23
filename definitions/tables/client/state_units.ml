@@ -3064,11 +3064,25 @@ let v =
                     response =
                       `Assoc
                         [
-                          ("jobId", `String "job-1");
-                          ("type", `String "yield");
                           ("status", `String "cancelled");
-                          ("userId", `String "did:web:example.org:users:alice");
-                          ("created", `String "2026-10-01T00:00:00.000Z");
+                          ( "metadata",
+                            `Assoc
+                              [
+                                ("id", `String "job-1");
+                                ("type", `String "yield");
+                                ( "userId",
+                                  `String "did:web:example.org:users:alice" );
+                                ("created", `String "2026-10-01T00:00:00.000Z");
+                                ("retryCount", `Int 0);
+                                ("maxRetries", `Int 0);
+                              ] );
+                          ( "params",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("title", `String "A generated resource");
+                              ] );
+                          ("completedAt", `String "2026-10-01T00:00:05.000Z");
                         ];
                   };
                 Pass
@@ -3169,11 +3183,25 @@ let v =
                     response =
                       `Assoc
                         [
-                          ("jobId", `String "job-1");
-                          ("type", `String "yield");
                           ("status", `String "cancelled");
-                          ("userId", `String "did:web:example.org:users:alice");
-                          ("created", `String "2026-10-01T00:00:00.000Z");
+                          ( "metadata",
+                            `Assoc
+                              [
+                                ("id", `String "job-1");
+                                ("type", `String "yield");
+                                ( "userId",
+                                  `String "did:web:example.org:users:alice" );
+                                ("created", `String "2026-10-01T00:00:00.000Z");
+                                ("retryCount", `Int 0);
+                                ("maxRetries", `Int 0);
+                              ] );
+                          ( "params",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("title", `String "A generated resource");
+                              ] );
+                          ("completedAt", `String "2026-10-01T00:00:05.000Z");
                         ];
                   };
                 Pass
@@ -4720,11 +4748,25 @@ let v =
                     response =
                       `Assoc
                         [
-                          ("jobId", `String "job-1");
-                          ("type", `String "mark");
                           ("status", `String "cancelled");
-                          ("userId", `String "did:web:example.org:users:alice");
-                          ("created", `String "2026-10-01T00:00:00.000Z");
+                          ( "metadata",
+                            `Assoc
+                              [
+                                ("id", `String "job-1");
+                                ("type", `String "mark");
+                                ( "userId",
+                                  `String "did:web:example.org:users:alice" );
+                                ("created", `String "2026-10-01T00:00:00.000Z");
+                                ("retryCount", `Int 0);
+                                ("maxRetries", `Int 1);
+                              ] );
+                          ( "params",
+                            `Assoc
+                              [
+                                ("resourceId", `String "res-1");
+                                ("motivation", `String "highlighting");
+                              ] );
+                          ("completedAt", `String "2026-10-01T00:00:05.000Z");
                         ];
                   };
                 Pass

@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 361
+let classified_on_the_model = 363
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -2563,6 +2563,25 @@ let () =
          }))
     "/cases/34/steps/1/args/params/context: names the fixture generation, \
      which names itself";
+  refuses ~why:"queues a reply its operation does not answer"
+    "client/state-units.json"
+    (state_units_step 40 4 (function
+      | Queue_reply q ->
+          Queue_reply
+            {
+              q with
+              response =
+                update [ "status" ] (fun _ -> `String "gone") q.response;
+            }
+      | _ -> failwith "no queued reply"))
+    "/cases/40/steps/4/response: is none of the oneOf";
+  refuses ~why:"queues a reply to what is no operation's request"
+    "client/state-units.json"
+    (state_units_step 40 4 (function
+      | Queue_reply q -> Queue_reply { q with queue_reply = "job:queued" }
+      | _ -> failwith "no queued reply"))
+    "/cases/40/steps/4/queueReply: names job:queued, which is no operation's \
+     request";
   refuses ~why:"invokes a unit's member with an argument it does not take"
     "client/state-units.json"
     (state_units_step 17 0 (function
