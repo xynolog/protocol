@@ -5,9 +5,10 @@ let v =
     (Author.schema
        ~description:
          "A job as the dispatcher holds it. Its `status` decides which \
-          timestamps and outcome fields it carries. It is what a claim returns \
-          (`job:claimed`, always `running`) and what the queue stores, inside \
-          a JobRecord."
+          timestamps and outcome fields it carries. It is what the queue \
+          stores, inside a JobRecord, what a claim returns (`job:claimed`, \
+          always `running`), and what a status answers (`job:status-result`), \
+          a `yield` job's params there without their `context`."
        ~one_of:
          [
            Author.schema ~ref_:(Author.ref Job_pending.v) ();

@@ -3979,9 +3979,7 @@ let v =
                     Some
                       (Reference
                          {
-                           ref =
-                             Author.ref
-                               Definitions_schemas.Job_status_response.v;
+                           ref = Author.ref Definitions_schemas.Job.v;
                            type_arguments = None;
                          });
                   cases =
@@ -4038,9 +4036,7 @@ let v =
                           calls =
                             Reference
                               {
-                                ref =
-                                  Author.ref
-                                    Definitions_schemas.Job_status_response.v;
+                                ref = Author.ref Definitions_schemas.Job.v;
                                 type_arguments = None;
                               };
                           required = false;
@@ -4051,9 +4047,7 @@ let v =
                     Some
                       (Reference
                          {
-                           ref =
-                             Author.ref
-                               Definitions_schemas.Job_status_response.v;
+                           ref = Author.ref Definitions_schemas.Job.v;
                            type_arguments = None;
                          });
                   cases =

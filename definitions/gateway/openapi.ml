@@ -514,8 +514,6 @@ let v =
                 Author.ref Definitions_schemas.Principal_profiled_payload.v );
               ( "JobStatusRequest",
                 Author.ref Definitions_schemas.Job_status_request.v );
-              ( "JobStatusResponse",
-                Author.ref Definitions_schemas.Job_status_response.v );
               ( "JobStatusResult",
                 Author.ref Definitions_schemas.Job_status_result.v );
               ("JobType", Author.ref Definitions_schemas.Job_type.v);
