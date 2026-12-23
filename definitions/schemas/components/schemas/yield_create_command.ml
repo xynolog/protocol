@@ -68,6 +68,13 @@ let v =
                  ]
                () );
            ("generationPrompt", Author.schema ~type_:[ String ] ());
+           ( "originatedFrom",
+             Author.schema
+               ~ref_:(Author.ref Resource_origin.v)
+               ~description:
+                 "The address the content came from and how it was learned. \
+                  Absent when the emitter knows none."
+               () );
            ( "generator",
              Author.schema
                ~ref_:(Author.ref One_or_more_agents.v)

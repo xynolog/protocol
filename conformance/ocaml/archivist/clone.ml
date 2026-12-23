@@ -148,6 +148,44 @@ let made_by_an_upload w =
     (`Assoc [ ("type", str "mark:archived"); ("userId", str owner.did) ])
     (last "the source's stream" (A.stored w source))
 
+(* The upload's own origin is not read: neither the event, which is
+   permanent, nor the view has it. *)
+let without_an_origin w =
+  let owner = A.person w "owner" in
+  let stated address = Yojson.Safe.to_string (origin address "given") in
+  let source =
+    A.created w owner.did
+      [
+        ("name", "Kept from a page");
+        ("storageUri", "file://clones/kept.md");
+        ("originatedFrom", stated "https://example.org/kept");
+      ]
+      "kept\n"
+  in
+  let token =
+    A.string_member "token"
+      (A.ask owner "yield:clone-token-requested" (on source))
+  in
+  let clone =
+    A.created w owner.did
+      [
+        ("name", "A copy of it");
+        ("storageUri", "file://clones/kept-copy.md");
+        ("cloneToken", token);
+        ("originatedFrom", stated "https://example.org/other");
+      ]
+      "kept\n"
+  in
+  lacks "the copy's event"
+    (List.hd (A.stored w clone))
+    [ "payload"; "originatedFrom" ];
+  lacks "the copy's view" (view w clone) [ "resource"; "originatedFrom" ];
+  Check.equal "the copy's source" (str source)
+    (Check.at (view w clone) [ "resource"; "sourceResourceId" ]);
+  Check.equal "the source's origin"
+    (origin "https://example.org/kept" "given")
+    (Check.at (view w source) [ "resource"; "originatedFrom" ])
+
 let refused_without_a_source w =
   let cloner = A.person w "cloner" in
   let unissued = "clone_" ^ String.make 32 '0' in
@@ -195,6 +233,10 @@ let tests implementations =
         "is made by an upload that carries the token, archiving the source \
          when asked"
         made_by_an_upload;
+      case
+        "carries no address it came from, neither its source's nor its own \
+         upload's"
+        without_an_origin;
       case
         "is refused without a token that names a resource whose content is \
          there"

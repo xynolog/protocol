@@ -22,7 +22,7 @@ Each of these is appended to the event log and delivered to clients:
 
 | Event | Records | Delivered to |
 |---|---|---|
-| `yield:created` | A resource came into being: its name, its media type, where its bytes are stored, and who and what produced it | everyone |
+| `yield:created` | A resource came into being: its name, its media type, where its bytes are stored, who and what produced it, and the address it came from when its uploader stated one | everyone |
 | `yield:cloned` | A resource was created as a copy of another | everyone |
 | `yield:updated` | A resource's content was replaced | everyone |
 | `yield:moved` | A resource's file moved in the working tree | everyone |
@@ -40,6 +40,13 @@ Each of these is appended to the event log and delivered to clients:
 - From a **resource's** context, there is no reference to resolve. The worker creates a linking annotation on the source resource that points at the new one, so the derivation can be followed.
 
 **A generated resource records what it was derived from.** That provenance is part of `yield:created` and is permanent.
+
+**A resource can record the address it came from.** An upload's `originatedFrom` holds the address of the page, message or file the content was in, and how that address was learned: `given` by the application it was in, `read` by looking for it, or `stated` by a person. See [`ResourceOrigin`](../../definitions/schemas/components/schemas/resource_origin.ml).
+
+- It is the uploader's word. The knowledge base records it and does not check it, and a reader shows an address that was `read` as one that may be wrong.
+- It is part of `yield:created` and is permanent: new content for the resource leaves it as it is.
+- A whole page and a passage of it have the same address. Nothing says which the resource is.
+- A clone has none: an `originatedFrom` sent with a clone token is not read. The clone names its source, which may have one.
 
 **`job:complete` is the outcome, not `yield:create-ok`.** A generation is finished when the job says so. `job:complete` is announced to everyone, after every citation the generation produced has been attached to the new resource. Its result is a `yield` job's ([`YieldJobResult`](../../definitions/schemas/components/schemas/yield_job_result.ml)): the new resource's id, or a decline. A link built from that id opens a resource whose citations have landed. See [Jobs](../JOBS.md).
 

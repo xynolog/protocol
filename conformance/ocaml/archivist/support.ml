@@ -78,6 +78,10 @@ let view w id = present ("the view of " ^ id) (A.view w id)
 (* The fields of an upload named [name], at [storage_uri]. *)
 let fields name storage_uri = [ ("name", name); ("storageUri", storage_uri) ]
 
+(* The ResourceOrigin of content that came from [address], [learned] so. *)
+let origin address learned =
+  `Assoc [ ("address", str address); ("learned", str learned) ]
+
 (* A PDF the reader uploads. *)
 let scan (w : A.t) name storage_uri content =
   A.created w

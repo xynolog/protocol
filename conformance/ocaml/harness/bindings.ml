@@ -8,7 +8,10 @@
    no variable already holds: "a key of its own, not the last request's".
    {"$join": [...]} is the text its parts make end to end, each a string or a
    variable already bound: a watermark is p-, a scope, - and a sequence
-   number. {"$number": "text"} is a number by the text it is written as:
+   number. {"$json": pattern} is a text that is JSON, whose value is what the
+   pattern states, however the client spaced or ordered it: a multipart field
+   that holds an object. {"$number": "text"} is a number by the text it is
+   written as:
    the suite writes it as that text, byte for byte, in what it gives a
    driver, and a request's body is held to writing it as that text, which
    its value alone does not say: 1E2 and 100 are one number, written two
@@ -72,6 +75,10 @@ let joined = function
   | `Assoc [ ("$join", `List parts) ] -> Some parts
   | _ -> None
 
+let encoded = function
+  | `Assoc [ ("$json", pattern) ] -> Some pattern
+  | _ -> None
+
 let find t name = Dynarray.find_opt (fun (n, _) -> n = name) t.values
 let bound t name = Option.is_some (find t name)
 
@@ -96,6 +103,8 @@ let rec resolve t (template : Yojson.Safe.t) : Yojson.Safe.t =
   match (operator "$var" template, joined template, template) with
   | Some name, _, _ -> get t name
   | _, _, `Assoc [ ("$number", `String text) ] -> `Intlit text
+  | _, _, `Assoc [ ("$json", _) ] ->
+      failwith "$json is what a step expects, never what it gives"
   | _, Some parts, _ ->
       `String
         (String.concat ""
@@ -126,6 +135,17 @@ let rec compare t met (pattern : Yojson.Safe.t) (value : Yojson.Safe.t option)
           Some
             (Printf.sprintf "%s is %s, not a number written %s" where
                (show value) text))
+  | _ when Option.is_some (encoded pattern) -> (
+      let wanted = Option.get (encoded pattern) in
+      let unread () =
+        Some (Printf.sprintf "%s is %s, not JSON text" where (show value))
+      in
+      match value with
+      | Some (`String text) -> (
+          match Yojson.Safe.from_string text with
+          | given -> compare t met wanted (Some given) at
+          | exception Yojson.Json_error _ -> unread ())
+      | _ -> unread ())
   | Some "_", _, _ ->
       if value = None then Some (where ^ " is missing") else None
   | Some name, _, _ -> (

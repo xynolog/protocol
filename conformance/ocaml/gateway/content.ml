@@ -89,6 +89,8 @@ let upload_whole { world = w; _ } =
       ( "generator",
         {|{"@type":"Software","name":"a model","provider":"ollama","model":"a-model"}|}
       );
+      ( "originatedFrom",
+        {|{"address":"https://example.org/pictures","learned":"given"}|} );
       ("jobId", "job-1");
       ("isDraft", "true");
     ]

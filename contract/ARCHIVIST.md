@@ -185,7 +185,7 @@ number. An event type not in this table changes nothing else.
 
 | Event | Change |
 |---|---|
-| `yield:created` | The descriptor gains `name`, `entityTypes`, `dateCreated` (the event's timestamp), `wasAttributedTo` (the payload's, or else the sender alone), `isDraft`, and one representation: `mediaType` (the payload's `format`), `checksum`, `byteSize`, `rel` `original`, `language`, `storageUri`. `wasDerivedFrom` is the source resource when the payload names one; `generator` is the payload's when it has one. A storage-uri entry is written for `storageUri` |
+| `yield:created` | The descriptor gains `name`, `entityTypes`, `dateCreated` (the event's timestamp), `wasAttributedTo` (the payload's, or else the sender alone), `isDraft`, and one representation: `mediaType` (the payload's `format`), `checksum`, `byteSize`, `rel` `original`, `language`, `storageUri`. `wasDerivedFrom` is the source resource when the payload names one; `generator` and `originatedFrom` are the payload's when it has them. A storage-uri entry is written for `storageUri` |
 | `yield:cloned` | As `yield:created` for `name`, `entityTypes`, `dateCreated`, `wasAttributedTo` and the representation; `sourceResourceId` is the payload's `parentResourceId`. A storage-uri entry is written |
 | `yield:updated` | The first representation's `checksum` and `byteSize` become the payload's; `dateModified` becomes the event's timestamp |
 | `yield:moved` | The first representation's `storageUri` becomes `toUri`; `dateModified` becomes the event's timestamp. The storage-uri entry for `fromUri` is removed and one for `toUri` written |
@@ -352,15 +352,17 @@ where the holder is the assignment's `holder` or the sender of the `yield:create
 - The event's payload is `name`, `format`, `contentChecksum`, `contentByteSize`, `storageUri`,
   `entityTypes` (empty when none), `language` when given, `isDraft` (`false` when not given),
   `jobId` when the command cites a job, `generatedFrom` when the command names the source resource
-  (with `annotationId` when it names the source annotation too), `generationPrompt` when given, `generator` when there is one, `creator`, `wasAttributedTo`.
+  (with `annotationId` when it names the source annotation too), `generationPrompt` and `originatedFrom` when given,
+  `generator` when there is one, `creator`, `wasAttributedTo`.
 - When the command names both the source resource and the source annotation, the new resource is
   then linked from that annotation: a `mark:body-updated` adding a `SpecificResource` whose `source`
   is the new resource, with `purpose` `linking`. The link is recorded before the reply is sent. If
   it cannot be recorded, the Archivist logs
   `A generated resource was not linked from its annotation` and still replies `yield:create-ok`.
 
-**`yield:clone-persist`** records a copy: as `yield:create`, without the job rules and with
-`parentResourceId` in place of the generation fields. The requester is the sender.
+**`yield:clone-persist`** records a copy: as `yield:create`, without the job rules, `isDraft` and
+`originatedFrom`, and with `parentResourceId` in place of the generation fields. The requester is
+the sender.
 
 **`yield:update`** registers the content at `storageUri` and records its checksum and size.
 
@@ -570,7 +572,10 @@ that follows the signal does not wait.
 3. A body that is not multipart: `400` `{"error":"The body is not multipart/form-data"}`. Fields
    the schema refuses: `400` with the schema's reasons. A `format` whose media type is not one
    Xynolog knows: `400` `{"error":"Unsupported media type: <type>"}`. `entityTypes` must be a JSON
-   list of names, and `generator` a JSON agent.
+   list of names, `generator` a JSON agent, and `originatedFrom` a JSON
+   [`ResourceOrigin`](../definitions/schemas/components/schemas/resource_origin.ml): for one that is
+   not, `400`, whose `error` names the field. With a `cloneToken`, none of the three is read, nor
+   are `language` and the generation fields.
 4. **The key names the resource.** Its id is the first 32 hex digits of the SHA-256 of the JSON
    array `[principal, key]`, so the same key from two principals names two resources. An upload
    for a resource already being recorded waits for it. A resource whose stream holds events was

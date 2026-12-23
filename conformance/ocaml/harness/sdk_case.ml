@@ -835,6 +835,13 @@ let trace_answered run correlation_id =
               Option.map (fun v -> (name, v)) (Client_proxy.header asked name))
             (Protocol.trace_members ()))
 
+(* The first difference between the fields of an [upload] the Archivist
+   recorded and those an [uploaded] step expects. *)
+let upload_difference bindings args (upload : Archivist_standin.upload) =
+  Bindings.matches bindings
+    (Option.value ~default:`Null (List.assoc_opt "fields" args))
+    (Some (`Assoc (List.map (fun (k, v) -> (k, `String v)) upload.fields)))
+
 let backend run directive (args : (string * Yojson.Safe.t) list) =
   let word = Conformance.conformance_step_backend_value directive in
   let text name =
@@ -1020,13 +1027,7 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
       with
       | None -> failf "the Archivist recorded no upload as %s" (text "resource")
       | Some upload ->
-          (match
-             matches run
-               (Option.value ~default:`Null (List.assoc_opt "fields" args))
-               (Some
-                  (`Assoc
-                     (List.map (fun (k, v) -> (k, `String v)) upload.fields)))
-           with
+          (match upload_difference run.bindings args upload with
           | Some difference -> failf "the upload's fields differ: %s" difference
           | None -> ());
           if upload.file <> Base64.decode_exn (text "bytes") then
@@ -1146,12 +1147,25 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
 
 (* ── The steps ───────────────────────────────────────────────────────── *)
 
+let resolved_with bindings members =
+  match Bindings.resolve bindings (`Assoc members) with
+  | `Assoc members -> members
+  | _ -> assert false
+
 let resolved run = function
   | None -> []
-  | Some members -> (
-      match Bindings.resolve run.bindings (`Assoc members) with
-      | `Assoc members -> members
-      | _ -> assert false)
+  | Some members -> resolved_with run.bindings members
+
+(* What a backend step hands its directive: its arguments resolved, all but
+   the [fields] of [uploaded], which are what the step expects of the upload
+   and are compared as the case writes them. *)
+let handed bindings (directive : Conformance.conformance_step_backend) with_ =
+  let expected, given =
+    List.partition
+      (fun (name, _) -> directive = Uploaded && name = "fields")
+      (Option.value ~default:[] with_)
+  in
+  expected @ resolved_with bindings given
 
 (* An emit made in a span of [trace] is sent in that span's context, which the
    [traceparent] header carries (contract/EVENT-BUS.md § Trace context on a
@@ -1734,7 +1748,7 @@ let step run (step : Conformance.conformance_step) =
             difference failure.detail
       | None -> ())
   | Backend { backend = directive; with_; _ } ->
-      backend run directive (resolved run with_)
+      backend run directive (handed run.bindings directive with_)
   | Quiet { quiet } ->
       Run.sleep (float_of_int quiet /. 1000.0);
       let when_ = Printf.sprintf "within %d ms" quiet in

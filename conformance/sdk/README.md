@@ -146,7 +146,7 @@ before it. Frames and failures are sequences: every one, in order.
 | `emit` | `channel`, `payload`, and `scope`, `correlationId`, `continuing`, `child` when given | `{"subscribers": n}`, or `{}` when the gateway gave no count |
 | `request` | `operation` (a request channel of the registry), `payload`, `timeoutMs` | `{"response": ...}`, or `{}` when the reply carries none |
 | `abandon` | `request`: the `id` of a `request` or an `upload` not yet settled, which its caller now abandons | `null`; that operation then settles as `abandoned` |
-| `put` | `name`, `format`, `storageUri`, `bytes` (base64), given as a source that states its length, and any of `language`, `entityTypes`, `sourceResourceId`, `sourceAnnotationId`, `generationPrompt`, `jobId`, `isDraft` | `{"resourceId": "..."}` |
+| `put` | `name`, `format`, `storageUri`, `bytes` (base64), given as a source that states its length, and any of `language`, `entityTypes`, `sourceResourceId`, `sourceAnnotationId`, `generationPrompt`, `originatedFrom`, `jobId`, `isDraft` | `{"resourceId": "..."}` |
 | `upload` | as `put`: the same upload, reporting its progress as it is sent, and one its caller can abandon | `{"resourceId": "..."}` |
 | `upload-unsized` | as `upload`, its `bytes` given as a source the driver opens afresh each time the SDK asks, which states no length | `{"resourceId": "..."}` |
 | `upload-held` | as `upload`, and `file`: a name for a file the driver writes its `bytes` to and keeps, given as a held source, the handle to that file its SDK takes (`ByteSource`) | `{"resourceId": "..."}` |
@@ -331,7 +331,7 @@ order. Every other body is compared as sent.
 ### Values
 
 A value a step expects is JSON, compared exactly: the same scalars, the same
-list, the same keys. Four operators:
+list, the same keys. Five operators:
 
 - `{"$var": "name"}` takes the value found there the first time the name is
   met; every later use must equal it, and a step's arguments use it as that
@@ -339,6 +339,9 @@ list, the same keys. Four operators:
 - `{"$fresh": "name"}` takes a value as `$var` does, and only one no
   variable already holds: a request's key of its own, not the last one's.
 - `{"$join": ["p-", {"$var": "r1"}, "-2"]}` is the text its parts make.
+- `{"$json": {"learned": "given"}}` is a text that is JSON, whose value is the
+  one given: how the JSON is spaced, and the order of an object's members, are
+  the client's. A step expects one, and never gives one.
 - `{"$number": "1E2"}` is a number by the text it is written as. In a step's
   arguments the suite writes it as that text, byte for byte; in a request's
   body a `wire` step expects, the client must have written it as that text,
@@ -374,7 +377,7 @@ no other.
 | `description` | `resource`, `graph` | the Archivist holds this description of the resource |
 | `annotations` | `resource`, `annotations` | the Archivist holds these annotations of the resource |
 | `anchored-text` | `resource`, `answer` | the Archivist answers this for the resource's anchored text |
-| `uploaded` | `resource`, `fields`, `bytes` | the Archivist recorded this upload, for the case's principal |
+| `uploaded` | `resource`, `fields`, `bytes` | the Archivist recorded this upload, for the case's principal. `fields` is a value the step expects: each field's text, by its name |
 | `refuse` | `wire`, `status`, `retryAfter`, `headers` (any other header the refusal declares, such as a 401's `WWW-Authenticate`), `body`, `times` | the proxy answers the next `times` such requests itself, as the spec lets a gateway answer |
 | `unanswered` | `wire`, `times` | the proxy reads the next `times` such requests whole and closes each one's connection with nothing written |
 | `answer-lost` | `wire`, `times` | the proxy passes the next `times` such requests on, records the gateway's answer to each, and closes each one's connection with none of it written |

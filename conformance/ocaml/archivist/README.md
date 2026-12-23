@@ -69,8 +69,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   number of the resource's last event; the content and the description over
   HTTP, and who is admitted to them, to the event log and to the anchored
   text; every upload refused, one without an `Idempotency-Key` among them;
-  new content, archive and unarchive, entity types; and the order facts are
-  published in, to a resource's scope and to none.
+  new content, archive and unarchive, entity types; the address a resource
+  came from, which new content leaves; and the order facts are published in,
+  to a resource's scope and to none.
 - **An upload sent again** ([`idempotency.ml`](idempotency.ml)): one
   carrying an `Idempotency-Key` its principal has used makes nothing new.
   With the same fields and bytes it is answered with the resource the key
@@ -103,7 +104,8 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   settled the content, `not-yet` for a PDF it settled and stored no entry
   of, and an answer larger than the largest bus message, whole.
 - **Clone tokens** ([`clone.ml`](clone.ml)): issued, looked up, spent on a
-  copy over the bus and by an upload, and refused.
+  copy over the bus and by an upload, carrying no address it came from, and
+  refused.
 - **Jobs** ([`jobs.ml`](jobs.ml)): the lifecycle recorded in a resource's
   stream, no completion recorded of another verb than the stream records
   for its job, a worker's writes attributed to whoever the job was assigned

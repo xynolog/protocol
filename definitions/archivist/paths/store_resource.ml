@@ -116,8 +116,8 @@ let v =
                         "`Xynolog-Principal` or `Idempotency-Key` is missing; \
                          the body is not multipart/form-data, or not a \
                          ResourceUpload; the base media type is not supported; \
-                         or `entityTypes` or `generator` is not what it must \
-                         be. The message names what is wrong.";
+                         or `entityTypes`, `generator` or `originatedFrom` is \
+                         not what it must be. The message names what is wrong.";
                       headers = None;
                       content =
                         Some

@@ -73,6 +73,14 @@ let other_fields_refused w =
       ("other bytes", first, "other bytes under the same key\n");
       ("another name", fields "Another name" uri, content);
       ("another storage URI", fields "First of its key" elsewhere, content);
+      ( "an address the first did not state",
+        first
+        @ [
+            ( "originatedFrom",
+              Yojson.Safe.to_string (origin "https://example.org/page" "given")
+            );
+          ],
+        content );
     ];
   Check.equal "the streams" (strs before) (strs (streams w));
   Check.equal "the resource's events"

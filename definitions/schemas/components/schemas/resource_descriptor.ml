@@ -171,10 +171,16 @@ let v =
                () );
            ( "originatedFrom",
              Author.schema
+               ~ref_:(Author.ref Resource_origin.v)
                ~description:
-                 "Original URI from a source knowledge base when this resource \
-                  was imported"
-               ~type_:[ String ] ~format:Uri () );
+                 "The address this resource came from and how it was learned, \
+                  as its `yield:created` records them. It says how the \
+                  resource came to be, so new content leaves it as it is. A \
+                  descriptor read from the record carries it when one was \
+                  stated. One read from the graph, as a search's may be, does \
+                  not carry it. A clone has none of its own; its source, \
+                  `sourceResourceId`, may."
+               () );
          ]
        ~required:[ "@context"; "@id"; "name"; "representations" ]
        ~additional_properties:(Boolean_schema true) ())
