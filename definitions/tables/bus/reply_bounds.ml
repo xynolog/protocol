@@ -108,6 +108,12 @@ let v =
             ] );
           ( "job:status-requested",
             [
+              ( "response.metadata.completedUnits",
+                Grows { grows = "with the units the job has finished" } );
+              ( "response.metadata.unitCursors",
+                Grows { grows = "with the units the job has begun" } );
+              ( "response.params.schema.tags",
+                Grows { grows = "with the tag schema's tags" } );
               ( "response.progress.completedItems",
                 Grows { grows = "with the items the job has finished" } );
               ( "response.progress.requestParams",

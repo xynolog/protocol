@@ -37,8 +37,8 @@ let records_requester w =
     ]
     (Check.at yielded [ "metadata" ]);
   Check.that "the two jobs' ids differ" (yield_id <> mark_id);
-  Check.equal "the mark job's status's userId" (str creator.did)
-    (Check.at (D.status_of creator mark_id) [ "userId" ]);
+  Check.equal "the mark job's status's requester" (str creator.did)
+    (Check.at (D.status_of creator mark_id) [ "metadata"; "userId" ]);
   Check.equal "the yield job's assignment's requester" (str creator.did)
     (Check.at (D.assigned w yield_id).payload [ "requester" ])
 

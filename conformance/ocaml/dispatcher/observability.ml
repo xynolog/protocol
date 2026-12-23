@@ -82,11 +82,12 @@ let bus_spans { dw = w; otlp } =
 let queue_size { otlp; _ } =
   let statuses =
     match
-      Option.bind (Protocol.json_of "components/schemas/JobStatusResponse.json")
-        (fun schema -> Protocol.at schema [ "properties"; "status"; "enum" ])
+      Option.bind (Protocol.json_of "components/schemas/Job.json")
+        (fun schema -> Protocol.at schema [ "discriminator"; "mapping" ])
     with
-    | Some (`List statuses) -> statuses
-    | _ -> failwith "JobStatusResponse states no status enum"
+    | Some (`Assoc mapping) ->
+        List.map (fun (status, _) -> `String status) mapping
+    | _ -> failwith "Job states no discriminator"
   in
   let name = Protocol.metric_name "xynolog.job.queue.size" in
   let _, metrics = Protocol.telemetry Dispatcher in

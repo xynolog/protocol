@@ -90,6 +90,7 @@ A job is one record, keyed by its id.
 | `completedAt` | `complete`, `failed`, `cancelled` | ISO-8601 time of the terminal transition |
 | `result` | `complete` | the `result` of the `job:complete`, or `{}` |
 | `error` | `failed` | the `error` of the `job:fail` that ended it |
+| `failureClass` | `failed`, when the failure has a class | the `failureClass` of the `job:fail` that ended it; `transient` from the [dead-worker sweep](#periodic-work) |
 
 Beside the record the store keeps a **liveness time**, set to now by every write to the record:
 admission, the claim, each recorded progress report, each checkpoint and every transition. The
@@ -376,22 +377,15 @@ Reads one job. Reads `jobId`
 - No record: `job:status-failed`, the refusal `job-not-found`, no code.
 - A store error: `job:status-failed` with the store's message, no code.
 - Otherwise `job:status-result` with `{ response }`
-  ([`JobStatusResponse`](../definitions/schemas/components/schemas/job_status_response.ml)):
+  ([`JobStatusResult`](../definitions/schemas/components/schemas/job_status_result.ml)): the job as
+  the queue holds it, a [`Job`](../definitions/schemas/components/schemas/job.ml), whose `status`
+  says which of the fields of [the record](#the-job-record) it carries. Its `metadata` is whole, the
+  retry count and the checkpoint among it, and so are its params, what the dispatcher added
+  included, but that a `yield` job's are given without their `context`, as
+  [`job:queued`](#jobqueued) announces them: a status says what the job was asked to make, and not
+  what it reads to make it.
 
-| Field | Present when |
-|---|---|
-| `jobId`, `type`, `status`, `userId` (the requester), `created` | always |
-| `startedAt` | `running`, `complete` |
-| `completedAt` | `complete`, `failed`, `cancelled` |
-| `error` | `failed` |
-| `failureClass` | `failed`, when the failure has a class |
-| `progress` | `running` |
-| `result` | `complete` |
-
-`result` is the record's: a result of any verb, or `{}`
-([`JobStoredResult`](../definitions/schemas/components/schemas/job_stored_result.ml)). The response's `type`
-says which verb's it is. `retryCount`, `maxRetries`, the checkpoint and `params` are not exposed. A
-record is readable until retention deletes it.
+A record is readable until retention deletes it.
 
 #### Following a job
 
@@ -423,7 +417,7 @@ retention is such a failure. The job is not cancelled: the follower is what ends
 *Held by `definitions/tables/retry/cases.ml`.*
 
 A follower reads its job's completion as its verb's, whichever way it learns of it: a
-`job:complete` frame states its `jobType`, and a status its `type`, with a `result` that must be
+`job:complete` frame states its `jobType`, and a status its `metadata.type`, with a `result` that must be
 that verb's. A completion that is another verb's is not this job's. The follower ends with an
 error, and does not report the job as failed.
 
