@@ -107,6 +107,8 @@ let uploaded w =
     payload;
   Check.that "the payload carries no generator"
     (Protocol.at payload [ "generator" ] = None);
+  Check.that "the payload carries no origin"
+    (Protocol.at payload [ "originatedFrom" ] = None);
   Check.that "the event carries no correlationId"
     (Protocol.at event [ "correlationId" ] = None);
   (* The view, filed by the same shard, is what the event adds up to. *)
@@ -161,6 +163,58 @@ let uploaded w =
     (`Int
        (List.length
           (List.filter of_it (A.facts ~type_:"yield:created" watcher))))
+
+(* A resource whose uploader stated the address it came from. Each way of
+   learning it is recorded as stated, of an address of any scheme, and new
+   content leaves it. *)
+let originated w =
+  let ada = A.person w "ada" in
+  let of_view id = Protocol.at (view w id) [ "resource"; "originatedFrom" ] in
+  let recorded index (address, learned) =
+    let stated = origin address learned in
+    let id =
+      A.created w ada.did
+        [
+          ("name", "Kept " ^ learned);
+          ("storageUri", Printf.sprintf "file://kept/%d.md" index);
+          ("originatedFrom", Yojson.Safe.to_string stated);
+        ]
+        (learned ^ "\n")
+    in
+    Check.equal
+      ("the event's origin, " ^ learned)
+      stated
+      (Check.at (List.hd (A.stored w id)) [ "payload"; "originatedFrom" ]);
+    Check.equal
+      ("the descriptor's origin, " ^ learned)
+      stated
+      (Option.get (of_view id));
+    (id, stated)
+  in
+  let kept =
+    List.mapi recorded
+      [
+        ("https://example.org/article?id=7#second", "given");
+        ("message:%3Ckept@example.org%3E", "read");
+        ("https://example.org/stated", "stated");
+      ]
+  in
+  let id, stated = List.hd kept in
+  let uri = "file://kept/0.md" in
+  let next = "new content\n" in
+  A.write w uri next;
+  ignore
+    (A.ask ada "yield:update"
+       (`Assoc
+          [
+            ("resourceId", str id);
+            ("storageUri", str uri);
+            ("contentChecksum", str (A.sha256 next));
+            ("byteSize", `Int (String.length next));
+          ])
+      : Yojson.Safe.t);
+  Check.equal "the descriptor's origin after new content" stated
+    (Option.get (of_view id))
 
 let scoped w =
   let ada = World.person_did w.A.world "ada" in
@@ -365,6 +419,15 @@ let unrecordable w =
       ("entityTypes", {|{"a":1}|});
       ("generator", "not json");
       ("generator", {|{"name":"x"}|});
+      ("originatedFrom", "https://example.org/page");
+      ("originatedFrom", {|{"address":"https://example.org/page"}|});
+      ("originatedFrom", {|{"learned":"given"}|});
+      ( "originatedFrom",
+        {|{"address":"https://example.org/page","learned":"guessed"}|} );
+      ("originatedFrom", {|{"address":"example.org/page","learned":"given"}|});
+      ( "originatedFrom",
+        {|{"address":"https://example.org/page","learned":"given","title":"A page"}|}
+      );
     ];
   (* Nothing was recorded for any of them. *)
   Check.that "nothing is indexed at the URI" (A.storage_uri_entry w uri = None)
@@ -501,6 +564,7 @@ let already_there w =
               ("contentChecksum", str (A.sha256 content));
               ("byteSize", `Int (String.length content));
               ("format", str "text/markdown");
+              ("originatedFrom", origin "https://example.org/here" "read");
             ]))
   in
   Check.that ("the id's form: " ^ id) (Check.matches_re minted id);
@@ -517,6 +581,7 @@ let already_there w =
                ("storageUri", str uri);
                ("entityTypes", `List []);
                ("isDraft", `Bool false);
+               ("originatedFrom", origin "https://example.org/here" "read");
              ] );
        ])
     created;
@@ -689,6 +754,10 @@ let tests implementations =
   with_archivist implementations "a resource"
     [
       case "is stored, recorded and published by an upload" uploaded;
+      case
+        "records the address it came from and how that was learned, as its \
+         uploader stated them, and keeps them through new content"
+        originated;
       case
         "publishes each event to its resource's scope too, with the id a \
          stream resumes from"

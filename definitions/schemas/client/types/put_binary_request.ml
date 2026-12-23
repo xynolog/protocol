@@ -47,6 +47,8 @@ let v =
                ~ref_:
                  (Author.ref_at Resource_upload.v "/properties/generationPrompt")
                () );
+           ( "originatedFrom",
+             Author.schema ~ref_:(Author.ref Resource_origin.v) () );
            ( "generator",
              Author.schema
                ~ref_:

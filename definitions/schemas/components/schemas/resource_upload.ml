@@ -57,6 +57,13 @@ let v =
                ~description:
                  "For AI-generated resources: the prompt that drove generation"
                ~type_:[ String ] () );
+           ( "originatedFrom",
+             Author.schema
+               ~description:
+                 "The address the content came from and how it was learned: a \
+                  JSON-stringified ResourceOrigin. Absent when the uploader \
+                  knows none."
+               ~type_:[ String ] () );
            ( "generator",
              Author.schema
                ~description:
@@ -86,8 +93,9 @@ let v =
                ~description:
                  "A clone token from `yield:clone-token-requested`. With it, \
                   the resource is created as a clone of the token's source, \
-                  inheriting its entity types; `language`, `entityTypes` and \
-                  the generation fields are then not read."
+                  inheriting its entity types; `language`, `entityTypes`, \
+                  `originatedFrom` and the generation fields are then not \
+                  read."
                ~type_:[ String ] () );
            ( "archiveOriginal",
              Author.schema

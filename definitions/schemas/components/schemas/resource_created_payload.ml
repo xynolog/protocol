@@ -56,6 +56,14 @@ let v =
                  ]
                ~required:[ "resourceId" ] () );
            ("generationPrompt", Author.schema ~type_:[ String ] ());
+           ( "originatedFrom",
+             Author.schema
+               ~ref_:(Author.ref Resource_origin.v)
+               ~description:
+                 "The address this resource came from and how it was learned, \
+                  as the create stated them. The resource's descriptor carries \
+                  the same. Absent when the create stated none."
+               () );
            ( "generator",
              Author.schema ~ref_:(Author.ref One_or_more_agents.v) () );
            ( "creator",

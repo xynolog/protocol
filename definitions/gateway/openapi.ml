@@ -596,6 +596,9 @@ let v =
                 Author.ref Definitions_schemas.Resource_created_payload.v );
               ( "ResourceDescriptor",
                 Author.ref Definitions_schemas.Resource_descriptor.v );
+              ( "ResourceOrigin",
+                Author.ref Definitions_schemas.Resource_origin.v );
+              ("OriginLearned", Author.ref Definitions_schemas.Origin_learned.v);
               ( "ResourceMovedPayload",
                 Author.ref Definitions_schemas.Resource_moved_payload.v );
               ( "ResourceUnarchivedPayload",

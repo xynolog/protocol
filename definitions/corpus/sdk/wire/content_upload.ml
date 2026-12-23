@@ -74,6 +74,13 @@ let v =
                     ("generationPrompt", `String "a prompt");
                     ("jobId", `String "job-1");
                     ("isDraft", `Bool true);
+                    ( "originatedFrom",
+                      `Assoc
+                        [
+                          ( "address",
+                            `String "https://example.org/pictures?name=every" );
+                          ("learned", `String "given");
+                        ] );
                   ];
               returns =
                 Some
@@ -123,6 +130,19 @@ let v =
                           ("generationPrompt", `String "a prompt");
                           ("jobId", `String "job-1");
                           ("isDraft", `String "true");
+                          ( "originatedFrom",
+                            `Assoc
+                              [
+                                ( "$json",
+                                  `Assoc
+                                    [
+                                      ( "address",
+                                        `String
+                                          "https://example.org/pictures?name=every"
+                                      );
+                                      ("learned", `String "given");
+                                    ] );
+                              ] );
                         ] );
                   ];
               turned_away = None;
