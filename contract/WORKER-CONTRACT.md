@@ -193,6 +193,15 @@ matches one of them, or with `none-pending`.
   says nothing: the job stays `running` until the dispatcher's sweep of
   running jobs concludes it ([JOBS.md § Periodic work](./JOBS.md#periodic-work)).
   *Held by `worker/stop-while-held`.*
+- **L9.** What a worker did a job with it says itself, as an `instrument`
+  ([ARCHIVIST.md § What it was done with](./ARCHIVIST.md#what-it-was-done-with)):
+  on `job:start`, on each `mark:commit`, and on the `job:complete` or
+  `job:fail` that settles the job. Each carries what the worker's code gave
+  that call, and nothing where it gave none: a held job keeps none from one
+  call for the next. So the `job:fail` an SDK sends of itself
+  ([R3](#the-claimed-record), [L8](#the-lifecycle)) carries none. No other
+  message of a job takes one.
+  *Held by `worker/commit-acknowledged`, `worker/fail-will-retry`, `worker/malformed-params`, `worker/stop-while-held`.*
 
 ## Committing annotations
 

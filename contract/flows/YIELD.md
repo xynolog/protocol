@@ -23,7 +23,7 @@ Each of these is appended to the event log and delivered to clients:
 
 | Event | Records | Delivered to |
 |---|---|---|
-| `yield:created` | A resource came into being: its name, its media type, where its bytes are stored, who and what produced it, and the address it came from when its uploader stated one | everyone |
+| `yield:created` | A resource came into being: its name, its media type, where its bytes are stored, who asked for it and who made it, and the address it came from when its uploader stated one | everyone |
 | `yield:cloned` | A resource was created as a copy of another | everyone |
 | `yield:updated` | A resource's content was replaced | everyone |
 | `yield:moved` | A resource's file moved in the working tree | everyone |
@@ -40,7 +40,14 @@ Each of these is appended to the event log and delivered to clients:
 
 **Bytes never ride the bus.** An upload is an HTTP request, and so is every read of content. The bus carries what happened to a resource, never the resource. See [what does not ride the bus](../EVENT-BUS.md#what-rides-the-bus-and-the-six-things-that-deliberately-do-not).
 
-**The emitter never names itself.** A resource's `creator` and `wasAttributedTo` are derived by the knowledge base from the verified identity of whoever made the request. For a generated resource the creator is whoever asked for the job, and the model that wrote it is its `generator`.
+**The emitter never names itself.** The knowledge base derives a resource's `creator`, who asked for it, and its `generator`, who made it, from the verified identity of whoever made the request. For a resource somebody makes for themselves they are the same. For a generated resource the creator is whoever asked for the job, and the generator is the agent that did it. `wasAttributedTo` lists both.
+
+**What it was made with is the uploader's to say.** An upload can carry an `instrument`: a model and its settings, an application, a scanner. It is recorded on the event as the uploader's own word, and the resource and its display show it. Each further file states its own.
+
+- New content shows what it was made with on the display. The resource goes on showing what it was made with itself.
+- A clone's is its own, and never its source's.
+
+See [What it was done with](../ARCHIVIST.md#what-it-was-done-with).
 
 **Generation takes a gathered context and nothing else to say what it is about.** `yield.delegate` is given the context that [Gather](GATHER.md) assembled, as the `context` of its params. The job's resource, and the reference to resolve, are derived from that context's focus. A request that supplies its own ids is refused.
 
@@ -58,7 +65,7 @@ Each of these is appended to the event log and delivered to clients:
 
 **`job:complete` is the outcome, not `yield:create-ok`.** A generation is finished when the job says so. `job:complete` is announced to everyone, after every citation the generation produced has been attached to the new resource. Its result is a `yield` job's ([`YieldJobResult`](../../definitions/schemas/components/schemas/yield_job_result.ml)): the new resource's id, or a decline. A link built from that id opens a resource whose citations have landed. See [Jobs](../JOBS.md).
 
-**A generation that asks for citations gets annotations, not inline links.** With `cite` set, each claim the model ties to a source becomes a linking annotation on the generated resource. Its body's `source` is the resource the claim rests on, and, where the passage the model was shown came from an annotation, its `selector` is that annotation's, so a reader opens the source at the passage. A passage that came from no annotation is cited by its resource alone. A citation of something that was not in the context is dropped. The job's result counts both: `citations`, those made, and `citationsDropped`, those that were not.
+**A generation that asks for citations gets annotations, not inline links.** With `cite` set, each claim the text ties to a source becomes a linking annotation on the generated resource. Its body's `source` is the resource the claim rests on, and, where the passage that was gathered came from an annotation, its `selector` is that annotation's, so a reader opens the source at the passage. A passage that came from no annotation is cited by its resource alone. A citation of something that was not in the context is dropped. The job's result counts both: `citations`, those made, and `citationsDropped`, those that were not.
 
 **What to make, and how to organize it, are open words with known values.** A generation's `task` and `structure` are strings. The values a worker has words of its own for, each with the label to offer it by, are listed in [`definitions/tables/worker/generation_choices.ml`](../../definitions/tables/worker/generation_choices.ml): a client that offers a choice derives it from there. Any other string goes to the model as it is written.
 
