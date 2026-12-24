@@ -626,18 +626,10 @@ let already_there w =
 let archived w =
   let owner = A.person w "owner" in
   let uri = "file://docs/archived.md" in
-  let id =
-    A.created w owner.did
-      [ ("name", "Archived"); ("storageUri", uri) ]
-      "to be archived\n"
-  in
-  let command extra =
-    `Assoc ([ ("resourceId", str id); ("storageUri", str uri) ] @ extra)
-  in
+  let id = A.created w owner.did (fields "Archived" uri) "to be archived\n" in
   let is_archived () = Check.at (view w id) [ "resource"; "archived" ] in
   Check.equal "the archive's answer" (`Assoc [])
-    (A.ask owner "mark:archive" (command [ ("keepFile", `Bool true) ]));
-  Check.that "the file is kept" (Sys.file_exists (A.content_path w uri));
+    (A.ask owner "mark:archive" (on id));
   Check.equal "archived" (`Bool true) (is_archived ());
   Check.like "the archive"
     (`Assoc [ ("type", str "mark:archived"); ("payload", `Assoc []) ])
@@ -646,18 +638,57 @@ let archived w =
   Check.equal "the storage-uri entry" (uri_entry uri id)
     (Option.get (A.storage_uri_entry w uri));
   Check.equal "the unarchive's answer" (`Assoc [])
-    (A.ask owner "mark:unarchive" (command []));
+    (A.ask owner "mark:unarchive" (on id));
   Check.equal "archived" (`Bool false) (is_archived ());
-  Check.equal "the archive's answer" (`Assoc [])
-    (A.ask owner "mark:archive" (command []));
-  Check.that "the file is removed"
-    (not (Sys.file_exists (A.content_path w uri)));
-  Check.equal "the unarchive's refusal"
-    (str (refusal "unarchive-without-file" [ ("uri", uri) ]))
-    (str (A.refused owner "mark:unarchive" (command [])));
+  Check.equal "the stream's events"
+    (strs [ "yield:created"; "mark:archived"; "mark:unarchived" ])
+    (types_of (A.stored w id))
+
+(* Neither command's schema names a member for a file, and neither refuses
+   one: what a command carries beside its resource reaches the Archivist as
+   it was sent. *)
+let archived_naming_a_file w =
+  let owner = A.person w "owner" in
+  let made name =
+    let uri = Printf.sprintf "file://docs/%s.md" name in
+    (A.created w owner.did (fields name uri) (name ^ "\n"), uri)
+  in
+  let id, own = made "archived-naming-a-file" in
+  let other, beside = made "beside" in
+  let log = A.in_tree w (A.stream_dir w other // A.first_event_file ()) in
+  let places =
+    [
+      "file://" ^ log;
+      own;
+      beside;
+      "file://.xynolog/config.yaml";
+      "file://docs/nothing.md";
+      "file://../outside.md";
+    ]
+  in
+  (* The bytes at a place, or null where no file is. *)
+  let held uri =
+    let path = A.content_path w uri in
+    if Sys.file_exists path then str (A.read_file path) else `Null
+  in
+  List.iter
+    (fun uri ->
+      let before = held uri in
+      List.iter
+        (fun channel ->
+          let what = Printf.sprintf "%s naming %s" channel uri in
+          Check.equal (what ^ ": its answer") (`Assoc [])
+            (A.ask owner channel
+               (`Assoc [ ("resourceId", str id); ("storageUri", str uri) ]));
+          Check.equal (what ^ ": what is there") before (held uri))
+        [ "mark:archive"; "mark:unarchive" ])
+    places;
   Check.equal "the stream's events"
     (strs
-       [ "yield:created"; "mark:archived"; "mark:unarchived"; "mark:archived" ])
+       ("yield:created"
+       :: List.concat_map
+            (fun _ -> [ "mark:archived"; "mark:unarchived" ])
+            places))
     (types_of (A.stored w id))
 
 (* A storage URI that names no place, sent on each `yield` command the table
@@ -698,9 +729,7 @@ let nowhere w =
             (Printf.sprintf "%s of %s" channel uri)
             (str (refusal name [ ("uri", uri) ]))
             (str (A.refused owner channel (command uri))))
-        (List.filter
-           (String.starts_with ~prefix:"yield:")
-           (refusal_item name).operations))
+        (refusal_item name).operations)
     [
       ("storage-uri-scheme", "docs/in-place.md");
       ("storage-uri-outside", "file://");
@@ -874,8 +903,12 @@ let tests implementations =
         "refuses a storage URI that names no place, on every `yield` command \
          that takes one"
         nowhere;
-      case "archives and unarchives, removing the file only when told to"
+      case "archives and unarchives, and is found by its URI while archived"
         archived;
+      case
+        "leaves every file as it is when an archive or an unarchive names one, \
+         a file of the event log too, and records both"
+        archived_naming_a_file;
       case "changes a resource's entity types, to types the vocabulary has"
         retyped;
       case "files every stream, view and index entry where the shard table says"

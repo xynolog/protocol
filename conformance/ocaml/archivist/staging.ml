@@ -28,6 +28,19 @@ let new_resource (w : A.t) =
 
 let system_stream w = A.until_indexed w (log_of w A.system)
 
+(* Wait until the index holds a stream's log as it is on disk. *)
+let until_log_indexed (w : A.t) id =
+  let log = log_of w id in
+  Run.eventually
+    ("the index to hold " ^ log ^ " as it is on disk")
+    (A.max_wait w +. 5.0)
+    (fun () ->
+      if
+        List.mem log (A.indexed w)
+        && A.git w [ "show"; ":" ^ log ] = A.read_file (w.dirs.root // log)
+      then Some ()
+      else None)
+
 let later_events (w : A.t) =
   let editor = A.person w "editor" in
   let id =
@@ -37,21 +50,14 @@ let later_events (w : A.t) =
   in
   ignore (A.ask editor "mark:archive" (on id) : Yojson.Safe.t);
   ignore (A.ask editor "mark:unarchive" (on id) : Yojson.Safe.t);
-  let log = log_of w id in
-  let on_disk () = A.read_file (w.dirs.root // log) in
-  Run.eventually "the index to hold all three events"
-    (A.max_wait w +. 5.0)
-    (fun () ->
-      if
-        List.mem log (A.indexed w) && A.git w [ "show"; ":" ^ log ] = on_disk ()
-      then Some ()
-      else None);
+  until_log_indexed w id;
   Check.equal "the events on disk" (`Int 3)
     (`Int
        (List.length
           (List.filter
              (fun l -> l <> "")
-             (String.split_on_char '\n' (on_disk ())))))
+             (String.split_on_char '\n'
+                (A.read_file (w.dirs.root // log_of w id))))))
 
 let updated w =
   let editor = A.person w "editor" in
@@ -78,39 +84,35 @@ let updated w =
 
 let archived w =
   let owner = A.person w "owner" in
-  let removed_uri = "file://staged/removed.md"
-  and kept_uri = "file://staged/kept.md" in
-  let removed =
-    A.created w owner.did (fields "Removed" removed_uri) "removed\n"
+  let uri = "file://staged/archived.md" in
+  let id = A.created w owner.did (fields "Archived" uri) "archived\n" in
+  let other =
+    A.created w owner.did (fields "Beside" "file://staged/beside.md") "beside\n"
   in
-  let kept = A.created w owner.did (fields "Kept" kept_uri) "kept\n" in
-  A.until_indexed w (content_of w removed_uri);
-  A.until_indexed w (content_of w kept_uri);
-  ignore
-    (A.ask owner "mark:archive"
-       (`Assoc [ ("resourceId", str removed); ("storageUri", str removed_uri) ])
-      : Yojson.Safe.t);
-  ignore
-    (A.ask owner "mark:archive"
-       (`Assoc
-          [
-            ("resourceId", str kept);
-            ("storageUri", str kept_uri);
-            ("keepFile", `Bool true);
-          ])
-      : Yojson.Safe.t);
-  (* A remove tells git before it answers. *)
+  let paths = [ content_of w uri; log_of w other ] in
+  List.iter (A.until_indexed w) paths;
+  List.iter
+    (fun path ->
+      List.iter
+        (fun keeping ->
+          ignore
+            (A.ask owner "mark:archive"
+               (`Assoc
+                  (("resourceId", str id)
+                  :: ("storageUri", str ("file://" ^ path))
+                  :: keeping))
+              : Yojson.Safe.t);
+          ignore (A.ask owner "mark:unarchive" (on id) : Yojson.Safe.t))
+        [ []; [ ("keepFile", `Bool true) ] ])
+    paths;
+  (* Once the last event is in the index, so is any change an archive made to
+     it. *)
+  until_log_indexed w id;
   let indexed = A.indexed w in
   List.iter
-    (fun uri ->
-      Check.that
-        (content_of w uri ^ " is unstaged")
-        (not (List.mem (content_of w uri) indexed)))
-    [ removed_uri; kept_uri ];
-  Check.that "the removed file is gone"
-    (not (Sys.file_exists (A.content_path w removed_uri)));
-  Check.that "the kept file is kept"
-    (Sys.file_exists (A.content_path w kept_uri))
+    (fun path ->
+      Check.that (path ^ " is still in the index") (List.mem path indexed))
+    paths
 
 let branch w =
   let reader = A.person w "reader" in
@@ -162,8 +164,8 @@ let unsynced (w : A.t) =
     (A.ask owner "mark:archive"
        (`Assoc [ ("resourceId", str id); ("storageUri", str uri) ])
       : Yojson.Safe.t);
-  Check.that "the archived file is gone"
-    (not (Sys.file_exists (A.content_path w uri)));
+  Check.that "the archived file is still there"
+    (Sys.file_exists (A.content_path w uri));
   Check.equal "the events recorded"
     (`List [ str "yield:created"; str "yield:updated"; str "mark:archived" ])
     (types_of (A.stored w id));
@@ -186,7 +188,7 @@ let tests implementations =
          on disk"
         later_events;
       case "stages new content recorded by yield:update" updated;
-      case "unstages what an archive removes, keeping the file when told to"
+      case "unstages nothing for an archive, whatever file the command names"
         archived;
       case "names the branch the tree is on, read when asked" branch;
       case "stays up, and goes on recording, when a batch cannot be staged"

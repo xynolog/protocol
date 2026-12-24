@@ -144,6 +144,8 @@ let made_by_an_upload w =
       match Protocol.at (view w source) [ "resource"; "archived" ] with
       | Some (`Bool true) -> Some ()
       | _ -> None);
+  Check.equal "the source's content" (str "old\n")
+    (str (A.content w source).text);
   Check.like "the source's last event"
     (`Assoc [ ("type", str "mark:archived"); ("userId", str owner.did) ])
     (last "the source's stream" (A.stored w source))
@@ -216,10 +218,7 @@ let refused_without_a_source w =
   let gone =
     A.created w cloner.did [ ("name", "Gone"); ("storageUri", uri) ] "gone\n"
   in
-  ignore
-    (A.ask cloner "mark:archive"
-       (`Assoc [ ("resourceId", str gone); ("storageUri", str uri) ])
-      : Yojson.Safe.t);
+  Sys.remove (A.content_path w uri);
   Check.equal "a token for a resource whose content is gone"
     (str (refusal "clone-content-not-found" []))
     (str (A.refused cloner "yield:clone-token-requested" (on gone)))
