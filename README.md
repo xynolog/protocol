@@ -8,6 +8,10 @@ CLI, Desktop app, and independent implementations.
 The [xyno URI scheme draft](drafts/xyno-uri.md) proposes a link format and
 a provisional IANA registration.
 
+The [architecture overview](contract/README.md#separate-identity-interaction-representation-and-application-behavior)
+explains how object identity, protocol interactions, content representations
+and application behavior fit together.
+
 ## What is here
 
 | Path | What it is |

@@ -45,6 +45,21 @@ Each verb's contract is in **[flows/](flows/README.md)**.
 
 **The set stays closed under pressure.** The honest test of a verb vocabulary is what happens when it meets a use case it wasn't designed for. Expressive pressure arrives as *options on existing verbs* — output shape and citation controls on Yield, exclusion filters on Gather — rather than as new verbs. A document-grounded chat application is built from Yield, Mark, Match and Gather with no protocol additions at all.
 
+## Separate identity, interaction, representation and application behavior
+
+Keep four questions separate when designing a protocol feature.
+
+| Question | Responsibility |
+| --- | --- |
+| Which object? | A URI identifies a knowledge base, resource or annotation. See the [proposed `xyno:` scheme](../drafts/xyno-uri.md). |
+| What interaction? | The Event Transport carries requests, replies and notifications for protocol operations. |
+| Which representation? | The Content Transport transfers representations such as resource bytes or an annotation collection. |
+| What should happen here? | The receiving application decides how to use the identity, including whether to initiate an interaction or retrieve content. |
+
+For example, a citation manager can store a resource URI and a reader can display the same resource from a local copy. Neither action requires a message to another participant. To direct another participant's attention to that resource, use [Beckon](flows/BECKON.md). The resource identity stays the same in all three cases.
+
+Keep commands out of identifiers. Define interactions and representation transfers in the relevant [transport contracts](TRANSPORT-CONTRACT.md) and leave local behavior to the application.
+
 ## What holds across every verb
 
 **Peer symmetry.** Every operation — read, write, and coordination signal — flows through the same bus and the same event-sourced storage regardless of who initiates it. There is no privileged human path and no separate agent API. This is what makes the human/AI mix a deployment decision rather than an architectural one. The record describes a person's act and an agent's act the same way: every event carries the verified DID of its emitter, and who requested, who produced, and who is responsible are derived from that — for a human and for software alike.

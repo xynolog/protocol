@@ -125,6 +125,13 @@ Parsing yields a knowledge-base DID and, optionally, a resource ID and an
 annotation ID. Parsing requires no network access. The scheme defines no
 command, default retrieval operation, media type or required resolver.
 
+The [architectural principle](../contract/README.md#separate-identity-interaction-representation-and-application-behavior)
+applies even when the operating system dispatches a link to a registered
+handler. The URI identifies the object. The application decides what to
+do with it. Opening a window is a local choice. Asking another participant
+to open the resource is a separate [Beckon](../contract/flows/BECKON.md)
+interaction. Neither action is implied by receiving the URI.
+
 A recipient may store a citation, compare identities, or select an
 accessible copy. A client with several copies may ask the user to choose.
 A client with none can report that the named knowledge base is unavailable.
