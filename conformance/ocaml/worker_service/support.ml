@@ -433,16 +433,16 @@ let without_created annotations =
   | other -> failwith ("not a batch of annotations: " ^ Check.shown other)
 
 (* An annotation on a span of text, as a worker commits one: without
-   created. *)
-let text_annotation ?prefix ?suffix ?body generator resource_id motivation id
-    ~start ~stop exact =
+   created. It names nobody, for who it is by is the record's to say, and
+   nothing it was made with, which the commit says. *)
+let text_annotation ?prefix ?suffix ?body resource_id motivation id ~start ~stop
+    exact =
   `Assoc
     ([
        ("@context", str "http://www.w3.org/ns/anno.jsonld");
        ("type", str "Annotation");
        ("id", str id);
        ("motivation", str motivation);
-       ("generator", generator);
        ( "target",
          `Assoc
            [
@@ -477,14 +477,14 @@ let text_annotation ?prefix ?suffix ?body generator resource_id motivation id
    before and after a marker is the same for every sentence but a
    paragraph's first, which follows a paragraph break; none of the markers
    the cases use is in a paragraph's last sentence. *)
-let marker_highlight generator resource_id id n start =
+let marker_highlight resource_id id n start =
   let exact = Printf.sprintf "marker %d" n in
   let paragraph = n / 100 and sentence = n mod 100 in
   let before =
     if sentence = 1 then "beside the Rh\u{00f4}ne.\n\n"
     else "beside the Rh\u{00f4}ne. "
   in
-  text_annotation generator resource_id "highlighting" id ~start
+  text_annotation resource_id "highlighting" id ~start
     ~stop:(start + String.length exact)
     ~prefix:
       (Printf.sprintf "%sParagraph %d, sentence %d: the survey party recorded "
@@ -659,6 +659,11 @@ let identity job = `Assoc (identity_members job)
 (* [identity] with [members] after it. *)
 let identified job members = `Assoc (identity_members job @ members)
 
+(* What a message of [job] says the job is done with, on [engine]: a member of
+   its start, of each commit and of the message that ends it, where [settled]
+   holds it. *)
+let done_with ?engine job = ("instrument", W.instrument ?engine job)
+
 (* A progress report of [job]. *)
 let report ?(extra = []) job percentage message =
   identified job
@@ -683,8 +688,10 @@ let about_job (job : W.job) (e : W.emitted) =
 
 (* Wait until [job] is settled, by [channel], and the worker has claimed
    again: the settle is a worker's last word on a job, and the claim after
-   it is what shows the worker went on. The settle's payload. *)
-let settled ?(channel = "job:complete") served job =
+   it is what shows the worker went on. The settle's payload, less what it
+   says the job was done with, which is held to be what [engine] does it with.
+   A cancel says nothing of that, and is as it came. *)
+let settled ?engine ?(channel = "job:complete") served job =
   let settle = W.emitted ~matches:(about_job job) served channel in
   let emits = W.emits served in
   let rec index at = function
@@ -702,7 +709,16 @@ let settled ?(channel = "job:complete") served job =
           (List.filteri (fun at _ -> at > settled_at) (W.emits served))
       then Some ()
       else None);
-  settle.payload
+  match (channel, settle.payload) with
+  | "job:cancel", cancel -> cancel
+  | _, `Assoc members ->
+      let name, instrument = done_with ?engine job in
+      Check.equal
+        (Printf.sprintf "what its %s says %s was done with" channel job.id)
+        instrument
+        (Option.value ~default:`Null (List.assoc_opt name members));
+      `Assoc (List.remove_assoc name members)
+  | _, other -> failwith ("a settle is an object: " ^ Check.shown other)
 
 (* Ask for the limits on [kb]'s bus as a client does, and wait for the one
    reply. *)
@@ -1181,6 +1197,19 @@ let upload_of (w : W.t) =
         (Printf.sprintf "it uploaded %d resources, not one"
            (List.length uploads))
 
+(* An upload's fields but [apart], and each of [apart] read as JSON. *)
+let fields_of (upload : Archivist_standin.upload) apart =
+  ( `Assoc
+      (List.filter_map
+         (fun (k, v) -> if List.mem k apart then None else Some (k, str v))
+         upload.fields),
+    List.map
+      (fun name ->
+        match List.assoc_opt name upload.fields with
+        | Some value -> Yojson.Safe.from_string value
+        | None -> failwith ("its upload has no field " ^ name))
+      apart )
+
 (* The completion of a yield job that made [upload], named by the job's
    title, and [cited] citations, having dropped [dropped]. *)
 let generated ?(cited = 0) ?(dropped = 0) (job : W.job)
@@ -1447,7 +1476,9 @@ let stopped_holding served job =
             match e.status with Some s -> `Int s | None -> `Null)
           failures));
   let failure, error = failure_of (List.hd failures).payload in
-  (* No class is stated: the job's retry budget decides. *)
+  (* No class is stated: the job's retry budget decides. Nor is what the job
+     was done with: this failure is of the worker that stops, not of the
+     job's work. *)
   Check.equal "its failure" (failed ~will_retry:true job) failure;
   says "its error" error "stopped"
 

@@ -65,7 +65,7 @@ let end_to_end (w : W.t) =
       "emit job:claim";
     ];
   Check.equal "its start"
-    (`List [ identity job ])
+    (`List [ identified job [ done_with job ] ])
     (`List (W.payloads served "job:start"));
   Check.equal "what it asked of the record"
     (`List [ `Assoc [ ("resourceId", str resource_id) ] ])
@@ -78,7 +78,6 @@ let end_to_end (w : W.t) =
   expect_generations w.ollama [ generation model "highlighting" ];
   (* What it committed: one batch, for the job, of the two spans that are in
      the text. *)
-  let generator = W.generator w.own in
   Check.equal "what it committed"
     (`List
        [
@@ -86,17 +85,18 @@ let end_to_end (w : W.t) =
            [
              ("resourceId", str resource_id);
              ("jobId", str job.id);
+             done_with job;
              ( "annotations",
                `List
                  [
-                   text_annotation generator resource_id "highlighting"
+                   text_annotation resource_id "highlighting"
                      "L44bEdl-gy0zz0oZ4FIbs" ~start:23 ~stop:40
                      ~prefix:"Ada Lovelace published "
                      ~suffix:
                        " in 1843 \u{2014} a method for computing Bernoulli \
                         numbers on the Analytical"
                      "the first program";
-                   text_annotation generator resource_id "highlighting"
+                   text_annotation resource_id "highlighting"
                      "KMvMOmT6HejPBEUDVZpfV" ~start:354 ~stop:360
                      ~prefix:
                        "claim for a century.\n\n\
@@ -203,7 +203,7 @@ let instructed (w : W.t) =
        [
          `List
            [
-             text_annotation (W.generator w.own) job.resource_id "highlighting"
+             text_annotation job.resource_id "highlighting"
                "RcaAxfiOERnhmMQjc71iR" ~start:44 ~stop:48
                ~prefix:"Ada Lovelace published the first program in "
                ~suffix:

@@ -20,6 +20,7 @@ let made_with_a_token w =
         ("name", "Original");
         ("storageUri", "file://clones/original.md");
         ("entityTypes", Yojson.Safe.to_string types);
+        form_with (made_with "A pencil");
       ]
       "original\n"
   in
@@ -79,12 +80,13 @@ let made_with_a_token w =
                ("contentChecksum", str (A.sha256 copy));
                ("parentResourceId", str source);
                ("entityTypes", types);
-               ("creator", named cloner.did);
-               ("wasAttributedTo", `List [ named cloner.did ]);
              ] );
          ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
        ])
     (List.hd (A.stored w clone));
+  let by_the_cloner = attributed (person cloner.did) (person cloner.did) in
+  Check.matching "who is behind the copy" by_the_cloner
+    (Check.at (List.hd (A.stored w clone)) [ "payload" ]);
   Check.like "the copy's view"
     (`Assoc
        [
@@ -99,6 +101,12 @@ let made_with_a_token w =
              ] );
        ])
     (Check.at (view w clone) [ "resource" ]);
+  let copied = Check.at (view w clone) [ "resource" ] in
+  Check.matching "who the copy shows it is by"
+    (List.remove_assoc "creator" by_the_cloner)
+    copied;
+  (* Its source was made with something, and it was not said to be. *)
+  lacks "the copy" copied [ "instrument" ];
   Check.equal "the copy's storage-uri entry" (uri_entry uri clone)
     (Option.get (A.storage_uri_entry w uri));
   (* The source is as it was. *)
@@ -113,9 +121,10 @@ let made_with_a_token w =
 
 let made_by_an_upload w =
   let owner = A.person w "owner" in
+  let pencil = made_with "A pencil" and pen = made_with "A pen" in
   let source =
     A.created w owner.did
-      [ ("name", "To replace"); ("storageUri", "file://clones/to-replace.md") ]
+      (form_with pencil :: fields "To replace" "file://clones/to-replace.md")
       "old\n"
   in
   let token =
@@ -129,6 +138,7 @@ let made_by_an_upload w =
         ("storageUri", "file://clones/replacement.md");
         ("cloneToken", token);
         ("archiveOriginal", "true");
+        form_with pen;
       ]
       "new\n"
   in
@@ -137,6 +147,7 @@ let made_by_an_upload w =
        [
          ("type", str "yield:cloned");
          ("userId", str owner.did);
+         ("instrument", pen);
          ("payload", `Assoc [ ("parentResourceId", str source) ]);
        ])
     (List.hd (A.stored w clone));
@@ -145,8 +156,19 @@ let made_by_an_upload w =
       | Some (`Bool true) -> Some ()
       | _ -> None);
   Check.like "the source's last event"
-    (`Assoc [ ("type", str "mark:archived"); ("userId", str owner.did) ])
-    (last "the source's stream" (A.stored w source))
+    (`Assoc
+       [
+         ("type", str "mark:archived");
+         ("userId", str owner.did);
+         ("instrument", pen);
+       ])
+    (last "the source's stream" (A.stored w source));
+  (* Each shows what it was made with itself. *)
+  List.iter
+    (fun (what, id, instrument) ->
+      Check.equal what instrument
+        (Check.at (view w id) [ "resource"; "instrument" ]))
+    [ ("the copy", clone, pen); ("the source", source, pencil) ]
 
 (* The upload's own origin is not read: neither the event, which is
    permanent, nor the view has it. *)

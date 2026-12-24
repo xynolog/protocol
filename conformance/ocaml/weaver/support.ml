@@ -135,9 +135,34 @@ let whole resource_id exact =
 
 let id_of annotation = Yojson.Safe.Util.to_string (Check.at annotation [ "id" ])
 
+(* Return once the record has a name for [who]: a person's, which the gateway
+   says when they write, or one a service said of itself. *)
+let named (w : W.t) (who : Archivist_world.client) =
+  Run.eventually ("a name recorded for " ^ who.did) 10.0 (fun () ->
+      if
+        List.exists
+          (fun event ->
+            Check.at event [ "type" ] = str "principal:profiled"
+            && Check.at event [ "userId" ] = str who.did)
+          (Archivist_world.stored w.kb Archivist_world.system)
+      then Some ()
+      else None)
+
+(* What a worker says it made its annotations with. *)
+let instrument =
+  `List
+    [
+      `Assoc
+        [
+          ("name", str "gemma2:27b");
+          ("provider", str "ollama");
+          ("settings", `Assoc [ ("temperature", `Int 0) ]);
+        ];
+    ]
+
 (* Work [requester] asked [worker] for: the dispatcher records the job as
-   the worker's, and the worker commits [annotation] citing it. The worker
-   sends the write; the record says who asked. *)
+   the worker's, and the worker commits [annotation] citing it, made with
+   [instrument]. The worker sends the write; the record says who asked. *)
 let delegated (w : W.t) (requester : Archivist_world.client)
     (worker : Archivist_world.client) resource_id annotation =
   let job_id = Fresh.job_id () in
@@ -164,6 +189,7 @@ let delegated (w : W.t) (requester : Archivist_world.client)
           [
             ("resourceId", str resource_id);
             ("jobId", str job_id);
+            ("instrument", instrument);
             ("annotations", `List [ annotation ]);
           ])
       : Yojson.Safe.t)
@@ -180,8 +206,8 @@ let viewed (w : W.t) resource_id =
   Check.list (W.view w resource_id) [ "annotations"; "annotations" ]
 
 (* Whether the graph holds, for [id], what it is to hold of the record's
-   view: its annotations, and the resource's name and whether it is
-   archived. *)
+   view: its annotations, and the resource's name, who it is by and whether
+   it is archived. *)
 let as_the_record_says (w : W.t) id =
   let view = W.view w id in
   Check.equal
@@ -195,6 +221,7 @@ let as_the_record_says (w : W.t) id =
       Check.matching (id ^ " in the graph")
         [
           ("name", Check.at intended [ "name" ]);
+          ("wasAttributedTo", Check.at intended [ "wasAttributedTo" ]);
           ("archived", Check.at intended [ "archived" ]);
         ]
         held

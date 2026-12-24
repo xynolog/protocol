@@ -80,16 +80,13 @@ let highlighting_partway (w : W.t) =
   let cancel = settled ~channel:"job:cancel" served job in
   (* One generation: the second piece was never asked about. *)
   expect_generations_count w 1;
-  let generator = W.generator w.own in
   Check.equal "what it committed"
     (`List
        [
          `List
            [
-             marker_highlight generator resource_id "VetijqYBmNe9ReSC41dJL" 103
-               211;
-             marker_highlight generator resource_id "WKYaFWYQ1X6WqqdM94o2-" 205
-               852;
+             marker_highlight resource_id "VetijqYBmNe9ReSC41dJL" 103 211;
+             marker_highlight resource_id "WKYaFWYQ1X6WqqdM94o2-" 205 852;
            ];
        ])
     (batches served);
@@ -142,8 +139,8 @@ let commenting_partway (w : W.t) =
        [
          `List
            [
-             text_annotation (W.generator w.own) resource_id "commenting"
-               "C16Xzw7e77tX-n7CHJ4ey" ~start:211 ~stop:221
+             text_annotation resource_id "commenting" "C16Xzw7e77tX-n7CHJ4ey"
+               ~start:211 ~stop:221
                ~prefix:
                  "beside the Rh\u{00f4}ne. Paragraph 1, sentence 3: the survey \
                   party recorded "
@@ -195,8 +192,8 @@ let tagging_partway (w : W.t) =
        [
          `List
            [
-             text_annotation (W.generator w.own) resource_id "tagging"
-               "uQhBVKeO0xajjHhBxV3fv" ~start:373 ~stop:390
+             text_annotation resource_id "tagging" "uQhBVKeO0xajjHhBxV3fv"
+               ~start:373 ~stop:390
                ~prefix:
                  "The program was na\u{00ef}ve by later standards, and London \
                   ignored it. "
@@ -248,8 +245,8 @@ let linking_partway (w : W.t) =
        [
          `List
            [
-             text_annotation (W.generator w.own) resource_id "linking"
-               "UiVoMJKkMBGb-pq3TP5e1" ~start:211 ~stop:221
+             text_annotation resource_id "linking" "UiVoMJKkMBGb-pq3TP5e1"
+               ~start:211 ~stop:221
                ~prefix:
                  "beside the Rh\u{00f4}ne. Paragraph 1, sentence 3: the survey \
                   party recorded "
@@ -298,8 +295,8 @@ let linking_last (w : W.t) =
        [
          `List
            [
-             text_annotation (W.generator w.own) resource_id "linking"
-               "fmelsDjChhC9dkXYrCyEE" ~start:0 ~stop:12
+             text_annotation resource_id "linking" "fmelsDjChhC9dkXYrCyEE"
+               ~start:0 ~stop:12
                ~suffix:
                  " published the first program in 1843 \u{2014} a method for \
                   computing Bernoulli"
@@ -418,9 +415,8 @@ let highlighting_last (w : W.t) =
        [
          `List
            [
-             text_annotation (W.generator w.own) resource_id "highlighting"
-               "luRRYETclpP6f4x3jG5pZ" ~start:23 ~stop:40
-               ~prefix:"Ada Lovelace published "
+             text_annotation resource_id "highlighting" "luRRYETclpP6f4x3jG5pZ"
+               ~start:23 ~stop:40 ~prefix:"Ada Lovelace published "
                ~suffix:
                  " in 1843 \u{2014} a method for computing Bernoulli numbers \
                   on the Analytical"

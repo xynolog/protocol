@@ -191,15 +191,16 @@ that is quiet has told the suite nothing the case has not read.
 | `malformed-reply` | C9 |
 | `claim-timeout` | C10 |
 | `checkpoint-read` | R2 |
-| `malformed-params` | C9, R3 |
+| `malformed-params` | C9, R3, L9 |
 | `lifecycle` | C1, R3, L1, L2, L3, L5, L6, L7 |
 | `anchored-job` | R3, L1, L2 |
-| `fail-will-retry`, `fail-final` | L4 |
+| `fail-will-retry` | L4, L9 |
+| `fail-final` | L4 |
 | `cancel` | X1, X2 |
 | `vitals` | V1 |
 | `stall` | L2, V2 |
-| `stop-while-held` | L8 |
-| `commit-acknowledged` | A1, A4, A6 |
+| `stop-while-held` | L8, L9 |
+| `commit-acknowledged` | L9, A1, A4, A6 |
 | `commit-empty` | A4, A6 |
 | `commit-ack-lost` | A5, A6 |
 | `commit-probe-refused`, `commit-probe-any-refusal`, `commit-probe-unreachable`, `commit-probe-peer-unavailable` | A5, A6 |

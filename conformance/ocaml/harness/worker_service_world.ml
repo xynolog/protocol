@@ -73,7 +73,7 @@ let anthropic_model : Anthropic.facts =
 
 (* An engine a case's worker runs: a provider and a model. An engine is no
    principal: the gateway names a worker by its account, and what a worker
-   states of an engine is its provider and model, and no name. *)
+   says of an engine is what it did a job with, never who did it. *)
 type engine = { provider : string; model : string }
 
 (* The engines the suite's workers run, two of each provider, so that a case
@@ -117,6 +117,7 @@ type commit = {
   committed_to : string;  (** The resource. *)
   committed_job : Yojson.Safe.t;
   annotations : Yojson.Safe.t list;
+  committed_with : Yojson.Safe.t;  (** The instrument the worker states. *)
   committed_by : Yojson.Safe.t;  (** The DID the gateway stamped it with. *)
 }
 
@@ -198,14 +199,39 @@ let domain kb = kb.world.kb.domain
 (* The DID the gateway names the worker by here: its account's. *)
 let did kb = Protocol.agent_did (domain kb) (Issuer.subject_of kb.client)
 
-(* The generator the worker states on what [engine] makes here. *)
-let generator ?(engine = List.hd ollama_engines) kb =
-  `Assoc
+(* What [job] is done with on [engine], as the worker states it
+   (WORKER-SERVICE.md G6): the engine's model, by its provider, at the
+   temperature it is asked at, which Anthropic is asked none, and, for a yield
+   job, at its length. *)
+let instrument ?(engine = List.hd ollama_engines) job =
+  let stated name otherwise =
+    match member name (member "params" job.running) with
+    | `Null -> otherwise
+    | value -> value
+  in
+  let detects = job.job_type = "mark" in
+  let settings =
+    (if engine.provider = "anthropic" then []
+     else
+       [
+         ( "temperature",
+           if detects then `Int 0 else stated "temperature" (`Float 0.7) );
+       ])
+    @
+    if detects then []
+    else
+      [
+        ( "maxTokens",
+          stated "maxTokens"
+            (`Int (Protocol.client_timing "generationStallAssumedTokensCount"))
+        );
+      ]
+  in
+  `List
     [
-      ("@type", str "Software");
-      ("@id", str (did kb));
-      ("provider", str engine.provider);
-      ("model", str engine.model);
+      `Assoc
+        ([ ("name", str engine.model); ("provider", str engine.provider) ]
+        @ if settings = [] then [] else [ ("settings", `Assoc settings) ]);
     ]
 
 (* What a worker's document says of this knowledge base: its domain, its
@@ -471,6 +497,7 @@ let answer kb (frame : Bus_stream.frame) =
           committed_to = resource_id;
           committed_job = member "jobId" payload;
           annotations;
+          committed_with = member "instrument" payload;
           committed_by = member "_userId" payload;
         }
       in
@@ -564,6 +591,7 @@ let kb_account kb =
            ("resourceId", str c.committed_to);
            ("jobId", c.committed_job);
            ("annotations", `List c.annotations);
+           ("instrument", c.committed_with);
            ("by", c.committed_by);
          ])
   in

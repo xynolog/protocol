@@ -268,6 +268,29 @@ let out_of_bound (w : World.t) =
         `Assoc [ ("resourceId", `String "res-1"); ("offset", `Int (-1)) ] );
     ]
 
+(* What the emitter says they did a thing with is theirs to say, and relayed
+   as it came. What no Instrument says is refused, a credential under its own
+   name among it, and nothing of it is relayed. *)
+let done_with (w : World.t) =
+  let token = World.person w "emitter" in
+  let watcher = watch w [ write ] in
+  let tag = Fresh.uuid () in
+  let emit instrument =
+    World.emit w token
+      (body write
+         ~payload:(`Assoc [ ("tag", `String tag); ("instrument", instrument) ]))
+  in
+  List.iter
+    (fun (refused : Instruments.refused) ->
+      let reply = emit refused.said in
+      refused_400 refused.why reply;
+      Instruments.holds_refusal refused.why refused reply.text)
+    (Instruments.refused ());
+  status "what an Instrument may say" 202 (emit Instruments.allowed);
+  let first = Bus_stream.frame watcher write ~matches:(marked "tag" tag) in
+  Check.equal "the first relayed" Instruments.allowed
+    (Check.at first.payload [ "instrument" ])
+
 let taken_and_refused (w : World.t) kind emit_with =
   let token = World.person w "emitter" in
   let found = Protocol.identifiers kind in
@@ -720,6 +743,11 @@ let tests implementations =
          "a request of the Librarian that is out of a bound its schema states \
           is refused with 400, and never reaches a Librarian"
          out_of_bound;
+       case
+         "what an act was done with is relayed as its emitter says it; what no \
+          Instrument says is refused with 400, naming the setting it is \
+          refused for and never what that held, and is not relayed"
+         done_with;
      ]
     @ List.map
         (fun ((kind, _, _) as carried) ->

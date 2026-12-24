@@ -12,19 +12,6 @@ open Case
 let markdown_job (w : W.t) =
   yield_job w.own ~source:case_source (params "yield-markdown")
 
-(* An upload's fields but [apart], and each of [apart] read as JSON. *)
-let fields_of (upload : Archivist_standin.upload) apart =
-  ( `Assoc
-      (List.filter_map
-         (fun (k, v) -> if List.mem k apart then None else Some (k, str v))
-         upload.fields),
-    List.map
-      (fun name ->
-        match List.assoc_opt name upload.fields with
-        | Some value -> Yojson.Safe.from_string value
-        | None -> failwith ("its upload has no field " ^ name))
-      apart )
-
 (* The ids the cases below work out are worked out by the table's rule: the
    suite's own reckoning is held to every case of it. *)
 let id_cases () =
@@ -105,7 +92,7 @@ let end_to_end (w : W.t) =
   in
   let upload = upload_of w in
   Check.equal "what it uploaded" (str content) (str upload.file);
-  let fields, read = fields_of upload [ "generator"; "entityTypes" ] in
+  let fields, read = fields_of upload [ "instrument"; "entityTypes" ] in
   Check.equal "its upload's fields"
     (`Assoc
        [
@@ -118,8 +105,8 @@ let end_to_end (w : W.t) =
          ("jobId", str job.id);
        ])
     fields;
-  Check.equal "its upload's generator and entity types"
-    (`List [ W.generator w.own; strs [ "Person" ] ])
+  Check.equal "what its upload says it was made with, and its entity types"
+    (`List [ W.instrument job; strs [ "Person" ] ])
     (`List read);
   Check.equal "who the gateway named its upload's principal"
     (str (W.did w.own))
@@ -152,7 +139,7 @@ let end_to_end (w : W.t) =
       ]
   in
   let citation start stop exact =
-    text_annotation (W.generator w.own) yielded "linking"
+    text_annotation yielded "linking"
       (annotation_id_of ~body:cited yielded "linking"
          (str (Printf.sprintf "%d:%d:%s" start stop exact)))
       ~start ~stop ~body:cited exact
@@ -164,6 +151,7 @@ let end_to_end (w : W.t) =
            [
              ("resourceId", str case_source);
              ("jobId", str job.id);
+             done_with job;
              ( "annotations",
                `List
                  [
@@ -176,7 +164,6 @@ let end_to_end (w : W.t) =
                            (annotation_id_of ~body:linked case_source "linking"
                               (str "")) );
                        ("motivation", str "linking");
-                       ("generator", W.generator w.own);
                        ("target", `Assoc [ ("source", str case_source) ]);
                        ("body", linked);
                      ];
@@ -186,6 +173,7 @@ let end_to_end (w : W.t) =
            [
              ("resourceId", str yielded);
              ("jobId", str job.id);
+             done_with job;
              ( "annotations",
                `List
                  [
@@ -244,7 +232,7 @@ let anchored (w : W.t) =
     identified job (("annotationId", annotation_id) :: members)
   in
   Check.equal "its start"
-    (`List [ anchored [] ])
+    (`List [ anchored [ done_with job ] ])
     (`List (W.payloads served "job:start"));
   (* The annotation asked for the resource, so no other link is made, and
      with nothing cited nothing is committed. *)
@@ -259,7 +247,7 @@ let anchored (w : W.t) =
   expect_commits_count w 0;
   let upload = upload_of w in
   Check.equal "what it uploaded" (str written) (str upload.file);
-  let fields, read = fields_of upload [ "generator" ] in
+  let fields, made_with = fields_of upload [ "instrument" ] in
   Check.equal "its upload's fields"
     (`Assoc
        [
@@ -272,9 +260,9 @@ let anchored (w : W.t) =
          ("jobId", str job.id);
        ])
     fields;
-  Check.equal "its upload's generator"
-    (`List [ W.generator w.own ])
-    (`List read);
+  Check.equal "what its upload says it was made with"
+    (`List [ W.instrument job ])
+    (`List made_with);
   let said percentage message =
     anchored
       [
@@ -438,7 +426,7 @@ let cites_passages (w : W.t) =
   in
   let citation start stop exact passage =
     let body = body passage in
-    text_annotation (W.generator w.own) upload.resource_id "linking"
+    text_annotation upload.resource_id "linking"
       (annotation_id_of ~body upload.resource_id "linking"
          (str (Printf.sprintf "%d:%d:%s" start stop exact)))
       ~start ~stop ~body exact

@@ -385,8 +385,8 @@ let runs_on_its_engine (w : W.t) =
         ]
       w
   in
-  ignore (settled served highlights : Yojson.Safe.t);
-  ignore (settled served comments : Yojson.Safe.t);
+  ignore (settled ~engine:first served highlights : Yojson.Safe.t);
+  ignore (settled ~engine:second served comments : Yojson.Safe.t);
   (* Each claim was answered with the job its filters take, and every claim
      was the one agent's. *)
   Check.equal "the claims answered"
@@ -445,8 +445,8 @@ let runs_on_its_engine (w : W.t) =
        (List.map
           (fun (body, _) -> member "model" body)
           (Dynarray.to_list (asked second.model))));
-  (* Everything said of a job was said by the agent, and what it made names
-     the agent and the engine that made it. *)
+  (* Everything said of a job was said by the agent, and says it was done with
+     the engine it was handed to. *)
   let commits_of (job : W.job) =
     List.filter
       (fun (c : W.commit) -> c.committed_job = str job.id)
@@ -466,7 +466,7 @@ let runs_on_its_engine (w : W.t) =
            (List.sort_uniq compare
               (List.map (fun (e : W.emitted) -> by_of e.emitted_by) said)));
       Check.equal ("the start of " ^ job.id)
-        (`List [ identity job ])
+        (`List [ identified job [ done_with ~engine job ] ])
         (`List
            (List.filter
               (fun p -> member "jobId" p = str job.id)
@@ -476,25 +476,17 @@ let runs_on_its_engine (w : W.t) =
         ("who committed for " ^ job.id)
         (`List [ did ])
         (`List (List.map (fun (c : W.commit) -> c.committed_by) commits));
-      let made =
-        Yojson.Safe.Util.to_list
-          (without_created
-             (`List
-                (first_of ("it committed nothing for " ^ job.id) commits)
-                  .annotations))
-      in
       Check.equal
-        ("the generators of what it made for " ^ job.id)
-        (`List [ W.generator ~engine w.own ])
-        (`List (List.map (member "generator") made)))
+        ("what it says it committed for " ^ job.id ^ " with")
+        (`List [ W.instrument ~engine job ])
+        (`List (List.map (fun (c : W.commit) -> c.committed_with) commits)))
     [ (highlights, first); (comments, second) ];
   Check.equal "what it made for its highlights"
     (`List
        [
-         text_annotation
-           (W.generator ~engine:first w.own)
-           highlights.resource_id "highlighting" "6Sa0pcDOQxgkzQu8ZFUzD"
-           ~start:23 ~stop:40 ~prefix:"Ada Lovelace published "
+         text_annotation highlights.resource_id "highlighting"
+           "6Sa0pcDOQxgkzQu8ZFUzD" ~start:23 ~stop:40
+           ~prefix:"Ada Lovelace published "
            ~suffix:
              " in 1843 \u{2014} a method for computing Bernoulli numbers on \
               the Analytical"

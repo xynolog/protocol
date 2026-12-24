@@ -149,8 +149,8 @@ let by_code_points (w : W.t) =
   (* A selector's offsets count code points from the start of the text, and
      so do the 64 of a prefix and of a suffix. An id is of those offsets. *)
   let highlight id ~start ~stop ~prefix ~suffix exact =
-    text_annotation (W.generator w.own) resource_id "highlighting" id ~start
-      ~stop ~prefix ~suffix exact
+    text_annotation resource_id "highlighting" id ~start ~stop ~prefix ~suffix
+      exact
   in
   Check.equal "what it committed"
     (`List
@@ -288,8 +288,7 @@ let comments_by_code_points (w : W.t) =
   expect_generations w.ollama [ generation model "code-points-commenting" ];
   expect_shows w [ model ];
   let commented id ~start ~stop ~prefix ~suffix exact said =
-    text_annotation (W.generator w.own) resource_id "commenting" id ~start ~stop
-      ~prefix ~suffix
+    text_annotation resource_id "commenting" id ~start ~stop ~prefix ~suffix
       ~body:(comment ~language:"en" said)
       exact
   in

@@ -10,12 +10,6 @@ open Case
 let text = "A worker reads this and marks it up.\n"
 let whole ?extra = whole ?extra text
 
-(* Wait for the first event of [id]'s stream that [matches] accepts. *)
-let recorded w id what matches =
-  ignore
-    (Run.eventually what 10.0 (fun () -> List.find_opt matches (A.stored w id))
-      : Yojson.Safe.t)
-
 let completed_as verb event =
   of_type "job:completed" event
   && Check.at event [ "payload"; "jobType" ] = str verb
@@ -57,11 +51,7 @@ let job_frame id job_id job_type members =
 
 (* Who a worker's write on a job for [requester] is attributed to. *)
 let attributed (requester : A.client) (worker : A.client) =
-  [
-    ("creator", `Assoc [ ("@type", str "Person"); ("@id", str requester.did) ]);
-    ("generator", `Assoc [ ("@type", str "Software"); ("@id", str worker.did) ]);
-    ("wasAttributedTo", `List [ named requester.did; named worker.did ]);
-  ]
+  attributed (person requester.did) (software worker.did)
 
 let marks_added w id = List.filter (of_type "mark:added") (A.stored w id)
 
@@ -319,24 +309,25 @@ let annotations_attributed w =
   let requester = A.person w "requester" in
   let id, job_id = assigned w worker requester in
   let batch = [ whole id "worker"; whole id "marks" ] in
+  (* Who the worker is, the record says of its DID; which model it asked, the
+     worker says, and the record keeps the two apart. *)
+  let instrument =
+    made_with "gemma2:27b" ~settings:[ ("temperature", `Int 0) ]
+  in
   Check.equal "the commit"
     (`Assoc [ ("persisted", `Int 2); ("annotationIds", ids batch) ])
-    (A.ask worker "mark:commit" (commit ~job_id id batch));
+    (A.ask worker "mark:commit"
+       (said_with instrument (commit ~job_id id batch)));
   let recorded = marks_added w id in
   Check.equal "the annotations recorded" (`Int 2) (`Int (List.length recorded));
   List.iter
     (fun event ->
-      Check.equal "the event's userId" (str worker.did)
-        (Check.at event [ "userId" ]);
-      let annotation = Check.at event [ "payload"; "annotation" ] in
-      Check.like "the annotation"
-        (`Assoc (attributed requester worker))
-        annotation;
-      (* The worker supplied no generator, and its DID says who it is and
-         nothing it runs. *)
-      List.iter
-        (fun said -> lacks "the annotation" annotation [ "generator"; said ])
-        [ "name"; "provider"; "model" ])
+      Check.matching "the event"
+        [ ("userId", str worker.did); ("instrument", instrument) ]
+        event;
+      Check.matching "the annotation"
+        (attributed requester worker)
+        (Check.at event [ "payload"; "annotation" ]))
     recorded
 
 let refused_writes w =
@@ -365,44 +356,6 @@ let refused_writes w =
   Check.equal "the stream's length" (`Int before)
     (`Int (List.length (A.stored w id)))
 
-let generators w =
-  let worker = A.worker w "generator" in
-  let requester = A.person w "requester" in
-  let id, job_id = assigned w worker requester in
-  let stranger =
-    `Assoc
-      [
-        ("@type", str "Software");
-        ("@id", str (Protocol.agent_did w.A.world.kb.domain "someone-else"));
-        ("name", str "conformance someone-else");
-        ("provider", str "conformance");
-        ("model", str "someone-else");
-      ]
-  in
-  let refusal = refusal ~channel:"mark:commit" in
-  Check.equal "the refusal of a generator that is not the executor"
-    (str
-       (refusal "generator-not-executor"
-          [
-            ("generator", A.string_member "@id" stranger);
-            ("executor", worker.did);
-          ]))
-    (str
-       (A.refused worker "mark:commit"
-          (commit ~job_id id
-             [ whole id "worker" ~extra:[ ("generator", stranger) ] ])));
-  Check.equal "the refusal of a generator from a person"
-    (str (refusal "executor-not-software" [ ("executor", requester.did) ]))
-    (str
-       (A.refused requester "mark:commit"
-          (commit id [ whole id "worker" ~extra:[ ("generator", stranger) ] ])));
-  let many =
-    whole id "worker" ~extra:[ ("generator", `List [ stranger; stranger ]) ]
-  in
-  Check.equal "the refusal of a multi-agent generator"
-    (str (refusal "multi-agent-annotation" [ ("annotationId", id_of many) ]))
-    (str (A.refused worker "mark:commit" (commit ~job_id id [ many ])))
-
 let generated_attributed w =
   let worker = A.worker w "writer" in
   let requester = A.person w "requester" in
@@ -422,24 +375,15 @@ let generated_attributed w =
          content)
   in
   let created = List.hd (A.stored w generated) in
-  Check.like "the generated resource's record"
-    (`Assoc
-       [
-         ("type", str "yield:created");
-         ("userId", str worker.did);
-         ( "payload",
-           `Assoc
-             (("contentChecksum", str (A.sha256 content))
-             :: attributed requester worker) );
-       ])
+  Check.matching "the generated resource's record"
+    [ ("type", str "yield:created"); ("userId", str worker.did) ]
     created;
+  Check.matching "the record's payload"
+    (("contentChecksum", str (A.sha256 content)) :: attributed requester worker)
+    (Check.at created [ "payload" ]);
   let resource = Check.at (view w generated) [ "resource" ] in
-  Check.like "the generated resource"
-    (`Assoc
-       [
-         ("generator", named worker.did);
-         ("wasAttributedTo", `List [ named requester.did; named worker.did ]);
-       ])
+  Check.matching "the generated resource"
+    (List.remove_assoc "creator" (attributed requester worker))
     resource;
   (* Its record names the job, and the resource it was generated from, with
      no annotation named. *)
@@ -503,8 +447,8 @@ let annotations_on_made w =
     (fun event ->
       Check.equal "the event's userId" (str worker.did)
         (Check.at event [ "userId" ]);
-      Check.like "the annotation"
-        (`Assoc (attributed requester worker))
+      Check.matching "the annotation"
+        (attributed requester worker)
         (Check.at event [ "payload"; "annotation" ]))
     recorded
 
@@ -608,9 +552,6 @@ let tests implementations =
           "refuses a worker's write that cites no job, a job never assigned, \
            or a job another holds"
           refused_writes;
-        case
-          "refuses a generator that is not the executor, and one from a person"
-          generators;
         case
           "attributes a generated resource to whoever the generation was \
            assigned for"

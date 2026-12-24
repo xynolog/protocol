@@ -343,7 +343,6 @@ let expect_citation (w : W.t) yielded claim annotation =
                    (Printf.sprintf "%d:%d:%s" claim.start claim.stop claim.exact)))
          );
          ("motivation", str "linking");
-         ("generator", W.generator w.own);
          ( "target",
            `Assoc [ ("type", str "SpecificResource"); ("source", str yielded) ]
          );
@@ -414,6 +413,7 @@ let end_to_end (w : W.t) =
   Check.equal "when its PDF says it was made"
     (strs [ "D:20231114221320" ])
     (strs (made_at upload.file));
+  let fields, made_with = fields_of upload [ "instrument" ] in
   Check.equal "its upload's fields"
     (`Assoc
        [
@@ -425,9 +425,10 @@ let end_to_end (w : W.t) =
          ("generationPrompt", str "Write one section.");
          ("jobId", str job.id);
        ])
-    (`Assoc
-       (List.filter (fun (k, _) -> k <> "generator") upload.fields
-       |> List.map (fun (k, v) -> (k, str v))));
+    fields;
+  Check.equal "what its upload says it was made with"
+    (`List [ W.instrument job ])
+    (`List made_with);
   (* Each claim where the page has it; of the two places that read "never
      built", the one that was cited. *)
   expect_cited w served [ first_program; source_name; two_lines; never_built ];

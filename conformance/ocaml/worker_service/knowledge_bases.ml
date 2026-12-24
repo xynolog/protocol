@@ -268,7 +268,7 @@ let runs_each_job (w : W.t) =
   List.iter2
     (fun ((kb : W.kb), engine) (job : W.job) ->
       let at = W.at served kb in
-      ignore (settled at job : Yojson.Safe.t);
+      ignore (settled ~engine at job : Yojson.Safe.t);
       (* It was claimed there, as the agent there, and everything said of it
          was said there, by that agent. *)
       Check.equal
@@ -290,7 +290,8 @@ let runs_each_job (w : W.t) =
         (`List
            (List.sort_uniq compare
               (List.map (fun (e : W.emitted) -> by_of e.emitted_by) said)));
-      (* What it made names the agent by its DID there, and the engine. *)
+      (* What it made there it committed as the agent there, and says it made
+         with the engine there. *)
       let commits = Dynarray.to_list kb.commits in
       Check.equal
         ("what it committed at " ^ W.domain kb)
@@ -306,12 +307,9 @@ let runs_each_job (w : W.t) =
                   [ ("by", c.committed_by); ("resourceId", str c.committed_to) ])
               commits));
       Check.equal
-        ("the generator of what it made at " ^ W.domain kb)
-        (`List [ W.generator ~engine kb ])
-        (`List
-           (List.map
-              (fun a -> member "generator" a)
-              (List.hd commits).annotations)))
+        ("what it says it made it with at " ^ W.domain kb)
+        (`List [ W.instrument ~engine job ])
+        (`List (List.map (fun (c : W.commit) -> c.committed_with) commits)))
     [ (w.own, here); (second, there) ]
     jobs;
   Check.equal "the models asked"
@@ -443,7 +441,7 @@ let other_kept (w : W.t) served second (held : W.job) =
        (List.map (fun (s : W.opened) -> `Bool s.closed) (W.streams at_second)));
   held_is "the job the other holds" held (List.nth (states served) 1);
   Ollama.release w.ollama "[]";
-  ignore (settled at_second held : Yojson.Safe.t)
+  ignore (settled ~engine:there at_second held : Yojson.Safe.t)
 
 let stream_drops (w : W.t) =
   let second = W.second w in

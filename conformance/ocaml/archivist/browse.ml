@@ -347,7 +347,11 @@ let system_is_no_resource (w : A.t) =
     (A.http w ~route:"/resources/{id}/jsonld" "GET"
        (A.resource_path A.system "/jsonld"))
 
-let attributed described = Check.at described [ "resource"; "wasAttributedTo" ]
+(* Who a resource described shows it is by, each as an agent. *)
+let by described =
+  `List
+    (Check.at described [ "resource"; "generator" ]
+    :: Check.list described [ "resource"; "wasAttributedTo" ])
 
 let first_agent (reader : A.client) id =
   Check.at
@@ -405,13 +409,14 @@ let names_person (w : A.t) =
     `Assoc
       [ ("@type", str "Person"); ("@id", str lovelace.did); ("name", name) ]
   in
-  Check.equal "the resource's attribution" (`List [ named ])
-    (attributed (A.ask reader "browse:resource-requested" (on id)));
+  Check.equal "who the resource is by"
+    (`List [ named; named ])
+    (by (A.ask reader "browse:resource-requested" (on id)));
   Check.equal "the first event's agent" named (first_agent reader id);
   (* The log holds the event as recorded: no name in it. *)
-  Check.equal "the attribution recorded"
-    (`List [ `Assoc [ ("@type", str "Person"); ("@id", str lovelace.did) ] ])
-    (Check.at (List.hd (A.stored w id)) [ "payload"; "wasAttributedTo" ])
+  Check.matching "who the record says it is by"
+    (attributed (person lovelace.did) (person lovelace.did))
+    (Check.at (List.hd (A.stored w id)) [ "payload" ])
 
 let names_agent (w : A.t) =
   let agent = A.sidecar w "names-itself" in
@@ -442,13 +447,14 @@ let names_agent (w : A.t) =
         ("name", str "The Indexer");
       ]
   in
-  Check.equal "the resource's attribution" (`List [ named ])
-    (attributed (A.ask reader "browse:resource-requested" (on id)));
+  Check.equal "who the resource is by"
+    (`List [ named; named ])
+    (by (A.ask reader "browse:resource-requested" (on id)));
   Check.equal "the first event's agent" named (first_agent reader id);
   (* The log holds the event as recorded: no name in it. *)
-  Check.equal "the attribution recorded"
-    (`List [ `Assoc [ ("@type", str "Software"); ("@id", str agent.did) ] ])
-    (Check.at (List.hd (A.stored w id)) [ "payload"; "wasAttributedTo" ])
+  Check.matching "who the record says it is by"
+    (attributed (software agent.did) (software agent.did))
+    (Check.at (List.hd (A.stored w id)) [ "payload" ])
 
 let profiles_asked (w : A.t) =
   let lovelace = A.person w "lovelace-asked" in

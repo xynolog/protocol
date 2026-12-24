@@ -66,8 +66,16 @@ let never_given () =
   fails "a step that gives one" "what a step expects" (fun () ->
       Bindings.resolve (Bindings.create ()) origin)
 
+(* The same JSON, each object's members the other way round. *)
+let rec turned : Yojson.Safe.t -> Yojson.Safe.t = function
+  | `Assoc members ->
+      `Assoc (List.rev_map (fun (key, value) -> (key, turned value)) members)
+  | `List items -> `List (List.map turned items)
+  | other -> other
+
 (* The corpus's own upload, as the runner reads the step that expects it: an
-   origin written otherwise than the case writes it is the same origin. *)
+   origin or an instrument written otherwise than the case writes it is the
+   same one. *)
 let expected_of_an_upload () =
   let case =
     List.find
@@ -99,13 +107,21 @@ let expected_of_an_upload () =
         resource_id = "a-resource";
       }
   in
-  let stated =
+  let fields =
     match List.assoc "fields" (Option.get with_) with
-    | `Assoc fields ->
-        List.filter_map
-          (function name, `String text -> Some (name, text) | _ -> None)
-          fields
+    | `Assoc fields -> fields
     | _ -> failwith "the step's fields are no object"
+  in
+  let stated =
+    List.filter_map
+      (function name, `String text -> Some (name, text) | _ -> None)
+      fields
+  in
+  let instrument =
+    match List.assoc "instrument" fields with
+    | `Assoc [ ("$json", used) ] ->
+        ("instrument", Yojson.Safe.to_string (turned used))
+    | _ -> failwith "the step expects no instrument as JSON"
   in
   let origin learned =
     ( "originatedFrom",
@@ -113,10 +129,17 @@ let expected_of_an_upload () =
         {|{ "learned": "%s", "address": "https:\/\/example.org\/pictures?name=every" }|}
         learned )
   in
-  check "the upload the case expects" (held (stated @ [ origin "given" ]) = None);
+  check "the upload the case expects"
+    (held (stated @ [ origin "given"; instrument ]) = None);
   check "an address learned another way"
-    (held (stated @ [ origin "read" ]) <> None);
-  check "an upload that says nothing of its origin" (held stated <> None)
+    (held (stated @ [ origin "read"; instrument ]) <> None);
+  check "an upload that says nothing of its origin"
+    (held (stated @ [ instrument ]) <> None);
+  check "an upload made with something else"
+    (held (stated @ [ origin "given"; ("instrument", {|[{"name":"A pen"}]|}) ])
+    <> None);
+  check "an upload that says nothing of what made it"
+    (held (stated @ [ origin "given" ]) <> None)
 
 let tests =
   [
@@ -127,7 +150,8 @@ let tests =
       "refuses JSON text of another value, and what is not JSON text"
       another_value;
     Testo.create ~category:[ "values" ]
-      "holds an SDK's upload to the origin its case expects, however written"
+      "holds an SDK's upload to the origin and the instrument its case \
+       expects, however written"
       expected_of_an_upload;
     Testo.create ~category:[ "values" ] "binds a variable met within JSON text"
       binds_within;

@@ -27,8 +27,8 @@ let linking_job (w : W.t) name metadata =
 let place_asked () =
   [ generation model "linking-place"; generation model "linking-place-count" ]
 
-let london_after_engine generator resource_id id =
-  text_annotation generator resource_id "linking" id ~start:158 ~stop:164
+let london_after_engine resource_id id =
+  text_annotation resource_id "linking" id ~start:158 ~stop:164
     ~prefix:
       "on the Analytical Engine.\n\nCharles Babbage designed the engine in "
     ~suffix:
@@ -49,7 +49,7 @@ let completion_of ?(errors = []) n job ~found ~persisted =
 
 let expect_start served n job =
   Check.equal "its start"
-    (`List [ of_attempt n job [] ])
+    (`List [ of_attempt n job [ done_with job ] ])
     (`List (W.payloads served "job:start"))
 
 let at_cursor (w : W.t) =
@@ -92,20 +92,11 @@ let at_cursor (w : W.t) =
         (not (Re.execp (Re.compile (Re.str "marker 205")) prompt)))
     w.ollama.generations;
   (* Nothing the earlier attempt committed is committed again. *)
-  let generator = W.generator w.own in
   Check.equal "what it committed"
     (`List
        [
-         `List
-           [
-             marker_highlight generator resource_id "kt2ObciadyGT8niATrisW" 502
-               2055;
-           ];
-         `List
-           [
-             marker_highlight generator resource_id "FfDja00V2TxfmuDTppb2d" 701
-               2937;
-           ];
+         `List [ marker_highlight resource_id "kt2ObciadyGT8niATrisW" 502 2055 ];
+         `List [ marker_highlight resource_id "FfDja00V2TxfmuDTppb2d" 701 2937 ];
        ])
     (batches served);
   let at next ~found ~emitted =
@@ -237,22 +228,21 @@ let finished_by_cursor (w : W.t) =
   expect_start served 2 job;
   (* The finished type is not asked about again. *)
   expect_generations w.ollama (place_asked ());
-  let generator = W.generator w.own in
   Check.equal "what it committed"
     (`List
        [
          `List
            [
-             london_after_engine generator resource_id "T2TKs0Jg-PQWeqox5fGnh";
-             text_annotation generator resource_id "linking"
-               "Xkpj1ubZZRS5i6pmLeXW0" ~start:354 ~stop:360
+             london_after_engine resource_id "T2TKs0Jg-PQWeqox5fGnh";
+             text_annotation resource_id "linking" "Xkpj1ubZZRS5i6pmLeXW0"
+               ~start:354 ~stop:360
                ~prefix:
                  "claim for a century.\n\n\
                   The program was na\u{00ef}ve by later standards, and "
                ~suffix:" ignored it. London was wrong.\n" ~body:(entity "Place")
                "London";
-             text_annotation generator resource_id "linking"
-               "MuYzJyXJorvNj5mhK1Ryw" ~start:373 ~stop:379
+             text_annotation resource_id "linking" "MuYzJyXJorvNj5mhK1Ryw"
+               ~start:373 ~stop:379
                ~prefix:
                  "The program was na\u{00ef}ve by later standards, and London \
                   ignored it. "
@@ -317,14 +307,7 @@ let ended_named_finished (w : W.t) =
   (* Nothing is asked about the type that has no text left. *)
   expect_generations w.ollama (place_asked ());
   Check.equal "what it committed"
-    (`List
-       [
-         `List
-           [
-             london_after_engine (W.generator w.own) resource_id
-               "NqihZbhiWq88D2HD70JAq";
-           ];
-       ])
+    (`List [ `List [ london_after_engine resource_id "NqihZbhiWq88D2HD70JAq" ] ])
     (batches served);
   (* The type is named finished before anything is committed, with the
      cursor the job was claimed with. *)
@@ -390,8 +373,8 @@ let unit_at_end (w : W.t) =
        [
          `List
            [
-             text_annotation (W.generator w.own) resource_id "tagging"
-               "mX0u-GJ2Asq1XSaDxTpYB" ~start:267 ~stop:305
+             text_annotation resource_id "tagging" "mX0u-GJ2Asq1XSaDxTpYB"
+               ~start:267 ~stop:305
                ~prefix:
                  "argued that the engine could manipulate symbols as well as \
                   numbers; "

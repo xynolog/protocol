@@ -80,7 +80,8 @@ their order.
 - **The graph it builds** ([`record.ml`](record.ml)): a person's highlight, a
   reference bound to another resource and tagged, and work a person asked a
   worker for, each held to what the graph is to hold of the Archivist's view;
-  who each is by, the software that made it, and when it was changed; a
+  who each is by, who made it and what they said they made it with, nobody by
+  a name, and when it was changed; a
   resource's date and attribution; a resource followed through archiving, its
   entity types and an annotation's removal; how far it says it has taken each
   resource's stream; and that its own reconcile finds nothing to repair in a

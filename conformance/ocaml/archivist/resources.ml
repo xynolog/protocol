@@ -89,7 +89,6 @@ let uploaded w =
   let at = A.string_member "timestamp" event in
   Check.that ("the event's timestamp: " ^ at) (Check.matches_re timestamp at);
   let payload = Check.at event [ "payload" ] in
-  let ada_as_person = `Assoc [ ("@type", str "Person"); ("@id", str ada) ] in
   Check.like "the event's payload"
     (`Assoc
        [
@@ -101,12 +100,10 @@ let uploaded w =
          ("entityTypes", typed);
          ("language", str "en");
          ("isDraft", `Bool false);
-         ("creator", ada_as_person);
-         ("wasAttributedTo", `List [ ada_as_person ]);
        ])
     payload;
-  Check.that "the payload carries no generator"
-    (Protocol.at payload [ "generator" ] = None);
+  let by_ada = attributed (person ada) (person ada) in
+  Check.matching "who is behind it" by_ada payload;
   Check.that "the payload carries no origin"
     (Protocol.at payload [ "originatedFrom" ] = None);
   Check.that "the event carries no correlationId"
@@ -148,6 +145,9 @@ let uploaded w =
              ] );
        ])
     (Check.at view [ "resource" ]);
+  Check.matching "who the view's resource shows it is by"
+    (List.remove_assoc "creator" by_ada)
+    (Check.at view [ "resource" ]);
   (* The index answers which resource is at the URI. *)
   Check.equal "the storage-uri entry" (uri_entry uri id)
     (Option.get (A.storage_uri_entry w uri));
@@ -163,6 +163,41 @@ let uploaded w =
     (`Int
        (List.length
           (List.filter of_it (A.facts ~type_:"yield:created" watcher))))
+
+(* Who is behind a resource is whoever sent it, whatever they send: a form
+   that names somebody else, and a command that does. *)
+let not_as_it_says (w : A.t) =
+  let ada = A.person w "ada" in
+  let other = person (World.person_did w.world "someone-else") in
+  let said = attributed other other in
+  let content = "sent by one, and said to be another's\n" in
+  let uploaded =
+    A.created w ada.did
+      (List.map (fun (name, who) -> (name, Yojson.Safe.to_string who)) said
+      @ fields "Said in a form" "file://docs/said-in-a-form.md")
+      content
+  in
+  let uri = "file://docs/said-in-a-command.md" in
+  A.write w uri content;
+  let created =
+    A.string_member "resourceId"
+      (A.ask ada "yield:create"
+         (`Assoc
+            ([
+               ("name", str "Said in a command");
+               ("storageUri", str uri);
+               ("contentChecksum", str (A.sha256 content));
+               ("byteSize", `Int (String.length content));
+               ("format", str "text/markdown");
+             ]
+            @ said)))
+  in
+  List.iter
+    (fun id ->
+      Check.matching "who is behind it"
+        (attributed (person ada.did) (person ada.did))
+        (Check.at (List.hd (A.stored w id)) [ "payload" ]))
+    [ uploaded; created ]
 
 (* A resource whose uploader stated the address it came from. Each way of
    learning it is recorded as stated, of an address of any scheme, and new
@@ -420,8 +455,6 @@ let unrecordable w =
     [
       ("entityTypes", List.hd (entity_types 1));
       ("entityTypes", {|{"a":1}|});
-      ("generator", "not json");
-      ("generator", {|{"name":"x"}|});
       ("originatedFrom", "https://example.org/page");
       ("originatedFrom", {|{"address":"https://example.org/page"}|});
       ("originatedFrom", {|{"learned":"given"}|});
@@ -757,6 +790,8 @@ let tests implementations =
   with_archivist implementations "a resource"
     [
       case "is stored, recorded and published by an upload" uploaded;
+      case "is attributed to whoever sent it, whoever they say it is by"
+        not_as_it_says;
       case
         "records the address it came from and how that was learned, as its \
          uploader stated them, and keeps them through new content"

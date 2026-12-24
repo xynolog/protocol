@@ -49,10 +49,11 @@ let end_to_end (w : W.t) =
            [
              ("resourceId", str resource_id);
              ("jobId", str job.id);
+             done_with job;
              ( "annotations",
                `List
                  [
-                   text_annotation (W.generator w.own) resource_id "assessing"
+                   text_annotation resource_id "assessing"
                      "IR7o6S29Rwezi-MGHsfyL" ~start:267 ~stop:305
                      ~prefix:
                        "argued that the engine could manipulate symbols as \
