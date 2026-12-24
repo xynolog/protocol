@@ -72,6 +72,16 @@ Keep commands out of identifiers. Define interactions and representation transfe
 
 **A link names what it links to, and never acts.** `xyno:did:web:example.org:my-kb` is the knowledge base `did:web:example.org:my-kb`, `…/resources/<id>` after it one of its resources, and `…/annotations/<id>` after that one of the resource's annotations. It names a knowledge base by its permanent identity, so it means the same on every machine, and it says nothing of where a copy of one runs. **[`definitions/tables/identifiers/link_cases.ml`](../definitions/tables/identifiers/link_cases.ml)** states how every link is written and read.
 
+## Media independence
+
+**No document format is privileged.** A resource has an identity independent of its media type. A participant can cite a PDF or a photograph directly, without creating a Markdown note to stand for it. The knowledge base records annotations and bindings separately from the source bytes.
+
+The eight verbs keep their meaning across media. For example, [Mark](flows/MARK.md) can highlight a sentence in Markdown, a passage on a PDF page or a region of a photograph. The [selector](W3C-SELECTORS.md) changes with the medium. Markdown uses text offsets and a quotation, a PDF uses page geometry, and a JPEG uses image coordinates. In each case the record identifies the target and the participant who made the assertion.
+
+Keep admission separate from capabilities. Every type in the [media type registry](../definitions/tables/media_types/registry.ml) can be uploaded, stored, named and retrieved. The registry declares rendering, anchoring, text extraction, authoring and generation separately. A recording can be cited even when a client has no player and the protocol defines no way to anchor a comment to a time span.
+
+When adding support for a medium, declare its capabilities in the registry and extend the relevant contracts and conformance cases. A new way to select a passage belongs in the anchoring model. It leaves the resource identifier and the meaning of Mark unchanged.
+
 ## One authority, generated clients
 
 The bus is not defined in prose. The bus registry is its machine-readable authority, written in **[`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml)**: every channel, the schema of what it carries, the request and reply channels of every operation, which channels are events of the record, who receives each, and the payload field a relayed frame's trace rides in. [CHANNELS.md](CHANNELS.md) is the readable inventory.

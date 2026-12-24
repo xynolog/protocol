@@ -66,6 +66,8 @@ Each of these is appended to the event log and delivered to clients:
 
 ## Media types
 
+[Media independence](../README.md#media-independence) means a resource can enter the record even when no viewer can render it.
+
 What can be uploaded, authored and generated is declared per media type in [`definitions/tables/media_types/registry.ml`](../../definitions/tables/media_types/registry.ml). Any listed type can be uploaded. Generation targets the types the registry marks `generatable`. See [Media Types](https://github.com/xynolog/docs/blob/main/architecture/MEDIA-TYPES.md).
 
 ## Example

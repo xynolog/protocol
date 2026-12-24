@@ -5,6 +5,10 @@
 The cross-implementation contracts shared by the Xynolog SDKs, services,
 CLI, Desktop app, and independent implementations.
 
+[Media independence](contract/README.md#media-independence) lets a knowledge
+base hold resources in their original formats and record annotations and
+bindings separately from the source bytes.
+
 The [xyno URI scheme draft](drafts/xyno-uri.md) proposes a link format and
 a provisional IANA registration.
 
