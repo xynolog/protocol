@@ -15,14 +15,5 @@ let v =
                () );
            Instrument.on_command;
            ("resourceId", Author.schema ~ref_:(Author.ref Resource_id.v) ());
-           ( "storageUri",
-             Author.schema
-               ~description:
-                 "Optional: where the resource's bytes are expected to be. \
-                  When present the handler VERIFIES the file exists and fails \
-                  loudly if it does not, rather than succeeding as a no-op. An \
-                  instruction, not a copy of the stored fact (that lives on \
-                  the display). Working-tree URI, only file:// is supported."
-               ~type_:[ String ] () );
          ]
        ~required:[ "resourceId" ] ())

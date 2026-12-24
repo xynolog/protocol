@@ -671,8 +671,7 @@ let v =
                 {
                   key = "git.command";
                   only = None;
-                  values =
-                    Some [ String "add"; String "rm"; String "rev-parse" ];
+                  values = Some [ String "add"; String "rev-parse" ];
                 };
               ];
           };

@@ -68,16 +68,12 @@ let carried (otlp : Otlp.t) name key value =
 
 let bus_spans { aw = w; otlp } =
   let owner = A.person w "owner" in
-  let uri = "file://observed/a.md" in
   let id =
     A.created w owner.did
-      [ ("name", "Observed"); ("storageUri", uri) ]
+      (fields "Observed" "file://observed/a.md")
       "observed\n"
   in
-  ignore
-    (A.ask owner "mark:archive"
-       (`Assoc [ ("resourceId", str id); ("storageUri", str uri) ])
-      : Yojson.Safe.t);
+  ignore (A.ask owner "mark:archive" (on id) : Yojson.Safe.t);
   ignore (A.ask owner "browse:kb-requested" (`Assoc []) : Yojson.Safe.t);
   let service = Protocol.default_service_name Archivist in
   List.iter

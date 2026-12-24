@@ -244,8 +244,6 @@ let v =
                 "yield:clone-persist";
                 "yield:update";
                 "yield:clone-create";
-                "mark:archive";
-                "mark:unarchive";
               ];
             code = None;
             situation =
@@ -260,8 +258,6 @@ let v =
                 "yield:clone-persist";
                 "yield:update";
                 "yield:clone-create";
-                "mark:archive";
-                "mark:unarchive";
               ];
             code = None;
             situation =
@@ -290,15 +286,6 @@ let v =
                {actual}...\n\
                The file on disk differs from the recorded checksum. Has it \
                been modified since staging?";
-          };
-          {
-            name = "unarchive-without-file";
-            operations = [ "mark:unarchive" ];
-            code = None;
-            situation =
-              "A `mark:unarchive` naming a storage URI with no file at it: \
-               `{uri}` is the URI.";
-            message = "Cannot unarchive: file not found at {uri}";
           };
           {
             name = "entity-type-not-registered";

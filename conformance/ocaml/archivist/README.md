@@ -70,9 +70,10 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   HTTP, and who is admitted to them, to the event log and to the anchored
   text; every upload refused, one without an `Idempotency-Key` among them;
   new content, and none for a resource not held; archive and unarchive, entity
-  types; a storage URI that names no place, refused by every `yield` command
-  that takes one; the address a resource came from, which new content leaves;
-  a resource attributed to whoever sent it, whoever they say it is by; and the
+  types; every file left as it is by an archive or an unarchive that names one;
+  a storage URI that names no place, refused by every `yield` command that
+  takes one; the address a resource came from, which new content leaves; a
+  resource attributed to whoever sent it, whoever they say it is by; and the
   order facts are published in, to a resource's scope and to none.
 - **Representations** ([`representations.ml`](representations.ml)): a file
   added to a resource beside its display, stored, recorded, indexed and
@@ -185,9 +186,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   `resource`: exported under exactly the keys it lists for the Archivist,
   with `xynolog.kb` the DID of the `site.domain` its tree commits.
 - **Staging** ([`staging.ml`](staging.ml)): what reaches the git index and
-  within what bound, what an archive unstages, the branch, a batch that
-  cannot be staged, and a knowledge base that does not sync git, which runs
-  none.
+  within what bound, that an archive unstages nothing, the branch, a batch
+  that cannot be staged, and a knowledge base that does not sync git, which
+  runs none.
 
 Behaviour ARCHIVIST.md lists as a known defect is not pinned by any case. A
 case the Archivist this suite is held to is known to fail says why, and fails the run once it

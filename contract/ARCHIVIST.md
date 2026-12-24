@@ -257,7 +257,6 @@ A **checksum** is the SHA-256 of the content's bytes, in lowercase hex.
   characters>...`, followed by a second line saying the file differs from the recorded checksum. It
   then stages the file.
 - **Moving** renames the file, creating directories above the destination.
-- **Removing** deletes the file, unless told to keep it. A file already gone is not an error.
 
 ### Staging
 
@@ -275,10 +274,9 @@ syncs git, that is the git index; when it does not, nothing is staged and no git
   told to the caller. A batch that failed because git's index was locked is queued again.
 - **git runs one command at a time per repository.** A command that finds the index locked is tried
   again after 50, 100, 200, 400, 800 and 1600 milliseconds.
-- **A move and a remove wait for everything pending,** then change the file, then tell git: a move
-  unstages the old path and stages the new; a remove unstages the path. If git cannot be run or
-  finds no repository, the move or remove fails with the boot refusal's message; any other failure
-  of git is a degradation.
+- **A move waits for everything pending,** then renames the file, then tells git: it unstages the old
+  path and stages the new. If git cannot be run or finds no repository, the move fails with the boot
+  refusal's message; any other failure of git is a degradation.
 - **The current branch** is read from git when asked. It is none when the knowledge base does not
   sync git, and none in a checkout with no commit.
 
@@ -421,9 +419,9 @@ the sender.
 records its checksum and size. Where the resource's display is at another place, or the record holds
 no display of it: `The resource's display is not at this storage URI: <uri>`.
 
-**`mark:archive`** removes the file at `storageUri`, when the command names one, keeping the file
-itself when `keepFile` is set, and records the archive. **`mark:unarchive`** requires the file at
-`storageUri`, when the command names one: `Cannot unarchive: file not found at <uri>`.
+**`mark:archive`** records that a resource is archived, and **`mark:unarchive`** that it no longer is.
+Recording it is all either does: no file is removed or looked for, and an archived resource's content
+stays where it is. A member the command's schema does not name is read past, a storage URI too.
 
 **`mark:update-entity-types`** carries the resource's current types and the types it should have.
 Every type to add must be in the vocabulary: `Entity type not registered: <types>`. Nothing is
@@ -830,8 +828,6 @@ implementation need not reproduce any of it.
   `yield:update` check that the resource exists. Any other that names an unknown id begins a stream for it, and one that names
   `__system__` is recorded in the knowledge base's own.
   `mark:delete` does not check that the annotation exists.
-- `mark:archive` and the upload change the working tree before the event is recorded. A record that
-  then fails leaves the tree changed.
 - `yield:create` and `yield:clone-persist` record the size the command states, not the size of the
   file. `yield:update` records the command's checksum and size after checking the checksum, and an
   update with no size removes the size recorded.
@@ -852,6 +848,8 @@ implementation need not reproduce any of it.
 - A further file whose record is refused once the resource is recorded, as when the disk fills, is
   answered `500`, and the resource stays without it and those after it, which stay in the working
   tree. The same upload sent again under its key adds them.
+- A file added to a resource with `POST /resources/{id}/representations` stays in the working tree
+  when its record is refused. The same upload sent again adds it.
 - A further file sent to a link to the display's file, when that file has the further file's bytes
   already, is refused only once the resource is recorded, `500`: by then the display has replaced those
   bytes. The resource stays without the further file, and the upload sent again is refused, `409`.
@@ -888,4 +886,3 @@ implementation need not reproduce any of it.
 **Clone tokens**
 
 - A token never presented is never forgotten until a restart.
-- Archiving the source of a clone does not remove its file.
