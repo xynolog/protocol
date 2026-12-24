@@ -74,7 +74,8 @@ job type's retry budget from
   checkpoints** ([`progress.ml`](progress.ml)), **cancellation**
   ([`cancel.ml`](cancel.ml)) and **status** ([`status.ml`](status.ml)): each
   transition, its merge rules, and no effect on a job not in the state it
-  needs; a cancellation's record of who asked, and its `job:conclude`.
+  needs; a cancellation's record of who asked, and its `job:conclude`; and
+  the open jobs listed, a page at a time.
 - **The clocks** ([`clocks.ml`](clocks.ml)): the re-announce tick, the
   dead-worker sweep, the error it records and the `job:conclude` it
   announces, retention and the progress throttle.

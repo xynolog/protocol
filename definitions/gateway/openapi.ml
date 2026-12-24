@@ -519,6 +519,11 @@ let v =
                 Author.ref Definitions_schemas.Principal_profile_command.v );
               ( "PrincipalProfiledPayload",
                 Author.ref Definitions_schemas.Principal_profiled_payload.v );
+              ( "JobListRequest",
+                Author.ref Definitions_schemas.Job_list_request.v );
+              ( "JobListResponse",
+                Author.ref Definitions_schemas.Job_list_response.v );
+              ("JobListResult", Author.ref Definitions_schemas.Job_list_result.v);
               ( "JobStatusRequest",
                 Author.ref Definitions_schemas.Job_status_request.v );
               ( "JobStatusResult",

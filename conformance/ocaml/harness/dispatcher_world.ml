@@ -336,6 +336,21 @@ let status_of c job_id =
   if not answer.ok then refused_with "job:status-requested" answer;
   Check.at answer.payload [ "response" ]
 
+let list c members = request c "job:list-requested" (`Assoc members)
+
+(* A page of the open jobs the dispatcher must answer. *)
+let listed ?resource_id c ~offset ~limit =
+  let of_resource =
+    match resource_id with
+    | Some id -> [ ("resourceId", `String id) ]
+    | None -> []
+  in
+  let answer =
+    list c (of_resource @ [ ("offset", `Int offset); ("limit", `Int limit) ])
+  in
+  if not answer.ok then refused_with "job:list-requested" answer;
+  Check.at answer.payload [ "response" ]
+
 let status_word s = text s [ "status" ]
 
 (* The status word of a job the dispatcher must know, now. *)

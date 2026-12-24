@@ -107,6 +107,30 @@ let v =
                of: never created, or deleted by retention.";
             message = "Job not found";
           };
+          {
+            name = "list-too-large";
+            operation = "job:list-requested";
+            code = None;
+            situation =
+              "A `job:list-requested` whose reply's JSON is larger than a bus \
+               message may be: `{bytes}` is its size in bytes, and \
+               `{maxBodyBytes}` `POST /bus/emit`'s \
+               `x-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller \
+               `limit` asks for less.";
+            message =
+              "The page could not be sent: it is {bytes} bytes, and a bus \
+               message may be {maxBodyBytes}. Ask for fewer jobs";
+          };
+          {
+            name = "list-not-sent";
+            operation = "job:list-requested";
+            code = None;
+            situation =
+              "Any other page that cannot be sent, as one within that size \
+               whose frame is not, once the transport gives up: `{why}` is \
+               why.";
+            message = "The page could not be sent: {why}";
+          };
         ];
       errors =
         [

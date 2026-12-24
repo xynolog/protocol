@@ -3785,8 +3785,9 @@ let v =
           {
             namespace = "job";
             docs =
-              "Jobs: their lifecycle as it is announced, their status, their \
-               cancellation, and, for a worker, the claiming of them.";
+              "Jobs: their lifecycle as it is announced, their status, the \
+               list of the open ones, their cancellation, and, for a worker, \
+               the claiming of them.";
             methods =
               [
                 {
@@ -4091,6 +4092,80 @@ let v =
                         why = None;
                         args = `Assoc [ ("jobId", `String "job-1") ];
                         sends = `Assoc [ ("jobId", `String "job-1") ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                    ];
+                };
+                {
+                  method_ = "list";
+                  shape = Promise;
+                  via = Request { request = "job:list-requested" };
+                  parameters =
+                    [
+                      Value
+                        {
+                          parameter = "page";
+                          schema =
+                            Some
+                              (Reference
+                                 {
+                                   ref =
+                                     Author.ref
+                                       Definitions_schemas.Job_list_request.v;
+                                   type_arguments = None;
+                                 });
+                          required = true;
+                          absent = None;
+                          refused = None;
+                        };
+                    ];
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref Definitions_schemas.Job_list_response.v;
+                           type_arguments = None;
+                         });
+                  cases =
+                    [
+                      {
+                        why = Some "the knowledge base's open jobs";
+                        args =
+                          `Assoc
+                            [
+                              ( "page",
+                                `Assoc
+                                  [ ("offset", `Int 0); ("limit", `Int 200) ] );
+                            ];
+                        sends =
+                          `Assoc [ ("offset", `Int 0); ("limit", `Int 200) ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why = Some "one resource's, a page further on";
+                        args =
+                          `Assoc
+                            [
+                              ( "page",
+                                `Assoc
+                                  [
+                                    ("resourceId", `String "res-1");
+                                    ("offset", `Int 50);
+                                    ("limit", `Int 50);
+                                  ] );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ("offset", `Int 50);
+                              ("limit", `Int 50);
+                            ];
                         answers = None;
                         then_ = None;
                         correlation_id = None;

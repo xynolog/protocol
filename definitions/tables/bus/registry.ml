@@ -190,10 +190,13 @@ let v =
               "job:limits-result";
               "job:limits-failed";
               "job:status-requested";
+              "job:list-requested";
               "job:create";
               "job:claim";
               "job:status-result";
               "job:status-failed";
+              "job:list-result";
+              "job:list-failed";
               "job:created";
               "job:create-failed";
               "job:claimed";
@@ -382,10 +385,13 @@ let v =
               "job:limits-result";
               "job:limits-failed";
               "job:status-requested";
+              "job:list-requested";
               "job:create";
               "job:claim";
               "job:status-result";
               "job:status-failed";
+              "job:list-result";
+              "job:list-failed";
               "job:created";
               "job:create-failed";
               "job:claimed";
@@ -2309,6 +2315,14 @@ let v =
             };
           Schema
             {
+              channel = "job:list-requested";
+              schema = "JobListRequest";
+              validate = Some "JobListRequest";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
               channel = "job:create";
               schema = "JobCreateCommand";
               validate = Some "JobCreateCommand";
@@ -2342,6 +2356,22 @@ let v =
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "CommandError" };
+            };
+          Schema
+            {
+              channel = "job:list-result";
+              schema = "JobListResult";
+              validate = Some "JobListResult";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:list-failed";
+              schema = "CommandError";
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
             };
           Schema
             {
@@ -2853,6 +2883,13 @@ let v =
             request = "job:status-requested";
             result = "job:status-result";
             failure = "job:status-failed";
+            answered_by = Dispatcher;
+            docs = { lead = []; trailing = "" };
+          };
+          {
+            request = "job:list-requested";
+            result = "job:list-result";
+            failure = "job:list-failed";
             answered_by = Dispatcher;
             docs = { lead = []; trailing = "" };
           };
@@ -3436,6 +3473,7 @@ let v =
               "gather:summary-requested";
               "job:limits-requested";
               "job:status-requested";
+              "job:list-requested";
               "match:limits-requested";
               "match:resources-requested";
               "match:search-requested";
@@ -3511,6 +3549,7 @@ let v =
               "job:cancel-requested";
               "job:limits-requested";
               "job:status-requested";
+              "job:list-requested";
               "job:create";
               "job:claim";
               "weave:rebuild";
