@@ -1118,8 +1118,8 @@ focused on a resource or on an annotation.
   [`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml). The prompt is made of the
   job's `title`, `task`, `prompt`, `entityTypes`, languages, `structure` and
   `cite`, and of its context. A `task` and a `structure` that are none
-  [`GenerationJobRequest`](../definitions/schemas/components/schemas/generation_job_request.ml)
-  names are put in it as they are written, and the service logs each,
+  [`definitions/tables/worker/generation_choices.ml`](../definitions/tables/worker/generation_choices.ml)
+  lists are put in it as they are written, and the service logs each,
   `task-unknown` and `structure-unknown`; an empty `structure` asks for
   none. On an Ollama engine the request is
   [D1](#the-request)'s with no `format`: the length is `num_predict`, and
@@ -1127,7 +1127,7 @@ focused on a resource or on an annotation.
   and length are together over the model's `contextTokens`, in tokens as
   [D3](#the-request) counts them, fails as deterministic, `over-window`, and
   the generation is not asked for.
-  *Held by `worker-service/yield`, and by `worker/jobs/tests/generation_prompts.rs`, for what is logged.*
+  *Held by `worker-service/yield`, `worker-service/prompts`, and by `worker/jobs/tests/generation_prompts.rs`, for what is logged.*
 - **Y3.** What the model answers is the document, less the white space at its
   ends and a code fence around it. When the model was cut off
   ([F5](#failures)) the document is kept, and the job says `truncated`.

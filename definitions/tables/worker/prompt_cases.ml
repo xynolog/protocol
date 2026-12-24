@@ -4456,5 +4456,270 @@ let v =
                     };
                 ];
             };
+          Yield
+            {
+              why =
+                "a yield job that states the task a job with none is given, \
+                 organized as prose";
+              name = "yield-resource";
+              params =
+                `Assoc
+                  [
+                    ("title", `String "The engine");
+                    ("storageUri", `String "file://generated/engine.md");
+                    ("task", `String "resource");
+                    ("structure", `String "prose");
+                    ( "context",
+                      `Assoc
+                        [
+                          ( "focus",
+                            `Assoc
+                              [
+                                ("kind", `String "resource");
+                                ( "resource",
+                                  `Assoc
+                                    [
+                                      ("@context", `String "https://schema.org");
+                                      ("@id", `String "res-ws-yield-source");
+                                      ("name", `String "Notes on the engine");
+                                      ( "representations",
+                                        `List
+                                          [
+                                            `Assoc
+                                              [
+                                                ( "mediaType",
+                                                  `String "text/markdown" );
+                                                ( "storageUri",
+                                                  `String
+                                                    "file://worker-service/res-ws-yield-source"
+                                                );
+                                                ("rel", `String "original");
+                                              ];
+                                          ] );
+                                    ] );
+                                ( "content",
+                                  `Assoc
+                                    [
+                                      ( "main",
+                                        `String
+                                          "Charles Babbage designed the engine \
+                                           in London, but it was never built.\n"
+                                      );
+                                      ("related", `Assoc []);
+                                    ] );
+                              ] );
+                          ( "graph",
+                            `Assoc [ ("nodes", `List []); ("edges", `List []) ]
+                          );
+                          ("metadata", `Assoc []);
+                        ] );
+                  ];
+              repair = None;
+              piece =
+                "Charles Babbage designed the engine in London, but it was \
+                 never built.\n";
+              prompt =
+                "Generate a concise, informative resource about \"The \
+                 engine\".\n\n\n\n\
+                 Resource context:\n\
+                 - Resource: Notes on the engine [res-ws-yield-source]\n\n\
+                 Resource content:\n\
+                 ---\n\
+                 Charles Babbage designed the engine in London, but it was \
+                 never built.\n\n\
+                 ---\n\n\
+                 Requirements:\n\
+                 - Aim for approximately 500 tokens of content\n\
+                 - Be factual and informative\n\
+                 - Write flowing, well-structured paragraphs with no section \
+                 headings\n\
+                 - Use markdown formatting\n\
+                 - Write the response as markdown";
+              requests =
+                [
+                  Ollama
+                    {
+                      context_length = 8192;
+                      options =
+                        { num_predict = 500; num_ctx = 700; temperature = 0.7 };
+                    };
+                ];
+            };
+          Yield
+            {
+              why = "a yield job that asks for an answer, organized in sections";
+              name = "yield-answer";
+              params =
+                `Assoc
+                  [
+                    ("title", `String "Who designed the engine?");
+                    ("storageUri", `String "file://generated/engine-answer.md");
+                    ("task", `String "answer");
+                    ("structure", `String "sections");
+                    ( "context",
+                      `Assoc
+                        [
+                          ( "focus",
+                            `Assoc
+                              [
+                                ("kind", `String "resource");
+                                ( "resource",
+                                  `Assoc
+                                    [
+                                      ("@context", `String "https://schema.org");
+                                      ("@id", `String "res-ws-yield-source");
+                                      ("name", `String "Notes on the engine");
+                                      ( "representations",
+                                        `List
+                                          [
+                                            `Assoc
+                                              [
+                                                ( "mediaType",
+                                                  `String "text/markdown" );
+                                                ( "storageUri",
+                                                  `String
+                                                    "file://worker-service/res-ws-yield-source"
+                                                );
+                                                ("rel", `String "original");
+                                              ];
+                                          ] );
+                                    ] );
+                                ( "content",
+                                  `Assoc
+                                    [
+                                      ( "main",
+                                        `String
+                                          "Charles Babbage designed the engine \
+                                           in London, but it was never built.\n"
+                                      );
+                                      ("related", `Assoc []);
+                                    ] );
+                              ] );
+                          ( "graph",
+                            `Assoc [ ("nodes", `List []); ("edges", `List []) ]
+                          );
+                          ("metadata", `Assoc []);
+                        ] );
+                  ];
+              repair = None;
+              piece =
+                "Charles Babbage designed the engine in London, but it was \
+                 never built.\n";
+              prompt =
+                "Answer the following question directly and concisely, \
+                 grounded in the provided context: \"Who designed the \
+                 engine?\"\n\n\n\n\
+                 Resource context:\n\
+                 - Resource: Notes on the engine [res-ws-yield-source]\n\n\
+                 Resource content:\n\
+                 ---\n\
+                 Charles Babbage designed the engine in London, but it was \
+                 never built.\n\n\
+                 ---\n\n\
+                 Requirements:\n\
+                 - Aim for approximately 500 tokens of content\n\
+                 - Be factual and informative\n\
+                 - Organize the content into titled sections (## Section) with \
+                 well-structured paragraphs\n\
+                 - Start with a clear heading (# Title)\n\
+                 - Use markdown formatting\n\
+                 - Write the response as markdown";
+              requests =
+                [
+                  Ollama
+                    {
+                      context_length = 8192;
+                      options =
+                        { num_predict = 500; num_ctx = 735; temperature = 0.7 };
+                    };
+                ];
+            };
+          Yield
+            {
+              why = "a yield job that asks for a summary, organized as a chat";
+              name = "yield-summary";
+              params =
+                `Assoc
+                  [
+                    ("title", `String "Notes on the engine");
+                    ("storageUri", `String "file://generated/engine-summary.md");
+                    ("task", `String "summary");
+                    ("structure", `String "chat");
+                    ( "context",
+                      `Assoc
+                        [
+                          ( "focus",
+                            `Assoc
+                              [
+                                ("kind", `String "resource");
+                                ( "resource",
+                                  `Assoc
+                                    [
+                                      ("@context", `String "https://schema.org");
+                                      ("@id", `String "res-ws-yield-source");
+                                      ("name", `String "Notes on the engine");
+                                      ( "representations",
+                                        `List
+                                          [
+                                            `Assoc
+                                              [
+                                                ( "mediaType",
+                                                  `String "text/markdown" );
+                                                ( "storageUri",
+                                                  `String
+                                                    "file://worker-service/res-ws-yield-source"
+                                                );
+                                                ("rel", `String "original");
+                                              ];
+                                          ] );
+                                    ] );
+                                ( "content",
+                                  `Assoc
+                                    [
+                                      ( "main",
+                                        `String
+                                          "Charles Babbage designed the engine \
+                                           in London, but it was never built.\n"
+                                      );
+                                      ("related", `Assoc []);
+                                    ] );
+                              ] );
+                          ( "graph",
+                            `Assoc [ ("nodes", `List []); ("edges", `List []) ]
+                          );
+                          ("metadata", `Assoc []);
+                        ] );
+                  ];
+              repair = None;
+              piece =
+                "Charles Babbage designed the engine in London, but it was \
+                 never built.\n";
+              prompt =
+                "Write a concise summary of \"Notes on the engine\".\n\n\n\n\
+                 Resource context:\n\
+                 - Resource: Notes on the engine [res-ws-yield-source]\n\n\
+                 Resource content:\n\
+                 ---\n\
+                 Charles Babbage designed the engine in London, but it was \
+                 never built.\n\n\
+                 ---\n\n\
+                 Requirements:\n\
+                 - Aim for approximately 500 tokens of content\n\
+                 - Be factual and informative\n\
+                 - Structure the content as a conversational chat transcript — \
+                 a sequence of alternating, speaker-labeled turns (no section \
+                 headings)\n\
+                 - Use markdown formatting\n\
+                 - Write the response as markdown";
+              requests =
+                [
+                  Ollama
+                    {
+                      context_length = 8192;
+                      options =
+                        { num_predict = 500; num_ctx = 717; temperature = 0.7 };
+                    };
+                ];
+            };
         ];
     }

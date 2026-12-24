@@ -1432,9 +1432,10 @@ let v =
             name = "task-unknown";
             level = Warn;
             situation =
-              "A yield job whose `task` is none GenerationJobRequest names, \
-               and is the instruction its prompt gives, as it is written (Y2): \
-               `{task}` is the task.";
+              "A yield job whose `task` is none of the `tasks` of \
+               definitions/tables/worker/generation_choices.ml, and is the \
+               instruction its prompt gives, as it is written (Y2): `{task}` \
+               is the task.";
             message =
               "Unknown task — using it verbatim as the framing instruction";
             fields = [ ("task", "{task}") ];
@@ -1444,10 +1445,11 @@ let v =
             name = "structure-unknown";
             level = Warn;
             situation =
-              "A yield job whose `structure` is not empty and none \
-               GenerationJobRequest names, and is what its prompt asks the \
-               document to be organized as, as it is written (Y2): \
-               `{structure}` is the structure.";
+              "A yield job whose `structure` is not empty and none of the \
+               `structures` of \
+               definitions/tables/worker/generation_choices.ml, and is what \
+               its prompt asks the document to be organized as, as it is \
+               written (Y2): `{structure}` is the structure.";
             message =
               "Unknown structure — passing it through as freeform organization \
                guidance";

@@ -52,6 +52,8 @@ Each of these is appended to the event log and delivered to clients:
 
 **A generation that asks for citations gets annotations, not inline links.** With `cite` set, each claim the model ties to a source becomes a linking annotation on the generated resource. Its body's `source` is the resource the claim rests on, and, where the passage the model was shown came from an annotation, its `selector` is that annotation's, so a reader opens the source at the passage. A passage that came from no annotation is cited by its resource alone. A citation of something that was not in the context is dropped. The job's result counts both: `citations`, those made, and `citationsDropped`, those that were not.
 
+**What to make, and how to organize it, are open words with known values.** A generation's `task` and `structure` are strings. The values a worker has words of its own for, each with the label to offer it by, are listed in [`definitions/tables/worker/generation_choices.ml`](../../definitions/tables/worker/generation_choices.ml): a client that offers a choice derives it from there. Any other string goes to the model as it is written.
+
 **A clone token is single-purpose.** It names one resource, expires after 15 minutes, and is spent by creating one copy. The copy's bytes are uploaded like any others.
 
 ## Media types

@@ -1,12 +1,14 @@
-(* The other ways each kind of mark job is asked
-   (WORKER-SERVICE.md § The five kinds of mark job): what a job's
-   instructions, tone, density and languages, or the lack of each, make of
-   the prompt its model is sent. Each job, its prompt and its request are
-   definitions/tables/worker/prompt_cases.ml's case of that name. *)
+(* The other ways each kind of job is asked: what a mark job's instructions,
+   tone, density and languages, or the lack of each
+   (WORKER-SERVICE.md § The five kinds of mark job), and a yield job's task and
+   structure (§ Generation), make of the prompt its model is sent. Each job,
+   its prompt and its request are definitions/tables/worker/prompt_cases.ml's
+   case of that name. *)
 
 open Xynolog_conformance
 open Support
 open Case
+module C = Xynolog_protocol.Tables.Worker_generation_choices
 
 (* The cases of definitions/tables/worker/prompt_cases.ml a case asks as its
    file says. *)
@@ -31,6 +33,41 @@ let as_its_file_says name (w : W.t) =
        [ ("result", `Assoc [ ("found", `Int 0); ("persisted", `Int 0) ]) ])
     completion
 
+(* The yield cases asked here. Between them they state each task and each
+   structure of definitions/tables/worker/generation_choices.ml: the compiler
+   holds the prompt cases to state each, and this fails where one listed is
+   stated by none of these. *)
+let generated_as () =
+  let names = [ "yield-resource"; "yield-answer"; "yield-summary" ] in
+  let choices = (Protocol.tables ()).worker_generation_choices in
+  let asked property =
+    List.map (fun name -> Check.at (params name) [ property ]) names
+  in
+  let covers property values =
+    let asked = asked property in
+    List.iter
+      (fun value ->
+        if not (List.mem (str value) asked) then
+          failwith
+            (Printf.sprintf "no yield case asked here has %s as its %s" value
+               property))
+      values
+  in
+  covers "task" (List.map (fun (t : C.tasks_item) -> t.value) choices.tasks);
+  covers "structure"
+    (List.map (fun (s : C.structures_item) -> s.value) choices.structures);
+  names
+
+let generation_as_its_file_says name (w : W.t) =
+  let job = yield_job w.own ~source:case_source (params name) in
+  Ollama.script w.ollama [ answer "Charles Babbage designed it." ];
+  let served = W.start w in
+  let completion = settled served job in
+  expect_generations w.ollama [ generation model name ];
+  Check.equal "its completion"
+    (generated job (upload_of w) ~truncated:false)
+    completion
+
 let descriptive (w : W.t) =
   let job = case_job w.own "linking-descriptive" in
   Ollama.script w.ollama [ answer "[]"; counting 0 ];
@@ -45,7 +82,8 @@ let descriptive (w : W.t) =
     ]
 
 let tests implementations =
-  in_world implementations "prompts"
+  let in_prompts = in_world implementations "prompts" in
+  in_prompts
     ~category:[ "what a mark job asks its model" ]
     (List.map
        (fun name ->
@@ -59,3 +97,11 @@ let tests implementations =
            counts as it does any other"
           descriptive;
       ])
+  @ in_prompts
+      ~category:[ "what a yield job asks its model" ]
+      (List.map
+         (fun name ->
+           case
+             (Printf.sprintf "asks %s as its file says" name)
+             (generation_as_its_file_says name))
+         (generated_as ()))

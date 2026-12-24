@@ -194,7 +194,7 @@ What the files share is [`support.ml`](support.ml).
 | `linking` | [`linking.ml`](linking.ml) | D8, D12 to D15, D18, K4 to K6 |
 | `tagging` | [`tagging.ml`](tagging.ml) | D9, D12, D14, D15, D19, K7 |
 | `anchoring` | [`anchoring.ml`](anchoring.ml) | D8 |
-| `prompts` | [`prompts.ml`](prompts.ml) | D2, D3, K1 to K4, K7 |
+| `prompts` | [`prompts.ml`](prompts.ml) | D2, D3, K1 to K4, K7, Y2 |
 | `chunks` | [`chunks.ml`](chunks.ml) | D3 to D6, D13, D17 |
 | `code_points` | [`code_points.ml`](code_points.ml) | D3 to D5, D9, D12, D13, D17 |
 | `on_pdf` | [`on_pdf.ml`](on_pdf.ml) | J2, D10, D12, N1, N2, N4, N5 |

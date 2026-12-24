@@ -81,24 +81,30 @@ let v =
              Author.schema
                ~description:
                  "What the model is asked to produce — the prompt's framing \
-                  verb. Canonical values ('resource', 'answer', 'summary') map \
-                  to the worker's tested framings; any other string is used \
-                  VERBATIM as the framing instruction (loud degrade: the \
-                  worker warns, never silently falls back). Unset ⇒ 'resource' \
-                  (article framing)."
-               ~type_:[ String ] () );
+                  verb. The examples are the values the worker has tested \
+                  framings for, the `tasks` of \
+                  definitions/tables/worker/generation_choices.ml; any other \
+                  string is used VERBATIM as the framing instruction (loud \
+                  degrade: the worker warns, never silently falls back). Unset \
+                  ⇒ 'resource'."
+               ~type_:[ String ]
+               ~examples:
+                 [ `String "resource"; `String "answer"; `String "summary" ]
+               () );
            ( "structure",
              Author.schema
                ~description:
                  "How the output is internally segmented — shape for \
                   text-bearing media, subordinate to `outputMediaType` (never \
-                  its peer). Canonical values: 'prose' (flowing paragraphs), \
-                  'sections' (titled sections + title), 'chat' \
-                  (speaker-labeled turns); any other string becomes a freeform \
-                  \"organize as: …\" directive (loud degrade). Unset ⇒ NO \
-                  structure directive at all — the task framing and the model \
-                  determine shape."
-               ~type_:[ String ] () );
+                  its peer). The examples are the values the worker has \
+                  directives of its own for, the `structures` of \
+                  definitions/tables/worker/generation_choices.ml; any other \
+                  string becomes a freeform \"organize as: …\" directive (loud \
+                  degrade). Unset ⇒ NO structure directive at all — the task \
+                  framing and the model determine shape."
+               ~type_:[ String ]
+               ~examples:[ `String "prose"; `String "sections"; `String "chat" ]
+               () );
            ( "cite",
              Author.schema
                ~description:
