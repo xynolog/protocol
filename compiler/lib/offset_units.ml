@@ -25,6 +25,8 @@ let members =
     ("components/schemas/PdfTextItem.json", "/properties/end");
     ( "archivist/AnchoredTextExtractedEntry.json",
       "/properties/lines/items/properties/words" );
+    ( "components/schemas/PageAnchoredTextExtracted.json",
+      "/properties/lines/items/properties/words" );
     ("components/schemas/UnitCursor.json", "/properties/next");
     ( "components/schemas/GatherAnnotationOptions.json",
       "/properties/contextWindow" );
@@ -36,8 +38,10 @@ let counting_tables =
   [
     "text/offset-cases.json";
     "text/chunk-cases.json";
+    "text/unpack-cases.json";
     "annotations/reconcile-cases.json";
     "annotations/pdf-locate-cases.json";
+    "annotations/text-under-cases.json";
     "annotations/builder-cases.json";
     "annotations/id-cases.json";
     "worker/chunk-plan-cases.json";
