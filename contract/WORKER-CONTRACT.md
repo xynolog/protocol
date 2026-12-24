@@ -224,21 +224,24 @@ has the call, and what follows is what that call does.
   (`browse:annotation-requested`), and waits as long again for the answer.
   The record appends a batch in order and stops at the first annotation it
   cannot append, so the last being there says all of it is. Answered with the
-  annotation, the commit is established. Answered that it is not there, or not
-  answered, it is not, and the worker's commit fails with the failure of its
-  unanswered `mark:commit`. A commit the record refuses (`mark:commit-failed`)
-  fails with the record's reason, and nothing is asked.
-  *Held by `worker/commit-ack-lost`, `worker/commit-probe-refused`, `worker/commit-probe-unreachable`, `worker/commit-refused`.*
+  annotation, the commit is established. Refused, or not answered, it is not,
+  and the worker's commit fails with the failure of its unanswered
+  `mark:commit`. A commit the record refuses (`mark:commit-failed`) fails
+  with the record's reason, and nothing is asked.
+  *Held by `worker/commit-ack-lost`, `worker/commit-probe-refused`, `worker/commit-probe-any-refusal`, `worker/commit-probe-unreachable`, `worker/commit-probe-peer-unavailable`, `worker/commit-refused`.*
 - **A6.** A held job says how its commits were established, in `durability`,
   when it settles, and it says what it observed, never a conclusion. Each
-  commit observes one of: `acknowledged`; `probe-confirmed`, established by
-  asking; `probe-refused`, answered that the annotation is not there;
-  `probe-unreachable`, not answered. The job remembers the weakest of them,
-  in that order, the last two being equally weak and the first of them seen
-  kept. `job:complete` states it. `job:fail` states it when it is one of the
-  last two, which is when a commit was not established. A job that committed
-  nothing, or whose only failed commit the record refused, states none.
-  *Held by `worker/commit-acknowledged`, `worker/commit-ack-lost`, `worker/commit-probe-refused`, `worker/commit-probe-unreachable`, `worker/commit-refused`, `worker/commit-empty`.*
+  commit observes one value of
+  [`DurabilityEvidence`](../definitions/schemas/components/schemas/durability_evidence.ml),
+  whose description says when each is observed, and is the only place that
+  does. The job remembers the weakest it observed. From the strongest, they
+  are `acknowledged`, `probe-confirmed`, and then `probe-refused` and
+  `probe-unreachable`, which are equally weak: of those two, the first seen
+  is kept. `job:complete` states it. `job:fail` states it when it is one of
+  the last two, which is when a commit was not established. A job that
+  committed nothing, or whose only failed commit the record refused, states
+  none.
+  *Held by `worker/commit-acknowledged`, `worker/commit-ack-lost`, `worker/commit-probe-refused`, `worker/commit-probe-any-refusal`, `worker/commit-probe-unreachable`, `worker/commit-probe-peer-unavailable`, `worker/commit-refused`, `worker/commit-empty`.*
 
 ## Cancellation
 
