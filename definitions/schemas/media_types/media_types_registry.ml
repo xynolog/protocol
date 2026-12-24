@@ -66,7 +66,10 @@ let v =
                         ( "render",
                           Author.schema
                             ~description:
-                              "The viewer a reader mounts, one of `render`."
+                              "The viewer a reader mounts, one of `render`. It \
+                               does not say that every reader can show every \
+                               file of the type: one that cannot show a file \
+                               says so, and offers its download."
                             ~type_:[ String ] ~pattern:"\\S" () );
                         ( "anchoring",
                           Author.schema

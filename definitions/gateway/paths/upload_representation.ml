@@ -120,8 +120,9 @@ let v =
                 ( "409",
                   refuses
                     "Another file is at `storageUri`, of this resource, of \
-                     another or of none. An addition replaces no file. Nothing \
-                     is stored or recorded. Final." );
+                     another or of none, or a resource holds one there that is \
+                     gone. An addition replaces no file. Nothing is stored or \
+                     recorded. Final." );
                 ("429", Ref (Author.file_ref Too_many_requests.v));
                 ( "500",
                   refuses

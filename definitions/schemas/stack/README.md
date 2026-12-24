@@ -18,7 +18,8 @@ deployment elsewhere edits its own copy.
 Every kind's `apiVersion` is [`definitions/schemas/stack/stack_api_version.ml`](stack_api_version.ml)'s:
 `xynolog.org/v1alpha1`. The objects the kinds share are
 [`definitions/schemas/stack/metadata.ml`](metadata.ml), [`definitions/schemas/stack/image.ml`](image.ml),
-[`definitions/schemas/stack/resources.ml`](resources.ml), [`definitions/schemas/stack/secret_ref.ml`](secret_ref.ml),
+[`definitions/schemas/stack/resources.ml`](resources.ml), [`definitions/schemas/stack/memory_limit.ml`](memory_limit.ml),
+[`definitions/schemas/stack/secret_ref.ml`](secret_ref.ml),
 [`definitions/schemas/stack/host_port.ml`](host_port.ml) and [`definitions/schemas/stack/provider.ml`](provider.ml).
 [`definitions/schemas/stack/runner.ml`](runner.ml) is the rule a knowledge base's daemons follow:
 the launcher runs it, from `image` with `resources`, or somebody else does, at

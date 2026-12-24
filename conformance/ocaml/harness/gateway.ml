@@ -27,14 +27,16 @@ type t = {
   served_after : float;  (** Seconds from its spawning to its first health. *)
 }
 
+(* A link is removed itself, wherever it leads, and nothing it leads to. *)
 let rec remove path =
-  if Sys.file_exists path then
-    if Sys.is_directory path then (
+  match (Unix.lstat path).st_kind with
+  | S_DIR ->
       Array.iter
         (fun name -> remove (Filename.concat path name))
         (Sys.readdir path);
-      Sys.rmdir path)
-    else Sys.remove path
+      Sys.rmdir path
+  | _ -> Sys.remove path
+  | exception Unix.Unix_error (ENOENT, _, _) -> ()
 
 let write_json path json =
   Out_channel.with_open_bin path (fun out ->

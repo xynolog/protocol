@@ -120,9 +120,10 @@ let v =
                      is not a `ResourceId` and so names none." );
                 ( "409",
                   refuses
-                    "Another file is at `storageUri`: one of this resource or \
-                     of another, or one of the working tree's that the record \
-                     does not hold. Nothing is stored or recorded." );
+                    "Another file is at `storageUri`, one of the working \
+                     tree's that the record does not hold among them, or a \
+                     resource, this one or another, holds one there that is \
+                     gone. Nothing is stored or recorded." );
                 ( "500",
                   refuses
                     "The bytes could not be stored, or the representation \

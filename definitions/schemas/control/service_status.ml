@@ -64,6 +64,17 @@ let v =
                  "The runtime's own word for a container that is not running \
                   (exited, created)."
                ~type_:[ String ] () );
+           ( "container",
+             Author.schema
+               ~ref_:(Author.ref Service_container.v)
+               ~description:
+                 "The container it runs in, when state is running or stopped \
+                  and the launcher recorded all of this when it started it. \
+                  Absent where there is no container to describe: somebody \
+                  else runs the service, a process on this machine does, its \
+                  container is gone or was never asked for, or the runtime did \
+                  not answer."
+               () );
            ( "healthy",
              Author.schema ~description:"Whether its health endpoint answers."
                ~type_:[ Boolean ] () );
@@ -83,10 +94,12 @@ let v =
            ( "page",
              Author.schema
                ~description:
-                 "The page a person opens: the Browser, Jaeger's and \
-                  Prometheus's interfaces, the collector's metrics readout. \
-                  Present only when the service answers. The collector's OTLP \
-                  receiver is never one."
+                 "The page a person opens: the Browser, the interfaces of \
+                  Neo4j, Qdrant, Jaeger and Prometheus, the collector's \
+                  metrics readout. Present only when the service answers. The \
+                  collector's OTLP receiver is never one. It carries no \
+                  secret: a page that asks for a password or a key asks the \
+                  person."
                ~type_:[ String ] () );
            ( "realm",
              Author.schema

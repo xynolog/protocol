@@ -344,17 +344,20 @@ let refused_upload { world = w; _ } =
       ~claims:[ ("name", `String "Rhea Refused") ]
       "refused-uploader"
   in
-  with_mode
-    ~set:(fun () ->
-      w.archivist.mode.refuse_uploads <-
-        Some "a worker-role emitter must cite the job it fulfils")
-    ~reset:(fun () -> w.archivist.mode.refuse_uploads <- None)
-    (fun () ->
-      let refused = World.upload w token (small_upload ()) in
-      status "an upload the record refuses" 500 refused;
-      conforms "POST" "/resources" refused;
-      Check.that "the error carries the record's reason"
-        (Check.matches_re "must cite the job" (error_of refused)));
+  List.iter
+    (fun (code, reason) ->
+      with_mode
+        ~set:(fun () -> w.archivist.mode.refuse_uploads <- Some (code, reason))
+        ~reset:(fun () -> w.archivist.mode.refuse_uploads <- None)
+        (fun () ->
+          let reply = World.upload w token (small_upload ()) in
+          status reason code reply;
+          conforms "POST" "/resources" reply;
+          Check.equal "the error" (`String reason) (`String (error_of reply))))
+    [
+      (409, "Another file is at this storage URI: file://a.drawing");
+      (500, "a worker-role emitter must cite the job it fulfils");
+    ];
   with_mode
     ~set:(fun () -> w.archivist.mode.refuses_gateway <- true)
     ~reset:(fun () -> w.archivist.mode.refuses_gateway <- false)
@@ -963,8 +966,9 @@ let tests implementations =
         "an upload the Archivist finds malformed is a 400 carrying its reason"
         malformed_upload;
       case
-        "an upload the record refuses is a 500 carrying its reason, and one \
-         the Archivist cannot take is a 503 — and neither names its uploader"
+        "an upload that cannot be recorded is refused as the Archivist refuses \
+         it, and one the Archivist cannot take is a 503 — and neither names \
+         its uploader"
         refused_upload;
       case
         "the pipe serves the stored bytes verbatim, with the stored media type \

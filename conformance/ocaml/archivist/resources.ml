@@ -442,6 +442,8 @@ let unrecordable w =
         (post (form (List.remove_assoc missing good))))
     [ "name"; "format"; "storageUri" ];
   naming "without a file" "file" (post (form ~file:false good));
+  naming "a file with no filename" "file"
+    (post (form ~file:false (good @ [ ("file", "bytes") ])));
   let unknown = "application/x-not-a-thing" in
   holds_http_error "an unknown media type" "upload-unsupported-media"
     [ ("type", unknown) ]
@@ -455,6 +457,9 @@ let unrecordable w =
     [
       ("entityTypes", List.hd (entity_types 1));
       ("entityTypes", {|{"a":1}|});
+      ("sourceResourceId", "not an id");
+      ("sourceAnnotationId", "not an id");
+      ("jobId", "not an id");
       ("originatedFrom", "https://example.org/page");
       ("originatedFrom", {|{"address":"https://example.org/page"}|});
       ("originatedFrom", {|{"learned":"given"}|});
@@ -465,7 +470,9 @@ let unrecordable w =
         {|{"address":"https://example.org/page","learned":"given","title":"A page"}|}
       );
     ];
-  (* Nothing was recorded for any of them. *)
+  (* Nothing was stored or recorded for any of them. *)
+  Check.that "nothing is stored at the URI"
+    (not (Sys.file_exists (A.content_path w uri)));
   Check.that "nothing is indexed at the URI" (A.storage_uri_entry w uri = None)
 
 let media_type w =
@@ -585,6 +592,28 @@ let mismatched w =
                ("byteSize", `Int 1);
              ])))
 
+(* The file is there, with the checksum the command states, so that only the
+   resource is wanting. *)
+let nobodys w =
+  let editor = A.person w "editor" in
+  let id = "fedcba9876543210fedcba9876543210" in
+  let uri = "file://docs/nobodys.md" in
+  let content = "nobody's\n" in
+  A.write w uri content;
+  Check.equal "the refusal"
+    (str (refusal "update-not-the-display" [ ("uri", uri) ]))
+    (str
+       (A.refused editor "yield:update"
+          (`Assoc
+             [
+               ("resourceId", str id);
+               ("storageUri", str uri);
+               ("contentChecksum", str (A.sha256 content));
+               ("byteSize", `Int (String.length content));
+             ])));
+  Check.that "no stream is begun" (not (Sys.file_exists (A.stream_dir w id)));
+  Check.that "no view is kept" (A.view w id = None)
+
 let already_there w =
   let author = A.person w "author" in
   let uri = "file://notes/already-here.md" in
@@ -661,6 +690,57 @@ let archived w =
   Check.equal "the stream's events"
     (strs
        [ "yield:created"; "mark:archived"; "mark:unarchived"; "mark:archived" ])
+    (types_of (A.stored w id))
+
+(* A storage URI that names no place, sent on each `yield` command the table
+   says is refused for it. *)
+let nowhere w =
+  let owner = A.person w "owner" in
+  let text = "in its place\n" in
+  let id =
+    A.created w owner.did
+      [ ("name", "In its place"); ("storageUri", "file://docs/in-place.md") ]
+      text
+  in
+  let issued =
+    A.ask owner "yield:clone-token-requested"
+      (`Assoc [ ("resourceId", str id) ])
+  in
+  let streams () = strs (sorted (List.map fst (A.streams w))) in
+  let before = streams () in
+  (* What any of the commands requires. *)
+  let command uri =
+    `Assoc
+      [
+        ("resourceId", str id);
+        ("parentResourceId", str id);
+        ("token", Check.at issued [ "token" ]);
+        ("name", str "Nowhere");
+        ("storageUri", str uri);
+        ("contentChecksum", str (A.sha256 text));
+        ("byteSize", `Int (String.length text));
+        ("format", str "text/markdown");
+      ]
+  in
+  List.iter
+    (fun (name, uri) ->
+      List.iter
+        (fun channel ->
+          Check.equal
+            (Printf.sprintf "%s of %s" channel uri)
+            (str (refusal name [ ("uri", uri) ]))
+            (str (A.refused owner channel (command uri))))
+        (List.filter
+           (String.starts_with ~prefix:"yield:")
+           (refusal_item name).operations))
+    [
+      ("storage-uri-scheme", "docs/in-place.md");
+      ("storage-uri-outside", "file://");
+      ("storage-uri-outside", "file://../outside.md");
+      ("storage-uri-outside", "file://docs/../docs/in-place.md");
+    ];
+  Check.equal "the streams" before (streams ());
+  Check.equal "the resource's events" (strs [ "yield:created" ])
     (types_of (A.stored w id))
 
 let retyped w =
@@ -818,8 +898,16 @@ let tests implementations =
         "refuses content that is not the checksum the command states, and \
          records nothing"
         mismatched;
+      case
+        "refuses new content for a resource it does not hold, and begins no \
+         stream"
+        nobodys;
       case "records content already in the working tree, on yield:create"
         already_there;
+      case
+        "refuses a storage URI that names no place, on every `yield` command \
+         that takes one"
+        nowhere;
       case "archives and unarchives, removing the file only when told to"
         archived;
       case "changes a resource's entity types, to types the vocabulary has"

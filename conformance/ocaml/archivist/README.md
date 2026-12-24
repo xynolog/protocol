@@ -69,23 +69,38 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   number of the resource's last event; the content and the description over
   HTTP, and who is admitted to them, to the event log and to the anchored
   text; every upload refused, one without an `Idempotency-Key` among them;
-  new content, archive and unarchive, entity types; the address a resource
-  came from, which new content leaves; a resource attributed to whoever sent
-  it, whoever they say it is by; and the order facts are published in, to a
-  resource's scope and to none.
+  new content, and none for a resource not held; archive and unarchive, entity
+  types; a storage URI that names no place, refused by every `yield` command
+  that takes one; the address a resource came from, which new content leaves;
+  a resource attributed to whoever sent it, whoever they say it is by; and the
+  order facts are published in, to a resource's scope and to none.
 - **Representations** ([`representations.ml`](representations.ml)): a file
   added to a resource beside its display, stored, recorded, indexed and
   published; bytes the resource holds answered with the representation that
-  holds them, added again, twice at once and stated otherwise; every file
-  refused, for its role, its media type or its place among them, by whatever
-  URI the place is named; each file read by its checksum; the display told by
-  its role and not by where it is in the list, and nothing read in place of
-  one that is not there; new content that is the display's alone; an upload
-  that brings a resource with its further files, recorded whole, completed
-  when sent again, and refused whole; and
-  what `yield:moved`, `yield:representation-added` and
-  `yield:representation-removed` written into a log by hand change in the
-  view and the storage-uri index.
+  holds them, added again, twice at once and stated otherwise; a place that is
+  one place however its URI spells it, in the working tree, the index, a
+  directory's listing and `yield:update`; one place by two names, through a
+  link to a directory, and by names that differ in case or in how an accent is
+  written, which are one place only where the disk says so, so that a run on a
+  disk that keeps case apart, as CI's does, holds the second half alone; a
+  link to a file, which is a place of its own; two files sent to one place at
+  once; every file refused, for its role, its media type or its place among
+  them, by whatever URI the place is named, one that cannot be stored, and one
+  whose place somebody's file takes while it is stored; each file read by its
+  checksum; the display told by its role and not by where it is in the list,
+  and nothing read in place of one that is not there; new content that is the
+  display's alone; an upload that brings a resource with its further files,
+  recorded whole, completed when sent again, and refused whole, for two files
+  that go to one place by two names among the rest, and for a file somebody
+  put at one of its places while it was stored; while one is being refused,
+  another upload that brings one of its files by another name, which keeps the
+  file, and a `yield:create` of it, which records nothing; what is being
+  stored when such an upload arrives, which it waits for, and each way a file
+  comes into the record after it, which waits for it, wherever the files go;
+  uploads stored and recorded though their caller goes away, and though the
+  Archivist is told to stop then; and what `yield:moved`,
+  `yield:representation-added` and `yield:representation-removed` written into
+  a log by hand change in the view and the storage-uri index.
 - **What an act was done with** ([`instrument.ml`](instrument.ml)): what a
   sender says they did it with, recorded on each event the act appends, for
   every command
@@ -111,7 +126,10 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   removed, an annotation removed, what each reads back as, a resource's
   annotations over HTTP, the annotation a published fact carries, and a
   generated resource linked from the annotation it was generated for by the
-  time its creation is answered, on `yield:create` and over HTTP.
+  time its creation is answered, on `yield:create` and over HTTP. One is
+  taken on each media type
+  [`definitions/tables/media_types/registry.ml`](../../../definitions/tables/media_types/registry.ml)
+  has an anchoring for, and refused on every other.
 - **The anchored-text store** ([`anchored_text.ml`](anchored_text.ml)): an
   entry stored for a resource's content and read by every resource with that
   content, and replaced by the next; an entry read back by its checksum at

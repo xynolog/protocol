@@ -103,35 +103,72 @@ let assembled w =
     (Yojson.Safe.from_string (nth "the stream's lines" (A.stream_lines w id) 1))
     [ "annotation" ]
 
-let unannotatable w =
-  let format = "application/zip" in
+module Registry = Xynolog_protocol.Tables.Media_types_registry
+
+(* What came of annotating, as a whole, a resource of [row]'s media type: the
+   refusal of it, or of the upload before it, null where neither was refused;
+   and the events the resource's stream then holds. *)
+let annotated w grace (row : Registry.media_types_item) =
   let reply =
     A.upload w
       (World.person_did w.A.world "ada")
       [
-        ("name", "Archive");
-        ("storageUri", "file://annotated/bundle.zip");
-        ("format", format);
+        ("name", row.label);
+        ( "storageUri",
+          Printf.sprintf "file://annotated/%s%s" (Fresh.uuid ()) row.extension
+        );
+        ("format", row.media_type);
       ]
-      "PK\003\004"
+      row.media_type
   in
-  match reply.status with
-  | 200 ->
-      let id = A.recorded_id reply in
-      let grace = A.person w "grace" in
-      Check.equal "the refusal"
-        (str (refusal "not-annotatable" [ ("mediaType", format) ]))
-        (str
-           (A.refused grace "mark:create-request"
-              (`Assoc
-                 [ ("resourceId", str id); ("request", highlight id "PK" 0) ])));
-      Check.equal "the stream's length" (`Int 1)
-        (`Int (List.length (A.stored w id)))
-  | _ ->
-      (* The media type is not one this knowledge base stores. *)
-      holds_http_error "the upload" "upload-unsupported-media"
-        [ ("type", format) ]
-        reply
+  if reply.status <> 200 then (str reply.text, `List [])
+  else
+    let id = A.recorded_id reply in
+    let answer =
+      A.request grace "mark:create-request"
+        (`Assoc
+           [
+             ("resourceId", str id);
+             ( "request",
+               `Assoc
+                 [
+                   ("motivation", str "highlighting");
+                   ("target", `Assoc [ ("source", str id) ]);
+                 ] );
+           ])
+    in
+    ( (if answer.ok then `Null else Check.at answer.payload [ "message" ]),
+      types_of (A.stored w id) )
+
+(* A resource of a media type the registry has an anchoring for is annotated;
+   one of any other is refused, by its type's name, and nothing is recorded.
+   A failure names each type answered otherwise. *)
+let by_media_type w =
+  let grace = A.person w "grace" in
+  let answered_otherwise (row : Registry.media_types_item) =
+    let expected =
+      if row.anchoring = "none" then
+        ( str (refusal "not-annotatable" [ ("mediaType", row.media_type) ]),
+          strs [ "yield:created" ] )
+      else (`Null, strs [ "yield:created"; "mark:added" ])
+    in
+    let refused, recorded = annotated w grace row in
+    if (refused, recorded) = expected then None
+    else
+      Some
+        (`Assoc
+           [
+             ("mediaType", str row.media_type);
+             ("anchoring", str row.anchoring);
+             ("refused", refused);
+             ("recorded", recorded);
+           ])
+  in
+  Check.equal "the media types answered otherwise than their anchoring says"
+    (`List [])
+    (`List
+       (List.filter_map answered_otherwise
+          (Protocol.tables ()).media_types_registry.media_types))
 
 (* A target the Archivist holds no view of names no media type: it is refused
    as a resource not found, not as content that cannot be annotated. *)
@@ -552,7 +589,10 @@ let tests implementations =
   with_archivist implementations "an annotation"
     [
       case "is assembled, recorded and attributed to whoever asked" assembled;
-      case "is refused on content that cannot be annotated" unannotatable;
+      case
+        "is taken on each media type the registry has an anchoring for, and \
+         refused on every other"
+        by_media_type;
       case "is refused on a resource the knowledge base does not hold"
         unheld_target;
       case

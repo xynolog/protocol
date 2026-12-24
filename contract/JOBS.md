@@ -753,8 +753,7 @@ protocol.
   next attempt's record. `attempt` is on the wire and ignored.
 - **`job:cancel` ignores its checkpoint and cancels pending jobs.** The `completedUnits` and
   `unitCursors` its schema says are recorded are dropped. Because it accepts a `pending` job, a late
-  confirmation cancels a job the sweep has already re-queued; it is logged as a cancellation whether
-  or not anything moved.
+  confirmation cancels a job the sweep has already re-queued.
 - **Admission writes the record, then publishes.** When the publish fails, the reply is
   `job:create-failed` while a claimable `pending` job exists; having no message, it is never
   announced.
