@@ -135,9 +135,6 @@ second fold, which shares nothing with it, says the record leaves.
   never the moment the Weaver applied the event, and who it is by is never
   made from who sent the event.
   *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/record`.*
-- **A `yield:created` that records no `wasAttributedTo` is refused**
-  ([What it has applied](#what-it-has-applied)).
-  *Held by `weaver/follow/tests/fold_cases.rs`.*
 - **`mark:archived` and `mark:unarchived` set the resource's one flag.**
   *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/record`.*
 - **`mark:added` puts the annotation in the graph under the id its event gave

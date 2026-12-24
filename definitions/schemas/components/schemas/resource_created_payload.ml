@@ -76,9 +76,7 @@ let v =
                  "Who requested this resource — derived by the knowledge base \
                   at write time, never sent by the emitter. For a resource \
                   created in fulfilment of a job, the requester recorded on \
-                  that job's job:assigned; otherwise the emitter itself. \
-                  Absent on events written before derivation existed, whose \
-                  emitter was their only party."
+                  that job's job:assigned; otherwise the emitter itself."
                () );
            ( "wasAttributedTo",
              Author.schema
@@ -90,5 +88,13 @@ let v =
                   readers do not re-derive it."
                () );
          ]
-       ~required:[ "name"; "format"; "contentChecksum"; "generator" ]
+       ~required:
+         [
+           "name";
+           "format";
+           "contentChecksum";
+           "generator";
+           "creator";
+           "wasAttributedTo";
+         ]
        ())

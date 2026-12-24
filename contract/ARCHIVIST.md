@@ -201,7 +201,7 @@ theirs.
 
 | Event | Change |
 |---|---|
-| `yield:created` | The descriptor gains `name`, `entityTypes`, `dateCreated` (the event's timestamp), `wasAttributedTo` (the payload's, or else the sender alone), `isDraft`, and one representation: `mediaType` (the payload's `format`), `checksum`, `byteSize`, `rel` `display`, `language`, `storageUri`. `wasDerivedFrom` is the source resource when the payload names one; `generator` is the payload's, and `originatedFrom` when it has one. The descriptor and the representation each gain the event's `instrument`. A storage-uri entry is written for `storageUri` |
+| `yield:created` | The descriptor gains `name`, `entityTypes`, `dateCreated` (the event's timestamp), `wasAttributedTo`, `isDraft`, and one representation: `mediaType` (the payload's `format`), `checksum`, `byteSize`, `rel` `display`, `language`, `storageUri`. `wasDerivedFrom` is the source resource when the payload names one; `generator` is the payload's, and `originatedFrom` when it has one. The descriptor and the representation each gain the event's `instrument`. A storage-uri entry is written for `storageUri` |
 | `yield:cloned` | As `yield:created` for `name`, `entityTypes`, `dateCreated`, `wasAttributedTo`, `generator`, `instrument` and the representation; `sourceResourceId` is the payload's `parentResourceId`. A storage-uri entry is written |
 | `yield:updated` | The display's `checksum` and `byteSize` become the payload's, and its `instrument` the event's, or none; `dateModified` becomes the event's timestamp |
 | `yield:moved` | The `storageUri` of the representation that is at `fromUri`, the display or another, becomes `toUri`; `dateModified` becomes the event's timestamp. The storage-uri entry for `fromUri` is removed when it names this resource, and one for `toUri` written |
@@ -346,9 +346,9 @@ to fulfil a job: the requester is then whoever the job was assigned for.
 **No command and no upload says any of the three.** The Archivist derives them from the DID the
 gateway verified and from its own log. An agent is recorded as who it is and nothing else: its `@id`,
 that DID, and its `@type`, `Software` for a DID of the form `did:web:<domain>:agents:<subject>` and
-`Person` for any other. Its name is not in the log: a reply gives it ([Browse](#browse)). A command or
-an upload that has one of the three all the same is not refused for it. It is read past, as any member
-or field its schema does not name is. An [annotation](#annotations) that has one is refused.
+`Person` for any other. Its name is not recorded with it: a reply gives it ([Browse](#browse)). A
+command or an upload that has one of the three all the same is not refused for it. It is read past, as
+any member or field its schema does not name is. An [annotation](#annotations) that has one is refused.
 
 **A command that cites a job** (`jobId`) is checked against the log of the resource it writes on,
 or, for `yield:create`, of the resource it names in `generatedFrom.resourceId`. Either:

@@ -36,10 +36,9 @@ let v =
            ( "creator",
              Author.schema ~ref_:(Author.ref Agent.v)
                ~description:
-                 "Who made the clone — the emitter, derived at write time. A \
-                  clone is never job-fulfilling. Absent on events written \
-                  before derivation existed, whose emitter was their only \
-                  party."
+                 "Who asked for the clone. A clone fulfils no job, so this is \
+                  its emitter, as `generator` is. Set by the knowledge base at \
+                  write time, never sent by the emitter."
                () );
            ( "wasAttributedTo",
              Author.schema
@@ -51,6 +50,12 @@ let v =
          ]
        ~required:
          [
-           "name"; "format"; "contentChecksum"; "parentResourceId"; "generator";
+           "name";
+           "format";
+           "contentChecksum";
+           "parentResourceId";
+           "generator";
+           "creator";
+           "wasAttributedTo";
          ]
        ())

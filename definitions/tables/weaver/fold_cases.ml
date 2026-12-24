@@ -154,46 +154,6 @@ let v =
             refused = None;
           };
           {
-            why =
-              "a created event that records no attribution is refused, as an \
-               annotation with no creator is: the graph derives none from who \
-               sent the event or who made the resource, the resource is not in \
-               the graph, and nothing is applied for it";
-            history =
-              [
-                `Assoc
-                  [
-                    ("id", `String "evt-2");
-                    ("type", `String "yield:created");
-                    ("timestamp", `String "2020-03-04T05:06:01.000Z");
-                    ( "userId",
-                      `String "did:web:example.org:agents:xynolog-worker" );
-                    ("resourceId", `String "res-1");
-                    ("version", `Int 1);
-                    ( "payload",
-                      `Assoc
-                        [
-                          ("name", `String "Name of res-1");
-                          ("format", `String "text/markdown");
-                          ("contentChecksum", `String "sha256:res-1");
-                          ( "generator",
-                            `Assoc
-                              [
-                                ("@type", `String "Software");
-                                ( "@id",
-                                  `String
-                                    "did:web:example.org:agents:xynolog-worker"
-                                );
-                              ] );
-                        ] );
-                    ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
-                  ];
-              ];
-            graph = { resources = []; annotations = [] };
-            applied = [ ("res-1", 1) ];
-            refused = Some 1;
-          };
-          {
             why = "the same event delivered twice is applied once";
             history =
               [
@@ -3017,6 +2977,12 @@ let v =
                               "2d2e36128193086cb4ea8080882e15ddce12276e5870f7a4900879b885e504cc"
                           );
                           ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                          ( "creator",
                             `Assoc
                               [
                                 ("@type", `String "Person");
