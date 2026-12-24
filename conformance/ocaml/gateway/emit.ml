@@ -337,7 +337,7 @@ type mistaken = {
   part : Yojson.Safe.t;
   shape : string;  (** The component the part says it is. *)
   fault : string;  (** The mistake's pointer in the part. *)
-  names : string option;  (** A member the reason names. *)
+  names : string option;  (** A member the reason names, by its whole name. *)
 }
 
 (* A comment asked for on a passage, with [body]. *)
@@ -358,6 +358,30 @@ let commented
     ]
 
 let words = fields [ ("type", "TextualBody"); ("value", "Words.") ]
+
+(* A completion that reports [result]. *)
+let reporting result = `Assoc (completed "mark" [ ("result", result) ])
+
+(* A resource to be made from an annotation, which its context holds whole. *)
+let made_from annotation =
+  let source = "res-1" in
+  `Assoc
+    [
+      ("jobType", `String "yield");
+      ( "params",
+        Dispatcher_world.generation source
+          ~extra:
+            [
+              ( "context",
+                Dispatcher_world.context_of
+                  (`Assoc
+                     [
+                       ("kind", `String "annotation");
+                       ("annotation", annotation);
+                       ("sourceResource", Dispatcher_world.descriptor_of source);
+                     ]) );
+            ] );
+    ]
 
 let mistaken =
   [
@@ -419,10 +443,47 @@ let mistaken =
       fault = "";
       names = Some "source";
     };
+    {
+      why = "a completion that found less than nothing";
+      channel = completion;
+      payload = reporting;
+      at = "/result";
+      part = `Assoc [ ("found", `Int (-1)); ("persisted", `Int 0) ];
+      shape = "MarkJobDone";
+      fault = "/found";
+      names = None;
+    };
+    {
+      why = "a resource asked for from an annotation whose maker names a model";
+      channel = "job:create";
+      payload = made_from;
+      at = "/params/context/focus/annotation";
+      part =
+        `Assoc
+          [
+            ("@context", `String "http://www.w3.org/ns/anno.jsonld");
+            ("type", `String "Annotation");
+            ("id", `String "ann-1");
+            ("motivation", `String "highlighting");
+            ("target", fields [ ("source", "res-1") ]);
+            ("created", `String "2026-01-01T00:00:00.000Z");
+            ( "generator",
+              fields
+                [
+                  ("@type", "Software");
+                  ("@id", "did:web:example.org:agents:a-worker");
+                  ("model", "a-model");
+                ] );
+          ];
+      shape = "Annotation";
+      fault = "/generator";
+      names = Some "model";
+    };
   ]
 
-(* Payloads that say they are none of the shapes their channel's have: where
-   the reason says the fault is, and the member it names. *)
+(* Payloads that say they are none of the shapes their channel's have, or two
+   of them at once: where the reason says the fault is, and the member it
+   names. *)
 let shapeless =
   [
     ( "a completion of no verb there is",
@@ -444,6 +505,21 @@ let shapeless =
       ],
       "/params/motivation",
       "motivation" );
+    ( "a completion that is counts and a decline at once",
+      completion,
+      completed "mark"
+        [
+          ( "result",
+            `Assoc
+              [
+                ("found", `Int (-1));
+                ("persisted", `Int 0);
+                ("declined", `Bool true);
+                ("reason", `String "no reason there is");
+              ] );
+        ],
+      "/result",
+      "result" );
   ]
 
 (* The faults the gateway's [error] gives of a payload of [channel], each from
@@ -470,18 +546,29 @@ let told_of_the_shape_it_says_it_is (w : World.t) =
   let worker, _ =
     World.agent w ~roles:[ Protocol.worker_role () ] "tells-its-shape"
   in
-  (* Fail unless [payload] is refused for a fault at [place] and for none
-     elsewhere, and the reason names [names]. *)
-  let refused why channel payload place names =
+  (* Fail unless [payload] is refused for a fault at each of [places] and for
+     none elsewhere, and the reason names [names]. *)
+  let refused why channel payload places names =
     let reply = World.emit w worker (body channel ~payload) in
     refused_400 why reply;
     let error = text_member "error" reply in
+    let given = faults channel error in
+    let at place = String.starts_with ~prefix:(place ^ ": ") in
     Check.that
-      (Printf.sprintf "%s: each fault given is at %s: %s" why place error)
-      (List.for_all
-         (String.starts_with ~prefix:(place ^ ": "))
-         (faults channel error));
-    Option.iter (fun named -> Check.contains_text why named error) names
+      (Printf.sprintf
+         "%s: a fault is given at each of %s, and none elsewhere: %s" why
+         (String.concat " and " places)
+         error)
+      (List.for_all (fun place -> List.exists (at place) given) places
+      && List.for_all
+           (fun fault -> List.exists (fun place -> at place fault) places)
+           given);
+    Option.iter
+      (fun named ->
+        Check.that
+          (Printf.sprintf "%s: the reason names %S: %s" why named error)
+          (Check.matches_re ({|\b|} ^ named ^ {|\b|}) error))
+      names
   in
   List.iter
     (fun { why; channel; payload; at; part; shape; fault; names } ->
@@ -494,13 +581,23 @@ let told_of_the_shape_it_says_it_is (w : World.t) =
         (refusals <> []
         && List.for_all (String.starts_with ~prefix:alone) refusals);
       refused why channel (payload part)
-        (match at ^ fault with "" -> "root" | place -> place)
+        [ (match at ^ fault with "" -> "root" | place -> place) ]
         names)
     mistaken;
   List.iter
     (fun (why, channel, members, place, names) ->
-      refused why channel (`Assoc members) place (Some names))
-    shapeless
+      refused why channel (`Assoc members) [ place ] (Some names))
+    shapeless;
+  refused "a completion with two mistakes" completion
+    (`Assoc
+       [
+         ("resourceId", `String "");
+         ("jobId", `String "job-1");
+         ("jobType", `String "mark");
+         ("attempt", `Int 0);
+       ])
+    [ "/attempt"; "/resourceId" ]
+    None
 
 let taken_and_refused (w : World.t) kind emit_with =
   let token = World.person w "emitter" in
@@ -961,8 +1058,8 @@ let tests implementations =
          done_with;
        case
          "a payload that says which of several shapes it has is refused with \
-          what is wrong with that one, and one that says none of them with the \
-          member that says it"
+          everything wrong with that one, and one that says none of them, or \
+          two at once, with the member that says it"
          told_of_the_shape_it_says_it_is;
      ]
     @ List.map

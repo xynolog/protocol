@@ -149,14 +149,18 @@ let v =
               "An emit whose payload its channel's schema refuses: `{channel}` \
                is the channel, and `{problems}` each refusal, as `<the JSON \
                Pointer of what is refused, or root>: <the refusal>`, joined by \
-               `; `. A missing member is refused of the object that lacks it, \
-               and the refusal names the member. Where a schema is one of \
-               several, the refusals are those of the one the payload says it \
-               is: by the member the schema's `discriminator` names or, where \
-               the several are of different JSON types, by its type. Where \
-               that member is missing, or says none of them, that is the one \
-               refusal; and where neither tells them apart, the refusal is \
-               that it is none of them.";
+               `; `. A member that is missing, or that its object may not \
+               have, is refused of the object, and the refusal names the \
+               member. Where a schema is one of several, the refusals are \
+               those of the one the value says it is. An object says it by the \
+               member the schema's `discriminator` names; where that member is \
+               missing, or says none of them, that is the one refusal. Any \
+               other value says it by what it is and holds: one of the several \
+               is ruled out by the value's JSON type, by a member of the value \
+               that it has not and another has, and by what a member holds, \
+               where it refuses that and another takes it. Where none is left, \
+               or more than one, the one refusal is that the value is none of \
+               them.";
             error = "Invalid payload for {channel}: {problems}";
             hint = None;
           };
