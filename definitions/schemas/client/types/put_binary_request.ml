@@ -18,8 +18,8 @@ let v =
            ( "file",
              Author.schema ~ref_:(Author.ref Byte_source.v)
                ~description:
-                 "The bytes, opened for each sending of the upload: the \
-                  multipart body's `file` part each time."
+                 "The bytes of the resource's display, opened for each sending \
+                  of the upload: the multipart body's `file` part each time."
                () );
            ( "format",
              Author.schema
@@ -32,6 +32,18 @@ let v =
            ( "language",
              Author.schema
                ~ref_:(Author.ref_at Resource_upload.v "/properties/language")
+               () );
+           ( "representations",
+             Author.schema
+               ~description:
+                 "Further files of the resource, beside the display: the \
+                  multipart body's `representation` parts and its \
+                  `representationFields`."
+               ~type_:[ Array ]
+               ~items:
+                 (Author.schema
+                    ~ref_:(Author.ref Put_representation_request.v)
+                    ())
                () );
            ( "entityTypes",
              Author.schema

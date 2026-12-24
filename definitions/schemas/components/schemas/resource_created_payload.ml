@@ -24,10 +24,9 @@ let v =
                  "The creating instruction's URI, recorded on the event. \
                   Append-only, so this value never changes — the LOCATION the \
                   projection serves is maintained across moves and lives on \
-                  the resource's primary Representation, relocated by \
-                  yield:moved. Optional: a resource may have no bytes. \
-                  Working-tree URI, only file:// is supported (e.g. \
-                  file://docs/overview.md)."
+                  the resource's display, relocated by yield:moved. Optional: \
+                  a resource may have no bytes. Working-tree URI, only file:// \
+                  is supported (e.g. file://docs/overview.md)."
                ~type_:[ String ] () );
            ("language", Author.schema ~type_:[ String ] ());
            ("isDraft", Author.schema ~type_:[ Boolean ] ());

@@ -101,7 +101,7 @@ every implementation runs.
 |---|---|
 | A resource's event stream | the resource id |
 | A resource's view | the resource id |
-| A storage-uri index entry | the URI |
+| A storage-uri index entry | the place's URI |
 | An anchored-text entry | the content checksum |
 
 ### The event log
@@ -171,13 +171,22 @@ renamed onto the path.
 then puts an unaccented letter before an accented one; then a small letter before its capital. It
 is the same in any locale.
 
-**The storage-uri index** answers which resource's content is at a place in the working tree. An
-entry is the file `projections/storage-uri/<ab>/<cd>/<h>.json` in the state directory, where `<h>` is
-the SHA-256 of the URI's UTF-8 bytes in lowercase hex. It is a
+**The storage-uri index** answers which resource holds the file at a place in the working tree. Every
+file a resource holds has an entry, its display's and each other representation's. A place has one
+entry, however the record spells its URI: the entry's `uri` is `file://` and the place's path from
+the root of the working tree, with no `/` before it and no empty or `.` part, so `file://a/b.png` for
+`file:///a//b.png`. An entry is the file `projections/storage-uri/<ab>/<cd>/<h>.json` in the state
+directory, where `<h>` is the SHA-256 of that `uri`'s UTF-8 bytes in lowercase hex. It is a
 [`StorageUriEntry`](../definitions/schemas/components/schemas/storage_uri_entry.ml), `uri` first, JSON
 indented by two spaces, written as a view is.
 
 ### How each event changes the views
+
+**A resource's display is its content:** the representation whose `rel` is `display`, which is the file
+it was created with. A resource has one, and may hold other representations beside it, each with a
+`rel` that says what it is for ([`Representation`](../definitions/schemas/components/schemas/representation.ml)).
+Where a representation is in the list says nothing. Of a resource whose view holds no `display`, no
+other representation is read as one.
 
 Every event of a resource's stream adds 1 to the view's `annotations.version`, sets
 `annotations.updatedAt` to the event's timestamp, and raises `lastSequence` to the event's sequence
@@ -185,12 +194,12 @@ number. An event type not in this table changes nothing else.
 
 | Event | Change |
 |---|---|
-| `yield:created` | The descriptor gains `name`, `entityTypes`, `dateCreated` (the event's timestamp), `wasAttributedTo` (the payload's, or else the sender alone), `isDraft`, and one representation: `mediaType` (the payload's `format`), `checksum`, `byteSize`, `rel` `original`, `language`, `storageUri`. `wasDerivedFrom` is the source resource when the payload names one; `generator` and `originatedFrom` are the payload's when it has them. A storage-uri entry is written for `storageUri` |
+| `yield:created` | The descriptor gains `name`, `entityTypes`, `dateCreated` (the event's timestamp), `wasAttributedTo` (the payload's, or else the sender alone), `isDraft`, and one representation: `mediaType` (the payload's `format`), `checksum`, `byteSize`, `rel` `display`, `language`, `storageUri`. `wasDerivedFrom` is the source resource when the payload names one; `generator` and `originatedFrom` are the payload's when it has them. A storage-uri entry is written for `storageUri` |
 | `yield:cloned` | As `yield:created` for `name`, `entityTypes`, `dateCreated`, `wasAttributedTo` and the representation; `sourceResourceId` is the payload's `parentResourceId`. A storage-uri entry is written |
-| `yield:updated` | The first representation's `checksum` and `byteSize` become the payload's; `dateModified` becomes the event's timestamp |
-| `yield:moved` | The first representation's `storageUri` becomes `toUri`; `dateModified` becomes the event's timestamp. The storage-uri entry for `fromUri` is removed and one for `toUri` written |
-| `yield:representation-added` | The payload's representation is added, unless one with its `checksum` is held |
-| `yield:representation-removed` | Every representation with the payload's `checksum` is removed |
+| `yield:updated` | The display's `checksum` and `byteSize` become the payload's; `dateModified` becomes the event's timestamp |
+| `yield:moved` | The `storageUri` of the representation that is at `fromUri`, the display or another, becomes `toUri`; `dateModified` becomes the event's timestamp. The storage-uri entry for `fromUri` is removed when it names this resource, and one for `toUri` written |
+| `yield:representation-added` | The payload's representation is added and a storage-uri entry written for its `storageUri`, unless one with its `checksum` is held: then neither is done |
+| `yield:representation-removed` | Every representation with the payload's `checksum` is removed, and with each the storage-uri entry for its `storageUri` when that entry names this resource |
 | `mark:added` | The payload's annotation is added to the annotations, unless one with its `id` is held: the first recorded stands |
 | `mark:removed` | The annotation with the payload's `annotationId` is removed |
 | `mark:body-updated` | The named annotation's `body` becomes a list, and each operation is applied in order: `add` changes nothing when an item matches the one added; otherwise it puts a `SpecificResource` in place of the `SpecificResource` the body holds, and appends it when the body holds none, so the link last added is the body's link, and it appends any other item; `remove` takes out the first item that matches; `replace` puts `newItem` in place of the first item matching `oldItem`. `modified` becomes the event's timestamp. Two items match when they have the same `type` and the same `source` (a `SpecificResource`) or `value` (a `TextualBody`), and the same `purpose` when the item asked for names one. An annotation the view does not hold is left alone |
@@ -220,7 +229,10 @@ working tree: `Invalid storage URI (must name a file inside the working tree): <
 A **checksum** is the SHA-256 of the content's bytes, in lowercase hex.
 
 - **Storing** content streams it to a temporary file beside the target, hashing and counting as it
-  goes, and renames it onto the target. Directories above the target are created.
+  goes, and renames it onto the target. Directories above the target are created. A file added to a
+  resource is stored the same way but for the renaming, which would replace what is there: it is
+  given its name only where nothing has that name, and a file of the same bytes there is left as it
+  is.
 - **Registering** content reads the file already at a URI, hashes it, and refuses it if it is not
   the checksum expected: `Checksum mismatch for <uri>: expected <8 characters>... but got <8
   characters>...`, followed by a second line saying the file differs from the recorded checksum. It
@@ -238,8 +250,8 @@ syncs git, that is the git index; when it does not, nothing is staged and no git
   true, and <root> is not a git checkout (<why>). Make it one (git init), or set git.sync to false.`
 - **A stage is queued,** and its caller has already succeeded. Pending paths are staged together,
   each once, by one `git add`, after `staging.flushMs` with no new change and never more than
-  `staging.maxWaitMs` after the oldest pending change. Staged: a registered content file, a new
-  stream's directory, and the log file after each append.
+  `staging.maxWaitMs` after the oldest pending change. Staged: a registered content file, a file
+  added to a resource, a new stream's directory, and the log file after each append.
 - **A batch that fails is a degradation, not an error:** it is logged and counted, and nothing is
   told to the caller. A batch that failed because git's index was locked is queued again.
 - **git runs one command at a time per repository.** A command that finds the index locked is tried
@@ -365,7 +377,9 @@ where the holder is the assignment's `holder` or the sender of the `yield:create
 `originatedFrom`, and with `parentResourceId` in place of the generation fields. The requester is
 the sender.
 
-**`yield:update`** registers the content at `storageUri` and records its checksum and size.
+**`yield:update`** gives a resource's display new bytes: it registers the content at `storageUri` and
+records its checksum and size. Where the resource's display is at another place, or the record holds
+no display of it: `The resource's display is not at this storage URI: <uri>`.
 
 **`mark:archive`** removes the file at `storageUri`, when the command names one, keeping the file
 itself when `keepFile` is set, and records the archive. **`mark:unarchive`** requires the file at
@@ -385,7 +399,7 @@ derivation binds one generator to the executor`.
 
 **`mark:create-request`** carries the parts of an annotation, and the Archivist assembles it: a new
 id, `created` and `modified` at the time of assembly, and the request's motivation, target and body.
-The target's resource must have content that can be annotated: `"<media type>" cannot be annotated`. A target whose resource the Archivist holds no view of, or whose view holds no representation, names no media type: it fails with `code` `not-found` and message `Resource not found`.
+The target's resource must have content that can be annotated: `"<media type>" cannot be annotated`. A target whose resource the Archivist holds no view of, or whose view holds no display, names no media type: it fails with `code` `not-found` and message `Resource not found`.
 The reply follows the append.
 
 **`mark:commit`** records a batch. An annotation whose id the resource's view already holds is
@@ -467,7 +481,7 @@ be read, the reply names no one.
 | `browse:engines-requested` | `{engines}`: the knowledge base's engines; see below |
 | `browse:profiles-requested` `{dids}` | `{profiles}`: the profile of each DID asked after that has one, keyed by DID, from the profiles projection. A DID with no profile is left out. At most 500 DIDs are asked at once |
 | `browse:kb-requested` | `{name, domain, gitBranch?}`, the domain and the branch read when asked |
-| `browse:directory-requested` `{path, sort?}` | `{path, entries}`: the directories and regular files at a path of the working tree, without names that begin `.`. A file that is a resource's content, by its storage URI, is `tracked` and carries the resource's id, entity types, annotation count and creator. Sorted by `name` in dictionary order (the default), by `mtime` newest first, or by `annotationCount` highest first. A path outside the root: `path escapes project root`. No such path: `path not found` |
+| `browse:directory-requested` `{path, sort?}` | `{path, entries}`: the directories and regular files at a path of the working tree, without names that begin `.`. A file a resource holds, by its storage URI, is `tracked` and carries the resource's id, entity types, annotation count and creator. Sorted by `name` in dictionary order (the default), by `mtime` newest first, or by `annotationCount` highest first. A path outside the root: `path escapes project root`. No such path: `path not found` |
 
 **Anchored text** is not read on the bus. An answer is as large as its document, and a frame has a
 size limit, so it is a route of [the HTTP surface](#the-http-surface).
@@ -513,7 +527,7 @@ token was presented, `Bearer` when none was.
 | `GET` `/health` | `200` an [`ArchivistHealth`](../definitions/schemas/archivist/archivist_health.ml), `{"status":"ok","actors":["stower","browser","cloneTokenManager"]}`, its actors in the order the schema lists them. It answers once the Archivist has booted |
 | `GET` `/events` | `200` `{"streams":[{"resourceId":…,"lastSequence":n},…]}`: every stream of the log, `__system__` among them, each with the sequence number of its last event (0 for a stream with none), in no order. A failed read: `500` `{"error":"stream listing failed"}` |
 | `GET` `/events/{resourceId}`, with `?fromSequence=N` | `200` `{"events":[…],"lastSequence":n}`: the stream's stored events from sequence `N` on, in log order, at most the operation's `x-xynolog-limits.maxEvents` of them, and the sequence number of the stream's last event (0 for a stream with none). A reader that wants more asks again from the sequence after the last event it was given, until it has the last. The id `__system__` reads the knowledge base's own stream. A stream that is not there has no events. Only the files that hold events from `N` on are read. `N` must be an integer of at least 1, in decimal digits, and the id an id: `400` `{"error":"resourceId path segment and integer fromSequence >= 1 are required"}`. A failed read: `500` `{"error":"event read failed"}` |
-| `GET` `/resources/{id}/content` | `200` with the content streamed, and `Content-Type` the media type recorded. A file missing from the tree: `500` `{"error":"content read failed"}`. No view: `404` `{"error":"Resource not found: <id>","code":"resource"}`. A view with no storage URI: `404` `{"error":"Resource representation not found: no storageUri for <id>","code":"representation"}` |
+| `GET` `/resources/{id}/content`, with `?checksum=` | `200` with the display's bytes streamed, or those of the representation `checksum` names (the display, where another has the same one), and `Content-Type` the media type recorded for it. A file missing from the tree: `500` `{"error":"content read failed"}`. No view: `404` `{"error":"Resource not found: <id>","code":"resource"}`. A view with no display, or one with no storage URI: `404` `{"error":"Resource representation not found: no storageUri for <id>","code":"representation"}`. A `checksum` no representation of the resource has, one that is no checksum or is empty among them: `404` `{"error":"Resource representation not found: <id> holds none with checksum <checksum>","code":"representation"}` |
 | `GET` `/resources/{id}/jsonld` | `200`, `Content-Type: application/ld+json; charset=utf-8`: `{resource, annotations}` from the view, built from the log if there is none, principals named. A resource with no events, or `__system__`: `404` `{"error":"Resource not found"}` |
 | `GET` `/resources/{id}/annotations` | `200`, `Content-Type: application/json`: `{annotations, total}` in the view's order, principals named. No view, or an id that is not one: `404` `{"error":"Resource not found"}` |
 | `GET` `/resources/{id}/anchored-text` | `200`, `Content-Type: application/json`: the resource's anchored text, or why there is none; see below. A failed read: `500` `{"error":"anchored-text read failed"}` |
@@ -522,6 +536,7 @@ token was presented, `Bearer` when none was.
 | `GET` `/anchored-text/entries` | `200` `{"checksums":[…]}`: the checksum of every entry stored under the stamp stated, in no order. The Smelter's |
 | `PUT` `/anchored-text/stamp` | States the stamp, an [`AnchoredTextStamp`](../definitions/schemas/archivist/anchored_text_stamp.ml): `204`. A body that is not one: `400`. The Smelter's |
 | `POST` `/resources` | Stores content and records it; see below |
+| `POST` `/resources/{id}/representations` | Stores a file and adds it to the resource; see below |
 
 A body larger than its operation's `x-xynolog-limits.maxBodyBytes` in the
 [API](../definitions/archivist/openapi.ml) is `413`: refused unread when its `Content-Length`
@@ -534,7 +549,7 @@ Any other request is `404` with no body.
 is the whole body, with nothing around it. No answer is too large: one larger than the largest
 frame the bus carries is answered whole.
 
-The answer is decided from the resource's first representation, in this order:
+The answer is decided from the resource's display, in this order:
 
 1. `{"kind":"unknown"}` when the resource has no view or no checksum, or when the path's id is not
    an id. That there is no resource is an answer here, and never a `404`.
@@ -561,7 +576,7 @@ answered.
 - A body that is not one: `400` `{"error":"The body is no AnchoredTextWrite: …"}`. One larger than
   the operation's `maxBodyBytes`: `413`.
 - No view of the resource, or an id that is not one: `404` `{"error":"Resource not found"}`.
-- The resource's first representation has another checksum, or none: `409`, whose `error` names the
+- The resource's display has another checksum, or none: `409`, whose `error` names the
   checksum it has. Content that changed while the Smelter read it is derived again from what it is.
 - Otherwise the entry is written under the checksum, with `v` and `stamp` first, and the answer is
   `204`. Every resource with that content has it from then on.
@@ -572,8 +587,12 @@ A wait ends when the Archivist is told to stop: every read it is holding is answ
 The Archivist remembers the latest `smelt:settled` for each resource for five minutes, so a request
 that follows the signal does not wait.
 
-**`POST /resources`** takes `multipart/form-data` with a `file` part and the fields of a
-[`ResourceUpload`](../definitions/schemas/components/schemas/resource_upload.ml).
+**`POST /resources`** takes `multipart/form-data` with a `file` part, which is the resource's display,
+and the fields of a
+[`ResourceUpload`](../definitions/schemas/components/schemas/resource_upload.ml). It may carry
+further files of the resource, each a `representation` part, with `representationFields` a JSON list
+of [`RepresentationFields`](../definitions/schemas/components/schemas/representation_fields.ml): the
+first describes the first part, and so on.
 
 1. The `Xynolog-Principal` header names who the resource is attributed to; without it: `400`
    `{"error":"Xynolog-Principal is required: the record attributes every resource to someone"}`.
@@ -588,25 +607,75 @@ that follows the signal does not wait.
    list of names, `generator` a JSON agent, and `originatedFrom` a JSON
    [`ResourceOrigin`](../definitions/schemas/components/schemas/resource_origin.ml): for one that is
    not, `400`, whose `error` names the field. With a `cloneToken`, none of the three is read, nor
-   are `language` and the generation fields.
+   are `language` and the generation fields. `representationFields` that are not such a list, or are
+   not as many as the `representation` parts: `400`, whose `error` names the field. A further file
+   that step 3 of the next section refuses: `400`, as there, for the whole upload.
 4. **The key names the resource.** Its id is the first 32 hex digits of the SHA-256 of the JSON
    array `[principal, key]`, so the same key from two principals names two resources. An upload
    for a resource already being recorded waits for it. A resource whose stream holds events was
-   made by an upload with this key, and nothing is stored or recorded again:
+   made by an upload with this key, and its display is neither stored nor recorded again:
    - `200` `{"resourceId":"<id>"}` when this upload would record what the event that made it
-     holds: the same fields and the same bytes. A copy is held to the parent and
+     holds: the same fields and the same bytes of the display. A copy is held to the parent and
      entity types it was recorded with, since its clone token was spent in making it.
    - `422` `{"error":"This Idempotency-Key names a resource recorded from other fields or other bytes"}`
      otherwise, a copy's key sent with no clone token, or a new resource's sent with one, among
      them.
 
    The Archivist remembers a key for as long as the resource it made, across restarts, and
-   remembers nothing else of it.
-5. The file is stored at `storageUri`.
-6. With a `cloneToken`, the copy is recorded as `yield:clone-create` does. Otherwise the resource is
+   remembers nothing else of it. An upload answered `200` here has its further files held to step 5
+   first, and added as step 8 says: those the resource holds are not added again, and one a stop kept
+   from being recorded is. One that step 5 refuses, its place taken since, refuses the repeat, and
+   the resource stays as it was.
+5. **Each further file is refused as an added one is** (steps 4 and 5 of the next section), before
+   anything is stored or recorded: `409`, for the whole upload. The resource will hold the display's
+   bytes and each earlier further file's, so one with the same bytes is not refused for its place,
+   and step 8 adds nothing for it. Any other is refused, `409`, when the display or an earlier
+   further file goes to its place, to a place inside it, or to one it is inside of: `file://a` and
+   `file://a/b.png` cannot both be files.
+6. The file is stored at `storageUri`.
+7. With a `cloneToken`, the copy is recorded as `yield:clone-create` does. Otherwise the resource is
    recorded as `yield:create` does, with the principal as the sender. Either is recorded under the
    key's id; on the bus, each mints a fresh one.
-7. `200` `{"resourceId":"<id>"}`. A record that is refused: `500` `{"error":"<the refusal>"}`.
+8. Each further file is added to the resource, in the order of the parts, by the principal, as the
+   next section adds one.
+9. `200` `{"resourceId":"<id>"}`. Bytes that cannot be stored, or a record that is refused: `500`
+   `{"error":"<the refusal>"}`.
+
+**`POST /resources/{id}/representations`** adds a file to a resource as one of its representations. It
+takes `multipart/form-data` with a `file` part and the fields of a
+[`RepresentationUpload`](../definitions/schemas/components/schemas/representation_upload.ml).
+
+1. `Xynolog-Principal` and `Idempotency-Key` are required as for `POST /resources`, and refused as
+   there. The Archivist adds for any principal it is sent, and keeps nothing of the key: what makes
+   an addition safe to send again is step 4.
+2. No view of the resource, or an id that is not one: `404` `{"error":"Resource not found"}`.
+3. A body that is not multipart, fields the schema refuses, and a `format` whose media type is not
+   one Xynolog knows: `400`, each as for `POST /resources`. The schema refuses a `rel` of `display`: a
+   resource has one, which it was created with. It refuses `anchored-text` too, which no upload adds.
+   A `storageUri` that names no place in the working tree: `400`, with the refusal
+   [The working tree](#the-working-tree) states. One with a part that begins `.`: `400`
+   `{"error":"Invalid storage URI (must not name a hidden file or directory): <uri>"}`. The event
+   log, the project file and git's own files are in such places, and no file is added to a resource
+   there.
+4. **A resource holds the same bytes once.** One of the resource's representations, the display among
+   them, has the file's checksum: `200` with that representation, and nothing is stored or recorded.
+   Its `rel` and `storageUri` are the ones it has, whatever this upload asked for.
+5. **An addition replaces no file.** The storage-uri index has an entry for the place, of another
+   resource or of this one, or something is there in the working tree that is not a file of these
+   bytes (a directory, a link to nothing), or a file is where one of the place's directories would
+   be: `409` `{"error":"Another file is at this storage URI: <uri>"}`. What comes to be there while
+   the file is being stored is not replaced either. A file there with these bytes and no
+   entry is what an addition stopped before it was recorded leaves, or one somebody put in the
+   working tree, and is taken into the record.
+6. The file is stored at `storageUri` and staged, and `yield:representation-added` is recorded, with
+   the principal as its sender. Its `representation` is `mediaType` (the `format`), `checksum`,
+   `byteSize`, `rel`, `language` when given, and `storageUri`.
+7. `200` `{"representation":…}`: the representation as recorded. Bytes that cannot be stored, or a
+   record that is refused: `500` `{"error":"<the refusal>"}`.
+
+Files are added to one resource one at a time, in the order they arrive, so two uploads of the same
+bytes at once record one representation. Files are added at one place one at a time too, so of two
+different files sent to it at once, for whatever resources, one is added and the other is refused.
 
 ## Boot and shutdown
 
@@ -631,8 +700,8 @@ The Archivist boots in this order, and a failure at any step ends the process wi
 6. Ask staging whether it can work ([Staging](#staging)).
 7. **Rebuild the views from the log,** unless `skipRebuild` is set: replay the `__system__` stream
    into its three projections, each begun empty; then, with the storage-uri index begun empty, for
-   every resource's stream, build the view from its events and write it, and replay its events into the
-   index. A stream that fails is logged and skipped, and the rest are rebuilt. A directory of the
+   every resource's stream, build the view from its events and write it, and give the index an entry
+   for each place one of the view's representations is at. A stream that fails is logged and skipped, and the rest are rebuilt. A directory of the
    log that is not a stream is noted and passed over. Then **reap:** delete every view whose
    resource has no stream.
 8. **Seed the vocabulary:** for each default entity type the `__system__` stream has not recorded,
@@ -671,8 +740,8 @@ implementation need not reproduce any of it.
 - When the views cannot be changed after the line is written, or the annotation cannot be attached,
   the command is answered as failed, the event stays in the log, and it is not published. The view
   then counts later events without it until the next rebuild.
-- Of the commands that record an event on a resource they name, only `mark:create-request` checks that
-  the resource exists. Any other that names an unknown id begins a stream for it, and one that names
+- Of the commands that record an event on a resource they name, only `mark:create-request` and
+  `yield:update` check that the resource exists. Any other that names an unknown id begins a stream for it, and one that names
   `__system__` is recorded in the knowledge base's own.
   `mark:delete` does not check that the annotation exists.
 - `mark:archive` and the upload change the working tree before the event is recorded. A record that
@@ -685,14 +754,16 @@ implementation need not reproduce any of it.
 
 **Views and projections**
 
-- When two resources have been at one storage URI, which of them the index names after a rebuild is
-  the one whose stream is read last. `yield:moved` removes the entry for `fromUri` whichever
-  resource it names.
+- When two resources are at one storage URI, the one the index names after a rebuild is the one whose
+  stream is read last.
 
 **The working tree and staging**
 
 - The upload replaces a file already at the URI before the record is made, and leaves the new bytes
   when the record is refused.
+- Where the file system takes two names for one, as one that ignores case does, an upload whose
+  further file goes to the display's place by its other name is refused once the resource is
+  recorded, and the resource stays without that file.
 - The upload is held in memory whole before it is written. No size is refused.
 - Asking git whether the tree is a checkout, and which branch it is on, does not wait for the git
   command in progress.

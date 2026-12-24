@@ -404,7 +404,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -453,7 +456,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -505,7 +511,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -523,7 +532,10 @@ let v =
                                 `List
                                   [
                                     `Assoc
-                                      [ ("mediaType", `String "text/markdown") ];
+                                      [
+                                        ("mediaType", `String "text/markdown");
+                                        ("rel", `String "display");
+                                      ];
                                   ] );
                             ];
                         bidirectional = false;
@@ -590,7 +602,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -608,7 +623,10 @@ let v =
                                 `List
                                   [
                                     `Assoc
-                                      [ ("mediaType", `String "text/markdown") ];
+                                      [
+                                        ("mediaType", `String "text/markdown");
+                                        ("rel", `String "display");
+                                      ];
                                   ] );
                             ];
                         bidirectional = true;
@@ -678,7 +696,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -695,7 +716,10 @@ let v =
                                 `List
                                   [
                                     `Assoc
-                                      [ ("mediaType", `String "text/markdown") ];
+                                      [
+                                        ("mediaType", `String "text/markdown");
+                                        ("rel", `String "display");
+                                      ];
                                   ] );
                             ];
                         bidirectional = false;
@@ -765,7 +789,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -783,7 +810,10 @@ let v =
                                 `List
                                   [
                                     `Assoc
-                                      [ ("mediaType", `String "text/markdown") ];
+                                      [
+                                        ("mediaType", `String "text/markdown");
+                                        ("rel", `String "display");
+                                      ];
                                   ] );
                             ];
                         bidirectional = false;
@@ -800,7 +830,10 @@ let v =
                                 `List
                                   [
                                     `Assoc
-                                      [ ("mediaType", `String "text/markdown") ];
+                                      [
+                                        ("mediaType", `String "text/markdown");
+                                        ("rel", `String "display");
+                                      ];
                                   ] );
                             ];
                         bidirectional = true;
@@ -817,7 +850,10 @@ let v =
                                 `List
                                   [
                                     `Assoc
-                                      [ ("mediaType", `String "text/markdown") ];
+                                      [
+                                        ("mediaType", `String "text/markdown");
+                                        ("rel", `String "display");
+                                      ];
                                   ] );
                             ];
                         bidirectional = false;
@@ -907,7 +943,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -925,7 +964,10 @@ let v =
                                 `List
                                   [
                                     `Assoc
-                                      [ ("mediaType", `String "text/markdown") ];
+                                      [
+                                        ("mediaType", `String "text/markdown");
+                                        ("rel", `String "display");
+                                      ];
                                   ] );
                             ];
                         bidirectional = true;
@@ -991,7 +1033,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -1043,7 +1088,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -1158,7 +1206,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -1279,7 +1330,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -1314,7 +1368,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -1412,7 +1469,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -1455,7 +1515,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -1558,7 +1621,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -1604,7 +1670,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -1738,7 +1807,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -1797,7 +1869,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -1973,7 +2048,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -2045,7 +2123,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -2173,7 +2254,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -2329,7 +2413,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -2448,7 +2535,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -2466,7 +2556,10 @@ let v =
                                 `List
                                   [
                                     `Assoc
-                                      [ ("mediaType", `String "text/markdown") ];
+                                      [
+                                        ("mediaType", `String "text/markdown");
+                                        ("rel", `String "display");
+                                      ];
                                   ] );
                             ];
                         bidirectional = true;
@@ -2504,7 +2597,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -2612,7 +2708,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -2892,7 +2991,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -2997,7 +3099,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -3015,7 +3120,10 @@ let v =
                                 `List
                                   [
                                     `Assoc
-                                      [ ("mediaType", `String "text/markdown") ];
+                                      [
+                                        ("mediaType", `String "text/markdown");
+                                        ("rel", `String "display");
+                                      ];
                                   ] );
                             ];
                         bidirectional = true;
@@ -3091,7 +3199,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -3330,7 +3441,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -3354,7 +3468,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -3409,7 +3526,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -3434,7 +3554,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -3491,7 +3614,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -3515,7 +3641,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -3575,7 +3704,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -3599,7 +3731,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -3662,7 +3797,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -3703,7 +3841,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -3727,7 +3868,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -3783,7 +3927,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -3807,7 +3954,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -3864,7 +4014,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -3888,7 +4041,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -3948,7 +4104,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -3966,7 +4125,10 @@ let v =
                                 `List
                                   [
                                     `Assoc
-                                      [ ("mediaType", `String "text/markdown") ];
+                                      [
+                                        ("mediaType", `String "text/markdown");
+                                        ("rel", `String "display");
+                                      ];
                                   ] );
                             ];
                         bidirectional = false;
@@ -3991,7 +4153,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -4071,7 +4236,10 @@ let v =
                               `List
                                 [
                                   `Assoc
-                                    [ ("mediaType", `String "text/markdown") ];
+                                    [
+                                      ("mediaType", `String "text/markdown");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ];
                       annotations =
@@ -4110,7 +4278,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -4261,7 +4432,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -4382,7 +4556,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -4528,7 +4705,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -4686,7 +4866,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -4839,7 +5022,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -4968,7 +5154,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -5121,7 +5310,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -5296,7 +5488,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -5461,7 +5656,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -5613,7 +5811,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -5858,7 +6059,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];
@@ -6002,7 +6206,10 @@ let v =
                                `List
                                  [
                                    `Assoc
-                                     [ ("mediaType", `String "text/markdown") ];
+                                     [
+                                       ("mediaType", `String "text/markdown");
+                                       ("rel", `String "display");
+                                     ];
                                  ] );
                            ]);
                     ];

@@ -18,9 +18,9 @@ answer, its event streams, the anchored-text store's entries, and its
 configuration document (`ArchivistConfig`). Nothing the gateway serves reaches
 them, so the gateway's document does not list them. The shapes the two
 documents share are not repeated: bodies `$ref` the shared
-`specs/src/components/schemas/`, which the gateway's document lists. The upload body
-(`ResourceUpload`) is one schema that both documents' `POST /resources` name,
-because the gateway forwards it untouched.
+`specs/src/components/schemas/`, which the gateway's document lists. The upload bodies
+(`ResourceUpload` and `RepresentationUpload`) are each one schema that both documents'
+routes name, because the gateway forwards them untouched.
 
 ## What holds each side to it
 

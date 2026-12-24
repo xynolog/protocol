@@ -1,0 +1,133 @@
+open Xynolog_protocol_schema
+
+let answers description schema :
+    Xynolog_protocol_schema.Openapi.(response or_ref) =
+  Inline
+    {
+      description;
+      headers = None;
+      content =
+        Some
+          [ ("application/json", { schema = Author.schema ~ref_:schema () }) ];
+    }
+
+let refuses description =
+  answers description (Author.ref Definitions_schemas.Error_response.v)
+
+let v =
+  Author.path_item Archivist "store-representation"
+    {
+      get = None;
+      put = None;
+      post =
+        Some
+          {
+            operation_id = "storeRepresentation";
+            summary = "Store a file and add it to a resource";
+            description =
+              "The gateway's `POST /resources/{id}/representations`, forwarded \
+               untouched, with the principal the gateway verified. The \
+               Archivist stores the file at `storageUri` and records \
+               `yield:representation-added` with its `mediaType`, `rel`, \
+               `storageUri`, `language`, and the `checksum` and `byteSize` of \
+               its bytes, attributed to `Xynolog-Principal`. It answers once \
+               the representation is recorded. A file whose bytes the resource \
+               holds is not stored or recorded again, and the answer is the \
+               representation that holds them: so an upload sent again is \
+               answered as the first was, whatever its key. The Archivist adds \
+               to one resource one file at a time.";
+            tags = None;
+            security = [ [ ("serviceAccount", []) ] ];
+            parameters =
+              Some
+                [
+                  Inline
+                    {
+                      name = "id";
+                      in_ = Path;
+                      required = true;
+                      description = Some "The resource, percent-encoded.";
+                      schema =
+                        Author.schema
+                          ~ref_:(Author.ref Definitions_schemas.Resource_id.v)
+                          ();
+                    };
+                  Inline
+                    {
+                      name = "Xynolog-Principal";
+                      in_ = Header;
+                      required = true;
+                      description =
+                        Some
+                          "The DID of the caller the gateway verified. The \
+                           record attributes the addition to it. Believed \
+                           because only a service account can call this route.";
+                      schema = Author.schema ~type_:[ String ] ~min_length:1 ();
+                    };
+                  Inline
+                    {
+                      name = "Idempotency-Key";
+                      in_ = Header;
+                      required = true;
+                      description =
+                        Some
+                          "The uploader's name for this upload, as the gateway \
+                           received it: the same on every attempt at one \
+                           upload. The Archivist keeps none of it: a repeat is \
+                           told by its bytes.";
+                      schema =
+                        Author.schema ~type_:[ String ] ~min_length:1
+                          ~max_length:255 ();
+                    };
+                ];
+            request_body =
+              Some
+                {
+                  required = true;
+                  content =
+                    [
+                      ( "multipart/form-data",
+                        {
+                          schema =
+                            Author.schema
+                              ~ref_:
+                                (Author.ref
+                                   Definitions_schemas.Representation_upload.v)
+                              ();
+                        } );
+                    ];
+                };
+            responses =
+              [
+                ( "200",
+                  answers
+                    "The resource holds the file: added by this upload, or \
+                     held before it."
+                    (Author.ref
+                       Definitions_schemas.Add_representation_response.v) );
+                ( "400",
+                  refuses
+                    "`Xynolog-Principal` or `Idempotency-Key` is missing; the \
+                     body is not multipart/form-data, or not a \
+                     RepresentationUpload (`rel` `display` among them); the \
+                     base media type is not supported; or `storageUri` names \
+                     no place a file may be added at. The message names what \
+                     is wrong." );
+                ("401", Ref (Author.file_ref Archivist_unauthorized.v));
+                ( "404",
+                  refuses
+                    "The record holds no such resource, or the path's `{id}` \
+                     is not a `ResourceId` and so names none." );
+                ( "409",
+                  refuses
+                    "Another file is at `storageUri`: one of this resource or \
+                     of another, or one of the working tree's that the record \
+                     does not hold. Nothing is stored or recorded." );
+                ( "500",
+                  refuses
+                    "The bytes could not be stored, or the representation \
+                     recorded; the message says why." );
+              ];
+            limits = None;
+          };
+    }

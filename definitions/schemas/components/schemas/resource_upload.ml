@@ -16,7 +16,25 @@ let v =
                ~type_:[ String ] () );
            ( "file",
              Author.schema ~ref_:(Author.ref Binary.v)
-               ~description:"The bytes, as the part carries them." () );
+               ~description:
+                 "The bytes, as the part carries them: the resource's display."
+               () );
+           ( "representation",
+             Author.schema
+               ~description:
+                 "Further files of the resource, a part each: its \
+                  representations beside the display. Each is stored and \
+                  recorded as `POST /resources/{id}/representations` does."
+               ~type_:[ Array ]
+               ~items:(Author.schema ~ref_:(Author.ref Binary.v) ())
+               () );
+           ( "representationFields",
+             Author.schema
+               ~description:
+                 "What the `representation` parts are: a JSON-stringified \
+                  array of RepresentationFields, one for each part, in the \
+                  parts' order. Absent when there is none."
+               ~type_:[ String ] () );
            ( "format",
              Author.schema
                ~description:

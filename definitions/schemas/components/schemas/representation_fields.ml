@@ -1,0 +1,32 @@
+open Xynolog_protocol_schema
+
+let properties =
+  [
+    ( "format",
+      Author.schema
+        ~description:
+          "Media type of the file (e.g. application/pdf, image/png): one the \
+           media-type registry has."
+        ~type_:[ String ] () );
+    ("rel", Author.schema ~ref_:(Author.ref Added_representation_role.v) ());
+    ( "storageUri",
+      Author.schema
+        ~description:
+          "Where the file goes in the working tree (file://...). No part of \
+           its path begins with a `.`, and no other file is there, whether a \
+           resource holds it or not."
+        ~type_:[ String ] () );
+    ( "language",
+      Author.schema ~description:"IETF BCP 47 language tag (e.g., en, es-ES)."
+        ~type_:[ String ] () );
+  ]
+
+let required = [ "format"; "rel"; "storageUri" ]
+
+let v =
+  Author.component "RepresentationFields"
+    (Author.schema
+       ~description:
+         "What an upload states of a file it adds to a resource beside its \
+          display."
+       ~type_:[ Object ] ~properties ~required ())

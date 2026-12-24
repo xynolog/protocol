@@ -83,13 +83,18 @@ let v =
             name = "content.put";
             transport = Content;
             kind = Client;
-            meaning = "An upload.";
+            meaning =
+              "An upload: of a resource, with its further files if it has any, \
+               or of one more representation of a resource.";
             attributes =
               [
                 { key = "content.format"; only = None; values = None };
                 {
                   key = "content.size_bytes";
-                  only = Some "when the upload's ByteSource states its length";
+                  only =
+                    Some
+                      "when each of the upload's ByteSources states its \
+                       length: all of them together";
                   values = None;
                 };
                 {

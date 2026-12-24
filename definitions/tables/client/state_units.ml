@@ -97,7 +97,11 @@ let v =
                             ( "representations",
                               `List
                                 [
-                                  `Assoc [ ("mediaType", `String "text/plain") ];
+                                  `Assoc
+                                    [
+                                      ("mediaType", `String "text/plain");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ] );
                     ] );

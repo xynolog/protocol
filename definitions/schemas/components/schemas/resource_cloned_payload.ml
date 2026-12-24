@@ -15,7 +15,7 @@ let v =
            ( "storageUri",
              Author.schema
                ~description:
-                 "Where the clone's bytes are, on the resource's primary \
+                 "Where the clone's bytes are, on the resource's display \
                   Representation — the same single home `yield:created` writes \
                   to."
                ~type_:[ String ] () );

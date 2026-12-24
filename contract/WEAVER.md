@@ -453,7 +453,8 @@ What each telemetry variable does is what the Worker service's does
   `yield:moved`, `yield:representation-added` and
   `yield:representation-removed` change what a view holds of a resource, and
   the graph is not told: a moved resource's storage URI in the graph is the
-  old one. `frame:entity-type-added` and `frame:tag-schema-added` are of no
+  old one, and what it holds of a resource's representations is the display
+  as the resource was created with it. `frame:entity-type-added` and `frame:tag-schema-added` are of no
   resource, and the graph is not told of them either: the list of entity
   types a knowledge base has is the record's, which the Archivist answers
   from, and the graph keeps no copy of it.

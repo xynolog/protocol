@@ -21,7 +21,7 @@ let v =
                           ~description:
                             "A resource the readers read: its primary \
                              representation and media type, absent where it \
-                             has no representation, and its entity types."
+                             has no display, and its entity types."
                           ~type_:[ Object ]
                           ~properties:
                             [

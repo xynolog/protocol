@@ -105,7 +105,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                   ("storageUri", `String "file:///kb/res-1.md");
                                 ];
                             ] );
@@ -250,7 +250,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -354,7 +354,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool true);
@@ -505,7 +505,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -682,7 +682,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -796,7 +796,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -962,7 +962,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -1155,7 +1155,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -1337,7 +1337,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -1362,7 +1362,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-2");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -1596,7 +1596,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -1621,7 +1621,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-2");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -1876,7 +1876,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -1901,7 +1901,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-2");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -1926,7 +1926,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-3");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -2193,7 +2193,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -2218,7 +2218,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-2");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -2243,7 +2243,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-3");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -2541,7 +2541,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -2566,7 +2566,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-2");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -2591,7 +2591,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-3");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -2830,7 +2830,7 @@ let v =
                                     `String
                                       "2d2e36128193086cb4ea8080882e15ddce12276e5870f7a4900879b885e504cc"
                                   );
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool true);
@@ -3014,7 +3014,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -3170,7 +3170,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -3315,7 +3315,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -3340,7 +3340,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-2");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);
@@ -3482,7 +3482,7 @@ let v =
                                 [
                                   ("mediaType", `String "text/markdown");
                                   ("checksum", `String "sha256:res-1");
-                                  ("rel", `String "original");
+                                  ("rel", `String "display");
                                 ];
                             ] );
                         ("archived", `Bool false);

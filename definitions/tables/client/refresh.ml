@@ -455,6 +455,32 @@ let v =
             };
           On
             {
+              on = "yield:representation-added";
+              when_ = None;
+              reach = None;
+              names = Some { resource = Some "resourceId"; annotation = None };
+              carries = None;
+              refetches = Some [ "resource"; "resources"; "matchedResources" ];
+              writes = None;
+              removes = None;
+              docs =
+                "A representation was added to the resource, which its \
+                 description lists.";
+            };
+          On
+            {
+              on = "yield:representation-removed";
+              when_ = None;
+              reach = None;
+              names = Some { resource = Some "resourceId"; annotation = None };
+              carries = None;
+              refetches = Some [ "resource"; "resources"; "matchedResources" ];
+              writes = None;
+              removes = None;
+              docs = "A representation was removed from the resource.";
+            };
+          On
+            {
               on = "frame:entity-type-added";
               when_ = None;
               reach = None;

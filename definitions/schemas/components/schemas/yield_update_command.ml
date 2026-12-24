@@ -3,8 +3,7 @@ open Xynolog_protocol_schema
 let v =
   Author.component "YieldUpdateCommand"
     (Author.schema
-       ~description:
-         "Bus command to update a yielded resource's storage content."
+       ~description:"Bus command to record new bytes of a resource's display."
        ~type_:[ Object ]
        ~properties:
          [
@@ -18,12 +17,9 @@ let v =
            ( "storageUri",
              Author.schema
                ~description:
-                 "The caller's instruction for WHERE the bytes are — not a \
-                  copy of the stored fact. The stored location lives on the \
-                  resource's primary Representation \
-                  (`Representation.storageUri`), which is its single home; \
-                  this field is the message that puts it there. Working-tree \
-                  URI, only file:// is supported (e.g. \
+                 "Where the new bytes are: the place of the resource's \
+                  display, which an update leaves where it is. Any other is \
+                  refused. Working-tree URI, only file:// is supported (e.g. \
                   file://docs/overview.md)."
                ~type_:[ String ] () );
            ("contentChecksum", Author.schema ~type_:[ String ] ());

@@ -129,7 +129,9 @@ let v =
            ( "representations",
              Author.schema
                ~description:
-                 "Managed or referenced byte-level renditions of this resource."
+                 "Managed or referenced byte-level renditions of this \
+                  resource, each with its `rel`. The one whose `rel` is \
+                  `display` is the resource's content."
                ~one_of:
                  [
                    Author.schema ~ref_:(Author.ref Representation.v) ();

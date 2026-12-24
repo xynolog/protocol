@@ -82,10 +82,9 @@ let v =
                under their checksum: every resource whose bytes those are has \
                it then. The entry is written whole, beside its name and moved \
                onto it, and replaces one stored under the same checksum. The \
-               resource's first representation must have these bytes: content \
-               that changed while it was read is derived again from what it is \
-               now. Called by the Smelter only; no client writes anchored \
-               text.";
+               resource's display must have these bytes: content that changed \
+               while it was read is derived again from what it is now. Called \
+               by the Smelter only; no client writes anchored text.";
             tags = None;
             security = [ [ ("serviceAccount", []) ] ];
             parameters =
@@ -169,9 +168,9 @@ let v =
                   Inline
                     {
                       description =
-                        "The resource's first representation has other bytes \
-                         than the checksum the write states, or none; `error` \
-                         names the checksum it has.";
+                        "The resource's display has other bytes than the \
+                         checksum the write states, or none; `error` names the \
+                         checksum it has.";
                       headers = None;
                       content =
                         Some

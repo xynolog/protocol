@@ -483,6 +483,7 @@ let cause (row : Refresh.refresh_item) all holding =
           ( "mark:added" | "mark:entity-tag-added" | "mark:entity-tag-removed"
           | "mark:archived" | "mark:unarchived" | "yield:created"
           | "yield:updated" | "yield:cloned" | "yield:moved"
+          | "yield:representation-added" | "yield:representation-removed"
           | "frame:entity-type-added" | "frame:tag-schema-added" ) as on;
         _;
       } ->

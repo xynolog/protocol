@@ -27,27 +27,26 @@ let v =
          `anchored` is the keys of the anchored-text store, each the checksum \
          of the bytes an entry was derived from. `catalog` is the resources of \
          the knowledge base that are not archived, each with the `mediaType` \
-         and the `checksum` of its first representation, its `entityTypes`, \
-         and its `annotations`, each with its id, its `quote` and the \
-         `entityTypes` its body states. The `quote` is the text its target \
-         quotes, which is the empty string when it quotes none. The `checksum` \
-         is absent when the catalog states none, and both it and the \
-         `mediaType` are absent for a resource that has no representation at \
-         all. A list of entity types states each type once. An archived \
-         resource is not in the catalog at all, and neither are its \
-         annotations: a Smelter asks the catalog for the resources that are \
-         not archived, so to the plan a resource that was archived and one \
-         that is gone are the same. `work` is what is planned: each item has a \
-         `kind` and says what it is about. WHAT A MEDIA TYPE MEANS is not this \
-         table's to say. Whether a type has text a Smelter reads, and whether \
-         reading it gives places on a page, is read from \
-         definitions/tables/media_types/registry.ml: a type whose `textSource` \
-         is `none` has no text, and one whose `textSource` is `pdf-text-layer` \
-         has text with places on a page. A type the registry does not list is \
-         decoded when it is a `text/` type, and has no text otherwise. A type \
-         is looked up without its parameters. A resource that has no \
-         representation has no media type, and so no text. A case here states \
-         a media type and the work that follows from it. THE RULE, OF \
+         and the `checksum` of its display, its `entityTypes`, and its \
+         `annotations`, each with its id, its `quote` and the `entityTypes` \
+         its body states. The `quote` is the text its target quotes, which is \
+         the empty string when it quotes none. The `checksum` is absent when \
+         the catalog states none, and both it and the `mediaType` are absent \
+         for a resource that has no display. A list of entity types states \
+         each type once. An archived resource is not in the catalog at all, \
+         and neither are its annotations: a Smelter asks the catalog for the \
+         resources that are not archived, so to the plan a resource that was \
+         archived and one that is gone are the same. `work` is what is \
+         planned: each item has a `kind` and says what it is about. WHAT A \
+         MEDIA TYPE MEANS is not this table's to say. Whether a type has text \
+         a Smelter reads, and whether reading it gives places on a page, is \
+         read from definitions/tables/media_types/registry.ml: a type whose \
+         `textSource` is `none` has no text, and one whose `textSource` is \
+         `pdf-text-layer` has text with places on a page. A type the registry \
+         does not list is decoded when it is a `text/` type, and has no text \
+         otherwise. A type is looked up without its parameters. A resource \
+         that has no display has no media type, and so no text. A case here \
+         states a media type and the work that follows from it. THE RULE, OF \
          RESOURCES. `purge` a `resource`, which takes out its points and what \
          is remembered of its decline: the index holds either of it, and it is \
          not a resource of the catalog whose media type has text. A resource \

@@ -21,8 +21,7 @@ let v =
                   When present the handler VERIFIES the file exists and fails \
                   loudly if it does not, rather than succeeding as a no-op. An \
                   instruction, not a copy of the stored fact (that lives on \
-                  the primary Representation). Working-tree URI, only file:// \
-                  is supported."
+                  the display). Working-tree URI, only file:// is supported."
                ~type_:[ String ] () );
          ]
        ~required:[ "resourceId" ] ())

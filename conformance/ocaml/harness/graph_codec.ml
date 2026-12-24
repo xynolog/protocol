@@ -282,7 +282,7 @@ let read_resource (row : Yojson.Safe.t) =
                  ([
                     ("mediaType", `String media_type);
                     ("checksum", `String checksum);
-                    ("rel", `String "original");
+                    ("rel", `String "display");
                   ]
                  @ storage_uri);
              ] );
@@ -291,8 +291,8 @@ let read_resource (row : Yojson.Safe.t) =
          ("wasAttributedTo", held of_ "creator" creator "OneOrMoreAgents");
        ])
 
-(* What the graph is meant to hold of a resource the record holds: its one
-   representation, with no byte size; a resource with no archived flag is
+(* What the graph is meant to hold of a resource the record holds: its
+   display, with no byte size, and no other representation; a resource with no archived flag is
    not archived, and one with no entity types has none. A resource the
    graph could not read back is refused, by the field it lacks. *)
 let intended_resource (resource : Yojson.Safe.t) =
@@ -306,10 +306,9 @@ let intended_resource (resource : Yojson.Safe.t) =
     | value -> value
   in
   let representation =
-    match member "representations" resource with
-    | `List (first :: _) -> first
-    | `Assoc _ as one -> one
-    | _ -> missing "representations"
+    match Protocol.display resource with
+    | Some display -> display
+    | None -> missing "representations"
   in
   let held key =
     match member key representation with

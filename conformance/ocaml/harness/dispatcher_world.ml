@@ -415,7 +415,13 @@ let descriptor_of resource_id =
       ("@id", `String resource_id);
       ("name", `String "The source");
       ( "representations",
-        `List [ `Assoc [ ("mediaType", `String "text/plain") ] ] );
+        `List
+          [
+            `Assoc
+              [
+                ("mediaType", `String "text/plain"); ("rel", `String "display");
+              ];
+          ] );
     ]
 
 (* A gathered context with [focus], and nothing gathered around it. *)

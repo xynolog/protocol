@@ -8,7 +8,7 @@ let v =
           what the Smelter derived from them, and their checksum. The \
           Archivist files the entry under the checksum, so every resource \
           whose bytes those are has it, and refuses the write when the \
-          resource's first representation has other bytes."
+          resource's display has other bytes."
        ~type_:[ Object ]
        ~properties:
          [

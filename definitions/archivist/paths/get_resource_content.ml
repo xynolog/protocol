@@ -9,8 +9,9 @@ let v =
             operation_id = "getResourceContent";
             summary = "A resource's bytes";
             description =
-              "The bytes of the resource's representation, streamed, with the \
-               media type the record stores.";
+              "The bytes of the resource's display, or of the representation \
+               `checksum` names, streamed, with the media type the record \
+               stores.";
             tags = None;
             security = [ [ ("serviceAccount", []) ] ];
             parameters =
@@ -26,6 +27,19 @@ let v =
                         Author.schema
                           ~ref_:(Author.ref Definitions_schemas.Resource_id.v)
                           ();
+                    };
+                  Inline
+                    {
+                      name = "checksum";
+                      in_ = Query;
+                      required = false;
+                      description =
+                        Some
+                          "Which of the resource's representations to answer, \
+                           by the `checksum` its description gives it. Absent, \
+                           the display. One that is no representation's, or no \
+                           checksum, names none.";
+                      schema = Author.schema ~type_:[ String ] ();
                     };
                 ];
             request_body = None;
@@ -65,7 +79,8 @@ let v =
                     {
                       description =
                         "The record holds no such resource, or holds it but \
-                         not its bytes; `code` says which.";
+                         not its bytes, or no representation with that \
+                         `checksum`; `code` says which.";
                       headers = None;
                       content =
                         Some

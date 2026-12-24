@@ -56,6 +56,8 @@ let v =
           ("/bus/emit", Author.file_ref Emit_on_bus.v);
           ("/resources", Author.file_ref Upload_resource.v);
           ("/resources/{id}", Author.file_ref Get_resource_representation.v);
+          ( "/resources/{id}/representations",
+            Author.file_ref Upload_representation.v );
           ("/resources/{id}/jsonld", Author.file_ref Get_resource_json_ld.v);
           ( "/resources/{id}/annotations",
             Author.file_ref Get_resource_annotations.v );
@@ -189,6 +191,8 @@ let v =
               ];
           schemas =
             [
+              ( "AddRepresentationResponse",
+                Author.ref Definitions_schemas.Add_representation_response.v );
               ("Agent", Author.ref Definitions_schemas.Agent.v);
               ( "AgentOrganization",
                 Author.ref Definitions_schemas.Agent_organization.v );
@@ -593,6 +597,12 @@ let v =
                 Author.ref Definitions_schemas.One_or_more_strings.v );
               ( "OneOrMoreUris",
                 Author.ref Definitions_schemas.One_or_more_uris.v );
+              ( "AddedRepresentationRole",
+                Author.ref Definitions_schemas.Added_representation_role.v );
+              ( "RepresentationFields",
+                Author.ref Definitions_schemas.Representation_fields.v );
+              ( "RepresentationUpload",
+                Author.ref Definitions_schemas.Representation_upload.v );
               ( "RepresentationAddedPayload",
                 Author.ref Definitions_schemas.Representation_added_payload.v );
               ( "RepresentationRemovedPayload",

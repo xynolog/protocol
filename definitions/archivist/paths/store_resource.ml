@@ -15,14 +15,17 @@ let v =
                principal the gateway verified. The Archivist stores the bytes \
                at `storageUri`, outside git, and records the resource — as a \
                clone of the token's source when the upload carries \
-               `cloneToken` — attributed to `Xynolog-Principal`. It answers \
-               once the resource is recorded. An upload whose \
-               `Idempotency-Key` the Archivist holds for the same principal \
-               makes nothing new: with the same fields and bytes it is \
-               answered with the resource that key made, and with others it is \
-               refused 422. One that arrives while the first is still being \
-               recorded waits for it. The Archivist holds a key as long as the \
-               resource it made.";
+               `cloneToken` — attributed to `Xynolog-Principal`. Each \
+               `representation` part is then added to it as `POST \
+               /resources/{id}/representations` adds a file. It answers once \
+               all of them are recorded. An upload whose `Idempotency-Key` the \
+               Archivist holds for the same principal makes no new resource: \
+               with the same fields and bytes of the display it is answered \
+               with the resource that key made, once each further file it \
+               carries that the resource does not hold is added, and with \
+               others it is refused 422. One that arrives while the first is \
+               still being recorded waits for it. The Archivist holds a key as \
+               long as the resource it made.";
             tags = None;
             security = [ [ ("serviceAccount", []) ] ];
             parameters =
@@ -116,8 +119,12 @@ let v =
                         "`Xynolog-Principal` or `Idempotency-Key` is missing; \
                          the body is not multipart/form-data, or not a \
                          ResourceUpload; the base media type is not supported; \
-                         or `entityTypes`, `generator` or `originatedFrom` is \
-                         not what it must be. The message names what is wrong.";
+                         `entityTypes`, `generator` or `originatedFrom` is not \
+                         what it must be; or `representationFields` is not, \
+                         does not describe each `representation` part, or \
+                         gives one a place no file may be added at. The \
+                         message names what is wrong. Nothing is stored or \
+                         recorded.";
                       headers = None;
                       content =
                         Some
@@ -134,13 +141,35 @@ let v =
                           ];
                     } );
                 ("401", Ref (Author.file_ref Archivist_unauthorized.v));
+                ( "409",
+                  Inline
+                    {
+                      description =
+                        "A `representation` part's `storageUri` is where \
+                         another file is, or where another of this upload is \
+                         to be. Nothing is stored or recorded.";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas.Error_response.v)
+                                    ();
+                              } );
+                          ];
+                    } );
                 ( "422",
                   Inline
                     {
                       description =
                         "The `Idempotency-Key` names a resource its principal \
-                         recorded from other fields or other bytes. Nothing is \
-                         stored or recorded.";
+                         recorded from other fields or other bytes of the \
+                         display. Nothing is stored or recorded.";
                       headers = None;
                       content =
                         Some

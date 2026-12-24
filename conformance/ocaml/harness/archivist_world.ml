@@ -593,29 +593,18 @@ let http t ?(anonymous = false) ?token ?route ?json ?body ?(headers = []) meth
     route;
   reply
 
-(* Upload [content] as [principal]: POST /resources, as the gateway sends a
-   person's upload on, with [fields] beside its format (text/markdown unless
-   they name one), under [key], its Idempotency-Key: a new one for each
-   upload, unless a case sends an upload again. The reply. *)
-let upload t ?(roles = []) ?(key = Fresh.uuid ()) principal fields content =
-  let fields =
-    if List.mem_assoc "format" fields then fields
-    else ("format", "text/markdown") :: fields
-  in
-  let kind, body =
-    Call.multipart
-      (List.map (fun (name, value) -> Call.Field (name, value)) fields
-      @ [
-          Call.File
-            {
-              name = "file";
-              filename = "upload";
-              media = "application/octet-stream";
-              bytes = content;
-            };
-        ])
-  in
-  http t ~route:"/resources" ~body
+let text_parts = List.map (fun (name, value) -> Call.Field (name, value))
+
+let file_part name bytes =
+  Call.File
+    { name; filename = "upload"; media = "application/octet-stream"; bytes }
+
+(* Send [parts] on to [path], an upload's route, as the gateway sends a
+   person's upload on: as [principal], under [key], its Idempotency-Key. The
+   reply. *)
+let forwarded t ~route ~roles ~key principal parts path =
+  let kind, body = Call.multipart parts in
+  http t ~route ~body
     ~headers:
       ([
          ("content-type", kind);
@@ -625,7 +614,34 @@ let upload t ?(roles = []) ?(key = Fresh.uuid ()) principal fields content =
       @
       if roles = [] then [] else [ ("Xynolog-Roles", String.concat "," roles) ]
       )
-    "POST" "/resources"
+    "POST" path
+
+(* Upload [content] as [principal]: POST /resources, with [fields] beside its
+   format (text/markdown unless they name one), and [further], the resource's
+   other files, each its fields and its bytes. The key is a new one for each
+   upload, unless a case sends an upload again. *)
+let upload t ?(roles = []) ?(key = Fresh.uuid ()) ?(further = []) principal
+    fields content =
+  let fields =
+    if List.mem_assoc "format" fields then fields
+    else ("format", "text/markdown") :: fields
+  in
+  let described =
+    if further = [] then []
+    else
+      let one (fields, _) =
+        `Assoc (List.map (fun (name, value) -> (name, `String value)) fields)
+      in
+      [
+        ( "representationFields",
+          Yojson.Safe.to_string (`List (List.map one further)) );
+      ]
+  in
+  forwarded t ~route:"/resources" ~roles ~key principal
+    (text_parts (fields @ described)
+    @ file_part "file" content
+      :: List.map (fun (_, bytes) -> file_part "representation" bytes) further)
+    "/resources"
 
 let string_member name json =
   match Protocol.at json [ name ] with
@@ -649,6 +665,24 @@ let created t principal fields content =
   recorded_id (upload t principal fields content)
 
 let resource_path id suffix = "/resources/" ^ Protocol.uri_component id ^ suffix
+
+(* Add [content] to the resource [id] as [principal]: POST
+   /resources/{id}/representations, with [fields]. *)
+let add t ?(key = Fresh.uuid ()) principal id fields content =
+  forwarded t ~route:"/resources/{id}/representations" ~roles:[] ~key principal
+    (text_parts fields @ [ file_part "file" content ])
+    (resource_path id "/representations")
+
+(* A resource's bytes: its display's, or those of the representation
+   [checksum] names. *)
+let content t ?checksum id =
+  let query =
+    match checksum with
+    | None -> ""
+    | Some checksum -> "?checksum=" ^ Protocol.uri_component checksum
+  in
+  http t ~route:"/resources/{id}/content" "GET"
+    (resource_path id ("/content" ^ query))
 
 (* Every stream the log holds, as the Archivist lists them: each id, with
    the sequence number of its last event. *)

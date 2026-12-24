@@ -1,5 +1,19 @@
 open Xynolog_protocol_schema
 
+(* What a representation is for. *)
+let roles =
+  [
+    "display";
+    "source";
+    "thumbnail";
+    "preview";
+    "optimized";
+    "anchored-text";
+    "other";
+  ]
+
+let roles_enum = List.map (fun role -> Schema.String_literal role)
+
 let v =
   Author.component "Representation"
     (Author.schema
@@ -27,7 +41,7 @@ let v =
                   live. Only file:// is supported (e.g. \
                   file://docs/overview.md). The single home of the storage \
                   location: maintained across moves (yield:moved relocates \
-                  it), absent when the resource has no stored bytes."
+                  it), absent when the rendition has no stored bytes."
                ~type_:[ String ] () );
            ("filename", Author.schema ~type_:[ String ] ());
            ( "byteSize",
@@ -73,18 +87,15 @@ let v =
            ( "rel",
              Author.schema
                ~description:
-                 "Semantics of this rendition relative to the resource (e.g., \
-                  original, thumbnail, preview, derived)."
-               ~type_:[ String ]
-               ~enum:
-                 [
-                   String_literal "original";
-                   String_literal "thumbnail";
-                   String_literal "preview";
-                   String_literal "optimized";
-                   String_literal "derived";
-                   String_literal "other";
-                 ]
-               () );
+                 "What this rendition is for. `display`: what a reader shows \
+                  and annotations attach to, the resource's content; a \
+                  resource has one. `source`: what the display was made from, \
+                  in the form it is edited in (a drawing beside its picture, \
+                  Markdown beside its PDF). `thumbnail`, `preview`, \
+                  `optimized`: the display made smaller or quicker to show. \
+                  `anchored-text`: the content's words and where each is. \
+                  `other`: none of these. Where a rendition came from is not \
+                  said here."
+               ~type_:[ String ] ~enum:(roles_enum roles) () );
          ]
        ~required:[ "mediaType" ] ~additional_properties:(Boolean_schema true) ())

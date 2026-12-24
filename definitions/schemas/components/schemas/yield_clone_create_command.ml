@@ -24,9 +24,9 @@ let v =
                ~description:
                  "Where the caller already wrote the clone's bytes — an \
                   instruction, not a copy of the stored fact (that lives on \
-                  the primary Representation). Bytes are stored through the \
-                  byte door BEFORE this command is sent, so this names an \
-                  existing file. Working-tree URI, only file:// is supported."
+                  the clone's display). Bytes are stored through the byte door \
+                  BEFORE this command is sent, so this names an existing file. \
+                  Working-tree URI, only file:// is supported."
                ~type_:[ String ] () );
            ("contentChecksum", Author.schema ~type_:[ String ] ());
            ( "byteSize",

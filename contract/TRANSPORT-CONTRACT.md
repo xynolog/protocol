@@ -168,7 +168,7 @@ language's SDK offers the same operations in its own idiom.
 
 `Bus` (`@xynolog/core`) is the typed bus over any transport, and a client hands its own out as `client.wire`. Its `request(operation, payload, timeoutMs?, signal?)` is a request and its reply.
 
-**`IContentTransport`**: `putBinary`, `getBinary`, `getBinaryStream`, `getResourceGraph`, `getAnnotations`, `getAnchoredText` and `dispose`.
+**`IContentTransport`**: `putBinary`, `putRepresentation`, `getBinary`, `getBinaryStream`, `getResourceGraph`, `getAnnotations`, `getAnchoredText` and `dispose`.
 
 **`IGatewayOperations`**: `getCurrentUser`, `getMediaToken`, `getProtectedResourceMetadata`, `healthCheck` and `getStatus`.
 
@@ -183,7 +183,7 @@ export const transport: Exactly<ITransport,
   | 'emit' | 'stream' | 'frames' | 'on' | 'isSubscribed'
   | 'baseUrl' | 'state$' | 'errors$' | 'subscribeToResource' | 'trackReply' | 'bridgeInto' | 'dispose'> = true;
 export const content: Exactly<IContentTransport,
-  'putBinary' | 'getBinary' | 'getBinaryStream' | 'getResourceGraph' | 'getAnnotations' | 'getAnchoredText' | 'dispose'> = true;
+  'putBinary' | 'putRepresentation' | 'getBinary' | 'getBinaryStream' | 'getResourceGraph' | 'getAnnotations' | 'getAnchoredText' | 'dispose'> = true;
 export const gateway: Exactly<IGatewayOperations,
   'getCurrentUser' | 'getMediaToken' | 'getProtectedResourceMetadata' | 'healthCheck' | 'getStatus'> = true;
 ```
@@ -392,8 +392,9 @@ So is every line the stream carried that names no reader (§ The transport).
   ([`definitions/tables/retry/rules.ml`](../definitions/tables/retry/rules.ml)).
   Its source is opened again and sent whole, whether it states its length
   or not ([`ByteSource`](../definitions/schemas/client/types/byte_source.ml)).
-  The Archivist answers the repeat with the resource the first made, so the
-  upload resolves with that resource's id.
+  The Archivist answers the repeat as it answered the first: with the
+  resource the first made, so that the upload resolves with its id, or with
+  the representation the first added.
   *Held by `sdk/wire/upload-unanswered`, `sdk/wire/upload-unsized-unanswered`, `sdk/wire/upload-answer-lost`, `definitions/tables/retry/cases.ml`.*
 - A gateway that cannot be reached fails an emit or a read as `unavailable`
   once its attempts are spent.
@@ -621,7 +622,11 @@ Bytes do not ride the bus.
 
 - An upload carries its bytes unchanged, each field under its own name, and
   resolves with the id the gateway answers.
-  *Held by `sdk/wire/content-upload`.*
+  *Held by `sdk/wire/content-upload`, `sdk/wire/content-upload-representations`.*
+- A file added to a resource is an upload as the others are, to the
+  resource's own path, and resolves with the representation the gateway
+  answers.
+  *Held by no case.*
 - An upload's bytes are a source that gives the same bytes, from the first,
   each time the upload is sent
   ([`ByteSource`](../definitions/schemas/client/types/byte_source.ml)), so an upload
@@ -656,6 +661,14 @@ Bytes do not ride the bus.
   sent again with a renewed credential too
   ([`definitions/gateway/paths/upload_resource.ml`](../definitions/gateway/paths/upload_resource.ml)).
   *Held by `sdk/wire/upload-keyed`, `sdk/wire/upload-credential-renewed`.*
+- An upload of several files sends each file's bytes as its own source gives
+  them, and reports them as one: how many of all their bytes have gone, and
+  how many there are.
+  *Held by `sdk/wire/content-upload-representations`, `sdk/wire/upload-representations-progress`.*
+- What this section says of an upload's source holds of each file's, and the
+  upload says how many bytes there are only when every source states its
+  length.
+  *Held by no case.*
 - An upload reports its progress as it is sent: how many of its source's
   bytes have gone, never the body around them, and, when its source states
   its length, that length, never less than it last said, and all of it by
@@ -671,6 +684,9 @@ Bytes do not ride the bus.
   or as a stream; a resource's description is what the gateway answers, and
   so are its annotations; and one that is not there fails as `not-found`.
   *Held by `sdk/wire/content-read`.*
+- The bytes a read returns are the display's, or, given a `checksum`, those
+  of the representation of the resource that has it.
+  *Held by `sdk/wire/content-read`, for the display's; for a `checksum`'s, by no case.*
 - A resource's anchored text is what the gateway answers: the text with
   where each run of it is on a page, or why there is none. That there is
   none is an answer, never a failure. A read the gateway refuses fails with

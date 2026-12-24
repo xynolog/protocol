@@ -29,8 +29,8 @@ let v =
                   reader. Decided by the media type alone, and answered at \
                   once. TERMINAL.\n\n\
                   `unknown` — no content identity to look up: the resource is \
-                  not in the view store, or its primary representation carries \
-                  no checksum. TERMINAL."
+                  not in the view store, or its display carries no checksum. \
+                  TERMINAL."
                ~type_:[ String ]
                ~enum:
                  [

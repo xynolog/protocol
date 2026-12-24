@@ -142,8 +142,8 @@ let v =
              queue's naming of it the first of them and its completion the \
              last. Awaited, it gives the completion.";
           upload =
-            "An upload in flight: its progress, then the id of the resource \
-             created.";
+            "An upload in flight: its progress, then what the upload is \
+             answered with. Awaited, it gives the answer.";
           cache =
             "A live query. Building it touches nothing; its one-shot read asks \
              the service now.";
@@ -171,9 +171,9 @@ let v =
           emit = "A frame sent over the wire, with no reply awaited.";
           local = "A frame published on the client's own bus and nowhere else.";
           content =
-            "An operation of the content transport: putBinary, getBinary, \
-             getBinaryStream, getResourceGraph, getAnnotations or \
-             getAnchoredText.";
+            "An operation of the content transport: putBinary, \
+             putRepresentation, getBinary, getBinaryStream, getResourceGraph, \
+             getAnnotations or getAnchoredText.";
           gateway =
             "One of the gateway's own operations: getCurrentUser, \
              getMediaToken, getProtectedResourceMetadata, healthCheck or \
@@ -200,7 +200,11 @@ let v =
                             ( "representations",
                               `List
                                 [
-                                  `Assoc [ ("mediaType", `String "text/plain") ];
+                                  `Assoc
+                                    [
+                                      ("mediaType", `String "text/plain");
+                                      ("rel", `String "display");
+                                    ];
                                 ] );
                           ] );
                     ] );
@@ -915,6 +919,23 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      Value
+                        {
+                          parameter = "checksum";
+                          schema =
+                            Some
+                              (Reference
+                                 {
+                                   ref =
+                                     Author.ref_at
+                                       Definitions_schemas.Representation.v
+                                       "/properties/checksum";
+                                   type_arguments = None;
+                                 });
+                          required = false;
+                          absent = None;
+                          refused = None;
+                        };
                     ];
                   returns =
                     Some
@@ -931,6 +952,33 @@ let v =
                         why = None;
                         args = `Assoc [ ("resourceId", `String "res-1") ];
                         sends = `Assoc [ ("resourceId", `String "res-1") ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why =
+                          Some
+                            "a representation other than the display is asked \
+                             for by its checksum";
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "checksum",
+                                `String
+                                  "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                              );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "checksum",
+                                `String
+                                  "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                              );
+                            ];
                         answers = None;
                         then_ = None;
                         correlation_id = None;
@@ -959,6 +1007,23 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      Value
+                        {
+                          parameter = "checksum";
+                          schema =
+                            Some
+                              (Reference
+                                 {
+                                   ref =
+                                     Author.ref_at
+                                       Definitions_schemas.Representation.v
+                                       "/properties/checksum";
+                                   type_arguments = None;
+                                 });
+                          required = false;
+                          absent = None;
+                          refused = None;
+                        };
                     ];
                   returns =
                     Some
@@ -977,6 +1042,33 @@ let v =
                         why = None;
                         args = `Assoc [ ("resourceId", `String "res-1") ];
                         sends = `Assoc [ ("resourceId", `String "res-1") ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why =
+                          Some
+                            "a representation other than the display is asked \
+                             for by its checksum";
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "checksum",
+                                `String
+                                  "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                              );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "checksum",
+                                `String
+                                  "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                              );
+                            ];
                         answers = None;
                         then_ = None;
                         correlation_id = None;
@@ -3097,6 +3189,149 @@ let v =
                         then_ = None;
                         correlation_id = None;
                       };
+                      {
+                        why =
+                          Some
+                            "a resource's further files are sent with it, each \
+                             with what the upload states of it";
+                        args =
+                          `Assoc
+                            [
+                              ( "data",
+                                `Assoc
+                                  [
+                                    ("name", `String "Sketch");
+                                    ("file", `String "picture");
+                                    ("format", `String "image/png");
+                                    ("storageUri", `String "file://sketch.png");
+                                    ( "representations",
+                                      `List
+                                        [
+                                          `Assoc
+                                            [
+                                              ("file", `String "strokes");
+                                              ( "format",
+                                                `String
+                                                  "application/vnd.apple.drawing"
+                                              );
+                                              ("rel", `String "source");
+                                              ( "storageUri",
+                                                `String "file://sketch.drawing"
+                                              );
+                                            ];
+                                        ] );
+                                  ] );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("name", `String "Sketch");
+                              ("content", `String "picture");
+                              ("format", `String "image/png");
+                              ("storageUri", `String "file://sketch.png");
+                              ( "representations",
+                                `List
+                                  [
+                                    `Assoc
+                                      [
+                                        ("content", `String "strokes");
+                                        ( "format",
+                                          `String
+                                            "application/vnd.apple.drawing" );
+                                        ("rel", `String "source");
+                                        ( "storageUri",
+                                          `String "file://sketch.drawing" );
+                                      ];
+                                  ] );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                    ];
+                };
+                {
+                  method_ = "representation";
+                  shape = Upload;
+                  via = Content { content = "putRepresentation" };
+                  parameters =
+                    [
+                      Value
+                        {
+                          parameter = "resourceId";
+                          schema =
+                            Some
+                              (Reference
+                                 {
+                                   ref =
+                                     Author.ref
+                                       Definitions_schemas.Resource_id.v;
+                                   type_arguments = None;
+                                 });
+                          required = true;
+                          absent = None;
+                          refused = None;
+                        };
+                      Value
+                        {
+                          parameter = "data";
+                          schema =
+                            Some
+                              (Reference
+                                 {
+                                   ref =
+                                     Author.ref
+                                       Definitions_schemas
+                                       .Put_representation_request
+                                       .v;
+                                   type_arguments = None;
+                                 });
+                          required = true;
+                          absent = None;
+                          refused = None;
+                        };
+                    ];
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref
+                               Definitions_schemas.Add_representation_response.v;
+                           type_arguments = None;
+                         });
+                  cases =
+                    [
+                      {
+                        why = None;
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "data",
+                                `Assoc
+                                  [
+                                    ("file", `String "strokes");
+                                    ( "format",
+                                      `String "application/vnd.apple.drawing" );
+                                    ("rel", `String "source");
+                                    ( "storageUri",
+                                      `String "file://sketch.drawing" );
+                                  ] );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ("content", `String "strokes");
+                              ("format", `String "application/vnd.apple.drawing");
+                              ("rel", `String "source");
+                              ("storageUri", `String "file://sketch.drawing");
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
                     ];
                 };
                 {
@@ -3402,6 +3637,7 @@ let v =
                                                [
                                                  ( "mediaType",
                                                    `String "text/markdown" );
+                                                 ("rel", `String "display");
                                                ];
                                            ] );
                                      ] );
@@ -3462,6 +3698,7 @@ let v =
                                                [
                                                  ( "mediaType",
                                                    `String "application/pdf" );
+                                                 ("rel", `String "display");
                                                ];
                                            ] );
                                      ] );

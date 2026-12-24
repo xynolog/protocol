@@ -71,8 +71,10 @@ name, or, when they name none, its error stream
 ([TRANSPORT-CONTRACT.md § The transport](./TRANSPORT-CONTRACT.md#the-transport)).
 
 No other transport is used for bus traffic. Regular HTTP is for
-credentials, health, and a resource's content: an upload
-(`POST /resources`), and the reads of its bytes (`GET /resources/{id}`), of
+credentials, health, and a resource's content: its uploads
+(`POST /resources`, and `POST /resources/{id}/representations` for a file added
+to one), and the reads of its bytes (`GET /resources/{id}`, with `?checksum=`
+for a representation other than its display), of
 its description (`GET /resources/{id}/jsonld`), of its annotations
 (`GET /resources/{id}/annotations`) and of its anchored text
 (`GET /resources/{id}/anchored-text`).

@@ -1031,6 +1031,7 @@ let v =
           ( "match.requestSearch",
             "A signal: published on the client's own bus and nowhere else, an \
              application's own state." );
+          ("yield.representation", "Not yet asked for.");
           ("yield.cloneToken", "The Browser's clone flow.");
           ("yield.fromToken", "The Browser's clone flow.");
           ("yield.createFromToken", "The Browser's clone flow.");
