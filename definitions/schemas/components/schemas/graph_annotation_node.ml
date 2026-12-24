@@ -4,10 +4,12 @@ let v =
   Author.component "GraphAnnotationNode"
     (Author.schema
        ~description:
-         "An annotation's graph presence. The node IS the annotation, so the \
-          full W3C object is required — selectors and body included, which is \
-          what lets a client place context annotations without a second fetch. \
-          Citations ride here too: an inbound reference is its linking \
+         "An annotation's graph presence. The node IS the annotation as the \
+          graph holds it, so the W3C object is required: its target's \
+          selectors are there, which is what lets a client place context \
+          annotations without a second fetch, and a link in its body is \
+          without the passage it names, which `browse:annotation-requested` \
+          gives. Citations ride here too: an inbound reference is its linking \
           annotation, anchored by an `annotation-of` edge to the resource it \
           lives on and a `cites` edge to the focal resource."
        ~type_:[ Object ]
