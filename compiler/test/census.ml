@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 376
+let classified_on_the_model = 377
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -1360,6 +1360,23 @@ let () =
          }))
     "/tools/1/arguments/0/member: MatchResourcesRequest states no property \
      nowhere";
+  refuses ~why:"has an MCP tool ask its caller for an instrument"
+    "mcp/tools.json"
+    (mcp_tool 1 (fun t ->
+         {
+           t with
+           arguments =
+             [
+               Argument_member
+                 {
+                   from = "ResourceUpload";
+                   member = "instrument";
+                   optional = None;
+                 };
+             ];
+         }))
+    "/tools/1/arguments/0: is the instrument, which is the application that \
+     calls the tool: the server reads it, and asks its caller for none";
   refuses ~why:"has an MCP tool's own schema refer to a schema" "mcp/tools.json"
     (mcp (fun t ->
          {

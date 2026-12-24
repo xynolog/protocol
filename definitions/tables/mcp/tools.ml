@@ -17,8 +17,12 @@ let v =
          own (`own`: the MCP layer's schema, not the spec's). `kb` is the \
          argument added to every tool that calls a client method. A member \
          whose name starts with `_` is the gateway's \
-         (protocol/contract/EVENT-BUS.md) and is never an argument. A result \
-         is a whole component (`component`), or an object of members \
+         (protocol/contract/EVENT-BUS.md) and is never an argument. Nor is \
+         `instrument` (protocol/contract/ARCHIVIST.md): a tool that writes \
+         says it was done with the application that called it, by the `name` \
+         and the `version` of the `clientInfo` that application gave, and with \
+         `xynolog mcp`, at its own version, for one that gave no name. A \
+         result is a whole component (`component`), or an object of members \
          (`members`), each `required` or not and named as an argument is; a \
          tool with no result answers in text alone. `leftOut` is every method \
          of definitions/tables/client/surface.ml no tool calls, with its \

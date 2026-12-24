@@ -12,7 +12,9 @@
    member is [optional] only where its component requires it. The table's own
    schemas, [kb] and each [own], refer to nothing. A tool's arguments are
    named once each, and a tool that calls a method names none [kb], the
-   argument every such tool is given. *)
+   argument every such tool is given. None is an instrument
+   (bus/registry.json's [instrument]), which is the application that calls the
+   tool, and read of it. *)
 
 module T = Tables.Mcp_tools
 
@@ -137,7 +139,12 @@ let member ~read_json pointer ~from ~member =
 let refused = function Ok _ -> [] | Error refusals -> refusals
 let named ~read_json pointer name = refused (component ~read_json pointer name)
 
-let tool_refusals ~read_json (t, (tool : T.tools_item)) =
+let argument_name = function
+  | T.Argument_member { member; _ } -> member
+  | Component { name; _ } | Component_list { name; _ } | Own { name; _ } -> name
+
+let tool_refusals ~read_json ~(registry : Tables.Bus_registry.t)
+    (t, (tool : T.tools_item)) =
   let at = "" / "tools" / string_of_int t in
   let arguments =
     List.concat_map
@@ -165,13 +172,19 @@ let tool_refusals ~read_json (t, (tool : T.tools_item)) =
   in
   let names =
     (if tool.calls = [] then [] else [ "kb" ])
-    @ List.map
-        (function
-          | T.Argument_member { member; _ } -> member
-          | Component { name; _ } | Component_list { name; _ } | Own { name; _ }
-            ->
-              name)
-        tool.arguments
+    @ List.map argument_name tool.arguments
+  in
+  let instrument =
+    List.filter_map
+      (fun (a, argument) ->
+        if argument_name argument = registry.instrument.field then
+          Some
+            (refusal
+               (at / "arguments" / string_of_int a)
+               "is the instrument, which is the application that calls the \
+                tool: the server reads it, and asks its caller for none")
+        else None)
+      (indexed tool.arguments)
   in
   let twice =
     List.filter_map
@@ -210,7 +223,7 @@ let tool_refusals ~read_json (t, (tool : T.tools_item)) =
             | Result_own _ -> [])
           members
   in
-  arguments @ twice @ result
+  arguments @ instrument @ twice @ result
 
 (* The table's own schemas, [kb] and each [own]: the MCP layer's, which a
    tool's schema carries as the table writes them, so each refers to
@@ -266,7 +279,8 @@ let own_refusals ~(read_json : string -> Yojson.Safe.t option) (table : T.t) =
             | Some (Whole _) | None -> [])
           (indexed table.tools)
 
-let refusals ~read_json ~(surface : Tables.Client_surface.t) (table : T.t) =
+let refusals ~read_json ~(registry : Tables.Bus_registry.t)
+    ~(surface : Tables.Client_surface.t) (table : T.t) =
   census surface table @ twice_named table
-  @ List.concat_map (tool_refusals ~read_json) (indexed table.tools)
+  @ List.concat_map (tool_refusals ~read_json ~registry) (indexed table.tools)
   @ own_refusals ~read_json table

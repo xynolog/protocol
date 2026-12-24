@@ -1044,8 +1044,8 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
       ~registry:tables.bus_registry tables.client_surface
   in
   let mcp_rules =
-    Mcp_rules.refusals ~read_json ~surface:tables.client_surface
-      tables.mcp_tools
+    Mcp_rules.refusals ~read_json ~registry:tables.bus_registry
+      ~surface:tables.client_surface tables.mcp_tools
   in
   let reply_bounds =
     Reply_bounds.refusals ~ids ~schema_at tables.bus_registry
