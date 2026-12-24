@@ -60,6 +60,46 @@ let vocabulary () =
 
 let pathname path = List.hd (String.split_on_char '?' path)
 
+(* What a request's query says: each parameter's value, as text. *)
+let queried path =
+  List.filter_map
+    (function
+      (* A `?` or a `&` with nothing after it. *)
+      | "", [] -> None
+      | name, values -> Some (name, String.concat "," values))
+    (Uri.query (Uri.of_string path))
+
+(* How the query of a request for [operation] is not one the spec lets it
+   have: each problem, and empty when it is one. *)
+let query_problems operation query =
+  let declared = Protocol.query_parameters operation in
+  let names = List.map fst query in
+  List.filter_map
+    (fun name ->
+      if List.length (List.filter (String.equal name) names) > 1 then
+        Some (Printf.sprintf "whose query says %s more than once" name)
+      else None)
+    (List.sort_uniq String.compare names)
+  @ List.filter_map
+      (fun (name, value) ->
+        match List.assoc_opt name declared with
+        | None ->
+            Some
+              (Printf.sprintf
+                 "whose query says %s, which the spec does not declare" name)
+        | Some None -> None
+        | Some (Some schema) -> (
+            match Protocol.refusals schema (`String value) with
+            | [] -> None
+            | refusals ->
+                Some
+                  (Printf.sprintf
+                     "whose query says a %s the spec does not accept (%s): %S"
+                     name
+                     (String.concat "; " refusals)
+                     value)))
+      query
+
 (* The operation the gateway's document declares for a request, and the
    values its path carried. *)
 let declared meth path =
@@ -123,7 +163,8 @@ type seen = {
 }
 
 (* A request the client made of a service, as a fetch step reads it: a bus
-   request's payload and correlation id, or an HTTP read's path values. *)
+   request's payload and correlation id, or the values an HTTP read's path and query
+   carried. *)
 type asked = {
   fetch : string;
   payload : Yojson.Safe.t option;
@@ -270,9 +311,14 @@ let read run (r : Client_proxy.request) =
                          (String.concat "; " refusals)
                          value)))
         (Protocol.parameters operation);
+      let query = queried r.path in
+      List.iter
+        (fun fault -> problem run (Printf.sprintf "a %s %s" name fault))
+        (query_problems operation query);
       {
         operation = name;
-        params = `Assoc (List.map (fun (k, v) -> (k, `String v)) values);
+        params =
+          `Assoc (List.map (fun (k, v) -> (k, `String v)) (values @ query));
         body =
           (if name = "POST /bus/subscribe" then Option.map subscription r.json
            else r.lexical);
@@ -835,12 +881,12 @@ let trace_answered run correlation_id =
               Option.map (fun v -> (name, v)) (Client_proxy.header asked name))
             (Protocol.trace_members ()))
 
-(* The first difference between the fields of an [upload] the Archivist
-   recorded and those an [uploaded] step expects. *)
-let upload_difference bindings args (upload : Archivist_standin.upload) =
+(* The first difference between the [fields] of an upload the Archivist
+   recorded and those an [uploaded] or [added] step expects. *)
+let fields_difference bindings args fields =
   Bindings.matches bindings
     (Option.value ~default:`Null (List.assoc_opt "fields" args))
-    (Some (`Assoc (List.map (fun (k, v) -> (k, `String v)) upload.fields)))
+    (Some (`Assoc (List.map (fun (k, v) -> (k, `String v)) fields)))
 
 let backend run directive (args : (string * Yojson.Safe.t) list) =
   let word = Conformance.conformance_step_backend_value directive in
@@ -998,7 +1044,7 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
       allowed [ "resource"; "mediaType"; "bytes" ];
       let storage_uri = "file://seeded/" ^ text "resource" in
       Hashtbl.replace archivist.resources (text "resource")
-        { Archivist_standin.storage_uri; media_type = text "mediaType" };
+        (Archivist_standin.display storage_uri (text "mediaType"));
       Hashtbl.replace archivist.content storage_uri
         (Base64.decode_exn (text "bytes"))
   | Description ->
@@ -1027,7 +1073,7 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
       with
       | None -> failf "the Archivist recorded no upload as %s" (text "resource")
       | Some upload ->
-          (match upload_difference run.bindings args upload with
+          (match fields_difference run.bindings args upload.fields with
           | Some difference -> failf "the upload's fields differ: %s" difference
           | None -> ());
           if upload.file <> Base64.decode_exn (text "bytes") then
@@ -1057,6 +1103,35 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
           if upload.principal <> run.client then
             failf "the upload was recorded for %s, not the client (%s)"
               upload.principal run.client)
+  | Added ->
+      allowed [ "resource"; "fields"; "bytes" ];
+      let sent =
+        List.filter
+          (fun (a : Archivist_standin.addition) -> a.added_to = text "resource")
+          (Dynarray.to_list archivist.additions)
+      in
+      let anew =
+        List.length
+          (List.filter
+             (fun (a : Archivist_standin.addition) -> a.added_anew)
+             sent)
+      in
+      if anew <> 1 then
+        failf "the Archivist added %d files to %s, not one" anew
+          (text "resource");
+      List.iter
+        (fun (addition : Archivist_standin.addition) ->
+          (match fields_difference run.bindings args addition.added_fields with
+          | Some difference ->
+              failf "the added file's fields differ: %s" difference
+          | None -> ());
+          if addition.added_file <> Base64.decode_exn (text "bytes") then
+            failf "the added file's bytes differ: the Archivist was sent %d"
+              (String.length addition.added_file);
+          if addition.added_by <> run.client then
+            failf "the file was added by %s, not the client (%s)"
+              addition.added_by run.client)
+        sent
   | Refuse ->
       allowed [ "wire"; "status"; "retryAfter"; "headers"; "body"; "times" ];
       let wire = text "wire" in
@@ -1178,12 +1253,13 @@ let resolved run = function
   | Some members -> resolved_with run.bindings members
 
 (* What a backend step hands its directive: its arguments resolved, all but
-   the [fields] of [uploaded], which are what the step expects of the upload
-   and are compared as the case writes them. *)
+   the [fields] of [uploaded] and [added], which are what the step expects of
+   the upload and are compared as the case writes them. *)
 let handed bindings (directive : Conformance.conformance_step_backend) with_ =
   let expected, given =
     List.partition
-      (fun (name, _) -> directive = Uploaded && name = "fields")
+      (fun (name, _) ->
+        List.mem directive [ Conformance.Uploaded; Added ] && name = "fields")
       (Option.value ~default:[] with_)
   in
   expected @ resolved_with bindings given

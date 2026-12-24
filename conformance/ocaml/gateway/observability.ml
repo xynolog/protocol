@@ -159,7 +159,7 @@ let content_spans { world = w; otlp } =
   let token = World.person w "reader" in
   let id = "res-" ^ Fresh.uuid () in
   Hashtbl.replace w.archivist.resources id
-    { storage_uri = "file://" ^ id; media_type = "text/plain" };
+    (Archivist_standin.display ("file://" ^ id) "text/plain");
   Hashtbl.replace w.archivist.content ("file://" ^ id) "bytes";
   let get ?(path = "/resources/{id}") t =
     Call.call ~token

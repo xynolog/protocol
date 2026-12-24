@@ -44,9 +44,45 @@ type addition = {
   added_file : string;
   added_by : string;
   added_under : string;  (** The key the gateway forwarded. *)
+  added_anew : bool;  (** Whether the resource had no file of these bytes. *)
 }
 
-type stored = { storage_uri : string; media_type : string }
+let sha256 bytes = Digestif.SHA256.(to_hex (digest_string bytes))
+
+type stored = {
+  storage_uri : string;
+  media_type : string;
+  rel : string;
+  language : string option;
+  instrument : Yojson.Safe.t option;
+}
+
+(* The display of a resource, of which the stand-in keeps no more than this. *)
+let display storage_uri media_type =
+  {
+    storage_uri;
+    media_type;
+    rel = "display";
+    language = None;
+    instrument = None;
+  }
+
+(* A file of a resource, as its record has it. *)
+let representation stored bytes =
+  `Assoc
+    ([
+       ("mediaType", `String stored.media_type);
+       ("checksum", `String (sha256 bytes));
+       ("byteSize", `Int (String.length bytes));
+       ("rel", `String stored.rel);
+       ("storageUri", `String stored.storage_uri);
+     ]
+    @ List.filter_map
+        (fun (name, value) -> Option.map (fun value -> (name, value)) value)
+        [
+          ("language", Option.map (fun said -> `String said) stored.language);
+          ("instrument", stored.instrument);
+        ])
 
 (* Behaviour switches a case flips. *)
 type mode = {
@@ -171,7 +207,18 @@ let form_of parts =
     List.nth_opt (files "file") 0,
     files "representation" )
 
-let sha256 bytes = Digestif.SHA256.(to_hex (digest_string bytes))
+(* How an upload's form states no instrument in its field for one: each
+   refusal, and empty when it does or has no such field. *)
+let instrument_refusals fields =
+  match List.assoc_opt "instrument" fields with
+  | None -> []
+  | Some text -> (
+      match Yojson.Safe.from_string text with
+      | exception Yojson.Json_error _ -> [ "instrument is not JSON" ]
+      | value ->
+          List.map
+            (fun refusal -> "instrument" ^ refusal)
+            (Instruments.refusals value))
 
 let start (issuer : Issuer.t) =
   let calls = Dynarray.create () in
@@ -179,6 +226,19 @@ let start (issuer : Issuer.t) =
   let content = Hashtbl.create 16 in
   let resources = Hashtbl.create 16 in
   let beside = Hashtbl.create 16 in
+  let files_beside id = Option.value ~default:[] (Hashtbl.find_opt beside id) in
+  let bytes_of stored =
+    Option.map
+      (fun bytes -> (stored, bytes))
+      (Hashtbl.find_opt content stored.storage_uri)
+  in
+  (* The file of the resource [id] that has this checksum, and its bytes. *)
+  let held id checksum =
+    List.find_opt
+      (fun (_, bytes) -> sha256 bytes = checksum)
+      (List.filter_map bytes_of
+         (Option.to_list (Hashtbl.find_opt resources id) @ files_beside id))
+  in
   let events = Hashtbl.create 16 in
   let descriptions = Hashtbl.create 16 in
   let annotations = Hashtbl.create 16 in
@@ -385,7 +445,7 @@ let start (issuer : Issuer.t) =
                                       in
                                       Hashtbl.replace content storage_uri file;
                                       Hashtbl.replace resources resource_id
-                                        { storage_uri; media_type = format };
+                                        (display storage_uri format);
                                       let recorded =
                                         {
                                           fields;
@@ -440,7 +500,8 @@ let start (issuer : Issuer.t) =
                            @
                            match file with
                            | Some bytes -> [ ("file", `String bytes) ]
-                           | None -> [])),
+                           | None -> []))
+                      @ instrument_refusals fields,
                       mode.refuse_additions,
                       file )
                   with
@@ -449,8 +510,7 @@ let start (issuer : Issuer.t) =
                   | [], Some (status, reason), _ -> error status reason
                   | [], None, None -> failwith "an upload with no file passed"
                   | [], None, Some file ->
-                      let field name = List.assoc name fields in
-                      let storage_uri = field "storageUri" in
+                      let already = held (id ()) (sha256 file) in
                       Dynarray.add_last additions
                         {
                           added_to = id ();
@@ -458,25 +518,32 @@ let start (issuer : Issuer.t) =
                           added_file = file;
                           added_by = principal;
                           added_under = key;
+                          added_anew = Option.is_none already;
                         };
-                      Hashtbl.replace content storage_uri file;
-                      Hashtbl.replace beside (id ())
-                        (Option.value ~default:[]
-                           (Hashtbl.find_opt beside (id ()))
-                        @ [ { storage_uri; media_type = field "format" } ]);
+                      let stored =
+                        match already with
+                        | Some (stored, _) -> stored
+                        | None ->
+                            let field name = List.assoc name fields in
+                            let stored =
+                              {
+                                storage_uri = field "storageUri";
+                                media_type = field "format";
+                                rel = field "rel";
+                                language = List.assoc_opt "language" fields;
+                                instrument =
+                                  Option.map Yojson.Safe.from_string
+                                    (List.assoc_opt "instrument" fields);
+                              }
+                            in
+                            Hashtbl.replace content stored.storage_uri file;
+                            Hashtbl.replace beside (id ())
+                              (files_beside (id ()) @ [ stored ]);
+                            stored
+                      in
                       json 200
                         (`Assoc
-                           [
-                             ( "representation",
-                               `Assoc
-                                 [
-                                   ("mediaType", `String (field "format"));
-                                   ("checksum", `String (sha256 file));
-                                   ("byteSize", `Int (String.length file));
-                                   ("rel", `String (field "rel"));
-                                   ("storageUri", `String storage_uri);
-                                 ] );
-                           ])))
+                           [ ("representation", representation stored file) ])))
           | "/resources/{id}/jsonld" -> (
               match Hashtbl.find_opt descriptions (id ()) with
               | None -> error 404 "Resource not found"
@@ -511,21 +578,10 @@ let start (issuer : Issuer.t) =
               | None ->
                   error ~code:"resource" 404 ("Resource not found: " ^ id ())
               | Some display -> (
-                  let bytes_of stored =
-                    Option.map
-                      (fun bytes -> (stored, bytes))
-                      (Hashtbl.find_opt content stored.storage_uri)
-                  in
                   match
                     match List.assoc_opt "checksum" request.query with
                     | None -> bytes_of display
-                    | Some values ->
-                        List.find_opt
-                          (fun (_, bytes) -> values = [ sha256 bytes ])
-                          (List.filter_map bytes_of
-                             (display
-                             :: Option.value ~default:[]
-                                  (Hashtbl.find_opt beside (id ()))))
+                    | Some values -> held (id ()) (String.concat "," values)
                   with
                   | None ->
                       error ~code:"representation" 404

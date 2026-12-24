@@ -396,7 +396,7 @@ let key_ring shared =
   let old_key = Fresh.hex 32 and new_key = Fresh.hex 32 in
   let resource = "res-ring" in
   Hashtbl.replace shared.archivist.resources resource
-    { storage_uri = "file://" ^ resource; media_type = "text/plain" };
+    (Archivist_standin.display ("file://" ^ resource) "text/plain");
   Hashtbl.replace shared.archivist.content ("file://" ^ resource) "ring bytes";
   let person = Issuer.person shared.issuer "ring-viewer" in
   let mint origin =
