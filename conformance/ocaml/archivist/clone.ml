@@ -106,7 +106,7 @@ let made_with_a_token w =
     (List.remove_assoc "creator" by_the_cloner)
     copied;
   (* Its source was made with something, and it was not said to be. *)
-  lacks "the copy" copied [ "instrument" ];
+  made_with_each w clone "the copy" None [ None ];
   Check.equal "the copy's storage-uri entry" (uri_entry uri clone)
     (Option.get (A.storage_uri_entry w uri));
   (* The source is as it was. *)
@@ -164,11 +164,8 @@ let made_by_an_upload w =
        ])
     (last "the source's stream" (A.stored w source));
   (* Each shows what it was made with itself. *)
-  List.iter
-    (fun (what, id, instrument) ->
-      Check.equal what instrument
-        (Check.at (view w id) [ "resource"; "instrument" ]))
-    [ ("the copy", clone, pen); ("the source", source, pencil) ]
+  made_with_each w clone "the copy" (Some pen) [ Some pen ];
+  made_with_each w source "the source" (Some pencil) [ Some pencil ]
 
 (* The upload's own origin is not read: neither the event, which is
    permanent, nor the view has it. *)

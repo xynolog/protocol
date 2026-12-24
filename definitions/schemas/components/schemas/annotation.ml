@@ -1,5 +1,10 @@
 open Xynolog_protocol_schema
 
+(* The members a write never states on an annotation, in the order the
+   knowledge base looks for one that did. *)
+let set_by_the_knowledge_base =
+  [ "creator"; "generator"; "wasAttributedTo"; "instrument" ]
+
 let v =
   Author.component "Annotation"
     (Author.schema ~type_:[ Object ]

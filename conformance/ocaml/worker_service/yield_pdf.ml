@@ -296,7 +296,7 @@ let rectangle_of value =
 (* Hold a citation of [claim] on the resource [yielded]: whole, but for its
    rectangles' numbers, and each of those to a twentieth of a point, which is
    what a sum of the measured ones may be out by. *)
-let expect_citation (w : W.t) yielded claim annotation =
+let expect_citation yielded claim annotation =
   let fragments, quotes =
     List.partition
       (fun s -> member "type" s = str "FragmentSelector")
@@ -388,7 +388,7 @@ let expect_cited (w : W.t) served claims =
       Check.equal "how many citations it made"
         (`Int (List.length claims))
         (`Int (List.length citations));
-      List.iter2 (expect_citation w yielded) claims citations
+      List.iter2 (expect_citation yielded) claims citations
   | other ->
       failwith ("not a link and a batch of citations: " ^ Check.shown other)
 

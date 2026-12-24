@@ -199,6 +199,31 @@ let domain kb = kb.world.kb.domain
 (* The DID the gateway names the worker by here: its account's. *)
 let did kb = Protocol.agent_did (domain kb) (Issuer.subject_of kb.client)
 
+(* The temperature of a generation whose job states none: what every case of
+   definitions/tables/worker/prompt_cases.ml with such a job asks an Ollama
+   for. *)
+let default_temperature () =
+  let open Xynolog_protocol.Tables.Worker_prompt_cases in
+  let asked =
+    List.concat_map
+      (function
+        | Yield { params; requests; _ } when member "temperature" params = `Null
+          ->
+            List.filter_map
+              (function
+                | Ollama { options; _ } -> Some options.temperature
+                | Anthropic _ -> None)
+              requests
+        | _ -> [])
+      (Protocol.tables ()).worker_prompt_cases.cases
+  in
+  match List.sort_uniq compare asked with
+  | [ temperature ] -> temperature
+  | _ ->
+      failwith
+        "definitions/tables/worker/prompt_cases.ml states no one temperature \
+         for a generation whose job states none"
+
 (* What [job] is done with on [engine], as the worker states it
    (WORKER-SERVICE.md G6): the engine's model, by its provider, at the
    temperature it is asked at, which Anthropic is asked none, and, for a yield
@@ -215,7 +240,8 @@ let instrument ?(engine = List.hd ollama_engines) job =
      else
        [
          ( "temperature",
-           if detects then `Int 0 else stated "temperature" (`Float 0.7) );
+           if detects then `Int 0
+           else stated "temperature" (`Float (default_temperature ())) );
        ])
     @
     if detects then []

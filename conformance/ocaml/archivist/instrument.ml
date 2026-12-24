@@ -11,12 +11,6 @@ open Case
 
 let text = "A thing shows what it was made with.\n"
 
-(* Fail unless [thing] says it was made with [instrument], or with nothing. *)
-let says what instrument thing =
-  match instrument with
-  | Some instrument -> Check.matching what [ ("instrument", instrument) ] thing
-  | None -> lacks what thing [ "instrument" ]
-
 (* No payload repeats what its event says. *)
 let said_once what event =
   List.iter
@@ -223,23 +217,6 @@ let by_model = Instruments.allowed
 let source uri =
   [ ("storageUri", uri); ("format", "text/plain"); ("rel", "source") ]
 
-(* What the resource [id], and each of its representations, says it was made
-   with. *)
-let holds w id what resource representations =
-  let held = Check.at (view w id) [ "resource" ] in
-  says (what ^ ": the resource") resource held;
-  let shown = Check.list held [ "representations" ] in
-  Check.equal
-    (what ^ ": its representations")
-    (`Int (List.length representations))
-    (`Int (List.length shown));
-  List.iteri
-    (fun at (instrument, representation) ->
-      says
-        (Printf.sprintf "%s: its representation %d" what at)
-        instrument representation)
-    (List.combine representations shown)
-
 let shown_by_what_it_made (w : A.t) =
   let uri = "file://shown/drawn.md" in
   let id =
@@ -285,7 +262,8 @@ let shown_by_what_it_made (w : A.t) =
     (match List.hd events with
     | `Assoc members -> strs (List.map fst members)
     | other -> failwith (Check.shown other ^ " is not an object"));
-  holds w id "made" (Some by_hand) [ Some by_hand; Some by_export; None ];
+  made_with_each w id "made" (Some by_hand)
+    [ Some by_hand; Some by_export; None ];
   (* An annotation shows what it was made with, and goes on showing it when
      its body is changed with something else. *)
   let grace = A.person ~scopes:[ id ] w "grace" in
@@ -329,6 +307,30 @@ let shown_by_what_it_made (w : A.t) =
              ]))
       : Yojson.Safe.t);
   says "the annotation, its body changed" (Some by_model) (annotation ());
+  (* Each reply that gives the events gives what each was done with. *)
+  let named =
+    `Assoc [ ("resourceId", str id); ("annotationId", str annotation_id) ]
+  in
+  List.iter
+    (fun (channel, asked) ->
+      let answered =
+        List.filter
+          (fun event ->
+            of_type "mark:added" event || of_type "mark:body-updated" event)
+          (Check.list (A.ask grace channel asked) [ "events" ])
+      in
+      Check.equal
+        ("the events of " ^ channel)
+        (strs [ "mark:added"; "mark:body-updated" ])
+        (types_of answered);
+      List.iter2
+        (fun instrument event ->
+          says ("an event of " ^ channel) (Some instrument) event)
+        [ by_model; by_hand ] answered)
+    [
+      ("browse:annotation-history-requested", named);
+      ("browse:events-requested", on id);
+    ];
   (* New bytes are a new display, and the same resource. *)
   let update what bytes sent shown =
     A.write w uri bytes;
@@ -343,7 +345,7 @@ let shown_by_what_it_made (w : A.t) =
                  ("byteSize", `Int (String.length bytes));
                ]))
         : Yojson.Safe.t);
-    holds w id what (Some by_hand) [ shown; Some by_export; None ]
+    made_with_each w id what (Some by_hand) [ shown; Some by_export; None ]
   in
   update "given new bytes" "drawn again\n" (said_with by_model) (Some by_model);
   update "given new bytes, and nothing said of them" "and again\n" Fun.id None;
@@ -383,13 +385,13 @@ let shown_by_an_added_file (w : A.t) =
       said_once "the event" event)
     [ None; Some by_export; None ]
     (A.stored w id);
-  holds w id "added to" None [ None; Some by_export; None ];
+  made_with_each w id "added to" None [ None; Some by_export; None ];
   (* The file is held already, and is what it was. *)
   answered "the same file, said to be made otherwise"
     (form_with by_hand :: exported)
     "one" (Some by_export);
   Check.equal "the events" (`Int 3) (`Int (List.length (A.stored w id)));
-  holds w id "added to again" None [ None; Some by_export; None ]
+  made_with_each w id "added to again" None [ None; Some by_export; None ]
 
 (* ── Refused ──────────────────────────────────────────────────────── *)
 

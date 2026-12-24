@@ -387,6 +387,29 @@ let lacks what json path =
        (String.concat "." path))
     (Protocol.at json path = None)
 
+(* Fail unless [thing] says it was made with [instrument], or with nothing. *)
+let says what instrument thing =
+  match instrument with
+  | Some instrument -> Check.matching what [ ("instrument", instrument) ] thing
+  | None -> lacks what thing [ "instrument" ]
+
+(* What the resource [id], and each of its representations, says it was made
+   with. *)
+let made_with_each w id what resource representations =
+  let held = Check.at (view w id) [ "resource" ] in
+  says (what ^ ": the resource") resource held;
+  let shown = Check.list held [ "representations" ] in
+  Check.equal
+    (what ^ ": its representations")
+    (`Int (List.length representations))
+    (`Int (List.length shown));
+  List.iteri
+    (fun at (instrument, representation) ->
+      says
+        (Printf.sprintf "%s: its representation %d" what at)
+        instrument representation)
+    (List.combine representations shown)
+
 (* The one value definitions/schemas/components/schemas/annotation.ml allows
    its [member]. *)
 let annotation_constant member =

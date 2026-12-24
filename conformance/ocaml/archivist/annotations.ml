@@ -244,9 +244,15 @@ let committed w =
 
 (* The members of an annotation the knowledge base sets, each as somebody
    might send it, in the order it looks for them. *)
-let set_by_the_knowledge_base w =
+let forged_members w =
   let other = person (World.person_did w.A.world "someone-else") in
-  attributed other other @ [ ("instrument", made_with "A forger's pen") ]
+  let sent = attributed other other @ [ ("instrument", made_with "A pen") ] in
+  List.map
+    (fun member ->
+      match List.assoc_opt member sent with
+      | Some value -> (member, value)
+      | None -> failwith ("nothing here sends an annotation's " ^ member))
+    Protocol.set_by_the_knowledge_base
 
 let forged w =
   let id = resource w "Refused" in
@@ -260,7 +266,7 @@ let forged w =
             [ ("member", member); ("annotationId", id_of forged) ]))
       (str (A.refused importer "mark:commit" (commit id [ forged ])))
   in
-  let members = set_by_the_knowledge_base w in
+  let members = forged_members w in
   List.iter
     (fun (member, value) -> refused_for member [ (member, value) ])
     members;
@@ -478,6 +484,7 @@ let linked w (grace : A.client) id annotation_id generated =
     (Check.at (first_annotation w id) [ "body" ])
 
 let generated_on_upload w =
+  let made = made_with "A pen" in
   let id = resource w "Source" in
   let grace = A.person ~scopes:[ id ] w "grace" in
   let annotation_id = marked grace id (linking (highlight id "fox" 16)) in
@@ -489,12 +496,14 @@ let generated_on_upload w =
         ("sourceResourceId", id);
         ("sourceAnnotationId", annotation_id);
         ("generationPrompt", "Tell me about the fox");
+        form_with made;
       ]
       "Foxes.\n"
   in
   (* The record is read as the answer arrives, with nothing waited for: the
      link is recorded before the answer is sent. *)
   linked w grace id annotation_id generated;
+  says "the link" (Some made) (last "the stream" (A.stored w id));
   Check.like "the generated resource's record"
     (`Assoc
        [

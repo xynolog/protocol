@@ -184,10 +184,12 @@ engine share its provider's client.
   instrument is worked out when the job is claimed, so it is the same whatever
   comes of the job: on its `job:start`, on each `mark:commit`, on the upload of
   its document, and on the `job:complete` or `job:fail` that ends it. No other
-  message of a job carries one, and neither does the `job:fail` of a service
-  that stops ([P2](#stopping)) or of a job whose params are not its type's
+  message of a job carries one. Neither does a `job:fail` that the SDK sends of
+  itself ([WORKER-CONTRACT L9](./WORKER-CONTRACT.md#the-lifecycle)): when the
+  service stops ([P2](#stopping)), when a knowledge base's work ends
+  ([R3](#knowledge-bases)), and for a job whose params are not its type's
   ([WORKER-CONTRACT R3](./WORKER-CONTRACT.md#the-claimed-record)).
-  *Held by `worker-service/started`, `worker-service/knowledge_bases`, `worker-service/highlighting`, `worker-service/declines`, `worker-service/failures`, `worker-service/yield`, `worker-service/on_anthropic`, `worker-service/stop`.*
+  *Held by `worker-service/started`, `worker-service/knowledge_bases`, `worker-service/highlighting`, `worker-service/declines`, `worker-service/failures`, `worker-service/yield`, `worker-service/on_anthropic`, `worker-service/stop`, but for the `temperature` of a Google, an OpenAI or a Together engine, which no case holds.*
 
 ## Knowledge bases
 

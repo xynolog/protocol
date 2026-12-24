@@ -157,7 +157,8 @@ matches one of them, or with `none-pending`.
   *Held by `worker/lifecycle`, `worker/anchored-job`.*
 - **L2.** While it works a worker may emit `job:report-progress` and
   `job:checkpoint`, any number of each. A progress report carries what
-  `job:start` carried. A checkpoint carries `jobId`, the units finished, and
+  `job:start` carried, but for its `instrument` ([L9](#the-lifecycle)). A
+  checkpoint carries `jobId`, the units finished, and
   a cursor for each unit begun. A checkpoint that names a unit finished
   carries that unit's cursor, where it ended: the dispatcher keeps it
   ([JOBS.md § Checkpoints](./JOBS.md#checkpoints)), and it is what a later
@@ -201,7 +202,7 @@ matches one of them, or with `none-pending`.
   call for the next. So the `job:fail` an SDK sends of itself
   ([R3](#the-claimed-record), [L8](#the-lifecycle)) carries none. No other
   message of a job takes one.
-  *Held by `worker/commit-acknowledged`, `worker/fail-will-retry`, `worker/malformed-params`, `worker/stop-while-held`.*
+  *Held by `worker/lifecycle`, `worker/commit-acknowledged`, `worker/fail-will-retry`, `worker/malformed-params`, `worker/stop-while-held`.*
 
 ## Committing annotations
 

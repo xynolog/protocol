@@ -44,7 +44,7 @@ An annotation's `motivation` says why it was made, and decides its body:
 
 **The emitter never names itself.** The knowledge base derives an annotation's `creator`, who asked for it, and its `generator`, who made it, from the verified identity of the request. For an annotation somebody makes for themselves they are the same. For a delegated annotation the creator is whoever asked for the job, and the generator is the agent that did it. `wasAttributedTo` lists both.
 
-**What it was made with is the emitter's to say.** Any of these requests can carry an `instrument`: a model and its settings, an application, a pen. It is recorded on the event as the emitter's own word, and an annotation shows the one it was made with. What a later change was made with is in the annotation's history. See [What it was done with](../ARCHIVIST.md#what-it-was-done-with).
+**What it was made with is the emitter's to say.** Each of these requests but `job:create` can carry an `instrument`: a model and its settings, an application, a pen. It is recorded on the event as the emitter's own word, and an annotation shows the one it was made with. What a later change was made with is in the annotation's history. A delegation makes no annotation itself: what those of its job were made with is the worker's to say, on its `mark:commit`. See [What it was done with](../ARCHIVIST.md#what-it-was-done-with).
 
 **A worker's commit must cite its job.** A commit from a worker that names no job, or a job that worker does not hold, is refused.
 

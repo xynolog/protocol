@@ -109,10 +109,10 @@ let v =
                   refuses
                     "`Xynolog-Principal` or `Idempotency-Key` is missing; the \
                      body is not multipart/form-data, or not a \
-                     RepresentationUpload (`rel` `display` among them); the \
-                     base media type is not supported; or `storageUri` names \
-                     no place a file may be added at. The message names what \
-                     is wrong." );
+                     RepresentationUpload (`rel` `display` among them); \
+                     `instrument` is not what it must be; the base media type \
+                     is not supported; or `storageUri` names no place a file \
+                     may be added at. The message names what is wrong." );
                 ("401", Ref (Author.file_ref Archivist_unauthorized.v));
                 ( "404",
                   refuses

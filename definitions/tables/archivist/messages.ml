@@ -203,10 +203,14 @@ let v =
             code = None;
             situation =
               "An annotation that arrives with a member the knowledge base \
-               sets: `{member}` is the first it has of `creator`, `generator`, \
-               `wasAttributedTo` and `instrument`, and `{annotationId}` is its \
-               `id`. What it was made with is said beside it, in the command's \
-               own `instrument`.";
+               sets: `{member}` is the first it has of "
+              ^ String.concat ", "
+                  (List.map
+                     (fun member -> "`" ^ member ^ "`")
+                     Definitions_schemas.Annotation.set_by_the_knowledge_base)
+              ^ ", in that order, and `{annotationId}` is its `id`. What it \
+                 was made with is said beside it, in the command's own \
+                 `instrument`.";
             message =
               "{channel} refused: `{member}` on annotation {annotationId} is \
                set by the knowledge base, never sent on an annotation";

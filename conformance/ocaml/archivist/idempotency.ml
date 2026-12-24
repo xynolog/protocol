@@ -125,6 +125,24 @@ let other_fields_refused w =
   Check.that "nothing is indexed elsewhere"
     (A.storage_uri_entry w elsewhere = None)
 
+(* What was recorded without an instrument is not what a repeat with one
+   says. *)
+let an_instrument_said_since w =
+  let ada = World.person_did w.A.world "ada" in
+  let key = Fresh.uuid () in
+  let first = fields "Said nothing of" "file://keyed/said-nothing-of.md" in
+  let content = "made with something, and not said to be\n" in
+  let id = A.recorded_id (A.upload w ~key ada first content) in
+  Check.equal "an instrument the first did not state"
+    (`Int (http_status "upload-key-reused"))
+    (`Int
+       (A.upload w ~key ada (form_with (made_with "A pen") :: first) content)
+         .status);
+  Check.equal "the resource's events"
+    (`List [ str "yield:created" ])
+    (types_of (A.stored w id));
+  made_with_each w id "the resource" None [ None ]
+
 let another_principal w =
   let ada = World.person_did w.A.world "ada" in
   let bea = World.person_did w.A.world "bea" in
@@ -219,6 +237,8 @@ let tests implementations =
         "is refused 422 with other bytes or other fields, and nothing is \
          stored or recorded"
         other_fields_refused;
+      case "is refused when it says what it was made with and the first did not"
+        an_instrument_said_since;
       case "from another principal is another key, and makes another resource"
         another_principal;
       case

@@ -330,6 +330,20 @@ let annotations_attributed w =
         (Check.at event [ "payload"; "annotation" ]))
     recorded
 
+(* The agent [did] as one might describe itself: its name and what it runs,
+   beside who it is. *)
+let described did =
+  match software did with
+  | `Assoc members ->
+      `Assoc
+        (members
+        @ [
+            ("name", str "A worker");
+            ("provider", str "ollama");
+            ("model", str "gemma2:27b");
+          ])
+  | other -> failwith (Check.shown other ^ " is no agent")
+
 let refused_writes w =
   let worker = A.worker w "refused" in
   let other = A.worker w "another" in
@@ -353,6 +367,15 @@ let refused_writes w =
           [ ("jobId", job_id); ("holder", worker.did); ("writer", other.did) ]))
     (str
        (A.refused other "mark:commit" (commit ~job_id id [ whole id "worker" ])));
+  (* It may not say who made an annotation, though it is who did. *)
+  let named =
+    whole id "worker" ~extra:[ ("generator", described worker.did) ]
+  in
+  Check.equal "the refusal of an annotation that names its maker"
+    (str
+       (refusal "annotation-with-provenance"
+          [ ("member", "generator"); ("annotationId", id_of named) ]))
+    (str (A.refused worker "mark:commit" (commit ~job_id id [ named ])));
   Check.equal "the stream's length" (`Int before)
     (`Int (List.length (A.stored w id)))
 
@@ -371,6 +394,8 @@ let generated_attributed w =
            ("jobId", job_id);
            ("sourceResourceId", id);
            ("generationPrompt", "Write about it");
+           (* Read past, as any field its schema does not name is. *)
+           ("generator", Yojson.Safe.to_string (described worker.did));
          ]
          content)
   in

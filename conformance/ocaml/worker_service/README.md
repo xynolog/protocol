@@ -125,10 +125,9 @@ Whatever a case is about, it also fails a service that:
   rules;
 - asks a provider for a generation the case did not script, or for any path
   but the two of Ollama's and the two of Anthropic's above;
-- ends a job, done or failed, saying it was done with anything but the
-  `instrument` that
-  [G6](../../../contract/WORKER-SERVICE.md#the-agent) gives the job, or not
-  saying;
+- ends a job, done or failed, with anything but the `instrument` that
+  [G6](../../../contract/WORKER-SERVICE.md#the-agent) has that message carry:
+  the job's own, and none on the `job:fail` of a service that stops;
 - asks the stand-in Anthropic for anything without the key, or about a model
   the case has not described, or for a generation that carries
   `temperature`, `top_p` or `top_k`;
@@ -227,6 +226,7 @@ hide.
 | The budget of an Anthropic model whose own ceiling on what it writes leaves it 64 tokens or fewer to read | The document does not cover it. A model with 37 tokens of room fails its job where one with none is asked, and no case holds either until it is settled which is meant |
 | Which of a generation's two token counts is what the model read (T3) | The receiver keeps a metric's values apart from its attributes. `on_anthropic.ml` holds that the two counts are the two the provider reported, and that both directions are counted |
 | An engine of Google, OpenAI or Together (M6 to M8, D22 to D27, F15) | Not played. What its driver is told of a model is read from a catalogue whose form is the implementation's, so the suite has no document to start one with. Every implementation's own tests run [`definitions/tables/inference/driver_cases.ml`](../../../definitions/tables/inference/driver_cases.ml) against a server they play |
+| The `temperature` that an engine of Google, OpenAI or Together says its job was done at (G6) | Those engines are not played, and the driver's cases hold what is asked of a provider, not what the service says of a job |
 | A stream that is ended as a whole one is, with its message not at its end | Not written: `on_anthropic.ml` holds one whose connection ends partway |
 | A wait of two minutes that is waited, and a wait stated as a date (F11) | A case cannot wait two minutes. `on_anthropic.ml` holds a wait of two seconds as waited, and one of two minutes and a second as not waited, by `retry-after` and by `retry-after-ms`. The edge and the date are `askings` of [`definitions/tables/inference/driver_cases.ml`](../../../definitions/tables/inference/driver_cases.ml), which each driver's own tests run, on a clock they move |
 | Whether a Smelter reads a made PDF as `yield_pdf.ml` has it read (Y15, Y16) | The case states the Smelter's answer: the words and the rectangles a Smelter read out of that PDF, as the `typst` 0.15.1 of the service's image laid it out. A service with another `typst` may lay it out otherwise, and then the case is measured again |

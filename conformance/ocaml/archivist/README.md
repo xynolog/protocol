@@ -92,16 +92,17 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   [`definitions/tables/bus/registry.ml`](../../../definitions/tables/bus/registry.ml)
   lets say it, and for an upload, its further files and a file added; shown
   by the resource, the representation and the annotation the act made,
-  whatever is done to them after, and by a view built again from the log; and
-  refused of an upload, naming the setting refused and never its value, a
-  credential's name among them.
+  whatever is done to them after, by a view built again from the log, and by
+  each event of the history a reply gives; and refused of an upload, naming
+  the setting refused and never its value, a credential's name among them.
 - **An upload sent again** ([`idempotency.ml`](idempotency.ml)): one
   carrying an `Idempotency-Key` its principal has used makes no new resource.
   With the same fields and bytes of the display it is answered with the resource the key
   made, sent again, sent twice at once, carrying a clone token already
   spent, saying what it was made with in another spelling, and after a
   restart; with other bytes or other fields, or said to be made with
-  something else, it is refused 422, and nothing is stored or recorded.
+  something else, or with something where nothing was said, it is refused 422,
+  and nothing is stored or recorded.
   Another principal's key of the same text is another key.
 - **Annotations** ([`annotations.ml`](annotations.ml)): an annotation
   assembled, a batch committed once however often it is sent, an annotation
@@ -134,8 +135,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
 - **Jobs** ([`jobs.ml`](jobs.ml)): the lifecycle recorded in a resource's
   stream, no completion recorded of another verb than the stream records
   for its job, a worker's writes attributed to whoever the job was assigned
-  for, with the worker as who made them, and every refusal of a write that
-  cites no job or the wrong one.
+  for, with the worker as who made them, whatever it says of itself in an
+  upload, and every refusal of a write that cites no job or the wrong one, or
+  whose annotation names who made it.
 - **The record read by position** ([`events.ml`](events.ml)): a stream's
   events from a sequence number on, a page at a time, across the files it is
   kept in, each answer with the sequence number of the stream's last event;

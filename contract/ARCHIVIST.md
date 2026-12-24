@@ -346,7 +346,9 @@ to fulfil a job: the requester is then whoever the job was assigned for.
 **No command and no upload says any of the three.** The Archivist derives them from the DID the
 gateway verified and from its own log. An agent is recorded as who it is and nothing else: its `@id`,
 that DID, and its `@type`, `Software` for a DID of the form `did:web:<domain>:agents:<subject>` and
-`Person` for any other. Its name is not in the log: a reply gives it ([Browse](#browse)).
+`Person` for any other. Its name is not in the log: a reply gives it ([Browse](#browse)). A command or
+an upload that has one of the three all the same is not refused for it. It is read past, as any member
+or field its schema does not name is. An [annotation](#annotations) that has one is refused.
 
 **A command that cites a job** (`jobId`) is checked against the log of the resource it writes on,
 or, for `yield:create`, of the resource it names in `generatedFrom.resourceId`. Either:
@@ -640,7 +642,8 @@ first describes the first part, and so on.
    generation fields; `instrument` is, and says what the copy was made with. `representationFields`
    that are not such a list, or are not as many as the `representation` parts: `400`, whose `error`
    names the field. A further file
-   that step 3 of the next section refuses: `400`, as there, for the whole upload.
+   that step 3 of the next section refuses: `400`, as there, for the whole upload, so a bad
+   `instrument` of its own is named and not only `representationFields`.
 4. **The key names the resource.** Its id is the first 32 hex digits of the SHA-256 of the JSON
    array `[principal, key]`, so the same key from two principals names two resources. An upload
    for a resource already being recorded waits for it. A resource whose stream holds events was
@@ -681,8 +684,9 @@ takes `multipart/form-data` with a `file` part and the fields of a
    there. The Archivist adds for any principal it is sent, and keeps nothing of the key: what makes
    an addition safe to send again is step 4.
 2. No view of the resource, or an id that is not one: `404` `{"error":"Resource not found"}`.
-3. A body that is not multipart, fields the schema refuses, and a `format` whose media type is not
-   one Xynolog knows: `400`, each as for `POST /resources`. The schema refuses a `rel` of `display`: a
+3. A body that is not multipart, fields the schema refuses, an `instrument` that is not what it must
+   be, and a `format` whose media type is not one Xynolog knows: `400`, each as for
+   `POST /resources`. The schema refuses a `rel` of `display`: a
    resource has one, which it was created with. It refuses `anchored-text` too, which no upload adds.
    A `storageUri` that names no place in the working tree: `400`, with the refusal
    [The working tree](#the-working-tree) states. One with a part that begins `.`: `400`
