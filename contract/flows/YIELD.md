@@ -35,7 +35,7 @@ Each of these is appended to the event log and delivered to clients:
 
 - A resource holds the same bytes once. Adding bytes it holds records nothing, and answers with the representation that holds them.
 - One upload that brings a resource with its further files is refused whole or recorded: a refused file leaves no resource without it. When a crash, or a record that is refused, comes between the resource and one of its files, the same upload sent again adds the file, or is refused if another file has taken its place since.
-- An added file replaces none that is there already. A new resource's display is stored where its uploader says, [whatever is there](../ARCHIVIST.md#known-defects).
+- An added file replaces none that is there already. A new resource's display replaces [one that is](../ARCHIVIST.md#known-defects).
 - A clone has the files its own upload brings. The source's other representations are not copied.
 
 **Bytes never ride the bus.** An upload is an HTTP request, and so is every read of content. The bus carries what happened to a resource, never the resource. See [what does not ride the bus](../EVENT-BUS.md#what-rides-the-bus-and-the-six-things-that-deliberately-do-not).

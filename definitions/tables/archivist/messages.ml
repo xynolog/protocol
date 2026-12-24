@@ -10,54 +10,48 @@ let unattributed =
 let not_multipart = "The body is not multipart/form-data"
 let unsupported_media = "Unsupported media type: {type}"
 
-(* The refusals of a place for a file added to a resource, by the route that
-   adds one and by the upload that brings one with a new resource. *)
-let place_refusals prefix route of_ =
+(* The operations whose command names a file of the working tree. *)
+let naming_a_file =
   [
-    {
-      name = prefix ^ "-place-invalid";
-      method_ = Post;
-      route;
-      status = 400;
-      code = None;
-      situation =
-        of_
-        ^ " `storageUri` that names no place in the working tree: `{refusal}` \
-           is the refusal's message, as `refusals` states it for \
-           `storage-uri-scheme` or `storage-uri-outside`.";
-      error = "{refusal}";
-    };
-    {
-      name = prefix ^ "-place-hidden";
-      method_ = Post;
-      route;
-      status = 400;
-      code = None;
-      situation =
-        of_
-        ^ " `storageUri` with a part that begins `.` and is neither `.` nor \
-           `..`, as the event log's and git's own files have: `{uri}` is the \
-           URI.";
-      error =
-        "Invalid storage URI (must not name a hidden file or directory): {uri}";
-    };
-    {
-      name = prefix ^ "-place-taken";
-      method_ = Post;
-      route;
-      status = 409;
-      code = None;
-      situation =
-        of_
-        ^ " `storageUri` where another file is, by whatever name of the place: \
-           the storage-uri index has an entry for it; the working tree has \
-           something there that is not a file of these bytes, or a file or a \
-           link to nothing where one of its directories would be; or another \
-           file of the same upload is to be there, inside it or around it. \
-           `{uri}` is the URI.";
-      error = "Another file is at this storage URI: {uri}";
-    };
+    "yield:create"; "yield:clone-persist"; "yield:update"; "yield:clone-create";
   ]
+
+(* The refusal of a place no upload may name, for the file [whose] says. *)
+let place_invalid prefix route whose =
+  {
+    name = prefix ^ "-place-invalid";
+    method_ = Post;
+    route;
+    status = 400;
+    code = None;
+    situation =
+      whose
+      ^ " `storageUri` that names no place an upload may: `{refusal}` is the \
+         refusal's message, as `refusals` states it for `storage-uri-scheme`, \
+         `storage-uri-outside` or `storage-uri-hidden`.";
+    error = "{refusal}";
+  }
+
+(* The refusal of a place another file has, for a file added to a resource, by
+   the route that adds one and by the upload that brings one with a new
+   resource. *)
+let place_taken prefix route whose =
+  {
+    name = prefix ^ "-place-taken";
+    method_ = Post;
+    route;
+    status = 409;
+    code = None;
+    situation =
+      whose
+      ^ " `storageUri` where another file is, by whatever name of the place: \
+         the storage-uri index has an entry for it; the working tree has \
+         something there that is not a file of these bytes, or a file or a \
+         link to nothing where one of its directories would be; or another \
+         file of the same upload is to be there, inside it or around it. \
+         `{uri}` is the URI.";
+    error = "Another file is at this storage URI: {uri}";
+  }
 
 let v =
   Author.table "archivist" "messages" ~stamp
@@ -275,13 +269,7 @@ let v =
           };
           {
             name = "storage-uri-scheme";
-            operations =
-              [
-                "yield:create";
-                "yield:clone-persist";
-                "yield:update";
-                "yield:clone-create";
-              ];
+            operations = naming_a_file;
             code = None;
             situation =
               "A storage URI that does not begin `file://`: `{uri}` is the URI.";
@@ -289,30 +277,32 @@ let v =
           };
           {
             name = "storage-uri-outside";
-            operations =
-              [
-                "yield:create";
-                "yield:clone-persist";
-                "yield:update";
-                "yield:clone-create";
-              ];
+            operations = naming_a_file;
             code = None;
             situation =
-              "A storage URI that names the working tree's root, or has a `..` \
-               part: `{uri}` is the URI.";
+              "A storage URI that begins `file://` and either names the \
+               working tree's root or has a `..` part: `{uri}` is the URI.";
             message =
               "Invalid storage URI (must name a file inside the working tree): \
                {uri}";
           };
           {
+            name = "storage-uri-hidden";
+            operations = naming_a_file;
+            code = None;
+            situation =
+              "A storage URI that is neither `storage-uri-scheme`'s nor \
+               `storage-uri-outside`'s and has a part that begins `.`, what \
+               prints nothing passed over, and is not `.` alone: the event \
+               log, the project file and git's own files are in such places. \
+               `{uri}` is the URI.";
+            message =
+              "Invalid storage URI (must not name a hidden file or directory): \
+               {uri}";
+          };
+          {
             name = "checksum-mismatch";
-            operations =
-              [
-                "yield:create";
-                "yield:clone-persist";
-                "yield:update";
-                "yield:clone-create";
-              ];
+            operations = naming_a_file;
             code = None;
             situation =
               "Content registered whose file is not the checksum expected: \
@@ -632,13 +622,11 @@ let v =
             status = 500;
             code = None;
             situation =
-              "A display whose `storageUri` names no place in the working \
-               tree, bytes that could not be stored, the display's or a \
-               further file's, or a record that is refused: `{refusal}` says \
-               why. For a file that could not be stored it has the file's \
-               `storageUri`, and for a refused resource it is as `refusals` \
-               states it for `yield:create`, or `yield:clone-create` with a \
-               clone token.";
+              "Bytes that could not be stored, the display's or a further \
+               file's, or a record that is refused: `{refusal}` says why. For \
+               a file that could not be stored it has the file's `storageUri`, \
+               and for a refused resource it is as `refusals` states it for \
+               `yield:create`, or `yield:clone-create` with a clone token.";
             error = "{refusal}";
           };
           {
@@ -691,9 +679,12 @@ let v =
                could not be stored.";
             error = "{refusal}";
           };
-        ]
-        @ place_refusals "upload" "/resources" "A `representation` part's"
-        @ place_refusals "representation" added "A";
+          place_invalid "upload" "/resources"
+            "The display's, or a `representation` part's,";
+          place_taken "upload" "/resources" "A `representation` part's";
+          place_invalid "representation" added "A";
+          place_taken "representation" added "A";
+        ];
       logged =
         [
           {
