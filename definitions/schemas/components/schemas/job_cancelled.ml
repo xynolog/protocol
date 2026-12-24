@@ -26,10 +26,10 @@ let v =
                ~description:
                  "The DID of the principal who asked for the cancellation: \
                   whoever sent the `job:cancel-requested` that cancelled it \
-                  pending, or whose request its running record held; otherwise \
-                  the worker whose `job:cancel` cancelled it."
+                  pending, or whose request its running record held. Absent \
+                  when the queue has no record of who asked: the worker that \
+                  stopped it is not named in their place."
                () );
          ]
-       ~required:
-         [ "status"; "metadata"; "params"; "completedAt"; "cancelledBy" ]
+       ~required:[ "status"; "metadata"; "params"; "completedAt" ]
        ~additional_properties:(Boolean_schema false) ())

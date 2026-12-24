@@ -6,6 +6,11 @@ gateway, and at the health port. It checks what they do against the job
 protocol as [contract/JOBS.md](../../../contract/JOBS.md) states it, and
 against the schemas `specs/` gives every channel.
 
+One case goes around that: [`clocks.ml`](clocks.ml) puts a record the
+dispatcher cannot read in the queue's bucket itself, where
+[`definitions/tables/jobs/storage.ml`](../../../definitions/tables/jobs/storage.ml)
+has the queue keep them, since no frame leaves one there.
+
 The suite imports nothing from a dispatcher. What names one is `dispatcher`
 in the run's [implementations file](../../README.md#implementation-manifest).
 Xynolog's names the Rust dispatcher's binary, built in the consumer
@@ -78,7 +83,8 @@ job type's retry budget from
   the open jobs listed, a page at a time.
 - **The clocks** ([`clocks.ml`](clocks.ml)): the re-announce tick, the
   dead-worker sweep, the error it records and the `job:conclude` it
-  announces, retention and the progress throttle.
+  announces, retention, of a finished job and of a record the dispatcher
+  cannot read, and the progress throttle.
 - **Restarts and the broker** ([`restart.ml`](restart.ml)): the queue
   outlives its dispatcher, and the dispatcher rides out its broker
   restarting, but not a change of credentials.

@@ -92,7 +92,7 @@ A job is one record, keyed by its id.
 | `error` | `failed` | the `error` of the `job:fail` that ended it |
 | `failureClass` | `failed`, when the failure has a class | the `failureClass` of the `job:fail` that ended it; `transient` from the [dead-worker sweep](#periodic-work) |
 | `cancelRequestedBy` | `running`, once a cancellation of it is accepted | who asked: the `_userId` of the first `job:cancel-requested` naming it ([`job:cancel-requested`](#jobcancel-requested)) |
-| `cancelledBy` | `cancelled` | who asked for the cancellation, or else the worker whose `job:cancel` cancelled it ([`job:cancel`](#jobcancel)) |
+| `cancelledBy` | `cancelled`, when the queue has a record of it | who asked for the cancellation: the `_userId` of the `job:cancel-requested` that cancelled it, or the `cancelRequestedBy` of its running record ([`job:cancel`](#jobcancel)) |
 
 Beside the record the store keeps a **liveness time**, set to now by every write to the record:
 admission, the claim, each recorded progress report, each checkpoint and every transition. The
@@ -115,9 +115,10 @@ There are exactly five states. There is no `claimed`, `retrying` or `declined` s
 | `running` | `pending` | `job:fail` when a retry is allowed | `retryCount + 1`, checkpoint merged; `startedAt`, `progress`, `cancelRequestedBy` and the error dropped | `job:queued` when the job is redelivered |
 | `running` | `failed` | `job:fail` when no retry is allowed | `completedAt`, `error`, the failure's class when it has one, checkpoint merged | nothing |
 | `running` | `pending` or `failed` | the dead-worker sweep | as `job:fail`, with the sweep's error, the class `transient` and no units | `job:conclude`; then `job:queued` on a retry |
-| `pending` | `cancelled` | `job:cancel-requested` naming it; or `job:cancel` | `completedAt`, `cancelledBy`; no `startedAt` | `job:cancel-ok` (reply to `job:cancel-requested`), and `job:conclude` |
-| `running` | `cancelled` | `job:cancel` | `completedAt`, `cancelledBy`; `startedAt` kept, `cancelRequestedBy` dropped | `job:conclude` |
+| `pending` | `cancelled` | `job:cancel-requested` naming it; or `job:cancel` | `completedAt`; `cancelledBy`, on a `job:cancel-requested`; no `startedAt` | `job:cancel-ok` (reply to `job:cancel-requested`), and `job:conclude` |
+| `running` | `cancelled` | `job:cancel` | `completedAt`; `cancelRequestedBy`, if the record holds one, becomes `cancelledBy`; `startedAt` kept | `job:conclude` |
 | `complete`, `failed`, `cancelled` | removed | retention | the record is deleted | nothing |
+| unknown: the record does not decode | removed | retention | the record is deleted | nothing |
 
 **Terminal states are absorbing.** No trigger moves a job out of `complete`, `failed` or
 `cancelled`; retention only deletes it.
@@ -354,8 +355,7 @@ Asks for one job to be cancelled, named by its id. Reads `jobId`
 the stamp the gateway writes on every payload it takes ([EVENT-BUS.md](EVENT-BUS.md)). A
 cancellation selects no other way: a request that names no job is not a `JobCancelRequest`, and the
 gateway refuses it at its door. A request with no `_userId` is refused before the queue is consulted:
-`job:cancel-failed`, the refusal `cancel-without-user`, no code. A cancellation names who asked for
-it.
+`job:cancel-failed`, the refusal `cancel-without-user`, no code: a request to cancel names who asks.
 
 | The job named | Effect | `cancelled` |
 |---|---|---|
@@ -373,13 +373,17 @@ dispatcher acted on the job, which for a running one means accepted, not stopped
 
 ### `job:cancel`
 
-A worker's confirmation that it stopped the job. Reads `jobId` and `_userId`
+A worker's confirmation that it stopped the job. Reads `jobId`
 ([`JobCancelCommand`](../definitions/schemas/components/schemas/job_cancel_command.ml)). A `pending` or
-`running` job moves to `cancelled`. Its `cancelledBy` is the running record's `cancelRequestedBy`,
-who asked the worker to stop, or else the worker's `_userId`. A `job:cancel` handled before the
-request it answers is recorded names the worker. A `job:cancel` with no `_userId` has no effect, and the dispatcher logs `job:cancel missing _userId`. The payload's `completedUnits` and
-`unitCursors` are not read ([Known defects](#known-defects)). No reply. The cancellation is announced
+`running` job moves to `cancelled`. Its `cancelledBy` is the running record's `cancelRequestedBy`, who
+asked for it to stop. The payload's `completedUnits` and `unitCursors` are not read
+([Known defects](#known-defects)). No reply. The cancellation is announced
 ([`job:conclude`](#jobconclude)).
+
+**Where the record does not hold who asked, `cancelledBy` is absent.** That is so of a `job:cancel`
+handled before the request it answers is recorded, of one for a job whose retry dropped who asked
+([Known defects](#known-defects)), and of one from a worker nobody asked. The worker is not named
+instead: it stopped the job, which does not say who asked for that.
 
 ### `job:status-requested`
 
@@ -545,7 +549,7 @@ says so. It is emitted once the transition is written, under the dispatcher's id
 
 | `outcome` | Emitted when | Also carries |
 |---|---|---|
-| `cancelled` | a job moves to `cancelled`: a pending one on `job:cancel-requested` or `job:cancel`, a running one on `job:cancel` | `cancelledBy`, the record's |
+| `cancelled` | a job moves to `cancelled`: a pending one on `job:cancel-requested` or `job:cancel`, a running one on `job:cancel` | `cancelledBy`, the record's, when it has one |
 | `failed` | the [dead-worker sweep](#periodic-work) concludes a running job, retried or not | `attempt`, the one concluded; `error` and `failureClass`, the sweep's; `willRetry`, whether it was put back to `pending` |
 
 Registry kind `event`, audience `everyone`: a client following a job hears its end however it came,
@@ -562,7 +566,7 @@ The intervals below are the document's `timing`; the values shown are the ones t
 |---|---|---|
 | Re-announce tick | 30 s | emits `job:queued` for each pending job whose delivery the dispatcher holds |
 | Dead-worker sweep | the same tick, after the re-announce | concludes each `running` job whose liveness time is 30 minutes or more in the past |
-| Retention | 1 h | deletes each terminal record whose `completedAt` is more than 24 hours in the past |
+| Retention | 1 h | deletes each terminal record whose `completedAt` is more than 24 hours in the past, and each record that does not decode whose last write is |
 
 A tick that is still running when the next one is due is skipped.
 
@@ -582,6 +586,15 @@ checkpointing.
 **Retention** keeps a finished job readable by `job:status-requested` for a day. After deletion the
 job's id answers `job-not-found`. A terminal record whose `completedAt` does not parse as a time is
 deleted at the first sweep.
+
+**A record that does not decode** ([Storage](#storage)) says neither what state its job is in nor
+when that began, so retention goes by when the broker holds the record was last written, and deletes
+it once that is more than 24 hours in the past, whatever the job was doing. Nothing is announced,
+since what the job was about cannot be read. A job that was still waiting is lost with its record; it
+could not have been claimed. The day runs from that write, and not from when a dispatcher that could
+read the record was replaced: put back, it finds the jobs written within the day, and not one that had
+waited longer.
+*Held by `dispatcher/clocks`.*
 
 ## Checkpoints
 
@@ -629,7 +642,7 @@ place and not at once: it does not interrupt a generation that is under way
 
 **Either way, the cancellation is announced and recorded.** The dispatcher emits
 [`job:conclude`](#jobconclude) for it, once ([Known defects](#known-defects)), and the Stower records
-that in the resource's stream as `job:cancelled`, each with the record's `cancelledBy`.
+that in the resource's stream as `job:cancelled`, each with the record's `cancelledBy` when it has one.
 
 ## Retries
 
@@ -687,8 +700,8 @@ and record encoding — is specified machine-readably in [`definitions/tables/jo
 fails an operation that names its job, with `job <jobId>'s record: <why>`. A pass over every record
 goes on past it: a claim's search, the tick's re-announcement, the dead-worker
 sweep, retention, the list of the open jobs and the queue's counts each log `A stored job record that does not decode` with its id and reason, and
-take the next. Such a record is never claimed, cancelled, swept, deleted, listed or counted, and is reported at
-every pass until it is removed by hand. A record that decodes but whose params are not its type's
+take the next. Such a record is never claimed, cancelled, swept, listed or counted, and is reported at
+every pass until [retention](#periodic-work) deletes it. A record that decodes but whose params are not its type's
 is passed over the same way where an announcement is built, by a delivery and by a claim's search:
 the dispatcher logs `A job whose parameters are not its type's`, and the job is never announced and
 never claimed.

@@ -103,14 +103,15 @@ let v =
                      Author.schema
                        ~description:
                          "How long a concluded job is kept before it is \
-                          deleted."
+                          deleted, and how long after its last write a job \
+                          record that does not decode is."
                        ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
                        () );
                    ( "retentionSweepMs",
                      Author.schema
                        ~description:
-                         "How often concluded jobs past `retentionMs` are \
-                          deleted."
+                         "How often the jobs and records past `retentionMs` \
+                          are deleted."
                        ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
                        () );
                    ( "progressWriteIntervalMs",

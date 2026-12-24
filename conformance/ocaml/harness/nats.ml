@@ -164,12 +164,17 @@ let request ?(timeout = 10.0) client subject payload =
   | Ok text -> Yojson.Safe.from_string text
   | Error `Timeout -> failwith ("the broker did not answer " ^ subject)
 
-(* JetStream's answer, failing when it carries an error. *)
-let jetstream client subject payload =
-  let answer = request client ("$JS.API." ^ subject) payload in
+(* JetStream's answer to what was published to [subject], failing when it
+   carries an error. *)
+let accepted client subject payload =
+  let answer = request client subject payload in
   match Yojson.Safe.Util.member "error" answer with
   | `Null -> answer
   | error ->
       failwith
         (Printf.sprintf "JetStream refused %s: %s" subject
            (Yojson.Safe.to_string error))
+
+(* JetStream's answer to a request of its API. *)
+let jetstream client subject payload =
+  accepted client ("$JS.API." ^ subject) payload

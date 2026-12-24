@@ -282,12 +282,17 @@ let v =
           };
           {
             name = "resource-not-found";
-            operations = [ "browse:resource-requested"; "mark:create-request" ];
+            operations =
+              [
+                "browse:resource-requested";
+                "browse:events-requested";
+                "mark:create-request";
+              ];
             code = Some Not_found;
             situation =
-              "A resource the Archivist holds no view of, one with no events, \
-               and `__system__`, which names no resource; and, for \
-               `mark:create-request`, a target whose resource's view holds no \
+              "A resource with no events, and `__system__`, which names no \
+               resource; and, for `mark:create-request`, a target whose \
+               resource the Archivist holds no view of, or whose view holds no \
                representation, so names no media type to annotate.";
             message = "Resource not found";
           };

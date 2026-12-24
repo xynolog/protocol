@@ -20,9 +20,9 @@ let v =
            ( "cancelledBy",
              Author.schema ~ref_:(Author.ref User_id.v)
                ~description:
-                 "The DID of the principal who asked for the cancellation, or \
-                  else of the worker whose `job:cancel` cancelled the job."
+                 "The DID of the principal who asked for the cancellation. \
+                  Absent when the `job:conclude` names nobody."
                () );
          ]
-       ~required:[ "jobId"; "jobType"; "requester"; "cancelledBy" ]
+       ~required:[ "jobId"; "jobType"; "requester" ]
        ())

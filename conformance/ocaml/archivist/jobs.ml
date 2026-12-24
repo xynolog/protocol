@@ -162,7 +162,7 @@ let conclusions w =
   let canceller = A.person w "canceller" in
   let id, cancelled = assigned w worker requester in
   let follower = A.person ~scopes:[ id ] w "follower" in
-  let swept = Fresh.job_id () in
+  let swept = Fresh.job_id () and unasked = Fresh.job_id () in
   A.emit dispatcher "job:conclude"
     (job_frame id cancelled "mark"
        [
@@ -170,6 +170,9 @@ let conclusions w =
          ("requester", str requester.did);
          ("cancelledBy", str canceller.did);
        ]);
+  A.emit dispatcher "job:conclude"
+    (job_frame id unasked "mark"
+       [ ("outcome", str "cancelled"); ("requester", str requester.did) ]);
   let failure =
     [
       ("attempt", `Int 1);
@@ -186,7 +189,12 @@ let conclusions w =
   let events = List.tl (A.stored w id) in
   Check.equal "the events"
     (numbered_as
-       [ ("job:assigned", 2); ("job:cancelled", 3); ("job:failed", 4) ])
+       [
+         ("job:assigned", 2);
+         ("job:cancelled", 3);
+         ("job:cancelled", 4);
+         ("job:failed", 5);
+       ])
     (numbered_events events);
   let by_dispatcher what payload event =
     Check.equal ("who recorded " ^ what) (str dispatcher.did)
@@ -201,9 +209,16 @@ let conclusions w =
       ("cancelledBy", str canceller.did);
     ]
     (List.nth events 1);
+  by_dispatcher "the cancellation nobody is known to have asked for"
+    [
+      ("jobId", str unasked);
+      ("jobType", str "mark");
+      ("requester", str requester.did);
+    ]
+    (List.nth events 2);
   by_dispatcher "the failure"
     ([ ("jobId", str swept); ("jobType", str "yield") ] @ failure)
-    (List.nth events 2);
+    (List.nth events 3);
   ignore
     (scoped_fact follower "the scoped cancellation" "job:cancelled" id
       : Bus_stream.message * Bus_stream.frame)

@@ -93,7 +93,7 @@ let v =
             code = None;
             situation =
               "A `job:cancel-requested` with no `_userId`, checked before the \
-               queue is consulted: a cancellation names who asked for it. The \
+               queue is consulted: a request to cancel names who asks. The \
                gateway stamps `_userId` on every frame it accepts, so only a \
                frame that reached the bus around it is refused so.";
             message = "job:cancel-requested missing _userId (gateway injection)";

@@ -156,6 +156,58 @@ let retention w =
   Check.equal "the pending job's status" (str "pending")
     (Check.at (D.status_of creator pending) [ "status" ])
 
+(* Put a record that is no JobRecord in the queue's bucket, under a fresh id,
+   as an earlier dispatcher may have left one. *)
+let unreadable (w : D.t) =
+  let id = Fresh.job_id () in
+  let bucket = (Protocol.tables ()).jobs_storage.bucket.name in
+  let broker = Nats.connect w.broker.port in
+  ignore
+    (Nats.accepted broker
+       (Printf.sprintf "$KV.%s.%s" bucket id)
+       (`Assoc [ ("status", str "complete") ])
+      : Yojson.Safe.t);
+  broker.close ();
+  id
+
+let is_unreadable creator id =
+  let answer = D.status creator id in
+  let why = "job " ^ id ^ "'s record: " in
+  Check.that
+    (Printf.sprintf "%s is refused as %S and why"
+       (Check.shown answer.payload)
+       why)
+    (match D.message_of answer with
+    | Some (`String message) -> String.starts_with ~prefix:why message
+    | _ -> false)
+
+let unreadable_deleted w =
+  let creator = D.person w "creator" in
+  let id = unreadable w in
+  is_unreadable creator id;
+  Run.eventually (id ^ " to be deleted") 10.0 (fun () ->
+      if
+        D.message_of (D.status creator id)
+        = Some (str (D.refusal_text "job-not-found"))
+      then Some ()
+      else None)
+
+(* Several sweeps pass before it looks again. *)
+let kept_inside w =
+  let finished = D.running w in
+  D.complete
+    ~result:(`Assoc [ ("found", `Int 0); ("persisted", `Int 0) ])
+    finished.worker finished.ref;
+  let id = unreadable w in
+  ignore
+    (D.until_status finished.creator finished.ref.job_id "the job to complete"
+       "complete"
+      : Yojson.Safe.t);
+  D.settle ~seconds:1.5 ();
+  Check.equal "the finished job's status" (str "complete")
+    (str (D.status_now finished.creator finished.ref.job_id));
+  is_unreadable finished.creator id
+
 let throttle w =
   let r = D.running w in
   let percentage () =
@@ -218,7 +270,15 @@ let tests implementations =
           "deletes finished jobs past the window, and keeps pending and \
            running ones"
           retention;
+        case
+          "deletes a record it cannot read once its last write is past the \
+           window"
+          unreadable_deleted;
       ]
+  @ with_dispatcher implementations
+      ~timing:[ ("retentionSweepMs", 300) ]
+      "retention, inside the window"
+      [ case "keeps a finished job, and a record it cannot read" kept_inside ]
   @ with_dispatcher implementations
       ~timing:[ ("progressWriteIntervalMs", 2_000) ]
       "the progress throttle"
