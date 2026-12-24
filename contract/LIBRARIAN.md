@@ -491,8 +491,9 @@ failure, and is the rule.
 - **Then each annotation on the resource is a node, with an `annotation-of`
   edge to the resource.**
   *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs` and `librarian/gather`.*
-- **An annotation's node carries the whole annotation,** with its motivation
-  as its label and the entity types its tagging bodies state.
+- **An annotation's node carries the whole annotation** as the graph holds it
+  ([WEAVER.md](WEAVER.md#what-the-graph-holds)), with its motivation as its
+  label and the entity types its tagging bodies state.
   *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`.*
 - **A thing is a node once,** and keeps the name it was first given. Each
   connection has its edge all the same.

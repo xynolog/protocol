@@ -187,8 +187,9 @@ a store answers after what it was told, as every store must answer it.
 
 - **Of an annotation:** its id, the resource it is on, its motivation, its
   selector as given, its creator, when it was made and last changed, and the
-  software that made it; its link to another resource; and its entity tags.
-  A body item that is neither a link nor a tag is not held.
+  software that made it; its link to another resource, without the passage
+  the link names; and its entity tags. A body item that is neither a link nor
+  a tag is not held.
   *Held by `images/packages/rust/graph/tests/codec_cases.rs`.*
 - **A person is held as who they are, without a name.** A person's name is the
   directory's: the Archivist joins it onto every read, and a person can change

@@ -274,46 +274,6 @@ let fails (w : W.t) served (job : W.job) ~asks name fill =
   expect_commits_count w 0;
   between (name ^ "'s error") ~before ~after said
 
-(* ── What it logs ───────────────────────────────────────────────────── *)
-
-(* The lines its log wrote as the [logged] row [name] states: at its level,
-   each of its fields as [filled] fills it, and each fact it carries there. *)
-let expect_logged served name filled =
-  let row =
-    List.find
-      (fun (r : M.smelter_messages_logged_item) -> r.name = name)
-      (messages ()).logged
-  in
-  let shown = function
-    | `String s -> s
-    | other -> Yojson.Safe.to_string other
-  in
-  let fields = List.map fst row.fields in
-  let lines = kb_logged served name in
-  Check.equal
-    (Printf.sprintf "what its log says of %s" name)
-    (`List
-       (List.map
-          (fun fill ->
-            `Assoc (List.map (fun f -> (f, str (List.assoc f fill))) fields))
-          filled))
-    (`List
-       (List.map
-          (fun line ->
-            `Assoc (List.map (fun f -> (f, str (shown (member f line)))) fields))
-          lines));
-  List.iter
-    (fun line ->
-      Check.equal "the line's level" (str "warn") (member "level" line);
-      List.iter
-        (fun carried ->
-          Check.that
-            (Printf.sprintf "the line says %s" carried)
-            (match member carried line with `String s -> s <> "" | _ -> false))
-        row.carries)
-    lines;
-  lines
-
 (* ── The citations ──────────────────────────────────────────────────── *)
 
 let cited =
@@ -473,7 +433,7 @@ let end_to_end (w : W.t) =
   expect_cited w served [ first_program; source_name; two_lines; never_built ];
   expect_progress served job (reports job);
   Check.equal "its completion"
-    (generated job upload ~truncated:false)
+    (generated job upload ~cited:4 ~dropped:1 ~truncated:false)
     completion
 
 (* A source that compiles, and cites nothing. *)
@@ -549,7 +509,7 @@ let repaired (w : W.t) =
       : Yojson.Safe.t list);
   expect_progress served job (reports job);
   Check.equal "its completion"
-    (generated job (upload_of w) ~truncated:false)
+    (generated job (upload_of w) ~cited:4 ~dropped:1 ~truncated:false)
     completion
 
 let given_up (w : W.t) =
@@ -715,7 +675,7 @@ let there_later (w : W.t) =
   (* Its last report is said again before each further asking. *)
   expect_progress served job (reports ~last:3 job);
   Check.equal "its completion"
-    (generated job upload ~truncated:false)
+    (generated job upload ~cited:4 ~dropped:1 ~truncated:false)
     completion
 
 (* A PDF whose text is not to be had: the job completes with its resource and
@@ -732,7 +692,7 @@ let without_citations (w : W.t) ~reads answer reason =
     (str (drops_for served job upload));
   expect_progress served job (reports ~last:reads job);
   Check.equal "its completion"
-    (generated job upload ~truncated:false)
+    (generated job upload ~dropped:5 ~truncated:false)
     completion
 
 let never_there (w : W.t) =
@@ -760,7 +720,7 @@ let asking_fails (w : W.t) =
   ignore (drops_for served job upload : string);
   expect_progress served job (reports job);
   Check.equal "its completion"
-    (generated job upload ~truncated:false)
+    (generated job upload ~dropped:5 ~truncated:false)
     completion
 
 (* The page's last line is read on another page than the compiler put it on:
@@ -794,7 +754,7 @@ let elsewhere (w : W.t) =
        ])
     (`List (List.map (member "exactPreview") lines));
   Check.equal "its completion"
-    (generated job upload ~truncated:false)
+    (generated job upload ~cited:2 ~dropped:3 ~truncated:false)
     completion
 
 (* Hold that a job whose citations were dropped before its upload completes
@@ -809,7 +769,7 @@ let placed_nothing (w : W.t) source =
     (String.starts_with ~prefix:"%PDF-" upload.file);
   expect_sequence served (asked ~reads:0 ~cites:false upload);
   Check.equal "its completion"
-    (generated job upload ~truncated:false)
+    (generated job upload ~dropped:1 ~truncated:false)
     completion;
   served
 

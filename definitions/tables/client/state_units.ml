@@ -2670,6 +2670,8 @@ let v =
                                 ("resourceId", `String "res-new");
                                 ("resourceName", `String "New");
                                 ("truncated", `Bool true);
+                                ("citations", `Int 12);
+                                ("citationsDropped", `Int 1);
                               ] );
                         ];
                   };
@@ -2688,6 +2690,8 @@ let v =
                                   ("resourceId", `String "res-new");
                                   ("resourceName", `String "New");
                                   ("truncated", `Bool true);
+                                  ("citations", `Int 12);
+                                  ("citationsDropped", `Int 1);
                                 ] );
                           ] );
                       ];
@@ -2777,6 +2781,8 @@ let v =
                                 ("resourceId", `String "res-new");
                                 ("resourceName", `String "New");
                                 ("truncated", `Bool false);
+                                ("citations", `Int 0);
+                                ("citationsDropped", `Int 0);
                               ] );
                         ];
                   };
@@ -3587,6 +3593,8 @@ let v =
                                 ("resourceId", `String "res-new");
                                 ("resourceName", `String "New");
                                 ("truncated", `Bool false);
+                                ("citations", `Int 0);
+                                ("citationsDropped", `Int 0);
                               ] );
                         ];
                   };
@@ -3605,6 +3613,8 @@ let v =
                                   ("resourceId", `String "res-new");
                                   ("resourceName", `String "New");
                                   ("truncated", `Bool false);
+                                  ("citations", `Int 0);
+                                  ("citationsDropped", `Int 0);
                                 ] );
                           ] );
                       ];
@@ -3662,6 +3672,8 @@ let v =
                                 ("resourceId", `String "res-new");
                                 ("resourceName", `String "New");
                                 ("truncated", `Bool false);
+                                ("citations", `Int 0);
+                                ("citationsDropped", `Int 0);
                               ] );
                         ];
                   };
@@ -3678,6 +3690,8 @@ let v =
                                   ("resourceId", `String "res-new");
                                   ("resourceName", `String "New");
                                   ("truncated", `Bool false);
+                                  ("citations", `Int 0);
+                                  ("citationsDropped", `Int 0);
                                 ] );
                           ] );
                       ];

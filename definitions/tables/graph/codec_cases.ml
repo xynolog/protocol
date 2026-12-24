@@ -232,6 +232,103 @@ let v =
           };
           {
             why =
+              "the passage a link names is the record's to keep: its body's \
+               `selector` is not stored, and what the row gives back links to \
+               the resource alone";
+            annotation_stored =
+              Some
+                {
+                  annotation =
+                    `Assoc
+                      [
+                        ("@context", `String "http://www.w3.org/ns/anno.jsonld");
+                        ("type", `String "Annotation");
+                        ("id", `String "ann-1");
+                        ("motivation", `String "linking");
+                        ("target", `Assoc [ ("source", `String "res-1") ]);
+                        ( "creator",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                              ("name", `String "Ada");
+                            ] );
+                        ("created", `String "2020-03-04T05:06:07.000Z");
+                        ( "body",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("type", `String "SpecificResource");
+                                  ("source", `String "res-2");
+                                  ("purpose", `String "linking");
+                                  ( "selector",
+                                    `Assoc
+                                      [
+                                        ("type", `String "TextQuoteSelector");
+                                        ("exact", `String "Charles Babbage");
+                                      ] );
+                                ];
+                            ] );
+                      ];
+                  properties =
+                    {
+                      id = "ann-1";
+                      resource_id = "res-1";
+                      type_ = "SpecificResource";
+                      motivation = Linking;
+                      created = "2020-03-04T05:06:07.000Z";
+                      modified = None;
+                      exact = None;
+                      source = Some "res-2";
+                    };
+                  json =
+                    {
+                      creator =
+                        `Assoc
+                          [
+                            ("@type", `String "Person");
+                            ("@id", `String "did:web:example.org:users:ada");
+                          ];
+                      selector = None;
+                      generator = None;
+                    };
+                  tags = [];
+                  links_to = Some "res-2";
+                  holds =
+                    `Assoc
+                      [
+                        ("@context", `String "http://www.w3.org/ns/anno.jsonld");
+                        ("type", `String "Annotation");
+                        ("id", `String "ann-1");
+                        ("motivation", `String "linking");
+                        ("target", `Assoc [ ("source", `String "res-1") ]);
+                        ( "creator",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                            ] );
+                        ("created", `String "2020-03-04T05:06:07.000Z");
+                        ( "body",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("type", `String "SpecificResource");
+                                  ("source", `String "res-2");
+                                  ("purpose", `String "linking");
+                                ];
+                            ] );
+                      ];
+                };
+            annotation_read = None;
+            annotation_updated = None;
+            resource_stored = None;
+            resource_read = None;
+          };
+          {
+            why =
               "entity tags are edges, not properties, and are held in one \
                order whatever order they were written in: sorted, then the \
                link";

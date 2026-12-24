@@ -50,7 +50,7 @@ Each of these is appended to the event log and delivered to clients:
 
 **`job:complete` is the outcome, not `yield:create-ok`.** A generation is finished when the job says so. `job:complete` is announced to everyone, after every citation the generation produced has been attached to the new resource. Its result is a `yield` job's ([`YieldJobResult`](../../definitions/schemas/components/schemas/yield_job_result.ml)): the new resource's id, or a decline. A link built from that id opens a resource whose citations have landed. See [Jobs](../JOBS.md).
 
-**A generation that asks for citations gets annotations, not inline links.** With `cite` set, each claim the model ties to a source becomes a linking annotation on the generated resource, pointing at the passage it came from. A citation of something that was not in the context is dropped.
+**A generation that asks for citations gets annotations, not inline links.** With `cite` set, each claim the model ties to a source becomes a linking annotation on the generated resource. Its body's `source` is the resource the claim rests on, and, where the passage the model was shown came from an annotation, its `selector` is that annotation's, so a reader opens the source at the passage. A passage that came from no annotation is cited by its resource alone. A citation of something that was not in the context is dropped. The job's result counts both: `citations`, those made, and `citationsDropped`, those that were not.
 
 **A clone token is single-purpose.** It names one resource, expires after 15 minutes, and is spent by creating one copy. The copy's bytes are uploaded like any others.
 

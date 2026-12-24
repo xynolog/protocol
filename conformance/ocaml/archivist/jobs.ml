@@ -216,6 +216,8 @@ let made =
       ("resourceId", str "res-made");
       ("resourceName", str "Made");
       ("truncated", `Bool false);
+      ("citations", `Int 12);
+      ("citationsDropped", `Int 1);
     ]
 
 (* A completion as the record holds it. *)

@@ -271,6 +271,22 @@ W3C allows annotations to have **multiple bodies**, each serving a different pur
 }
 ```
 
+Where it leads to a passage and not to the whole resource, it has a `selector` too, in the forms a
+[target's](#target-structures) has. A generated text's citations name the passages they cite so
+([WORKER-SERVICE.md](./WORKER-SERVICE.md#generation), Y7):
+
+```json
+{
+  "type": "SpecificResource",
+  "source": "doc-target-id",
+  "purpose": "linking",
+  "selector": [
+    { "type": "TextPositionSelector", "start": 7, "end": 22 },
+    { "type": "TextQuoteSelector", "exact": "Charles Babbage" }
+  ]
+}
+```
+
 ## Target Structures
 
 The `target` field describes what is being annotated. The resource is named by its id, a `ResourceId`, in every form: as the whole target, as a target's `source`, and as the `source` of a `SpecificResource` body. An id is a name of 1 to 128 letters, digits, `_` and `-`, never a URI; a payload naming a resource any other way is refused.

@@ -4,8 +4,8 @@ let v =
   Author.component "AnnotationSelector"
     (Author.schema
        ~description:
-         "What a target's `selector` holds: one W3C selector, or several of \
-          the same segment."
+         "What the `selector` of a target, or of a body that links to a \
+          passage, holds: one W3C selector, or several of the same segment."
        ~one_of:
          [
            Author.schema ~ref_:(Author.ref Selector.v) ();
