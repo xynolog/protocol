@@ -595,33 +595,41 @@ let http t ?(anonymous = false) ?token ?route ?json ?body ?(headers = []) meth
 
 let text_parts = List.map (fun (name, value) -> Call.Field (name, value))
 
+(* A file's part. Its filename and media type are never the ones the fields
+   state: the Archivist reads neither. *)
 let file_part name bytes =
   Call.File
     { name; filename = "upload"; media = "application/octet-stream"; bytes }
 
-(* Send [parts] on to [path], an upload's route, as the gateway sends a
-   person's upload on: as [principal], under [key], its Idempotency-Key. The
-   reply. *)
-let forwarded t ~route ~roles ~key principal parts path =
+(* An upload of [parts] as the gateway sends a person's on: as [principal],
+   under [key], its Idempotency-Key. Its headers and its body. *)
+let sent_on ~roles ~key principal parts =
   let kind, body = Call.multipart parts in
-  http t ~route ~body
-    ~headers:
-      ([
-         ("content-type", kind);
-         ("Xynolog-Principal", principal);
-         ("Idempotency-Key", key);
-       ]
-      @
-      if roles = [] then [] else [ ("Xynolog-Roles", String.concat "," roles) ]
-      )
-    "POST" path
+  ( ([
+       ("content-type", kind);
+       ("Xynolog-Principal", principal);
+       ("Idempotency-Key", key);
+     ]
+    @ if roles = [] then [] else [ ("Xynolog-Roles", String.concat "," roles) ]
+    ),
+    body )
 
-(* Upload [content] as [principal]: POST /resources, with [fields] beside its
-   format (text/markdown unless they name one), and [further], the resource's
-   other files, each its fields and its bytes. The key is a new one for each
-   upload, unless a case sends an upload again. *)
-let upload t ?(roles = []) ?(key = Fresh.uuid ()) ?(further = []) principal
-    fields content =
+(* Send [parts] on to [path], an upload's route: the reply. *)
+let forwarded t ~route ~roles ~key principal parts path =
+  let headers, body = sent_on ~roles ~key principal parts in
+  http t ~route ~body ~headers "POST" path
+
+(* Send [parts] on to [path] whole, and go away before the answer. *)
+let left t principal parts path =
+  let headers, body = sent_on ~roles:[] ~key:(Fresh.uuid ()) principal parts in
+  Call.send_and_leave
+    ~headers:(("authorization", "Bearer " ^ service_token t) :: headers)
+    ~body (origin t) "POST" path
+
+(* The parts of an upload of [content]: [fields] beside its format
+   (text/markdown unless they name one), and [further], the resource's other
+   files, each its fields and its bytes. *)
+let upload_parts ~further fields content =
   let fields =
     if List.mem_assoc "format" fields then fields
     else ("format", "text/markdown") :: fields
@@ -637,11 +645,21 @@ let upload t ?(roles = []) ?(key = Fresh.uuid ()) ?(further = []) principal
           Yojson.Safe.to_string (`List (List.map one further)) );
       ]
   in
+  text_parts (fields @ described)
+  @ file_part "file" content
+    :: List.map (fun (_, bytes) -> file_part "representation" bytes) further
+
+(* Upload [content] as [principal]: POST /resources. The key is a new one for
+   each upload, unless a case sends an upload again. *)
+let upload t ?(roles = []) ?(key = Fresh.uuid ()) ?(further = []) principal
+    fields content =
   forwarded t ~route:"/resources" ~roles ~key principal
-    (text_parts (fields @ described)
-    @ file_part "file" content
-      :: List.map (fun (_, bytes) -> file_part "representation" bytes) further)
+    (upload_parts ~further fields content)
     "/resources"
+
+(* The same, its caller gone before the answer. *)
+let upload_and_leave t ~further principal fields content =
+  left t principal (upload_parts ~further fields content) "/resources"
 
 let string_member name json =
   match Protocol.at json [ name ] with
@@ -666,11 +684,22 @@ let created t principal fields content =
 
 let resource_path id suffix = "/resources/" ^ Protocol.uri_component id ^ suffix
 
+(* The file goes before the fields, where [upload]'s go after: the parts come
+   in any order. *)
+let addition_parts fields content =
+  file_part "file" content :: text_parts fields
+
 (* Add [content] to the resource [id] as [principal]: POST
    /resources/{id}/representations, with [fields]. *)
 let add t ?(key = Fresh.uuid ()) principal id fields content =
   forwarded t ~route:"/resources/{id}/representations" ~roles:[] ~key principal
-    (text_parts fields @ [ file_part "file" content ])
+    (addition_parts fields content)
+    (resource_path id "/representations")
+
+(* The same, its caller gone before the answer. *)
+let add_and_leave t principal id fields content =
+  left t principal
+    (addition_parts fields content)
     (resource_path id "/representations")
 
 (* A resource's bytes: its display's, or those of the representation
@@ -863,6 +892,14 @@ let restart ?(change = Fun.id) t =
   t.archivist <-
     Archivist.start { launch with document = change launch.document };
   answering t
+
+(* Do [f] with the Archivist started on the views and the index as they were
+   left, not rebuilt from the log; and start it again with a rebuild, whatever
+   comes of [f]. *)
+let without_a_rebuild t f =
+  let skipping skipped = Edit.set_at [ "skipRebuild" ] (`Bool skipped) in
+  restart ~change:(skipping true) t;
+  Fun.protect ~finally:(fun () -> restart ~change:(skipping false) t) f
 
 (* Kill the Archivist without its shutdown, and start another on the same
    trees. *)

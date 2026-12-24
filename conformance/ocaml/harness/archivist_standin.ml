@@ -57,8 +57,8 @@ type mode = {
           that needs the Archivist to answer outside its spec. It lands in
           [violations] like any off-spec reply; the case expects that, and
           clears it. *)
-  mutable refuse_uploads : string option;
-      (** An upload is refused by the record: answered 500 with this reason. *)
+  mutable refuse_uploads : (int * string) option;
+      (** An upload is refused: answered this status, with this reason. *)
   mutable refuse_additions : (int * string) option;
       (** The addition of a representation is refused: answered this status,
           with this reason. *)
@@ -370,7 +370,7 @@ let start (issuer : Issuer.t) =
                                        bytes"
                               | None -> (
                                   match mode.refuse_uploads with
-                                  | Some reason -> error 500 reason
+                                  | Some (status, reason) -> error status reason
                                   | None ->
                                       let resource_id =
                                         "res-" ^ Fresh.uuid ()

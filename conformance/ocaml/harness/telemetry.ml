@@ -403,6 +403,26 @@ let bus_line op channel =
 let bus_line_start () =
   before "{op}" (Protocol.tables ()).service_telemetry_log_lines.bus.line
 
+(* The payload of each of [lines] the bus log wrote for [op] on [channel]: the
+   JSON object that follows the line's parts, each a word. *)
+let bus_payloads op channel lines =
+  let logged =
+    Re.compile
+      (Re.seq
+         [
+           Re.bos;
+           Re.str (bus_line op channel);
+           Re.Perl.re "(?: [^ {][^ ]*)* (\\{.*)";
+           Re.eos;
+         ])
+  in
+  List.filter_map
+    (fun line ->
+      Option.map
+        (fun found -> Yojson.Safe.from_string (Re.Group.get found 1))
+        (Re.exec_opt logged line))
+    lines
+
 (* A supervisor's events file, as SUPERVISE_EVENTS names one: [lives]
    starts of the service it calls [name], each its log line. [body] runs
    with its path, and it is removed after. *)

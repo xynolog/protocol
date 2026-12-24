@@ -172,11 +172,13 @@ then puts an unaccented letter before an accented one; then a small letter befor
 is the same in any locale.
 
 **The storage-uri index** answers which resource holds the file at a place in the working tree. Every
-file a resource holds has an entry, its display's and each other representation's. A place has one
-entry, however the record spells its URI: the entry's `uri` is `file://` and the place's path from
-the root of the working tree, with no `/` before it and no empty or `.` part, so `file://a/b.png` for
-`file:///a//b.png`. An entry is the file `projections/storage-uri/<ab>/<cd>/<h>.json` in the state
-directory, where `<h>` is the SHA-256 of that `uri`'s UTF-8 bytes in lowercase hex. It is a
+file a resource holds has an entry, its display's and each other representation's. A path has one
+entry, however the record spells its URI: the entry's `uri` is `file://` and the path from the root of
+the working tree, with no `/` before it and no empty or `.` part, so `file://a/b.png` for
+`file:///a//b.png`. Where a place has [more than one name](#the-working-tree), the path of each name
+the record uses has an entry of its own. An entry is the file
+`projections/storage-uri/<ab>/<cd>/<h>.json` in the state directory, where `<h>` is the SHA-256 of
+that `uri`'s UTF-8 bytes in lowercase hex. It is a
 [`StorageUriEntry`](../definitions/schemas/components/schemas/storage_uri_entry.ml), `uri` first, JSON
 indented by two spaces, written as a view is.
 
@@ -223,8 +225,18 @@ A read that builds a view this way does not write it.
 
 A resource's content is a file in the working tree, named by a **storage URI**: `file://` followed
 by the file's path relative to the root. A URI that does not begin `file://` is refused:
-`Invalid storage URI (must start with file://): <uri>`. So is one that names a place outside the
-working tree: `Invalid storage URI (must name a file inside the working tree): <uri>`.
+`Invalid storage URI (must start with file://): <uri>`. So is one that names the root itself, and
+one with a `..` part, whether or not it leads out of the working tree:
+`Invalid storage URI (must name a file inside the working tree): <uri>`.
+
+**A place may have more than one name.** Where the file system ignores case, `a.png` and `A.png` are
+one place, and where it ignores how an accent is written, so are the two spellings of `é.png`. Where
+`linked` is a link to the directory `sketches`, `linked/a.png` and `sketches/a.png` are one. It is
+the file system that says which names are: where it keeps case apart, `a.png` and `A.png` are two
+places. A link is itself a place of its own, whatever it leads to, and so is each hard link. What is
+said here of a place **by whatever name** holds for all these names, though not for every name a disk
+can give a place ([Known defects](#known-defects)). Anything else knows a place by its URI's path
+alone.
 
 A **checksum** is the SHA-256 of the content's bytes, in lowercase hex.
 
@@ -592,7 +604,10 @@ and the fields of a
 [`ResourceUpload`](../definitions/schemas/components/schemas/resource_upload.ml). It may carry
 further files of the resource, each a `representation` part, with `representationFields` a JSON list
 of [`RepresentationFields`](../definitions/schemas/components/schemas/representation_fields.ml): the
-first describes the first part, and so on.
+first describes the first part, and so on. On this route and the next, a file's part is one with a
+`filename`. Neither that name nor the part's own `Content-Type` is read: the fields say where the file
+goes and what it is. The parts come in any order, beyond that of the `representation` parts among
+themselves.
 
 1. The `Xynolog-Principal` header names who the resource is attributed to; without it: `400`
    `{"error":"Xynolog-Principal is required: the record attributes every resource to someone"}`.
@@ -620,26 +635,36 @@ first describes the first part, and so on.
    - `422` `{"error":"This Idempotency-Key names a resource recorded from other fields or other bytes"}`
      otherwise, a copy's key sent with no clone token, or a new resource's sent with one, among
      them.
+   - `500`, with the refusal, when `yield:create` refuses what this upload would record, as in step 7.
 
    The Archivist remembers a key for as long as the resource it made, across restarts, and
-   remembers nothing else of it. An upload answered `200` here has its further files held to step 5
-   first, and added as step 8 says: those the resource holds are not added again, and one a stop kept
-   from being recorded is. One that step 5 refuses, its place taken since, refuses the repeat, and
-   the resource stays as it was.
-5. **Each further file is refused as an added one is** (steps 4 and 5 of the next section), before
-   anything is stored or recorded: `409`, for the whole upload. The resource will hold the display's
-   bytes and each earlier further file's, so one with the same bytes is not refused for its place,
-   and step 8 adds nothing for it. Any other is refused, `409`, when the display or an earlier
-   further file goes to its place, to a place inside it, or to one it is inside of: `file://a` and
-   `file://a/b.png` cannot both be files.
-6. The file is stored at `storageUri`.
+   remembers nothing else of it. Before that `200`, the upload's further files go through steps 5, 6
+   and 8. One the resource holds is not added again, and one it lacks is, as when a crash came before
+   its record. One whose place has been taken since refuses the repeat, `409`, and the resource stays
+   as it was.
+5. A display's `storageUri` that names no place in the working tree: `500`, with the refusal
+   [The working tree](#the-working-tree) states. Then **each further file is refused as an added one
+   is** (steps 4 and 5 of the next section), before anything is stored or recorded: `409`, for the
+   whole upload. The resource will hold the display's bytes and each earlier further file's, so one
+   with the same bytes is not refused for its place, and nothing is stored or recorded for it. Any
+   other is refused, `409`, when the display, or an earlier further file that is to be stored, goes to
+   its place, to a place inside it, or to one it is inside of, [by whatever name](#the-working-tree):
+   `file://a` and `file://a/b.png` cannot both be files. One sent to a link to the display's file may
+   be refused too late ([Known defects](#known-defects)).
+6. **Every file is stored before anything is recorded:** the further files each at its place, and
+   then the display at its `storageUri`. A further file that cannot be stored, as one whose name is
+   too long, refuses the whole upload, `500`, and so does one whose place has been taken since step 5,
+   `409`. When the upload is refused here, or in step 7 before its resource is recorded, the further
+   files it stored are taken out of the working tree again, though not the directories made for them
+   ([Known defects](#known-defects)).
 7. With a `cloneToken`, the copy is recorded as `yield:clone-create` does. Otherwise the resource is
    recorded as `yield:create` does, with the principal as the sender. Either is recorded under the
    key's id; on the bus, each mints a fresh one.
-8. Each further file is added to the resource, in the order of the parts, by the principal, as the
-   next section adds one.
+8. Each further file is staged and recorded, in the order of the parts, by the principal, as the next
+   section records one. One whose record is refused leaves the resource without it
+   ([Known defects](#known-defects)).
 9. `200` `{"resourceId":"<id>"}`. Bytes that cannot be stored, or a record that is refused: `500`
-   `{"error":"<the refusal>"}`.
+   `{"error":"<the refusal>"}`. For a file that cannot be stored, the refusal has its `storageUri`.
 
 **`POST /resources/{id}/representations`** adds a file to a resource as one of its representations. It
 takes `multipart/form-data` with a `file` part and the fields of a
@@ -653,29 +678,48 @@ takes `multipart/form-data` with a `file` part and the fields of a
    one Xynolog knows: `400`, each as for `POST /resources`. The schema refuses a `rel` of `display`: a
    resource has one, which it was created with. It refuses `anchored-text` too, which no upload adds.
    A `storageUri` that names no place in the working tree: `400`, with the refusal
-   [The working tree](#the-working-tree) states. One with a part that begins `.`: `400`
+   [The working tree](#the-working-tree) states. Any other with a part that begins `.` and is not `.`
+   alone: `400`
    `{"error":"Invalid storage URI (must not name a hidden file or directory): <uri>"}`. The event
    log, the project file and git's own files are in such places, and no file is added to a resource
    there.
 4. **A resource holds the same bytes once.** One of the resource's representations, the display among
    them, has the file's checksum: `200` with that representation, and nothing is stored or recorded.
    Its `rel` and `storageUri` are the ones it has, whatever this upload asked for.
-5. **An addition replaces no file.** The storage-uri index has an entry for the place, of another
-   resource or of this one, or something is there in the working tree that is not a file of these
-   bytes (a directory, a link to nothing), or a file is where one of the place's directories would
-   be: `409` `{"error":"Another file is at this storage URI: <uri>"}`. What comes to be there while
-   the file is being stored is not replaced either. A file there with these bytes and no
-   entry is what an addition stopped before it was recorded leaves, or one somebody put in the
-   working tree, and is taken into the record.
+5. **An addition replaces no file.** It is refused, `409`
+   `{"error":"Another file is at this storage URI: <uri>"}`, when:
+   - the storage-uri index has an entry for the place, [by whatever name](#the-working-tree), of
+     another resource or of this one, and whether or not a file is still there;
+   - something is at the place that is not a file of these bytes: a file of other bytes, a directory,
+     a link to nothing;
+   - a file, or a link to nothing, is where one of the place's directories would be.
+
+   What comes to be there while the file is being stored is not replaced either: `409` too. A file of
+   these bytes at a place with no entry by whatever name is taken into the record: an addition cut
+   short by a crash left it, or somebody put it in the working tree.
 6. The file is stored at `storageUri` and staged, and `yield:representation-added` is recorded, with
    the principal as its sender. Its `representation` is `mediaType` (the `format`), `checksum`,
    `byteSize`, `rel`, `language` when given, and `storageUri`.
 7. `200` `{"representation":…}`: the representation as recorded. Bytes that cannot be stored, or a
-   record that is refused: `500` `{"error":"<the refusal>"}`.
+   record that is refused: `500` `{"error":"<the refusal>"}`. For a file that cannot be stored, the
+   refusal has its `storageUri`.
 
 Files are added to one resource one at a time, in the order they arrive, so two uploads of the same
-bytes at once record one representation. Files are added at one place one at a time too, so of two
-different files sent to it at once, for whatever resources, one is added and the other is refused.
+bytes at once record one representation. Files are added at one place one at a time too, by whatever
+name: when two different files are sent to it at once, or one file for two resources, only one is
+added, and the other upload is refused.
+
+**A refused upload never takes out a file that another resource holds,** whatever name of its place
+each was sent to. So while an upload that brings further files is at work, from before step 5 of
+`POST /resources` until its resource is recorded or, when it is refused, its further files are taken
+out, nothing else that takes a file into the record is: no other upload, on either route, and no
+`yield:create`, `yield:update`, `yield:clone-persist` or `yield:clone-create`. It waits for those that
+are at work, and those that come after it wait for it. With no such upload at work or waiting, none of
+them waits on this account. An upload's display is another matter: it replaces what is at its place
+([Known defects](#known-defects)).
+
+An upload whose whole body has arrived, on either route, is seen to its end though its caller goes
+away before the answer: it is stored and recorded as if the caller had waited.
 
 ## Boot and shutdown
 
@@ -710,8 +754,9 @@ The Archivist boots in this order, and a failure at any step ends the process wi
 9. Subscribe to its channels on the bus, publish its facts, the seeded vocabulary's first, and
    serve its HTTP surface.
 
-On `SIGTERM` or `SIGINT` it closes its HTTP surface, stages everything pending, and exits with
-status 0.
+On `SIGTERM` or `SIGINT` it closes its HTTP surface, sees the uploads that have arrived whole to their
+end, stages everything pending, and exits with status 0. An upload still arriving delays that, and a
+command in hand may be lost ([Known defects](#known-defects)).
 
 ## Telemetry
 
@@ -738,8 +783,11 @@ implementation need not reproduce any of it.
 **Appending**
 
 - When the views cannot be changed after the line is written, or the annotation cannot be attached,
-  the command is answered as failed, the event stays in the log, and it is not published. The view
-  then counts later events without it until the next rebuild.
+  the command is answered as failed. The event stays in the log, and is not published. Until the next
+  rebuild the view counts later events without it, and the storage-uri index may have no entry for
+  the event's file, so that another resource may be given its place. An upload sent again is answered
+  `200` all the same, and what was to follow the event is not done: the resource a copy was made of is
+  not archived nor its clone token spent, and an annotation is not linked to the resource made for it.
 - Of the commands that record an event on a resource they name, only `mark:create-request` and
   `yield:update` check that the resource exists. Any other that names an unknown id begins a stream for it, and one that names
   `__system__` is recorded in the knowledge base's own.
@@ -751,6 +799,8 @@ implementation need not reproduce any of it.
   update with no size removes the size recorded.
 - `mark:commit` records the annotations before the one it refuses, and replies failed.
 - `job:started` does not record the command's `attempt`.
+- A command on the bus that is in hand when the Archivist is told to stop, or waits for an upload then,
+  may be neither recorded nor answered.
 
 **Views and projections**
 
@@ -759,12 +809,28 @@ implementation need not reproduce any of it.
 
 **The working tree and staging**
 
-- The upload replaces a file already at the URI before the record is made, and leaves the new bytes
-  when the record is refused.
-- Where the file system takes two names for one, as one that ignores case does, an upload whose
-  further file goes to the display's place by its other name is refused once the resource is
-  recorded, and the resource stays without that file.
-- The upload is held in memory whole before it is written. No size is refused.
+- An upload's display replaces a file already at its URI before the record is made, and the new bytes
+  stay when the record is refused.
+- A further file whose record is refused once the resource is recorded, as when the disk fills, is
+  answered `500`, and the resource stays without it and those after it, which stay in the working
+  tree. The same upload sent again under its key adds them.
+- A further file sent to a link to the display's file, when that file has the further file's bytes
+  already, is refused only once the resource is recorded, `500`: by then the display has replaced those
+  bytes. The resource stays without the further file, and the upload sent again is refused, `409`.
+- A place's names are told by how they are written and by the links its path goes through. A place
+  with a second name of another kind, as in a directory mounted at two places in the tree, is taken
+  for two. A further file sent to the display's place by such a name is refused only once the resource
+  is recorded, `500`, and the resource stays without it. And a file may be added by such a name at a
+  place where another resource holds one. So may one at a place whose file a resource holds by links
+  that lead through a path too long for the disk.
+- A refused upload leaves the directories it made for its files.
+- When git refuses one path, nothing of its batch is staged, and no content file of it is staged again.
+  It refuses a file that is gone by then, and one that a link leads to outside the working tree.
+- A stop waits for a request that is still arriving, and for an answer that is still being read, for as
+  long as the caller takes.
+- The upload is held in memory whole before it is written. No size is refused, nor any number of files,
+  and telling the places of an upload's files apart takes some 300 bytes for each directory on the way
+  to one. What waits for an upload that brings further files waits for as long as storing them takes.
 - Asking git whether the tree is a checkout, and which branch it is on, does not wait for the git
   command in progress.
 - Pending paths are given to `git add` with nothing to mark where the paths begin, so a path that

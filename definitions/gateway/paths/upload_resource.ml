@@ -26,8 +26,8 @@ let v =
                drawing beside its picture. Each is added as `POST \
                /resources/{id}/representations` adds a file, by the same \
                rules, and the upload is answered once all of them are \
-               recorded. One that is refused refuses the upload whole, before \
-               anything is stored or recorded.\n\n\
+               recorded. One that is refused, or cannot be stored, refuses the \
+               upload whole: no file of it is kept, and nothing is recorded.\n\n\
                **A key.** Every upload carries an `Idempotency-Key`: the \
                uploader's name for it, a new one for each upload and the same \
                on every attempt at it. The gateway passes it to the Archivist \
@@ -139,8 +139,9 @@ let v =
                     {
                       description =
                         "A `representation` part's `storageUri` is where \
-                         another file is, or where another of this upload is \
-                         to be. Nothing is stored or recorded. Final.";
+                         another file is, where a resource holds one that is \
+                         gone, or where another of this upload is to be. \
+                         Nothing is stored or recorded. Final.";
                       headers = None;
                       content =
                         Some
@@ -184,8 +185,12 @@ let v =
                   Inline
                     {
                       description =
-                        "The knowledge base refused to record the resource; \
-                         the message says why.";
+                        "The knowledge base could not store a file of the \
+                         upload, or record the resource or a further file; the \
+                         message says why. A resource recorded without a \
+                         further file gets it when the upload is sent again \
+                         under its key, unless the file's place is taken by \
+                         then.";
                       headers = None;
                       content =
                         Some

@@ -168,14 +168,13 @@ let corrected w =
 let skipped w =
   let id, _ = annotated w "skipped" in
   let orphan = tampered w id ~name:"left as found" ~orphan_id:(repeated "0e") in
-  A.restart ~change:(Edit.set_at [ "skipRebuild" ] (`Bool true)) w;
-  let reader = A.person w "reader" in
-  Check.equal "the resource's name, as found" (str "left as found")
-    (Check.at
-       (A.ask reader "browse:resource-requested" (on id))
-       [ "resource"; "name" ]);
-  Check.that "the orphan's view is kept" (Sys.file_exists orphan);
-  A.restart ~change:(Edit.set_at [ "skipRebuild" ] (`Bool false)) w;
+  A.without_a_rebuild w (fun () ->
+      let reader = A.person w "reader" in
+      Check.equal "the resource's name, as found" (str "left as found")
+        (Check.at
+           (A.ask reader "browse:resource-requested" (on id))
+           [ "resource"; "name" ]);
+      Check.that "the orphan's view is kept" (Sys.file_exists orphan));
   Check.equal "the view's name, rebuilt" (str "skipped") (view_name w id);
   Check.that "the orphan's view is reaped" (not (Sys.file_exists orphan))
 
