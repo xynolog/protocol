@@ -106,8 +106,9 @@ lean on a variable the spec does not state.
     - a read the Archivist closes its connection on without answering,
       which is sent once more and not again, as an upload never is;
   - emitting: stamping, claims, profiles, unanswerable requests, what an
-    act may say it was done with, and the ids a payload and a scope may
-    carry ([`emit.ml`](emit.ml));
+    act may say it was done with, what a refusal says is wrong with a payload
+    that may have several shapes, and the ids a payload and a scope may carry
+    ([`emit.ml`](emit.ml));
   - who may emit each channel, as the bus registry's `mayEmit` says: 403
     without the channel's role, 400 on a channel nobody may emit, and no
     key held by a 403 ([`emitters.ml`](emitters.ml));

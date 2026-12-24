@@ -193,6 +193,16 @@ status 1 before it serves.
   channel with a named schema must match it, or 400; a channel the
   registry gives no schema is not validated; a channel not in the registry
   is a 400.
+- **A refusal says what is wrong.** The `400` for a payload that does not
+  match gives each fault by its place in the payload
+  (`invalid-payload` in
+  [definitions/tables/gateway/messages.ml](../definitions/tables/gateway/messages.ml)).
+  A schema may be one of several and name a member that says which, its
+  `discriminator`: a `job:complete` is a `mark` job's or a `yield` job's, by
+  its `jobType`. The faults given are then those of the one the payload says
+  it is, and not that it is none of them; and so on within that one, as a
+  `mark` job's `params` are by their `motivation`. Where that member is
+  missing, or says none of them, it is the fault.
 - **Ids.** The spec names five kinds of id, each a schema whose pattern is
   the rule a value of that kind is held to
   ([definitions/tables/identifiers/kinds.ml](../definitions/tables/identifiers/kinds.ml)).

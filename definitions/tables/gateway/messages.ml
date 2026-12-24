@@ -149,7 +149,10 @@ let v =
               "An emit whose payload its channel's schema refuses: `{channel}` \
                is the channel, and `{problems}` each refusal, as `<the \
                member's JSON Pointer, or root>: <the refusal>`, joined by `; \
-               `.";
+               `. Where a schema is one of several and its `discriminator` \
+               names the member that says which, the refusals are those of the \
+               one the payload says it is; and where that member is missing or \
+               says none of them, the refusal is of it.";
             error = "Invalid payload for {channel}: {problems}";
             hint = None;
           };
