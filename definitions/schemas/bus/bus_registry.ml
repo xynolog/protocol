@@ -667,9 +667,10 @@ let v =
                      Author.schema
                        ~description:
                          "Each role, with the channels only a principal \
-                          holding it may emit. A role that answers an \
-                          operation, where `replies` names another, lists both \
-                          the operation's replies."
+                          holding it may emit. Where a worker answers an \
+                          operation, one role lists its result and its \
+                          failure, since a worker does not hold the role \
+                          `replies` names."
                        ~type_:[ Array ]
                        ~items:
                          (Author.schema ~type_:[ Object ]

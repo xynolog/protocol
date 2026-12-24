@@ -113,23 +113,29 @@ let decides (w : World.t) =
             channel (emit w every channel))
     (decided ())
 
-(* Every channel, emitted by a worker, whose account is no service's. It is
-   admitted where any principal is and where its own role is, and refused
-   everywhere else: an event of the record, a service's reply, and what only
-   the dispatcher says. *)
-let by_a_worker (w : World.t) =
-  let worker, _ = World.worker w "runs-jobs" in
+(* Every channel, emitted by a service's account and by a worker's, neither of
+   which holds the other's role. Each is admitted where any principal is and
+   where its own role is, and refused everywhere else: a worker, an event of
+   the record, a service's reply and what only the dispatcher says; a service,
+   what becomes of a job and what a worker answers. *)
+let by_each_account (w : World.t) =
   List.iter
-    (fun channel ->
-      let what = channel ^ ", by a worker" in
-      let reply = emit w worker channel in
-      match Protocol.may_emit channel with
-      | May_emit.Role role when not (List.mem role (Protocol.worker_roles ()))
-        ->
-          forbidden what channel role reply
-      | Anyone | Role _ -> admitted what channel reply
-      | Nobody -> not_emitted what channel reply)
-    (Protocol.tables ()).bus_registry.channel_order.event_map
+    (fun (whose, roles) ->
+      let token, _ = World.agent w ~roles ("only-a-" ^ whose) in
+      List.iter
+        (fun channel ->
+          let what = Printf.sprintf "%s, by a %s" channel whose in
+          let reply = emit w token channel in
+          match Protocol.may_emit channel with
+          | May_emit.Role role when not (List.mem role roles) ->
+              forbidden what channel role reply
+          | Anyone | Role _ -> admitted what channel reply
+          | Nobody -> not_emitted what channel reply)
+        (Protocol.tables ()).bus_registry.channel_order.event_map)
+    [
+      ("service", [ Protocol.service_role () ]);
+      ("worker", Protocol.worker_roles ());
+    ]
 
 let not_held (w : World.t) =
   let role, channel =
@@ -159,9 +165,10 @@ let tests implementations =
          (definitions/tables/bus/registry.ml's mayEmit)"
         decides;
       case
-        "a worker is no service: of every channel, it may emit those any \
-         principal may and those of its own role, and no other"
-        by_a_worker;
+        "a worker is no service, and a service is no worker: of every channel, \
+         an account of either may emit those any principal may and those of \
+         its own role, and no other"
+        by_each_account;
       case
         "a 403 holds no Idempotency-Key: once its principal holds the role, \
          the same emit under the same key is answered afresh, not refused \

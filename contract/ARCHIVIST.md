@@ -212,7 +212,7 @@ number. An event type not in this table changes nothing else.
 | `job:started`, `job:assigned`, `job:completed`, `job:failed`, `job:cancelled` | Nothing but the three counters above |
 | `frame:entity-type-added` | `entitytypes.json` gains the payload's `entityType`, once, and is sorted |
 | `frame:tag-schema-added` | `tagschemas.json` gains the payload's `schema`, in place of one with the same `id` if it holds one, and is sorted by `id` |
-| `principal:profiled` | `profiles.json` records the sender's DID as `{name, since}`: the payload's `name` and the event's timestamp |
+| `principal:profiled` | `profiles.json` records the principal's DID, the event's `userId`, as `{name, since}`: the payload's `name` and the event's timestamp |
 
 **An append is four steps in order:** write the line; change the views; attach the annotation to the
 event if its type calls for it ([Enrichment](#enrichment)); queue its fact for publishing
@@ -430,7 +430,8 @@ recorded.
 `__system__` stream.
 
 **`principal:profile`** records what a principal is called in the `__system__` stream, unless it is the
-name the stream last recorded for them. The gateway sends it, from the name in the principal's token.
+name the stream last recorded for them. The gateway publishes it, with the name in the principal's token,
+and with the principal's DID, not its own, as its `_userId`.
 
 **`job:start`**, **`job:assign`**, **`job:complete`**, **`job:fail`** and **`job:conclude`** record
 the lifecycle of a job in the stream of the resource it runs on. Payloads: `job:started` `{jobId,

@@ -368,7 +368,7 @@ let refuses_one confirmation (w : W.t) =
   in
   logs_refusal served second;
   (* Its stream there is closed, and nothing was said there after the
-     question: no name, no claim. *)
+     question: it claims nothing. *)
   Client_proxy.until ~timeout:15.0 at_second.proxy "its stream there to end"
     (fun () ->
       if List.for_all (fun (s : W.opened) -> s.closed) (W.streams at_second)

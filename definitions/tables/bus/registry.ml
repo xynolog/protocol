@@ -3193,9 +3193,9 @@ let v =
                        `components['schemas'][SchemaName]`.";
                       "`null`: no single-schema validation. Used for branded \
                        `StoredEvent` wrappers, `void` UI signals, inline \
-                       wrapper types (e.g. `{ response: T }`), and channels \
-                       nobody may emit. These are not validated by \
-                       `/bus/emit`.";
+                       wrapper types (e.g. `{ response: T }`), and the \
+                       channels `mayEmit.nobody` lists. These are not \
+                       validated by `/bus/emit`.";
                     ];
                 };
               String
@@ -3503,10 +3503,11 @@ let v =
                  and failure need the role `replies` names, since a service \
                  answers a request, and an inProcess channel is emitted by \
                  nobody, since it never crosses. The one exception is an \
-                 operation another role answers, which lists both its replies \
-                 — a worker's, for the limits of its own engines. Every other \
-                 channel names exactly one member, and the compiler refuses \
-                 one that names none — there is no default.";
+                 operation a worker answers, `job:limits-requested`: a worker \
+                 holds no service's role, so `xynolog-worker` lists both its \
+                 replies. Every other channel names exactly one member, and \
+                 the compiler refuses one that names none — there is no \
+                 default.";
             ];
           anyone =
             [

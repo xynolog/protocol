@@ -421,19 +421,24 @@ let writes_publish_names (w : World.t) =
 
 let agent_write_named (w : World.t) =
   let watcher = watch w [ "principal:profile" ] in
-  let token, did =
-    World.agent w ~roles:[] ~called:"The Named Agent" "named-writer"
-  in
-  status "the agent's write" 202
-    (World.emit w token
-       (body write ~payload:(fields [ ("tag", "Named agent") ])));
-  let profile =
-    Bus_stream.frame watcher "principal:profile" ~matches:(fun f ->
-        member f (Protocol.tables ()).bus_registry.stamps.emitter
-        = Some (`String did))
-  in
-  Check.equal "its name" (`String "The Named Agent")
-    (Check.at profile.payload [ "name" ])
+  List.iter
+    (fun (who, roles) ->
+      let called = "Named " ^ who in
+      let token, did = World.agent w ?roles ~called ("named-" ^ who) in
+      status (who ^ "'s write") 202
+        (World.emit w token (body write ~payload:(fields [ ("tag", called) ])));
+      let profile =
+        Bus_stream.frame watcher "principal:profile" ~matches:(fun f ->
+            member f (Protocol.tables ()).bus_registry.stamps.emitter
+            = Some (`String did))
+      in
+      Check.equal (who ^ "'s name") (`String called)
+        (Check.at profile.payload [ "name" ]))
+    [
+      ("agent", Some []);
+      ("worker", Some (Protocol.worker_roles ()));
+      ("service", None);
+    ]
 
 let no_profile (w : World.t) =
   let watcher = watch w [ "principal:profile" ] in
@@ -465,19 +470,19 @@ let no_profile (w : World.t) =
 
 let says_no_name (w : World.t) =
   let watcher = watch w [ "principal:profile" ] in
-  let name = "says-its-name-" ^ Fresh.uuid () in
   List.iter
     (fun (who, token) ->
       refused_400
         (who ^ " says what they are called")
         (World.emit w token
-           (body "principal:profile" ~payload:(fields [ ("name", name) ]))))
+           (body "principal:profile"
+              ~payload:(fields [ ("name", "Says Its Name") ]))))
     [
       ("a person", World.person w "says-its-name");
       ("a worker", fst (World.worker w "says-its-name"));
       ("a service", fst (World.agent w "says-its-name"));
     ];
-  Bus_stream.quiet watcher "principal:profile" 0.5 ~matches:(marked "name" name)
+  Bus_stream.quiet watcher "principal:profile" 0.5
 
 let reaches_nobody (w : World.t) =
   let token = World.person w "lonely" in

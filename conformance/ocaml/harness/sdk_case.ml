@@ -1,7 +1,7 @@
 (* Runs one case against one SDK's driver (conformance/sdk/README.md, "A
    case"). The client is the driver's; the backend is the world's real
    gateway behind the client proxy, with a participant the suite plays in
-   place of the services.
+   place of the services and of a worker.
 
    Beyond its steps, every case holds the client to four things it never
    has to state: each request it sent is one the spec declares, with a body

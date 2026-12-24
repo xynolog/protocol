@@ -247,9 +247,9 @@ let lists ~roles (reg : R.t) =
           ch)
     acts;
   (* Who may emit a channel through /bus/emit. A reply's and an inProcess
-     channel's are derived (May_emit), so neither is listed, but where a role
-     that is not mayEmit.replies answers an operation: it lists both replies.
-     Every other channel is listed once. *)
+     channel's are derived (May_emit), so neither is listed, but for the
+     replies of an operation a worker answers: a worker holds no service's
+     role, so one role lists both. Every other channel is listed once. *)
   let may_emit = reg.may_emit in
   let declared_role pointer role =
     if not (List.mem role roles) then
@@ -293,15 +293,19 @@ let lists ~roles (reg : R.t) =
           if
             List.exists (String.equal ch) (List.filteri (fun j _ -> j < i) list)
           then refuse at "mayEmit.%s lists %S more than once" member ch
-          else (
+          else
+            let derived =
+              List.mem ch replies && not (List.mem member may_answer)
+            in
             (match Hashtbl.find_opt emitter_of ch with
             | Some prior ->
                 refuse at
                   "%S is declared both mayEmit.%s and mayEmit.%s: a channel \
                    has one emitter"
                   ch prior member
+            | None when derived -> ()
             | None -> Hashtbl.replace emitter_of ch member);
-            if List.mem ch replies && not (List.mem member may_answer) then
+            if derived then
               refuse at
                 "%S is an operation's reply, so who may emit it is derived \
                  from mayEmit.replies: remove it from mayEmit.%s"
@@ -323,20 +327,29 @@ let lists ~roles (reg : R.t) =
                     "%S validates against %s, and nobody may emit it: \
                      /bus/emit holds no payload of it to a schema"
                     ch validate
-              | _ -> ()))
+              | _ -> ())
         list)
     members;
   List.iter
     (fun (i, (o : R.operations_item)) ->
-      let member ch =
-        Option.value (Hashtbl.find_opt emitter_of ch) ~default:"replies"
-      in
-      if not (String.equal (member o.result) (member o.failure)) then
-        refuse
-          (Printf.sprintf "/operations/%d" i)
-          "mayEmit.%s says who may emit %S, and mayEmit.%s who may emit %S: \
-           whoever answers a request also says that it failed"
-          (member o.result) o.result (member o.failure) o.failure)
+      let at = Printf.sprintf "/operations/%d" i in
+      match
+        ( o.answered_by,
+          Hashtbl.find_opt emitter_of o.result,
+          Hashtbl.find_opt emitter_of o.failure )
+      with
+      | Worker, Some result, Some failure when String.equal result failure -> ()
+      | Worker, _, _ ->
+          refuse at
+            "a worker answers %S, and holds no service's role: one role in \
+             mayEmit.roles lists both %S and %S"
+            o.request o.result o.failure
+      | _, None, None -> ()
+      | _, Some member, _ | _, None, Some member ->
+          refuse at
+            "a service answers %S, so who may send %S and %S is derived from \
+             mayEmit.replies: remove them from mayEmit.%s"
+            o.request o.result o.failure member)
     (indexed reg.operations);
   List.iter
     (fun (i, c) ->

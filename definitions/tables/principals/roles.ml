@@ -26,7 +26,8 @@ let v =
             role = "xynolog-worker";
             docs =
               "The one role a worker's account carries: it grants the right to \
-               claim jobs, and to say what becomes of them.";
+               claim jobs, to say what becomes of them, and to answer for the \
+               limits of the engines it does them with.";
           };
         ];
       kind_claim = "kind";

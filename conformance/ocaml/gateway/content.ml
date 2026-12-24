@@ -965,8 +965,8 @@ let tests implementations =
          about"
         addition_refused;
       case
-        "an upload carries its uploader's roles to the record, a worker's one \
-         or two of them, and a token carrying no name publishes no profile"
+        "an upload carries its uploader's roles to the record, be it one, as a \
+         worker's, or two, and a token carrying no name publishes no profile"
         worker_upload;
       case
         "an upload the Archivist finds malformed is a 400 carrying its reason"

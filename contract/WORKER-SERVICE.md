@@ -168,9 +168,9 @@ Two knowledge bases that name one engine share its provider's client.
   base the job came from, and `provider` and
   `model`. It states no `name`: what the agent is called is its profile (G5).
   *Held by `worker-service/started`, `worker-service/knowledge_bases`.*
-- **G5.** What the agent is called at a knowledge base is that one's issuer's
-  to say: it is the `name` in the agent's token, which the gateway passes on to
-  the record when the agent first claims there
+- **G5.** A knowledge base's issuer decides what the agent is called there: it
+  is the `name` in the agent's token, which the gateway passes on to the record
+  when the agent first claims
   ([TRANSPORT-HTTP.md § POST /bus/emit](./TRANSPORT-HTTP.md#post-busemit)).
   The service says no name itself. Readers name the agent from its profile, as
   they name a person.
