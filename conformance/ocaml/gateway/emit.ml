@@ -21,10 +21,10 @@ let write = "frame:add-entity-type"
 (* A channel whose payloads have two shapes, a completion of each verb. *)
 let completion = "job:complete"
 
-let completed verb members =
+let completed ?(job = "job-1") verb members =
   [
     ("resourceId", `String "res-1");
-    ("jobId", `String "job-1");
+    ("jobId", `String job);
     ("jobType", `String verb);
   ]
   @ members
@@ -287,16 +287,17 @@ let done_with (w : World.t) =
   let worker, _ =
     World.agent w ~roles:[ Protocol.worker_role () ] "does-with"
   in
-  let watcher = watch w [ write ] in
-  let tag = Fresh.uuid () in
+  let watcher = watch w [ write; completion ] in
+  let mark = Fresh.uuid () in
   let emit instrument =
     World.emit w token
       (body write
-         ~payload:(`Assoc [ ("tag", `String tag); ("instrument", instrument) ]))
+         ~payload:(`Assoc [ ("tag", `String mark); ("instrument", instrument) ]))
   and complete verb instrument =
     World.emit w worker
       (body completion
-         ~payload:(`Assoc (completed verb [ ("instrument", instrument) ])))
+         ~payload:
+           (`Assoc (completed ~job:mark verb [ ("instrument", instrument) ])))
   in
   List.iter
     (fun (way, send) ->
@@ -312,60 +313,111 @@ let done_with (w : World.t) =
       ("a mark job's completion", complete "mark");
       ("a yield job's completion", complete "yield");
     ];
-  status "what an Instrument may say" 202 (emit Instruments.allowed);
-  let first = Bus_stream.frame watcher write ~matches:(marked "tag" tag) in
-  Check.equal "the first relayed" Instruments.allowed
-    (Check.at first.payload [ "instrument" ])
+  List.iter
+    (fun (channel, named, send) ->
+      status
+        ("what an Instrument may say, on " ^ channel)
+        202 (send Instruments.allowed);
+      let first =
+        Bus_stream.frame watcher channel ~matches:(marked named mark)
+      in
+      Check.equal
+        ("the first relayed on " ^ channel)
+        Instruments.allowed
+        (Check.at first.payload [ "instrument" ]))
+    [ (write, "tag", emit); (completion, "jobId", complete "mark") ]
 
-(* A payload with one mistake in it, on a channel whose payloads have several
-   shapes and say by a member which they have. *)
+(* A payload with one mistake in it, in a part that is one of several shapes
+   and says which: by a member, or by being a list or not. *)
 type mistaken = {
   why : string;
   channel : string;
-  payload : Yojson.Safe.t;
-  within : string list;  (** Where in it the shape is that says which it is. *)
-  shape : string;  (** The component it says it is. *)
-  by : string;  (** The member that says so, and is right. *)
-  fault : string;  (** The mistake's pointer in that shape. *)
+  payload : Yojson.Safe.t -> Yojson.Safe.t;  (** Of the part. *)
+  at : string;  (** The part's pointer in the payload. *)
+  part : Yojson.Safe.t;
+  shape : string;  (** The component the part says it is. *)
+  fault : string;  (** The mistake's pointer in the part. *)
+  names : string option;  (** A member the reason names. *)
 }
+
+(* A comment asked for on a passage, with [body]. *)
+let commented
+    ?(selector = fields [ ("type", "TextQuoteSelector"); ("exact", "a") ]) body
+    =
+  `Assoc
+    [
+      ("resourceId", `String "res-1");
+      ( "request",
+        `Assoc
+          [
+            ("motivation", `String "commenting");
+            ( "target",
+              `Assoc [ ("source", `String "res-1"); ("selector", selector) ] );
+            ("body", body);
+          ] );
+    ]
+
+let words = fields [ ("type", "TextualBody"); ("value", "Words.") ]
 
 let mistaken =
   [
     {
       why = "a mark job's completion after no attempt";
       channel = completion;
-      payload = `Assoc (completed "mark" [ ("attempt", `Int 0) ]);
-      within = [];
+      payload = Fun.id;
+      at = "";
+      part = `Assoc (completed "mark" [ ("attempt", `Int 0) ]);
       shape = "MarkJobCompleteCommand";
-      by = "jobType";
       fault = "/attempt";
+      names = None;
     };
     {
       why = "a yield job's completion for what is no annotation's id";
       channel = completion;
-      payload = `Assoc (completed "yield" [ ("annotationId", `String "") ]);
-      within = [];
+      payload = Fun.id;
+      at = "";
+      part = `Assoc (completed "yield" [ ("annotationId", `String "") ]);
       shape = "YieldJobCompleteCommand";
-      by = "jobType";
       fault = "/annotationId";
+      names = None;
     };
     {
       why = "a linking job asked for with no entity type";
       channel = "job:create";
       payload =
-        `Assoc
-          [
-            ("jobType", `String "mark");
-            ("resourceId", `String "res-1");
-            ( "params",
-              `Assoc
-                [ ("motivation", `String "linking"); ("entityTypes", `List []) ]
-            );
-          ];
-      within = [ "params" ];
+        (fun params ->
+          `Assoc
+            [
+              ("jobType", `String "mark");
+              ("resourceId", `String "res-1");
+              ("params", params);
+            ]);
+      at = "/params";
+      part =
+        `Assoc [ ("motivation", `String "linking"); ("entityTypes", `List []) ];
       shape = "LinkingJobParams";
-      by = "motivation";
       fault = "/entityTypes";
+      names = None;
+    };
+    {
+      why = "a comment on a quotation that is a number";
+      channel = "mark:create-request";
+      payload = (fun selector -> commented ~selector words);
+      at = "/request/target/selector";
+      part = `Assoc [ ("type", `String "TextQuoteSelector"); ("exact", `Int 5) ];
+      shape = "TextQuoteSelector";
+      fault = "/exact";
+      names = None;
+    };
+    {
+      why = "a comment whose second body links to nothing";
+      channel = "mark:create-request";
+      payload = (fun second -> commented (`List [ words; second ]));
+      at = "/request/body/1";
+      part = fields [ ("type", "SpecificResource") ];
+      shape = "SpecificResource";
+      fault = "";
+      names = Some "source";
     };
   ]
 
@@ -394,47 +446,60 @@ let shapeless =
       "motivation" );
   ]
 
+(* The faults the gateway's [error] gives of a payload of [channel], each from
+   its place on. What follows a [; ] and begins with no place is more of the
+   one before it. *)
+let faults channel error =
+  let before =
+    Protocol.message_text "invalid-payload"
+      ~fill:[ ("channel", channel); ("problems", "") ]
+  in
+  Check.that
+    (Printf.sprintf "the reason begins %S: %s" before error)
+    (String.starts_with ~prefix:before error);
+  let from = String.length before in
+  String.sub error from (String.length error - from)
+  |> Re.split_delim (Re.compile (Re.str "; "))
+  |> List.filteri (fun at said ->
+      at = 0
+      || List.exists
+           (fun prefix -> String.starts_with ~prefix said)
+           [ "/"; "root: " ])
+
 let told_of_the_shape_it_says_it_is (w : World.t) =
   let worker, _ =
     World.agent w ~roles:[ Protocol.worker_role () ] "tells-its-shape"
   in
-  (* The reason for refusing [payload], which begins with the fault at
-     [pointer]. *)
-  let reason why channel payload pointer =
+  (* Fail unless [payload] is refused for a fault at [place] and for none
+     elsewhere, and the reason names [names]. *)
+  let refused why channel payload place names =
     let reply = World.emit w worker (body channel ~payload) in
     refused_400 why reply;
     let error = text_member "error" reply in
-    let begins =
-      Protocol.message_text "invalid-payload"
-        ~fill:[ ("channel", channel); ("problems", pointer ^ ": ") ]
-    in
     Check.that
-      (Printf.sprintf "%s: its reason begins %S: %s" why begins error)
-      (String.starts_with ~prefix:begins error);
-    error
+      (Printf.sprintf "%s: each fault given is at %s: %s" why place error)
+      (List.for_all
+         (String.starts_with ~prefix:(place ^ ": "))
+         (faults channel error));
+    Option.iter (fun named -> Check.contains_text why named error) names
   in
   List.iter
-    (fun { why; channel; payload; within; shape; by; fault } ->
+    (fun { why; channel; payload; at; part; shape; fault; names } ->
       (* The one mistake, by the spec's own schema of the shape. *)
-      let refusals = Protocol.against shape (Check.at payload within) in
+      let refusals = Protocol.against shape part in
+      let alone = (if fault = "" then "/" else fault) ^ " " in
       Check.that
-        (Printf.sprintf "%s is refused at %s alone, by %s: %s" why fault shape
+        (Printf.sprintf "%s is refused at %s alone, by %s: %s" why alone shape
            (String.concat "; " refusals))
         (refusals <> []
-        && List.for_all (String.starts_with ~prefix:(fault ^ " ")) refusals);
-      let error =
-        reason why channel payload
-          (String.concat "" (List.map (fun name -> "/" ^ name) within) ^ fault)
-      in
-      Check.that
-        (Printf.sprintf "%s: its reason finds no fault with its %s: %s" why by
-           error)
-        (not (Re.execp (Re.compile (Re.str by)) error)))
+        && List.for_all (String.starts_with ~prefix:alone) refusals);
+      refused why channel (payload part)
+        (match at ^ fault with "" -> "root" | place -> place)
+        names)
     mistaken;
   List.iter
-    (fun (why, channel, members, pointer, names) ->
-      Check.contains_text why names
-        (reason why channel (`Assoc members) pointer))
+    (fun (why, channel, members, place, names) ->
+      refused why channel (`Assoc members) place (Some names))
     shapeless
 
 let taken_and_refused (w : World.t) kind emit_with =

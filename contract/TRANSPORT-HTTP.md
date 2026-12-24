@@ -197,12 +197,18 @@ status 1 before it serves.
   match gives each fault by its place in the payload
   (`invalid-payload` in
   [definitions/tables/gateway/messages.ml](../definitions/tables/gateway/messages.ml)).
-  A schema may be one of several and name a member that says which, its
-  `discriminator`: a `job:complete` is a `mark` job's or a `yield` job's, by
-  its `jobType`. The faults given are then those of the one the payload says
-  it is, and not that it is none of them; and so on within that one, as a
-  `mark` job's `params` are by their `motivation`. Where that member is
-  missing, or says none of them, it is the fault.
+  A missing member is a fault of the object that lacks it, given at that
+  object's place, and it names the member.
+- **A payload that may have several shapes is told what is wrong with the one
+  it says it has,** and not that it has none of them. Where the schema's
+  `discriminator` names a member, that member says which: a `job:complete` is
+  a `mark` job's or a `yield` job's by its `jobType`, and a `mark` job's
+  `params` are told apart in turn by their `motivation`. Where the shapes are
+  of different JSON types, the type says which: an annotation's `body` is one
+  body or a list of them. If the member is missing, that is the one fault, as
+  a missing member's is given; if it says none of the shapes, the one fault
+  is at the member. Only where neither tells the shapes apart is the fault
+  that the payload has none of them.
 - **Ids.** The spec names five kinds of id, each a schema whose pattern is
   the rule a value of that kind is held to
   ([definitions/tables/identifiers/kinds.ml](../definitions/tables/identifiers/kinds.ml)).
