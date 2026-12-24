@@ -821,6 +821,13 @@ let instruments =
          base
          "/instrument/takesNone/0/channels/0: \"demo:happened\" takes no \
           instrument, and DemoEvent has a member \"tools\"");
+    case "a schema with what no channel of its kind may take"
+      (refuses
+         ~schemas:[ ("DemoResult", payload [ tools ]) ]
+         base
+         "/channels/1/schema: \"demo:limits-result\" carries DemoResult, which \
+          has a member \"tools\", and it neither writes nor names its emitter: \
+          nothing would record what it was done with");
     case "a member that is no list"
       (refuses
          ~schemas:

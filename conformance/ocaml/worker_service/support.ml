@@ -689,8 +689,9 @@ let about_job (job : W.job) (e : W.emitted) =
 (* Wait until [job] is settled, by [channel], and the worker has claimed
    again: the settle is a worker's last word on a job, and the claim after
    it is what shows the worker went on. The settle's payload, less what it
-   says the job was done with, which is held to be what [engine] does it with.
-   A cancel says nothing of that, and is as it came. *)
+   says the job was done with, which is held to be what [engine] does it with,
+   as its start and each of its commits are. A cancel says nothing of that, and
+   is as it came. *)
 let settled ?engine ?(channel = "job:complete") served job =
   let settle = W.emitted ~matches:(about_job job) served channel in
   let emits = W.emits served in
@@ -709,14 +710,21 @@ let settled ?engine ?(channel = "job:complete") served job =
           (List.filteri (fun at _ -> at > settled_at) (W.emits served))
       then Some ()
       else None);
+  let name, instrument = done_with ?engine job in
+  let says (e : W.emitted) =
+    Check.equal
+      (Printf.sprintf "what its %s says %s was done with" e.channel job.id)
+      instrument (member name e.payload)
+  in
+  List.iter
+    (fun (e : W.emitted) ->
+      if List.mem e.channel [ "job:start"; "mark:commit" ] && about_job job e
+      then says e)
+    (W.emits served);
   match (channel, settle.payload) with
   | "job:cancel", cancel -> cancel
   | _, `Assoc members ->
-      let name, instrument = done_with ?engine job in
-      Check.equal
-        (Printf.sprintf "what its %s says %s was done with" channel job.id)
-        instrument
-        (Option.value ~default:`Null (List.assoc_opt name members));
+      says settle;
       `Assoc (List.remove_assoc name members)
   | _, other -> failwith ("a settle is an object: " ^ Check.shown other)
 

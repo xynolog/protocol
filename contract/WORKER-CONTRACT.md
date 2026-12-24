@@ -202,7 +202,7 @@ matches one of them, or with `none-pending`.
   none: a held job keeps none from one call for the next. So the `job:fail`
   an SDK sends of itself ([R3](#the-claimed-record), [L8](#the-lifecycle))
   carries none. No other lifecycle message takes one.
-  *Held by `worker/lifecycle`, `worker/commit-acknowledged`, `worker/fail-will-retry`, `worker/malformed-params`, `worker/stop-while-held`.*
+  *Held by `worker/lifecycle`, `worker/commit-acknowledged`, `worker/fail-will-retry`, `worker/malformed-params`, `worker/stop-while-held`, and, for the upload, by `sdk/wire/content-upload` and `worker-service/yield`.*
 
 ## Committing annotations
 

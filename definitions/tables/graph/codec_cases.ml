@@ -923,7 +923,7 @@ let v =
                        {
                          id = Some "ann-1";
                          resource_id = Some "res-1";
-                         type_ = "SpecificResource";
+                         type_ = "TextualBody";
                          motivation = Some Highlighting;
                          created = Some "2020-03-04T05:06:07.000Z";
                          modified = Some "2020-03-05T06:07:08.000Z";

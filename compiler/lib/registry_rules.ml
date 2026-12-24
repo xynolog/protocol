@@ -708,6 +708,26 @@ let instruments ~read_json (reg : R.t) =
         channel
     else None
   in
+  (* A payload with the member, on a channel nobody's act is sent on: whoever
+     sends it says what they used, and nothing records it. *)
+  let astray (i, (channel, payload)) =
+    match payload with
+    | Some (_, _, Ok payloads)
+      when (not (in_domain channel))
+           && not (List.exists (fun (_, _, other) -> other = channel) listed) ->
+        List.filter_map
+          (fun (schema, members) ->
+            if List.mem_assoc field members then
+              refused
+                (Printf.sprintf "/channels/%d/schema" i)
+                "%S carries %s, which has a member %S, and it neither writes \
+                 nor names its emitter: nothing would record what it was done \
+                 with"
+                channel schema field
+            else None)
+          payloads
+    | _ -> []
+  in
   let unread (i, (channel, payload)) =
     match payload with
     | Some (schema, _, Error component) ->
@@ -724,6 +744,7 @@ let instruments ~read_json (reg : R.t) =
       List.filter_map place (indexed listed)
       @ List.concat_map disagrees listed
       @ List.filter_map unsaid declared
+      @ List.concat_map astray (indexed read)
   | unread -> unread
 
 let refusals ~read_json ~roles (reg : R.t) =

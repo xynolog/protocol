@@ -125,7 +125,8 @@ Whatever a case is about, it also fails a service that:
   rules;
 - asks a provider for a generation the case did not script, or for any path
   but the two of Ollama's and the two of Anthropic's above;
-- ends a job, done or failed, with anything but the `instrument` that
+- starts a job, commits under it or ends it, done or failed, with anything but
+  the `instrument` that
   [G6](../../../contract/WORKER-SERVICE.md#the-agent) has that message carry:
   the job's own, and none on the `job:fail` of a service that stops;
 - asks the stand-in Anthropic for anything without the key, or about a model
