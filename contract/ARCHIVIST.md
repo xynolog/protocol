@@ -437,6 +437,10 @@ The Archivist answers these reads. Each replies on the channel's `-result`, or o
 concurrently, in no particular order. A resource's annotations are no bus read: their number
 follows the document's, and they are read over HTTP (§ The HTTP surface).
 
+**`__system__` names no resource,** though its stream has events
+([`ResourceId`](../definitions/schemas/components/schemas/resource_id.ml)). No view is built of it:
+the reads that answer a resource's descriptor answer for it as for a resource with no events.
+
 **Names.** A reply that mentions principals names them from `profiles.json`: every object of type
 `Person` or `Software`, a person or an agent, whose DID has a profile carries that profile's name, as
 [`definitions/tables/principals/naming_cases.ml`](../definitions/tables/principals/naming_cases.ml) states. If the projection cannot
@@ -444,10 +448,10 @@ be read, the reply names no one.
 
 | Request | Answers |
 |---|---|
-| `browse:resource-requested` `{resourceId}` | `{resource, lastSequence}` from the view, built from the log if there is none: the descriptor, and the sequence number of the resource's last event. A resource with no events fails with `code` `not-found` and message `Resource not found` |
+| `browse:resource-requested` `{resourceId}` | `{resource, lastSequence}` from the view, built from the log if there is none: the descriptor, and the sequence number of the resource's last event. A resource with no events, or `__system__`, fails with `code` `not-found` and message `Resource not found` |
 | `browse:resources-requested` `{archived?, entityType?, offset?, limit?}` | `{resources, total, offset, limit}`: the descriptors that match, newest `dateCreated` first and by id among equals, from `offset` (0 when absent) for `limit` (50 when absent). `total` counts every match |
-| `browse:annotation-requested` `{annotationId, resourceId}` | `{annotation, resource, resolvedResource}`: the annotation, its resource's descriptor, and the descriptor of the resource its body links to, if any. `Annotation not found` |
-| `browse:annotation-history-requested` `{annotationId, resourceId}` | `{events, total, annotationId, resourceId}`: the resource's events about that annotation, in sequence order. The annotation must be in the view: `Annotation not found` |
+| `browse:annotation-requested` `{annotationId, resourceId}` | `{annotation, resource, resolvedResource}`: the annotation, its resource's descriptor, and the descriptor of the resource its body links to, if any. An annotation not in the view fails with `code` `not-found` and message `Annotation not found`, and one asked for on a resource with no view with `code` `not-found` and message `Resource <id> not found in view storage` |
+| `browse:annotation-history-requested` `{annotationId, resourceId}` | `{events, total, annotationId, resourceId}`: the resource's events about that annotation, in sequence order. It fails as `browse:annotation-requested` does, for an annotation not in the view and for a resource with no view |
 | `browse:events-requested` `{resourceId, type?, userId?, limit?}` | `{events, total, resourceId}`: the resource's events in log order, filtered, then the first `limit`. Each event carries `agent`, its sender as an agent |
 | `browse:entity-types-requested` | `{entityTypes}` from `entitytypes.json` |
 | `browse:tag-schemas-requested` | `{tagSchemas}` from `tagschemas.json` |
@@ -501,7 +505,7 @@ token was presented, `Bearer` when none was.
 | `GET` `/events` | `200` `{"streams":[{"resourceId":…,"lastSequence":n},…]}`: every stream of the log, `__system__` among them, each with the sequence number of its last event (0 for a stream with none), in no order. A failed read: `500` `{"error":"stream listing failed"}` |
 | `GET` `/events/{resourceId}`, with `?fromSequence=N` | `200` `{"events":[…],"lastSequence":n}`: the stream's stored events from sequence `N` on, in log order, at most the operation's `x-xynolog-limits.maxEvents` of them, and the sequence number of the stream's last event (0 for a stream with none). A reader that wants more asks again from the sequence after the last event it was given, until it has the last. The id `__system__` reads the knowledge base's own stream. A stream that is not there has no events. Only the files that hold events from `N` on are read. `N` must be an integer of at least 1, in decimal digits, and the id an id: `400` `{"error":"resourceId path segment and integer fromSequence >= 1 are required"}`. A failed read: `500` `{"error":"event read failed"}` |
 | `GET` `/resources/{id}/content` | `200` with the content streamed, and `Content-Type` the media type recorded. A file missing from the tree: `500` `{"error":"content read failed"}`. No view: `404` `{"error":"Resource not found: <id>","code":"resource"}`. A view with no storage URI: `404` `{"error":"Resource representation not found: no storageUri for <id>","code":"representation"}` |
-| `GET` `/resources/{id}/jsonld` | `200`, `Content-Type: application/ld+json; charset=utf-8`: `{resource, annotations}` from the view, built from the log if there is none, principals named. `404` `{"error":"Resource not found"}` |
+| `GET` `/resources/{id}/jsonld` | `200`, `Content-Type: application/ld+json; charset=utf-8`: `{resource, annotations}` from the view, built from the log if there is none, principals named. A resource with no events, or `__system__`: `404` `{"error":"Resource not found"}` |
 | `GET` `/resources/{id}/annotations` | `200`, `Content-Type: application/json`: `{annotations, total}` in the view's order, principals named. No view, or an id that is not one: `404` `{"error":"Resource not found"}` |
 | `GET` `/resources/{id}/anchored-text` | `200`, `Content-Type: application/json`: the resource's anchored text, or why there is none; see below. A failed read: `500` `{"error":"anchored-text read failed"}` |
 | `PUT` `/resources/{id}/anchored-text` | Stores an entry for the resource's content; see below. The Smelter's |
@@ -618,7 +622,7 @@ The Archivist boots in this order, and a failure at any step ends the process wi
 6. Ask staging whether it can work ([Staging](#staging)).
 7. **Rebuild the views from the log,** unless `skipRebuild` is set: replay the `__system__` stream
    into its three projections, each begun empty; then, with the storage-uri index begun empty, for
-   every stream, build the view from its events and write it, and replay its events into the
+   every resource's stream, build the view from its events and write it, and replay its events into the
    index. A stream that fails is logged and skipped, and the rest are rebuilt. A directory of the
    log that is not a stream is noted and passed over. Then **reap:** delete every view whose
    resource has no stream.
@@ -658,7 +662,8 @@ implementation need not reproduce any of it.
 - When the views cannot be changed after the line is written, or the annotation cannot be attached,
   the command is answered as failed, the event stays in the log, and it is not published. The view
   then counts later events without it until the next rebuild.
-- No command checks that its resource exists: a command naming an unknown id begins a stream for it.
+- No command checks that its resource exists: a command naming an unknown id begins a stream for it,
+  and one naming `__system__` is recorded in the knowledge base's own.
   `mark:delete` does not check that the annotation exists.
 - `mark:archive` and the upload change the working tree before the event is recorded. A record that
   then fails leaves the tree changed.
@@ -689,8 +694,7 @@ implementation need not reproduce any of it.
 
 **Browse and the HTTP surface**
 
-- Only `browse:resource-requested` gives `not-found` as a `code`; the other reads give the message
-  alone.
+- `browse:directory-requested` fails a path that is not there with its message alone, and no `code`.
 - `browse:events-requested` reads a `limit` of 0 as no limit, and its `total` counts after the
   limit.
 - A history cannot be read for an annotation that has been removed.

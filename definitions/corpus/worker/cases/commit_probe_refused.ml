@@ -377,7 +377,11 @@ let v =
                     ("channel", `String "browse:annotation-failed");
                     ("correlationId", `Assoc [ ("$var", `String "p1") ]);
                     ( "payload",
-                      `Assoc [ ("message", `String "Annotation not found") ] );
+                      `Assoc
+                        [
+                          ("message", `String "Annotation not found");
+                          ("code", `String "not-found");
+                        ] );
                   ];
               turned_away = None;
             };
