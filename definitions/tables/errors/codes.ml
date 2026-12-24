@@ -42,8 +42,9 @@ let v =
               {
                 code = "bus.not-found";
                 docs =
-                  "The peer says the resource, or the annotation, it was asked \
-                   for does not exist in its knowledge base.";
+                  "The peer says that what it was asked for is not there: a \
+                   resource, or an annotation, its knowledge base does not \
+                   have, or a job the queue has no record of.";
                 wire = Some Not_found;
               };
               {
@@ -79,6 +80,14 @@ let v =
                    found no pending job of the requested types. The one member \
                    a consumer parks on.";
                 wire = Some None_pending;
+              };
+              {
+                code = "bus.too-large";
+                docs =
+                  "The peer says its answer is larger than a message of the \
+                   bus may be. The same request is refused again; one that \
+                   asks for less may be answered.";
+                wire = Some Too_large;
               };
             ];
         };

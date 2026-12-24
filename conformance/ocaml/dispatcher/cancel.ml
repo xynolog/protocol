@@ -2,13 +2,11 @@
    § job:conclude, § Cancellation): the dispatcher cancels the pending job a
    request names; a running job is its worker's to stop, which it confirms
    with job:cancel. The record keeps who asked, and says nothing where nobody
-   did; either way the cancellation is announced. *)
+   did; either way the dispatcher concludes the job. *)
 
 open Xynolog_conformance
 open Support
 open Case
-
-let named job_id = `Assoc [ ("jobId", str job_id) ]
 
 let unknown w =
   let answer =
@@ -17,7 +15,7 @@ let unknown w =
   Check.equal "the reply's channel" (str "job:cancel-ok") (str answer.channel);
   Check.that "it answers false" (not (D.cancelled answer))
 
-(* A mark job's cancellation, announced: who created it and who asked. *)
+(* A mark job's cancellation, concluded: who created it and who asked. *)
 let cancellation job_id resource_id (creator : D.client) by =
   [
     ("jobId", str job_id);
@@ -101,7 +99,7 @@ let by_id_only w =
   Check.equal "the job's status" (str "pending")
     (str (D.status_now creator pending))
 
-(* A linking job's cancellation, announced. *)
+(* A linking job's cancellation, concluded. *)
 let stopped (r : D.running) =
   [
     ("jobId", str r.ref.job_id);
@@ -156,14 +154,15 @@ let tests implementations =
       case "answers false for a job it does not know" unknown;
       case
         "cancels a pending job named by id: answered true, recorded with who \
-         asked, announced, and never claimable after"
+         asked, concluded, and never claimable after"
         pending;
       case
         "leaves a running job named by id to its worker, and answers true: it \
          is accepted, not stopped, and the record keeps who asked first"
         running;
       case
-        "answers false for a finished job, and leaves it as it was, unannounced"
+        "answers false for a finished job, leaves it as it was, and concludes \
+         nothing"
         finished;
       case
         "cancels the job a request names and no other, of its type or of \
@@ -177,12 +176,13 @@ let tests implementations =
   @ with_dispatcher implementations "job:cancel"
       [
         case
-          "cancels the running job its worker stopped unasked, naming nobody \
-           as having asked, and announces it"
+          "cancels the running job its worker stopped unasked, and concludes \
+           it naming nobody as having asked"
           worker_stopped;
         case
-          "cancels the running job its worker stopped as asked, by who asked, \
-           and announces it"
+          "cancels the running job its worker stopped as asked, and concludes \
+           it by who asked"
           asked_stopped;
-        case "leaves a finished job as it was, unannounced" finished_stays;
+        case "leaves a finished job as it was, and concludes nothing"
+          finished_stays;
       ]

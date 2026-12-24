@@ -1,6 +1,856 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Client_state_units
 
+(* What the jobs unit's cases are written with: a mark job as the queue holds
+   it, the frames that say one, and what the unit asks for and holds. *)
+
+let moment seconds =
+  `String (Printf.sprintf "2026-10-01T00:00:%02d.000Z" seconds)
+
+let alice = `String "did:web:kb.example.org:users:alice"
+
+(* Job [n], created [n] seconds in and written [revision] times. [state] is
+   what its status adds. *)
+let job ?id ?(resource = "res-1") ?(retries = 0) status n ~revision state =
+  `Assoc
+    ([
+       ("status", `String status);
+       ( "metadata",
+         `Assoc
+           [
+             ( "id",
+               `String (Option.value id ~default:(Printf.sprintf "job-%d" n)) );
+             ("type", `String "mark");
+             ("userId", alice);
+             ("created", moment n);
+             ("revision", `Int revision);
+             ("retryCount", `Int retries);
+             ("maxRetries", `Int 1);
+           ] );
+       ( "params",
+         `Assoc
+           [
+             ("resourceId", `String resource);
+             ("motivation", `String "highlighting");
+           ] );
+     ]
+    @ state)
+
+let pending ?id ?resource ?retries n ~revision =
+  job ?id ?resource ?retries "pending" n ~revision []
+
+let running ?retries ?percentage ?(stop_asked = false) n ~revision =
+  job ?retries "running" n ~revision
+    ([
+       ("startedAt", moment 30);
+       ( "progress",
+         `Assoc
+           (match percentage with
+           | Some percentage -> [ ("percentage", `Int percentage) ]
+           | None -> []) );
+     ]
+    @ if stop_asked then [ ("cancelRequestedBy", alice) ] else [])
+
+let complete ?retries n ~revision =
+  job ?retries "complete" n ~revision
+    [
+      ("startedAt", moment 30);
+      ("completedAt", moment 40);
+      ("result", `Assoc [ ("found", `Int 2); ("persisted", `Int 2) ]);
+    ]
+
+let failed n ~revision =
+  job ~retries:1 "failed" n ~revision
+    [
+      ("startedAt", moment 30);
+      ("completedAt", moment 40);
+      ("error", `String "the model refused");
+      ("failureClass", `String "deterministic");
+    ]
+
+let cancelled n ~revision =
+  job "cancelled" n ~revision
+    [ ("completedAt", moment 40); ("cancelledBy", alice) ]
+
+let announced job =
+  Deliver
+    {
+      deliver = "job:announce";
+      correlation_id = None;
+      payload = `Assoc [ ("job", job) ];
+    }
+
+(* An announcement of a job that says neither which nor what it was asked. *)
+let announced_unreadably = announced (`Assoc [ ("status", `String "complete") ])
+
+(* The [nth] page asked for: [jobs], where the queue has [total] open. *)
+let page nth ?(offset = 0) ?(limit = 200) ~total jobs =
+  Answer
+    {
+      answer = "job:list-requested";
+      nth;
+      reply = "job:list-result";
+      payload =
+        `Assoc
+          [
+            ( "response",
+              `Assoc
+                [
+                  ("jobs", `List jobs);
+                  ("total", `Int total);
+                  ("offset", `Int offset);
+                  ("limit", `Int limit);
+                ] );
+          ];
+    }
+
+let refusal ?code message =
+  `Assoc
+    (("message", `String message)
+    :: (match code with Some code -> [ ("code", `String code) ] | None -> []))
+
+let page_refused nth ?code message =
+  Answer
+    {
+      answer = "job:list-requested";
+      nth;
+      reply = "job:list-failed";
+      payload = refusal ?code message;
+    }
+
+let page_too_large nth =
+  page_refused nth ~code:"too-large"
+    "The page could not be sent: it is 5000000 bytes, and a bus message may be \
+     4194304. Ask for fewer jobs"
+
+(* Each limit a page from the first job is asked with, halved from a whole
+   page's until it is [limit]. *)
+let halved_down_to limit =
+  let rec from asked =
+    (0, asked) :: (if asked = limit then [] else from (asked / 2))
+  in
+  from 200
+
+(* Each of those pages refused, but the last. *)
+let too_large_down_to limit =
+  List.concat
+    (List.init
+       (List.length (halved_down_to limit) - 1)
+       (fun nth -> [ page_too_large nth; String ]))
+
+let status nth job =
+  Answer
+    {
+      answer = "job:status-requested";
+      nth;
+      reply = "job:status-result";
+      payload = `Assoc [ ("response", job) ];
+    }
+
+let status_refused nth ?code message =
+  Answer
+    {
+      answer = "job:status-requested";
+      nth;
+      reply = "job:status-failed";
+      payload = refusal ?code message;
+    }
+
+(* Every page asked for so far, each by its offset and its limit. *)
+let pages_asked ?resource pages =
+  Sent_payloads
+    {
+      sent = "job:list-requested";
+      payloads =
+        List.map
+          (fun (offset, limit) ->
+            `Assoc
+              ((match resource with
+                 | Some resource -> [ ("resourceId", `String resource) ]
+                 | None -> [])
+              @ [ ("offset", `Int offset); ("limit", `Int limit) ]))
+          pages;
+    }
+
+(* Every job whose status was asked for so far. *)
+let statuses_asked ids =
+  Sent_payloads
+    {
+      sent = "job:status-requested";
+      payloads = List.map (fun id -> `Assoc [ ("jobId", `String id) ]) ids;
+    }
+
+let holds ?failure ~is_listed jobs =
+  Expect
+    {
+      expect =
+        [
+          ( "unit",
+            [
+              ( "state",
+                `Assoc
+                  ([ ("jobs", `List jobs); ("isListed", `Bool is_listed) ]
+                  @
+                  match failure with
+                  | Some failure -> [ ("failure", `Assoc failure) ]
+                  | None -> []) );
+            ] );
+        ];
+    }
+
+let passes ?times ?plus_ms timing =
+  Pass { pass = Object { timing; times; plus_ms } }
+
+let jobs_case ?resource_id case steps =
+  {
+    unit = "jobs";
+    case;
+    transport = { answers = Never; replies = None; delay_ms = None };
+    made =
+      [
+        ( "unit",
+          {
+            resource_id;
+            locale = None;
+            delay_ms = None;
+            debounce_ms = None;
+            initial_query = None;
+          } );
+      ];
+    listen = None;
+    steps;
+  }
+
+let jobs_cases =
+  [
+    jobs_case
+      "asks for the open jobs when it is made, and has them once they are \
+       answered"
+      [
+        String;
+        pages_asked [ (0, 200) ];
+        holds ~is_listed:false [];
+        page 0 ~total:2
+          [ running 1 ~revision:3 ~percentage:40; pending 2 ~revision:1 ];
+        String;
+        holds ~is_listed:true
+          [ running 1 ~revision:3 ~percentage:40; pending 2 ~revision:1 ];
+        pages_asked [ (0, 200) ];
+        statuses_asked [];
+      ];
+    jobs_case
+      "holds its jobs oldest first, and by id among equals, whatever order \
+       they come in"
+      [
+        String;
+        page 0 ~total:1 [ pending 3 ~revision:1 ];
+        String;
+        announced (pending 2 ~id:"job-2b" ~revision:1);
+        announced (pending 4 ~revision:1);
+        announced (pending 2 ~id:"job-2a" ~revision:1);
+        announced (pending 1 ~revision:1);
+        String;
+        holds ~is_listed:true
+          [
+            pending 1 ~revision:1;
+            pending 2 ~id:"job-2a" ~revision:1;
+            pending 2 ~id:"job-2b" ~revision:1;
+            pending 3 ~revision:1;
+            pending 4 ~revision:1;
+          ];
+      ];
+    jobs_case
+      "asks for half of a page too large to send, and begins the next one, a \
+       whole one, in the middle of the one it was given"
+      ((String :: too_large_down_to 3)
+      @ [
+          pages_asked (halved_down_to 3);
+          holds ~is_listed:false [];
+          page 6 ~limit:3 ~total:5
+            [
+              pending 1 ~revision:1;
+              pending 2 ~revision:1;
+              pending 3 ~revision:1;
+            ];
+          String;
+          pages_asked (halved_down_to 3 @ [ (2, 200) ]);
+          holds ~is_listed:false
+            [
+              pending 1 ~revision:1;
+              pending 2 ~revision:1;
+              pending 3 ~revision:1;
+            ];
+          page 7 ~offset:2 ~total:5
+            [
+              pending 3 ~revision:1;
+              pending 4 ~revision:1;
+              pending 5 ~revision:1;
+            ];
+          String;
+          holds ~is_listed:true
+            [
+              pending 1 ~revision:1;
+              pending 2 ~revision:1;
+              pending 3 ~revision:1;
+              pending 4 ~revision:1;
+              pending 5 ~revision:1;
+            ];
+          pages_asked (halved_down_to 3 @ [ (2, 200) ]);
+          statuses_asked [];
+        ]);
+    jobs_case
+      "passes over no job when one ends between two pages, and the jobs after \
+       it move up, though it hears of the end only later"
+      ((String :: too_large_down_to 3)
+      @ [
+          page 6 ~limit:3 ~total:5
+            [
+              running 1 ~revision:2;
+              pending 2 ~revision:1;
+              pending 3 ~revision:1;
+            ];
+          String;
+          page 7 ~offset:2 ~total:4
+            [ pending 4 ~revision:1; pending 5 ~revision:1 ];
+          String;
+          holds ~is_listed:true
+            [
+              running 1 ~revision:2;
+              pending 2 ~revision:1;
+              pending 3 ~revision:1;
+              pending 4 ~revision:1;
+              pending 5 ~revision:1;
+            ];
+          announced (complete 1 ~revision:3);
+          String;
+          holds ~is_listed:true
+            [
+              complete 1 ~revision:3;
+              pending 2 ~revision:1;
+              pending 3 ~revision:1;
+              pending 4 ~revision:1;
+              pending 5 ~revision:1;
+            ];
+          pages_asked (halved_down_to 3 @ [ (2, 200) ]);
+          statuses_asked [];
+        ]);
+    jobs_case "passes over a job that is itself too large to send"
+      ((String :: too_large_down_to 1)
+      @ [
+          page_too_large 7;
+          String;
+          pages_asked (halved_down_to 1 @ [ (1, 200) ]);
+          page 8 ~offset:1 ~total:2 [ pending 2 ~revision:1 ];
+          String;
+          holds ~is_listed:true [ pending 2 ~revision:1 ];
+        ]);
+    jobs_case
+      "takes a page that gives no job for the last one, whatever total it \
+       states"
+      [
+        String;
+        page 0 ~total:2 [];
+        String;
+        holds ~is_listed:true [];
+        pages_asked [ (0, 200) ];
+      ];
+    jobs_case
+      "holds a job from the moment it is announced, and asks how one stands \
+       that the open jobs lack"
+      [
+        String;
+        announced (pending 1 ~revision:1);
+        String;
+        holds ~is_listed:false [ pending 1 ~revision:1 ];
+        page 0 ~total:0 [];
+        String;
+        holds ~is_listed:true [ pending 1 ~revision:1 ];
+        statuses_asked [ "job-1" ];
+        status 0 (running 1 ~revision:2);
+        String;
+        holds ~is_listed:true [ running 1 ~revision:2 ];
+        pages_asked [ (0, 200) ];
+        statuses_asked [ "job-1" ];
+      ];
+    jobs_case
+      "takes each change of a job as it is announced, and the end of one it \
+       never held, and asks for nothing"
+      [
+        String;
+        page 0 ~total:0 [];
+        String;
+        announced (pending 1 ~revision:1);
+        String;
+        holds ~is_listed:true [ pending 1 ~revision:1 ];
+        announced (running 1 ~revision:2);
+        String;
+        holds ~is_listed:true [ running 1 ~revision:2 ];
+        announced (running 1 ~revision:3 ~percentage:40);
+        String;
+        holds ~is_listed:true [ running 1 ~revision:3 ~percentage:40 ];
+        announced (pending 1 ~revision:4 ~retries:1);
+        String;
+        holds ~is_listed:true [ pending 1 ~revision:4 ~retries:1 ];
+        announced (running 1 ~revision:5 ~retries:1);
+        String;
+        announced (running 1 ~revision:6 ~retries:1 ~stop_asked:true);
+        String;
+        holds ~is_listed:true
+          [ running 1 ~revision:6 ~retries:1 ~stop_asked:true ];
+        announced (complete 1 ~revision:7 ~retries:1);
+        announced (failed 2 ~revision:9);
+        announced (cancelled 3 ~revision:2);
+        String;
+        holds ~is_listed:true
+          [
+            complete 1 ~revision:7 ~retries:1;
+            failed 2 ~revision:9;
+            cancelled 3 ~revision:2;
+          ];
+        pages_asked [ (0, 200) ];
+        statuses_asked [];
+      ];
+    jobs_case
+      "takes no worker's word of a job: how it stands is the queue's to say"
+      [
+        String;
+        page 0 ~total:1 [ running 1 ~revision:2 ];
+        String;
+        Deliver
+          {
+            deliver = "job:report-progress";
+            correlation_id = None;
+            payload =
+              `Assoc
+                [
+                  ("resourceId", `String "res-1");
+                  ("jobId", `String "job-1");
+                  ("jobType", `String "mark");
+                  ("percentage", `Int 40);
+                  ("progress", `Assoc [ ("percentage", `Int 40) ]);
+                ];
+          };
+        Deliver
+          {
+            deliver = "job:complete";
+            correlation_id = None;
+            payload =
+              `Assoc
+                [
+                  ("resourceId", `String "res-1");
+                  ("jobId", `String "job-1");
+                  ("jobType", `String "mark");
+                  ("result", `Assoc [ ("found", `Int 2); ("persisted", `Int 2) ]);
+                ];
+          };
+        String;
+        holds ~is_listed:true [ running 1 ~revision:2 ];
+        pages_asked [ (0, 200) ];
+        statuses_asked [];
+      ];
+    jobs_case
+      "keeps the later of two copies of a job, by its revision, whichever way \
+       the earlier one comes after it"
+      [
+        String;
+        announced (running 1 ~revision:4 ~percentage:80);
+        announced (running 1 ~revision:3 ~percentage:40);
+        String;
+        holds ~is_listed:false [ running 1 ~revision:4 ~percentage:80 ];
+        page 0 ~total:1 [ running 1 ~revision:2 ];
+        String;
+        holds ~is_listed:true [ running 1 ~revision:4 ~percentage:80 ];
+        Reopen;
+        String;
+        page 1 ~total:0 [];
+        String;
+        statuses_asked [ "job-1" ];
+        status 0 (running 1 ~revision:3 ~percentage:40);
+        String;
+        holds ~is_listed:true [ running 1 ~revision:4 ~percentage:80 ];
+        announced (complete 1 ~revision:6);
+        announced (running 1 ~revision:5 ~percentage:95);
+        String;
+        holds ~is_listed:true [ complete 1 ~revision:6 ];
+      ];
+    jobs_case
+      "lists again on an announcement it cannot read, which may be of any job"
+      [
+        String;
+        page 0 ~total:1 [ running 1 ~revision:2 ];
+        String;
+        announced_unreadably;
+        String;
+        pages_asked [ (0, 200); (0, 200) ];
+        holds ~is_listed:true [ running 1 ~revision:2 ];
+        page 1 ~total:0 [];
+        String;
+        statuses_asked [ "job-1" ];
+        status 0 (complete 1 ~revision:3);
+        String;
+        holds ~is_listed:true [ complete 1 ~revision:3 ];
+      ];
+    jobs_case
+      "begins its asking over on an announcement it cannot read, though it is \
+       still asking, and reads no answer to what it asked before"
+      [
+        String;
+        announced (running 1 ~revision:2);
+        announced_unreadably;
+        String;
+        pages_asked [ (0, 200); (0, 200) ];
+        page 0 ~total:1 [ pending 2 ~revision:1 ];
+        String;
+        holds ~is_listed:false [ running 1 ~revision:2 ];
+        page 1 ~total:0 [];
+        String;
+        holds ~is_listed:true [ running 1 ~revision:2 ];
+        statuses_asked [ "job-1" ];
+        announced_unreadably;
+        String;
+        pages_asked [ (0, 200); (0, 200); (0, 200) ];
+        status 0 (complete 1 ~revision:3);
+        String;
+        holds ~is_listed:true [ running 1 ~revision:2 ];
+        page 2 ~total:0 [];
+        String;
+        statuses_asked [ "job-1"; "job-1" ];
+        status 1 (complete 1 ~revision:3);
+        String;
+        holds ~is_listed:true [ complete 1 ~revision:3 ];
+      ];
+    jobs_case
+      "lists again when its stream opens again, and asks in turn how each job \
+       it holds as open stands that the open jobs lack"
+      [
+        String;
+        page 0 ~total:3
+          [
+            running 1 ~revision:2; running 2 ~revision:2; running 3 ~revision:2;
+          ];
+        String;
+        Reopen;
+        String;
+        pages_asked [ (0, 200); (0, 200) ];
+        holds ~is_listed:true
+          [
+            running 1 ~revision:2; running 2 ~revision:2; running 3 ~revision:2;
+          ];
+        page 1 ~total:1 [ running 2 ~revision:4 ~percentage:60 ];
+        String;
+        statuses_asked [ "job-1" ];
+        holds ~is_listed:true
+          [
+            running 1 ~revision:2;
+            running 2 ~revision:4 ~percentage:60;
+            running 3 ~revision:2;
+          ];
+        status 0 (complete 1 ~revision:5);
+        String;
+        statuses_asked [ "job-1"; "job-3" ];
+        status 1 (cancelled 3 ~revision:4);
+        String;
+        holds ~is_listed:true
+          [
+            complete 1 ~revision:5;
+            running 2 ~revision:4 ~percentage:60;
+            cancelled 3 ~revision:4;
+          ];
+        pages_asked [ (0, 200); (0, 200) ];
+        statuses_asked [ "job-1"; "job-3" ];
+      ];
+    jobs_case
+      "asks about no job whose end is announced before its turn, nor of one \
+       first announced once the open jobs are listed"
+      [
+        String;
+        page 0 ~total:3
+          [
+            running 1 ~revision:2; running 2 ~revision:2; running 3 ~revision:2;
+          ];
+        String;
+        Reopen;
+        String;
+        page 1 ~total:0 [];
+        String;
+        statuses_asked [ "job-1" ];
+        announced (complete 2 ~revision:3);
+        announced (pending 4 ~revision:1);
+        String;
+        status 0 (complete 1 ~revision:3);
+        String;
+        statuses_asked [ "job-1"; "job-3" ];
+        status 1 (complete 3 ~revision:3);
+        String;
+        holds ~is_listed:true
+          [
+            complete 1 ~revision:3;
+            complete 2 ~revision:3;
+            complete 3 ~revision:3;
+            pending 4 ~revision:1;
+          ];
+        statuses_asked [ "job-1"; "job-3" ];
+      ];
+    jobs_case "lets go of a job the queue holds no longer"
+      [
+        String;
+        page 0 ~total:2 [ running 1 ~revision:2; running 2 ~revision:2 ];
+        String;
+        Reopen;
+        String;
+        page 1 ~total:1 [ running 2 ~revision:2 ];
+        String;
+        statuses_asked [ "job-1" ];
+        status_refused 0 ~code:"not-found" "Job not found";
+        String;
+        holds ~is_listed:true [ running 2 ~revision:2 ];
+      ];
+    jobs_case
+      "gives up a listing its stream dropped under for the one that follows, \
+       and says nothing of its failure"
+      [
+        String;
+        Reopen;
+        String;
+        pages_asked [ (0, 200); (0, 200) ];
+        page 1 ~total:1 [ pending 1 ~revision:1 ];
+        String;
+        holds ~is_listed:true [ pending 1 ~revision:1 ];
+        passes "busRequestTimeoutMs" ~plus_ms:1000;
+        passes "jobStatusPollMs" ~plus_ms:1000;
+        holds ~is_listed:true [ pending 1 ~revision:1 ];
+        pages_asked [ (0, 200); (0, 200) ];
+      ];
+    jobs_case
+      "says why a listing failed that may yet succeed, asks again after \
+       jobStatusPollMs, and says no more of it once one has"
+      [
+        String;
+        passes "busRequestTimeoutMs" ~plus_ms:1000;
+        holds ~is_listed:false ~failure:[ ("code", `String "bus.timeout") ] [];
+        pages_asked [ (0, 200) ];
+        passes "jobStatusPollMs" ~plus_ms:(-2000);
+        pages_asked [ (0, 200) ];
+        Pass { pass = Integer 3000 };
+        pages_asked [ (0, 200); (0, 200) ];
+        holds ~is_listed:false ~failure:[ ("code", `String "bus.timeout") ] [];
+        page_refused 1 ~code:"peer-unavailable"
+          "nothing answers job:list-requested";
+        String;
+        holds ~is_listed:false
+          ~failure:
+            [
+              ("code", `String "bus.peer-unavailable");
+              ("message", `String "nothing answers job:list-requested");
+            ]
+          [];
+        passes "jobStatusPollMs" ~plus_ms:1000;
+        pages_asked [ (0, 200); (0, 200); (0, 200) ];
+        page 2 ~total:1 [ pending 1 ~revision:1 ];
+        String;
+        holds ~is_listed:true [ pending 1 ~revision:1 ];
+      ];
+    jobs_case "lists again from the first page when a later one failed"
+      ((String :: too_large_down_to 3)
+      @ [
+          page 6 ~limit:3 ~total:5
+            [
+              pending 1 ~revision:1;
+              pending 2 ~revision:1;
+              pending 3 ~revision:1;
+            ];
+          String;
+          pages_asked (halved_down_to 3 @ [ (2, 200) ]);
+          page_refused 7 ~code:"peer-unavailable"
+            "nothing answers job:list-requested";
+          String;
+          passes "jobStatusPollMs" ~plus_ms:1000;
+          pages_asked (halved_down_to 3 @ [ (2, 200); (0, 200) ]);
+        ]);
+    jobs_case
+      "asks at once on an announcement it cannot read while it waits to ask \
+       again, and asks no second time"
+      [
+        String;
+        page_refused 0 ~code:"peer-unavailable"
+          "nothing answers job:list-requested";
+        String;
+        announced_unreadably;
+        String;
+        pages_asked [ (0, 200); (0, 200) ];
+        page 1 ~total:1 [ pending 1 ~revision:1 ];
+        String;
+        holds ~is_listed:true [ pending 1 ~revision:1 ];
+        passes "jobStatusPollMs" ~plus_ms:1000;
+        pages_asked [ (0, 200); (0, 200) ];
+      ];
+    jobs_case
+      "says why it could not learn how a job stands, lists again after \
+       jobStatusPollMs, and says no more of it once it knows how each stands"
+      [
+        String;
+        page 0 ~total:2 [ running 1 ~revision:2; running 2 ~revision:2 ];
+        String;
+        Reopen;
+        String;
+        page 1 ~total:0 [];
+        String;
+        statuses_asked [ "job-1" ];
+        status_refused 0 ~code:"peer-unavailable"
+          "nothing answers job:status-requested";
+        String;
+        holds ~is_listed:true
+          ~failure:
+            [
+              ("code", `String "bus.peer-unavailable");
+              ("message", `String "nothing answers job:status-requested");
+            ]
+          [ running 1 ~revision:2; running 2 ~revision:2 ];
+        statuses_asked [ "job-1" ];
+        passes "jobStatusPollMs" ~plus_ms:1000;
+        pages_asked [ (0, 200); (0, 200); (0, 200) ];
+        page 2 ~total:0 [];
+        String;
+        statuses_asked [ "job-1"; "job-1" ];
+        status 1 (complete 1 ~revision:3);
+        String;
+        holds ~is_listed:true
+          ~failure:
+            [
+              ("code", `String "bus.peer-unavailable");
+              ("message", `String "nothing answers job:status-requested");
+            ]
+          [ complete 1 ~revision:3; running 2 ~revision:2 ];
+        statuses_asked [ "job-1"; "job-1"; "job-2" ];
+        status 2 (complete 2 ~revision:3);
+        String;
+        holds ~is_listed:true [ complete 1 ~revision:3; complete 2 ~revision:3 ];
+      ];
+    jobs_case
+      "says why one job's status was refused for good, and asks how the next \
+       one stands"
+      [
+        String;
+        page 0 ~total:2 [ running 1 ~revision:2; running 2 ~revision:2 ];
+        String;
+        Reopen;
+        String;
+        page 1 ~total:0 [];
+        String;
+        statuses_asked [ "job-1" ];
+        status_refused 0 "job job-1's record: it does not decode";
+        String;
+        holds ~is_listed:true
+          ~failure:
+            [
+              ("code", `String "bus.rejected");
+              ("message", `String "job job-1's record: it does not decode");
+            ]
+          [ running 1 ~revision:2; running 2 ~revision:2 ];
+        statuses_asked [ "job-1"; "job-2" ];
+        status 1 (complete 2 ~revision:3);
+        String;
+        holds ~is_listed:true
+          ~failure:
+            [
+              ("code", `String "bus.rejected");
+              ("message", `String "job job-1's record: it does not decode");
+            ]
+          [ running 1 ~revision:2; complete 2 ~revision:3 ];
+        passes "jobStatusPollMs" ~times:3.;
+        pages_asked [ (0, 200); (0, 200) ];
+        statuses_asked [ "job-1"; "job-2" ];
+      ];
+    jobs_case
+      "says why a listing was refused for good, and asks again only when its \
+       stream opens again"
+      [
+        String;
+        page_refused 0 "the store is damaged";
+        String;
+        holds ~is_listed:false
+          ~failure:
+            [
+              ("code", `String "bus.rejected");
+              ("message", `String "the store is damaged");
+            ]
+          [];
+        passes "jobStatusPollMs" ~times:3.;
+        pages_asked [ (0, 200) ];
+        Reopen;
+        String;
+        pages_asked [ (0, 200); (0, 200) ];
+        page 1 ~total:0 [];
+        String;
+        holds ~is_listed:true [];
+      ];
+    jobs_case
+      "lets go of an ended job endedJobKeptMs after it learned of the end, \
+       though the end is announced again, and of no open one"
+      [
+        String;
+        page 0 ~total:2 [ running 1 ~revision:2; running 2 ~revision:2 ];
+        String;
+        announced (complete 1 ~revision:3);
+        String;
+        passes "endedJobKeptMs" ~plus_ms:(-1000);
+        holds ~is_listed:true [ complete 1 ~revision:3; running 2 ~revision:2 ];
+        announced (complete 1 ~revision:3);
+        String;
+        Pass { pass = Integer 2000 };
+        holds ~is_listed:true [ running 2 ~revision:2 ];
+        pages_asked [ (0, 200) ];
+        statuses_asked [];
+      ];
+    jobs_case ~resource_id:"res-1"
+      "of one resource, asks for its open jobs and holds no other's"
+      [
+        String;
+        pages_asked ~resource:"res-1" [ (0, 200) ];
+        announced (pending 1 ~revision:1);
+        announced (pending 2 ~resource:"res-2" ~revision:1);
+        String;
+        holds ~is_listed:false [ pending 1 ~revision:1 ];
+        page 0 ~total:2 [ pending 1 ~revision:1; pending 3 ~revision:1 ];
+        String;
+        holds ~is_listed:true [ pending 1 ~revision:1; pending 3 ~revision:1 ];
+        Reopen;
+        String;
+        pages_asked ~resource:"res-1" [ (0, 200); (0, 200) ];
+      ];
+    jobs_case "disposed while it waits to ask again, asks no more"
+      [
+        String;
+        page_refused 0 ~code:"peer-unavailable"
+          "nothing answers job:list-requested";
+        String;
+        Dispose { dispose = "unit" };
+        passes "jobStatusPollMs" ~times:2.;
+        pages_asked [ (0, 200) ];
+      ];
+    jobs_case "disposed, is inert, and leaves the client's bus alone"
+      [
+        String;
+        page 0 ~total:1 [ running 1 ~revision:2 ];
+        String;
+        announced_unreadably;
+        String;
+        pages_asked [ (0, 200); (0, 200) ];
+        Dispose { dispose = "unit" };
+        page 1 ~total:2 [ running 1 ~revision:3; pending 2 ~revision:1 ];
+        announced (complete 1 ~revision:4);
+        announced_unreadably;
+        String;
+        Reopen;
+        passes "jobStatusPollMs" ~times:2.;
+        Ended { ended = [ ("unit", [ "state" ]) ] };
+        holds ~is_listed:true [ running 1 ~revision:2 ];
+        pages_asked [ (0, 200); (0, 200) ];
+        statuses_asked [];
+        Bus_destroyed { bus_destroyed = false };
+      ];
+  ]
+
 let v =
   Author.table "client" "state-units" ~stamp
     {
@@ -22,52 +872,58 @@ let v =
          before the rule; `delayMs` holds every reply that long. The client's \
          stream carries the replies and the broadcasts, never the requests it \
          sent. `made` names each unit the case builds, with what it is built \
-         from: a gather, mark or beckon unit its `resourceId`, a yield unit \
-         its `locale`, a hover dwell its `delayMs`, saying what is hovered \
-         through the client's `beckon.hover`, and a search pipeline its \
-         `debounceMs` and `initialQuery`, each the pipeline's own when the \
-         case states none, searching with the case's search, which records \
-         each query it is asked and gives its answers when a step says. The \
-         session's signals are made from nothing. `listen` names channels of \
-         the client's bus read from the moment the units are made. `steps` run \
-         in order. Driving: `say` publishes on the client's own bus, as a \
-         signal or a job event is; `deliver` gives the client a frame from the \
-         wire, as another participant's is; `answer` replies to the `nth` \
-         request sent on a channel, on `reply`, under that request's \
-         correlation id; `queueReply` queues the next response to an \
-         operation; `invoke` calls a method of the unit `of` names, with \
-         `args` by the method's parameter names; `\"settle\"` lets what is \
-         ready run, and what that makes ready, until nothing more is, and \
-         moves no time; `pass` settles, then moves the clock, letting what \
-         falls due run to its end as it does; `dispose` disposes the named \
-         unit; `answerSearch` gives the `nth` query the case's search was \
-         asked an answer: its `results`, or null for one still on its way (a \
-         query that was abandoned has nobody to give it to). Checking: \
-         `expect` states, for each named unit, what members hold now (it lets \
-         nothing run first); `sent` lists every request sent on a channel so \
-         far, or gives their `count`; `nothingSent` says no request was sent; \
-         `heard` lists exactly what the `listen` channels carried since the \
-         units were made or since the last `heard`, once what is ready has \
-         run; `ended` names members whose readers have ended; `busDestroyed` \
-         says whether the client's bus has ended; `searched` lists every query \
-         the case's search has been asked so far. A duration is milliseconds, \
-         or `{\"timing\": <a name of definitions/tables/client/timing.ml>}` \
-         with `times` and `plusMs` to scale and move it. Values are as the \
-         wire writes them, compared exactly: a state holding a wire model is \
+         from: a gather, mark or beckon unit its `resourceId`, a jobs unit the \
+         `resourceId` of the one resource it is of, or nothing where it is of \
+         the knowledge base, a yield unit its `locale`, a hover dwell its \
+         `delayMs`, saying what is hovered through the client's \
+         `beckon.hover`, and a search pipeline its `debounceMs` and \
+         `initialQuery`, each the pipeline's own when the case states none, \
+         searching with the case's search, which records each query it is \
+         asked and gives its answers when a step says. The session's signals \
+         are made from nothing. `listen` names channels of the client's bus \
+         read from the moment the units are made. `steps` run in order. \
+         Driving: `say` publishes on the client's own bus, as a signal or a \
+         job event is; `deliver` gives the client a frame from the wire, as \
+         another participant's is; `answer` replies to the `nth` request sent \
+         on a channel, on `reply`, under that request's correlation id; \
+         `queueReply` queues the next response to an operation; `invoke` calls \
+         a method of the unit `of` names, with `args` by the method's \
+         parameter names; `\"settle\"` lets what is ready run, and what that \
+         makes ready, until nothing more is, and moves no time; `pass` \
+         settles, then moves the clock, letting what falls due run to its end \
+         as it does; `reopen` drops the client's stream and lets it open \
+         again, moving the clock by however long that client waits first, \
+         which over a transport of the test's own may be no time, so no case \
+         has anything fall due meanwhile; `dispose` disposes the named unit; \
+         `answerSearch` gives the `nth` query the case's search was asked an \
+         answer: its `results`, or null for one still on its way (a query that \
+         was abandoned has nobody to give it to). Checking: `expect` states, \
+         for each named unit, what members hold now (it lets nothing run \
+         first); `sent` lists every request sent on a channel so far, or gives \
+         their `count`; `nothingSent` says no request was sent; `heard` lists \
+         exactly what the `listen` channels carried since the units were made \
+         or since the last `heard`, once what is ready has run; `ended` names \
+         members whose readers have ended; `busDestroyed` says whether the \
+         client's bus has ended; `searched` lists every query the case's \
+         search has been asked so far. A duration is milliseconds, or \
+         `{\"timing\": <a name of definitions/tables/client/timing.ml>}` with \
+         `times` and `plusMs` to scale and move it. Values are as the wire \
+         writes them, compared exactly: a state holding a wire model is \
          written as the wire writes it, ids are strings, none is null, and a \
          search pipeline's state is `{\"results\": […], \"isSearching\": …}`. \
          Two forms compare less: `{\"$has\": {…}}` matches an object holding \
-         at least those members, and a state holding an error is written \
-         `{\"code\": …}`, `{\"message\": …}` or both, and compared on those; a \
-         case states a message only where the wire wrote it, never one an SDK \
-         or its test double writes. `{\"$fixture\": name}` is the table's \
-         fixture of that name. A `heard` entry gives the frame's `channel`, \
-         its `payload` and its `correlationId`, which is absent when the frame \
-         carries none, or `{\"sent\": <channel>, \"nth\": <n>}` for the id a \
-         request carried. What a case cannot state stays a test of the SDK's \
-         own: the axioms, which each SDK's harness checks, and how often a \
-         state wakes its readers, which differs by language. The notices the \
-         session's signals raise are client types: \
+         at least those members, and an error, whether it is all a state holds \
+         or a member of what it holds, is written `{\"code\": …}`, \
+         `{\"message\": …}` or both, and compared on those; a case states a \
+         message only where the wire wrote it, never one an SDK or its test \
+         double writes. `{\"$fixture\": name}` is the table's fixture of that \
+         name. A `heard` entry gives the frame's `channel`, its `payload` and \
+         its `correlationId`, which is absent when the frame carries none, or \
+         `{\"sent\": <channel>, \"nth\": <n>}` for the id a request carried. \
+         What a case cannot state stays a test of the SDK's own: the axioms, \
+         which each SDK's harness checks, and how often a state wakes its \
+         readers, which differs by language. The notices the session's signals \
+         raise are client types: \
          definitions/schemas/client/types/session_ended.ml, \
          definitions/schemas/client/types/permission_denied.ml and \
          definitions/schemas/client/types/kb_identity_conflict.ml. \
@@ -75,10 +931,11 @@ let v =
          where each SDK declares them. The compiler holds each `expect` to \
          definitions/tables/client/surface.ml: each value a unit's member \
          holds is what the member's `gives` says, and null only where the \
-         member may hold nothing. Nothing holds this table yet to the bus \
-         registry or the timing table: that each channel a case names is the \
-         bus registry's and that each `timing` is a name of the timing table, \
-         no check reads.";
+         member may hold nothing. It holds each `queueReply` and `answer` to \
+         the bus registry: what they answer is an operation's request, and \
+         what they give is what the reply's channel carries. That any other \
+         channel a case names is the bus registry's, and each `timing` a name \
+         of the timing table, no check reads yet.";
       fixtures =
         {
           context =
@@ -3083,6 +3940,7 @@ let v =
                                 ( "userId",
                                   `String "did:web:example.org:users:alice" );
                                 ("created", `String "2026-10-01T00:00:00.000Z");
+                                ("revision", `Int 3);
                                 ("retryCount", `Int 0);
                                 ("maxRetries", `Int 0);
                               ] );
@@ -3204,6 +4062,7 @@ let v =
                                 ( "userId",
                                   `String "did:web:example.org:users:alice" );
                                 ("created", `String "2026-10-01T00:00:00.000Z");
+                                ("revision", `Int 3);
                                 ("retryCount", `Int 0);
                                 ("maxRetries", `Int 0);
                               ] );
@@ -4779,6 +5638,7 @@ let v =
                                 ( "userId",
                                   `String "did:web:example.org:users:alice" );
                                 ("created", `String "2026-10-01T00:00:00.000Z");
+                                ("revision", `Int 3);
                                 ("retryCount", `Int 0);
                                 ("maxRetries", `Int 1);
                               ] );
@@ -6768,5 +7628,6 @@ let v =
                   };
               ];
           };
-        ];
+        ]
+        @ jobs_cases;
     }

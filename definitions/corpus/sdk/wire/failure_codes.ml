@@ -385,7 +385,12 @@ let v =
                   [
                     ("channel", `String "browse:resource-failed");
                     ("correlationId", `Assoc [ ("$var", `String "cid5") ]);
-                    ("payload", `Assoc [ ("message", `String "it went wrong") ]);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("message", `String "the answer is too large");
+                          ("code", `String "too-large");
+                        ] );
                   ];
               turned_away = None;
             };
@@ -393,7 +398,7 @@ let v =
             {
               settles = "asked5";
               returns = None;
-              fails = Some (`Assoc [ ("code", `String "bus.rejected") ]);
+              fails = Some (`Assoc [ ("code", `String "bus.too-large") ]);
               abandoned = None;
             };
           Driver
@@ -445,14 +450,9 @@ let v =
                   [
                     ("channel", `String "browse:resource-failed");
                     ("correlationId", `Assoc [ ("$var", `String "cid6") ]);
-                    ( "payload",
-                      `Assoc
-                        [
-                          ("message", `String "a code from the future");
-                          ("code", `String "not-invented-yet");
-                        ] );
+                    ("payload", `Assoc [ ("message", `String "it went wrong") ]);
                   ];
-              turned_away = Some (Object { read_without = [ "code" ] });
+              turned_away = None;
             };
           Settles
             {
@@ -510,13 +510,78 @@ let v =
                   [
                     ("channel", `String "browse:resource-failed");
                     ("correlationId", `Assoc [ ("$var", `String "cid7") ]);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("message", `String "a code from the future");
+                          ("code", `String "not-invented-yet");
+                        ] );
+                  ];
+              turned_away = Some (Object { read_without = [ "code" ] });
+            };
+          Settles
+            {
+              settles = "asked7";
+              returns = None;
+              fails = Some (`Assoc [ ("code", `String "bus.rejected") ]);
+              abandoned = None;
+            };
+          Driver
+            {
+              driver = "request";
+              with_ =
+                Some
+                  [
+                    ("operation", `String "browse:resource-requested");
+                    ( "payload",
+                      `Assoc
+                        [ ("resourceId", `Assoc [ ("$var", `String "r1") ]) ] );
+                    ("timeoutMs", `Int 10000);
+                  ];
+              returns = None;
+              fails = None;
+              as_ = Some "asked8";
+            };
+          Wire
+            {
+              wire = "POST /bus/emit";
+              at = None;
+              status = Some 202;
+              params = None;
+              body =
+                Some
+                  (`Assoc
+                     [
+                       ("channel", `String "browse:resource-requested");
+                       ( "payload",
+                         `Assoc
+                           [ ("resourceId", `Assoc [ ("$var", `String "r1") ]) ]
+                       );
+                       ("correlationId", `Assoc [ ("$var", `String "cid8") ]);
+                       ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                     ]);
+              token = None;
+              headers = None;
+              answer = None;
+              as_ = None;
+              follows = None;
+              waited = None;
+            };
+          Backend
+            {
+              backend = Emit;
+              with_ =
+                Some
+                  [
+                    ("channel", `String "browse:resource-failed");
+                    ("correlationId", `Assoc [ ("$var", `String "cid8") ]);
                     ("payload", `Assoc [ ("code", `String "not-found") ]);
                   ];
               turned_away = Some String;
             };
           Settles
             {
-              settles = "asked7";
+              settles = "asked8";
               returns = None;
               fails = Some (`Assoc [ ("code", `String "error") ]);
               abandoned = None;

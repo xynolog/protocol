@@ -8,14 +8,11 @@ open Xynolog_conformance
 open Support
 open Case
 
-(* [status] is a Job in the state [word]: the schema, whose variants are
-   closed, says which fields that state has. *)
-let is_job what word status =
-  Check.equal
-    (what ^ "'s refusals as a Job")
-    (`List [])
-    (`List (List.map str (Protocol.against "Job" status)));
-  Check.equal (what ^ "'s state") (str word) (Check.at status [ "status" ])
+(* [answer] states the code the dispatcher's refusal [name] has, or none. *)
+let has_code_of name answer =
+  member_is "the reply's code"
+    (Option.map (fun code -> str (D.code_word code)) (D.refusal name).code)
+    (D.code_of answer)
 
 let unknown w =
   let answer = D.status (D.person w "reader") (Fresh.job_id ()) in
@@ -24,11 +21,7 @@ let unknown w =
   member_is "the reply's message"
     (Some (str (D.refusal_text "job-not-found")))
     (D.message_of answer);
-  member_is "the reply's code"
-    (Option.map
-       (fun code -> str (D.code_word code))
-       (D.refusal "job-not-found").code)
-    (D.code_of answer)
+  has_code_of "job-not-found" answer
 
 let every_state w =
   let creator = D.person w "creator" in
@@ -40,6 +33,7 @@ let every_state w =
       ("id", str pending_id);
       ("type", str "mark");
       ("userId", str creator.did);
+      ("revision", `Int 1);
       ("retryCount", `Int 0);
       ("maxRetries", max_retries "mark");
     ]
@@ -219,7 +213,7 @@ let page_too_large w =
   let refused = asked count in
   Check.equal "the reply's channel" (str "job:list-failed")
     (str refused.channel);
-  member_is "the reply's code" None (D.code_of refused);
+  has_code_of "list-too-large" refused;
   let said = D.text refused.payload [ "message" ] in
   let bytes =
     match

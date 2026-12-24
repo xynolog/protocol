@@ -281,6 +281,10 @@ repairs a drop by asking:
 - **A job's follower** asks for the job's status when the job has been
   silent ([JOBS.md](./JOBS.md#following-a-job)).
   *Held by `sdk/live/job-across-drop`, `sdk/live/job-failed-unheard`, `sdk/live/job-cancelled-unheard`.*
+- **A client that follows every job** lists the open jobs again when its
+  stream reopens, and asks for the status of each it held that the list lacks
+  ([JOBS.md](./JOBS.md#following-every-job)).
+  *Held by `definitions/tables/client/state_units.ml`.*
 - **A follower of the record**, a service that keeps a projection of the
   record (the Weaver's graph, the Smelter's vector index), reads the record
   by position. The record is a set of logs, one for each resource and

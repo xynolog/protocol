@@ -9,9 +9,9 @@ open Case
 let tick = 300
 let stale = 1_500
 
-let tick_announces w =
+let tick_wakes w =
   let job_id = mark (D.person w "creator") [ motivation "highlighting" ] in
-  ignore (D.announced ~n:3 ~timeout:5.0 w job_id : Bus_stream.frame)
+  ignore (D.woken ~n:3 ~timeout:5.0 w job_id : Bus_stream.frame)
 
 (* The error and failure class the sweep concludes a job with. *)
 let presumed_dead w =
@@ -41,13 +41,15 @@ let swept w (r : D.running) job_type ~will_retry =
 
 let silent_requeued w =
   let r = D.running ~job:(D.Mark [ motivation "commenting" ]) w in
-  let announced = List.length (D.announcements w r.ref.job_id) in
-  ignore
-    (D.until_status ~timeout:10.0 r.creator r.ref.job_id
-       "the sweep to re-queue the job" "pending"
-      : Yojson.Safe.t);
+  let woken = List.length (D.wake_ups w r.ref.job_id) in
+  let status =
+    D.until_status ~timeout:10.0 r.creator r.ref.job_id
+      "the sweep to re-queue the job" "pending"
+  in
   swept w r "mark" ~will_retry:true;
-  ignore (D.announced ~n:(announced + 1) w r.ref.job_id : Bus_stream.frame);
+  Check.equal "the job announced" status
+    (D.announced w r.ref.job_id "re-queued" (revision_is 3));
+  ignore (D.woken ~n:(woken + 1) w r.ref.job_id : Bus_stream.frame);
   let retried = D.claimed r.worker [ D.marks "commenting" ] in
   Check.equal "the retry's count" (`Int 1)
     (Check.at retried [ "metadata"; "retryCount" ]);
@@ -63,7 +65,9 @@ let silent_failed w =
   Check.equal "the job's error" error (Check.at status [ "error" ]);
   Check.equal "the job's failure class" failure_class
     (Check.at status [ "failureClass" ]);
-  swept w r "yield" ~will_retry:false
+  swept w r "yield" ~will_retry:false;
+  Check.equal "the job announced" status
+    (D.announced w r.ref.job_id "failed" (revision_is 3))
 
 (* A request to stop is no sign that the worker lives. It is asked for well
    inside the stale window, and the job is swept before a window has passed
@@ -208,28 +212,47 @@ let kept_inside w =
     (str (D.status_now finished.creator finished.ref.job_id));
   is_unreadable finished.creator id
 
-let throttle w =
+let progress_is what percentage job =
+  Check.equal what (`Int percentage) (Check.at job [ "progress"; "percentage" ])
+
+(* The job's revision counts its writes, so the third report is the second
+   written only if the one between them never is. *)
+let latest_kept w =
   let r = D.running w in
-  let percentage () =
-    Protocol.at
-      (D.status_of r.creator r.ref.job_id)
-      [ "progress"; "percentage" ]
+  let job_id = r.ref.job_id in
+  let written revision percentage =
+    progress_is
+      (Printf.sprintf "the progress at revision %d" revision)
+      percentage
+      (D.announced w job_id "with its progress" (revision_is revision))
   in
-  let polled n =
-    Run.eventually (Printf.sprintf "the progress to show %d" n) 1.0 (fun () ->
-        match percentage () with
-        | Some (`Int p) when p = n -> Some ()
-        | Some (`Float p) when p = float_of_int n -> Some ()
-        | _ -> None)
-  in
-  D.report_progress r.worker r.ref (`Int 10);
-  polled 10;
-  D.report_progress r.worker r.ref (`Int 20);
+  let report percentage = D.report_progress r.worker r.ref (`Int percentage) in
+  report 10;
+  written 3 10;
+  report 20;
   D.settle ();
-  member_is "the progress written" (Some (`Int 10)) (percentage ());
+  report 30;
+  D.settle ();
+  progress_is "the progress while two reports wait" 10
+    (D.status_of r.creator job_id);
+  written 4 30;
+  D.complete r.worker r.ref
+
+let waiting_dropped w =
+  let r = D.running w in
+  let job_id = r.ref.job_id in
+  D.report_progress r.worker r.ref (`Int 10);
+  ignore
+    (D.announced w job_id "with its progress" (revision_is 3) : Yojson.Safe.t);
+  D.report_progress r.worker r.ref (`Int 90);
+  D.settle ();
+  D.fail r.worker r.ref "the model timed out";
+  ignore (D.announced w job_id "put back" (revision_is 4) : Yojson.Safe.t);
+  let again = D.claimed r.worker [ D.marks "highlighting" ] in
   D.settle ~seconds:(D.timing w "progressWriteIntervalMs") ();
-  D.report_progress r.worker r.ref (`Int 30);
-  polled 30
+  Check.equal "the next attempt, still as it was claimed" again
+    (D.status_of r.creator job_id);
+  D.complete r.worker (D.ref_of again)
 
 let tests implementations =
   with_dispatcher implementations
@@ -239,18 +262,19 @@ let tests implementations =
         ("staleRunningMs", stale);
         ("progressWriteIntervalMs", 100);
       ]
-    "the re-announce tick and the dead-worker sweep"
+    "the wake-up tick and the dead-worker sweep"
     [
-      case "announces an unclaimed pending job again at every tick"
-        tick_announces;
+      case "wakes workers for an unclaimed pending job again at every tick"
+        tick_wakes;
       case
         "re-queues a job whose worker went silent, when its budget allows: \
-         concluded as retried, announced again, and claimed with one retry \
-         counted"
+         concluded as retried, announced, workers woken for it again, and \
+         claimed with one retry counted"
         silent_requeued;
       case
         "fails a silent job with no budget left, saying its worker is presumed \
-         dead, classes it transient, and concludes it as not retried"
+         dead, classes it transient, concludes it as not retried, and \
+         announces it"
         silent_failed;
       case
         "sweeps a silent job on time though its cancellation is asked for \
@@ -280,11 +304,15 @@ let tests implementations =
       "retention, inside the window"
       [ case "keeps a finished job, and a record it cannot read" kept_inside ]
   @ with_dispatcher implementations
-      ~timing:[ ("progressWriteIntervalMs", 2_000) ]
-      "the progress throttle"
+      ~timing:[ ("progressWriteIntervalMs", 3_000) ]
+      "how often progress is written"
       [
         case
-          "drops a report arriving inside the window after the last one \
-           written, and writes the next one outside it"
-          throttle;
+          "writes the first report at once and, of those that come too soon \
+           after it, the last, when the interval has passed"
+          latest_kept;
+        case
+          "drops a report still waiting when its attempt ends, and does not \
+           write it on the next"
+          waiting_dropped;
       ]

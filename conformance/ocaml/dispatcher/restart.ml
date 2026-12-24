@@ -1,7 +1,8 @@
-(* Restarts and the broker (JOBS.md § Storage, § job:queued, § Periodic
-   work): the queue outlives its dispatcher, a restarted dispatcher
-   announces the pending jobs it receives, and the dispatcher rides out its
-   broker going away and coming back. *)
+(* Restarts, the broker and the gateway (JOBS.md § Storage, § job:queued,
+   § job:announce, § Periodic work): the queue outlives its dispatcher, a
+   restarted dispatcher wakes workers for the pending jobs it receives and
+   says how each job it receives stands, and the dispatcher rides out its
+   broker and its gateway going away and coming back. *)
 
 open Xynolog_conformance
 open Support
@@ -21,16 +22,62 @@ let with_timing changes document =
     (fun d (name, ms) -> Edit.set_at [ "timing"; name ] (`Int ms) d)
     document changes
 
-let announces_at_once w =
+let stop (w : D.t) = ignore (Dispatcher.stop w.dispatcher : int option)
+
+(* Start the dispatcher after one that has stopped, longer after than the
+   acknowledgement window: the broker delivers it every job that one held as
+   soon as it connects. *)
+let start_next w =
+  D.settle ~seconds:(2.0 *. D.timing w "ackWaitMs") ();
+  D.restart_dispatcher w
+
+let wakes_at_once w =
   let creator = D.person w "creator" in
   let job_id = mark creator [ motivation "commenting" ] in
-  ignore (D.announced w job_id : Bus_stream.frame);
-  ignore (Dispatcher.stop w.dispatcher : int option);
-  (* Longer than the acknowledgement window: the broker delivers the job to
-     the next dispatcher as soon as it connects. *)
-  D.settle ~seconds:(2.0 *. D.timing w "ackWaitMs") ();
-  D.restart_dispatcher w;
-  ignore (D.announced ~n:2 ~timeout:5.0 w job_id : Bus_stream.frame)
+  ignore (D.woken w job_id : Bus_stream.frame);
+  stop w;
+  start_next w;
+  ignore (D.woken ~n:2 ~timeout:5.0 w job_id : Bus_stream.frame)
+
+let announces_unfinished w =
+  let r = D.running w in
+  let waiting = mark r.creator [ motivation "assessing" ] in
+  let jobs = [ (r.ref.job_id, 2); (waiting, 1) ] in
+  List.iter
+    (fun (job_id, revision) ->
+      ignore
+        (D.announced w job_id "as it stands" (revision_is revision)
+          : Yojson.Safe.t))
+    jobs;
+  stop w;
+  let heard =
+    List.map (fun (job_id, _) -> List.length (D.announcements w job_id)) jobs
+  in
+  start_next w;
+  List.iter2
+    (fun (job_id, _) before ->
+      let again =
+        Run.eventually (job_id ^ " to be announced again") 10.0 (fun () ->
+            List.nth_opt (D.announcements w job_id) before)
+      in
+      Check.equal "the job announced again, as its status is answered"
+        (D.status_of r.creator job_id)
+        again)
+    jobs heard;
+  D.complete r.worker r.ref
+
+let announces_unannounced_end w =
+  let r = D.running w in
+  let job_id = r.ref.job_id in
+  let ended = revision_is 3 in
+  D.refusing_announcements w (fun refused ->
+      D.complete r.worker r.ref;
+      refused job_id "complete" ended;
+      stop w);
+  Check.that "nobody has heard of the end"
+    (not (List.exists ended (D.announcements w job_id)));
+  start_next w;
+  is_job "the job announced" "complete" (D.announced w job_id "complete" ended)
 
 let keeps_every_job w =
   let r = D.running w in
@@ -123,17 +170,35 @@ let other_credentials w =
   D.restart_dispatcher w;
   ignore (mark creator highlighting : string)
 
+(* Nothing but the sweep changes a job while the dispatcher hears nobody. *)
+let gateway_outage w =
+  let r = D.running ~job:D.Yield w in
+  let back = ref Ptime.epoch in
+  D.without_gateway w (fun () ->
+      D.settle ~seconds:(2.0 *. D.timing w "staleRunningMs") ();
+      back := Ptime_clock.now ());
+  let job = D.announced w r.ref.job_id "failed" (revision_is 3) in
+  is_job "the job announced" "failed" job;
+  Check.that "the job ended while the gateway was away"
+    (Ptime.is_earlier (moment job [ "completedAt" ]) ~than:!back)
+
 let tests implementations =
   (* The acknowledgement window is short so the broker hands a stopped
      dispatcher's deliveries to the next within the case; the tick is long,
-     so an announcement inside the case is never the tick's. *)
-  with_dispatcher implementations
+     so a wake-up inside the case is never the tick's. *)
+  with_dispatcher implementations ~proxied:true
     ~timing:[ ("ackWaitMs", 1_000) ]
     "a restarted dispatcher"
     [
       case
-        "announces the pending jobs it receives at once, not at its first tick"
-        announces_at_once;
+        "wakes workers for the pending jobs it receives at once, not at its \
+         first tick"
+        wakes_at_once;
+      case "announces again each job that has not ended" announces_unfinished;
+      case
+        "announces the end of a job that the one before it wrote and could not \
+         announce"
+        announces_unannounced_end;
       case
         "keeps every job: a pending job is claimable, and a finished one still \
          reads back"
@@ -161,4 +226,14 @@ let tests implementations =
           "is not recovered from: jobs are refused rather than accepted and \
            lost"
           other_credentials;
+      ]
+  @ with_dispatcher implementations ~proxied:true
+      ~timing:
+        [ ("ackWaitMs", 1_000); ("tickMs", 300); ("staleRunningMs", 1_000) ]
+      "the dispatcher's gateway going away"
+      [
+        case
+          "is ridden out: a job that ends meanwhile is announced once the \
+           gateway is back"
+          gateway_outage;
       ]

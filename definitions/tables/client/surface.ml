@@ -4045,8 +4045,8 @@ let v =
                       {
                         why =
                           Some
-                            "a yield job is announced with what it is asked to \
-                             make, and without its context";
+                            "workers are woken for a yield job with what it is \
+                             asked to make, and without its context";
                         args = `Assoc [];
                         sends =
                           `Assoc
@@ -4070,8 +4070,8 @@ let v =
                       {
                         why =
                           Some
-                            "a mark job is announced with its parameters, its \
-                             motivation among them";
+                            "workers are woken for a mark job with its \
+                             parameters, its motivation among them";
                         args = `Assoc [];
                         sends =
                           `Assoc
@@ -4220,6 +4220,61 @@ let v =
                                 `String "did:web:example.org:users:alice" );
                               ( "cancelledBy",
                                 `String "did:web:example.org:users:alice" );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                    ];
+                };
+                {
+                  method_ = "announce";
+                  shape = Events;
+                  via = Observes { observes = "job:announce" };
+                  parameters = [];
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref Definitions_schemas.Job_announcement.v;
+                           type_arguments = None;
+                         });
+                  cases =
+                    [
+                      {
+                        why = None;
+                        args = `Assoc [];
+                        sends =
+                          `Assoc
+                            [
+                              ( "job",
+                                `Assoc
+                                  [
+                                    ("status", `String "pending");
+                                    ( "metadata",
+                                      `Assoc
+                                        [
+                                          ("id", `String "job-1");
+                                          ("type", `String "mark");
+                                          ( "userId",
+                                            `String
+                                              "did:web:example.org:users:alice"
+                                          );
+                                          ( "created",
+                                            `String "2026-10-01T00:00:00.000Z"
+                                          );
+                                          ("revision", `Int 1);
+                                          ("retryCount", `Int 0);
+                                          ("maxRetries", `Int 1);
+                                        ] );
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("resourceId", `String "res-1");
+                                          ("motivation", `String "highlighting");
+                                        ] );
+                                  ] );
                             ];
                         answers = None;
                         then_ = None;
@@ -7076,6 +7131,54 @@ let v =
                 };
               ];
           };
+          {
+            unit = "jobs";
+            docs =
+              "Every job of a knowledge base, or of one of its resources, \
+               whoever asked for it: each open one, and each whose end it \
+               learned of within `endedJobKeptMs`. It lists the open jobs each \
+               time its client's stream opens, and takes each change of a job \
+               as the dispatcher announces it (contract/JOBS.md § Following \
+               every job). It starts no job and cancels none.";
+            made =
+              [
+                ("ocaml", "Jobs");
+                ("csharp", "JobsStateUnit");
+                ("typescript", "JobsStateUnit");
+                ("rust", "JobsStateUnit");
+                ("python", "JobsStateUnit");
+                ("go", "JobsStateUnit");
+                ("kotlin", "JobsStateUnit");
+                ("swift", "JobsStateUnit");
+                ("haskell", "JobsStateUnit");
+              ];
+            made_by =
+              [
+                ("typescript", "createJobsStateUnit");
+                ("go", "NewJobsStateUnit");
+                ("haskell", "newJobsStateUnit");
+              ];
+            type_parameters = None;
+            members =
+              [
+                {
+                  member = "state";
+                  gives =
+                    Watched
+                      {
+                        schema =
+                          Some
+                            (Reference
+                               {
+                                 ref =
+                                   Author.ref Definitions_schemas.Jobs_state.v;
+                                 type_arguments = None;
+                               });
+                        absent = None;
+                      };
+                };
+              ];
+          };
         ];
       wire =
         {
@@ -7699,8 +7802,8 @@ let v =
             module_ = "jobFilter";
             docs =
               "Whether a job matches a filter: asked by the dispatcher \
-               choosing a claim's next job, and by a worker checking an \
-               announcement against its claim. Held by \
+               choosing a claim's next job, and by a worker checking a \
+               `job:queued` against its claim. Held by \
                definitions/tables/jobs/filter_cases.ml.";
             members = [ Function { member = "jobMatchesFilter"; named = None } ];
           };

@@ -44,6 +44,7 @@ These are appended to the event log. Everything else on this page is transient.
 | `job:report-progress`, `job:complete`, `job:fail` | What a worker reports about a job | everyone; a consumer filters by the job's id or the resource's |
 | `job:queued` | A job is waiting to be claimed | workers |
 | `job:conclude` | The dispatcher ended a job, or an attempt, itself: a cancellation, or the dead-worker sweep | everyone; a consumer filters by the job's id or the resource's |
+| `job:announce` | How a job stands, as the queue holds it, each time it changes | everyone; a consumer filters by the job's id or the resource's |
 | `beckon:focus`, `beckon:sparkle` | Look here | everyone |
 | `browse:resource-open`, `browse:click` | Open this | everyone |
 | `browse:resource-viewed` | A viewer arrived at a resource | everyone |

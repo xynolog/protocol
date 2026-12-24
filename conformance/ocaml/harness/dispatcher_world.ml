@@ -187,8 +187,11 @@ type t = {
       (** The dispatcher's environment: its service account, the broker's
           credentials when named, and what the world was given. *)
   mutable dispatcher : Dispatcher.t;
+  proxy : Client_proxy.t option;
+      (** Between the dispatcher and its gateway, in a world made with one. *)
   observer : Bus_stream.t;
-      (** Every job:queued, job:assign and job:conclude the bus carried. *)
+      (** Every job:queued, job:assign, job:conclude and job:announce the bus
+          carried. *)
   browser_reads : (string, int) Hashtbl.t;
       (** How many times the Browser was asked each vocabulary read. *)
   unfinished : (string, unit) Hashtbl.t;
@@ -515,9 +518,11 @@ let start_browser t vocabulary =
    [vocabulary] is what the Browser answers; None runs no Browser, so the
    Archivist is absent. [credentials] are what the queue's broker admits
    alone, handed to the dispatcher by the variables its document names.
-   [env] is more of its environment. *)
+   [env] is more of its environment. [proxied] puts a proxy between the
+   dispatcher and its gateway, for [refusing_announcements] and
+   [without_gateway]. *)
 let start ~gateway ~command ?(timing = []) ?(vocabulary = Some vocabulary)
-    ?credentials ?(env = []) () =
+    ?credentials ?(env = []) ?(proxied = false) () =
   let secret = Fresh.hex 24 in
   let world =
     World.create ~command:gateway
@@ -532,6 +537,12 @@ let start ~gateway ~command ?(timing = []) ?(vocabulary = Some vocabulary)
       In_process
   in
   let broker = Nats.start_broker ?credentials () in
+  let proxy =
+    if proxied then Some (Client_proxy.start (World.origin world)) else None
+  in
+  let reached_at =
+    match proxy with Some proxy -> proxy.origin | None -> World.origin world
+  in
   let user_env = "QUEUE_USER" and password_env = "QUEUE_PASSWORD" in
   let env =
     [
@@ -548,7 +559,7 @@ let start ~gateway ~command ?(timing = []) ?(vocabulary = Some vocabulary)
     `Assoc
       [
         ("kb", World.served world);
-        ("gatewayUrl", `String (World.origin world));
+        ("gatewayUrl", `String reached_at);
         ("identity", `Assoc [ ("issuer", `String world.issuer.origin) ]);
         ( "queue",
           `Assoc
@@ -584,7 +595,7 @@ let start ~gateway ~command ?(timing = []) ?(vocabulary = Some vocabulary)
   let observer =
     World.subscribe ~standing:true world observer_token
       (Bus_stream.subscribe_body ~client_id:(Fresh.uuid ())
-         ~global:[ "job:queued"; "job:assign"; "job:conclude" ]
+         ~global:[ "job:queued"; "job:assign"; "job:conclude"; "job:announce" ]
          ())
   in
   Bus_stream.hold_to_registry observer;
@@ -597,6 +608,7 @@ let start ~gateway ~command ?(timing = []) ?(vocabulary = Some vocabulary)
       broker;
       env;
       dispatcher;
+      proxy;
       observer;
       browser_reads = Hashtbl.create 2;
       unfinished = Hashtbl.create 64;
@@ -646,27 +658,90 @@ let frames_of t channel job_id =
       Protocol.at f.payload [ "jobId" ] = Some (`String job_id))
     (Bus_stream.frames ~channel t.observer)
 
-(* The job:queued announcements of [job_id] so far. *)
-let announcements t job_id = frames_of t "job:queued" job_id
+(* The times workers were woken for [job_id] so far: its job:queued frames. *)
+let wake_ups t job_id = frames_of t "job:queued" job_id
 
 let nth_of t channel what ?(n = 1) ?(timeout = 10.0) job_id =
   Run.eventually (Printf.sprintf "%s %d of %s" what n job_id) timeout (fun () ->
       List.nth_opt (frames_of t channel job_id) (n - 1))
 
-(* Wait for the [n]th announcement of [job_id]. *)
-let announced ?n ?timeout t job_id =
-  nth_of t "job:queued" "announcement" ?n ?timeout job_id
+(* Wait until workers are woken for [job_id] the [n]th time. *)
+let woken ?n ?timeout t job_id =
+  nth_of t "job:queued" "wake-up" ?n ?timeout job_id
 
 (* Wait for the job:assign recording the [n]th claim of [job_id]. *)
 let assigned ?n ?timeout t job_id =
   nth_of t "job:assign" "assignment" ?n ?timeout job_id
 
-(* The job:conclude announcements of [job_id] so far. *)
+(* The job:conclude frames of [job_id] so far. *)
 let conclusions t job_id = frames_of t "job:conclude" job_id
 
 (* Wait for the [n]th job:conclude of [job_id]. *)
 let concluded ?n ?timeout t job_id =
   nth_of t "job:conclude" "conclusion" ?n ?timeout job_id
+
+(* The job as each job:announce of [job_id] so far says it stands, in the
+   order they were heard. *)
+let announcements t job_id =
+  List.filter_map
+    (fun (f : Bus_stream.frame) ->
+      let job = Check.at f.payload [ "job" ] in
+      if id_of job = job_id then Some job else None)
+    (Bus_stream.frames ~channel:"job:announce" t.observer)
+
+(* Wait until [job_id] is announced as [holds] accepts it. *)
+let announced ?(timeout = 10.0) t job_id what holds =
+  Run.eventually (Printf.sprintf "%s to be announced %s" job_id what) timeout
+    (fun () -> List.find_opt holds (announcements t job_id))
+
+let proxy_of t =
+  match t.proxy with
+  | Some proxy -> proxy
+  | None -> failwith "this world's dispatcher reaches its gateway itself"
+
+(* Have the gateway refuse every job:announce the dispatcher emits while
+   [body] runs, in the words it refuses one who may not emit it. [body] is
+   given what waits until [job_id] has been announced, and refused, as
+   [holds] accepts it. The world is one made [~proxied:true]. *)
+let refusing_announcements t body =
+  let proxy = proxy_of t in
+  let announced (r : Client_proxy.request) =
+    match r.json with
+    | Some json
+      when Protocol.at json [ "channel" ] = Some (`String "job:announce") ->
+        Protocol.at json [ "payload"; "job" ]
+    | _ -> None
+  in
+  let refusal =
+    Serve.json_reply 403
+      (`Assoc
+         [
+           ( "error",
+             `String
+               (Protocol.message_text "emit-forbidden"
+                  ~fill:
+                    [
+                      ("role", Protocol.service_role ());
+                      ("channel", "job:announce");
+                    ]) );
+         ])
+  in
+  let refusing = ref true in
+  Client_proxy.answer proxy
+    (fun r -> !refusing && announced r <> None)
+    refusal max_int;
+  Fun.protect ~finally:(fun () -> refusing := false) @@ fun () ->
+  body (fun job_id what holds ->
+      ignore
+        (Client_proxy.next proxy
+           (Printf.sprintf "%s to be announced %s, and refused" job_id what)
+           (fun r ->
+             r.status = Some refusal.status
+             &&
+             match announced r with
+             | Some job -> id_of job = job_id && holds job
+             | None -> false)
+          : Client_proxy.request))
 
 let start_again t document =
   t.dispatcher <- Dispatcher.start { t.dispatcher.launch with document };
@@ -683,6 +758,16 @@ let restart_dispatcher ?(change = Fun.id) t =
 let crash_and_restart ?(change = Fun.id) t =
   Dispatcher.crash t.dispatcher;
   start_again t (change (settings t))
+
+(* Keep the dispatcher from its gateway while [body] runs, though everyone
+   else still reaches it: every connection it holds is ended, and every new
+   one refused. Then wait until it answers on the bus again. The world is one
+   made [~proxied:true]. *)
+let without_gateway t body =
+  let proxy = proxy_of t in
+  Client_proxy.down proxy;
+  Fun.protect ~finally:(fun () -> Client_proxy.up proxy) body;
+  answering t
 
 (* Cancel every pending job a case of this world created, each by its id, so
    that no case's jobs are claimable by the next: a claim names jobs by what
@@ -704,5 +789,6 @@ let output t = Process.output t.dispatcher.process
 
 let close t =
   ignore (Dispatcher.stop t.dispatcher : int option);
+  Option.iter Client_proxy.close t.proxy;
   World.close t.world;
   Nats.stop_broker t.broker

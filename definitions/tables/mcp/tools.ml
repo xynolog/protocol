@@ -1057,6 +1057,8 @@ let v =
             "Events a follower reads: a delegating tool follows them itself." );
           ( "job.conclude",
             "Events a follower reads: a delegating tool follows them itself." );
+          ( "job.announce",
+            "Each change of every job, as it happens: a tool answers once." );
           ("job.list", "Not yet asked for.");
           ( "job.pollUntilComplete",
             "A delegating tool follows its job, and job_status reads one once."

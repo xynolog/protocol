@@ -503,6 +503,8 @@ let v =
               ( "JobQueuedEvent",
                 Author.ref Definitions_schemas.Job_queued_event.v );
               ("JobConclusion", Author.ref Definitions_schemas.Job_conclusion.v);
+              ( "JobAnnouncement",
+                Author.ref Definitions_schemas.Job_announcement.v );
               ( "CancelledJobConclusion",
                 Author.ref Definitions_schemas.Cancelled_job_conclusion.v );
               ( "FailedJobConclusion",

@@ -281,6 +281,7 @@ let queued ?(metadata = []) kb job_type params =
       ("type", str job_type);
       ("userId", str (World.person_did kb.world "requester"));
       ("created", str "2026-01-01T00:00:00.000Z");
+      ("revision", `Int 2);
       ("retryCount", `Int 0);
       ("maxRetries", `Int 3);
     ]

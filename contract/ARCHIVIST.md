@@ -437,7 +437,7 @@ jobType, annotationId?}`; `job:assigned` `{jobId, jobType, resourceId, holder, r
 `{jobId, jobType, annotationId?, error, attempt?, failureClass?, willRetry?, durability?}`;
 `job:cancelled` `{jobId, jobType, requester, cancelledBy?}`.
 
-**`job:conclude`** is the dispatcher's, for an end no worker announced
+**`job:conclude`** is the dispatcher's, for an end no worker's frame states
 ([JOBS.md](JOBS.md#jobconclude)). One whose `outcome` is `cancelled` is recorded as `job:cancelled`,
 with no `cancelledBy` when it has none; one whose `outcome` is `failed`, the dead-worker sweep's, as
 `job:failed` `{jobId, jobType, attempt, error, failureClass, willRetry}`.

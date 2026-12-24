@@ -28,6 +28,14 @@ let v =
                ~description:
                  "When the job was created, as an ISO 8601 timestamp."
                ~type_:[ String ] () );
+           ( "revision",
+             Author.schema
+               ~description:
+                 "How many times the job has been written: 1 when it is \
+                  created, and one more at every write after. Of two copies of \
+                  a job, the one with the higher revision is the later, \
+                  whichever arrived last."
+               ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991. () );
            ( "retryCount",
              Author.schema ~type_:[ Integer ] ~minimum:0.
                ~maximum:9007199254740991. () );
@@ -58,5 +66,13 @@ let v =
                () );
          ]
        ~required:
-         [ "id"; "type"; "userId"; "created"; "retryCount"; "maxRetries" ]
+         [
+           "id";
+           "type";
+           "userId";
+           "created";
+           "revision";
+           "retryCount";
+           "maxRetries";
+         ]
        ~additional_properties:(Boolean_schema false) ())

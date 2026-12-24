@@ -101,7 +101,7 @@ let v =
           {
             name = "job-not-found";
             operation = "job:status-requested";
-            code = None;
+            code = Some Not_found;
             situation =
               "A `job:status-requested` naming a job the queue holds no record \
                of: never created, or deleted by retention.";
@@ -110,7 +110,7 @@ let v =
           {
             name = "list-too-large";
             operation = "job:list-requested";
-            code = None;
+            code = Some Too_large;
             situation =
               "A `job:list-requested` whose reply's JSON is larger than a bus \
                message may be: `{bytes}` is its size in bytes, and \

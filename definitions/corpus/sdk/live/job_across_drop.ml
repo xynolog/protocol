@@ -181,6 +181,7 @@ let v =
                                         `Assoc [ ("$var", `String "client") ] );
                                       ( "created",
                                         `String "2026-01-01T00:00:00.000Z" );
+                                      ("revision", `Int 3);
                                       ("retryCount", `Int 0);
                                       ("maxRetries", `Int 1);
                                     ] );

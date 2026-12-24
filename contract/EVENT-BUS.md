@@ -171,7 +171,7 @@ Two declarations make this work, and together they rule out a whole bug class (a
 - **The reply-shape standard.** Every reply carries the request's `correlationId` on its envelope, and its payload is one of three shapes:
   - `{ response: T }` — success with data → resolves to `T`.
   - `{}` — success, no data → resolves to `void`.
-  - `CommandError` — failure → rejects with `BusRequestError` whose `code` is the failure's own `CommandError.code` promoted to the client vocabulary (`bus.not-found`, `bus.peer-unavailable`, `bus.unauthorized`, `bus.none-pending`), or `bus.rejected` when the failure carries none, per the [SDK error model](https://github.com/xynolog/docs/blob/main/builder/Usage.md#error-handling).
+  - `CommandError` — failure → rejects with `BusRequestError` whose `code` is the failure's own `CommandError.code` promoted to the client vocabulary (`bus.not-found`, `bus.peer-unavailable`, `bus.unauthorized`, `bus.none-pending`, `bus.too-large`), or `bus.rejected` when the failure carries none, per the [SDK error model](https://github.com/xynolog/docs/blob/main/builder/Usage.md#error-handling).
 
   `request` reads `e.response`, so **every reply handler must carry the request's `correlationId` onto its reply's envelope and put its data under `response`** — a reply without the id hangs the caller until `bus.timeout`. The uniformity is exactly what lets the return type be derived from the registry instead of hand-annotated.
 
@@ -211,7 +211,7 @@ Which discipline a channel has is declared, not computed: the registry gives eac
 
 **A channel has one audience.** A channel delivered on both the global subscription and a scoped one would arrive twice, with different ids, and be duplicated on the client's bus. One declaration per channel makes that unrepresentable, and an invariant test (`BRIDGED_CHANNELS ∩ RESOURCE_SCOPED_CHANNELS === ∅`) backstops it.
 
-`job:complete`, `job:fail` and `job:conclude` are delivered to everyone and carry no scope. The caller that dispatched a job filters by its `jobId`, and a viewer filters the same stream by `resourceId`, so a client that is both receives each once.
+`job:complete`, `job:fail`, `job:conclude` and `job:announce` are delivered to everyone and carry no scope. The caller that dispatched a job filters by the job's id, and a viewer filters the same stream by the resource's, so a client that is both receives each once.
 
 Per-caller progress and search results are *not* scoped — they're correlation-shaped replies that publish globally and the caller filters by `correlationId`. Resource scoping is for genuine multi-participant fan-out: events that *every* viewer of a resource should see.
 
@@ -418,11 +418,12 @@ progress class: an operation's reply arrives once, and work that reports as it
 goes is a job rather than a longer request. `job:create` is an
 operation — one request, one correlated `job:created` reply carrying a
 `jobId` — and that exchange is over. What the worker reports after it
-(`job:report-progress`, `job:complete`, `job:fail`), and what the dispatcher
-concludes itself (`job:conclude`), is a **global broadcast carrying no
+(`job:report-progress`, `job:complete`, `job:fail`), what the dispatcher
+concludes itself (`job:conclude`), and how it says each job stands
+(`job:announce`), is a **global broadcast carrying no
 `correlationId`**, which consumers filter by domain key: a
-dispatching caller by `jobId` (it awaited one job), a resource viewer by
-`resourceId` (it wants anything happening to what it shows). (`job:start`
+dispatching caller by the job's id (it awaited one job), a resource viewer by
+the resource's (it wants anything happening to what it shows). (`job:start`
 carries no `correlationId` either, but is `audience: declared`: it reaches the
 Stower, whose `job:started` reaches the resource's viewers.) So job progress
 is not an operation reply that the `delivery` axis failed to classify. It is a
