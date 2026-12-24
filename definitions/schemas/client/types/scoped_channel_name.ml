@@ -24,5 +24,6 @@ let v =
            String_literal "job:assigned";
            String_literal "job:completed";
            String_literal "job:failed";
+           String_literal "job:cancelled";
          ]
        ())

@@ -15,7 +15,8 @@ let v =
              Author.schema
                ~description:
                  "True when the queue acted on the job; false when the job is \
-                  unknown or already over."
+                  unknown, is over, or left the state it was found in before \
+                  the queue could act."
                ~type_:[ Boolean ] () );
          ]
        ~required:[ "cancelled" ] ())

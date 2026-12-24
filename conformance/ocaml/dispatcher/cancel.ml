@@ -1,7 +1,8 @@
 (* Cancellation (JOBS.md § job:cancel-requested, § job:cancel,
-   § Cancellation): the dispatcher cancels the pending job a request names;
-   a running job is its worker's to stop, which it confirms with
-   job:cancel. *)
+   § job:conclude, § Cancellation): the dispatcher cancels the pending job a
+   request names; a running job is its worker's to stop, which it confirms
+   with job:cancel. Either way the record keeps who asked, and the
+   cancellation is announced. *)
 
 open Xynolog_conformance
 open Support
@@ -16,24 +17,45 @@ let unknown w =
   Check.equal "the reply's channel" (str "job:cancel-ok") (str answer.channel);
   Check.that "it answers false" (not (D.cancelled answer))
 
+(* A mark job's cancellation, announced: who created it and who asked. *)
+let cancellation job_id resource_id (creator : D.client) by =
+  [
+    ("jobId", str job_id);
+    ("jobType", str "mark");
+    ("resourceId", str resource_id);
+    ("outcome", str "cancelled");
+    ("requester", str creator.did);
+    ("cancelledBy", str by);
+  ]
+
 let pending w =
   let creator = D.person w "creator" in
-  let job_id = mark creator [ motivation "highlighting" ] in
+  let canceller = D.person w "canceller" in
+  let resource_id = D.resource_id () in
+  let job_id = mark ~resource_id creator [ motivation "highlighting" ] in
   Check.that "it answers true"
-    (D.cancelled (D.cancel_request creator (named job_id)));
+    (D.cancelled (D.cancel_request canceller (named job_id)));
+  concluded w job_id (cancellation job_id resource_id creator canceller.did);
   let status = D.status_of creator job_id in
   Check.equal "the job's status" (str "cancelled") (str (D.status_word status));
+  Check.equal "who cancelled it" (str canceller.did)
+    (Check.at status [ "cancelledBy" ]);
   has "the status" status [ "completedAt" ];
   lacks "the status" status [ "startedAt" ];
   declined "a later claim's code" (D.claim (D.worker w "late") (D.every_job ()))
 
 let running w =
   let r = D.running ~job:(D.Mark [ motivation "commenting" ]) w in
+  let first = D.person w "first" and second = D.person w "second" in
   Check.that "it answers true"
-    (D.cancelled (D.cancel_request r.creator (named r.ref.job_id)));
-  D.settle ();
-  Check.equal "the job's status" (str "running")
-    (str (D.status_now r.creator r.ref.job_id))
+    (D.cancelled (D.cancel_request first (named r.ref.job_id)));
+  Check.that "it answers a second request true"
+    (D.cancelled (D.cancel_request second (named r.ref.job_id)));
+  unconcluded w r.ref.job_id;
+  let status = D.status_of r.creator r.ref.job_id in
+  Check.equal "the job's status" (str "running") (str (D.status_word status));
+  Check.equal "who asked first" (str first.did)
+    (Check.at status [ "cancelRequestedBy" ])
 
 let finished w =
   let r = D.running w in
@@ -45,8 +67,10 @@ let finished w =
       : Yojson.Safe.t);
   Check.that "it answers false"
     (not (D.cancelled (D.cancel_request r.creator (named r.ref.job_id))));
-  Check.equal "the job's status" (str "complete")
-    (str (D.status_now r.creator r.ref.job_id))
+  unconcluded w r.ref.job_id;
+  let status = D.status_of r.creator r.ref.job_id in
+  Check.equal "the job's status" (str "complete") (str (D.status_word status));
+  lacks "the status" status [ "cancelledBy" ]
 
 let only_named w =
   let creator = D.person w "creator" in
@@ -77,13 +101,42 @@ let by_id_only w =
   Check.equal "the job's status" (str "pending")
     (str (D.status_now creator pending))
 
+(* A linking job's cancellation, announced. *)
+let stopped (r : D.running) by =
+  [
+    ("jobId", str r.ref.job_id);
+    ("jobType", str "mark");
+    ("resourceId", Check.at r.job [ "params"; "resourceId" ]);
+    ("outcome", str "cancelled");
+    ("requester", str r.creator.did);
+    ("cancelledBy", str by);
+  ]
+
 let worker_stopped w =
   let r = D.running ~job:linking w in
   D.cancel r.worker r.ref;
+  concluded w r.ref.job_id (stopped r r.worker.did);
   let status =
     D.until_status r.creator r.ref.job_id "the job to be cancelled" "cancelled"
   in
-  has "the status" status [ "completedAt" ]
+  has "the status" status [ "completedAt" ];
+  Check.equal "who cancelled it" (str r.worker.did)
+    (Check.at status [ "cancelledBy" ])
+
+let asked_stopped w =
+  let r = D.running ~job:linking w in
+  let canceller = D.person w "canceller" in
+  Check.that "it answers true"
+    (D.cancelled (D.cancel_request canceller (named r.ref.job_id)));
+  D.settle ();
+  D.cancel r.worker r.ref;
+  concluded w r.ref.job_id (stopped r canceller.did);
+  let status =
+    D.until_status r.creator r.ref.job_id "the job to be cancelled" "cancelled"
+  in
+  Check.equal "who cancelled it" (str canceller.did)
+    (Check.at status [ "cancelledBy" ]);
+  lacks "the status" status [ "cancelRequestedBy" ]
 
 let finished_stays w =
   let r = D.running ~job:linking w in
@@ -94,7 +147,7 @@ let finished_stays w =
     (D.until_status r.creator r.ref.job_id "the job to fail" "failed"
       : Yojson.Safe.t);
   D.cancel r.worker r.ref;
-  D.settle ();
+  unconcluded w r.ref.job_id;
   Check.equal "the job's status" (str "failed")
     (str (D.status_now r.creator r.ref.job_id))
 
@@ -103,14 +156,16 @@ let tests implementations =
     [
       case "answers false for a job it does not know" unknown;
       case
-        "cancels a pending job named by id: answered true, recorded, and never \
-         claimable after"
+        "cancels a pending job named by id: answered true, recorded with who \
+         asked, announced, and never claimable after"
         pending;
       case
         "leaves a running job named by id to its worker, and answers true: it \
-         is accepted, not stopped"
+         is accepted, not stopped, and the record keeps who asked first"
         running;
-      case "answers false for a finished job, and leaves it as it was" finished;
+      case
+        "answers false for a finished job, and leaves it as it was, unannounced"
+        finished;
       case
         "cancels the job a request names and no other, of its type or of \
          another"
@@ -122,6 +177,13 @@ let tests implementations =
     ]
   @ with_dispatcher implementations "job:cancel"
       [
-        case "cancels the running job its worker stopped" worker_stopped;
-        case "leaves a finished job as it was" finished_stays;
+        case
+          "cancels the running job its worker stopped, by the worker when no \
+           one asked, and announces it"
+          worker_stopped;
+        case
+          "cancels the running job its worker stopped as asked, by who asked, \
+           and announces it"
+          asked_stopped;
+        case "leaves a finished job as it was, unannounced" finished_stays;
       ]

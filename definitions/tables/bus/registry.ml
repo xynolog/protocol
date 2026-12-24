@@ -175,6 +175,7 @@ let v =
               "job:assigned";
               "job:completed";
               "job:failed";
+              "job:cancelled";
               "job:start";
               "job:assign";
               "job:report-progress";
@@ -184,6 +185,7 @@ let v =
               "job:queued";
               "job:cancel-requested";
               "job:cancel";
+              "job:conclude";
               "job:limits-requested";
               "job:limits-result";
               "job:limits-failed";
@@ -365,6 +367,7 @@ let v =
               "job:assigned";
               "job:completed";
               "job:failed";
+              "job:cancelled";
               "job:start";
               "job:assign";
               "job:report-progress";
@@ -374,6 +377,7 @@ let v =
               "job:queued";
               "job:cancel-requested";
               "job:cancel";
+              "job:conclude";
               "job:limits-requested";
               "job:limits-result";
               "job:limits-failed";
@@ -2176,6 +2180,17 @@ let v =
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
+          Stored_event
+            {
+              channel = "job:cancelled";
+              event = "job:cancelled";
+              payload = "JobCancelledPayload";
+              enriched = None;
+              system = None;
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
           Schema
             {
               channel = "job:start";
@@ -2249,6 +2264,14 @@ let v =
               channel = "job:cancel";
               schema = "JobCancelCommand";
               validate = Some "JobCancelCommand";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:conclude";
+              schema = "JobConclusion";
+              validate = Some "JobConclusion";
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
@@ -3228,6 +3251,7 @@ let v =
               "job:complete";
               "job:fail";
               "job:queued";
+              "job:conclude";
               "smelt:settled";
               "frame:entity-type-added";
               "frame:tag-schema-added";
@@ -3257,6 +3281,7 @@ let v =
               "job:assigned";
               "job:completed";
               "job:failed";
+              "job:cancelled";
               "mark:body-update-failed";
               "principal:profiled";
             ];
@@ -3288,6 +3313,7 @@ let v =
               "job:report-progress";
               "job:complete";
               "job:fail";
+              "job:conclude";
               "smelt:settled";
               "frame:entity-type-added";
               "frame:tag-schema-added";
@@ -3319,6 +3345,7 @@ let v =
               "job:assigned";
               "job:completed";
               "job:failed";
+              "job:cancelled";
             ];
           declared =
             [
@@ -3530,8 +3557,10 @@ let v =
                     "job:assigned";
                     "job:completed";
                     "job:failed";
+                    "job:cancelled";
                     "job:assign";
                     "job:queued";
+                    "job:conclude";
                     "weave:applied";
                     "smelt:settled";
                   ];

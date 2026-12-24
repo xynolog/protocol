@@ -188,7 +188,7 @@ type t = {
           credentials when named, and what the world was given. *)
   mutable dispatcher : Dispatcher.t;
   observer : Bus_stream.t;
-      (** Every job:queued and job:assign the bus carried. *)
+      (** Every job:queued, job:assign and job:conclude the bus carried. *)
   browser_reads : (string, int) Hashtbl.t;
       (** How many times the Browser was asked each vocabulary read. *)
   unfinished : (string, unit) Hashtbl.t;
@@ -563,7 +563,7 @@ let start ~gateway ~command ?(timing = []) ?(vocabulary = Some vocabulary)
   let observer =
     World.subscribe ~standing:true world observer_token
       (Bus_stream.subscribe_body ~client_id:(Fresh.uuid ())
-         ~global:[ "job:queued"; "job:assign" ]
+         ~global:[ "job:queued"; "job:assign"; "job:conclude" ]
          ())
   in
   Bus_stream.hold_to_registry observer;
@@ -639,6 +639,13 @@ let announced ?n ?timeout t job_id =
 (* Wait for the job:assign recording the [n]th claim of [job_id]. *)
 let assigned ?n ?timeout t job_id =
   nth_of t "job:assign" "assignment" ?n ?timeout job_id
+
+(* The job:conclude announcements of [job_id] so far. *)
+let conclusions t job_id = frames_of t "job:conclude" job_id
+
+(* Wait for the [n]th job:conclude of [job_id]. *)
+let concluded ?n ?timeout t job_id =
+  nth_of t "job:conclude" "conclusion" ?n ?timeout job_id
 
 let start_again t document =
   t.dispatcher <- Dispatcher.start { t.dispatcher.launch with document };

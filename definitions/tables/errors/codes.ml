@@ -179,14 +179,14 @@ let v =
                 code = "job.failed";
                 docs =
                   "The job failed and will not be tried again: the failure its \
-                   worker reported, or the one its status states.";
+                   worker reported, the one the dispatcher's `job:conclude` \
+                   carries, or the one its status states.";
               };
               {
                 code = "job.cancelled";
                 docs =
-                  "The job was cancelled before it ended, as its status \
-                   states. Nothing announces a cancellation: its follower \
-                   learns of it when it asks for the job's status.";
+                  "The job was cancelled before it ended, as the dispatcher's \
+                   `job:conclude` or its status states.";
               };
               {
                 code = "job.stalled";

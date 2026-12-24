@@ -13,6 +13,32 @@ let tick_announces w =
   let job_id = mark (D.person w "creator") [ motivation "highlighting" ] in
   ignore (D.announced ~n:3 ~timeout:5.0 w job_id : Bus_stream.frame)
 
+(* The error and failure class the sweep concludes a job with. *)
+let presumed_dead w =
+  let presumed = D.error_row "presumed-dead" in
+  ( str
+      (Protocol.fill_template presumed.error
+         [ ("minutes", D.shortest (D.timing w "staleRunningMs" /. 60.0)) ]),
+    str
+      (Xynolog_protocol.Tables.Dispatcher_messages.failure_class_value
+         presumed.failure_class) )
+
+(* Wait for the sweep's conclusion of [r]'s first attempt. *)
+let swept w (r : D.running) job_type ~will_retry =
+  let error, failure_class = presumed_dead w in
+  concluded w r.ref.job_id
+    [
+      ("jobId", str r.ref.job_id);
+      ("jobType", str job_type);
+      ("resourceId", Check.at r.job [ "params"; "resourceId" ]);
+      ("outcome", str "failed");
+      ("requester", str r.creator.did);
+      ("attempt", `Int 1);
+      ("error", error);
+      ("failureClass", failure_class);
+      ("willRetry", `Bool will_retry);
+    ]
+
 let silent_requeued w =
   let r = D.running ~job:(D.Mark [ motivation "commenting" ]) w in
   let announced = List.length (D.announcements w r.ref.job_id) in
@@ -20,6 +46,7 @@ let silent_requeued w =
     (D.until_status ~timeout:10.0 r.creator r.ref.job_id
        "the sweep to re-queue the job" "pending"
       : Yojson.Safe.t);
+  swept w r "mark" ~will_retry:true;
   ignore (D.announced ~n:(announced + 1) w r.ref.job_id : Bus_stream.frame);
   let retried = D.claimed r.worker [ D.marks "commenting" ] in
   Check.equal "the retry's count" (`Int 1)
@@ -32,17 +59,30 @@ let silent_failed w =
     D.until_status ~timeout:10.0 r.creator r.ref.job_id
       "the sweep to fail the job" "failed"
   in
-  let presumed = D.error_row "presumed-dead" in
-  Check.equal "the job's error"
-    (str
-       (Protocol.fill_template presumed.error
-          [ ("minutes", D.shortest (D.timing w "staleRunningMs" /. 60.0)) ]))
-    (Check.at status [ "error" ]);
-  Check.equal "the job's failure class"
-    (str
-       (Xynolog_protocol.Tables.Dispatcher_messages.failure_class_value
-          presumed.failure_class))
-    (Check.at status [ "failureClass" ])
+  let error, failure_class = presumed_dead w in
+  Check.equal "the job's error" error (Check.at status [ "error" ]);
+  Check.equal "the job's failure class" failure_class
+    (Check.at status [ "failureClass" ]);
+  swept w r "yield" ~will_retry:false
+
+(* A request to stop is no sign that the worker lives. It is asked for well
+   inside the stale window, and the job is swept before a window has passed
+   since: a dispatcher that took the request for a sign would wait one out.
+   The sweep ages a job by a time of day it stored, so this reads the clock
+   that tells it, and not the steady one. *)
+let request_keeps_nothing w =
+  let r = D.running ~job:D.Yield w in
+  D.settle ~seconds:1.0 ();
+  let asked = Run.now () in
+  Check.that "the request is accepted"
+    (D.cancelled
+       (D.cancel_request r.creator (`Assoc [ ("jobId", str r.ref.job_id) ])));
+  swept w r "yield" ~will_retry:false;
+  let waited = 1000.0 *. (Run.now () -. asked) in
+  Check.that
+    (Printf.sprintf "the sweep came %.0f ms after the request, under %d" waited
+       stale)
+    (waited < float_of_int stale)
 
 (* Keep [r]'s worker signalling with [signal] every 400 ms for twice the
    stale window: the job stays running. *)
@@ -153,12 +193,17 @@ let tests implementations =
         tick_announces;
       case
         "re-queues a job whose worker went silent, when its budget allows: \
-         announced again, and claimed with one retry counted"
+         concluded as retried, announced again, and claimed with one retry \
+         counted"
         silent_requeued;
       case
         "fails a silent job with no budget left, saying its worker is presumed \
-         dead, and classes it transient"
+         dead, classes it transient, and concludes it as not retried"
         silent_failed;
+      case
+        "sweeps a silent job on time though its cancellation is asked for \
+         meanwhile"
+        request_keeps_nothing;
       case "leaves alone a job whose worker keeps reporting progress"
         progress_keeps;
       case "leaves alone a job whose worker keeps checkpointing"

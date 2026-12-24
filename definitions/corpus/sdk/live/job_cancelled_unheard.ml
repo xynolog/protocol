@@ -1,0 +1,161 @@
+open Xynolog_protocol_schema
+open Xynolog_protocol.Corpus.Case
+
+let v =
+  Author.case Places.Live "job-cancelled-unheard"
+    {
+      about =
+        "a job cancelled while its follower's stream did not carry the \
+         job:conclude that announced it: the follower, hearing nothing for \
+         jobSilenceMs, asks for the job's status, and a status of cancelled \
+         ends it, under the code every SDK reports it by";
+      source =
+        "contract/JOBS.md § Following a job; \
+         definitions/tables/client/timing.ml jobSilenceMs, jobStatusPollMs; \
+         definitions/tables/errors/codes.ml job";
+      planes = None;
+      tier = Some Parity;
+      telemetry = None;
+      steps =
+        [
+          Backend
+            {
+              backend = Listen;
+              with_ =
+                Some
+                  [
+                    ( "channels",
+                      `List
+                        [ `String "job:create"; `String "job:status-requested" ]
+                    );
+                  ];
+              turned_away = None;
+            };
+          Driver
+            {
+              driver = "open";
+              with_ =
+                Some
+                  [
+                    ( "timing",
+                      `Assoc
+                        [
+                          ("busRequestTimeoutMs", `Int 5000);
+                          ("invalidationWindowMs", `Int 100);
+                          ("reconnectMs", `Int 50);
+                          ("lazyRemoveMs", `Int 50);
+                          ("lingerMs", `Int 50);
+                          ("jobSilenceMs", `Int 500);
+                          ("jobStatusPollMs", `Int 60000);
+                        ] );
+                  ];
+              returns = None;
+              fails = None;
+              as_ = None;
+            };
+          State { state = Open };
+          Driver
+            {
+              driver = "markDelegate";
+              with_ =
+                Some
+                  [
+                    ("observer", `String "job");
+                    ("resource", `Assoc [ ("$var", `String "r1") ]);
+                    ("params", `Assoc [ ("motivation", `String "highlighting") ]);
+                  ];
+              returns = None;
+              fails = None;
+              as_ = None;
+            };
+          Bus_fetch
+            {
+              fetch = "job:create";
+              payload =
+                Some
+                  (`Assoc
+                     [
+                       ("jobType", `String "mark");
+                       ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                       ( "params",
+                         `Assoc [ ("motivation", `String "highlighting") ] );
+                     ]);
+              as_ = "c1";
+            };
+          Backend
+            {
+              backend = Emit;
+              with_ =
+                Some
+                  [
+                    ("channel", `String "job:created");
+                    ("correlationId", `Assoc [ ("$var", `String "c1") ]);
+                    ( "payload",
+                      `Assoc
+                        [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ]
+                    );
+                  ];
+              turned_away = None;
+            };
+          Bus_fetch
+            {
+              fetch = "job:status-requested";
+              payload = Some (`Assoc [ ("jobId", `String "job-1") ]);
+              as_ = "s1";
+            };
+          Backend
+            {
+              backend = Emit;
+              with_ =
+                Some
+                  [
+                    ("channel", `String "job:status-result");
+                    ("correlationId", `Assoc [ ("$var", `String "s1") ]);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ( "response",
+                            `Assoc
+                              [
+                                ("status", `String "cancelled");
+                                ( "metadata",
+                                  `Assoc
+                                    [
+                                      ("id", `String "job-1");
+                                      ("type", `String "mark");
+                                      ( "userId",
+                                        `Assoc [ ("$var", `String "client") ] );
+                                      ( "created",
+                                        `String "2026-01-01T00:00:00.000Z" );
+                                      ("retryCount", `Int 0);
+                                      ("maxRetries", `Int 1);
+                                    ] );
+                                ( "params",
+                                  `Assoc
+                                    [
+                                      ( "resourceId",
+                                        `Assoc [ ("$var", `String "r1") ] );
+                                      ("motivation", `String "highlighting");
+                                    ] );
+                                ( "completedAt",
+                                  `String "2026-01-01T00:00:05.000Z" );
+                                ( "cancelledBy",
+                                  `Assoc [ ("$var", `String "client") ] );
+                              ] );
+                        ] );
+                  ];
+              turned_away = None;
+            };
+          Reaches
+            {
+              reaches = "job";
+              state =
+                `Assoc
+                  [
+                    ("status", `String "failed");
+                    ("error", `Assoc [ ("code", `String "job.cancelled") ]);
+                  ];
+            };
+          Quiet { quiet = 300 };
+        ];
+    }

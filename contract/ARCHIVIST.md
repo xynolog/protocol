@@ -198,7 +198,7 @@ number. An event type not in this table changes nothing else.
 | `mark:entity-tag-removed` | It is removed |
 | `mark:archived` | `archived` becomes `true`. The storage-uri entry stays |
 | `mark:unarchived` | `archived` becomes `false` |
-| `job:started`, `job:assigned`, `job:completed`, `job:failed` | Nothing but the three counters above |
+| `job:started`, `job:assigned`, `job:completed`, `job:failed`, `job:cancelled` | Nothing but the three counters above |
 | `frame:entity-type-added` | `entitytypes.json` gains the payload's `entityType`, once, and is sorted |
 | `frame:tag-schema-added` | `tagschemas.json` gains the payload's `schema`, in place of one with the same `id` if it holds one, and is sorted by `id` |
 | `principal:profiled` | `profiles.json` records the sender's DID as `{name, since}`: the payload's `name` and the event's timestamp |
@@ -305,6 +305,7 @@ and why. A failure that cannot be sent is logged.
 | `job:assign` | none | none | `job:assigned` |
 | `job:complete` | none | none | `job:completed` |
 | `job:fail` | none | none | `job:failed` |
+| `job:conclude` | none | none | `job:cancelled`, or `job:failed` |
 
 A failure reply is `{message}`, the reason in words. [`definitions/tables/archivist/messages.ml`](../definitions/tables/archivist/messages.ml) states the words of each refusal this document quotes, of each error its HTTP surface answers with, and of each message it logs that a reader relies on; `<channel>` in a refusal is the command's channel. Commands on one channel are handled one at a
 time, in the order they arrive; commands on different channels are not ordered against each other.
@@ -405,11 +406,17 @@ recorded.
 **`principal:profile`** records the sender's name in the `__system__` stream, unless it is the name the
 stream last recorded for them.
 
-**`job:start`**, **`job:assign`**, **`job:complete`** and **`job:fail`** record the lifecycle of a
-job in the stream of the resource it runs on. Payloads: `job:started` `{jobId, jobType,
-annotationId?}`; `job:assigned` `{jobId, jobType, resourceId, holder, requester}`; `job:completed`
-`{jobId, jobType, annotationId?, result, attempt?, durability?}`; `job:failed` `{jobId, jobType,
-annotationId?, error, attempt?, failureClass?, willRetry?, durability?}`.
+**`job:start`**, **`job:assign`**, **`job:complete`**, **`job:fail`** and **`job:conclude`** record
+the lifecycle of a job in the stream of the resource it runs on. Payloads: `job:started` `{jobId,
+jobType, annotationId?}`; `job:assigned` `{jobId, jobType, resourceId, holder, requester}`;
+`job:completed` `{jobId, jobType, annotationId?, result, attempt?, durability?}`; `job:failed`
+`{jobId, jobType, annotationId?, error, attempt?, failureClass?, willRetry?, durability?}`;
+`job:cancelled` `{jobId, jobType, requester, cancelledBy}`.
+
+**`job:conclude`** is the dispatcher's, for an end no worker announced
+([JOBS.md](JOBS.md#jobconclude)). One whose `outcome` is `cancelled` is recorded as `job:cancelled`;
+one whose `outcome` is `failed`, the dead-worker sweep's, as `job:failed` `{jobId, jobType, attempt,
+error, failureClass, willRetry}`.
 
 A completion is its verb's. A `job:complete` whose `jobType` is not the one the stream records for
 that job, in the first `job:assigned` or `job:started` that names it, is not recorded: the

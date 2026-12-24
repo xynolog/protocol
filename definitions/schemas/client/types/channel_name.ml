@@ -159,6 +159,7 @@ let v =
            String_literal "job:assigned";
            String_literal "job:completed";
            String_literal "job:failed";
+           String_literal "job:cancelled";
            String_literal "job:start";
            String_literal "job:assign";
            String_literal "job:report-progress";
@@ -168,6 +169,7 @@ let v =
            String_literal "job:queued";
            String_literal "job:cancel-requested";
            String_literal "job:cancel";
+           String_literal "job:conclude";
            String_literal "job:limits-requested";
            String_literal "job:limits-result";
            String_literal "job:limits-failed";

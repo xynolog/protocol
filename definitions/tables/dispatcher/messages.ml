@@ -88,6 +88,17 @@ let v =
             message = "job:claim missing _userId (gateway injection)";
           };
           {
+            name = "cancel-without-user";
+            operation = "job:cancel-requested";
+            code = None;
+            situation =
+              "A `job:cancel-requested` with no `_userId`, checked before the \
+               queue is consulted: a cancellation names who asked for it. The \
+               gateway stamps `_userId` on every frame it accepts, so only a \
+               frame that reached the bus around it is refused so.";
+            message = "job:cancel-requested missing _userId (gateway injection)";
+          };
+          {
             name = "job-not-found";
             operation = "job:status-requested";
             code = None;
