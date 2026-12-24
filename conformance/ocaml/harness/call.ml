@@ -38,7 +38,9 @@ let parsed_lexically text =
    back corrupted. So the harness's client is cohttp's codecs on a socket of
    its own, as its server is: [exchange] answers the response's head and its
    body, a chunk at a time, as cohttp's reader decodes it. *)
-let exchange ~sw ?(headers = []) ?body meth url =
+
+(* Send a request whole: the connection its answer comes on. *)
+let sent ~sw ?(headers = []) ?body meth url =
   let uri = Uri.of_string url in
   (* An IPv6 host, bare: getaddrinfo takes it so, and a Host header in
      brackets. *)
@@ -85,6 +87,10 @@ let exchange ~sw ?(headers = []) ?body meth url =
       Wire.Request_io.write ~flush:true
         (fun writer -> Option.iter (Wire.Request_io.write_body writer) body)
         request output);
+  socket
+
+let exchange ~sw ?headers ?body meth url =
+  let socket = sent ~sw ?headers ?body meth url in
   let input = Eio.Buf_read.of_flow ~max_size:max_int socket in
   match Wire.Response_io.read input with
   | `Ok response ->
@@ -131,6 +137,12 @@ let call ?token ?json ?body ?(headers = []) origin meth path =
     text;
     json = parsed text;
   }
+
+(* Send a request whole, and close its connection on whatever answers it. *)
+let send_and_leave ~headers ~body origin meth path =
+  Eio.Switch.run @@ fun sw ->
+  ignore
+    (sent ~sw ~headers ~body meth (origin ^ path) : _ Eio.Net.stream_socket)
 
 (* A call that may find nothing listening: None then. *)
 let reach ?token origin meth path =

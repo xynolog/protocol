@@ -32,9 +32,9 @@ let main program =
 
 exception Timed_out of string
 
-(* Poll [probe] until it answers, every 25 ms, or fail after [timeout]
-   seconds naming [what]. *)
-let eventually what timeout probe =
+(* Poll [probe] until it answers, after each [every] seconds, or fail after
+   [timeout] seconds naming [what]. *)
+let eventually ?(every = 0.025) what timeout probe =
   let deadline = now () +. timeout in
   let rec poll () =
     match probe () with
@@ -46,7 +46,7 @@ let eventually what timeout probe =
                (Printf.sprintf "timed out after %g s waiting for %s" timeout
                   what))
         else (
-          sleep 0.025;
+          sleep every;
           poll ())
   in
   poll ()

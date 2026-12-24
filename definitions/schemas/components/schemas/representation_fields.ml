@@ -13,8 +13,9 @@ let properties =
       Author.schema
         ~description:
           "Where the file goes in the working tree (file://...). No part of \
-           its path begins with a `.`, and no other file is there, whether a \
-           resource holds it or not."
+           its path begins with a `.`, unless it is `.` alone. No other file \
+           is there, and no resource holds one there, by whatever name of the \
+           place, though the file be gone."
         ~type_:[ String ] () );
     ( "language",
       Author.schema ~description:"IETF BCP 47 language tag (e.g., en, es-ES)."
