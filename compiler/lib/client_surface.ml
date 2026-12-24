@@ -9,9 +9,9 @@
    resolving with nothing; any other shape gives a value. An [events] method
    returns the schema bus/registry.json states for the channel it observes.
 
-   And what a caller did it with: a method whose request may state an
-   instrument (bus/registry.json's [instrument]) takes one, which a caller may
-   leave unsaid, and no other method sent as a request does.
+   And what a caller did it with: a method whose request or emit may state an
+   instrument (bus/registry.json's [instrument]) takes one, last, which a
+   caller may leave unsaid, and no other method sent as either does.
 
    And each module constant's [names]: each of [repliesOf] is an operation of
    bus/registry.json, by its request, and each of [channels] a channel it

@@ -566,6 +566,7 @@ let payloads ~read_json schema =
   and allowed schema json =
     let own name = Yojson.Safe.Util.member name json in
     match (own "allOf", own "oneOf", own "type", own "properties") with
+    | _ when own "anyOf" <> `Null -> raise (Unread schema)
     | `List parts, `Null, `Null, `Null ->
         List.fold_left
           (fun together part ->
@@ -600,17 +601,20 @@ let instruments ~read_json (reg : R.t) =
     Printf.ksprintf (fun message -> Some { Decode.file; pointer; message }) fmt
   in
   let { R.field; takes; takes_none; _ } = reg.instrument in
+  (* Of each channel that carries a schema: the schema, whether a payload is
+     held to it, and what it allows. *)
   let read =
     List.map
       (function
-        | R.Schema { channel; validate = Some schema; _ } ->
-            (channel, Some (schema, payloads ~read_json schema))
+        | R.Schema { channel; schema; validate; _ } ->
+            ( channel,
+              Some (schema, validate <> None, payloads ~read_json schema) )
         | c -> (name c, None))
       reg.channels
   in
   let payloads channel =
     match List.assoc_opt channel read with
-    | Some (Some (_, Ok payloads)) -> payloads
+    | Some (Some (_, _, Ok payloads)) -> payloads
     | _ -> []
   in
   let names_emitter channel =
@@ -667,13 +671,13 @@ let instruments ~read_json (reg : R.t) =
   in
   let disagrees (which, at, channel) =
     match List.assoc_opt channel read with
-    | Some None ->
+    | Some (None | Some (_, false, _)) ->
         Option.to_list
           (refused at
              "instrument.%s names %S, which has no validate schema: nothing \
               holds its payload to that"
              (side which) channel)
-    | Some (Some (_, Ok payloads)) ->
+    | Some (Some (_, true, Ok payloads)) ->
         List.filter_map
           (fun (schema, members) ->
             match (which, List.assoc_opt field members) with
@@ -690,7 +694,7 @@ let instruments ~read_json (reg : R.t) =
                   channel schema field
             | `Takes, Some _ | `None, None -> None)
           payloads
-    | Some (Some (_, Error _)) | None -> []
+    | Some (Some (_, true, Error _)) | None -> []
   in
   let unsaid channel =
     if
@@ -706,12 +710,12 @@ let instruments ~read_json (reg : R.t) =
   in
   let unread (i, (channel, payload)) =
     match payload with
-    | Some (schema, Error component) ->
+    | Some (schema, _, Error component) ->
         refused
-          (Printf.sprintf "/channels/%d/validate" i)
-          "%S validates against %s, and whether that names an emitter or an \
-           instrument can't be told: %s is no object, no allOf of objects and \
-           no oneOf of them"
+          (Printf.sprintf "/channels/%d/schema" i)
+          "%S carries %s, and whether that names an emitter or an instrument \
+           can't be told: %s is neither an object stated by its members alone, \
+           nor an allOf or a oneOf of such"
           channel schema component
     | _ -> None
   in

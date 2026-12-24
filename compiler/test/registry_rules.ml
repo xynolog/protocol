@@ -763,6 +763,18 @@ let instruments =
          "/instrument: \"demo:happened\" says nothing of an instrument: add it \
           to instrument.takes, or to the channels of a reason in \
           instrument.takesNone. There is no default.");
+    case "an emitter named where nothing holds the payload to its schema"
+      (refuses
+         (instrument
+            (fun i -> { i with takes_none = [] })
+            (channels
+               (nth 3 (function
+                 | R.Schema c -> R.Schema { c with validate = None }
+                 | c -> c))
+               base))
+         "/instrument: \"demo:happened\" says nothing of an instrument: add it \
+          to instrument.takes, or to the channels of a reason in \
+          instrument.takesNone. There is no default.");
     case "a channel that takes one and takes none"
       (refuses
          (instrument
@@ -903,9 +915,27 @@ let instruments =
              );
            ]
          base
-         "/channels/3/validate: \"demo:happened\" validates against DemoEvent, \
-          and whether that names an emitter or an instrument can't be told: \
-          DemoSent is no object, no allOf of objects and no oneOf of them");
+         "/channels/3/schema: \"demo:happened\" carries DemoEvent, and whether \
+          that names an emitter or an instrument can't be told: DemoSent is \
+          neither an object stated by its members alone, nor an allOf or a \
+          oneOf of such");
+    case "a payload with alternatives beside its members"
+      (refuses
+         ~schemas:
+           [
+             ( "DemoEvent",
+               `Assoc
+                 [
+                   ("type", `String "object");
+                   ("properties", `Assoc [ emitter ]);
+                   ("anyOf", `List [ payload [ tools ]; payload [] ]);
+                 ] );
+           ]
+         base
+         "/channels/3/schema: \"demo:happened\" carries DemoEvent, and whether \
+          that names an emitter or an instrument can't be told: DemoEvent is \
+          neither an object stated by its members alone, nor an allOf or a \
+          oneOf of such");
     case "an alternative without what its channel takes"
       (refuses
          ~schemas:

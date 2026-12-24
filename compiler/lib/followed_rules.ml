@@ -8,8 +8,9 @@
      PERSISTED_EVENT_TYPES does.
    - No signal librarian/followed.json names is a recorded event: a Librarian
      follows none.
-   - Every event weaver/fold-cases.json gives a Weaver is one the record can
-     hold: a StoredEventResponse, with the payload its channel's has. *)
+   - Every event weaver/fold-cases.json gives a Weaver is a recorded one, with
+     the payload its channel's has. Its other members are the table's own
+     schema to hold. *)
 
 module R = Tables.Bus_registry
 module Fold = Tables.Weaver_fold_cases
@@ -32,32 +33,31 @@ let unrecorded ~ids ~codes ~schema_at (registry : R.t) pointer event =
   let refusal pointer message =
     { Decode.file = fold_cases; pointer; message }
   in
-  let against component value pointer =
-    let file = "components/schemas/" ^ component ^ ".json" in
-    match schema_at { Validate.file; pointer = "" } with
-    | None -> [ refusal pointer (component ^ " is no component") ]
-    | Some schema ->
-        List.map
-          (fun (pointer, message) ->
-            refusal pointer
-              (Printf.sprintf "is not as %s has it: %s" component message))
-          (Validate.errors ids ~codes schema_at schema value pointer)
+  let own name =
+    Option.value (Decode.at_pointer ("" / name) event) ~default:`Null
   in
-  let own name = Option.value (Decode.at_pointer ("" / name) event) in
-  against "StoredEventResponse" event pointer
-  @
   match
     List.find_map
       (function
         | R.Stored_event { event = type_; payload; _ }
-          when own "type" ~default:`Null = `String type_ ->
+          when own "type" = `String type_ ->
             Some payload
         | _ -> None)
       registry.channels
   with
-  | Some payload ->
-      against payload (own "payload" ~default:`Null) (pointer / "payload")
   | None -> [ refusal (pointer / "type") "names no recorded event" ]
+  | Some component -> (
+      let pointer = pointer / "payload" in
+      let file = "components/schemas/" ^ component ^ ".json" in
+      match schema_at { Validate.file; pointer = "" } with
+      | None -> [ refusal pointer (component ^ " is no component") ]
+      | Some schema ->
+          List.map
+            (fun (pointer, message) ->
+              refusal pointer
+                (Printf.sprintf "is not as %s has it: %s" component message))
+            (Validate.errors ids ~codes schema_at schema (own "payload") pointer)
+      )
 
 let refusals ~ids ~schema_at ~(read_json : string -> Yojson.Safe.t option)
     (registry : R.t) (fold : Fold.t) =
