@@ -28,6 +28,17 @@ let rec at json = function
           Option.bind (List.assoc_opt name members) (fun value -> at value rest)
       | _ -> None)
 
+(* A resource's display, of its descriptor: the representation whose `rel`
+   says it is, wherever it is among them. *)
+let display resource =
+  List.find_opt
+    (fun representation ->
+      at representation [ "rel" ] = Some (`String "display"))
+    (match at resource [ "representations" ] with
+    | Some (`List representations) -> representations
+    | Some one -> [ one ]
+    | None -> [])
+
 let tables () = (spec ()).tables
 
 (* The members of a trace as the wire carries it: client/types/TraceCarrier's

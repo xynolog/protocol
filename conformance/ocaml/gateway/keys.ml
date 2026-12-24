@@ -176,6 +176,37 @@ let upload_without_key (w : World.t) =
     | upload :: _ -> upload.key = key
     | [] -> false)
 
+let addition_without_key (w : World.t) =
+  let token = World.person w "keyless-adder" in
+  let path = "/resources/{id}/representations" in
+  let id = "res-" ^ Fresh.uuid () in
+  let parts =
+    form
+      [
+        ("format", "text/plain");
+        ("rel", "source");
+        ("storageUri", "file://uploads/" ^ Fresh.uuid ());
+      ]
+      "the bytes"
+  in
+  let asked = Dynarray.length w.archivist.calls in
+  List.iter
+    (fun (why, headers) ->
+      let content_type, body = Call.multipart parts in
+      let reply =
+        Call.call ~token ~body
+          ~headers:(("content-type", content_type) :: headers)
+          (World.origin w) "POST"
+          (Protocol.path_of Gateway "POST" path [ ("id", id) ])
+      in
+      status why 400 reply;
+      conforms "POST" path reply)
+    (refused_keys path);
+  Check.that "no refused addition reached the Archivist"
+    (Dynarray.length w.archivist.calls = asked);
+  status "an addition under the longest key" 202
+    (World.add w token id parts ~key:(padded (longest_key path)))
+
 let command_repeated (w : World.t) =
   let watching = watcher w in
   let token = World.person w "repeats" in
@@ -402,6 +433,11 @@ let tests implementations =
          refused 400 and never reaches the Archivist; one of 255 reaches it as \
          it came"
         upload_without_key;
+      case
+        "an addition of a representation with no key, or one that is not 1 to \
+         255 characters, is refused 400 and never reaches the Archivist; one \
+         of 255 is taken"
+        addition_without_key;
       case
         "a command sent again under its key is published once, and the repeat \
          is answered as the first was, status and body"

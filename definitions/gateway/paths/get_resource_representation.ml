@@ -9,10 +9,13 @@ let v =
             operation_id = "getResourceRepresentation";
             summary = "Get a resource's stored representation (the pipe)";
             description =
-              "Returns the stored representation's bytes, verbatim, with the \
+              "Returns the bytes of the resource's display, verbatim, with the \
                stored media type in Content-Type (`application/octet-stream` \
-               when the stored metadata carries none). The Accept header is \
-               never read: there is no content negotiation and no transcoding, \
+               when the stored metadata carries none). A resource may hold \
+               other representations: its description lists each with its \
+               `rel`, its media type and its `checksum`, and `checksum` here \
+               asks for one. The client chooses; the Accept header is never \
+               read, and there is no content negotiation and no transcoding, \
                so the served bytes always hash to the representation's \
                registered checksum.\n\n\
                The resource's JSON-LD description (descriptor + annotations) \
@@ -36,6 +39,19 @@ let v =
                         Author.schema
                           ~ref_:(Author.ref Definitions_schemas.Resource_id.v)
                           ();
+                    };
+                  Inline
+                    {
+                      name = "checksum";
+                      in_ = Query;
+                      required = false;
+                      description =
+                        Some
+                          "Which of the resource's representations to answer, \
+                           by the `checksum` its description gives it. Absent, \
+                           the display. One that is no representation's, or no \
+                           checksum, names none.";
+                      schema = Author.schema ~type_:[ String ] ();
                     };
                   Ref (Author.file_ref Traceparent.v);
                   Ref (Author.file_ref Tracestate.v);
@@ -99,7 +115,8 @@ let v =
                          such resource, or the path's `{id}` is not a \
                          `ResourceId` and so names none; `Resource \
                          representation not found` when it has the resource \
-                         but not its bytes.";
+                         but not its bytes, or no representation with that \
+                         `checksum`.";
                       headers = None;
                       content =
                         Some

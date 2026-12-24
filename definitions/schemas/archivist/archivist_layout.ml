@@ -168,7 +168,8 @@ let v =
              Author.schema
                ~description:
                  "An entry of the storage-uri index, which names the resource \
-                  whose content is at a storage URI."
+                  that holds the file at a storage URI, as its display or as \
+                  another of its representations."
                ~type_:[ Object ]
                ~properties:
                  [

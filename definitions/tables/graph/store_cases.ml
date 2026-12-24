@@ -23,7 +23,7 @@ let resource ?at ?(archived = false) id ~name ~types ~created =
               ([
                  ("mediaType", `String "text/plain");
                  ("checksum", `String "sha256:test-content");
-                 ("rel", `String "original");
+                 ("rel", `String "display");
                ]
               @
               match at with

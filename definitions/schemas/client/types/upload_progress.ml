@@ -6,7 +6,9 @@ let v =
        ~description:
          "What an upload reports as it goes, told apart by `phase`: that it \
           began, with its size when its ByteSource states one, then the bytes \
-          sent so far, then the resource made. An upload whose source states \
+          sent so far, then the resource they are of. An upload of several \
+          files reports them as one: its size is all of theirs, stated when \
+          every ByteSource states its own. An upload with a source that states \
           no length reports none: a size it made up would be a size the caller \
           could not tell from a true one."
        ~one_of:
@@ -21,8 +23,9 @@ let v =
                  ( "totalBytes",
                    Author.schema
                      ~description:
-                       "How many bytes the upload is: its ByteSource's length. \
-                        Absent when the source states none."
+                       "How many bytes the upload is: the length of its \
+                        ByteSource, or of all of them together. Absent when \
+                        one states none."
                      ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991.
                      () );
                ]
@@ -42,15 +45,18 @@ let v =
                  ( "totalBytes",
                    Author.schema
                      ~description:
-                       "How many bytes the upload is: its ByteSource's length. \
-                        Absent when the source states none."
+                       "How many bytes the upload is: the length of its \
+                        ByteSource, or of all of them together. Absent when \
+                        one states none."
                      ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991.
                      () );
                ]
              ~required:[ "phase"; "bytesUploaded" ]
              ~additional_properties:(Boolean_schema false) ();
            Author.schema
-             ~description:"The upload ended, and the resource is made."
+             ~description:
+               "The upload ended: the resource it made, or added a \
+                representation to."
              ~type_:[ Object ]
              ~properties:
                [

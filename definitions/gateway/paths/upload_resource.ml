@@ -20,16 +20,26 @@ let v =
                back with 202. What follows from the resource's creation — \
                graph, views, vectors — settles afterwards, announced by \
                `yield:created` on the bus.\n\n\
+               **Further files.** `file` is the resource's display. An upload \
+               may carry more files of the same resource, each a \
+               `representation` part that `representationFields` describes: a \
+               drawing beside its picture. Each is added as `POST \
+               /resources/{id}/representations` adds a file, by the same \
+               rules, and the upload is answered once all of them are \
+               recorded. One that is refused refuses the upload whole, before \
+               anything is stored or recorded.\n\n\
                **A key.** Every upload carries an `Idempotency-Key`: the \
                uploader's name for it, a new one for each upload and the same \
                on every attempt at it. The gateway passes it to the Archivist \
                with the upload, which holds it as long as the resource it \
-               made. An upload with a key the Archivist holds makes nothing \
-               new: with the fields and bytes the key was first sent with, it \
-               is answered with that resource's id; with others, it is refused \
-               422. One that arrives while the first is still being recorded \
-               waits for it. A key is its uploader's: another principal's key \
-               of the same text is another key.\n\n\
+               made. An upload with a key the Archivist holds makes no new \
+               resource. With the display's fields and bytes the key was first \
+               sent with, it is answered with that resource's id, once each \
+               further file it carries that the resource does not hold is \
+               added; with others, it is refused 422. One that arrives while \
+               the first is still being recorded waits for it. A key is its \
+               uploader's: another principal's key of the same text is another \
+               key.\n\n\
                Bytes travel on this HTTP request, never on the bus.";
             tags = Some [ "Resources" ];
             security = [ [ ("bearerAuth", []) ] ];
@@ -103,9 +113,11 @@ let v =
                          one is not what it must be); the format's base media \
                          type is not a SupportedMediaType; `entityTypes`, \
                          `generator` or `originatedFrom` is not what it must \
-                         be; or the upload carries no `Idempotency-Key`, or \
-                         one that is not 1 to 255 characters. The message \
-                         names what is wrong.";
+                         be; `representationFields` is not, does not describe \
+                         each `representation` part, or gives one a place no \
+                         file may be added at; or the upload carries no \
+                         `Idempotency-Key`, or one that is not 1 to 255 \
+                         characters. The message names what is wrong.";
                       headers = None;
                       content =
                         Some
@@ -122,14 +134,36 @@ let v =
                           ];
                     } );
                 ("401", Ref (Author.file_ref Unauthorized.v));
+                ( "409",
+                  Inline
+                    {
+                      description =
+                        "A `representation` part's `storageUri` is where \
+                         another file is, or where another of this upload is \
+                         to be. Nothing is stored or recorded. Final.";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas.Error_response.v)
+                                    ();
+                              } );
+                          ];
+                    } );
                 ( "422",
                   Inline
                     {
                       description =
                         "The `Idempotency-Key` names an upload the Archivist \
-                         recorded with other fields or other bytes: a key used \
-                         for two different uploads. Nothing is stored or \
-                         recorded. Final.";
+                         recorded with other fields or other bytes of the \
+                         display: a key used for two different uploads. \
+                         Nothing is stored or recorded. Final.";
                       headers = None;
                       content =
                         Some

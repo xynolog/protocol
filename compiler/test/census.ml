@@ -2540,12 +2540,12 @@ let () =
      schema does not state";
   refuses ~why:"gives an argument below its scalar's minimum"
     "client/surface.json"
-    (method_case 6 1 1 (fun c ->
+    (method_case 6 2 1 (fun c ->
          {
            c with
            args = update [ "stallDeadlineMs" ] (fun _ -> `Int (-1)) c.args;
          }))
-    "/namespaces/6/methods/1/cases/1/args/stallDeadlineMs: is less than 0";
+    "/namespaces/6/methods/2/cases/1/args/stallDeadlineMs: is less than 0";
   refuses ~why:"has a fixture name itself through another"
     "client/state-units.json"
     (tables (fun (t : Tables.t) ->

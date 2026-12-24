@@ -127,7 +127,7 @@ when it has one, and absent otherwise.
 | `{"state": "open"}` | the transport's connection state changed |
 | `{"frame": {"channel": "...", "payload": {...}, "correlationId": "...", "scope": "...", "trace": {"traceparent": "..."}}}` | a frame was delivered on a channel the driver listens to; `correlationId` and `scope` only when the frame has them, and `trace` only when it was delivered in one: [`Delivered`](../../definitions/schemas/client/types/delivered.ml)'s `trace` |
 | `{"error": {"code": "...", "status": 401, "detail": "..."}}` | the error stream carried a failure |
-| `{"progress": {"upload": 7, "bytesUploaded": 4096, "totalBytes": 9000}}` | the `upload` with that `id` reported how many of its source's bytes have been sent, never the body around them, and how many there are; an `upload-unsized` reports no `totalBytes` |
+| `{"progress": {"upload": 7, "bytesUploaded": 4096, "totalBytes": 9000}}` | the `upload` with that `id` reported how many of its sources' bytes have been sent, those of its further files among them, never the body around them, and how many there are; an `upload-unsized` reports no `totalBytes` |
 
 A driver may report every state its transport passes through or only the
 latest: a case waits for a state to be reached and never counts the ones
@@ -146,7 +146,7 @@ before it. Frames and failures are sequences: every one, in order.
 | `emit` | `channel`, `payload`, and `scope`, `correlationId`, `continuing`, `child` when given | `{"subscribers": n}`, or `{}` when the gateway gave no count |
 | `request` | `operation` (a request channel of the registry), `payload`, `timeoutMs` | `{"response": ...}`, or `{}` when the reply carries none |
 | `abandon` | `request`: the `id` of a `request` or an `upload` not yet settled, which its caller now abandons | `null`; that operation then settles as `abandoned` |
-| `put` | `name`, `format`, `storageUri`, `bytes` (base64), given as a source that states its length, and any of `language`, `entityTypes`, `sourceResourceId`, `sourceAnnotationId`, `generationPrompt`, `originatedFrom`, `jobId`, `isDraft` | `{"resourceId": "..."}` |
+| `put` | `name`, `format`, `storageUri`, `bytes` (base64), given as a source that states its length, and any of `language`, `entityTypes`, `sourceResourceId`, `sourceAnnotationId`, `generationPrompt`, `originatedFrom`, `jobId`, `isDraft`, `representations`: the resource's further files, each its `format`, `rel`, `storageUri` and `bytes`, and `language` when it has one | `{"resourceId": "..."}` |
 | `upload` | as `put`: the same upload, reporting its progress as it is sent, and one its caller can abandon | `{"resourceId": "..."}` |
 | `upload-unsized` | as `upload`, its `bytes` given as a source the driver opens afresh each time the SDK asks, which states no length | `{"resourceId": "..."}` |
 | `upload-held` | as `upload`, and `file`: a name for a file the driver writes its `bytes` to and keeps, given as a held source, the handle to that file its SDK takes (`ByteSource`) | `{"resourceId": "..."}` |
@@ -377,7 +377,7 @@ no other.
 | `description` | `resource`, `graph` | the Archivist holds this description of the resource |
 | `annotations` | `resource`, `annotations` | the Archivist holds these annotations of the resource |
 | `anchored-text` | `resource`, `answer` | the Archivist answers this for the resource's anchored text |
-| `uploaded` | `resource`, `fields`, `bytes` | the Archivist recorded this upload, for the case's principal. `fields` is a value the step expects: each field's text, by its name |
+| `uploaded` | `resource`, `fields`, `bytes`, `representations` | the Archivist recorded this upload, for the case's principal. `fields` is a value the step expects: each field's text, by its name. `representations` is the bytes of each of the resource's further files, in order; without it, the upload brought none |
 | `refuse` | `wire`, `status`, `retryAfter`, `headers` (any other header the refusal declares, such as a 401's `WWW-Authenticate`), `body`, `times` | the proxy answers the next `times` such requests itself, as the spec lets a gateway answer |
 | `unanswered` | `wire`, `times` | the proxy reads the next `times` such requests whole and closes each one's connection with nothing written |
 | `answer-lost` | `wire`, `times` | the proxy passes the next `times` such requests on, records the gateway's answer to each, and closes each one's connection with none of it written |

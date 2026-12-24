@@ -148,7 +148,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -189,7 +189,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -265,7 +265,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -311,7 +311,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-hawk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -328,7 +328,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-auto");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -345,7 +345,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-war");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -362,7 +362,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -448,7 +448,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -490,7 +490,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -558,7 +558,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -598,7 +598,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -673,7 +673,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -760,7 +760,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -816,7 +816,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -890,7 +890,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -947,7 +947,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -1021,7 +1021,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -1078,7 +1078,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -1153,7 +1153,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -1318,7 +1318,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-war");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -1335,7 +1335,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -1415,7 +1415,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -1472,7 +1472,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fort");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-25T00:00:00.000Z");
@@ -1540,7 +1540,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -1597,7 +1597,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -1671,7 +1671,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -1777,7 +1777,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -1818,7 +1818,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-saukenuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -1835,7 +1835,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-rock");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -1930,7 +1930,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -1971,7 +1971,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -2045,7 +2045,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -2086,7 +2086,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -2164,7 +2164,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -2230,7 +2230,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -2308,7 +2308,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -2356,7 +2356,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -2430,7 +2430,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -2474,7 +2474,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -2551,7 +2551,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -2606,7 +2606,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-wide");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -2624,7 +2624,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-person");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -2642,7 +2642,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-leader");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -2661,7 +2661,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -2752,7 +2752,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -2800,7 +2800,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-park");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -2817,7 +2817,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -2897,7 +2897,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -2980,7 +2980,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-rock");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-16T00:00:00.000Z");
@@ -2997,7 +2997,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-saukenuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-25T00:00:00.000Z");
@@ -3014,7 +3014,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-31T00:00:00.000Z");
@@ -3096,7 +3096,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -3166,7 +3166,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-01T00:00:00.000Z");
@@ -3183,7 +3183,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-saukenuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-02-14T00:00:00.000Z");
@@ -3260,7 +3260,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -3317,7 +3317,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                     ];
@@ -3391,7 +3391,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -3432,7 +3432,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-hawk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -3449,7 +3449,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-auto");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -3466,7 +3466,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-war");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -3483,7 +3483,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -3564,7 +3564,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -3605,7 +3605,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -3622,7 +3622,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-war");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -3639,7 +3639,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-auto");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -3734,7 +3734,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -3775,7 +3775,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -3792,7 +3792,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-war");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -3809,7 +3809,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-auto");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -3904,7 +3904,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -3945,7 +3945,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -3962,7 +3962,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-war");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -3979,7 +3979,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-auto");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -4062,7 +4062,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -4103,7 +4103,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -4120,7 +4120,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-war");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -4137,7 +4137,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-auto");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -4227,7 +4227,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -4268,7 +4268,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -4285,7 +4285,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-war");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -4302,7 +4302,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-auto");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -4391,7 +4391,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -4441,7 +4441,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-01");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-31T00:00:00.000Z");
@@ -4459,7 +4459,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-02");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-29T12:00:00.000Z");
@@ -4477,7 +4477,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-03");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-28T00:00:00.000Z");
@@ -4495,7 +4495,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-04");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-26T12:00:00.000Z");
@@ -4513,7 +4513,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-05");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-25T00:00:00.000Z");
@@ -4531,7 +4531,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-06");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-23T12:00:00.000Z");
@@ -4549,7 +4549,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-07");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-22T00:00:00.000Z");
@@ -4567,7 +4567,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-08");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-20T12:00:00.000Z");
@@ -4585,7 +4585,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-09");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-19T00:00:00.000Z");
@@ -4603,7 +4603,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-10");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-17T12:00:00.000Z");
@@ -4621,7 +4621,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-11");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-16T00:00:00.000Z");
@@ -4639,7 +4639,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-12");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-14T12:00:00.000Z");
@@ -4657,7 +4657,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-13");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-13T00:00:00.000Z");
@@ -4675,7 +4675,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-14");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-11T12:00:00.000Z");
@@ -4693,7 +4693,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-15");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-10T00:00:00.000Z");
@@ -4711,7 +4711,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-16");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-08T12:00:00.000Z");
@@ -4729,7 +4729,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-17");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-07T00:00:00.000Z");
@@ -4747,7 +4747,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-18");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-05T12:00:00.000Z");
@@ -4765,7 +4765,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-19");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-04T00:00:00.000Z");
@@ -4783,7 +4783,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-20");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-02T12:00:00.000Z");
@@ -4801,7 +4801,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-treaty-21");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-03-01T00:00:00.000Z");
@@ -5032,7 +5032,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -5089,7 +5089,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -5106,7 +5106,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-auto");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -5186,7 +5186,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -5225,7 +5225,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -5293,7 +5293,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -5333,7 +5333,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -5401,7 +5401,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -5449,7 +5449,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -5523,7 +5523,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -5564,7 +5564,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2026-04-02T00:00:00.000Z");
@@ -5639,7 +5639,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -5680,7 +5680,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-keokuk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -5763,7 +5763,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -5807,7 +5807,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-main");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -5824,7 +5824,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-bh");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -5898,7 +5898,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -5939,7 +5939,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-hawk");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6022,7 +6022,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -6062,7 +6062,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-00");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6079,7 +6079,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-01");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6096,7 +6096,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-02");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6113,7 +6113,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-03");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6130,7 +6130,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-04");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6147,7 +6147,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-05");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6164,7 +6164,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-06");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6181,7 +6181,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-07");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6198,7 +6198,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-08");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6215,7 +6215,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-09");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6232,7 +6232,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-10");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6249,7 +6249,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-11");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6266,7 +6266,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-12");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6283,7 +6283,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-13");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6300,7 +6300,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-14");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6317,7 +6317,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-15");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6334,7 +6334,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-16");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6351,7 +6351,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-17");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6368,7 +6368,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-18");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6385,7 +6385,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-19");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6402,7 +6402,7 @@ let v =
                               [
                                 ("mediaType", `String "text/markdown");
                                 ("checksum", `String "sha256:res-fox-20");
-                                ("rel", `String "original");
+                                ("rel", `String "display");
                               ];
                           ] );
                       ("dateCreated", `String "2025-06-01T00:00:00.000Z");
@@ -6609,7 +6609,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",
@@ -6688,7 +6688,7 @@ let v =
                                                   `String "text/markdown" );
                                                 ( "checksum",
                                                   `String "sha256:res-main" );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                       ( "dateCreated",

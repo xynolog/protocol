@@ -52,6 +52,8 @@ A limit below 1 is refused, for either search.
 
 **A text search says what kind of answer it gives.** Every `match.resources` reply carries `matchKind`, so resources that discuss the query are never taken for resources the text matched.
 
+**A hit is described by the graph.** The graph holds one representation of a resource, the display it was created with, so a hit's description is no list of the files a resource holds. [`browse.resource`](BROWSE.md#rules) answers that.
+
 **Match is retrieval.** It answers from the graph and the vector index. Listing the resources with no text to search for is [Browse](BROWSE.md), which answers from the record.
 
 ## Example

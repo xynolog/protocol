@@ -4,7 +4,8 @@ let v =
   Author.component "MarkArchiveCommand"
     (Author.schema
        ~description:
-         "Bus command to archive a resource and optionally remove its file."
+         "Bus command to archive a resource and optionally remove the file it \
+          names."
        ~type_:[ Object ]
        ~properties:
          [
@@ -20,9 +21,8 @@ let v =
                ~description:
                  "Optional: where the resource's bytes live, so the archive \
                   can act on the file. An instruction to this handler, not a \
-                  copy of the stored fact (that lives on the primary \
-                  Representation). Working-tree URI, only file:// is \
-                  supported."
+                  copy of the stored fact (that lives on the display). \
+                  Working-tree URI, only file:// is supported."
                ~type_:[ String ] () );
            ("keepFile", Author.schema ~type_:[ Boolean ] ());
          ]

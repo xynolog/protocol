@@ -352,7 +352,8 @@ each of its models can take.
   ([WORKER-CONTRACT L1](./WORKER-CONTRACT.md#the-lifecycle)). For a `mark` job
   the service then reads the resource's description on the bus:
   `browse:resource-requested` with the job's `resourceId`. The resource's
-  media type is the `mediaType` of the description's first representation.
+  media type is the `mediaType` of the description's display: the
+  representation whose `rel` is `display`.
   *Held by `worker-service/highlighting`.*
 - **J2.** Where the text comes from follows the media type's `textSource` in
   the [media-type registry](../definitions/tables/media_types/registry.ml). For

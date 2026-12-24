@@ -141,7 +141,7 @@ let uploaded w =
                    ("mediaType", str "text/markdown");
                    ("checksum", str (A.sha256 content));
                    ("byteSize", `Int (String.length content));
-                   ("rel", str "original");
+                   ("rel", str "display");
                    ("language", str "en");
                    ("storageUri", str uri);
                  ];
@@ -353,6 +353,9 @@ let guarded w =
         A.resource_path id "/anchored-text",
         "/resources/{id}/anchored-text" );
       ("POST", "/resources", "/resources");
+      ( "POST",
+        A.resource_path id "/representations",
+        "/resources/{id}/representations" );
     ]
 
 let unrecordable w =

@@ -71,22 +71,21 @@ let v =
          A resource that `served` does not name is not read, and a runner \
          fails if it is. `previews` is the `content` each resource is given, \
          in the order of `resources`. THE RULE OF A PREVIEW. A resource has a \
-         preview when its first representation states where its bytes are \
-         (`storageUri`) and has a media type whose bytes are its text. Which \
-         those are is read from definitions/tables/media_types/registry.ml: a \
-         type whose `textSource` is `decode`, and a `text/` type the registry \
-         does not list. Its bytes are read once, by the resource's id, and \
-         decoded as the content type they are served with says. The preview is \
-         the first 200 characters of that text, and the whole of a text that \
-         is shorter. Any other resource previews as the empty string and its \
-         bytes are not read: one with no representation, one whose \
-         representation states no `storageUri`, a PDF, whose text is derived \
-         and not decoded, and an image, which has no text. A resource whose \
-         read fails is given no `content`, which `previews` states as null: \
-         that its text could not be read is not that it has none. The other \
-         resources keep theirs. No text of these cases has a character outside \
-         the Basic Multilingual Plane. Add a case here before changing an \
-         implementation.";
+         preview when its display states where its bytes are (`storageUri`) \
+         and has a media type whose bytes are its text. Which those are is \
+         read from definitions/tables/media_types/registry.ml: a type whose \
+         `textSource` is `decode`, and a `text/` type the registry does not \
+         list. Its bytes are read once, by the resource's id, and decoded as \
+         the content type they are served with says. The preview is the first \
+         200 characters of that text, and the whole of a text that is shorter. \
+         Any other resource previews as the empty string and its bytes are not \
+         read: one with no display, one whose display states no `storageUri`, \
+         a PDF, whose text is derived and not decoded, and an image, which has \
+         no text. A resource whose read fails is given no `content`, which \
+         `previews` states as null: that its text could not be read is not \
+         that it has none. The other resources keep theirs. No text of these \
+         cases has a character outside the Basic Multilingual Plane. Add a \
+         case here before changing an implementation.";
       cases =
         [
           Search
@@ -2278,7 +2277,7 @@ let v =
                                     ( "storageUri",
                                       `String "file://black-hawk.txt" );
                                     ("checksum", `String "sha256:res-a");
-                                    ("rel", `String "original");
+                                    ("rel", `String "display");
                                   ];
                               ] );
                         ];
@@ -2325,7 +2324,7 @@ let v =
                                     ( "storageUri",
                                       `String "file://black-hawk.txt" );
                                     ("checksum", `String "sha256:res-a");
-                                    ("rel", `String "original");
+                                    ("rel", `String "display");
                                   ];
                               ] );
                         ];
@@ -2342,7 +2341,7 @@ let v =
                                     ("mediaType", `String "text/markdown");
                                     ("storageUri", `String "file://keokuk.md");
                                     ("checksum", `String "sha256:res-b");
-                                    ("rel", `String "original");
+                                    ("rel", `String "display");
                                   ];
                               ] );
                         ];
@@ -2392,7 +2391,7 @@ let v =
                                     ( "storageUri",
                                       `String "file://black-hawk.txt" );
                                     ("checksum", `String "sha256:res-a");
-                                    ("rel", `String "original");
+                                    ("rel", `String "display");
                                   ];
                               ] );
                         ];
@@ -2427,7 +2426,7 @@ let v =
                                     ("mediaType", `String "text/troff");
                                     ("storageUri", `String "file://manual.1");
                                     ("checksum", `String "sha256:res-a");
-                                    ("rel", `String "original");
+                                    ("rel", `String "display");
                                   ];
                               ] );
                         ];
@@ -2466,7 +2465,7 @@ let v =
                                     ("mediaType", `String "application/pdf");
                                     ("storageUri", `String "file://treaty.pdf");
                                     ("checksum", `String "sha256:res-c");
-                                    ("rel", `String "original");
+                                    ("rel", `String "display");
                                   ];
                               ] );
                         ];
@@ -2497,7 +2496,7 @@ let v =
                                     ("mediaType", `String "image/png");
                                     ("storageUri", `String "file://saukenuk.png");
                                     ("checksum", `String "sha256:res-d");
-                                    ("rel", `String "original");
+                                    ("rel", `String "display");
                                   ];
                               ] );
                         ];
@@ -2529,7 +2528,7 @@ let v =
                                       `String "application/x-unlisted" );
                                     ("storageUri", `String "file://thing.bin");
                                     ("checksum", `String "sha256:res-e");
-                                    ("rel", `String "original");
+                                    ("rel", `String "display");
                                   ];
                               ] );
                         ];
@@ -2580,7 +2579,7 @@ let v =
                                   [
                                     ("mediaType", `String "text/plain");
                                     ("checksum", `String "sha256:res-a");
-                                    ("rel", `String "original");
+                                    ("rel", `String "display");
                                   ];
                               ] );
                         ];
@@ -2612,7 +2611,7 @@ let v =
                                     ( "storageUri",
                                       `String "file://black-hawk.txt" );
                                     ("checksum", `String "sha256:res-a");
-                                    ("rel", `String "original");
+                                    ("rel", `String "display");
                                   ];
                               ] );
                         ];
@@ -2629,7 +2628,7 @@ let v =
                                     ("mediaType", `String "text/plain");
                                     ("storageUri", `String "file://keokuk.txt");
                                     ("checksum", `String "sha256:res-b");
-                                    ("rel", `String "original");
+                                    ("rel", `String "display");
                                   ];
                               ] );
                         ];
@@ -2646,7 +2645,7 @@ let v =
                                     ("mediaType", `String "application/pdf");
                                     ("storageUri", `String "file://treaty.pdf");
                                     ("checksum", `String "sha256:res-c");
-                                    ("rel", `String "original");
+                                    ("rel", `String "display");
                                   ];
                               ] );
                         ];

@@ -1018,7 +1018,7 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
       Hashtbl.replace archivist.anchored_texts (text "resource") (fun () ->
           answer)
   | Uploaded -> (
-      allowed [ "resource"; "fields"; "bytes" ];
+      allowed [ "resource"; "fields"; "bytes"; "representations" ];
       match
         Dynarray.find_opt
           (fun (u : Archivist_standin.upload) ->
@@ -1033,6 +1033,27 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
           if upload.file <> Base64.decode_exn (text "bytes") then
             failf "the upload's bytes differ: the Archivist stored %d bytes"
               (String.length upload.file);
+          let further =
+            match List.assoc_opt "representations" args with
+            | None -> []
+            | Some (`List files) ->
+                List.map
+                  (function
+                    | `String bytes -> Base64.decode_exn bytes
+                    | _ ->
+                        failwith
+                          "backend uploaded's representations are each bytes")
+                  files
+            | Some _ -> failwith "backend uploaded's representations are a list"
+          in
+          if upload.further <> further then
+            failf
+              "the upload's further files differ: the Archivist stored [%s], \
+               each its bytes' length"
+              (String.concat ","
+                 (List.map
+                    (fun bytes -> string_of_int (String.length bytes))
+                    upload.further));
           if upload.principal <> run.client then
             failf "the upload was recorded for %s, not the client (%s)"
               upload.principal run.client)
@@ -1602,10 +1623,10 @@ let step run (step : Conformance.conformance_step) =
   | Progress { progress } ->
       let { operation = id; op; sent = arguments } = started run progress in
       let reports () = Driver.progress run.driver id in
-      (* What an SDK counts is its source's bytes, never the body around
-         them. An [upload] states its length, so every report says how many
-         bytes there are, the bytes the case gave it, and all of it is that
-         many. An [upload-unsized] states none, so no report says, and all of
+      (* What an SDK counts is its sources' bytes, never the body around
+         them: those of the file and of each further one, as one. An [upload]
+         states its lengths, so every report says how many bytes there are,
+         the bytes the case gave it, and all of it is that many. An [upload-unsized] states none, so no report says, and all of
          it is those bytes too. *)
       let stated =
         match op with
@@ -1613,10 +1634,26 @@ let step run (step : Conformance.conformance_step) =
         | "upload-unsized" -> false
         | other -> failf "%s is a %s, which reports no progress" progress other
       in
-      let given =
+      let bytes_of what arguments =
         match List.assoc_opt "bytes" arguments with
         | Some (`String bytes) -> String.length (Base64.decode_exn bytes)
-        | _ -> failf "%s was given no bytes" progress
+        | _ -> failf "%s was given no bytes" what
+      in
+      let further =
+        match List.assoc_opt "representations" arguments with
+        | None -> []
+        | Some (`List further) -> further
+        | Some _ -> failf "%s was given no list of representations" progress
+      in
+      let given =
+        List.fold_left
+          (fun given representation ->
+            match representation with
+            | `Assoc arguments ->
+                given + bytes_of (progress ^ "'s representation") arguments
+            | _ -> failf "%s was given a representation of no members" progress)
+          (bytes_of progress arguments)
+          further
       in
       let total =
         if stated then (

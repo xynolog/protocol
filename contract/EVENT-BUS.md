@@ -22,13 +22,13 @@ more; a reader refuses one that carries more, and tells the readers its channel 
 its place
 ([TRANSPORT-CONTRACT.md § The transport](./TRANSPORT-CONTRACT.md#the-transport)).
 
-Six paths are deliberately not on the bus. They are the whole list; a seventh is a design change,
+Six things are deliberately not on the bus. They are the whole list; a seventh is a design change,
 not an oversight.
 
 | path | what | why not the bus |
 |---|---|---|
-| `POST /resources` (on the Archivist) | an upload: the bytes, and the resource they are recorded as | Bytes ride HTTP, never the bus. Streaming an arbitrarily large body as a frame is the wrong shape; and the Archivist, which writes the tree, records the resource in the same call, so the gateway makes no request of its own. |
-| `GET /resources/:id/content` | byte reads from the Archivist | Same. |
+| `POST /resources` and `POST /resources/:id/representations` (on the Archivist) | an upload: the bytes, and the resource, or the representation of one, they are recorded as | Bytes ride HTTP, never the bus. Streaming an arbitrarily large body as a frame is the wrong shape; and the Archivist, which writes the tree, records them in the same call, so the gateway makes no request of its own. |
+| `GET /resources/:id/content` | byte reads from the Archivist, of a resource's display or of the representation a `checksum` names | Same. |
 | `GET /resources/:id/jsonld` | a resource's linked-data description, for an HTTP client following a content response's `Link: rel="describedby"` | A client dereferencing a link speaks HTTP. `browse:resource-requested` remains the bus-side read for everyone else. |
 | `GET /resources/:id/anchored-text` | a resource's anchored text: the text read out of its content, with where each run of it is on a page | It is as large as the document it was read from, and an emit's body is limited in size. It is content, and content rides HTTP. |
 | `GET /events/:resourceId?fromSequence=N` | the `Last-Event-ID` replay behind `/bus/subscribe` | A bulk backlog read at connection setup, not an event. Bounded to one resource from one sequence, one customer. `browse:events-requested` remains the bus-side read for ordinary queries — the duplication is accepted and narrow. |
@@ -293,7 +293,7 @@ Six operations, all logged at transport-contract choke points (not in the SDK's 
 | `EMIT` | `HttpTransport.emit()`, gateway `/bus/emit` route |
 | `RECV` | HttpTransport SSE-side fan-in |
 | `SSE` | Gateway `Connection::deliver` in `gateway/src/routes/stream.rs` |
-| `PUT` | `HttpContentTransport.putBinary()`, with `sizeBytes` only when the upload's ByteSource states its length. The gateway writes none for an upload |
+| `PUT` | `HttpContentTransport.putBinary()` and `putRepresentation()`, with `sizeBytes` only when each of the upload's ByteSources states its length: all of them together. The gateway writes none for an upload |
 | `GET` | `HttpContentTransport.getBinary()`, `getBinaryStream()`, `getResourceGraph()` and `getAnchoredText()`; and, for a read of bytes, the matching gateway route |
 | `LINGER` | HttpTransport SSE-side fan-in, after a frame's `RECV`, when the connection it came on is one a handoff retired and is still read for `lingerMs` ([TRANSPORT-HTTP.md § Abort discipline](./TRANSPORT-HTTP.md#abort-discipline)): the channel, and `delivered on superseded connection` in place of the parts and the payload |
 

@@ -65,6 +65,8 @@ let v =
           ("/events/{resourceId}", Author.file_ref Get_resource_events.v);
           ("/resources", Author.file_ref Store_resource.v);
           ("/resources/{id}/content", Author.file_ref Get_resource_content.v);
+          ( "/resources/{id}/representations",
+            Author.file_ref Store_representation.v );
           ("/resources/{id}/jsonld", Author.file_ref Get_resource_json_ld.v);
           ( "/resources/{id}/annotations",
             Author.file_ref Get_resource_annotations.v );
@@ -102,6 +104,8 @@ let v =
           responses = None;
           schemas =
             [
+              ( "AddRepresentationResponse",
+                Author.ref Definitions_schemas.Add_representation_response.v );
               ( "AnchoredTextAnswer",
                 Author.ref Definitions_schemas.Anchored_text_answer.v );
               ( "AnchoredTextEntries",
@@ -129,6 +133,12 @@ let v =
                 Author.ref Definitions_schemas.Get_resource_response.v );
               ( "RepresentationNotFound",
                 Author.ref Definitions_schemas.Representation_not_found.v );
+              ( "AddedRepresentationRole",
+                Author.ref Definitions_schemas.Added_representation_role.v );
+              ( "RepresentationFields",
+                Author.ref Definitions_schemas.Representation_fields.v );
+              ( "RepresentationUpload",
+                Author.ref Definitions_schemas.Representation_upload.v );
               ("ResourceId", Author.ref Definitions_schemas.Resource_id.v);
               ( "ResourceUpload",
                 Author.ref Definitions_schemas.Resource_upload.v );

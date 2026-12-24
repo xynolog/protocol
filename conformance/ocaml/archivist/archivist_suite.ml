@@ -22,6 +22,7 @@ let suite : Xynolog_conformance.Suite.t =
             Jobs.tests;
             Observability.tests;
             Record.tests;
+            Representations.tests;
             Resources.tests;
             Staging.tests;
           ]);

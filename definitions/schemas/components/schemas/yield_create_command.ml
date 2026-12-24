@@ -40,10 +40,9 @@ let v =
                ~description:
                  "The caller's instruction for WHERE the bytes are — not a \
                   copy of the stored fact. The stored location lives on the \
-                  resource's primary Representation \
-                  (`Representation.storageUri`), which is its single home; \
-                  this field is the message that puts it there. Working-tree \
-                  URI, only file:// is supported (e.g. \
+                  resource's display (`Representation.storageUri`), which is \
+                  its single home; this field is the message that puts it \
+                  there. Working-tree URI, only file:// is supported (e.g. \
                   file://docs/overview.md)."
                ~type_:[ String ] () );
            ("contentChecksum", Author.schema ~type_:[ String ] ());

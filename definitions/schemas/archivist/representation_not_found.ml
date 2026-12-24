@@ -7,7 +7,8 @@ let v =
          "The Archivist's 404 for a resource's bytes: an ErrorResponse whose \
           `code` says which half of the lookup failed — `resource` when the \
           record holds no such resource, `representation` when it holds the \
-          resource but not its bytes. Each reader answers the two differently."
+          resource but not its bytes, or no representation with the checksum \
+          asked for. Each reader answers the two differently."
        ~all_of:
          [
            Author.schema ~ref_:(Author.ref Error_response.v) ();

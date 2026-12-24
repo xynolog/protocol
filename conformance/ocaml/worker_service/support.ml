@@ -832,7 +832,7 @@ let source_descriptor id =
               [
                 ("mediaType", str "text/markdown");
                 ("storageUri", str (W.storage_uri id));
-                ("rel", str "original");
+                ("rel", str "display");
               ];
           ] );
     ]

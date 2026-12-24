@@ -274,7 +274,10 @@ rule; this section says it in prose.
 - **A neighbour and a vector hit are each read back as a resource from the
   graph, and from the views when the graph has none or its read fails.** One
   neither holds is no candidate, and neither is one whose view cannot be
-  read: the search is answered with the others. How many were described from
+  read: the search is answered with the others. A resource the graph
+  describes has one representation, the display it was created with
+  ([WEAVER.md](./WEAVER.md#not-specified-here)); one its view describes has
+  all of them as they are. How many were described from
   their views is logged, the neighbours (`neighbours-from-views`) apart from
   the hits (`vector-hits-from-views`), and not where none was.
   *Held by `librarian/answers/tests/answers/score_cases.rs`, `librarian/answers/tests/answers/grace.rs` and `librarian/answers/tests/answers/reference_search.rs`, by `librarian/answers/tests/answers/messages.rs`, for the two lines, and by `librarian/barriers`, for a vector hit the graph does not hold yet.*
@@ -811,8 +814,7 @@ order of the rules below.
   *Held by `librarian/answers/tests/answers/resource_gather.rs`.*
 - **`metadata` states the resource's language and `resourceType`
   `document`,** and no entity types. The language is the one the resource's
-  primary representation states, and `metadata` states none where that
-  states none.
+  display states, and `metadata` states none where that states none.
   *Held by `librarian/answers/tests/answers/resource_gather.rs`.*
 
 ## An annotation's summary

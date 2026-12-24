@@ -72,9 +72,22 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   new content, archive and unarchive, entity types; the address a resource
   came from, which new content leaves; and the order facts are published in,
   to a resource's scope and to none.
+- **Representations** ([`representations.ml`](representations.ml)): a file
+  added to a resource beside its display, stored, recorded, indexed and
+  published; bytes the resource holds answered with the representation that
+  holds them, added again, twice at once and stated otherwise; every file
+  refused, for its role, its media type or its place among them, by whatever
+  URI the place is named; each file read by its checksum; the display told by
+  its role and not by where it is in the list, and nothing read in place of
+  one that is not there; new content that is the display's alone; an upload
+  that brings a resource with its further files, recorded whole, completed
+  when sent again, and refused whole; and
+  what `yield:moved`, `yield:representation-added` and
+  `yield:representation-removed` written into a log by hand change in the
+  view and the storage-uri index.
 - **An upload sent again** ([`idempotency.ml`](idempotency.ml)): one
-  carrying an `Idempotency-Key` its principal has used makes nothing new.
-  With the same fields and bytes it is answered with the resource the key
+  carrying an `Idempotency-Key` its principal has used makes no new resource.
+  With the same fields and bytes of the display it is answered with the resource the key
   made, sent again, sent twice at once, carrying a clone token already
   spent, and after a restart; with other bytes or other fields it is
   refused 422, and nothing is stored or recorded. Another principal's key of
@@ -123,9 +136,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   tokens forgotten.
 - **A tree written before** ([`fixture.ml`](fixture.ml)): the knowledge base
   in `fixtures/typescript-tree`, written by the Archivist's first
-  implementation and kept as it was left, is rebuilt from its log into the
-  very views it was left with, byte for byte, served as recorded, and gone
-  on from.
+  implementation and kept as it was left, but for what `fixture.ml` says is
+  under its present name, is rebuilt from its log into the very views it was
+  left with, byte for byte, served as recorded, and gone on from.
 - **Environment** ([`environment.ml`](environment.ml)): what each variable
   `definitions/tables/service_environment/variables.ml` lists for the
   Archivist changes, and that a reply continues its request's trace.
@@ -144,11 +157,8 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   cannot be staged, and a knowledge base that does not sync git, which runs
   none.
 
-Behaviour ARCHIVIST.md lists as a known defect is not pinned by any case.
-Neither is what `yield:moved`, `yield:representation-added` and
-`yield:representation-removed` change in a view: no command the Archivist
-answers appends one, and no case writes one into a log. A case the Archivist
-this suite is held to is known to fail says why, and fails the run once it
+Behaviour ARCHIVIST.md lists as a known defect is not pinned by any case. A
+case the Archivist this suite is held to is known to fail says why, and fails the run once it
 passes.
 
 ## Running it

@@ -776,10 +776,12 @@ Two things the table's shape follows from:
 - **A list of resources is a query's answer, not a live collection.** It is
   refreshed by the events every client hears (a resource created, updated,
   cloned or moved), by the reopening of a dropped stream, and by
-  `mark:archived` and `mark:unarchived` on a resource whose scope the
-  client holds. A resource archived or unarchived elsewhere, whose scope
-  the client does not hold, does not refresh it: that event is delivered on
-  the resource's scope, and a list holds no scopes. A change to a
+  `mark:archived`, `mark:unarchived`, `yield:representation-added` and
+  `yield:representation-removed` on a resource whose scope the client
+  holds. A resource archived or unarchived elsewhere, or given another
+  file there, whose scope the client does not hold, does not refresh it:
+  that event is delivered on the resource's scope, and a list holds no
+  scopes. A change to a
   resource's entity tags refreshes no list. A list shows such a change when
   it is next asked for: by another event that refreshes it, a reopened
   stream, or a one-shot read. Deliberate: the alternative is every such

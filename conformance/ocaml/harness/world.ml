@@ -190,7 +190,7 @@ let emit ?origin:at ?key t token body =
 
 (* An upload, as an SDK makes one: [parts] as a multipart form, under a new
    Idempotency-Key, or under [key] when a case sends one again. *)
-let upload ?key t token parts =
+let sent_as_form ?key t token parts path =
   let content_type, body = Call.multipart parts in
   Call.call ~token ~body
     ~headers:
@@ -198,8 +198,16 @@ let upload ?key t token parts =
         ("content-type", content_type);
         ("idempotency-key", match key with Some k -> k | None -> Fresh.uuid ());
       ]
-    (origin t) "POST"
-    (Protocol.path Gateway "POST" "/resources")
+    (origin t) "POST" path
+
+let upload ?key t token parts =
+  sent_as_form ?key t token parts (Protocol.path Gateway "POST" "/resources")
+
+(* Add a representation, sent as [parts], to the resource [id]. *)
+let add ?key t token id parts =
+  sent_as_form ?key t token parts
+    (Protocol.path_of Gateway "POST" "/resources/{id}/representations"
+       [ ("id", id) ])
 
 type responder = {
   stream : Bus_stream.t;

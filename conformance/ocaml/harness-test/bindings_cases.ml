@@ -92,6 +92,7 @@ let expected_of_an_upload () =
       {
         fields;
         file = "";
+        further = [];
         principal = "";
         roles = None;
         key = "";

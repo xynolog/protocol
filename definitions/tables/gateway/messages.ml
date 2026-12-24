@@ -210,7 +210,8 @@ let v =
             code = None;
             situation =
               "A resource the knowledge base holds, whose bytes the Archivist \
-               answers it does not hold.";
+               answers it does not hold, or which has no representation with \
+               the `checksum` asked for.";
             error = "Resource representation not found";
             hint = None;
           };

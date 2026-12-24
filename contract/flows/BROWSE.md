@@ -20,7 +20,7 @@ A live query is asked for once and then kept current: when something it shows ch
 | `browse.annotationHistory` | one-shot | `browse:annotation-history-requested` | The event history of one annotation the resource holds: its creation and the changes to its body, each with who did it |
 | `browse.files` | one-shot | `browse:directory-requested` | A listing of a directory in the working tree |
 | `browse.kb` | one-shot | `browse:kb-requested` | What the knowledge base says of itself: its name and its domain |
-| `browse.resourceContent`, `browse.resourceRepresentation`, `browse.resourceRepresentationStream` | one-shot | `GET` on the content path | A resource's bytes |
+| `browse.resourceContent`, `browse.resourceRepresentation`, `browse.resourceRepresentationStream` | one-shot | `GET` on the content path | A resource's bytes: its display's, or, for the last two given a `checksum`, those of another of its representations |
 | `browse.resourceGraph` | one-shot | `GET` on the content path | A resource's linked-data description |
 | `browse.resourceAnchoredText` | one-shot | `GET` on the content path | A resource's text with the positions that index it, for a type whose text is derived, such as a PDF; or why there is none |
 
@@ -41,6 +41,8 @@ Driving another participant's viewer is [Beckon](BECKON.md): `beckon.openResourc
 ## Rules
 
 **A read is answered from what exists.** No `browse:` request appends to the log.
+
+**The client chooses the representation.** The description `browse.resource` answers lists every representation the resource holds, each with what it is for (`rel`), its media type and its `checksum`. The one whose `rel` is `display` is its content: what a reader shows, what annotations attach to, and what a read answers unless it names another. A client that can make better use of another, as a drawing app can of a picture's `source`, asks for that one by its checksum. The gateway never chooses for it. What a search answers of a resource may list the display alone, as the resource was created with it ([Match](MATCH.md#rules)), so a client reads the resource's own description before it chooses.
 
 **A history says who did each thing.** An event names its actor by DID and nothing else. A history reply carries each event as the log holds it and, beside it, the `agent` that DID identifies: a person, or a software peer named by its DID alone. A person's `name` is filled in from the knowledge base's profiles, and a person it has no name for carries none. The agent is made when the reply is made. It is in no log, and no name is written into an event's payload.
 

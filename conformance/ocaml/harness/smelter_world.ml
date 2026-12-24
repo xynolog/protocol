@@ -227,12 +227,12 @@ let view t resource_id =
   | Some view -> view
   | None -> failwith ("the record holds no resource " ^ resource_id)
 
-(* Where the record says a resource's content is stored. *)
+(* Where the record says a resource's content, its display, is stored. *)
 let storage_uri t resource_id =
-  match Protocol.at (view t resource_id) [ "resource"; "representations" ] with
-  | Some (`List (first :: _)) | Some (`Assoc _ as first) ->
-      Yojson.Safe.Util.to_string (Check.at first [ "storageUri" ])
-  | _ -> failwith ("the record holds no stored content for " ^ resource_id)
+  match Protocol.display (Check.at (view t resource_id) [ "resource" ]) with
+  | Some display ->
+      Yojson.Safe.Util.to_string (Check.at display [ "storageUri" ])
+  | None -> failwith ("the record holds no stored content for " ^ resource_id)
 
 (* The file of the working tree that holds a resource's content: a case
    removes it to leave the resource's bytes unreadable. *)
@@ -274,6 +274,24 @@ let updated t ?by resource_id content =
        ]
       : Yojson.Safe.t);
   checksum
+
+(* Add a file to a resource beside its display. *)
+let file_added t ?(by = person_sub) resource_id content =
+  let reply =
+    Archivist_world.add t.kb
+      (World.person_did t.kb.world by)
+      resource_id
+      [
+        ("storageUri", "file://smelter/" ^ Fresh.uuid ());
+        ("format", "text/markdown");
+        ("rel", "source");
+      ]
+      content
+  in
+  if reply.Call.status <> 200 then
+    failwith
+      (Printf.sprintf "the file added was answered %d: %s" reply.status
+         reply.text)
 
 let archived t ?by resource_id =
   ignore

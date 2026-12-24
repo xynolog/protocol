@@ -46,6 +46,7 @@ let v =
            String_literal "image/bmp";
            String_literal "image/tiff";
            String_literal "image/x-icon";
+           String_literal "application/vnd.apple.drawing";
            String_literal "video/mp4";
            String_literal "video/mpeg";
            String_literal "video/webm";

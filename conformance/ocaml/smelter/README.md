@@ -129,7 +129,10 @@ case about what happens while the reconcile runs starts the Smelter to
   that a provider answering 404 as it starts is asked again.
 - **As the record changes** ([`index.ml`](index.ml)): what a recorded text
   becomes, by the table's points and the provider's vectors; a long text's
-  several points; an update, an archive and an unarchive; an annotation
+  several points; an update, an archive and an unarchive; a file added
+  beside the display, for which nothing is read or embedded again; new
+  content given to an archived resource, which has no point for it until it
+  is unarchived; an annotation
   added and removed, one that quotes nothing, and one made on an archived
   resource; entity types rewritten with nothing embedded; an image and a
   blank text skipped, by reason, and logged; and that bytes it cannot read,

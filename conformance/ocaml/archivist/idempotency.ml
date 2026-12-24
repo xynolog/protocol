@@ -1,8 +1,9 @@
 (* An upload sent again (ARCHIVIST.md § The HTTP surface; the Archivist's
    API, POST /resources): an upload carrying an Idempotency-Key its principal
-   has used makes nothing new. With the fields and bytes the key was first
+   has used makes no new resource. With the fields and bytes the key was first
    sent with it is answered with the resource the key made, however it was
-   sent again; with others it is refused. *)
+   sent again; with others it is refused. What a repeat does with a further
+   file is representations.ml's. *)
 
 open Xynolog_conformance
 open Support

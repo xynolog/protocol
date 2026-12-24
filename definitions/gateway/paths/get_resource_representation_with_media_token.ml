@@ -10,11 +10,12 @@ let v =
             summary =
               "Get a resource's stored representation (browser-friendly alias)";
             description =
-              "Identical pipe to GET /resources/{id} — verbatim bytes, stored \
-               media type in Content-Type, Accept never read. Exists only as \
-               the auth affordance for `<img>` / PDF.js / download links, \
-               which cannot carry Authorization headers: the `?token=` media \
-               token rides along automatically.\n\n\
+              "Identical pipe to GET /resources/{id} — verbatim bytes, of the \
+               display or of the representation `checksum` names, stored media \
+               type in Content-Type, Accept never read. Exists only as the \
+               auth affordance for `<img>` / PDF.js / download links, which \
+               cannot carry Authorization headers: the `?token=` media token \
+               rides along automatically.\n\n\
                Responses carry `Cache-Control: public, max-age=31536000, \
                immutable` — `public` is safe here, unlike the \
                bearer-authenticated main route, because the `?token=` is part \
@@ -34,6 +35,19 @@ let v =
                         Author.schema
                           ~ref_:(Author.ref Definitions_schemas.Resource_id.v)
                           ();
+                    };
+                  Inline
+                    {
+                      name = "checksum";
+                      in_ = Query;
+                      required = false;
+                      description =
+                        Some
+                          "Which of the resource's representations to answer, \
+                           by the `checksum` its description gives it. Absent, \
+                           the display. One that is no representation's, or no \
+                           checksum, names none.";
+                      schema = Author.schema ~type_:[ String ] ();
                     };
                   Ref (Author.file_ref Traceparent.v);
                   Ref (Author.file_ref Tracestate.v);
@@ -96,7 +110,8 @@ let v =
                          such resource, or the path's `{id}` is not a \
                          `ResourceId` and so names none; `Resource \
                          representation not found` when it has the resource \
-                         but not its bytes.";
+                         but not its bytes, or no representation with that \
+                         `checksum`.";
                       headers = None;
                       content =
                         Some

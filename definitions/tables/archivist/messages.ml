@@ -1,6 +1,61 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Archivist_messages
 
+let added = "/resources/{id}/representations"
+
+let unattributed =
+  "Xynolog-Principal is required: the record attributes every resource to \
+   someone"
+
+let not_multipart = "The body is not multipart/form-data"
+let unsupported_media = "Unsupported media type: {type}"
+
+(* The refusals of a place for a file added to a resource, by the route that
+   adds one and by the upload that brings one with a new resource. *)
+let place_refusals prefix route of_ =
+  [
+    {
+      name = prefix ^ "-place-invalid";
+      method_ = Post;
+      route;
+      status = 400;
+      code = None;
+      situation =
+        of_
+        ^ " `storageUri` that names no place in the working tree: `{refusal}` \
+           is the refusal's message, as `refusals` states it for \
+           `storage-uri-scheme` or `storage-uri-outside`.";
+      error = "{refusal}";
+    };
+    {
+      name = prefix ^ "-place-hidden";
+      method_ = Post;
+      route;
+      status = 400;
+      code = None;
+      situation =
+        of_
+        ^ " `storageUri` with a part that begins `.`, as the event log's and \
+           git's own files have: `{uri}` is the URI.";
+      error =
+        "Invalid storage URI (must not name a hidden file or directory): {uri}";
+    };
+    {
+      name = prefix ^ "-place-taken";
+      method_ = Post;
+      route;
+      status = 409;
+      code = None;
+      situation =
+        of_
+        ^ " `storageUri` where another file is: the storage-uri index has an \
+           entry for its place, the working tree has something there that is \
+           not a file of these bytes, or another file of the same upload is to \
+           be there, inside it or around it. `{uri}` is the URI.";
+      error = "Another file is at this storage URI: {uri}";
+    };
+  ]
+
 let v =
   Author.table "archivist" "messages" ~stamp
     {
@@ -207,6 +262,15 @@ let v =
             message = "\"{mediaType}\" cannot be annotated";
           };
           {
+            name = "update-not-the-display";
+            operations = [ "yield:update" ];
+            code = None;
+            situation =
+              "New content at a place the resource's display is not at, or for \
+               a resource the record holds no display of: `{uri}` is the URI.";
+            message = "The resource's display is not at this storage URI: {uri}";
+          };
+          {
             name = "storage-uri-scheme";
             operations =
               [
@@ -293,7 +357,7 @@ let v =
               "A resource with no events, and `__system__`, which names no \
                resource; and, for `mark:create-request`, a target whose \
                resource the Archivist holds no view of, or whose view holds no \
-               representation, so names no media type to annotate.";
+               display, so names no media type to annotate.";
             message = "Resource not found";
           };
           {
@@ -440,8 +504,24 @@ let v =
             route = "/resources/{id}/content";
             status = 404;
             code = Some "representation";
-            situation = "A view with no storage URI: `{id}` is the path's id.";
+            situation =
+              "A view with no display, or one with no storage URI: `{id}` is \
+               the path's id.";
             error = "Resource representation not found: no storageUri for {id}";
+          };
+          {
+            name = "content-no-checksum";
+            method_ = Get;
+            route = "/resources/{id}/content";
+            status = 404;
+            code = Some "representation";
+            situation =
+              "A `checksum` that none of the resource's representations has: \
+               `{id}` is the path's id, and `{checksum}` the checksum as it \
+               was asked.";
+            error =
+              "Resource representation not found: {id} holds none with \
+               checksum {checksum}";
           };
           {
             name = "jsonld-not-found";
@@ -519,9 +599,7 @@ let v =
             status = 400;
             code = None;
             situation = "An upload without `Xynolog-Principal`.";
-            error =
-              "Xynolog-Principal is required: the record attributes every \
-               resource to someone";
+            error = unattributed;
           };
           {
             name = "upload-not-multipart";
@@ -530,7 +608,7 @@ let v =
             status = 400;
             code = None;
             situation = "A body that is not `multipart/form-data`.";
-            error = "The body is not multipart/form-data";
+            error = not_multipart;
           };
           {
             name = "upload-unsupported-media";
@@ -539,9 +617,9 @@ let v =
             status = 400;
             code = None;
             situation =
-              "A `format` whose media type is not one Xynolog knows: `{type}` \
-               is the media type.";
-            error = "Unsupported media type: {type}";
+              "A `format`, the display's or a further file's, whose media type \
+               is not one Xynolog knows: `{type}` is the media type.";
+            error = unsupported_media;
           };
           {
             name = "upload-key-reused";
@@ -551,8 +629,8 @@ let v =
             code = None;
             situation =
               "An `Idempotency-Key` whose resource was recorded from other \
-               fields or other bytes, a copy's key sent with no clone token, \
-               or a new resource's sent with one.";
+               fields or other bytes of the display, a copy's key sent with no \
+               clone token, or a new resource's sent with one.";
             error =
               "This Idempotency-Key names a resource recorded from other \
                fields or other bytes";
@@ -564,12 +642,64 @@ let v =
             status = 500;
             code = None;
             situation =
-              "A record that is refused: `{refusal}` is the refusal's message, \
-               as `refusals` states it for `yield:create`, or \
-               `yield:clone-create` with a clone token.";
+              "Bytes that could not be stored, the display's or a further \
+               file's, or a record that is refused: `{refusal}` says why, for \
+               a refused resource as `refusals` states it for `yield:create`, \
+               or `yield:clone-create` with a clone token.";
             error = "{refusal}";
           };
-        ];
+          {
+            name = "representation-unattributed";
+            method_ = Post;
+            route = added;
+            status = 400;
+            code = None;
+            situation = "A file added without `Xynolog-Principal`.";
+            error = unattributed;
+          };
+          {
+            name = "representation-not-multipart";
+            method_ = Post;
+            route = added;
+            status = 400;
+            code = None;
+            situation = "A body that is not `multipart/form-data`.";
+            error = not_multipart;
+          };
+          {
+            name = "representation-unsupported-media";
+            method_ = Post;
+            route = added;
+            status = 400;
+            code = None;
+            situation =
+              "A `format` whose media type is not one Xynolog knows: `{type}` \
+               is the media type.";
+            error = unsupported_media;
+          };
+          {
+            name = "representation-no-resource";
+            method_ = Post;
+            route = added;
+            status = 404;
+            code = None;
+            situation = "No view of the resource, or an id that is not one.";
+            error = "Resource not found";
+          };
+          {
+            name = "representation-refused";
+            method_ = Post;
+            route = added;
+            status = 500;
+            code = None;
+            situation =
+              "Bytes that could not be stored, or a record that is refused: \
+               `{refusal}` says why.";
+            error = "{refusal}";
+          };
+        ]
+        @ place_refusals "upload" "/resources" "A `representation` part's"
+        @ place_refusals "representation" added "A";
       logged =
         [
           {

@@ -243,7 +243,7 @@ let describe ?(name = "A resource") kb id media_type =
                  [
                    ("mediaType", str media_type);
                    ("storageUri", str (storage_uri id));
-                   ("rel", str "original");
+                   ("rel", str "display");
                  ];
              ] );
        ])

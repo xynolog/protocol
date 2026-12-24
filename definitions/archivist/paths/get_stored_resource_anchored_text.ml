@@ -117,9 +117,9 @@ let v =
                   Inline
                     {
                       description =
-                        "The resource's first representation has other content \
-                         than the checksum the query states, or none; `error` \
-                         names the checksum it has.";
+                        "The resource's display has other content than the \
+                         checksum the query states, or none; `error` names the \
+                         checksum it has.";
                       headers = None;
                       content =
                         Some

@@ -1713,7 +1713,7 @@ let v =
                                    [
                                      ("mediaType", `String "text/markdown");
                                      ("checksum", `String "sha256:abc");
-                                     ("rel", `String "original");
+                                     ("rel", `String "display");
                                      ( "storageUri",
                                        `String "file:///kb/cedar.md" );
                                    ];
@@ -1791,7 +1791,7 @@ let v =
                                    [
                                      ("mediaType", `String "text/markdown");
                                      ("checksum", `String "sha256:abc");
-                                     ("rel", `String "original");
+                                     ("rel", `String "display");
                                      ( "storageUri",
                                        `String "file:///kb/cedar.md" );
                                    ];
@@ -1849,7 +1849,7 @@ let v =
                                    [
                                      ("mediaType", `String "text/markdown");
                                      ("checksum", `String "sha256:abc");
-                                     ("rel", `String "original");
+                                     ("rel", `String "display");
                                    ];
                                ] );
                            ("archived", `Bool false);
@@ -1925,7 +1925,7 @@ let v =
                                    [
                                      ("mediaType", `String "text/markdown");
                                      ("checksum", `String "sha256:abc");
-                                     ("rel", `String "original");
+                                     ("rel", `String "display");
                                    ];
                                ] );
                            ("archived", `Bool false);
@@ -1980,7 +1980,7 @@ let v =
                                    [
                                      ("mediaType", `String "text/markdown");
                                      ("checksum", `String "sha256:abc");
-                                     ("rel", `String "original");
+                                     ("rel", `String "display");
                                      ( "storageUri",
                                        `String "file:///kb/cedar.md" );
                                    ];
@@ -2029,7 +2029,7 @@ let v =
                                    [
                                      ("mediaType", `String "text/markdown");
                                      ("checksum", `String "sha256:abc");
-                                     ("rel", `String "original");
+                                     ("rel", `String "display");
                                      ( "storageUri",
                                        `String "file:///kb/cedar.md" );
                                    ];
@@ -2050,8 +2050,9 @@ let v =
           {
             why =
               "the graph holds of a resource what its queries need and no \
-               more: a description, a draft flag and a byte size are the \
-               views' to keep";
+               more: a description, a draft flag, a byte size and every \
+               representation but the display, wherever that is among them, \
+               are the views' to keep";
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
@@ -2072,9 +2073,17 @@ let v =
                                [
                                  `Assoc
                                    [
+                                     ("mediaType", `String "image/png");
+                                     ("checksum", `String "sha256:def");
+                                     ("rel", `String "thumbnail");
+                                     ( "storageUri",
+                                       `String "file:///kb/cedar.png" );
+                                   ];
+                                 `Assoc
+                                   [
                                      ("mediaType", `String "text/markdown");
                                      ("checksum", `String "sha256:abc");
-                                     ("rel", `String "original");
+                                     ("rel", `String "display");
                                      ( "storageUri",
                                        `String "file:///kb/cedar.md" );
                                      ("byteSize", `Int 12);
@@ -2156,7 +2165,7 @@ let v =
                                    [
                                      ("mediaType", `String "text/markdown");
                                      ("checksum", `String "sha256:abc");
-                                     ("rel", `String "original");
+                                     ("rel", `String "display");
                                      ( "storageUri",
                                        `String "file:///kb/cedar.md" );
                                    ];
@@ -2214,7 +2223,7 @@ let v =
                                    [
                                      ("mediaType", `String "text/markdown");
                                      ("checksum", `String "sha256:abc");
-                                     ("rel", `String "original");
+                                     ("rel", `String "display");
                                      ( "storageUri",
                                        `String "file:///kb/cedar.md" );
                                    ];
@@ -2274,7 +2283,7 @@ let v =
                                    [
                                      ("mediaType", `String "text/markdown");
                                      ("checksum", `String "sha256:abc");
-                                     ("rel", `String "original");
+                                     ("rel", `String "display");
                                      ( "storageUri",
                                        `String "file:///kb/cedar.md" );
                                    ];
@@ -2333,7 +2342,7 @@ let v =
                                    [
                                      ("mediaType", `String "text/markdown");
                                      ("checksum", `String "sha256:abc");
-                                     ("rel", `String "original");
+                                     ("rel", `String "display");
                                      ( "storageUri",
                                        `String "file:///kb/cedar.md" );
                                    ];
@@ -2396,6 +2405,65 @@ let v =
           };
           {
             why =
+              "a resource with no display among its representations is refused \
+               as one with none is: no other representation is its content";
+            annotation_stored = None;
+            annotation_read = None;
+            annotation_updated = None;
+            resource_stored =
+              Some
+                (Refused
+                   {
+                     resource =
+                       `Assoc
+                         [
+                           ("@context", `String "https://schema.org/");
+                           ("@id", `String "res-1");
+                           ("name", `String "Cedar County, Iowa");
+                           ( "entityTypes",
+                             `List [ `String "Place"; `String "County" ] );
+                           ( "representations",
+                             `List
+                               [
+                                 `Assoc
+                                   [
+                                     ("mediaType", `String "text/markdown");
+                                     ("checksum", `String "sha256:abc");
+                                     ("rel", `String "source");
+                                     ( "storageUri",
+                                       `String "file:///kb/cedar.md" );
+                                   ];
+                               ] );
+                           ("archived", `Bool false);
+                           ("dateCreated", `String "2020-03-04T05:06:07.000Z");
+                           ( "wasAttributedTo",
+                             `List
+                               [
+                                 `Assoc
+                                   [
+                                     ("@type", `String "Person");
+                                     ( "@id",
+                                       `String "did:web:example.org:users:ada"
+                                     );
+                                     ("name", `String "Ada");
+                                   ];
+                                 `Assoc
+                                   [
+                                     ("@type", `String "Software");
+                                     ( "@id",
+                                       `String
+                                         "did:web:example.org:agents:xynolog-worker"
+                                     );
+                                     ("name", `String "model");
+                                   ];
+                               ] );
+                         ];
+                     refused = "representations";
+                   });
+            resource_read = None;
+          };
+          {
+            why =
               "a resource with no checksum is refused on the way in, by that \
                name, rather than stored as a row that could not be read back";
             annotation_stored = None;
@@ -2419,7 +2487,7 @@ let v =
                                  `Assoc
                                    [
                                      ("mediaType", `String "text/markdown");
-                                     ("rel", `String "original");
+                                     ("rel", `String "display");
                                      ( "storageUri",
                                        `String "file:///kb/cedar.md" );
                                    ];
@@ -2497,7 +2565,7 @@ let v =
                                    [
                                      ("mediaType", `String "text/markdown");
                                      ("checksum", `String "sha256:abc");
-                                     ("rel", `String "original");
+                                     ("rel", `String "display");
                                      ( "storageUri",
                                        `String "file:///kb/cedar.md" );
                                    ];
@@ -2570,7 +2638,7 @@ let v =
                                    [
                                      ("mediaType", `String "text/markdown");
                                      ("checksum", `String "sha256:abc");
-                                     ("rel", `String "original");
+                                     ("rel", `String "display");
                                      ( "storageUri",
                                        `String "file:///kb/cedar.md" );
                                    ];

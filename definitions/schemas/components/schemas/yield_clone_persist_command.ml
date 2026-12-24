@@ -33,8 +33,8 @@ let v =
                ~description:
                  "The caller's instruction for WHERE the bytes are — the \
                   uploader wrote them before emitting this. The stored \
-                  location lives on the clone's primary Representation, the \
-                  one home of a storage URI."
+                  location lives on the clone's display, the one home of a \
+                  storage URI."
                ~type_:[ String ] () );
            ("contentChecksum", Author.schema ~type_:[ String ] ());
            ( "byteSize",

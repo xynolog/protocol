@@ -283,8 +283,8 @@ let v =
                         ( "mediaType",
                           Author.schema
                             ~description:
-                              "The media type of its primary representation. \
-                               Absent when it said none."
+                              "The media type of its display. Absent when it \
+                               said none."
                             ~type_:[ String ] () );
                       ]
                     ~required:[ "verdict"; "name" ]

@@ -1,7 +1,8 @@
 (* A stand-in Archivist: the knowledge base's record and bytes, over the
    HTTP surface the Archivist serves (definitions/archivist/openapi.ml) —
-   the recording upload, which answers a repeat by its Idempotency-Key, byte
-   reads by resource, the linked-data description, a resource's annotations,
+   the recording upload, which answers a repeat by its Idempotency-Key, the
+   addition of a representation to a resource, byte reads by resource and by
+   checksum, the linked-data description, a resource's annotations,
    its anchored text, and the sequence-ranged event read that backs replay.
    It checks the caller's token as the real one does (an issuer token
    carrying the service role) and records every call, so a case can see what
@@ -21,14 +22,25 @@ type call = {
 }
 
 (* An upload the stand-in stored and recorded: the multipart fields, the
-   file, who the gateway named, and the key it forwarded. *)
+   file, the resource's further files in order, who the gateway named, and the
+   key it forwarded. *)
 type upload = {
   fields : (string * string) list;
   file : string;
+  further : string list;
   principal : string;
   roles : string option;
   key : string;
   resource_id : string;
+}
+
+(* A representation the stand-in was asked to add to a resource. *)
+type addition = {
+  added_to : string;
+  added_fields : (string * string) list;
+  added_file : string;
+  added_by : string;
+  added_under : string;  (** The key the gateway forwarded. *)
 }
 
 type stored = { storage_uri : string; media_type : string }
@@ -47,6 +59,9 @@ type mode = {
           clears it. *)
   mutable refuse_uploads : string option;
       (** An upload is refused by the record: answered 500 with this reason. *)
+  mutable refuse_additions : (int * string) option;
+      (** The addition of a representation is refused: answered this status,
+          with this reason. *)
   mutable anchored_text_fails : bool;
       (** A read of anchored text answers 500. *)
   mutable hangs_up : int;
@@ -73,7 +88,9 @@ type t = {
       (** Everything the gateway or the stand-in did outside the Archivist's
           spec. *)
   content : (string, string) Hashtbl.t;  (** Bytes by storageUri. *)
-  resources : (string, stored) Hashtbl.t;
+  resources : (string, stored) Hashtbl.t;  (** Each resource's display. *)
+  beside : (string, stored list) Hashtbl.t;
+      (** Each resource's representations beside its display. *)
   events : (string, Yojson.Safe.t list) Hashtbl.t;
       (** The record's events, per resource, as StoredEventResponse. *)
   descriptions : (string, Yojson.Safe.t) Hashtbl.t;
@@ -85,6 +102,7 @@ type t = {
           each read. A resource with none is answered [unknown], as the
           Archivist answers a resource it does not hold. *)
   uploads : upload Dynarray.t;
+  additions : addition Dynarray.t;
   mode : mode;
 }
 
@@ -133,16 +151,34 @@ let upload_required () =
   | Schema { required = Some required; _ } -> required
   | _ -> failwith "the Archivist's ResourceUpload requires nothing"
 
+(* A multipart form's fields, its [file], and its [representation] files in
+   order. *)
+let form_of parts =
+  let files name =
+    List.filter_map
+      (function n, Some _, bytes when n = name -> Some bytes | _ -> None)
+      parts
+  in
+  ( List.filter_map
+      (function name, None, value -> Some (name, value) | _ -> None)
+      parts,
+    List.nth_opt (files "file") 0,
+    files "representation" )
+
+let sha256 bytes = Digestif.SHA256.(to_hex (digest_string bytes))
+
 let start (issuer : Issuer.t) =
   let calls = Dynarray.create () in
   let violations = Dynarray.create () in
   let content = Hashtbl.create 16 in
   let resources = Hashtbl.create 16 in
+  let beside = Hashtbl.create 16 in
   let events = Hashtbl.create 16 in
   let descriptions = Hashtbl.create 16 in
   let annotations = Hashtbl.create 16 in
   let anchored_texts = Hashtbl.create 16 in
   let uploads = Dynarray.create () in
+  let additions = Dynarray.create () in
   (* Each upload recorded, by its principal and its key: what a repeat is
      answered from. *)
   let keyed = Hashtbl.create 16 in
@@ -153,6 +189,7 @@ let start (issuer : Issuer.t) =
       replay_fails = false;
       replay_answer = None;
       refuse_uploads = None;
+      refuse_additions = None;
       anchored_text_fails = false;
       hangs_up = 0;
       records_unanswered = Hashtbl.create 4;
@@ -267,16 +304,7 @@ let start (issuer : Issuer.t) =
                     "the gateway's POST /resources is not multipart/form-data";
                   error 400 "Not multipart/form-data"
               | Some parts -> (
-                  let fields =
-                    List.filter_map
-                      (function
-                        | name, None, value -> Some (name, value) | _ -> None)
-                      parts
-                  and file =
-                    List.find_map
-                      (function _, Some _, bytes -> Some bytes | _ -> None)
-                      parts
-                  in
+                  let fields, file, further = form_of parts in
                   let field name = List.assoc_opt name fields in
                   match field "storageUri" with
                   | Some uri when Hashtbl.mem mode.unanswered uri -> never ()
@@ -318,9 +346,15 @@ let start (issuer : Issuer.t) =
                             else
                               match Hashtbl.find_opt keyed (principal, key) with
                               | Some first ->
+                                  (* The key is held to the display: its
+                                     fields and its bytes. *)
+                                  let of_display fields =
+                                    List.sort compare
+                                      (List.remove_assoc "representationFields"
+                                         fields)
+                                  in
                                   if
-                                    List.sort compare first.fields
-                                    = List.sort compare fields
+                                    of_display first.fields = of_display fields
                                     && first.file = file
                                   then
                                     json 200
@@ -348,6 +382,7 @@ let start (issuer : Issuer.t) =
                                         {
                                           fields;
                                           file;
+                                          further;
                                           principal;
                                           roles = header "xynolog-roles";
                                           key;
@@ -372,6 +407,68 @@ let start (issuer : Issuer.t) =
                                                  `String resource_id );
                                              ]))))))
           | _ when Hashtbl.mem mode.unanswered (id ()) -> never ()
+          | "/resources/{id}/representations" -> (
+              match
+                ( Option.bind (header "content-type") (fun kind ->
+                      Call.parts kind request.body),
+                  header "xynolog-principal",
+                  header "idempotency-key" )
+              with
+              | None, _, _ ->
+                  Dynarray.add_last violations
+                    "the gateway's addition of a representation is not \
+                     multipart/form-data";
+                  error 400 "Not multipart/form-data"
+              | _, None, _ -> error 400 "Missing Xynolog-Principal"
+              | _, _, None -> error 400 "Missing Idempotency-Key"
+              | Some parts, Some principal, Some key -> (
+                  let fields, file, _ = form_of parts in
+                  let text (name, value) = (name, `String value) in
+                  match
+                    ( Protocol.refusals
+                        (Protocol.component Archivist "RepresentationUpload")
+                        (`Assoc
+                           (List.map text fields
+                           @
+                           match file with
+                           | Some bytes -> [ ("file", `String bytes) ]
+                           | None -> [])),
+                      mode.refuse_additions,
+                      file )
+                  with
+                  | (_ :: _ as refusals), _, _ ->
+                      error 400 (String.concat "; " refusals)
+                  | [], Some (status, reason), _ -> error status reason
+                  | [], None, None -> failwith "an upload with no file passed"
+                  | [], None, Some file ->
+                      let field name = List.assoc name fields in
+                      let storage_uri = field "storageUri" in
+                      Dynarray.add_last additions
+                        {
+                          added_to = id ();
+                          added_fields = fields;
+                          added_file = file;
+                          added_by = principal;
+                          added_under = key;
+                        };
+                      Hashtbl.replace content storage_uri file;
+                      Hashtbl.replace beside (id ())
+                        (Option.value ~default:[]
+                           (Hashtbl.find_opt beside (id ()))
+                        @ [ { storage_uri; media_type = field "format" } ]);
+                      json 200
+                        (`Assoc
+                           [
+                             ( "representation",
+                               `Assoc
+                                 [
+                                   ("mediaType", `String (field "format"));
+                                   ("checksum", `String (sha256 file));
+                                   ("byteSize", `Int (String.length file));
+                                   ("rel", `String (field "rel"));
+                                   ("storageUri", `String storage_uri);
+                                 ] );
+                           ])))
           | "/resources/{id}/jsonld" -> (
               match Hashtbl.find_opt descriptions (id ()) with
               | None -> error 404 "Resource not found"
@@ -405,12 +502,27 @@ let start (issuer : Issuer.t) =
               match Hashtbl.find_opt resources (id ()) with
               | None ->
                   error ~code:"resource" 404 ("Resource not found: " ^ id ())
-              | Some stored -> (
-                  match Hashtbl.find_opt content stored.storage_uri with
+              | Some display -> (
+                  let bytes_of stored =
+                    Option.map
+                      (fun bytes -> (stored, bytes))
+                      (Hashtbl.find_opt content stored.storage_uri)
+                  in
+                  match
+                    match List.assoc_opt "checksum" request.query with
+                    | None -> bytes_of display
+                    | Some values ->
+                        List.find_opt
+                          (fun (_, bytes) -> values = [ sha256 bytes ])
+                          (List.filter_map bytes_of
+                             (display
+                             :: Option.value ~default:[]
+                                  (Hashtbl.find_opt beside (id ()))))
+                  with
                   | None ->
                       error ~code:"representation" 404
                         ("Resource representation not found: " ^ id ())
-                  | Some bytes ->
+                  | Some (stored, bytes) ->
                       let reply : Serve.reply =
                         {
                           status = 200;
@@ -483,11 +595,13 @@ let start (issuer : Issuer.t) =
     violations;
     content;
     resources;
+    beside;
     events;
     descriptions;
     annotations;
     anchored_texts;
     uploads;
+    additions;
     mode;
   }
 

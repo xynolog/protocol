@@ -3629,7 +3629,7 @@ let v =
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
                                                 );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                     ] );
@@ -3781,7 +3781,7 @@ let v =
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
                                                 );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                     ] );
@@ -3914,7 +3914,7 @@ let v =
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
                                                 );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                     ] );
@@ -4091,7 +4091,7 @@ let v =
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
                                                 );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                     ] );
@@ -4196,7 +4196,7 @@ let v =
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
                                                 );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                     ] );
@@ -4337,7 +4337,7 @@ let v =
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
                                                 );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                     ] );
@@ -4493,7 +4493,7 @@ let v =
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
                                                 );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                     ] );
@@ -4580,7 +4580,7 @@ let v =
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
                                                 );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                     ] );
@@ -4669,7 +4669,7 @@ let v =
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
                                                 );
-                                                ("rel", `String "original");
+                                                ("rel", `String "display");
                                               ];
                                           ] );
                                     ] );

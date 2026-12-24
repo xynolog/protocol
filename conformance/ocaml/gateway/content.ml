@@ -1,5 +1,6 @@
-(* Bytes in and out: POST /resources, the pipe at GET /resources/{id} and its
-   media-token alias, the JSON-LD description, and a resource's anchored
+(* Bytes in and out: POST /resources, POST /resources/{id}/representations,
+   the pipe at GET /resources/{id} and its media-token alias, each with a
+   checksum and without, the JSON-LD description, and a resource's anchored
    text. The gateway stores nothing and records nothing: it forwards an
    upload to the Archivist, which stores the bytes and records the resource,
    and reads bytes, descriptions and anchored text back from it (the
@@ -53,6 +54,8 @@ let last_call (w : World.t) matches =
 
 let azp (call : Archivist_standin.call) =
   Option.bind call.claims (fun jwt -> Jose.Jwt.get_string_claim jwt "azp")
+
+let checksum bytes = Digestif.SHA256.(to_hex (digest_string bytes))
 
 let last_upload (w : World.t) =
   Dynarray.get w.archivist.uploads (Dynarray.length w.archivist.uploads - 1)
@@ -121,6 +124,93 @@ let upload_whole { world = w; _ } =
     (Check.at profile.payload [ "name" ]);
   let back = read_bytes w token recorded.resource_id in
   Check.that "the pipe serves every byte back" (back.text = every_byte)
+
+(* A resource's further files travel in the upload that makes it: the gateway
+   passes each on, in its order, and what describes them as it came. *)
+let upload_with_further_files { world = w; _ } =
+  let token = World.person w "uploader" in
+  let described =
+    {|[{"storageUri":"file://uploads/a.drawing","format":"application/vnd.apple.drawing","rel":"source"},{"storageUri":"file://uploads/a.txt","format":"text/plain","rel":"other"}]|}
+  in
+  let fields =
+    [
+      ("name", "With its sources");
+      ("format", "image/png");
+      ("storageUri", "file://uploads/a.png");
+      ("representationFields", described);
+    ]
+  in
+  let further bytes =
+    Call.File
+      {
+        name = "representation";
+        filename = "further";
+        media = "application/octet-stream";
+        bytes;
+      }
+  in
+  let reply =
+    World.upload w token
+      (form ~file:("the picture", "image/png") fields
+      @ [ further every_byte; further "a note" ])
+  in
+  status "the upload" 202 reply;
+  conforms "POST" "/resources" reply;
+  let recorded = last_upload w in
+  Check.that "the Archivist was sent the fields as given"
+    (List.sort compare recorded.fields = List.sort compare fields);
+  Check.that "the Archivist was sent the resource's own file"
+    (recorded.file = "the picture");
+  Check.that "the Archivist was sent the further files, in order"
+    (recorded.further = [ every_byte; "a note" ])
+
+let added = "/resources/{id}/representations"
+
+let addition_fields () =
+  [
+    ("format", "application/vnd.apple.drawing");
+    ("rel", "source");
+    ("storageUri", Printf.sprintf "file://uploads/%s.drawing" (Fresh.uuid ()));
+  ]
+
+let drawn = (every_byte, "application/vnd.apple.drawing")
+
+let addition_whole { world = w; _ } =
+  let id = "res-" ^ Fresh.uuid () in
+  let key = Fresh.uuid () in
+  let token = World.person w "adder" in
+  let fields = addition_fields () in
+  let reply = World.add ~key w token id (form ~file:drawn fields) in
+  status "the addition" 202 reply;
+  conforms "POST" added reply;
+  Check.like "the representation"
+    (`Assoc
+       [
+         ( "representation",
+           `Assoc
+             [
+               ("checksum", `String (checksum every_byte));
+               ("rel", `String "source");
+             ] );
+       ])
+    (Option.get reply.json);
+  let sent =
+    Dynarray.get w.archivist.additions
+      (Dynarray.length w.archivist.additions - 1)
+  in
+  Check.that "the Archivist was told the resource" (sent.added_to = id);
+  Check.that "the Archivist was sent the fields as given"
+    (List.sort compare sent.added_fields = List.sort compare fields);
+  Check.that "the Archivist was sent every byte" (sent.added_file = every_byte);
+  Check.that "the addition is the adder's"
+    (sent.added_by = World.person_did w "adder");
+  Check.that "the Archivist was sent the key as it came" (sent.added_under = key);
+  Check.that "the gateway called the Archivist as itself"
+    (azp
+       (last_call w (fun c ->
+            c.meth = "POST"
+            && c.path = Printf.sprintf "/resources/%s/representations" id))
+    = Some World.gateway_client)
 
 let pipe_verbatim { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
@@ -273,6 +363,123 @@ let refused_upload { world = w; _ } =
       conforms "POST" "/resources" unavailable);
   Bus_stream.quiet watcher "principal:profile" 0.5
     ~matches:(stamped_by w "refused-uploader")
+
+let addition_refused { world = w; _ } =
+  let token = World.person w "adder" in
+  let id = "res-" ^ Fresh.uuid () in
+  let add ?(fields = addition_fields ()) () =
+    World.add w token id (form ~file:drawn fields)
+  in
+  let refused what expected (reply : Call.reply) =
+    status what expected reply;
+    conforms "POST" added reply
+  in
+  List.iter
+    (fun missing ->
+      let reply =
+        add ~fields:(List.remove_assoc missing (addition_fields ())) ()
+      in
+      refused ("without " ^ missing) 400 reply;
+      Check.that
+        (Printf.sprintf "the error names %s: %s" missing reply.text)
+        (Check.matches_re missing (error_of reply)))
+    [ "format"; "rel"; "storageUri" ];
+  refused "without a file" 400
+    (World.add w token id (form (addition_fields ())));
+  (* The Archivist's own word on what it cannot add, under the status it
+     gave it. *)
+  List.iter
+    (fun (code, reason) ->
+      with_mode
+        ~set:(fun () ->
+          w.archivist.mode.refuse_additions <- Some (code, reason))
+        ~reset:(fun () -> w.archivist.mode.refuse_additions <- None)
+        (fun () ->
+          let reply = add () in
+          refused reason code reply;
+          Check.equal "the error" (`String reason) (`String (error_of reply))))
+    [
+      (400, "Unsupported media type: application/x-conformance");
+      (404, "Resource not found");
+      (409, "Another file is at this storage URI: file://a.drawing");
+      (500, "the disk is full");
+    ];
+  with_mode
+    ~set:(fun () -> w.archivist.mode.refuses_gateway <- true)
+    ~reset:(fun () -> w.archivist.mode.refuses_gateway <- false)
+    (fun () -> refused "the Archivist cannot take it" 503 (add ()));
+  (* What names no resource, and what comes from nobody, asks the Archivist
+     nothing. *)
+  let asked = Dynarray.length w.archivist.calls in
+  refused "an id that is not one" 404
+    (World.add w token "not an id" (form ~file:drawn (addition_fields ())));
+  refused "no such token" 401
+    (World.add w "not-a-token" id (form ~file:drawn (addition_fields ())));
+  Check.equal "the Archivist's calls" (`List [])
+    (`List
+       (List.map
+          (fun (c : Archivist_standin.call) -> `String c.path)
+          (calls_since w asked)))
+
+let pipe_by_checksum { world = w; _ } =
+  let id = "res-" ^ Fresh.uuid () in
+  store w id "image/png";
+  let source = "the strokes of it" in
+  Hashtbl.replace w.archivist.beside id
+    [ { storage_uri = "file://beside-" ^ id; media_type = "text/plain" } ];
+  Hashtbl.replace w.archivist.content ("file://beside-" ^ id) source;
+  let token = World.person w "reader" in
+  let media =
+    text_member "token"
+      (Call.call ~token
+         ~json:(`Assoc [ ("resourceId", `String id) ])
+         (World.origin w) "POST"
+         (Protocol.path Gateway "POST" "/api/tokens/media"))
+  in
+  (* By each route, and by the alias with a media token alone. *)
+  let reads checksum =
+    let query = "checksum=" ^ Protocol.uri_component checksum in
+    List.map
+      (fun (template, token, query) ->
+        ( template,
+          Call.call ?token (World.origin w) "GET"
+            (Protocol.path_of Gateway "GET" template [ ("id", id) ]
+            ^ "?" ^ query) ))
+      [
+        ("/resources/{id}", Some token, query);
+        ("/api/resources/{id}", Some token, query);
+        ("/api/resources/{id}", None, query ^ "&token=" ^ media);
+      ]
+  in
+  let serves what bytes content_type =
+    List.iter
+      (fun (template, reply) ->
+        status what 200 reply;
+        conforms "GET" template reply;
+        Check.that (what ^ ": its bytes") (reply.Call.text = bytes);
+        Check.equal
+          (what ^ ": its content type")
+          (`String content_type)
+          (`String (required_header "content-type" reply)))
+      (reads (checksum bytes))
+  in
+  serves "the display, by its checksum" every_byte "image/png";
+  serves "the source, by its checksum" source "text/plain";
+  List.iter
+    (fun (what, asked) ->
+      List.iter
+        (fun (template, reply) ->
+          status what 404 reply;
+          conforms "GET" template reply;
+          Check.equal what
+            (`String (Protocol.message_text "representation-not-found"))
+            (`String (error_of reply)))
+        (reads asked))
+    [
+      ("a checksum no representation has", checksum "other bytes");
+      ("what is no checksum", "strokes & more");
+      ("an empty checksum", "");
+    ]
 
 let pipe_for_a_worker { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
@@ -492,7 +699,14 @@ let description_whole { world = w; _ } =
               ("@id", `String id);
               ("name", `String "Described");
               ( "representations",
-                `List [ `Assoc [ ("mediaType", `String "text/plain") ] ] );
+                `List
+                  [
+                    `Assoc
+                      [
+                        ("mediaType", `String "text/plain");
+                        ("rel", `String "display");
+                      ];
+                  ] );
             ] );
         ("annotations", `List []);
       ]
@@ -728,6 +942,19 @@ let tests implementations =
          answers the id it recorded"
         upload_whole;
       case
+        "an upload's further files go to the Archivist with it, in order, and \
+         what describes them as it came"
+        upload_with_further_files;
+      case
+        "a representation added goes to the Archivist whole, named for the \
+         adder, and is answered with what the resource holds"
+        addition_whole;
+      case
+        "a representation that cannot be added is refused as the Archivist \
+         refuses it, and one for what is no resource is a 404 it is not asked \
+         about"
+        addition_refused;
+      case
         "a worker's upload carries its roles to the record, and its token, \
          carrying no name, publishes no profile"
         worker_upload;
@@ -750,6 +977,10 @@ let tests implementations =
         "the media alias serves the same bytes to a bearer or to the \
          resource's media token"
         media_alias;
+      case
+        "a representation is read by its checksum, from the pipe and its media \
+         alias, and a checksum the resource has none of is a 404"
+        pipe_by_checksum;
       case
         "the pipe answers 404 for an unknown resource, and for a resource \
          without bytes"

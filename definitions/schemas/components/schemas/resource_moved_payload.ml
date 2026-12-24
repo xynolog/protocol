@@ -7,8 +7,11 @@ let v =
        ~properties:
          [
            ( "fromUri",
-             Author.schema ~description:"Previous file:// URI" ~type_:[ String ]
-               () );
+             Author.schema
+               ~description:
+                 "Previous file:// URI: the `storageUri` of the representation \
+                  that moved."
+               ~type_:[ String ] () );
            ( "toUri",
              Author.schema ~description:"New file:// URI" ~type_:[ String ] ()
            );

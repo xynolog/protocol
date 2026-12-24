@@ -9,6 +9,7 @@ A resource is anything a knowledge base holds: a document, an image, a PDF, any 
 | SDK method | Returns | On the wire | Answered by |
 |---|---|---|---|
 | `yield.resource` | an upload: its progress, then the new resource's id | `POST /resources`, a multipart upload | the archivist, through the gateway |
+| `yield.representation` | an upload: its progress, then the representation as the resource holds it | `POST /resources/{id}/representations`, a multipart upload | the archivist, through the gateway |
 | `yield.delegate` | a delegation: the job's events, then its completion | `job:create`, with job type `yield` | the dispatcher admits it; a worker runs it |
 | `yield.cloneToken` | a short-lived token for one resource | `yield:clone-token-requested` | the archivist |
 | `yield.fromToken` | the resource a token names | `yield:clone-resource-requested` | the archivist |
@@ -29,6 +30,13 @@ Each of these is appended to the event log and delivered to clients:
 | `yield:representation-added`, `yield:representation-removed` | A rendition of the resource was added or removed | clients viewing that resource |
 
 ## Rules
+
+**A resource can hold several files, and one is its content.** Each is a representation, and its `rel` says what it is for: the `display` is what a reader shows and annotations attach to, a `source` is what the display was made from. The file a resource is created with is its display, and it has no other. Further files come with it, in the same upload (`representations` of `yield.resource`), or later (`yield.representation`), by the same rules. See [`Representation`](../../definitions/schemas/components/schemas/representation.ml).
+
+- A resource holds the same bytes once. Adding bytes it holds records nothing, and answers with the representation that holds them.
+- One upload that brings a resource with its further files is refused whole or recorded: a refused file leaves no resource without it. When a stop falls between the resource and one of its files, the same upload sent again adds the file, or is refused if another file has taken its place since.
+- An added file replaces none that is there already. A new resource's display is stored where its uploader says, [whatever is there](../ARCHIVIST.md#known-defects).
+- A clone has the files its own upload brings. The source's other representations are not copied.
 
 **Bytes never ride the bus.** An upload is an HTTP request, and so is every read of content. The bus carries what happened to a resource, never the resource. See [what does not ride the bus](../EVENT-BUS.md#what-rides-the-bus-and-the-six-things-that-deliberately-do-not).
 
@@ -69,6 +77,14 @@ const { resourceId } = await xynolog.yield.resource({
   file: new File([content], 'doc.md'),
   format: 'text/markdown',
   storageUri: 'file://docs/doc.md',
+});
+
+// Add the file it was made from
+await xynolog.yield.representation(resourceId, {
+  file: new File([outline], 'doc.doc'),
+  format: 'application/msword',
+  rel: 'source',
+  storageUri: 'file://docs/doc.doc',
 });
 
 // Generate from a gathered context. Awaiting gives the job's completion.

@@ -151,15 +151,27 @@ Archivist.
 
 A Smelter takes from an event which resource or annotation changed. What a
 resource's points are made of it reads afresh: the resource's bytes, and its
-entity types from its description as the Archivist answers it then.
+entity types from its description as the Archivist answers it then. A
+resource's bytes and its media type are its display's
+([ARCHIVIST.md](./ARCHIVIST.md#how-each-event-changes-the-views)): what is
+indexed is the display, whatever other representations the resource holds.
 
-- **`yield:created`, `yield:updated` and `yield:representation-added` index
-  the resource** ([Indexing a resource](#indexing-a-resource)).
+- **`yield:created` and `yield:updated` index the resource**
+  ([Indexing a resource](#indexing-a-resource)).
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
+- **`yield:representation-added` indexes the resource where the
+  representation it adds is the display, and changes nothing where it is
+  another.** A file added beside the display is no text of the resource's,
+  and the display is not read again for it.
+  *Held by `smelter/follow/tests/smelter.rs`, and by `smelter/index` for a file added beside the display.*
+- **An archived resource is not indexed, whichever event names it.** One
+  given new content while it is archived has no point until it is
+  unarchived, which is what a start leaves too.
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **`yield:cloned` indexes the copy,** as `yield:created` indexes a resource
   that was made: a copy is a resource of its own, with bytes of its own.
   *Held by `smelter/follow/tests/smelter.rs`.*
-- **Nothing in such an event's payload changes what is indexed.**
+- **Nothing else in such an event's payload changes what is indexed.**
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/follow/tests/properties.rs`.*
 - **`mark:archived` takes the resource's points out of the index, and the
   points of every annotation on it.**

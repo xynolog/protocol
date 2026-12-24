@@ -199,6 +199,32 @@ let archived (w : W.t) =
   Check.that "the annotation's vector is its quotation's"
     (embeds (List.hd back) "the Mississippi")
 
+(* What is indexed is the display: a file added beside it is no text of the
+   resource's, and has nothing embedded again. *)
+let file_added (w : W.t) =
+  let resource = indexed w "The boats were tied up below the mill.\n" in
+  let points = resources w ~vectors:true resource in
+  let asked = Ollama_embed.mark w.provider in
+  once_applied w (fun () ->
+      W.file_added w resource "What the text was made from.\n");
+  Check.equal "the points with another file" (`List points)
+    (`List (resources w ~vectors:true resource));
+  Check.that "the provider was asked nothing" (asked_since w asked = [])
+
+let updated_while_archived (w : W.t) =
+  let resource = indexed w "Before the landing was sold.\n" in
+  once_applied w (fun () -> W.archived w resource);
+  let next = "After the landing was sold.\n" in
+  ignore (once_applied w (fun () -> W.updated w resource next) : string);
+  none "the points once given new content" (resources w resource);
+  once_applied w (fun () -> W.unarchived w resource);
+  Check.equal "the second decision"
+    (decision resource (W.sha256 next) "indexed")
+    (W.settled w ~nth:2 resource);
+  ignore
+    (only_point "the points once unarchived" w resource next []
+      : Yojson.Safe.t list)
+
 let annotated_while_archived (w : W.t) =
   let text = "Keokuk stayed west of the river that spring.\n" in
   let resource = indexed w text in
@@ -476,6 +502,14 @@ let tests implementations =
         "takes an archived resource out of the index with the annotations on \
          it, and puts both back when it is unarchived"
         archived;
+      Case.case
+        "leaves a resource's points as they are when a file is added beside \
+         its display, and embeds nothing"
+        file_added;
+      Case.case
+        "gives no point to an archived resource given new content, and indexes \
+         that content when the resource is unarchived"
+        updated_while_archived;
       Case.case
         "gives no point to an annotation made on an archived resource, and \
          gives it one when the resource is unarchived"

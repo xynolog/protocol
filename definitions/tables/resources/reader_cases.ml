@@ -10,9 +10,12 @@ let v =
          `getResourceEntityTypes`, each spelled in its SDK's convention \
          (`getPrimaryRepresentation` is primary_representation). THE RULES. A \
          resource's `representations` is one representation or a list of them. \
-         Its primary representation is that one, or the first of the list: the \
-         order decides, and nothing a representation says of itself (its \
-         `rel`) does. An empty list has no primary representation. A resource \
+         Its primary representation is its display: the one whose `rel` is \
+         `display`. What it says it is for decides, and its place in the list \
+         does not. A resource has one display; of a list that holds two, the \
+         first is the primary one. A resource with no display, an empty list \
+         among them, has no primary representation: no other representation \
+         stands in for it, and one that states no `rel` is not it. A resource \
          that states no `representations`, or states one that is neither one \
          representation (an object that states its `mediaType` as text) nor a \
          list of them, is no ResourceDescriptor, and it is REFUSED: no reader \
@@ -28,35 +31,35 @@ let v =
          allow and `refused`: true, which states nothing else but the first \
          fault in it, its `member` and its `reason`: `primaryRepresentation`, \
          the representation whole, and `primaryMediaType`, both of them absent \
-         where the resource has no representation; and `entityTypes`, which \
-         every case states. HOW IT IS RUN. Every SDK holds each `resource` to \
-         what its schema requires (the table the consumer-owned generator \
-         writes from the component schemas, whose rules it states) before it \
-         decodes it as the type it has of one, and names the first fault it \
-         finds as it refuses it: a refused case states that fault, its \
-         `member`, the way to it (the names of the members it is within, and \
-         its own, joined by dots), and its `reason`, `lacks` (the resource \
-         does not carry the member, or the member holds null where it may not) \
-         or `malformed` (the member is not what its schema allows: of another \
-         kind, a value its enumeration does not list, a text not of its \
-         pattern, a number below or above its bounds, or a member a closed \
-         object does not name). Of a resource with two faults, every SDK names \
-         the same one first: the members a resource lacks, in the order its \
-         schema requires them, before a member that is malformed. Every case \
-         that is not refused has no fault, and every SDK reads it. Go's and \
-         TypeScript's readers, which can be handed a resource no reply \
-         brought, refuse one whose `representations` is malformed in its \
-         primary representation's and primary media type's readers, as the \
-         SDK's own failure whose code is `error`, naming `representations`. \
-         TypeScript's runner holds every `resource` here to the schema as \
-         well, which must not allow a refused one. Every runner reads every \
-         member of a case. Add a case here before changing a reader.";
+         where the resource has no display; and `entityTypes`, which every \
+         case states. HOW IT IS RUN. Every SDK holds each `resource` to what \
+         its schema requires (the table the consumer-owned generator writes \
+         from the component schemas, whose rules it states) before it decodes \
+         it as the type it has of one, and names the first fault it finds as \
+         it refuses it: a refused case states that fault, its `member`, the \
+         way to it (the names of the members it is within, and its own, joined \
+         by dots), and its `reason`, `lacks` (the resource does not carry the \
+         member, or the member holds null where it may not) or `malformed` \
+         (the member is not what its schema allows: of another kind, a value \
+         its enumeration does not list, a text not of its pattern, a number \
+         below or above its bounds, or a member a closed object does not \
+         name). Of a resource with two faults, every SDK names the same one \
+         first: the members a resource lacks, in the order its schema requires \
+         them, before a member that is malformed. Every case that is not \
+         refused has no fault, and every SDK reads it. Go's and TypeScript's \
+         readers, which can be handed a resource no reply brought, refuse one \
+         whose `representations` is malformed in its primary representation's \
+         and primary media type's readers, as the SDK's own failure whose code \
+         is `error`, naming `representations`. TypeScript's runner holds every \
+         `resource` here to the schema as well, which must not allow a refused \
+         one. Every runner reads every member of a case. Add a case here \
+         before changing a reader.";
       cases =
         [
           Read
             {
               why =
-                "representations given as a list: the first is the primary \
+                "representations given as a list: the display is the primary \
                  one, and it is given whole";
               resource =
                 `Assoc
@@ -78,14 +81,14 @@ let v =
                                   "sha256:2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae"
                               );
                               ("language", `String "en");
-                              ("rel", `String "original");
+                              ("rel", `String "display");
                             ];
                           `Assoc
                             [
                               ("mediaType", `String "application/pdf");
                               ( "storageUri",
                                 `String "file://notes/a-list-of-two.pdf" );
-                              ("rel", `String "derived");
+                              ("rel", `String "source");
                             ];
                         ] );
                   ];
@@ -101,7 +104,7 @@ let v =
                            "sha256:2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae"
                        );
                        ("language", `String "en");
-                       ("rel", `String "original");
+                       ("rel", `String "display");
                      ]);
               primary_media_type = Some "text/markdown";
               entity_types = [];
@@ -109,8 +112,8 @@ let v =
           Read
             {
               why =
-                "the order decides, and not what each says it is: a thumbnail \
-                 listed before the original is the primary one";
+                "what each says it is for decides, and not the order: a \
+                 thumbnail listed before the display is not the primary one";
               resource =
                 `Assoc
                   [
@@ -130,7 +133,98 @@ let v =
                           `Assoc
                             [
                               ("mediaType", `String "application/pdf");
-                              ("rel", `String "original");
+                              ("rel", `String "display");
+                            ];
+                        ] );
+                  ];
+              primary_representation =
+                Some
+                  (`Assoc
+                     [
+                       ("mediaType", `String "application/pdf");
+                       ("rel", `String "display");
+                     ]);
+              primary_media_type = Some "application/pdf";
+              entity_types = [];
+            };
+          Read
+            {
+              why =
+                "a list with no display has no primary representation: neither \
+                 a representation of another role nor one that states none \
+                 stands in for it";
+              resource =
+                `Assoc
+                  [
+                    ("@context", `String "https://schema.org");
+                    ("@id", `String "res-no-display");
+                    ("name", `String "No display");
+                    ( "representations",
+                      `List
+                        [
+                          `Assoc
+                            [
+                              ( "mediaType",
+                                `String "application/vnd.apple.drawing" );
+                              ("rel", `String "source");
+                            ];
+                          `Assoc [ ("mediaType", `String "image/png") ];
+                        ] );
+                  ];
+              primary_representation = None;
+              primary_media_type = None;
+              entity_types = [];
+            };
+          Read
+            {
+              why =
+                "representations given as one representation that is not the \
+                 display: there is no primary one";
+              resource =
+                `Assoc
+                  [
+                    ("@context", `String "https://schema.org");
+                    ("@id", `String "res-one-not-the-display");
+                    ("name", `String "One representation, not the display");
+                    ( "representations",
+                      `Assoc
+                        [
+                          ("mediaType", `String "image/png");
+                          ("rel", `String "preview");
+                        ] );
+                  ];
+              primary_representation = None;
+              primary_media_type = None;
+              entity_types = [];
+            };
+          Read
+            {
+              why =
+                "a list that holds two displays, which no Archivist answers: \
+                 the first of them is the primary one";
+              resource =
+                `Assoc
+                  [
+                    ("@context", `String "https://schema.org");
+                    ("@id", `String "res-two-displays");
+                    ("name", `String "Two displays");
+                    ( "representations",
+                      `List
+                        [
+                          `Assoc
+                            [
+                              ("mediaType", `String "image/svg+xml");
+                              ("rel", `String "source");
+                            ];
+                          `Assoc
+                            [
+                              ("mediaType", `String "image/png");
+                              ("rel", `String "display");
+                            ];
+                          `Assoc
+                            [
+                              ("mediaType", `String "image/jpeg");
+                              ("rel", `String "display");
                             ];
                         ] );
                   ];
@@ -139,9 +233,7 @@ let v =
                   (`Assoc
                      [
                        ("mediaType", `String "image/png");
-                       ("width", `Int 160);
-                       ("height", `Int 120);
-                       ("rel", `String "thumbnail");
+                       ("rel", `String "display");
                      ]);
               primary_media_type = Some "image/png";
               entity_types = [];
@@ -149,8 +241,8 @@ let v =
           Read
             {
               why =
-                "representations given as one representation, not a list: it \
-                 is the primary one";
+                "representations given as one representation, not a list: the \
+                 display, it is the primary one";
               resource =
                 `Assoc
                   [
@@ -163,6 +255,7 @@ let v =
                           ("mediaType", `String "image/png");
                           ("storageUri", `String "file://figures/one.png");
                           ("byteSize", `Int 2048);
+                          ("rel", `String "display");
                         ] );
                   ];
               primary_representation =
@@ -172,6 +265,7 @@ let v =
                        ("mediaType", `String "image/png");
                        ("storageUri", `String "file://figures/one.png");
                        ("byteSize", `Int 2048);
+                       ("rel", `String "display");
                      ]);
               primary_media_type = Some "image/png";
               entity_types = [];
@@ -180,7 +274,7 @@ let v =
             {
               why =
                 "representations given as a list of one, which states its \
-                 media type and nothing more";
+                 media type and that it is the display, and nothing more";
               resource =
                 `Assoc
                   [
@@ -188,11 +282,22 @@ let v =
                     ("@id", `String "res-list-of-one");
                     ("name", `String "A list of one");
                     ( "representations",
-                      `List [ `Assoc [ ("mediaType", `String "text/plain") ] ]
-                    );
+                      `List
+                        [
+                          `Assoc
+                            [
+                              ("mediaType", `String "text/plain");
+                              ("rel", `String "display");
+                            ];
+                        ] );
                   ];
               primary_representation =
-                Some (`Assoc [ ("mediaType", `String "text/plain") ]);
+                Some
+                  (`Assoc
+                     [
+                       ("mediaType", `String "text/plain");
+                       ("rel", `String "display");
+                     ]);
               primary_media_type = Some "text/plain";
               entity_types = [];
             };
@@ -215,6 +320,7 @@ let v =
                               ( "mediaType",
                                 `String "Text/Plain; charset=ISO-8859-1" );
                               ("storageUri", `String "file://letters/1998.txt");
+                              ("rel", `String "display");
                             ];
                         ] );
                   ];
@@ -224,6 +330,7 @@ let v =
                      [
                        ("mediaType", `String "Text/Plain; charset=ISO-8859-1");
                        ("storageUri", `String "file://letters/1998.txt");
+                       ("rel", `String "display");
                      ]);
               primary_media_type = Some "Text/Plain; charset=ISO-8859-1";
               entity_types = [];
@@ -260,7 +367,13 @@ let v =
                     ("name", `String "Three entity types");
                     ( "representations",
                       `List
-                        [ `Assoc [ ("mediaType", `String "text/markdown") ] ] );
+                        [
+                          `Assoc
+                            [
+                              ("mediaType", `String "text/markdown");
+                              ("rel", `String "display");
+                            ];
+                        ] );
                     ( "entityTypes",
                       `List
                         [
@@ -270,7 +383,12 @@ let v =
                         ] );
                   ];
               primary_representation =
-                Some (`Assoc [ ("mediaType", `String "text/markdown") ]);
+                Some
+                  (`Assoc
+                     [
+                       ("mediaType", `String "text/markdown");
+                       ("rel", `String "display");
+                     ]);
               primary_media_type = Some "text/markdown";
               entity_types = [ "Person"; "Organization"; "Location" ];
             };
@@ -286,14 +404,23 @@ let v =
                     ("@id", `String "res-entity-type-twice");
                     ("name", `String "An entity type stated twice");
                     ( "representations",
-                      `Assoc [ ("mediaType", `String "text/plain") ] );
+                      `Assoc
+                        [
+                          ("mediaType", `String "text/plain");
+                          ("rel", `String "display");
+                        ] );
                     ( "entityTypes",
                       `List
                         [ `String "Person"; `String "Author"; `String "Person" ]
                     );
                   ];
               primary_representation =
-                Some (`Assoc [ ("mediaType", `String "text/plain") ]);
+                Some
+                  (`Assoc
+                     [
+                       ("mediaType", `String "text/plain");
+                       ("rel", `String "display");
+                     ]);
               primary_media_type = Some "text/plain";
               entity_types = [ "Person"; "Author"; "Person" ];
             };
@@ -308,12 +435,22 @@ let v =
                     ("name", `String "Entity types stated as an empty list");
                     ( "representations",
                       `List
-                        [ `Assoc [ ("mediaType", `String "application/pdf") ] ]
-                    );
+                        [
+                          `Assoc
+                            [
+                              ("mediaType", `String "application/pdf");
+                              ("rel", `String "display");
+                            ];
+                        ] );
                     ("entityTypes", `List []);
                   ];
               primary_representation =
-                Some (`Assoc [ ("mediaType", `String "application/pdf") ]);
+                Some
+                  (`Assoc
+                     [
+                       ("mediaType", `String "application/pdf");
+                       ("rel", `String "display");
+                     ]);
               primary_media_type = Some "application/pdf";
               entity_types = [];
             };

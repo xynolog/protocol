@@ -1,7 +1,8 @@
 (* A tree written before (ARCHIVIST.md § The record on disk): the knowledge
    base in the fixture was written by the Archivist's first implementation,
    in TypeScript, and is kept as it was left, save that its profiles are
-   under their present names (principal:profiled, profiles.json). An
+   under their present names (principal:profiled, profiles.json) and each
+   view's representation has its present role (display). An
    Archivist serves it, rebuilds from its log the very views it was left
    with, and goes on from it. *)
 
