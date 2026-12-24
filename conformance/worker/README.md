@@ -202,7 +202,7 @@ that is quiet has told the suite nothing the case has not read.
 | `commit-acknowledged` | A1, A4, A6 |
 | `commit-empty` | A4, A6 |
 | `commit-ack-lost` | A5, A6 |
-| `commit-probe-refused`, `commit-probe-unreachable` | A5, A6 |
+| `commit-probe-refused`, `commit-probe-any-refusal`, `commit-probe-unreachable`, `commit-probe-peer-unavailable` | A5, A6 |
 | `commit-refused` | A5, A6 |
 | `job-trace`, `job-trace-traceless`, `job-trace-untraced`, `job-trace-dropped`, `job-trace-elsewhere` | T1 |
 
