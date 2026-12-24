@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 372
+let classified_on_the_model = 380
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -295,6 +295,28 @@ let binary_case index change =
           {
             t.json_binary_cases with
             cases = nth index change t.json_binary_cases.cases;
+          };
+      })
+
+let media_type index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        media_types_registry =
+          {
+            t.media_types_registry with
+            media_types = nth index change t.media_types_registry.media_types;
+          };
+      })
+
+let svg_size_case index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        annotations_svg_size_cases =
+          {
+            t.annotations_svg_size_cases with
+            cases = nth index change t.annotations_svg_size_cases.cases;
           };
       })
 
@@ -1622,6 +1644,47 @@ let () =
     "json/binary-cases.json"
     (binary_case 1 (fun c -> { c with text = "YR==" }))
     "/cases/1: \"YR==\" is refused by RFC 4648, where the case says 61";
+  refuses ~why:"has a media type's viewer be none of the viewers"
+    "media-types/registry.json"
+    (media_type 0 (fun m -> { m with render = "picture" }))
+    "/mediaTypes/0/render: is \"picture\", which the table's render does not \
+     have";
+  refuses ~why:"has a media type's anchoring be none of the models"
+    "media-types/registry.json"
+    (media_type 0 (fun m -> { m with anchoring = "words" }))
+    "/mediaTypes/0/anchoring: is \"words\", which the table's anchoring does \
+     not have";
+  refuses ~why:"has a media type's text come from none of the sources"
+    "media-types/registry.json"
+    (media_type 0 (fun m -> { m with text_source = "memory" }))
+    "/mediaTypes/0/textSource: is \"memory\", which the table's textSource \
+     does not have";
+  refuses ~why:"has a media type be annotated that has no viewer"
+    "media-types/registry.json"
+    (media_type 0 (fun m -> { m with render = "none" }))
+    "/mediaTypes/0/anchoring: is \"text-selector\", and text/markdown has no \
+     viewer to annotate it in: its render is none";
+  refuses ~why:"has an SVG be another size than its sides"
+    "annotations/svg-size-cases.json"
+    (svg_size_case 0 (fun c -> { c with size = { c.size with width = 301. } }))
+    "/cases/0/size: is 300 by 200 by SVG 2 and CSS Images 3, where the case \
+     says 301 by 200";
+  refuses ~why:"has a length in no unit size an SVG"
+    "annotations/svg-size-cases.json"
+    (svg_size_case 22 (fun c -> { c with width = Some "80dpi" }))
+    "/cases/22/size: is 300 by 150 by SVG 2 and CSS Images 3, where the case \
+     says 80 by 150";
+  refuses ~why:"has an SVG be the size of its viewBox"
+    "annotations/svg-size-cases.json"
+    (svg_size_case 26 (fun c ->
+         { c with size = { width = 600.; height = 400. } }))
+    "/cases/26/size: is 225 by 150 by SVG 2 and CSS Images 3, where the case \
+     says 600 by 400";
+  refuses ~why:"has a viewBox of no width give an SVG a ratio"
+    "annotations/svg-size-cases.json"
+    (svg_size_case 26 (fun c -> { c with view_box = Some "0 0 0 400" }))
+    "/cases/26/size: is 300 by 150 by SVG 2 and CSS Images 3, where the case \
+     says 225 by 150";
   refuses ~why:"has a retry row a status set disagrees with" "retry/cases.json"
     (retry_rules (fun r ->
          {
@@ -4938,19 +5001,20 @@ let () =
      graph schema that names what neither it nor the codec holds, an id \
      nothing checks, a client type that disagrees with what restates it, a \
      control schema named by other than its $id, a retry row its rule's sets \
-     disagree with, a base64 case RFC 4648 disagrees with, a channel a service \
-     follows or applies that the registry lacks or records otherwise than its \
-     table says, a service's own row of a message every service logs, a fact \
-     logged by a name the logger writes itself, an inference provider whose \
-     key is unsaid, two inference providers called one name, a driver case \
-     whose provider, model, failure or log row nothing states, that says twice \
-     or not at all what came of it, whose askings its waits do not part, that \
-     states a date and not which, whose most wait is less than its least, or \
-     that is counted as no generation is, a shape case its schema disagrees \
-     with, a server URL its variables disagree with, a malformed or ambiguous \
-     path, a path parameter undeclared or unnamed, a parameter or an \
-     operationId twice, a response keyed by no status, an operation without \
-     the 2xx or the 4xx it owes, a timing overridden where nothing is or where \
-     another is, an integer with no maximum or one past 2^53 - 1, or a \
-     protocol fact left to the code; and it reads each value as the type its \
-     schema states"
+     disagree with, a base64 case RFC 4648 disagrees with, a media type worded \
+     in no vocabulary or annotated in no viewer, an SVG sized otherwise than \
+     CSS sizes it, a channel a service follows or applies that the registry \
+     lacks or records otherwise than its table says, a service's own row of a \
+     message every service logs, a fact logged by a name the logger writes \
+     itself, an inference provider whose key is unsaid, two inference \
+     providers called one name, a driver case whose provider, model, failure \
+     or log row nothing states, that says twice or not at all what came of it, \
+     whose askings its waits do not part, that states a date and not which, \
+     whose most wait is less than its least, or that is counted as no \
+     generation is, a shape case its schema disagrees with, a server URL its \
+     variables disagree with, a malformed or ambiguous path, a path parameter \
+     undeclared or unnamed, a parameter or an operationId twice, a response \
+     keyed by no status, an operation without the 2xx or the 4xx it owes, a \
+     timing overridden where nothing is or where another is, an integer with \
+     no maximum or one past 2^53 - 1, or a protocol fact left to the code; and \
+     it reads each value as the type its schema states"
