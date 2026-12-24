@@ -280,7 +280,7 @@ repairs a drop by asking:
   *Held by `sdk/live/missed-while-down`, `sdk/live/refresh-reopened`, `sdk/live/reconnect`, `sdk/live/first-open`.*
 - **A job's follower** asks for the job's status when the job has been
   silent ([JOBS.md](./JOBS.md#following-a-job)).
-  *Held by `sdk/live/job-across-drop`, `sdk/live/job-failed-unheard`.*
+  *Held by `sdk/live/job-across-drop`, `sdk/live/job-failed-unheard`, `sdk/live/job-cancelled-unheard`.*
 - **A follower of the record**, a service that keeps a projection of the
   record (the Weaver's graph, the Smelter's vector index), reads the record
   by position. The record is a set of logs, one for each resource and

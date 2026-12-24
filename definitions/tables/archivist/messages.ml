@@ -285,10 +285,24 @@ let v =
             operations = [ "browse:resource-requested"; "mark:create-request" ];
             code = Some Not_found;
             situation =
-              "A resource the Archivist holds no view of, one with no events; \
-               and, for `mark:create-request`, a target whose resource's view \
-               holds no representation, so names no media type to annotate.";
+              "A resource the Archivist holds no view of, one with no events, \
+               and `__system__`, which names no resource; and, for \
+               `mark:create-request`, a target whose resource's view holds no \
+               representation, so names no media type to annotate.";
             message = "Resource not found";
+          };
+          {
+            name = "annotated-resource-not-found";
+            operations =
+              [
+                "browse:annotation-requested";
+                "browse:annotation-history-requested";
+              ];
+            code = Some Not_found;
+            situation =
+              "An annotation asked for on a resource the Archivist holds no \
+               view of: `{resourceId}` is the resource's id.";
+            message = "Resource {resourceId} not found in view storage";
           };
           {
             name = "annotation-not-found";
@@ -297,7 +311,7 @@ let v =
                 "browse:annotation-requested";
                 "browse:annotation-history-requested";
               ];
-            code = None;
+            code = Some Not_found;
             situation = "An annotation the resource's view does not hold.";
             message = "Annotation not found";
           };
@@ -430,7 +444,9 @@ let v =
             route = "/resources/{id}/jsonld";
             status = 404;
             code = None;
-            situation = "A resource with no events.";
+            situation =
+              "A resource with no events, and `__system__`, which names no \
+               resource.";
             error = "Resource not found";
           };
           {

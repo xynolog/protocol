@@ -1,8 +1,8 @@
 # Job Protocol
 
 This document specifies the job protocol as the dispatcher implements it: the job record and its
-states, the nine `job:*` channels the dispatcher answers, the two it emits on its own, its periodic
-work, and how it reports health. It describes current behaviour. Behaviour that is a known defect is
+states, the nine `job:*` channels the dispatcher answers, the three it emits on its own, its
+periodic work, and how it reports health. It describes current behaviour. Behaviour that is a known defect is
 not stated as a rule anywhere below; it is listed under [Known defects](#known-defects), and a rule
 section that touches one says what happens and links there.
 
@@ -27,9 +27,9 @@ It is not:
 - **a worker.** It runs nothing. A job is performed by a process holding the worker role, which
   claims it.
 - **the system of record.** The event log is. The dispatcher's queue is operational state. The
-  lifecycle facts that are recorded — `job:started`, `job:assigned`, `job:completed`, `job:failed` —
-  are written by the Stower from `job:start`, `job:assign`, `job:complete` and `job:fail`. The
-  dispatcher emits none of the four past-tense events.
+  lifecycle facts that are recorded — `job:started`, `job:assigned`, `job:completed`, `job:failed`,
+  `job:cancelled` — are written by the Stower from `job:start`, `job:assign`, `job:complete`,
+  `job:fail` and `job:conclude`. The dispatcher emits none of the five past-tense events.
 - **reachable directly.** Its only bus connection is a client of the gateway: an SSE subscription to
   its nine channels (plus the replies to the two reads `job:create` makes) and `POST /bus/emit` for
   what it sends. It signs in as its service account, an agent, so everything it emits carries
@@ -90,10 +90,14 @@ A job is one record, keyed by its id.
 | `completedAt` | `complete`, `failed`, `cancelled` | ISO-8601 time of the terminal transition |
 | `result` | `complete` | the `result` of the `job:complete`, or `{}` |
 | `error` | `failed` | the `error` of the `job:fail` that ended it |
+| `failureClass` | `failed`, when the failure has a class | the `failureClass` of the `job:fail` that ended it; `transient` from the [dead-worker sweep](#periodic-work) |
+| `cancelRequestedBy` | `running`, once a cancellation of it is accepted | who asked: the `_userId` of the first `job:cancel-requested` naming it ([`job:cancel-requested`](#jobcancel-requested)) |
+| `cancelledBy` | `cancelled` | who asked for the cancellation, or else the worker whose `job:cancel` cancelled it ([`job:cancel`](#jobcancel)) |
 
 Beside the record the store keeps a **liveness time**, set to now by every write to the record:
 admission, the claim, each recorded progress report, each checkpoint and every transition. The
-[dead-worker sweep](#periodic-work) reads it.
+write of `cancelRequestedBy` is the one that does not set it: a request to stop is no sign that the
+worker lives. The [dead-worker sweep](#periodic-work) reads it.
 
 There are exactly five states. There is no `claimed`, `retrying` or `declined` state: a claim is
 `pending → running`, and a retry is `running → pending` with `retryCount` one higher.
@@ -106,12 +110,13 @@ There are exactly five states. There is no `claimed`, `retrying` or `declined` s
 | `pending` | `running` | `job:claim` | `startedAt`, `progress: {}` | `job:claimed` (reply), then `job:assign` |
 | `running` | `running` | `job:report-progress`, not throttled | `progress` replaced whole | nothing |
 | `running` | `running` | `job:checkpoint` | `completedUnits` and `unitCursors` merged | nothing |
+| `running` | `running` | `job:cancel-requested` naming it | `cancelRequestedBy`, unless the record holds one | `job:cancel-ok` (reply) |
 | `running` | `complete` | `job:complete` | `completedAt`, `result`; `progress` dropped | nothing |
-| `running` | `pending` | `job:fail` when a retry is allowed | `retryCount + 1`, checkpoint merged; `startedAt`, `progress` and the error dropped | `job:queued` when the job is redelivered |
+| `running` | `pending` | `job:fail` when a retry is allowed | `retryCount + 1`, checkpoint merged; `startedAt`, `progress`, `cancelRequestedBy` and the error dropped | `job:queued` when the job is redelivered |
 | `running` | `failed` | `job:fail` when no retry is allowed | `completedAt`, `error`, the failure's class when it has one, checkpoint merged | nothing |
-| `running` | `pending` or `failed` | the dead-worker sweep | as `job:fail`, with the sweep's error, the class `transient` and no units | `job:queued` on a retry; otherwise nothing |
-| `pending` | `cancelled` | `job:cancel-requested` naming it; or `job:cancel` | `completedAt`; no `startedAt` | `job:cancel-ok` (reply to `job:cancel-requested`) |
-| `running` | `cancelled` | `job:cancel` | `completedAt`; `startedAt` kept | nothing |
+| `running` | `pending` or `failed` | the dead-worker sweep | as `job:fail`, with the sweep's error, the class `transient` and no units | `job:conclude`; then `job:queued` on a retry |
+| `pending` | `cancelled` | `job:cancel-requested` naming it; or `job:cancel` | `completedAt`, `cancelledBy`; no `startedAt` | `job:cancel-ok` (reply to `job:cancel-requested`), and `job:conclude` |
+| `running` | `cancelled` | `job:cancel` | `completedAt`, `cancelledBy`; `startedAt` kept, `cancelRequestedBy` dropped | `job:conclude` |
 | `complete`, `failed`, `cancelled` | removed | retention | the record is deleted | nothing |
 
 **Terminal states are absorbing.** No trigger moves a job out of `complete`, `failed` or
@@ -122,8 +127,9 @@ There are exactly five states. There is no `claimed`, `retrying` or `declined` s
 on a `pending` or `running` one. For anything else, including an id with no record, nothing is
 written, nothing is emitted, and no reply is sent; at most the dispatcher logs it.
 
-The transitions the dispatcher makes on its own — the sweep's, a pending job's cancellation and
-retention — emit nothing; see [Known defects](#known-defects).
+No worker's frame announces a cancellation or the sweep's conclusion of a job, so the dispatcher
+announces each with [`job:conclude`](#jobconclude), once the transition is written. Retention
+emits nothing.
 
 ## Channels
 
@@ -343,15 +349,18 @@ them into the record ([Checkpoints](#checkpoints)). Never throttled. No reply, n
 ### `job:cancel-requested`
 
 Asks for one job to be cancelled, named by its id. Reads `jobId`
-([`JobCancelRequest`](../definitions/schemas/components/schemas/job_cancel_request.ml)). A cancellation
-selects no other way: a request that names no job is not a `JobCancelRequest`, and the gateway
-refuses it at its door.
+([`JobCancelRequest`](../definitions/schemas/components/schemas/job_cancel_request.ml)) and `_userId`,
+the stamp the gateway writes on every payload it takes ([EVENT-BUS.md](EVENT-BUS.md)). A
+cancellation selects no other way: a request that names no job is not a `JobCancelRequest`, and the
+gateway refuses it at its door. A request with no `_userId` is refused before the queue is consulted:
+`job:cancel-failed`, the refusal `cancel-without-user`, no code. A cancellation names who asked for
+it.
 
 | The job named | Effect | `cancelled` |
 |---|---|---|
 | no such job | none | `false` |
-| `pending` | cancelled now | `true`, or `false` if it left `pending` first |
-| `running` | none by the dispatcher; left to its worker ([Cancellation](#cancellation)) | `true` |
+| `pending` | cancelled now, `cancelledBy` the request's `_userId`, and announced ([`job:conclude`](#jobconclude)) | `true`, or `false` if it left `pending` first |
+| `running` | its record keeps the request's `_userId` as `cancelRequestedBy`, unless it holds one; it is stopped by its worker ([Cancellation](#cancellation)) | `true`, or `false` if it left `running` first |
 | terminal | none | `false` |
 
 **Reply:** `job:cancel-ok` with `{ response: { cancelled } }`
@@ -363,10 +372,13 @@ dispatcher acted on the job, which for a running one means accepted, not stopped
 
 ### `job:cancel`
 
-A worker's confirmation that it stopped the job. Reads `jobId` only
+A worker's confirmation that it stopped the job. Reads `jobId` and `_userId`
 ([`JobCancelCommand`](../definitions/schemas/components/schemas/job_cancel_command.ml)). A `pending` or
-`running` job moves to `cancelled`. The payload's `completedUnits` and `unitCursors` are not read
-([Known defects](#known-defects)). No reply, nothing emitted.
+`running` job moves to `cancelled`. Its `cancelledBy` is the running record's `cancelRequestedBy`,
+who asked the worker to stop, or else the worker's `_userId`. A `job:cancel` handled before the
+request it answers is recorded names the worker. A `job:cancel` with no `_userId` has no effect, and the dispatcher logs `job:cancel missing _userId`. The payload's `completedUnits` and
+`unitCursors` are not read ([Known defects](#known-defects)). No reply. The cancellation is announced
+([`job:conclude`](#jobconclude)).
 
 ### `job:status-requested`
 
@@ -376,22 +388,15 @@ Reads one job. Reads `jobId`
 - No record: `job:status-failed`, the refusal `job-not-found`, no code.
 - A store error: `job:status-failed` with the store's message, no code.
 - Otherwise `job:status-result` with `{ response }`
-  ([`JobStatusResponse`](../definitions/schemas/components/schemas/job_status_response.ml)):
+  ([`JobStatusResult`](../definitions/schemas/components/schemas/job_status_result.ml)): the job as
+  the queue holds it, a [`Job`](../definitions/schemas/components/schemas/job.ml), whose `status`
+  says which of the fields of [the record](#the-job-record) it carries. Its `metadata` is whole, the
+  retry count and the checkpoint among it, and so are its params, what the dispatcher added
+  included, but that a `yield` job's are given without their `context`, as
+  [`job:queued`](#jobqueued) announces them: a status says what the job was asked to make, and not
+  what it reads to make it.
 
-| Field | Present when |
-|---|---|
-| `jobId`, `type`, `status`, `userId` (the requester), `created` | always |
-| `startedAt` | `running`, `complete` |
-| `completedAt` | `complete`, `failed`, `cancelled` |
-| `error` | `failed` |
-| `failureClass` | `failed`, when the failure has a class |
-| `progress` | `running` |
-| `result` | `complete` |
-
-`result` is the record's: a result of any verb, or `{}`
-([`JobStoredResult`](../definitions/schemas/components/schemas/job_stored_result.ml)). The response's `type`
-says which verb's it is. `retryCount`, `maxRetries`, the checkpoint and `params` are not exposed. A
-record is readable until retention deletes it.
+A record is readable until retention deletes it.
 
 #### Following a job
 
@@ -402,16 +407,16 @@ how the follower's caller names the job from then on: to `job:cancel-requested` 
 `job:status-requested`.
 *Held by `sdk/live/job-created`.*
 
-`job:report-progress`, `job:complete` and `job:fail` reach the client that created the job as passing
-frames: a stream that is down when one is published does not carry it later, and nothing redelivers
-it ([TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md#delivery)).
+`job:report-progress`, `job:complete`, `job:fail` and `job:conclude` reach the client that created
+the job as passing frames: a stream that is down when one is published does not carry it later, and
+nothing redelivers it ([TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md#delivery)).
 `job:status-requested` is how a follower learns what it was not sent. A client that has heard nothing
 of a job it follows for `jobSilenceMs` asks for the job's status, and asks again every
 `jobStatusPollMs` until the job says something or its status is an end; a status of `complete` or
 `failed` is that end, reported as the frame would have been
 ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)). So is a status of
-`cancelled`, which no frame announces: a follower learns of a cancellation here and nowhere else.
-*Held by `sdk/live/job-across-drop`, `sdk/live/job-failed-unheard`, `sdk/live/job-cancelled`.*
+`cancelled`, for a follower that did not hear the `job:conclude` that announced it.
+*Held by `sdk/live/job-across-drop`, `sdk/live/job-failed-unheard`, `sdk/live/job-cancelled-unheard`.*
 
 An ask for the job's status that fails is asked again at the next `jobStatusPollMs` when its code
 is one the `follow` rule names ([`definitions/tables/retry/rules.ml`](../definitions/tables/retry/rules.ml)): a
@@ -423,7 +428,7 @@ retention is such a failure. The job is not cancelled: the follower is what ends
 *Held by `definitions/tables/retry/cases.ml`.*
 
 A follower reads its job's completion as its verb's, whichever way it learns of it: a
-`job:complete` frame states its `jobType`, and a status its `type`, with a `result` that must be
+`job:complete` frame states its `jobType`, and a status its `metadata.type`, with a `result` that must be
 that verb's. A completion that is another verb's is not this job's. The follower ends with an
 error, and does not report the job as failed.
 
@@ -432,14 +437,20 @@ A follower reports how its job ended under the codes every SDK shares
 `willRetry` is `true` is not an end, of a `mark` job or of a `yield` job: the follower reports the
 setback and keeps following, and does not ask for the status of the attempt that died. Any other
 `job:fail`, and a status of `failed`, end it as `job.failed`, with the worker's message; a status of
-`cancelled` ends it as `job.cancelled`. A follower of a `yield` job that has heard nothing for its
+`cancelled` ends it as `job.cancelled`. A `job:conclude` is read as the end it names: one whose
+`outcome` is `cancelled` ends it as `job.cancelled`, and one whose `outcome` is `failed` is read as
+the `job:fail` it stands for, which its payload also is: a setback while `willRetry` is `true`,
+reported as that `job:fail`, without what a `job:fail` does not name, and otherwise an end as
+`job.failed`, with its `failureClass`
+([`compiler/lib/jobs_rules.ml`](../compiler/lib/jobs_rules.ml) holds that it is one). A follower of a `yield` job that has heard nothing for its
 stall deadline asks for that job to be cancelled and ends as `job.stalled`. The deadline is
 `generationStallFloorMs`, or `generationStallPerTokenMs` for each token asked for when that is
 longer, unless its caller states one. Each frame of the job starts the deadline again, a setback
 among them: the attempt that follows one has the whole deadline to say something.
-*Held by `sdk/live/job-failed`, `sdk/live/job-failed-unheard`, `sdk/live/job-cancelled`, `sdk/live/job-stalled`, `sdk/live/generation-retried`.*
+*Held by `sdk/live/job-failed`, `sdk/live/job-failed-unheard`, `sdk/live/job-cancelled`, `sdk/live/job-cancelled-unheard`, `sdk/live/job-swept`, `sdk/live/job-stalled`, `sdk/live/generation-retried`.*
 
-A `job:report-progress`, `job:complete` or `job:fail` that the follower's reading refuses, its
+A `job:report-progress`, `job:complete`, `job:fail` or `job:conclude` that the follower's reading
+refuses, its
 transport refusing the frame or its payload not being its channel's
 ([`definitions/tables/bus/frame_cases.ml`](../definitions/tables/bus/frame_cases.ml)), names no job: it may be this job's or
 another's. The follower reports it as `refused`, naming the frame's channel and the member and
@@ -490,6 +501,26 @@ as `job:assigned` on the resource's log, which is what lets a later write citing
 against its holder and attributed to its requester. It is emitted for every claim, a retry's
 included, and carries no attempt number.
 
+### `job:conclude`
+
+The dispatcher's word that it concluded a job itself, where no worker's `job:complete` or `job:fail`
+says so. It is emitted once the transition is written, under the dispatcher's identity, and not again
+([Known defects](#known-defects)). Payload
+([`JobConclusion`](../definitions/schemas/components/schemas/job_conclusion.ml)): `jobId`, `jobType`,
+`resourceId` (the job's `params.resourceId`), `requester` (the record's `metadata.userId`) and
+`outcome`, which says which of the two it is:
+
+| `outcome` | Emitted when | Also carries |
+|---|---|---|
+| `cancelled` | a job moves to `cancelled`: a pending one on `job:cancel-requested` or `job:cancel`, a running one on `job:cancel` | `cancelledBy`, the record's |
+| `failed` | the [dead-worker sweep](#periodic-work) concludes a running job, retried or not | `attempt`, the one concluded; `error` and `failureClass`, the sweep's; `willRetry`, whether it was put back to `pending` |
+
+Registry kind `event`, audience `everyone`: a client following a job hears its end however it came,
+and a resource's viewers filter by `resourceId`. The Stower records it in the resource's stream, as
+`job:cancelled` or as `job:failed` ([ARCHIVIST.md](ARCHIVIST.md#vocabulary-profiles-and-jobs)), and
+the dispatcher does not subscribe to it, so it never reaches the queue as a `job:fail` of its own. A
+transition another frame lost the race for is not announced: only the one that wrote is.
+
 ## Periodic work
 
 The intervals below are the document's `timing`; the values shown are the ones the launcher writes.
@@ -512,7 +543,7 @@ worker that died. It concludes the job exactly as a `job:fail` would, with the e
 `worker presumed dead — no progress within {minutes} minutes`, `{minutes}` being `staleRunningMs` in
 minutes (`definitions/tables/dispatcher/messages.ml`'s `presumed-dead`), the failure class `transient` (nothing about
 the request was judged) and no units: the job is retried if its budget allows and failed otherwise, and the checkpoint already on the record is kept
-either way. A worker keeps its job alive by reporting progress (outside the throttle) or
+either way. Each conclusion is announced with [`job:conclude`](#jobconclude), `outcome` `failed`. A worker keeps its job alive by reporting progress (outside the throttle) or
 checkpointing.
 
 **Retention** keeps a finished job readable by `job:status-requested` for a day. After deletion the
@@ -554,12 +585,18 @@ then retried or failed. `job:cancel` does not merge its checkpoint.
 `job:cancel`.
 
 **A running job is cancelled only by its worker.** `job:cancel-requested` naming a running job
-changes nothing in the queue and replies `cancelled: true`. Workers may subscribe to
+records who asked, as `cancelRequestedBy`, and replies `cancelled: true`; its state does not
+change. Workers may subscribe to
 `job:cancel-requested` too, as the first-party worker does; a worker holding the named job may stop
 and confirm with `job:cancel`, which moves the job to `cancelled`. A worker that does not stop finishes the job, which then ends
-`complete` or `failed` as usual. The first-party worker stops every job, at the job's next stopping
+`complete` or `failed` as usual, or is retried, and then nobody has asked for it to stop
+([Known defects](#known-defects)). The first-party worker stops every job, at the job's next stopping
 place and not at once: it does not interrupt a generation that is under way
 ([WORKER-SERVICE.md § Cancellation](./WORKER-SERVICE.md#cancellation)).
+
+**Either way, the cancellation is announced and recorded.** The dispatcher emits
+[`job:conclude`](#jobconclude) for it, once ([Known defects](#known-defects)), and the Stower records
+that in the resource's stream as `job:cancelled`, each with the record's `cancelledBy`.
 
 ## Retries
 
@@ -581,7 +618,8 @@ the failure ([`FailureClass`](../definitions/schemas/components/schemas/failure_
 An absent `failureClass` is a failure nobody classified, and counts as retryable. A `withheld`
 failure is told from a `deterministic` one so that whoever reads the failure can tell "the provider
 would not answer" from "the job broke" without reading the error's text. The class is stated on the
-`job:fail` frame, on the `job:failed` event the Archivist records of it
+`job:fail` frame or the sweep's `job:conclude`, on the `job:failed` event the Archivist records of
+either
 ([ARCHIVIST.md](ARCHIVIST.md#vocabulary-profiles-and-jobs)), on the dispatcher's record of a job that
 failed for good, and in that job's status. The dead-worker sweep, which no worker's `job:fail` tells,
 states `transient`.
@@ -596,7 +634,7 @@ dispatcher's own is the Rust SDK's. Every implementation answers
 `mark` job is retried at most once.
 
 A retried job is `pending` again with `retryCount` one higher, its checkpoint merged, and no
-`startedAt`, `progress` or error. It is redelivered at once, with no delay, and so announced again. A
+`startedAt`, `progress`, `cancelRequestedBy` ([Known defects](#known-defects)) or error. It is redelivered at once, with no delay, and so announced again. A
 failed job keeps `startedAt`, records `completedAt` and the payload's `error`, and keeps its
 `retryCount`.
 
@@ -653,9 +691,12 @@ while the process runs.
 Behaviour that is a defect. Each is described as it happens; none is a rule of the
 protocol.
 
-- **Transitions the dispatcher makes on its own are silent.** A job failed by the dead-worker sweep, a
-  pending job cancelled, and a terminal record deleted by retention emit nothing, so a client watching
-  the job — one told by `willRetry` that a retry is coming, say — never learns the outcome.
+- **A cancellation asked of a running job does not outlive its retry.** A `job:fail` that is retried,
+  and the sweep's retry, drop `cancelRequestedBy` with the rest of the attempt, and the job runs
+  again though someone asked for it to stop.
+- **A conclusion is announced once.** A dispatcher that stops between the write and the
+  `job:conclude`, or an Archivist whose stream is down as it passes, leaves the job's end out of its
+  resource's record. A follower learns it from the status.
 - **A claimed job can be stranded in `running`.** A `job:claimed` reply that is lost, or that arrives
   after the worker stopped waiting for it (10 seconds for the first-party worker), leaves the job
   `running` with nobody working on it; so does the refusal `job:claim` makes after the transition.

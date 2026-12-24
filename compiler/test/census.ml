@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 366
+let classified_on_the_model = 372
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -1094,8 +1094,8 @@ let () =
                  List.filteri (fun i _ -> i < List.length names - 1) names)
                s.enum;
          }))
-    "/enum/12: is nothing, where bus/registry.json's channels audience.scoped \
-     lists, each once and in its order, have job:failed";
+    "/enum/13: is nothing, where bus/registry.json's channels audience.scoped \
+     lists, each once and in its order, have job:cancelled";
   refuses ~why:"names an operation the registry does not have"
     "client/types/OperationName.json"
     (schema "client/types/OperationName.json" (fun s ->
@@ -2507,13 +2507,13 @@ let () =
      which is no function";
   refuses ~why:"gives a method an argument it does not take"
     "client/surface.json"
-    (method_case 8 4 0 (fun c ->
+    (method_case 8 5 0 (fun c ->
          {
            c with
            args =
              members (fun args -> args @ [ ("jobID", `String "job-1") ]) c.args;
          }))
-    "/namespaces/8/methods/4/cases/0/args/jobID: is no parameter of job.status";
+    "/namespaces/8/methods/5/cases/0/args/jobID: is no parameter of job.status";
   refuses ~why:"lacks an argument a method requires" "client/surface.json"
     (method_case 2 1 0 (fun c ->
          { c with args = members (List.remove_assoc "annotationId") c.args }))
@@ -2563,6 +2563,25 @@ let () =
          }))
     "/cases/34/steps/1/args/params/context: names the fixture generation, \
      which names itself";
+  refuses ~why:"queues a reply its operation does not answer"
+    "client/state-units.json"
+    (state_units_step 40 4 (function
+      | Queue_reply q ->
+          Queue_reply
+            {
+              q with
+              response =
+                update [ "status" ] (fun _ -> `String "gone") q.response;
+            }
+      | _ -> failwith "no queued reply"))
+    "/cases/40/steps/4/response: is none of the oneOf";
+  refuses ~why:"queues a reply to what is no operation's request"
+    "client/state-units.json"
+    (state_units_step 40 4 (function
+      | Queue_reply q -> Queue_reply { q with queue_reply = "job:queued" }
+      | _ -> failwith "no queued reply"))
+    "/cases/40/steps/4/queueReply: names job:queued, which is no operation's \
+     request";
   refuses ~why:"invokes a unit's member with an argument it does not take"
     "client/state-units.json"
     (state_units_step 17 0 (function
@@ -2629,16 +2648,16 @@ let () =
     "/namespaces/5/methods/0/cases/0/args/context: names the fixture nowhere, \
      which the table has not";
   refuses ~why:"gives a callback as an argument" "client/surface.json"
-    (method_case 8 5 0 (fun c ->
+    (method_case 8 6 0 (fun c ->
          {
            c with
            args =
              members (fun args -> args @ [ ("onStatus", `Assoc []) ]) c.args;
          }))
-    "/namespaces/8/methods/5/cases/0/args/onStatus: is a callback, which a \
+    "/namespaces/8/methods/6/cases/0/args/onStatus: is a callback, which a \
      case cannot give";
   refuses ~why:"has a method take a parameter twice" "client/surface.json"
-    (method_ 8 4 (fun (m : Surface.methods_item) ->
+    (method_ 8 5 (fun (m : Surface.methods_item) ->
          {
            m with
            parameters =
@@ -2646,7 +2665,7 @@ let () =
              | [ parameter ] -> [ parameter; parameter ]
              | _ -> failwith "job.status takes one parameter");
          }))
-    "/namespaces/8/methods/4/parameters/1: names jobId, which job.status takes \
+    "/namespaces/8/methods/5/parameters/1: names jobId, which job.status takes \
      already";
   refuses ~why:"has a signal return a value" "client/surface.json"
     (method_ 1 17 (fun (m : Surface.methods_item) ->
@@ -2843,8 +2862,30 @@ let () =
     "components/schemas/JobCancelRequest.json"
     (schema "components/schemas/JobCancelRequest.json"
        (properties (fun m -> m @ [ ("reason", string_schema) ])))
-    "/: is not exactly one required jobId, a JobId: a cancellation names one \
-     job, and selects no other way";
+    "/: is not exactly one required jobId, a JobId, beside its emitter's \
+     _userId: a cancellation names one job, and selects no other way";
+  refuses ~why:"closes a job:fail, which a failed conclusion is"
+    "components/schemas/JobFailCommand.json"
+    (schema "components/schemas/JobFailCommand.json" (fun s ->
+         { s with additional_properties = Some (Schema.Boolean_schema false) }))
+    "/additionalProperties: is closed: a failed conclusion, which carries \
+     more, is read as a job:fail";
+  refuses ~why:"has a failed conclusion leave out what a job:fail requires"
+    "components/schemas/FailedJobConclusion.json"
+    (schema "components/schemas/FailedJobConclusion.json" (fun s ->
+         {
+           s with
+           required = some "required" (List.filter (( <> ) "error")) s.required;
+         }))
+    "/required: does not require error, which a job:fail requires: a failed \
+     conclusion is read as a job:fail";
+  refuses
+    ~why:"has a failed conclusion state a member otherwise than a job:fail"
+    "components/schemas/FailedJobConclusion.json"
+    (schema "components/schemas/FailedJobConclusion.json"
+       (property "attempt" (fun p -> { p with minimum = Some 0. })))
+    "/properties/attempt: states attempt otherwise than a job:fail does: a \
+     failed conclusion is read as a job:fail";
   refuses ~why:"tells filters apart by another property"
     "components/schemas/JobFilter.json"
     (schema "components/schemas/JobFilter.json" (fun s ->
@@ -3908,9 +3949,17 @@ let () =
     (schema "components/schemas/JobPending.json"
        (property "status" (fun s ->
             { s with enum = Some [ String_literal "running" ] })))
-    "/properties/status: Job's discriminator selects \
+    "/properties/status: Job selects \
      https://xynolog.org/protocol/JobPending.json by status pending, whose \
      status is [running]";
+  refuses ~why:"selects a conclusion by an outcome it does not state"
+    "components/schemas/FailedJobConclusion.json"
+    (schema "components/schemas/FailedJobConclusion.json"
+       (property "outcome" (fun o ->
+            { o with enum = Some [ String_literal "cancelled" ] })))
+    "/properties/outcome: JobConclusion selects \
+     https://xynolog.org/protocol/FailedJobConclusion.json by outcome failed, \
+     whose outcome is [cancelled]";
   refuses ~why:"has the dispatcher's document default a field"
     "dispatcher/DispatcherConfig.json"
     (schema "dispatcher/DispatcherConfig.json"

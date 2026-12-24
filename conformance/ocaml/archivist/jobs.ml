@@ -1,7 +1,7 @@
 (* Jobs in the record (ARCHIVIST.md § Attribution, § Vocabulary, profiles and
-   jobs): the lifecycle the dispatcher and a worker report, recorded in the
-   resource's stream, and a worker's writes attributed to whoever the job was
-   assigned for. *)
+   jobs): the lifecycle the dispatcher and a worker report, and the ends the
+   dispatcher concludes itself, recorded in the resource's stream, and a
+   worker's writes attributed to whoever the job was assigned for. *)
 
 open Xynolog_conformance
 open Support
@@ -154,6 +154,60 @@ let lifecycle w =
        ])
     (view w id)
 
+(* Frames of one channel are recorded in the order they arrive. *)
+let conclusions w =
+  let dispatcher = A.sidecar w "dispatcher" in
+  let worker = A.worker w "concluded" in
+  let requester = A.person w "requester" in
+  let canceller = A.person w "canceller" in
+  let id, cancelled = assigned w worker requester in
+  let follower = A.person ~scopes:[ id ] w "follower" in
+  let swept = Fresh.job_id () in
+  A.emit dispatcher "job:conclude"
+    (job_frame id cancelled "mark"
+       [
+         ("outcome", str "cancelled");
+         ("requester", str requester.did);
+         ("cancelledBy", str canceller.did);
+       ]);
+  let failure =
+    [
+      ("attempt", `Int 1);
+      ("error", str "the worker went silent");
+      ("failureClass", str "transient");
+      ("willRetry", `Bool false);
+    ]
+  in
+  A.emit dispatcher "job:conclude"
+    (job_frame id swept "yield"
+       ([ ("outcome", str "failed"); ("requester", str requester.did) ]
+       @ failure));
+  recorded w id "the sweep's failure" (of_type "job:failed");
+  let events = List.tl (A.stored w id) in
+  Check.equal "the events"
+    (numbered_as
+       [ ("job:assigned", 2); ("job:cancelled", 3); ("job:failed", 4) ])
+    (numbered_events events);
+  let by_dispatcher what payload event =
+    Check.equal ("who recorded " ^ what) (str dispatcher.did)
+      (Check.at event [ "userId" ]);
+    Check.equal what (`Assoc payload) (Check.at event [ "payload" ])
+  in
+  by_dispatcher "the cancellation"
+    [
+      ("jobId", str cancelled);
+      ("jobType", str "mark");
+      ("requester", str requester.did);
+      ("cancelledBy", str canceller.did);
+    ]
+    (List.nth events 1);
+  by_dispatcher "the failure"
+    ([ ("jobId", str swept); ("jobType", str "yield") ] @ failure)
+    (List.nth events 2);
+  ignore
+    (scoped_fact follower "the scoped cancellation" "job:cancelled" id
+      : Bus_stream.message * Bus_stream.frame)
+
 let counts = `Assoc [ ("found", `Int 2); ("persisted", `Int 2) ]
 
 let made =
@@ -162,6 +216,8 @@ let made =
       ("resourceId", str "res-made");
       ("resourceName", str "Made");
       ("truncated", `Bool false);
+      ("citations", `Int 12);
+      ("citationsDropped", `Int 1);
     ]
 
 (* A completion as the record holds it. *)
@@ -492,7 +548,13 @@ let trespass w =
 
 let tests implementations =
   with_archivist implementations "a job, in the record"
-    ([ case "has its lifecycle recorded in its resource's stream" lifecycle ]
+    ([
+       case "has its lifecycle recorded in its resource's stream" lifecycle;
+       case
+         "has the ends the dispatcher concludes itself recorded as the facts \
+          they are: a cancellation as job:cancelled, the sweep's as job:failed"
+         conclusions;
+     ]
     @ List.map
         (fun (what, verb, own, other, others) ->
           case

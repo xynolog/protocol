@@ -156,6 +156,7 @@ let v =
            String_literal "job:queued";
            String_literal "job:cancel-requested";
            String_literal "job:cancel";
+           String_literal "job:conclude";
            String_literal "job:limits-requested";
            String_literal "job:limits-result";
            String_literal "job:limits-failed";

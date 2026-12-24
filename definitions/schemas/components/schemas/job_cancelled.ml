@@ -21,6 +21,15 @@ let v =
            ( "completedAt",
              Author.schema ~description:"When it was cancelled."
                ~type_:[ String ] () );
+           ( "cancelledBy",
+             Author.schema ~ref_:(Author.ref User_id.v)
+               ~description:
+                 "The DID of the principal who asked for the cancellation: \
+                  whoever sent the `job:cancel-requested` that cancelled it \
+                  pending, or whose request its running record held; otherwise \
+                  the worker whose `job:cancel` cancelled it."
+               () );
          ]
-       ~required:[ "status"; "metadata"; "params"; "completedAt" ]
+       ~required:
+         [ "status"; "metadata"; "params"; "completedAt"; "cancelledBy" ]
        ~additional_properties:(Boolean_schema false) ())

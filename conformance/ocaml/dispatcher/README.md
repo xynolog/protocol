@@ -74,10 +74,10 @@ job type's retry budget from
   checkpoints** ([`progress.ml`](progress.ml)), **cancellation**
   ([`cancel.ml`](cancel.ml)) and **status** ([`status.ml`](status.ml)): each
   transition, its merge rules, and no effect on a job not in the state it
-  needs.
+  needs; a cancellation's record of who asked, and its `job:conclude`.
 - **The clocks** ([`clocks.ml`](clocks.ml)): the re-announce tick, the
-  dead-worker sweep and the error it records, retention and the progress
-  throttle.
+  dead-worker sweep, the error it records and the `job:conclude` it
+  announces, retention and the progress throttle.
 - **Restarts and the broker** ([`restart.ml`](restart.ml)): the queue
   outlives its dispatcher, and the dispatcher rides out its broker
   restarting, but not a change of credentials.

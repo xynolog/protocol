@@ -249,6 +249,43 @@ let v =
           Derived
             {
               why =
+                "a body that names a passage of what it links to, as a \
+                 citation's does: its `selector` goes into the id with the \
+                 rest of the body, so citations of two passages of one \
+                 resource are two annotations";
+              resource_id = "res-1";
+              motivation = Linking;
+              anchor = "0:12:Ada Lovelace";
+              body =
+                Some
+                  (`Assoc
+                     [
+                       ("type", `String "SpecificResource");
+                       ("source", `String "res-2");
+                       ("purpose", `String "linking");
+                       ( "selector",
+                         `List
+                           [
+                             `Assoc
+                               [
+                                 ("type", `String "TextPositionSelector");
+                                 ("start", `Int 7);
+                                 ("end", `Int 22);
+                               ];
+                             `Assoc
+                               [
+                                 ("type", `String "TextQuoteSelector");
+                                 ("exact", `String "Charles Babbage");
+                                 ("prefix", `String "It was ");
+                                 ("suffix", `String " who designed it");
+                               ];
+                           ] );
+                     ]);
+              id = "xILrdVZF6c4I9c5WI6O-H";
+            };
+          Derived
+            {
+              why =
                 "a tag's two bodies, its category and its schema, in the order \
                  they have";
               resource_id = "res-1";

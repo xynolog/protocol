@@ -463,6 +463,8 @@ let v =
               ("JobDeclined", Author.ref Definitions_schemas.Job_declined.v);
               ( "JobFailedPayload",
                 Author.ref Definitions_schemas.Job_failed_payload.v );
+              ( "JobCancelledPayload",
+                Author.ref Definitions_schemas.Job_cancelled_payload.v );
               ("YieldJobDone", Author.ref Definitions_schemas.Yield_job_done.v);
               ("JobProgress", Author.ref Definitions_schemas.Job_progress.v);
               ( "JobProgressMessage",
@@ -496,6 +498,11 @@ let v =
                 Author.ref Definitions_schemas.Job_progress_loading.v );
               ( "JobQueuedEvent",
                 Author.ref Definitions_schemas.Job_queued_event.v );
+              ("JobConclusion", Author.ref Definitions_schemas.Job_conclusion.v);
+              ( "CancelledJobConclusion",
+                Author.ref Definitions_schemas.Cancelled_job_conclusion.v );
+              ( "FailedJobConclusion",
+                Author.ref Definitions_schemas.Failed_job_conclusion.v );
               ("MarkJobDone", Author.ref Definitions_schemas.Mark_job_done.v);
               ( "JobReportProgressCommand",
                 Author.ref Definitions_schemas.Job_report_progress_command.v );
@@ -514,8 +521,6 @@ let v =
                 Author.ref Definitions_schemas.Principal_profiled_payload.v );
               ( "JobStatusRequest",
                 Author.ref Definitions_schemas.Job_status_request.v );
-              ( "JobStatusResponse",
-                Author.ref Definitions_schemas.Job_status_response.v );
               ( "JobStatusResult",
                 Author.ref Definitions_schemas.Job_status_result.v );
               ("JobType", Author.ref Definitions_schemas.Job_type.v);

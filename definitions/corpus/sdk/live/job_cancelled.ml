@@ -5,13 +5,12 @@ let v =
   Author.case Places.Live "job-cancelled"
     {
       about =
-        "a job somebody cancels: nothing announces a cancellation, so its \
-         follower, hearing nothing for jobSilenceMs, asks for the job's \
-         status, and a status of cancelled ends it, under the code every SDK \
-         reports it by";
+        "a job somebody cancels: the dispatcher announces the cancellation \
+         with job:conclude, and its follower ends on it, under the code every \
+         SDK reports it by, without asking for the job's status";
       source =
-        "contract/JOBS.md § Following a job; \
-         definitions/tables/client/timing.ml jobSilenceMs, jobStatusPollMs; \
+        "contract/JOBS.md § Following a job, § job:conclude; \
+         definitions/tables/client/timing.ml jobSilenceMs; \
          definitions/tables/errors/codes.ml job";
       planes = None;
       tier = Some Parity;
@@ -45,7 +44,7 @@ let v =
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
                           ("lingerMs", `Int 50);
-                          ("jobSilenceMs", `Int 500);
+                          ("jobSilenceMs", `Int 1000);
                           ("jobStatusPollMs", `Int 60000);
                         ] );
                   ];
@@ -97,34 +96,22 @@ let v =
                   ];
               turned_away = None;
             };
-          Bus_fetch
-            {
-              fetch = "job:status-requested";
-              payload = Some (`Assoc [ ("jobId", `String "job-1") ]);
-              as_ = "s1";
-            };
           Backend
             {
               backend = Emit;
               with_ =
                 Some
                   [
-                    ("channel", `String "job:status-result");
-                    ("correlationId", `Assoc [ ("$var", `String "s1") ]);
+                    ("channel", `String "job:conclude");
                     ( "payload",
                       `Assoc
                         [
-                          ( "response",
-                            `Assoc
-                              [
-                                ("jobId", `String "job-1");
-                                ("type", `String "mark");
-                                ("status", `String "cancelled");
-                                ("userId", `Assoc [ ("$var", `String "client") ]);
-                                ("created", `String "2026-01-01T00:00:00.000Z");
-                                ( "completedAt",
-                                  `String "2026-01-01T00:00:05.000Z" );
-                              ] );
+                          ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                          ("jobId", `String "job-1");
+                          ("jobType", `String "mark");
+                          ("outcome", `String "cancelled");
+                          ("requester", `Assoc [ ("$var", `String "client") ]);
+                          ("cancelledBy", `Assoc [ ("$var", `String "client") ]);
                         ] );
                   ];
               turned_away = None;
@@ -139,6 +126,6 @@ let v =
                     ("error", `Assoc [ ("code", `String "job.cancelled") ]);
                   ];
             };
-          Quiet { quiet = 300 };
+          Quiet { quiet = 2000 };
         ];
     }

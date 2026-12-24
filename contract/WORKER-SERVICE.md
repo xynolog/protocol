@@ -364,8 +364,10 @@ each of its models can take.
   agent's token). The service reads no bytes, and never works the text out
   itself. For `none`, the job is not done ([N3](#declines)).
   *Held by `worker-service/highlighting`, `worker-service/on_pdf`, `worker-service/declines`.*
-- **J3.** A `yield` job reads nothing. Everything it knows of its source is
-  the context in the job.
+- **J3.** A `yield` job reads nothing before it generates. Everything its
+  model is told of its source is the context in the job. What its citations
+  need is read once the resource is made: the passages they cite
+  ([Y7](#generation)), and a PDF's text ([Y15](#to-pdf)).
   *Held by `worker-service/yield`.*
 
 ## Detection
@@ -1177,15 +1179,35 @@ focused on a resource or on an annotation.
   `TextPositionSelector` and a `TextQuoteSelector` of its `exact`, with no
   `prefix` and no `suffix`, offsets in the document as uploaded, in code
   points. Its body is of `type` `SpecificResource`, `source` the cited
-  resource and `purpose` `linking`. Its `id` is derived as
+  resource and `purpose` `linking`. Where the mark named an annotation too,
+  `[[<id>/<annotation id>: <claim>]]`, the body has a `selector` as well: that
+  of the annotation's `target`, as it is, which is the passage the model was
+  shown. The service reads those annotations after the link of
+  [Y6](#generation), where there is one, and just before it commits: for a
+  PDF, once its claims are found ([Y16](#to-pdf)). It reads each annotation
+  that a citation it is to make names, once, `browse:annotation-requested`
+  with the cited resource's id, all of them asked together, and each has
+  `busRequestTimeoutMs`
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
+  to be answered. An annotation of a resource as a whole has no `selector` to
+  give, and one that is not there, or is not answered for in that time, gives
+  none, and the service logs each citation of it, `citation-passage-unread`:
+  the citation is made all the same, and names the resource alone. Its `id` is derived as
   [D12](#the-annotation) derives one, from the new resource, its motivation,
-  its body, and the claim's `anchor`.
-  *Held by `worker-service/yield`.*
+  its body, and the claim's `anchor`. Of the citations that come to one `id`,
+  as where a claim names one source twice, one is made, and the service logs
+  each other, `citation-repeated`.
+  *Held by `worker-service/yield`, but for their being asked together, for an annotation not answered for in time, and for when a PDF's are read.*
 - **Y8.** A `yield` job reports `generating-resource` at 5, `creating-resource`
   at 95 and `complete-generated`, with `truncated`, at 100. Its result is the
-  new resource's `resourceId`, the job's `title` as `resourceName`, and
-  `truncated`.
-  *Held by `worker-service/yield`.*
+  new resource's `resourceId`, the job's `title` as `resourceName`,
+  `truncated`, and what became of the citations the model wrote:
+  `citations`, how many were committed, and `citationsDropped`, how many were
+  not, for whatever reason ([Y4](#generation), [Y7](#generation),
+  [Y13](#to-pdf), [Y15](#to-pdf), [Y16](#to-pdf)). A citation is one id of one
+  mark, so the two add up to what the model wrote in the document uploaded.
+  Both are 0 without `cite`.
+  *Held by `worker-service/yield`, `worker-service/yield_pdf`.*
 - **Y9.** On an Anthropic engine the request of [Y2](#generation) is
   [D20](#the-request)'s with no `output_config`: the length is `max_tokens`.
   The generation is asked for whatever the model's ceilings are: a job whose

@@ -22,7 +22,8 @@
    reference to a client type against the type parameters it is generic over,
    and each schema a value decides against the member that decides it; and
    each [expect] of client/state-units.json against the [gives] of the
-   members it names. *)
+   members it names; and each [queueReply] there against the schema
+   bus/registry.json states for the reply of the operation it names. *)
 
 let file = "client/surface.json"
 let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
@@ -1234,6 +1235,80 @@ let expect_refusals ~ids ~read_json ~schema_at surface =
                     (indexed (items (field "steps" case))))
             (indexed (items (field "cases" table))))
 
+(* Each [queueReply] of client/state-units.json against bus/registry.json: it
+   names an operation, by its request, and its [response] is one the
+   operation's result channel carries. *)
+let queued_refusals ~ids ~read_json ~schema_at
+    (registry : Tables.Bus_registry.t) =
+  let cases_file = "client/state-units.json" in
+  let codes = Codes_rules.codes ~read_json in
+  let refuse pointer message = { Decode.file = cases_file; pointer; message } in
+  let carried result =
+    List.find_map
+      (fun (c : Tables.Bus_registry.channels_item) ->
+        match c with
+        | Schema { channel; schema; _ } when channel = result ->
+            Some (schema, false)
+        | Envelope { channel; schema; _ } when channel = result ->
+            Some (schema, true)
+        | _ -> None)
+      registry.channels
+  in
+  let queued at request response =
+    match
+      List.find_opt
+        (fun (o : Tables.Bus_registry.operations_item) -> o.request = request)
+        registry.operations
+    with
+    | None ->
+        [
+          refuse (at / "queueReply")
+            (Printf.sprintf "names %s, which is no operation's request" request);
+        ]
+    | Some { result; _ } -> (
+        match carried result with
+        | None ->
+            [
+              refuse (at / "queueReply")
+                (Printf.sprintf "is answered on %s, which carries no schema"
+                   result);
+            ]
+        | Some (schema, enveloped) -> (
+            let place : Validate.place =
+              { file = Places.components ^ schema ^ ".json"; pointer = "" }
+            in
+            let value, at =
+              if enveloped then (response, at / "response")
+              else (`Assoc [ ("response", response) ], at)
+            in
+            match schema_at place with
+            | None ->
+                [
+                  refuse (at / "queueReply")
+                    (Printf.sprintf "%s is no schema the compiler can read"
+                       schema);
+                ]
+            | Some schema ->
+                List.map
+                  (fun (pointer, message) -> refuse pointer message)
+                  (Validate.errors ids ~codes schema_at schema value at)))
+  in
+  match read_json cases_file with
+  | None -> []
+  | Some table ->
+      List.concat_map
+        (fun (c, case) ->
+          List.concat_map
+            (fun (s, step) ->
+              match (text "queueReply" step, field "response" step) with
+              | Some request, Some response ->
+                  queued
+                    ("" / "cases" / string_of_int c / "steps" / string_of_int s)
+                    request response
+              | _ -> [])
+            (indexed (items (field "steps" case))))
+        (indexed (items (field "cases" table)))
+
 let refusals ~ids ~read_json ~schema_at ~registry
     (surface : Tables.Client_surface.t) =
   let each f =
@@ -1261,6 +1336,7 @@ let refusals ~ids ~read_json ~schema_at ~registry
         @ decided_refusals ~ids ~read_json json
         @ refused_refusals json
         @ expect_refusals ~ids ~read_json ~schema_at json
+        @ queued_refusals ~ids ~read_json ~schema_at registry
     | _ -> [])
   @
   match Option.bind (read_json file) (Decode.at_pointer "/fixtures") with

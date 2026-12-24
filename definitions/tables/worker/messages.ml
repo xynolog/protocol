@@ -1498,6 +1498,38 @@ let v =
             carries = [];
           };
           {
+            name = "citation-repeated";
+            level = Warn;
+            situation =
+              "A citation that comes to the annotation another of the \
+               document's citations made, as where a claim names one source \
+               twice (Y7): `{resourceId}` is the resource it cites.";
+            message =
+              "Citation token repeats a citation its claim already makes — \
+               dropped";
+            fields = [ ("resourceId", "{resourceId}") ];
+            carries = [];
+          };
+          {
+            name = "citation-passage-unread";
+            level = Warn;
+            situation =
+              "A citation of an annotation that was not to be read when the \
+               citations were made, so that its body names the cited resource \
+               alone (Y7): `{resourceId}` is the resource, and \
+               `{annotationId}` the annotation. `reason` is the failure's \
+               words.";
+            message =
+              "Citation names its resource and no passage — the annotation it \
+               cites was not to be read";
+            fields =
+              [
+                ("resourceId", "{resourceId}");
+                ("annotationId", "{annotationId}");
+              ];
+            carries = [ "reason" ];
+          };
+          {
             name = "extension-of-another-format";
             level = Warn;
             situation =
