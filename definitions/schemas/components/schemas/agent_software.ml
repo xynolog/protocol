@@ -31,4 +31,5 @@ let v =
                   nothing. Not parsed."
                ~type_:[ String ] () );
          ]
-       ~required:[ "@type" ] ~additional_properties:(Boolean_schema false) ())
+       ~required:[ "@type"; "@id" ]
+       ~additional_properties:(Boolean_schema false) ())

@@ -496,7 +496,9 @@ resource with no events. Its stream is read at `GET /events/__system__`
 **Names.** A reply that mentions principals names them from `profiles.json`: every object of type
 `Person` or `Software`, a person or an agent, whose DID has a profile carries that profile's name, as
 [`definitions/tables/principals/naming_cases.ml`](../definitions/tables/principals/naming_cases.ml) states. If the projection cannot
-be read, the reply names no one.
+be read, the reply names no one. A history (`browse:events-requested`,
+`browse:annotation-history-requested`) names each event's `agent` and nothing else: the event is as the
+log holds it.
 
 | Request | Answers |
 |---|---|

@@ -353,13 +353,17 @@ let by described =
     (Check.at described [ "resource"; "generator" ]
     :: Check.list described [ "resource"; "wasAttributedTo" ])
 
-let first_agent (reader : A.client) id =
-  Check.at
-    (List.hd
-       (Check.list
-          (A.ask reader "browse:events-requested" (on id))
-          [ "events" ]))
-    [ "agent" ]
+(* A history names each event's agent, and gives the event as the log holds
+   it: the first event of [id]'s names [named], and no one inside it. *)
+let names_the_first_agent (w : A.t) (reader : A.client) id named =
+  let first =
+    List.hd
+      (Check.list (A.ask reader "browse:events-requested" (on id)) [ "events" ])
+  in
+  Check.equal "the first event's agent" named (Check.at first [ "agent" ]);
+  Check.equal "the first event's payload"
+    (Check.at (List.hd (A.stored w id)) [ "payload" ])
+    (Check.at first [ "payload" ])
 
 let profiled_by (reader : A.client) (principal : A.client) =
   A.fact reader
@@ -412,7 +416,7 @@ let names_person (w : A.t) =
   Check.equal "who the resource is by"
     (`List [ named; named ])
     (by (A.ask reader "browse:resource-requested" (on id)));
-  Check.equal "the first event's agent" named (first_agent reader id);
+  names_the_first_agent w reader id named;
   (* The log holds the event as recorded: no name in it. *)
   Check.matching "who the record says it is by"
     (attributed (person lovelace.did) (person lovelace.did))
@@ -450,7 +454,7 @@ let names_agent (w : A.t) =
   Check.equal "who the resource is by"
     (`List [ named; named ])
     (by (A.ask reader "browse:resource-requested" (on id)));
-  Check.equal "the first event's agent" named (first_agent reader id);
+  names_the_first_agent w reader id named;
   (* The log holds the event as recorded: no name in it. *)
   Check.matching "who the record says it is by"
     (attributed (software agent.did) (software agent.did))

@@ -10,6 +10,13 @@ let seconds_from_now moment =
   | Ok (at, _, _) -> Ptime.to_float_s at -. Unix.gettimeofday ()
   | Error _ -> failwith (moment ^ " is no RFC 3339 moment")
 
+(* Whoever made a copy asked for it: its event says so, whichever way it was
+   made. *)
+let by_who_made_it w clone (maker : A.client) =
+  Check.matching "who is behind the copy"
+    (attributed (person maker.did) (person maker.did))
+    (Check.at (List.hd (A.stored w clone)) [ "payload" ])
+
 let made_with_a_token w =
   let owner = A.person w "owner" in
   let cloner = A.person w "cloner" in
@@ -84,9 +91,7 @@ let made_with_a_token w =
          ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
        ])
     (List.hd (A.stored w clone));
-  let by_the_cloner = attributed (person cloner.did) (person cloner.did) in
-  Check.matching "who is behind the copy" by_the_cloner
-    (Check.at (List.hd (A.stored w clone)) [ "payload" ]);
+  by_who_made_it w clone cloner;
   Check.like "the copy's view"
     (`Assoc
        [
@@ -103,7 +108,8 @@ let made_with_a_token w =
     (Check.at (view w clone) [ "resource" ]);
   let copied = Check.at (view w clone) [ "resource" ] in
   Check.matching "who the copy shows it is by"
-    (List.remove_assoc "creator" by_the_cloner)
+    (List.remove_assoc "creator"
+       (attributed (person cloner.did) (person cloner.did)))
     copied;
   (* Its source was made with something, and it was not said to be. *)
   made_with_each w clone "the copy" None [ None ];
@@ -151,6 +157,7 @@ let made_by_an_upload w =
          ("payload", `Assoc [ ("parentResourceId", str source) ]);
        ])
     (List.hd (A.stored w clone));
+  by_who_made_it w clone owner;
   Run.eventually "the source to be archived" 5.0 (fun () ->
       match Protocol.at (view w source) [ "resource"; "archived" ] with
       | Some (`Bool true) -> Some ()
@@ -166,6 +173,39 @@ let made_by_an_upload w =
   (* Each shows what it was made with itself. *)
   made_with_each w clone "the copy" (Some pen) [ Some pen ];
   made_with_each w source "the source" (Some pencil) [ Some pencil ]
+
+let recorded_as_it_is w =
+  let owner = A.person w "owner" in
+  let cloner = A.person w "cloner" in
+  let source =
+    A.created w owner.did
+      (fields "To copy" "file://clones/to-copy.md")
+      "to copy\n"
+  in
+  let copy = "copied already\n" and uri = "file://clones/copied.md" in
+  A.write w uri copy;
+  let clone =
+    A.string_member "resourceId"
+      (A.ask cloner "yield:clone-persist"
+         (`Assoc
+            [
+              ("parentResourceId", str source);
+              ("name", str "Copied");
+              ("storageUri", str uri);
+              ("contentChecksum", str (A.sha256 copy));
+              ("byteSize", `Int (String.length copy));
+              ("format", str "text/markdown");
+            ]))
+  in
+  Check.like "the copy's event"
+    (`Assoc
+       [
+         ("type", str "yield:cloned");
+         ("userId", str cloner.did);
+         ("payload", `Assoc [ ("parentResourceId", str source) ]);
+       ])
+    (List.hd (A.stored w clone));
+  by_who_made_it w clone cloner
 
 (* The upload's own origin is not read: neither the event, which is
    permanent, nor the view has it. *)
@@ -252,6 +292,8 @@ let tests implementations =
         "is made by an upload that carries the token, archiving the source \
          when asked"
         made_by_an_upload;
+      case "is recorded by yield:clone-persist, by whoever says it was made"
+        recorded_as_it_is;
       case
         "carries no address it came from, neither its source's nor its own \
          upload's"

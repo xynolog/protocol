@@ -30,4 +30,5 @@ let v =
                   unknown — a DID this knowledge base has no profile for."
                ~type_:[ String ] () );
          ]
-       ~required:[ "@type" ] ~additional_properties:(Boolean_schema false) ())
+       ~required:[ "@type"; "@id" ]
+       ~additional_properties:(Boolean_schema false) ())
