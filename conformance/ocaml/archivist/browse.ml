@@ -281,10 +281,8 @@ let resource_events (w : A.t) =
   Check.equal "the first two"
     (strs [ "yield:created"; "mark:archived" ])
     (types_of (Check.list (events [ ("limit", `Int 2) ]) [ "events" ]));
-  Check.equal "those of a resource with none" (`List [])
-    (Check.at
-       (A.ask reader "browse:events-requested" (on (String.make 32 'a')))
-       [ "events" ])
+  Check.equal "those of a type it has none of" (`List [])
+    (Check.at (events [ ("type", str "mark:added") ]) [ "events" ])
 
 (* Fail unless [reader]'s ask of [channel] is refused as [name] says, its
    code with its message. *)
@@ -299,13 +297,19 @@ let refused_as ?(fill = []) name reader channel payload =
 let annotation_reads =
   [ "browse:annotation-requested"; "browse:annotation-history-requested" ]
 
+let resource_reads = [ "browse:resource-requested"; "browse:events-requested" ]
+
 let naming id annotation_id =
   `Assoc [ ("resourceId", str id); ("annotationId", str annotation_id) ]
 
 let not_found (w : A.t) =
   let reader = A.person w "reader" in
   let id = String.make 32 'b' in
-  refused_as "resource-not-found" reader "browse:resource-requested" (on id);
+  List.iter
+    (fun channel -> refused_as "resource-not-found" reader channel (on id))
+    resource_reads;
+  refused_as "resource-not-found" reader "browse:events-requested"
+    (`Assoc [ ("resourceId", str id); ("type", str "mark:added") ]);
   List.iter
     (fun channel ->
       refused_as "annotated-resource-not-found"
@@ -335,8 +339,10 @@ let system_is_no_resource (w : A.t) =
     (A.ask reader "frame:add-entity-type"
        (`Assoc [ ("tag", str "Unresourced") ]));
   Check.that "`__system__`'s stream has events" (A.stored w A.system <> []);
-  refused_as "resource-not-found" reader "browse:resource-requested"
-    (on A.system);
+  List.iter
+    (fun channel ->
+      refused_as "resource-not-found" reader channel (on A.system))
+    resource_reads;
   holds_http_error "`__system__`'s descriptor" "jsonld-not-found" []
     (A.http w ~route:"/resources/{id}/jsonld" "GET"
        (A.resource_path A.system "/jsonld"))
@@ -887,7 +893,7 @@ let tests implementations =
         resource_events;
       case
         "answers not-found, by code, for a resource it has no events of, asked \
-         for or for an annotation on it"
+         for, for its events or for an annotation on it"
         not_found;
       case
         "answers not-found, by code, for an annotation the resource has not, \

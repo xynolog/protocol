@@ -1,8 +1,8 @@
 (* Cancellation (JOBS.md § job:cancel-requested, § job:cancel,
    § job:conclude, § Cancellation): the dispatcher cancels the pending job a
    request names; a running job is its worker's to stop, which it confirms
-   with job:cancel. Either way the record keeps who asked, and the
-   cancellation is announced. *)
+   with job:cancel. The record keeps who asked, and says nothing where nobody
+   did; either way the cancellation is announced. *)
 
 open Xynolog_conformance
 open Support
@@ -102,26 +102,25 @@ let by_id_only w =
     (str (D.status_now creator pending))
 
 (* A linking job's cancellation, announced. *)
-let stopped (r : D.running) by =
+let stopped (r : D.running) =
   [
     ("jobId", str r.ref.job_id);
     ("jobType", str "mark");
     ("resourceId", Check.at r.job [ "params"; "resourceId" ]);
     ("outcome", str "cancelled");
     ("requester", str r.creator.did);
-    ("cancelledBy", str by);
   ]
 
 let worker_stopped w =
   let r = D.running ~job:linking w in
   D.cancel r.worker r.ref;
-  concluded w r.ref.job_id (stopped r r.worker.did);
+  concluded w r.ref.job_id (stopped r);
+  lacks "the conclusion" (D.concluded w r.ref.job_id).payload [ "cancelledBy" ];
   let status =
     D.until_status r.creator r.ref.job_id "the job to be cancelled" "cancelled"
   in
   has "the status" status [ "completedAt" ];
-  Check.equal "who cancelled it" (str r.worker.did)
-    (Check.at status [ "cancelledBy" ])
+  lacks "the status" status [ "cancelledBy" ]
 
 let asked_stopped w =
   let r = D.running ~job:linking w in
@@ -130,7 +129,7 @@ let asked_stopped w =
     (D.cancelled (D.cancel_request canceller (named r.ref.job_id)));
   D.settle ();
   D.cancel r.worker r.ref;
-  concluded w r.ref.job_id (stopped r canceller.did);
+  concluded w r.ref.job_id (("cancelledBy", str canceller.did) :: stopped r);
   let status =
     D.until_status r.creator r.ref.job_id "the job to be cancelled" "cancelled"
   in
@@ -178,8 +177,8 @@ let tests implementations =
   @ with_dispatcher implementations "job:cancel"
       [
         case
-          "cancels the running job its worker stopped, by the worker when no \
-           one asked, and announces it"
+          "cancels the running job its worker stopped unasked, naming nobody \
+           as having asked, and announces it"
           worker_stopped;
         case
           "cancels the running job its worker stopped as asked, by who asked, \

@@ -411,12 +411,12 @@ the lifecycle of a job in the stream of the resource it runs on. Payloads: `job:
 jobType, annotationId?}`; `job:assigned` `{jobId, jobType, resourceId, holder, requester}`;
 `job:completed` `{jobId, jobType, annotationId?, result, attempt?, durability?}`; `job:failed`
 `{jobId, jobType, annotationId?, error, attempt?, failureClass?, willRetry?, durability?}`;
-`job:cancelled` `{jobId, jobType, requester, cancelledBy}`.
+`job:cancelled` `{jobId, jobType, requester, cancelledBy?}`.
 
 **`job:conclude`** is the dispatcher's, for an end no worker announced
-([JOBS.md](JOBS.md#jobconclude)). One whose `outcome` is `cancelled` is recorded as `job:cancelled`;
-one whose `outcome` is `failed`, the dead-worker sweep's, as `job:failed` `{jobId, jobType, attempt,
-error, failureClass, willRetry}`.
+([JOBS.md](JOBS.md#jobconclude)). One whose `outcome` is `cancelled` is recorded as `job:cancelled`,
+with no `cancelledBy` when it has none; one whose `outcome` is `failed`, the dead-worker sweep's, as
+`job:failed` `{jobId, jobType, attempt, error, failureClass, willRetry}`.
 
 A completion is its verb's. A `job:complete` whose `jobType` is not the one the stream records for
 that job, in the first `job:assigned` or `job:started` that names it, is not recorded: the
@@ -446,7 +446,9 @@ follows the document's, and they are read over HTTP (§ The HTTP surface).
 
 **`__system__` names no resource,** though its stream has events
 ([`ResourceId`](../definitions/schemas/components/schemas/resource_id.ml)). No view is built of it:
-the reads that answer a resource's descriptor answer for it as for a resource with no events.
+the reads that answer a resource's descriptor, and `browse:events-requested`, answer for it as for a
+resource with no events. Its stream is read at `GET /events/__system__`
+([The HTTP surface](#the-http-surface)).
 
 **Names.** A reply that mentions principals names them from `profiles.json`: every object of type
 `Person` or `Software`, a person or an agent, whose DID has a profile carries that profile's name, as
@@ -459,7 +461,7 @@ be read, the reply names no one.
 | `browse:resources-requested` `{archived?, entityType?, offset?, limit?}` | `{resources, total, offset, limit}`: the descriptors that match, newest `dateCreated` first and by id among equals, from `offset` (0 when absent) for `limit` (50 when absent). `total` counts every match |
 | `browse:annotation-requested` `{annotationId, resourceId}` | `{annotation, resource, resolvedResource}`: the annotation, its resource's descriptor, and the descriptor of the resource its body links to, if any. An annotation not in the view fails with `code` `not-found` and message `Annotation not found`, and one asked for on a resource with no view with `code` `not-found` and message `Resource <id> not found in view storage` |
 | `browse:annotation-history-requested` `{annotationId, resourceId}` | `{events, total, annotationId, resourceId}`: the resource's events about that annotation, in sequence order. It fails as `browse:annotation-requested` does, for an annotation not in the view and for a resource with no view |
-| `browse:events-requested` `{resourceId, type?, userId?, limit?}` | `{events, total, resourceId}`: the resource's events in log order, filtered, then the first `limit`. Each event carries `agent`, its sender as an agent |
+| `browse:events-requested` `{resourceId, type?, userId?, limit?}` | `{events, total, resourceId}`: the resource's events in log order, filtered, then the first `limit`. Each event carries `agent`, its sender as an agent. A resource with no events, or `__system__`, fails with `code` `not-found` and message `Resource not found`; one whose events the filters leave out is answered with none |
 | `browse:entity-types-requested` | `{entityTypes}` from `entitytypes.json` |
 | `browse:tag-schemas-requested` | `{tagSchemas}` from `tagschemas.json` |
 | `browse:engines-requested` | `{engines}`: the knowledge base's engines; see below |

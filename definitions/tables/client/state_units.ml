@@ -4784,9 +4784,8 @@ let v =
                                 ("resourceId", `String "res-1");
                                 ("motivation", `String "highlighting");
                               ] );
+                          ("startedAt", `String "2026-10-01T00:00:01.000Z");
                           ("completedAt", `String "2026-10-01T00:00:05.000Z");
-                          ( "cancelledBy",
-                            `String "did:web:example.org:users:alice" );
                         ];
                   };
                 Pass
