@@ -13,7 +13,9 @@ let v =
          `storageFileName`: the name a resource's content is stored under: its \
          title in lower case, every run of characters that are not a to z or 0 \
          to 9 made one hyphen, none at either end, and then the format's \
-         extension. A `file://` storage URI is that name behind the scheme. \
+         extension. A `file://` storage URI is that name behind the scheme. A \
+         name that is the extension alone is a hidden file's, and the \
+         Archivist refuses it (contract/ARCHIVIST.md, The working tree). \
          `textSource`: where the text of a resource of a format comes from, \
          and the two things that follow from it. A format's parameters and its \
          letter case are not part of its type. A type the registry lists \

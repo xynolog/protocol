@@ -121,6 +121,7 @@ let v =
                         "`Xynolog-Principal` or `Idempotency-Key` is missing; \
                          the body is not multipart/form-data, or not a \
                          ResourceUpload; the base media type is not supported; \
+                         `storageUri` names no place an upload may; \
                          `entityTypes`, `generator` or `originatedFrom` is not \
                          what it must be; or `representationFields` is not, \
                          does not describe each `representation` part, or \

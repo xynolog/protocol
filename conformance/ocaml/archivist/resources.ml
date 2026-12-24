@@ -442,6 +442,73 @@ let unrecordable w =
     (not (Sys.file_exists (A.content_path w uri)));
   Check.that "nothing is indexed at the URI" (A.storage_uri_entry w uri = None)
 
+let misplaced w =
+  let owner = A.person w "owner" in
+  let upload uri fields =
+    A.upload w owner.did
+      ([ ("name", "Placed"); ("storageUri", uri) ] @ fields)
+      "placed\n"
+  in
+  (* A part that is `.` alone hides nothing, nor does a `.` further on. *)
+  let source = A.recorded_id (upload "file://docs/./v1.0/placed..md" []) in
+  Check.equal "the bytes in the working tree" (str "placed\n")
+    (str (A.read_file (A.content_path w "file://docs/v1.0/placed..md")));
+  let token =
+    A.string_member "token"
+      (A.ask owner "yield:clone-token-requested" (on source))
+  in
+  holds_unnameable w (fun uri refusal ->
+      List.iter
+        (fun (what, fields) ->
+          holds_http_error
+            (what ^ " at " ^ uri)
+            "upload-place-invalid"
+            [ ("refusal", refusal) ]
+            (upload uri fields))
+        [ ("a resource", []); ("a copy", [ ("cloneToken", token) ]) ])
+
+let commanded_elsewhere w =
+  let owner = A.person w "owner" in
+  let content = "a hidden page\n" in
+  A.write w "file://docs/.hidden/page.md" content;
+  let id =
+    A.created w owner.did
+      [ ("name", "Commanded"); ("storageUri", "file://docs/commanded.md") ]
+      "commanded\n"
+  in
+  let token =
+    Check.at (A.ask owner "yield:clone-token-requested" (on id)) [ "token" ]
+  in
+  let bytes =
+    [
+      ("contentChecksum", str (A.sha256 content));
+      ("byteSize", `Int (String.length content));
+    ]
+  in
+  let made =
+    [ ("name", str "Elsewhere"); ("format", str "text/markdown") ] @ bytes
+  in
+  let naming uri operation =
+    `Assoc
+      (("storageUri", str uri)
+      ::
+      (match operation with
+      | "yield:create" -> made
+      | "yield:clone-persist" -> ("parentResourceId", str id) :: made
+      (* One token at every place: no refusal spends it. *)
+      | "yield:clone-create" -> ("token", token) :: made
+      | "yield:update" -> ("resourceId", str id) :: bytes
+      | _ -> failwith (operation ^ " has no payload here")))
+  in
+  holds_unnameable w (fun uri refusal ->
+      List.iter
+        (fun operation ->
+          Check.equal
+            (operation ^ " naming " ^ uri)
+            (str refusal)
+            (str (A.refused owner operation (naming uri operation))))
+        (refusal_item "storage-uri-hidden").operations)
+
 let media_type w =
   let format = "text/plain; charset=utf-8" in
   let id =
@@ -545,19 +612,7 @@ let mismatched w =
                ("byteSize", `Int 1);
              ])));
   Check.equal "the stream's events" (`Int 1)
-    (`Int (List.length (A.stored w id)));
-  let not_a_file = "docs/mismatch.md" in
-  Check.equal "the refusal of a URI that is no file URI"
-    (str (refusal "storage-uri-scheme" [ ("uri", not_a_file) ]))
-    (str
-       (A.refused editor "yield:update"
-          (`Assoc
-             [
-               ("resourceId", str id);
-               ("storageUri", str not_a_file);
-               ("contentChecksum", str (A.sha256 "x"));
-               ("byteSize", `Int 1);
-             ])))
+    (`Int (List.length (A.stored w id)))
 
 (* The file is there, with the checksum the command states, so that only the
    resource is wanting. *)
@@ -688,55 +743,6 @@ let archived_naming_a_file w =
        :: List.concat_map
             (fun _ -> [ "mark:archived"; "mark:unarchived" ])
             places))
-    (types_of (A.stored w id))
-
-(* A storage URI that names no place, sent on each `yield` command the table
-   says is refused for it. *)
-let nowhere w =
-  let owner = A.person w "owner" in
-  let text = "in its place\n" in
-  let id =
-    A.created w owner.did
-      [ ("name", "In its place"); ("storageUri", "file://docs/in-place.md") ]
-      text
-  in
-  let issued =
-    A.ask owner "yield:clone-token-requested"
-      (`Assoc [ ("resourceId", str id) ])
-  in
-  let streams () = strs (sorted (List.map fst (A.streams w))) in
-  let before = streams () in
-  (* What any of the commands requires. *)
-  let command uri =
-    `Assoc
-      [
-        ("resourceId", str id);
-        ("parentResourceId", str id);
-        ("token", Check.at issued [ "token" ]);
-        ("name", str "Nowhere");
-        ("storageUri", str uri);
-        ("contentChecksum", str (A.sha256 text));
-        ("byteSize", `Int (String.length text));
-        ("format", str "text/markdown");
-      ]
-  in
-  List.iter
-    (fun (name, uri) ->
-      List.iter
-        (fun channel ->
-          Check.equal
-            (Printf.sprintf "%s of %s" channel uri)
-            (str (refusal name [ ("uri", uri) ]))
-            (str (A.refused owner channel (command uri))))
-        (refusal_item name).operations)
-    [
-      ("storage-uri-scheme", "docs/in-place.md");
-      ("storage-uri-outside", "file://");
-      ("storage-uri-outside", "file://../outside.md");
-      ("storage-uri-outside", "file://docs/../docs/in-place.md");
-    ];
-  Check.equal "the streams" before (streams ());
-  Check.equal "the resource's events" (strs [ "yield:created" ])
     (types_of (A.stored w id))
 
 let retyped w =
@@ -885,6 +891,14 @@ let tests implementations =
         described;
       case "admits only a service to its HTTP surface" guarded;
       case "refuses an upload it cannot record, saying why" unrecordable;
+      case
+        "refuses an upload, a copy's too, at a place no caller may name, and \
+         leaves what is there"
+        misplaced;
+      case
+        "refuses such a place to every `yield` command that names a file, and \
+         leaves what is there"
+        commanded_elsewhere;
       case "records the media type as given, parameters included" media_type;
       case "records new content for a resource: its checksum and size, and when"
         updated;
@@ -898,10 +912,6 @@ let tests implementations =
         nobodys;
       case "records content already in the working tree, on yield:create"
         already_there;
-      case
-        "refuses a storage URI that names no place, on every `yield` command \
-         that takes one"
-        nowhere;
       case "archives and unarchives, and is found by its URI while archived"
         archived;
       case
