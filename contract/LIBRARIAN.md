@@ -239,9 +239,10 @@ anchored text from the gateway's `GET /resources/{id}/anchored-text`.
   *Held by `images/packages/rust/vectors-drivers/examples/qdrant_live.rs`, and by `librarian/answers/tests/answers/reference_search.rs`, `librarian/answers/tests/answers/text_search.rs`, `librarian/answers/tests/answers/annotation_gather.rs` and `librarian/answers/tests/answers/resource_gather.rs`.*
 - **A resource the Archivist answers `not-found` for has no view; any other
   failure of the read is a failure,** and is never taken for a resource with
-  no view. Of a resource the record holds, an annotation the Archivist refuses
-  is one its view does not hold. It mounts no state volume and opens no file
-  of the record.
+  no view. Of a resource the record holds, an annotation the Archivist answers
+  `not-found` for is one its view does not hold, and any other failure of that
+  read is a failure too. It mounts no state volume and opens no file of the
+  record.
   *Held by `librarian/answers/tests/answers/record.rs`.*
 
 ## Reference search

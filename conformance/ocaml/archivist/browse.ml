@@ -286,14 +286,60 @@ let resource_events (w : A.t) =
        (A.ask reader "browse:events-requested" (on (String.make 32 'a')))
        [ "events" ])
 
+(* Fail unless [reader]'s ask of [channel] is refused as [name] says, its
+   code with its message. *)
+let refused_as ?(fill = []) name reader channel payload =
+  let answer = A.request reader channel payload in
+  Check.that (channel ^ " is refused") (not answer.ok);
+  Check.equal
+    ("the refusal of " ^ channel)
+    (refusal_body ~channel name fill)
+    answer.payload
+
+let annotation_reads =
+  [ "browse:annotation-requested"; "browse:annotation-history-requested" ]
+
+let naming id annotation_id =
+  `Assoc [ ("resourceId", str id); ("annotationId", str annotation_id) ]
+
 let not_found (w : A.t) =
   let reader = A.person w "reader" in
-  let channel = "browse:resource-requested" in
-  let answer = A.request reader channel (on (String.make 32 'b')) in
-  Check.that "it is refused" (not answer.ok);
-  Check.equal "the refusal"
-    (refusal_body ~channel "resource-not-found" [])
-    answer.payload
+  let id = String.make 32 'b' in
+  refused_as "resource-not-found" reader "browse:resource-requested" (on id);
+  List.iter
+    (fun channel ->
+      refused_as "annotated-resource-not-found"
+        ~fill:[ ("resourceId", id) ]
+        reader channel
+        (naming id (String.make 32 'c')))
+    annotation_reads
+
+let annotation_not_found (w : A.t) =
+  let reader = A.person w "reader" in
+  let id =
+    A.created w reader.did
+      [ ("name", "Unmarked"); ("storageUri", "file://browse/unmarked.md") ]
+      "No one has marked this.\n"
+  in
+  List.iter
+    (fun channel ->
+      refused_as "annotation-not-found" reader channel
+        (naming id (String.make 32 'c')))
+    annotation_reads
+
+(* The knowledge base's own stream has events once its vocabulary is seeded,
+   and is no resource for all that. *)
+let system_is_no_resource (w : A.t) =
+  let reader = A.person w "reader" in
+  Check.equal "the add's response" (`Assoc [])
+    (A.ask reader "frame:add-entity-type"
+       (`Assoc [ ("tag", str "Unresourced") ]));
+  Check.that "`__system__`'s stream has events" (A.stored w A.system <> []);
+  refused_as "resource-not-found" reader "browse:resource-requested"
+    (on A.system);
+  holds_http_error "`__system__`'s descriptor" "jsonld-not-found" []
+    (A.http w ~route:"/resources/{id}/jsonld" "GET"
+       (A.resource_path A.system "/jsonld"))
 
 let attributed described = Check.at described [ "resource"; "wasAttributedTo" ]
 
@@ -494,21 +540,23 @@ let lists_directory (w : A.t) =
   Check.that "the root lists no .xynolog" (not (List.mem (str ".xynolog") root));
   Check.that "the root lists no .git" (not (List.mem (str ".git") root));
 
+  let refused path why =
+    let answer =
+      A.request reader "browse:directory-requested"
+        (`Assoc [ ("path", str path) ])
+    in
+    Check.that (path ^ ": it is refused") (not answer.ok);
+    ([ ("path", str path); ("message", str (refusal why [])) ], answer.payload)
+  in
   List.iter
-    (fun (path, refused) ->
-      let answer =
-        A.request reader "browse:directory-requested"
-          (`Assoc [ ("path", str path) ])
-      in
-      Check.that (path ^ ": it is refused") (not answer.ok);
-      Check.equal path
-        (`Assoc [ ("path", str path); ("message", str (refusal refused [])) ])
-        answer.payload)
-    [
-      ("../outside", "path-escapes");
-      ("/etc", "path-escapes");
-      ("tree/missing", "path-not-found");
-    ]
+    (fun path ->
+      let expected, payload = refused path "path-escapes" in
+      Check.equal path (`Assoc expected) payload)
+    [ "../outside"; "/etc" ];
+  (* That it has no code is a known defect, which no case holds. *)
+  let missing = "tree/missing" in
+  let expected, payload = refused missing "path-not-found" in
+  Check.matching missing expected payload
 
 let answer_too_large (w : A.t) =
   let reader = A.person w "reader" in
@@ -831,8 +879,18 @@ let tests implementations =
         "answers a resource's events, each with its sender as an agent, \
          filtered and limited"
         resource_events;
-      case "answers not-found, by code, for a resource it has no events of"
+      case
+        "answers not-found, by code, for a resource it has no events of, asked \
+         for or for an annotation on it"
         not_found;
+      case
+        "answers not-found, by code, for an annotation the resource has not, \
+         and for its history"
+        annotation_not_found;
+      case
+        "answers not-found for `__system__`, which has events and names no \
+         resource"
+        system_is_no_resource;
       case "names each person a reply mentions by their profile" names_person;
       case
         "names each agent a reply mentions by what it said it is called, as a \

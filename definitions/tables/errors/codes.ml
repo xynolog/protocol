@@ -42,8 +42,8 @@ let v =
               {
                 code = "bus.not-found";
                 docs =
-                  "The peer says this resource does not exist in its knowledge \
-                   base.";
+                  "The peer says the resource, or the annotation, it was asked \
+                   for does not exist in its knowledge base.";
                 wire = Some Not_found;
               };
               {

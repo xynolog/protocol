@@ -20,6 +20,26 @@
 let member = Yojson.Safe.Util.member
 let str s = `String s
 
+(* The payload of the Archivist's refusal [name], one that
+   definitions/tables/archivist/messages.ml gives a code and no fill. *)
+let refused_by_archivist name =
+  let module M = Xynolog_protocol.Tables.Archivist_messages in
+  match
+    List.find_opt
+      (fun (r : M.refusals_item) -> r.name = name)
+      (Protocol.tables ()).archivist_messages.refusals
+  with
+  | Some { message; code = Some code; _ } ->
+      `Assoc
+        [
+          ("message", str (Protocol.fill_template message []));
+          ("code", str (M.command_error_code_value code));
+        ]
+  | Some { code = None; _ } | None ->
+      failwith
+        ("definitions/tables/archivist/messages.ml states no refusal " ^ name
+       ^ " with a code")
+
 (* The client the world's own knowledge base's issuer holds the worker's key
    on: the worker's account there. *)
 let worker_client = "xynolog-worker"
@@ -489,12 +509,7 @@ let answer kb (frame : Bus_stream.frame) =
       | None ->
           Some
             ( "browse:annotation-failed",
-              failed ~code:"not-found"
-                ("Annotation not found: "
-                ^
-                match wanted with
-                | `String id -> id
-                | other -> Check.shown other) )
+              refused_by_archivist "annotation-not-found" )
       | Some annotation ->
           Some
             ( "browse:annotation-result",
