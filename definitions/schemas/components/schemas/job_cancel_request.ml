@@ -10,5 +10,14 @@ let v =
           settles the job with `job:cancel` (JobCancelCommand). The queue is \
           never made to yank a running job out from under a live worker."
        ~type_:[ Object ]
-       ~properties:[ ("jobId", Author.schema ~ref_:(Author.ref Job_id.v) ()) ]
+       ~properties:
+         [
+           ( "_userId",
+             Author.schema ~ref_:(Author.ref User_id.v)
+               ~description:
+                 "Authenticated user's DID, injected by the /bus/emit gateway. \
+                  Clients do not set this."
+               () );
+           ("jobId", Author.schema ~ref_:(Author.ref Job_id.v) ());
+         ]
        ~required:[ "jobId" ] ())

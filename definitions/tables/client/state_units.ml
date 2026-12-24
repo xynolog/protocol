@@ -3083,6 +3083,8 @@ let v =
                                 ("title", `String "A generated resource");
                               ] );
                           ("completedAt", `String "2026-10-01T00:00:05.000Z");
+                          ( "cancelledBy",
+                            `String "did:web:example.org:users:alice" );
                         ];
                   };
                 Pass
@@ -3202,6 +3204,8 @@ let v =
                                 ("title", `String "A generated resource");
                               ] );
                           ("completedAt", `String "2026-10-01T00:00:05.000Z");
+                          ( "cancelledBy",
+                            `String "did:web:example.org:users:alice" );
                         ];
                   };
                 Pass
@@ -4767,6 +4771,8 @@ let v =
                                 ("motivation", `String "highlighting");
                               ] );
                           ("completedAt", `String "2026-10-01T00:00:05.000Z");
+                          ( "cancelledBy",
+                            `String "did:web:example.org:users:alice" );
                         ];
                   };
                 Pass

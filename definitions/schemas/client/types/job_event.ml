@@ -42,7 +42,8 @@ let v =
              ~additional_properties:(Boolean_schema false) ();
            Author.schema
              ~description:
-               "The job failed, and the queue will try it again: its job:fail \
+               "The job failed, and the queue will try it again: its job:fail, \
+                or the dispatcher's job:conclude of the sweep, which is one, \
                 says `willRetry`. Any other failure ends the delegation \
                 instead, as job.failed (contract/JOBS.md)."
              ~type_:[ Object ]

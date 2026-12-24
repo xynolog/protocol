@@ -120,6 +120,25 @@ let nothing_queued w =
   declined "the code of a claim for every job"
     (D.claim (D.worker w "idle") (D.every_job ()))
 
+(* Wait for [job_id]'s job:conclude, and fail unless it is what the
+   registry says job:conclude carries and holds [expected]. *)
+let concluded w job_id expected =
+  let frame = D.concluded w job_id in
+  member_is "what job:conclude's schema says against it" None
+    (Option.map str (Protocol.against_channel "job:conclude" frame.payload));
+  Check.matching "the job's conclusion" expected frame.payload
+
+(* Fail unless the dispatcher announced no conclusion of [job_id]. *)
+let unconcluded w job_id =
+  D.settle ();
+  Check.equal
+    ("the conclusions of " ^ job_id)
+    (`List [])
+    (`List
+       (List.map
+          (fun (f : Bus_stream.frame) -> f.payload)
+          (D.conclusions w job_id)))
+
 (* The gateway refused [payload] on [channel] at its door. *)
 let refused_at_door c channel payload =
   let reply = D.offered c channel payload in

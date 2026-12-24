@@ -3955,6 +3955,41 @@ let v =
                     ];
                 };
                 {
+                  method_ = "conclude";
+                  shape = Events;
+                  via = Observes { observes = "job:conclude" };
+                  parameters = [];
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref = Author.ref Definitions_schemas.Job_conclusion.v;
+                           type_arguments = None;
+                         });
+                  cases =
+                    [
+                      {
+                        why = None;
+                        args = `Assoc [];
+                        sends =
+                          `Assoc
+                            [
+                              ("jobId", `String "job-1");
+                              ("jobType", `String "mark");
+                              ("resourceId", `String "res-1");
+                              ("outcome", `String "cancelled");
+                              ( "requester",
+                                `String "did:web:example.org:users:alice" );
+                              ( "cancelledBy",
+                                `String "did:web:example.org:users:alice" );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                    ];
+                };
+                {
                   method_ = "status";
                   shape = Promise;
                   via = Request { request = "job:status-requested" };

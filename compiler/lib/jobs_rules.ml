@@ -3,8 +3,9 @@
    storage layout (jobs/storage.json) and the dispatcher's and a worker's
    configuration documents. Each restates a fact another owns:
 
-   - JobCancelRequest is exactly one required [jobId], a JobId: a
-     cancellation names one job, and selects no other way;
+   - JobCancelRequest is exactly one required [jobId], a JobId, beside its
+     emitter's [_userId]: a cancellation names one job, and selects no other
+     way;
    - a job description, an announcement, a filter and a completion are each
      told apart by exactly JobType, and a mark job's parameters by exactly
      Motivation, each member stating the one value that selects it; and a
@@ -20,7 +21,11 @@
    - each refusal the dispatcher's messages (dispatcher/messages.json) state
      is of an operation the registry says the dispatcher answers;
    - Job's discriminator is its members, each one's status the value that
-     selects it;
+     selects it, and JobConclusion's is its members, each one's outcome;
+   - a FailedJobConclusion is a JobFailCommand: JobFailCommand is open, and
+     a failed conclusion requires what a job:fail requires and states each
+     member a job:fail has as a job:fail states it, so a follower reads the
+     sweep's conclusion as the job:fail it stands for;
    - DispatcherConfig and WorkerConfig default nothing, and leave optional
      only a field that is a secret's name ([...Env]): the dispatcher and a
      worker each read what their document says and supply nothing of their
@@ -65,18 +70,18 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
   let cancellation = schema cancellation_file in
   if
     not
-      (same (keys (at "/properties" cancellation)) [ "jobId" ]
+      (same (keys (at "/properties" cancellation)) [ "_userId"; "jobId" ]
       && same (texts (at "/required" cancellation)) [ "jobId" ]
       && text (at "/properties/jobId/$ref" cancellation)
          = Some (Decode.base ^ "JobId.json"))
   then
     refuse cancellation_file ""
-      "is not exactly one required jobId, a JobId: a cancellation names one \
-       job, and selects no other way";
-  (* A union told apart by [property]: its mapping is its members, the
-     property of each member is exactly the value that selects it, and the
-     values are exactly [domain]. Each member by its value, with its file. *)
-  let partitions name property domain domain_name =
+      "is not exactly one required jobId, a JobId, beside its emitter's \
+       _userId: a cancellation names one job, and selects no other way";
+  (* A union told apart by [property]: its mapping is its members, and the
+     property of each member is exactly the value that selects it. Each member
+     by its value, with its file. *)
+  let told_apart name property =
     let file = component name in
     let union = schema file in
     let mapping =
@@ -100,11 +105,6 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
         "%s's discriminator maps %s, its members are %s" name
         (shown (List.map snd mapping))
         (shown members);
-    if not (same (List.map fst mapping) domain) then
-      refuse file "/discriminator/mapping" "%s is told apart by %s, %s is %s"
-        name
-        (shown (List.map fst mapping))
-        domain_name (shown domain);
     List.map
       (fun (value, ref) ->
         let member_file = resolve ids file ref in
@@ -119,6 +119,16 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
             property (shown selects);
         (value, (member_file, member)))
       mapping
+  in
+  (* One whose values are exactly [domain] too. *)
+  let partitions name property domain domain_name =
+    let members = told_apart name property in
+    let values = List.map fst members in
+    if not (same values domain) then
+      refuse (component name) "/discriminator/mapping"
+        "%s is told apart by %s, %s is %s" name (shown values) domain_name
+        (shown domain);
+    members
   in
   let created = partitions "JobCreateCommand" "jobType" job_types "JobType" in
   let queued = partitions "JobQueuedEvent" "jobType" job_types "JobType" in
@@ -331,36 +341,46 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
           | _ -> ())
         rows
   | _ -> ());
-  let job_file = component "Job" in
-  let job = schema job_file in
-  let job_members =
-    match at "/oneOf" job with
-    | Some (`List members) ->
-        List.filter_map (fun m -> text (at "/$ref" m)) members
-    | _ -> []
-  in
-  let job_mapping =
-    match at "/discriminator/mapping" job with
-    | Some (`Assoc mapping) ->
-        List.filter_map
-          (function status, `String ref -> Some (status, ref) | _ -> None)
-          mapping
-    | _ -> []
-  in
-  if not (same job_members (List.map snd job_mapping)) then
-    refuse job_file "/discriminator/mapping"
-      "Job's discriminator maps %s, its members are %s"
-      (shown (List.map snd job_mapping))
-      (shown job_members);
+  let fail_file = component "JobFailCommand" in
+  let fail = schema fail_file in
+  if at "/additionalProperties" fail = Some (`Bool false) then
+    refuse fail_file "/additionalProperties"
+      "is closed: a failed conclusion, which carries more, is read as a \
+       job:fail";
+  let concluded_file = component "FailedJobConclusion" in
+  let concluded = schema concluded_file in
+  let concluded_requires = texts (at "/required" concluded) in
   List.iter
-    (fun (status, ref) ->
-      let file = resolve ids job_file ref in
-      let selects = texts (at "/properties/status/enum" (schema file)) in
-      if selects <> [ status ] then
-        refuse file "/properties/status"
-          "Job's discriminator selects %s by status %s, whose status is %s" ref
-          status (shown selects))
-    job_mapping;
+    (fun name ->
+      if not (List.mem name concluded_requires) then
+        refuse concluded_file "/required"
+          "does not require %s, which a job:fail requires: a failed conclusion \
+           is read as a job:fail"
+          name)
+    (texts (at "/required" fail));
+  (* A member as its schema holds it: all it states but its description. *)
+  let stated = function
+    | `Assoc members -> `Assoc (List.remove_assoc "description" members)
+    | node -> node
+  in
+  List.iter
+    (fun name ->
+      match
+        (at ("/properties" / name) fail, at ("/properties" / name) concluded)
+      with
+      | Some as_failed, Some as_concluded
+        when stated as_failed <> stated as_concluded ->
+          refuse concluded_file ("/properties" / name)
+            "states %s otherwise than a job:fail does: a failed conclusion is \
+             read as a job:fail"
+            name
+      | _ -> ())
+    (keys (at "/properties" concluded));
+  List.iter
+    (fun (union, property) ->
+      ignore
+        (told_apart union property : (string * (string * Yojson.Safe.t)) list))
+    [ ("Job", "status"); ("JobConclusion", "outcome") ];
   (* A document's schema, followed through what it refers to and into what it
      lists: a part stated in a file of its own is held as the rest is. *)
   let rec everything_stated document file pointer path node =

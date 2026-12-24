@@ -95,6 +95,7 @@ per-schema accident:
 | union | discriminant |
 |---|---|
 | `JobCreateCommand`, `JobCompleteCommand`, `JobFilter`, `JobQueuedEvent` | `jobType` — `mark` / `yield` |
+| `JobConclusion` | `outcome` — `cancelled` / `failed` |
 | `MarkJobParams` | `motivation` — one named schema for each of the five |
 | `JobProgressMessage` | `code` — one named schema per code |
 | `Agent` | `@type` — `Person` / `Organization` / `Software` |
@@ -210,7 +211,7 @@ Which discipline a channel has is declared, not computed: the registry gives eac
 
 **A channel has one audience.** A channel delivered on both the global subscription and a scoped one would arrive twice, with different ids, and be duplicated on the client's bus. One declaration per channel makes that unrepresentable, and an invariant test (`BRIDGED_CHANNELS ∩ RESOURCE_SCOPED_CHANNELS === ∅`) backstops it.
 
-`job:complete` and `job:fail` are delivered to everyone and carry no scope. The caller that dispatched a job filters by its `jobId`, and a viewer filters the same stream by `resourceId`, so a client that is both receives each once.
+`job:complete`, `job:fail` and `job:conclude` are delivered to everyone and carry no scope. The caller that dispatched a job filters by its `jobId`, and a viewer filters the same stream by `resourceId`, so a client that is both receives each once.
 
 Per-caller progress and search results are *not* scoped — they're correlation-shaped replies that publish globally and the caller filters by `correlationId`. Resource scoping is for genuine multi-participant fan-out: events that *every* viewer of a resource should see.
 
@@ -415,8 +416,9 @@ progress class: an operation's reply arrives once, and work that reports as it
 goes is a job rather than a longer request. `job:create` is an
 operation — one request, one correlated `job:created` reply carrying a
 `jobId` — and that exchange is over. What the worker reports after it
-(`job:report-progress`, `job:complete`, `job:fail`) is a **global broadcast
-carrying no `correlationId`**, which consumers filter by domain key: a
+(`job:report-progress`, `job:complete`, `job:fail`), and what the dispatcher
+concludes itself (`job:conclude`), is a **global broadcast carrying no
+`correlationId`**, which consumers filter by domain key: a
 dispatching caller by `jobId` (it awaited one job), a resource viewer by
 `resourceId` (it wants anything happening to what it shows). (`job:start`
 carries no `correlationId` either, but is `audience: declared`: it reaches the
