@@ -121,6 +121,7 @@ let v =
               ( "response.result.byCategory",
                 Grows { grows = "with the tagging job's categories" } );
             ] );
+          ("job:list-requested", [ ("response.jobs", By { by = "limit" }) ]);
           ( "job:claim",
             [
               ( "response.metadata.completedUnits",

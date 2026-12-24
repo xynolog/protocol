@@ -174,10 +174,13 @@ let v =
            String_literal "job:limits-result";
            String_literal "job:limits-failed";
            String_literal "job:status-requested";
+           String_literal "job:list-requested";
            String_literal "job:create";
            String_literal "job:claim";
            String_literal "job:status-result";
            String_literal "job:status-failed";
+           String_literal "job:list-result";
+           String_literal "job:list-failed";
            String_literal "job:created";
            String_literal "job:create-failed";
            String_literal "job:claimed";

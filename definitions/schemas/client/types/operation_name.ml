@@ -32,6 +32,7 @@ let v =
            String_literal "gather:limits-requested";
            String_literal "job:create";
            String_literal "job:status-requested";
+           String_literal "job:list-requested";
            String_literal "job:limits-requested";
            String_literal "job:cancel-requested";
            String_literal "job:claim";

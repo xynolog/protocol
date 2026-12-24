@@ -1,7 +1,7 @@
 # Job Protocol
 
 This document specifies the job protocol as the dispatcher implements it: the job record and its
-states, the nine `job:*` channels the dispatcher answers, the three it emits on its own, its
+states, the ten `job:*` channels the dispatcher answers, the three it emits on its own, its
 periodic work, and how it reports health. It describes current behaviour. Behaviour that is a known defect is
 not stated as a rule anywhere below; it is listed under [Known defects](#known-defects), and a rule
 section that touches one says what happens and links there.
@@ -31,7 +31,7 @@ It is not:
   `job:cancelled` — are written by the Stower from `job:start`, `job:assign`, `job:complete`,
   `job:fail` and `job:conclude`. The dispatcher emits none of the five past-tense events.
 - **reachable directly.** Its only bus connection is a client of the gateway: an SSE subscription to
-  its nine channels (plus the replies to the two reads `job:create` makes) and `POST /bus/emit` for
+  its ten channels (plus the replies to the two reads `job:create` makes) and `POST /bus/emit` for
   what it sends. It signs in as its service account, an agent, so everything it emits carries
   that account's DID as `_userId`. Apart from `/health` it has no HTTP surface. It connects to the
   messaging broker for its queue storage only; workers never touch that storage.
@@ -65,7 +65,7 @@ status 1, having said which address did not answer. Starting it again is left to
 supervises it.
 
 **Who may emit a job channel is the bus registry's `mayEmit`.** Any authenticated principal may
-send the four requests. Only a principal whose token carries `xynolog-worker` may emit the five
+send the five requests. Only a principal whose token carries `xynolog-worker` may emit the five
 one-way channels, and the gateway refuses anyone else 403. The dispatcher admits a `job:claim` only
 from a worker, and acts on the job a one-way frame names. See [RBAC.md](RBAC.md).
 
@@ -133,7 +133,7 @@ emits nothing.
 
 ## Channels
 
-The dispatcher answers nine channels. Four are registry **operations** (one request, one correlated
+The dispatcher answers ten channels. Five are registry **operations** (one request, one correlated
 reply on the result or the failure channel); five are one-way and never replied to.
 
 | Channel | Registry kind | Audience | Reply |
@@ -142,13 +142,14 @@ reply on the result or the failure channel); five are one-way and never replied 
 | `job:claim` | operation | — | `job:claimed` / `job:claim-failed` |
 | `job:cancel-requested` | operation | — | `job:cancel-ok` / `job:cancel-failed` |
 | `job:status-requested` | operation | — | `job:status-result` / `job:status-failed` |
+| `job:list-requested` | operation | — | `job:list-result` / `job:list-failed` |
 | `job:complete` | event | everyone | none |
 | `job:fail` | event | everyone | none |
 | `job:report-progress` | event | everyone | none |
 | `job:checkpoint` | command | declared | none |
 | `job:cancel` | command | declared | none |
 
-What holds for all nine:
+What holds for all ten:
 
 - **The gateway checks the payload first.** A payload that does not match the channel's schema is
   refused to its emitter with `400` and never reaches the dispatcher. The gateway replaces any
@@ -160,15 +161,15 @@ What holds for all nine:
   [`UserId`](../definitions/schemas/components/schemas/user_id.ml),
   [`AnnotationId`](../definitions/schemas/components/schemas/annotation_id.ml)), an empty one included.
   The dispatcher decodes a frame before it reads any of it, so such a frame is never acted on in
-  part. For the four operations the reply is the failure channel, with no code and the message
+  part. For the five operations the reply is the failure channel, with no code and the message
   `a <channel> that is not a <payload schema>: <what did not decode>`, before the queue is
   consulted. A one-way command is dropped: nothing is answered, and the dispatcher logs
   `A command that does not decode` with the channel and the reason. An id that is absent is not this
   case: the sections below say what each channel does without one.
-- **All nine are emitted globally,** never resource-scoped. `job:complete`, `job:fail` and
+- **All ten are emitted globally,** never resource-scoped. `job:complete`, `job:fail` and
   `job:report-progress` reach every client (`audience: everyone`): the dispatcher applies them to the
   queue by `jobId`, a caller that created the job filters by `jobId`, and a resource's viewers filter
-  by `resourceId`. A resource-scoped emit of any of the nine reaches only clients joined to that
+  by `resourceId`. A resource-scoped emit of any of the ten reaches only clients joined to that
   resource's scope for that channel, which the dispatcher never is, so the queue does not see it.
 - **An operation request that no dispatcher hears is answered by the gateway,** on the operation's
   failure channel with `code: "peer-unavailable"` and the message
@@ -460,6 +461,38 @@ in the order it came. It is no word of the job: it starts neither the silence no
 again, so a follower whose job's end was refused learns the end from the job's status.
 *Held by `sdk/live/job-refused-progress`, `sdk/live/job-refused-completion`.*
 
+### `job:list-requested`
+
+Lists the open jobs, those `pending` or `running`, a page at a time. Reads `offset`, `limit` (1 to
+200) and `resourceId`
+([`JobListRequest`](../definitions/schemas/components/schemas/job_list_request.ml)). The first two are
+stated by every request: neither has a default.
+
+- A store error: `job:list-failed` with the store's message, no code.
+- A reply whose JSON is larger than a bus message may be: `job:list-failed`, the refusal
+  `list-too-large`, no code. A smaller `limit` asks for less. At a `limit` of 1 the job at that
+  `offset` is itself too large to send, and a client goes on from the next.
+- Any other reply that cannot be sent, as one within that size whose frame is not: `job:list-failed`,
+  the refusal `list-not-sent`, no code, once the transport gives up.
+- Otherwise `job:list-result` with `{ response }`
+  ([`JobListResult`](../definitions/schemas/components/schemas/job_list_result.ml)): `jobs`, the page;
+  `total`, how many open jobs there are; and the `offset` and `limit` asked for. Each job is as
+  [`job:status-requested`](#jobstatus-requested) answers it, so a `yield` job's params are without
+  their `context`.
+
+The jobs are in the order they were asked for: oldest `metadata.created` first, and by id among
+equals. With a `resourceId`, the jobs and the `total` are those whose `params.resourceId` it is. A
+resource with no open job, or one the knowledge base does not hold, has an empty list.
+
+**A job that has ended is not listed.** Its end is in its resource's record, and
+`job:status-requested` answers for it until retention deletes it.
+
+**A page is the queue as it stood when it was read.** Jobs are admitted and end between two pages, so
+a job can be given twice, or passed over. A client that keeps a list of jobs opens its stream first
+and lists second, and takes what it hears of a job over what it was listed. One that hears a job end
+between two pages lists again from the first.
+*Held by `dispatcher/status`.*
+
 ## What the dispatcher emits on its own
 
 ### `job:queued`
@@ -653,8 +686,8 @@ and record encoding — is specified machine-readably in [`definitions/tables/jo
 [`JobRecord`](../definitions/schemas/components/schemas/job_record.ml), an id its kind refuses included —
 fails an operation that names its job, with `job <jobId>'s record: <why>`. A pass over every record
 goes on past it: a claim's search, the tick's re-announcement, the dead-worker
-sweep, retention and the queue's counts each log `A stored job record that does not decode` with its id and reason, and
-take the next. Such a record is never claimed, cancelled, swept, deleted or counted, and is reported at
+sweep, retention, the list of the open jobs and the queue's counts each log `A stored job record that does not decode` with its id and reason, and
+take the next. Such a record is never claimed, cancelled, swept, deleted, listed or counted, and is reported at
 every pass until it is removed by hand. A record that decodes but whose params are not its type's
 is passed over the same way where an announcement is built, by a delivery and by a claim's search:
 the dispatcher logs `A job whose parameters are not its type's`, and the job is never announced and
@@ -681,7 +714,7 @@ other path, and a request of `/health` by any other method, is answered `404` wi
 
 It begins answering only after its boot has done everything else, in this order: authenticate as its
 service account, connect the queue (within `timing.bootDeadlineMs`, 60 seconds as deployed, or exit
-with status 1 so its supervisor restarts it), register the nine handlers, and attach its bus
+with status 1 so its supervisor restarts it), register the ten handlers, and attach its bus
 connection's inbound and outbound paths. A `200` therefore means the queue connected and the
 handlers are attached; it does not wait for the SSE subscription to open. The body does not change
 while the process runs.
