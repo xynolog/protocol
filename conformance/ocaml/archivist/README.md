@@ -96,7 +96,8 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   assembled, a batch committed once however often it is sent, bodies changed,
   a reference bound again holding the later link alone and none once it is
   removed, an annotation removed, what each reads back as, a resource's
-  annotations over HTTP, the annotation a published fact carries, and a
+  annotations over HTTP, the annotation a published fact carries, a span of
+  a recording's time marked, recorded and listed as it was sent, and a
   generated resource linked from the annotation it was generated for by the
   time its creation is answered, on `yield:create` and over HTTP.
 - **The anchored-text store** ([`anchored_text.ml`](anchored_text.ml)): an

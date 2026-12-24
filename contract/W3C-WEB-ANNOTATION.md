@@ -3,7 +3,7 @@
 Xynolog implements the [W3C Web Annotation Data Model](https://www.w3.org/TR/annotation-model/), a standard specification for creating, sharing, and managing annotations across the web.
 
 **Related Documentation:**
-- [W3C Selectors](./W3C-SELECTORS.md) - Which selectors apply to text, PDFs and images
+- [W3C Selectors](./W3C-SELECTORS.md) - Which selectors apply to text, PDFs, images, audio and video
 - [Knowledge System](https://github.com/xynolog/docs/blob/main/architecture/KNOWLEDGE-SYSTEM.md) - How annotations flow through the event store, materialized views, and graph
 - [Xynolog Protocol](./README.md) - The eight verbs and the bus these annotations travel on
 - [OpenAPI Specification](../definitions/gateway/openapi.ml) - Machine-readable API contract
@@ -326,7 +326,7 @@ The `target` field describes what is being annotated. The resource is named by i
 
 ## Selectors
 
-A text annotation carries a selector array that combines a position and a quote. A PDF or an image is anchored by geometry instead: [W3C-SELECTORS.md](./W3C-SELECTORS.md) says which selectors apply to which media.
+A text annotation carries a selector array that combines a position and a quote. A PDF or an image is anchored by geometry instead, and audio or video by a span of its time: [W3C-SELECTORS.md](./W3C-SELECTORS.md) says which selectors apply to which media.
 
 ### TextPositionSelector
 

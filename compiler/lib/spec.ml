@@ -1091,6 +1091,9 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   let shape_rules = Shape_rules.refusals ~ids ~files ~schema_at ~read_json in
   let option_defaults = Option_defaults.refusals ~ids ~read_json ~schema_at in
   let timing_rules = Timing_rules.refusals ~read_json in
+  let fragments =
+    Media_fragment_rules.refusals tables.annotations_media_fragment_cases
+  in
   let codes_rules =
     Codes_rules.refusals ~read_json
       ~schema_files:
@@ -1211,7 +1214,7 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
       Places.services
   in
   unrefused
-    (orphan_schemas @ untaken @ path_item_names @ component_files
+    (orphan_schemas @ untaken @ path_item_names @ component_files @ fragments
    @ directory_names @ listed_names @ shared_responses @ empty_services
    @ validation @ public_api @ leaves_discovery @ client_surface @ mcp_rules
    @ reply_bounds @ offset_units @ registry_rules @ followed_rules @ jobs_rules

@@ -4,9 +4,10 @@ Which selectors a Xynolog annotation carries, and why the answer depends on the
 resource it points at.
 
 A resource's media type constrains the selectors that can apply to it. Text
-offers offsets into it; a PDF offers page geometry; an image offers regions.
-The media-type registry records that as `AnchoringModel` — `'text-selector'` or
-`'spatial'` — and every producer follows it. **How** the geometry for a spatial anchor is obtained, and
+offers offsets into it; a PDF offers page geometry; an image offers regions; a
+recording offers spans of its time. The media-type registry records that as
+`AnchoringModel` — `'text-selector'`, `'spatial'` or `'media-fragment'` — and
+every producer follows it. **How** the geometry for a spatial anchor is obtained, and
 how a scanned page gets one at all, is
 [ANCHORING.md](https://github.com/xynolog/docs/blob/main/architecture/ANCHORING.md).
 
@@ -297,6 +298,59 @@ that number. *Held by `definitions/tables/annotations/region_cases.ml`.*
 
 **W3C Specification:** [§4.2.8 SvgSelector](https://www.w3.org/TR/annotation-model/#svg-selector)
 
+## Audio and video selectors
+
+A recording anchors in **time**. It has no text to quote, so a span of it is
+the whole of the anchor.
+
+### FragmentSelector — Media Fragments
+
+```json
+{
+  "type": "FragmentSelector",
+  "conformsTo": "http://www.w3.org/TR/media-frags/",
+  "value": "t=12.5,17"
+}
+```
+
+`t` is a start and an end, in seconds from the beginning of the resource's
+display, the file a reader plays. The start is in the span and the end is not,
+so no span is a single moment.
+
+A writer always writes `conformsTo`, and writes the value as `t=S,E`: both
+bounds, without `npt:`, each rounded to the millisecond, a half going up, with
+no zero at the end of a fraction. Of a span that starts below 0, or whose start
+is not before its end once both are rounded, it writes nothing.
+
+A `FragmentSelector` is read by the resource's anchoring and not by its
+`conformsTo`, which one may lack: on audio or video as Media Fragments URI 1.0
+(basic), and on a PDF as RFC 3778. A reader splits the value at each `&`, and
+each piece at its first `=`, and only then decodes percent-encoding. Of several
+`t`s the **last** valid one counts, where RFC 3778's reader takes the first,
+and a name it does not read counts for nothing. A time is seconds, `mm:ss` or
+`h:mm:ss`, each with a fraction or not, and with `npt:` before the first or
+not. A start left out is 0, and an end left out is the recording's end. An
+empty span, a reversed one, and a time in SMPTE's form or a clock's find
+nothing.
+
+A value may have an `xywh` too, a rectangle of a video's picture during the
+span, or for the whole recording where there is no `t`. It is four whole
+numbers from the picture's top left: `x`, `y`, a width and a height, in the
+pixels of the picture's size in HTML (`videoWidth` by `videoHeight`), or in
+percent of it after `percent:`. Every reader reads one, though no writer writes
+one yet. *Held by `definitions/tables/annotations/media_fragment_cases.ml`.*
+
+A reader that draws a span knows the recording, and holds the span to it. A
+span that ends past the recording's end is drawn up to the end, and one that
+starts at the end or past it is not drawn. A rectangle is cut off at the
+picture's edge, and is not drawn where its top left is outside the picture.
+Audio has no picture, so a rectangle on it is passed over, and its span is
+drawn. A reader that draws no rectangle draws the span of a selector that has
+one.
+
+**Specifications:** [FragmentSelector, §4.2.1 of the W3C Web Annotation Data Model](https://www.w3.org/TR/annotation-model/#fragment-selector),
+and [Media Fragments URI 1.0 (basic)](https://www.w3.org/TR/media-frags/)
+
 ## References
 
 - [W3C Web Annotation Model](https://www.w3.org/TR/annotation-model/)
@@ -306,3 +360,4 @@ that number. *Held by `definitions/tables/annotations/region_cases.ml`.*
 - [FragmentSelector](https://www.w3.org/TR/annotation-model/#fragment-selector)
 - [SvgSelector](https://www.w3.org/TR/annotation-model/#svg-selector)
 - [RFC 3778 — PDF Fragment Identifiers](https://tools.ietf.org/rfc/rfc3778)
+- [Media Fragments URI 1.0 (basic)](https://www.w3.org/TR/media-frags/)

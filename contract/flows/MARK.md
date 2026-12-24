@@ -1,6 +1,6 @@
 # Mark
 
-Mark says something about a passage or a region: a highlight, a comment, an assessment, a tag, or a reference to something. It also records facts about a resource itself: its entity types, and whether it is archived. It is one of the four writing verbs, with [Yield](YIELD.md), [Bind](BIND.md) and [Frame](FRAME.md).
+Mark says something about a passage, a region or a span of time: a highlight, a comment, an assessment, a tag, or a reference to something. It also records facts about a resource itself: its entity types, and whether it is archived. It is one of the four writing verbs, with [Yield](YIELD.md), [Bind](BIND.md) and [Frame](FRAME.md).
 
 Every mark is a [W3C Web Annotation](../W3C-WEB-ANNOTATION.md). A person and an AI agent produce the same annotation through the same operation, and the record tells them apart only by who it is attributed to.
 
@@ -46,7 +46,7 @@ An annotation's `motivation` says why it was made, and decides its body:
 
 **A worker's commit must cite its job.** A commit from a worker that names no job, or a job that worker does not hold, is refused.
 
-**A target is fixed at creation.** No event changes what an annotation points at. What an annotation can point at depends on the resource's media type: characters in text, a region on a page or an image. See [W3C Selectors](../W3C-SELECTORS.md).
+**A target is fixed at creation.** No event changes what an annotation points at. What an annotation can point at depends on the resource's media type: characters in text, a region on a page or an image, a span of a recording's time. See [W3C Selectors](../W3C-SELECTORS.md).
 
 **A text target carries two selectors that agree.** A position and a quote, reconciled when the annotation is written, so the quote is exactly the text at that position.
 

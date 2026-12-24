@@ -200,6 +200,49 @@ let over_http w =
   in
   holds_http_error "a resource it does not hold" "annotations-not-found" [] none
 
+(* A span of a recording's time: its selector is in the event, and in the
+   resource's annotations as they are read back, as it was sent. *)
+let of_a_span w =
+  let id =
+    A.created w
+      (World.person_did w.A.world "ada")
+      [
+        ("name", "An interview");
+        ("storageUri", "file://annotated/interview.mp3");
+        ("format", "audio/mpeg");
+      ]
+      "ID3"
+  in
+  let grace = A.person w "grace" in
+  let target =
+    `Assoc
+      [
+        ("source", str id);
+        ( "selector",
+          `List
+            [
+              `Assoc
+                [
+                  ("type", str "FragmentSelector");
+                  ("conformsTo", str "http://www.w3.org/TR/media-frags/");
+                  ("value", str "t=12.5,17");
+                ];
+            ] );
+      ]
+  in
+  let made =
+    marked grace id
+      (`Assoc [ ("motivation", str "highlighting"); ("target", target) ])
+  in
+  let holds what annotation =
+    Check.equal (what ^ "'s id") (str made) (Check.at annotation [ "id" ]);
+    Check.equal (what ^ "'s target") target (Check.at annotation [ "target" ])
+  in
+  holds "the recorded annotation"
+    (Check.at (nth "the stream" (A.stored w id) 1) [ "payload"; "annotation" ]);
+  holds "the listed annotation"
+    (nth "the annotations" (Check.list (listed w id) [ "annotations" ]) 0)
+
 let committed w =
   let id = resource w "Committed" in
   let importer = A.person w "importer" in
@@ -545,6 +588,7 @@ let tests implementations =
         "answers a resource's annotations over HTTP, and 404 for a resource it \
          does not hold"
         over_http;
+      case "of a span of a recording is kept as it was sent" of_a_span;
       case "records a batch once, however often it is sent" committed;
       case "refuses an annotation that says who made it" forged;
       case "is removed, and its history stays in the log" removed;
