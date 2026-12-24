@@ -376,7 +376,7 @@ let instrument_refusals ~(registry : Tables.Bus_registry.t) ~at ~called
       (indexed method_.parameters)
   in
   match method_.via with
-  | Request { request } -> (
+  | Request { request } | Emit { emit = request } -> (
       match (List.mem request takes, stated) with
       | false, None -> []
       | false, Some (k, _) ->
@@ -394,6 +394,13 @@ let instrument_refusals ~(registry : Tables.Bus_registry.t) ~at ~called
                  "lack %s: %s, which %s sends, takes an instrument, and its \
                   caller is to be able to state one"
                  field request called);
+          ]
+      | true, Some (k, _) when k < List.length method_.parameters - 1 ->
+          [
+            refusal
+              (at / string_of_int k)
+              (Printf.sprintf
+                 "is the instrument, and not the last thing %s takes" called);
           ]
       | true, Some (k, parameter) -> (
           let its_own =

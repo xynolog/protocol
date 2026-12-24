@@ -117,24 +117,34 @@ let component name =
   `Assoc
     [ ("$ref", `String ("https://xynolog.org/protocol/" ^ name ^ ".json")) ]
 
+let emitter = ("_emitter", `Assoc [ ("type", `String "string") ])
+
+(* The member that says what an act was done with. *)
+let tools =
+  ( "tools",
+    `Assoc
+      [
+        ("type", `String "array");
+        ("items", component "Instrument");
+        ("minItems", `Int 1);
+      ] )
+
 (* A payload's schema, by the members it has. *)
 let payload members =
-  `Assoc
-    [
-      ("type", `String "object");
-      ( "properties",
-        `Assoc (List.map (fun member -> (member, `Assoc [])) members) );
-    ]
+  `Assoc [ ("type", `String "object"); ("properties", `Assoc members) ]
+
+(* A payload that is each of [parts] together. *)
+let together parts = `Assoc [ ("allOf", `List parts) ]
 
 (* The components a registry here names: the request's payload, which names its
    emitter and what they used; the event's, which names its emitter alone; a
-   failure that composes CommandError with allOf, and one that does not. *)
+   failure that composes CommandError with allOf; and any other, which has no
+   member. *)
 let read_json file =
   let command_error = component "CommandError" in
   match file with
-  | "components/schemas/DemoRequest.json" ->
-      Some (payload [ "_emitter"; "tools" ])
-  | "components/schemas/DemoEvent.json" -> Some (payload [ "_emitter" ])
+  | "components/schemas/DemoRequest.json" -> Some (payload [ emitter; tools ])
+  | "components/schemas/DemoEvent.json" -> Some (payload [ emitter ])
   | "components/schemas/DemoFailed.json" ->
       Some
         (`Assoc
@@ -146,9 +156,7 @@ let read_json file =
                    `Assoc [ ("type", `String "object"); ("required", `List []) ];
                  ] );
            ])
-  | "components/schemas/DemoResult.json" ->
-      Some (`Assoc [ ("type", `String "object") ])
-  | _ -> None
+  | _ -> Some (`Assoc [ ("type", `String "object") ])
 
 (* The roles principals/roles.json declares, here. *)
 let roles = [ "demo-service"; "demo-worker" ]
@@ -737,6 +745,11 @@ let emitters =
    names its emitter, takes an instrument or is given a reason it takes none,
    and its schema says the same. *)
 let instruments =
+  let not_a_list =
+    "/instrument/takes/0: \"demo:limits-requested\" takes an instrument, and \
+     the member \"tools\" of DemoRequest is no list of Instrument that is \
+     never empty"
+  in
   [
     case "a request that writes and says nothing of an instrument"
       (refuses
@@ -786,16 +799,113 @@ let instruments =
           which neither writes nor names its emitter: it is no one's act");
     case "a schema without what its channel takes"
       (refuses
-         ~schemas:[ ("DemoRequest", payload [ "_emitter" ]) ]
+         ~schemas:[ ("DemoRequest", payload [ emitter ]) ]
          base
          "/instrument/takes/0: \"demo:limits-requested\" takes an instrument, \
           and DemoRequest has no member \"tools\"");
     case "a schema with what its channel does not take"
       (refuses
-         ~schemas:[ ("DemoEvent", payload [ "_emitter"; "tools" ]) ]
+         ~schemas:[ ("DemoEvent", payload [ emitter; tools ]) ]
          base
          "/instrument/takesNone/0/channels/0: \"demo:happened\" takes no \
           instrument, and DemoEvent has a member \"tools\"");
+    case "a member that is no list"
+      (refuses
+         ~schemas:
+           [
+             ( "DemoRequest",
+               payload [ emitter; ("tools", component "Instrument") ] );
+           ]
+         base not_a_list);
+    case "a member that may be an empty list"
+      (refuses
+         ~schemas:
+           [
+             ( "DemoRequest",
+               payload
+                 [
+                   emitter;
+                   ( "tools",
+                     `Assoc
+                       [
+                         ("type", `String "array");
+                         ("items", component "Instrument");
+                       ] );
+                 ] );
+           ]
+         base not_a_list);
+    case "a member that is a list of something else"
+      (refuses
+         ~schemas:
+           [
+             ( "DemoRequest",
+               payload
+                 [
+                   emitter;
+                   ( "tools",
+                     `Assoc
+                       [
+                         ("type", `String "array");
+                         ("items", component "Agent");
+                         ("minItems", `Int 1);
+                       ] );
+                 ] );
+           ]
+         base not_a_list);
+    case "a channel that takes one, and whose payload nothing holds to it"
+      (refuses
+         (channels
+            (nth 0 (function
+              | R.Schema c -> R.Schema { c with validate = None }
+              | c -> c))
+            base)
+         "/instrument/takes/0: instrument.takes names \
+          \"demo:limits-requested\", which has no validate schema: nothing \
+          holds its payload to that");
+    case "a channel that takes none, and whose payload nothing holds to it"
+      (refuses
+         (channels
+            (nth 3 (function
+              | R.Schema c -> R.Schema { c with validate = None }
+              | c -> c))
+            base)
+         "/instrument/takesNone/0/channels/0: instrument.takesNone names \
+          \"demo:happened\", which has no validate schema: nothing holds its \
+          payload to that");
+    case "an emitter named by a part alone"
+      (refuses
+         ~schemas:
+           [
+             ("DemoEvent", together [ component "DemoSent"; payload [] ]);
+             ("DemoSent", payload [ emitter ]);
+           ]
+         (instrument (fun i -> { i with takes_none = [] }) base)
+         "/instrument: \"demo:happened\" says nothing of an instrument: add it \
+          to instrument.takes, or to the channels of a reason in \
+          instrument.takesNone. There is no default.");
+    case "a part with what its channel does not take"
+      (refuses
+         ~schemas:
+           [
+             ("DemoEvent", together [ component "DemoSent"; payload [ tools ] ]);
+             ("DemoSent", payload [ emitter ]);
+           ]
+         base
+         "/instrument/takesNone/0/channels/0: \"demo:happened\" takes no \
+          instrument, and DemoEvent has a member \"tools\"");
+    case "a payload whose members can't be told"
+      (refuses
+         ~schemas:
+           [
+             ("DemoEvent", together [ component "DemoSent"; payload [] ]);
+             ( "DemoSent",
+               `Assoc [ ("anyOf", `List [ payload [ emitter ]; payload [] ]) ]
+             );
+           ]
+         base
+         "/channels/3/validate: \"demo:happened\" validates against DemoEvent, \
+          and whether that names an emitter or an instrument can't be told: \
+          DemoSent is no object, no allOf of objects and no oneOf of them");
     case "an alternative without what its channel takes"
       (refuses
          ~schemas:
@@ -806,8 +916,8 @@ let instruments =
                    ( "oneOf",
                      `List [ component "DemoWith"; component "DemoWithout" ] );
                  ] );
-             ("DemoWith", payload [ "_emitter"; "tools" ]);
-             ("DemoWithout", payload [ "_emitter" ]);
+             ("DemoWith", payload [ emitter; tools ]);
+             ("DemoWithout", payload [ emitter ]);
            ]
          base
          "/instrument/takes/0: \"demo:limits-requested\" takes an instrument, \
@@ -817,12 +927,17 @@ let instruments =
          ~schemas:
            [
              ("DemoEvent", `Assoc [ ("oneOf", `List [ component "DemoSent" ]) ]);
-             ("DemoSent", payload [ "_emitter" ]);
+             ("DemoSent", payload [ emitter ]);
            ]
          (instrument (fun i -> { i with takes_none = [] }) base)
          "/instrument: \"demo:happened\" says nothing of an instrument: add it \
           to instrument.takes, or to the channels of a reason in \
           instrument.takesNone. There is no default.");
+    case "a doc that breaks a line"
+      (refuses
+         (instrument (fun i -> { i with doc = [ String "One.\nTwo." ] }) base)
+         "/instrument/doc/0: breaks a line or holds a tab; a writer lays the \
+          text out");
     case "a reason that breaks a line"
       (refuses
          (instrument

@@ -7,9 +7,12 @@
      recorded one: its channel carries a stored event, as each channel of
      PERSISTED_EVENT_TYPES does.
    - No signal librarian/followed.json names is a recorded event: a Librarian
-     follows none. *)
+     follows none.
+   - Every event weaver/fold-cases.json gives a Weaver is one the record can
+     hold: a StoredEventResponse, with the payload its channel's has. *)
 
 module R = Tables.Bus_registry
+module Fold = Tables.Weaver_fold_cases
 
 type recorded = Each | None_of_them
 
@@ -21,8 +24,43 @@ let tables =
   ]
 
 let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
+let fold_cases = "weaver/fold-cases.json"
 
-let refusals ~(read_json : string -> Yojson.Safe.t option) (registry : R.t) =
+(* How the event at [pointer] of the fold's cases is none the record can
+   hold. *)
+let unrecorded ~ids ~codes ~schema_at (registry : R.t) pointer event =
+  let refusal pointer message =
+    { Decode.file = fold_cases; pointer; message }
+  in
+  let against component value pointer =
+    let file = "components/schemas/" ^ component ^ ".json" in
+    match schema_at { Validate.file; pointer = "" } with
+    | None -> [ refusal pointer (component ^ " is no component") ]
+    | Some schema ->
+        List.map
+          (fun (pointer, message) ->
+            refusal pointer
+              (Printf.sprintf "is not as %s has it: %s" component message))
+          (Validate.errors ids ~codes schema_at schema value pointer)
+  in
+  let own name = Option.value (Decode.at_pointer ("" / name) event) in
+  against "StoredEventResponse" event pointer
+  @
+  match
+    List.find_map
+      (function
+        | R.Stored_event { event = type_; payload; _ }
+          when own "type" ~default:`Null = `String type_ ->
+            Some payload
+        | _ -> None)
+      registry.channels
+  with
+  | Some payload ->
+      against payload (own "payload" ~default:`Null) (pointer / "payload")
+  | None -> [ refusal (pointer / "type") "names no recorded event" ]
+
+let refusals ~ids ~schema_at ~(read_json : string -> Yojson.Safe.t option)
+    (registry : R.t) (fold : Fold.t) =
   let found = ref [] in
   let refuse file pointer fmt =
     Printf.ksprintf
@@ -63,4 +101,19 @@ let refusals ~(read_json : string -> Yojson.Safe.t option) (registry : R.t) =
             channels
       | _ -> refuse file "" "is missing its %s" member)
     tables;
-  List.rev !found
+  let codes = Codes_rules.codes ~read_json in
+  let given =
+    List.concat
+      (List.mapi
+         (fun i (case : Fold.cases_item) ->
+           List.concat
+             (List.mapi
+                (fun j event ->
+                  unrecorded ~ids ~codes ~schema_at registry
+                    ("" / "cases" / string_of_int i / "history"
+                   / string_of_int j)
+                    event)
+                case.history))
+         fold.cases)
+  in
+  List.rev !found @ given

@@ -1335,7 +1335,9 @@ let v =
             resource_read = None;
           };
           {
-            why = "a field the update does not name is unchanged";
+            why =
+              "a field the update does not name is unchanged, who made the \
+               annotation and what it was made with among them";
             annotation_stored = None;
             annotation_read = None;
             annotation_updated =
@@ -1368,6 +1370,24 @@ let v =
                                [
                                  ("@type", `String "Person");
                                  ("@id", `String "did:web:example.org:users:ada");
+                               ] );
+                           ( "generator",
+                             `Assoc
+                               [
+                                 ("@type", `String "Software");
+                                 ( "@id",
+                                   `String
+                                     "did:web:example.org:agents:xynolog-worker"
+                                 );
+                               ] );
+                           ( "instrument",
+                             `List
+                               [
+                                 `Assoc
+                                   [
+                                     ("name", `String "gemma3:27b");
+                                     ("provider", `String "ollama");
+                                   ];
                                ] );
                            ("created", `String "2020-03-04T05:06:07.000Z");
                            ( "body",
@@ -1420,6 +1440,24 @@ let v =
                                [
                                  ("@type", `String "Person");
                                  ("@id", `String "did:web:example.org:users:ada");
+                               ] );
+                           ( "generator",
+                             `Assoc
+                               [
+                                 ("@type", `String "Software");
+                                 ( "@id",
+                                   `String
+                                     "did:web:example.org:agents:xynolog-worker"
+                                 );
+                               ] );
+                           ( "instrument",
+                             `List
+                               [
+                                 `Assoc
+                                   [
+                                     ("name", `String "gemma3:27b");
+                                     ("provider", `String "ollama");
+                                   ];
                                ] );
                            ("created", `String "2020-03-04T05:06:07.000Z");
                            ( "body",
@@ -2078,9 +2116,9 @@ let v =
           {
             why =
               "the graph holds of a resource what its queries need and no \
-               more: a description, a draft flag, a byte size and every \
-               representation but the display, wherever that is among them, \
-               are the views' to keep";
+               more: who made it and what it was made with, a description, a \
+               draft flag, a byte size and every representation but the \
+               display, wherever that is among them, are the views' to keep";
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
@@ -2115,6 +2153,15 @@ let v =
                                      ( "storageUri",
                                        `String "file:///kb/cedar.md" );
                                      ("byteSize", `Int 12);
+                                     ( "instrument",
+                                       `List
+                                         [
+                                           `Assoc
+                                             [
+                                               ("name", `String "gemma3:27b");
+                                               ("provider", `String "ollama");
+                                             ];
+                                         ] );
                                    ];
                                ] );
                            ("archived", `Bool false);
@@ -2143,6 +2190,25 @@ let v =
                            ("description", `String "A county");
                            ("dateModified", `String "2026-01-01T00:00:00.000Z");
                            ("isDraft", `Bool true);
+                           ( "generator",
+                             `Assoc
+                               [
+                                 ("@type", `String "Software");
+                                 ( "@id",
+                                   `String
+                                     "did:web:example.org:agents:xynolog-worker"
+                                 );
+                                 ("name", `String "Xynolog Worker");
+                               ] );
+                           ( "instrument",
+                             `List
+                               [
+                                 `Assoc
+                                   [
+                                     ("name", `String "gemma3:27b");
+                                     ("provider", `String "ollama");
+                                   ];
+                               ] );
                          ];
                      properties =
                        {

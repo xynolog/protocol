@@ -38,7 +38,8 @@ let v =
                named and typed by the payload, dated when the event was \
                recorded and not when it was applied, and by the parties the \
                record derived, here the one that asked and the software that \
-               did the work";
+               did the work. What it was made with is the view's to show, and \
+               not the graph's";
             history =
               [
                 `Assoc
@@ -48,6 +49,15 @@ let v =
                     ("timestamp", `String "2020-03-04T05:06:01.000Z");
                     ( "userId",
                       `String "did:web:example.org:agents:xynolog-worker" );
+                    ( "instrument",
+                      `List
+                        [
+                          `Assoc
+                            [
+                              ("name", `String "gemma3:27b");
+                              ("provider", `String "ollama");
+                            ];
+                        ] );
                     ("resourceId", `String "res-1");
                     ("version", `Int 1);
                     ( "payload",
@@ -147,8 +157,8 @@ let v =
             why =
               "a created event that records no attribution is refused, as an \
                annotation with no creator is: the graph derives none from who \
-               sent the event, the resource is not in the graph, and nothing \
-               is applied for it";
+               sent the event or who made the resource, the resource is not in \
+               the graph, and nothing is applied for it";
             history =
               [
                 `Assoc
@@ -166,6 +176,15 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Software");
+                                ( "@id",
+                                  `String
+                                    "did:web:example.org:agents:xynolog-worker"
+                                );
+                              ] );
                         ] );
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
                   ];
@@ -1441,7 +1460,8 @@ let v =
             why =
               "a link added to an annotation's body after it was made is held \
                and read back, and the annotation is dated as changed when the \
-               record says the body was";
+               record says the body was. It goes on saying what it was made \
+               with, and not what it was changed with";
             history =
               [
                 `Assoc
@@ -1520,6 +1540,8 @@ let v =
                     ("type", `String "mark:added");
                     ("timestamp", `String "2020-03-04T05:06:25.000Z");
                     ("userId", `String "did:web:example.org:users:ada");
+                    ( "instrument",
+                      `List [ `Assoc [ ("name", `String "Apple Pencil") ] ] );
                     ("resourceId", `String "res-1");
                     ("version", `Int 1);
                     ( "payload",
@@ -1554,6 +1576,8 @@ let v =
                     ("type", `String "mark:body-updated");
                     ("timestamp", `String "2021-06-07T08:09:10.000Z");
                     ("userId", `String "did:web:example.org:users:ada");
+                    ( "instrument",
+                      `List [ `Assoc [ ("name", `String "gemma3:27b") ] ] );
                     ("resourceId", `String "res-1");
                     ("version", `Int 1);
                     ( "payload",
@@ -1661,6 +1685,9 @@ let v =
                                 ];
                             ] );
                         ("modified", `String "2021-06-07T08:09:10.000Z");
+                        ( "instrument",
+                          `List [ `Assoc [ ("name", `String "Apple Pencil") ] ]
+                        );
                       ];
                   ];
               };

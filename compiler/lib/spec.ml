@@ -1064,7 +1064,10 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
            tables.principals_roles.roles)
       tables.bus_registry
   in
-  let followed_rules = Followed_rules.refusals ~read_json tables.bus_registry in
+  let followed_rules =
+    Followed_rules.refusals ~ids ~schema_at ~read_json tables.bus_registry
+      tables.weaver_fold_cases
+  in
   let jobs_rules = Jobs_rules.refusals ~ids ~read_json in
   let archivist_rules = Archivist_rules.refusals ~ids ~read_json in
   let smelter_rules = Smelter_rules.refusals ~read_json in

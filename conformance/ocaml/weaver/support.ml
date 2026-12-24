@@ -104,7 +104,8 @@ let link source =
       ("purpose", str "linking");
     ]
 
-(* Add [items] to an annotation's body, as [who] asks. *)
+(* Add [items] to an annotation's body, as [who] asks, with something the
+   annotation was not made with. *)
 let bound (who : Archivist_world.client) resource_id annotation_id items =
   ignore
     (Archivist_world.ask who "bind:update-body"
@@ -112,6 +113,7 @@ let bound (who : Archivist_world.client) resource_id annotation_id items =
           [
             ("resourceId", str resource_id);
             ("annotationId", str annotation_id);
+            ("instrument", `List [ `Assoc [ ("name", str "A pencil") ] ]);
             ( "operations",
               `List
                 (List.map

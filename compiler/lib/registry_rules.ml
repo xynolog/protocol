@@ -5,9 +5,10 @@
    each crossing channel declares its kind and audience, each request and
    command its effect, and each channel that crosses and is no reply who may
    emit it, from roles principals/roles.json declares, with no default for
-   any; each channel that writes, or whose payload names its emitter, takes an
-   instrument or is given the reason it takes none, and its payload has the
-   field or lacks it as its channel says; each payload field the bus
+   any; each payload is one whose members can be told, and each channel that
+   writes, or whose payload names its emitter, takes an instrument or is given
+   the reason it takes none, and its payload has the field, a list of
+   Instrument, or lacks it, as its channel says; each payload field the bus
    writes, the trace's and the stamps', is a name that begins with [_] and a
    letter; and each operation's failure carries a CommandError, or a
    component that composes one with allOf.
@@ -506,6 +507,9 @@ let prose_refusals (reg : R.t) =
    component that composes it with allOf, as a client reads every failure. *)
 let command_error = "https://xynolog.org/protocol/CommandError.json"
 
+(* What an act was done with, one thing of it. *)
+let instrument = "https://xynolog.org/protocol/Instrument.json"
+
 let failures ~read_json (reg : R.t) =
   let channel ch = List.find_opt (fun c -> name c = ch) reg.channels in
   let composes schema =
@@ -544,30 +548,50 @@ let failures ~read_json (reg : R.t) =
       | Some _ -> refused "no schema")
     (indexed reg.operations)
 
+(* What a payload holds can't be told from this component. *)
+exception Unread of string
+
 (* The payloads component [schema] allows, each by the component that states it
-   and the members it has: its own, or those of each alternative of its
-   [oneOf]. *)
-let rec payloads ~read_json schema =
-  let component = function
+   and its members with their schemas: an object's own, those of each part of
+   an [allOf] together, or those of each alternative of a [oneOf]. *)
+let payloads ~read_json schema =
+  let rec stated schema =
+    match read_json ("components/schemas/" ^ schema ^ ".json") with
+    | None -> raise (Unread schema)
+    | Some json -> allowed schema json
+  and part schema = function
     | `Assoc [ ("$ref", `String ref) ] ->
-        Filename.remove_extension (Filename.basename ref)
-    | alternative ->
-        invalid_arg
-          (Printf.sprintf "%s has an alternative that names no component: %s"
-             schema
-             (Yojson.Safe.to_string alternative))
+        stated (Filename.remove_extension (Filename.basename ref))
+    | json -> allowed schema json
+  and allowed schema json =
+    let own name = Yojson.Safe.Util.member name json in
+    match (own "allOf", own "oneOf", own "type", own "properties") with
+    | `List parts, `Null, `Null, `Null ->
+        List.fold_left
+          (fun together part ->
+            List.concat_map
+              (fun (_, held) ->
+                List.map (fun (_, members) -> (schema, held @ members)) part)
+              together)
+          [ (schema, []) ]
+          (List.map (part schema) parts)
+    | `Null, `List alternatives, `Null, `Null ->
+        List.concat_map (part schema) alternatives
+    | `Null, `Null, `String "object", `Assoc members -> [ (schema, members) ]
+    | `Null, `Null, `String "object", `Null -> [ (schema, []) ]
+    | _ -> raise (Unread schema)
   in
-  match read_json ("components/schemas/" ^ schema ^ ".json") with
-  | None -> []
-  | Some json -> (
-      let open Yojson.Safe.Util in
-      match (member "oneOf" json, member "properties" json) with
-      | `List alternatives, _ ->
-          List.concat_map
-            (fun alternative -> payloads ~read_json (component alternative))
-            alternatives
-      | _, `Assoc properties -> [ (schema, List.map fst properties) ]
-      | _ -> [ (schema, []) ])
+  match stated schema with
+  | payloads -> Ok payloads
+  | exception Unread component -> Error component
+
+(* A list of Instrument, never empty: what the member that says one is. *)
+let says_an_instrument schema =
+  let own name = Yojson.Safe.Util.member name schema in
+  match (own "type", own "items", own "minItems") with
+  | `String "array", `Assoc [ ("$ref", `String ref) ], `Int least ->
+      ref = instrument && least >= 1
+  | _ -> false
 
 (* Which channels take an instrument, the emitter's own word for what they did
    it with. *)
@@ -576,28 +600,28 @@ let instruments ~read_json (reg : R.t) =
     Printf.ksprintf (fun message -> Some { Decode.file; pointer; message }) fmt
   in
   let { R.field; takes; takes_none; _ } = reg.instrument in
-  let schema channel =
-    List.find_map
+  let read =
+    List.map
       (function
-        | R.Schema { channel = named; validate; _ } when named = channel ->
-            validate
-        | _ -> None)
+        | R.Schema { channel; validate = Some schema; _ } ->
+            (channel, Some (schema, payloads ~read_json schema))
+        | c -> (name c, None))
       reg.channels
   in
   let payloads channel =
-    match schema channel with
-    | Some schema -> payloads ~read_json schema
-    | None -> []
+    match List.assoc_opt channel read with
+    | Some (Some (_, Ok payloads)) -> payloads
+    | _ -> []
   in
   let names_emitter channel =
     List.exists
-      (fun (_, members) -> List.mem reg.stamps.emitter members)
+      (fun (_, members) -> List.mem_assoc reg.stamps.emitter members)
       (payloads channel)
   in
   let in_domain channel =
     List.mem channel reg.effect_.writes || names_emitter channel
   in
-  let declared = List.map name reg.channels in
+  let declared = List.map fst read in
   let listed =
     List.map
       (fun (i, channel) ->
@@ -642,17 +666,31 @@ let instruments ~read_json (reg : R.t) =
               (side which) channel
   in
   let disagrees (which, at, channel) =
-    List.filter_map
-      (fun (schema, members) ->
-        match (which, List.mem field members) with
-        | `Takes, false ->
-            refused at "%S takes an instrument, and %s has no member %S" channel
-              schema field
-        | `None, true ->
-            refused at "%S takes no instrument, and %s has a member %S" channel
-              schema field
-        | `Takes, true | `None, false -> None)
-      (payloads channel)
+    match List.assoc_opt channel read with
+    | Some None ->
+        Option.to_list
+          (refused at
+             "instrument.%s names %S, which has no validate schema: nothing \
+              holds its payload to that"
+             (side which) channel)
+    | Some (Some (_, Ok payloads)) ->
+        List.filter_map
+          (fun (schema, members) ->
+            match (which, List.assoc_opt field members) with
+            | `Takes, None ->
+                refused at "%S takes an instrument, and %s has no member %S"
+                  channel schema field
+            | `Takes, Some said when not (says_an_instrument said) ->
+                refused at
+                  "%S takes an instrument, and the member %S of %s is no list \
+                   of Instrument that is never empty"
+                  channel field schema
+            | `None, Some _ ->
+                refused at "%S takes no instrument, and %s has a member %S"
+                  channel schema field
+            | `Takes, Some _ | `None, None -> None)
+          payloads
+    | Some (Some (_, Error _)) | None -> []
   in
   let unsaid channel =
     if
@@ -666,9 +704,23 @@ let instruments ~read_json (reg : R.t) =
         channel
     else None
   in
-  List.filter_map place (indexed listed)
-  @ List.concat_map disagrees listed
-  @ List.filter_map unsaid declared
+  let unread (i, (channel, payload)) =
+    match payload with
+    | Some (schema, Error component) ->
+        refused
+          (Printf.sprintf "/channels/%d/validate" i)
+          "%S validates against %s, and whether that names an emitter or an \
+           instrument can't be told: %s is no object, no allOf of objects and \
+           no oneOf of them"
+          channel schema component
+    | _ -> None
+  in
+  match List.filter_map unread (indexed read) with
+  | [] ->
+      List.filter_map place (indexed listed)
+      @ List.concat_map disagrees listed
+      @ List.filter_map unsaid declared
+  | unread -> unread
 
 let refusals ~read_json ~roles (reg : R.t) =
   lists ~roles reg @ failures ~read_json reg @ instruments ~read_json reg
