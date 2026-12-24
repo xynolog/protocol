@@ -64,7 +64,12 @@ let v =
                   the same. Absent when the create stated none."
                () );
            ( "generator",
-             Author.schema ~ref_:(Author.ref One_or_more_agents.v) () );
+             Author.schema ~ref_:(Author.ref Agent.v)
+               ~description:
+                 "Who made this resource: the verified emitter of the create, \
+                  a person or software alike. Set by the knowledge base at \
+                  write time, never sent by the emitter."
+               () );
            ( "creator",
              Author.schema ~ref_:(Author.ref Agent.v)
                ~description:
@@ -85,5 +90,5 @@ let v =
                   readers do not re-derive it."
                () );
          ]
-       ~required:[ "name"; "format"; "contentChecksum" ]
+       ~required:[ "name"; "format"; "contentChecksum"; "generator" ]
        ())

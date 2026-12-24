@@ -60,17 +60,14 @@ let v =
                ~type_:[ String ] ~format:Date_time () );
            ("modified", Author.schema ~type_:[ String ] ~format:Date_time ());
            ( "generator",
-             Author.schema
-               ~ref_:(Author.ref One_or_more_agents.v)
+             Author.schema ~ref_:(Author.ref Agent.v)
                ~description:
-                 "Web Annotation generator — the Software peer that produced \
-                  the annotation, when software did. Absent for a person's own \
-                  annotation. An emitter may supply it to carry the model's \
-                  parameters, but its identity must be the emitter's own: the \
-                  knowledge base refuses a generator naming anyone else, and \
-                  supplies it from the verified emitter when omitted. One \
-                  producer per write — a write carrying the array form is \
-                  refused."
+                 "Web Annotation generator — who made the annotation: the \
+                  verified emitter of the write, a person or software alike. \
+                  DERIVED by the knowledge base at write time, never accepted \
+                  from an emitter (a payload carrying it is refused). It is \
+                  the `creator` too, unless one agent asked for the work and \
+                  another did it. What the maker used is `instrument`."
                () );
            ( "wasAttributedTo",
              Author.schema
@@ -78,11 +75,19 @@ let v =
                ~description:
                  "PROV-O wasAttributedTo — every party responsible for this \
                   annotation, DERIVED by the knowledge base from `creator` and \
-                  the verified executor of the write: `[creator, generator]` \
-                  when one agent requested the work and software produced it; \
-                  collapsed to the one agent when requester and producer are \
-                  the same. Never accepted from an emitter."
+                  `generator`: `[creator, generator]` when one agent asked for \
+                  the work and another did it; collapsed to the one agent when \
+                  they are the same. Never accepted from an emitter."
                () );
+           Instrument.member
+             "What the annotation was made with, each thing by its name, as \
+              the write that made it states: its maker's own word, which \
+              nothing checks. What a later act was done with, an edit of the \
+              body among them, is on that act's own event and never here. Set \
+              by the knowledge base from the event that made the annotation: a \
+              write states it beside the annotation, and one that carries it \
+              here is refused. Xynolog's own member: the Web Annotation model \
+              has none for it.";
          ]
        ~required:[ "@context"; "type"; "id"; "motivation"; "target"; "created" ]
        ())

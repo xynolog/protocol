@@ -112,8 +112,12 @@ let v =
                                             () );
                                         ( "generator",
                                           Author.schema
+                                            ~ref_:(Author.ref Agent.v) () );
+                                        ( "instrument",
+                                          Author.schema
                                             ~ref_:
-                                              (Author.ref One_or_more_agents.v)
+                                              (Author.ref_at Annotation.v
+                                                 "/properties/instrument")
                                             () );
                                       ]
                                     ~required:[ "creator" ]

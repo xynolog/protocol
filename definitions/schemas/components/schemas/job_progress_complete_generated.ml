@@ -19,8 +19,8 @@ let v =
            ( "truncated",
              Author.schema
                ~description:
-                 "True when the model stopped at the maxTokens ceiling — the \
-                  artifact is cut off, not complete."
+                 "True when the work stopped at its length limit: the resource \
+                  is cut off, not complete."
                ~type_:[ Boolean ] () );
          ]
        ~required:[ "code"; "truncated" ] ())

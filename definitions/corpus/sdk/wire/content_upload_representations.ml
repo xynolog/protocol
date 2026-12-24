@@ -23,6 +23,9 @@ let written =
     ("language", `String "es");
   ]
 
+(* What the strokes were drawn with, which nothing says of the words. *)
+let used = `List [ `Assoc [ ("name", `String "Apple Pencil") ] ]
+
 let v =
   Author.case Places.Wire "content-upload-representations"
     {
@@ -74,7 +77,9 @@ let v =
                     ( "representations",
                       `List
                         [
-                          `Assoc (("bytes", `String strokes) :: drawing);
+                          `Assoc
+                            (("bytes", `String strokes)
+                            :: ("instrument", used) :: drawing);
                           `Assoc (("bytes", `String words) :: written);
                         ] );
                   ];
@@ -115,7 +120,14 @@ let v =
                             `Assoc
                               [
                                 ( "$json",
-                                  `List [ `Assoc drawing; `Assoc written ] );
+                                  `List
+                                    [
+                                      `Assoc
+                                        (( "instrument",
+                                           `Assoc [ ("$json", used) ] )
+                                        :: drawing);
+                                      `Assoc written;
+                                    ] );
                               ] );
                         ] );
                   ];

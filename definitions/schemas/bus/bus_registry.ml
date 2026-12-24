@@ -714,6 +714,66 @@ let v =
                  ]
                ~required:[ "doc"; "anyone"; "roles"; "nobody"; "replies" ]
                ~additional_properties:(Boolean_schema false) () );
+           ( "instrument",
+             Author.schema ~type_:[ Object ]
+               ~properties:
+                 [
+                   ( "doc",
+                     Author.schema
+                       ~ref_:
+                         (Author.local "/properties/docs/properties/eventName")
+                       () );
+                   ( "field",
+                     Author.schema
+                       ~description:
+                         "The payload's field that states an instrument."
+                       ~type_:[ String ] ~min_length:1 () );
+                   ( "takes",
+                     Author.schema
+                       ~description:
+                         "The channels whose emitter may state an instrument."
+                       ~type_:[ Array ]
+                       ~items:
+                         (Author.schema
+                            ~ref_:
+                              (Author.local
+                                 "/properties/channels/items/oneOf/0/properties/channel")
+                            ())
+                       ~unique_items:true () );
+                   ( "takesNone",
+                     Author.schema
+                       ~description:
+                         "The channels that take no instrument, by the reason \
+                          they take none."
+                       ~type_:[ Array ]
+                       ~items:
+                         (Author.schema ~type_:[ Object ]
+                            ~properties:
+                              [
+                                ( "why",
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref_at Case_table.v
+                                         "/properties/cases/items/properties/why")
+                                    () );
+                                ( "channels",
+                                  Author.schema
+                                    ~description:"The channels it is true of."
+                                    ~type_:[ Array ]
+                                    ~items:
+                                      (Author.schema
+                                         ~ref_:
+                                           (Author.local
+                                              "/properties/channels/items/oneOf/0/properties/channel")
+                                         ())
+                                    ~min_items:1 ~unique_items:true () );
+                              ]
+                            ~required:[ "why"; "channels" ]
+                            ~additional_properties:(Boolean_schema false) ())
+                       () );
+                 ]
+               ~required:[ "doc"; "field"; "takes"; "takesNone" ]
+               ~additional_properties:(Boolean_schema false) () );
            ( "trace",
              Author.schema
                ~description:
@@ -771,6 +831,7 @@ let v =
            "audience";
            "effect";
            "mayEmit";
+           "instrument";
            "trace";
            "stamps";
          ]

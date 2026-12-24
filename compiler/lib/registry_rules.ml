@@ -5,7 +5,9 @@
    each crossing channel declares its kind and audience, each request and
    command its effect, and each channel that crosses and is no reply who may
    emit it, from roles principals/roles.json declares, with no default for
-   any; each payload field the bus
+   any; each channel that writes, or whose payload names its emitter, takes an
+   instrument or is given the reason it takes none, and its payload has the
+   field or lacks it as its channel says; each payload field the bus
    writes, the trace's and the stamps', is a name that begins with [_] and a
    letter; and each operation's failure carries a CommandError, or a
    component that composes one with allOf.
@@ -492,6 +494,11 @@ let prose_refusals (reg : R.t) =
     @ prose "/effect/doc" reg.effect_.doc
     @ prose "/kind/doc" reg.kind.doc
     @ prose "/inProcess/doc" reg.in_process.doc
+    @ prose "/instrument/doc" reg.instrument.doc
+    @ List.concat_map
+        (fun (i, (reason : R.takes_none_item)) ->
+          text (Printf.sprintf "/instrument/takesNone/%d/why" i) reason.why)
+        (indexed reg.instrument.takes_none)
   in
   channels @ operations @ named @ holders
 
@@ -537,5 +544,132 @@ let failures ~read_json (reg : R.t) =
       | Some _ -> refused "no schema")
     (indexed reg.operations)
 
+(* The payloads component [schema] allows, each by the component that states it
+   and the members it has: its own, or those of each alternative of its
+   [oneOf]. *)
+let rec payloads ~read_json schema =
+  let component = function
+    | `Assoc [ ("$ref", `String ref) ] ->
+        Filename.remove_extension (Filename.basename ref)
+    | alternative ->
+        invalid_arg
+          (Printf.sprintf "%s has an alternative that names no component: %s"
+             schema
+             (Yojson.Safe.to_string alternative))
+  in
+  match read_json ("components/schemas/" ^ schema ^ ".json") with
+  | None -> []
+  | Some json -> (
+      let open Yojson.Safe.Util in
+      match (member "oneOf" json, member "properties" json) with
+      | `List alternatives, _ ->
+          List.concat_map
+            (fun alternative -> payloads ~read_json (component alternative))
+            alternatives
+      | _, `Assoc properties -> [ (schema, List.map fst properties) ]
+      | _ -> [ (schema, []) ])
+
+(* Which channels take an instrument, the emitter's own word for what they did
+   it with. *)
+let instruments ~read_json (reg : R.t) =
+  let refused pointer fmt =
+    Printf.ksprintf (fun message -> Some { Decode.file; pointer; message }) fmt
+  in
+  let { R.field; takes; takes_none; _ } = reg.instrument in
+  let schema channel =
+    List.find_map
+      (function
+        | R.Schema { channel = named; validate; _ } when named = channel ->
+            validate
+        | _ -> None)
+      reg.channels
+  in
+  let payloads channel =
+    match schema channel with
+    | Some schema -> payloads ~read_json schema
+    | None -> []
+  in
+  let names_emitter channel =
+    List.exists
+      (fun (_, members) -> List.mem reg.stamps.emitter members)
+      (payloads channel)
+  in
+  let in_domain channel =
+    List.mem channel reg.effect_.writes || names_emitter channel
+  in
+  let declared = List.map name reg.channels in
+  let listed =
+    List.map
+      (fun (i, channel) ->
+        (`Takes, Printf.sprintf "/instrument/takes/%d" i, channel))
+      (indexed takes)
+    @ List.concat_map
+        (fun (i, (reason : R.takes_none_item)) ->
+          List.map
+            (fun (j, channel) ->
+              ( `None,
+                Printf.sprintf "/instrument/takesNone/%d/channels/%d" i j,
+                channel ))
+            (indexed reason.channels))
+        (indexed takes_none)
+  in
+  let side = function `Takes -> "takes" | `None -> "takesNone" in
+  let place (i, (which, at, channel)) =
+    let prior =
+      List.find_map
+        (fun (j, (which, _, other)) ->
+          if j < i && other = channel then Some which else None)
+        (indexed listed)
+    in
+    if not (List.mem channel declared) then
+      refused at "names %S, which is not declared in channels[]" channel
+    else
+      match prior with
+      | Some prior when prior = which ->
+          refused at "instrument.%s lists %S more than once" (side which)
+            channel
+      | Some _ ->
+          refused at
+            "%S is declared both instrument.takes and instrument.takesNone: a \
+             channel takes an instrument or it takes none"
+            channel
+      | None ->
+          if in_domain channel then None
+          else
+            refused at
+              "instrument.%s names %S, which neither writes nor names its \
+               emitter: it is no one's act"
+              (side which) channel
+  in
+  let disagrees (which, at, channel) =
+    List.filter_map
+      (fun (schema, members) ->
+        match (which, List.mem field members) with
+        | `Takes, false ->
+            refused at "%S takes an instrument, and %s has no member %S" channel
+              schema field
+        | `None, true ->
+            refused at "%S takes no instrument, and %s has a member %S" channel
+              schema field
+        | `Takes, true | `None, false -> None)
+      (payloads channel)
+  in
+  let unsaid channel =
+    if
+      in_domain channel
+      && not (List.exists (fun (_, _, other) -> other = channel) listed)
+    then
+      refused "/instrument"
+        "%S says nothing of an instrument: add it to instrument.takes, or to \
+         the channels of a reason in instrument.takesNone. There is no \
+         default."
+        channel
+    else None
+  in
+  List.filter_map place (indexed listed)
+  @ List.concat_map disagrees listed
+  @ List.filter_map unsaid declared
+
 let refusals ~read_json ~roles (reg : R.t) =
-  lists ~roles reg @ failures ~read_json reg @ prose_refusals reg
+  lists ~roles reg @ failures ~read_json reg @ instruments ~read_json reg
+  @ prose_refusals reg

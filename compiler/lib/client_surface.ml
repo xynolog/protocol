@@ -9,6 +9,10 @@
    resolving with nothing; any other shape gives a value. An [events] method
    returns the schema bus/registry.json states for the channel it observes.
 
+   And what a caller did it with: a method whose request may state an
+   instrument (bus/registry.json's [instrument]) takes one, which a caller may
+   leave unsaid, and no other method sent as a request does.
+
    And each module constant's [names]: each of [repliesOf] is an operation of
    bus/registry.json, by its request, and each of [channels] a channel it
    states.
@@ -350,6 +354,75 @@ let returns_refusals ~registry ~at ~called
                   what %s returns is unstated"
                  called);
           ])
+  | _ -> []
+
+(* The schema a payload of [name] is held to, by its [$id]. *)
+let validated_by (registry : Tables.Bus_registry.t) name =
+  List.find_map
+    (fun (c : Tables.Bus_registry.channels_item) ->
+      match c with
+      | Schema { channel; validate = Some schema; _ } when channel = name ->
+          Some (Decode.base ^ schema ^ ".json")
+      | _ -> None)
+    registry.channels
+
+let instrument_refusals ~(registry : Tables.Bus_registry.t) ~at ~called
+    (method_ : Tables.Client_surface.methods_item) =
+  let at = at / "parameters" in
+  let { Tables.Bus_registry.field; takes; _ } = registry.instrument in
+  let stated =
+    List.find_opt
+      (fun (_, parameter) -> name parameter = field)
+      (indexed method_.parameters)
+  in
+  match method_.via with
+  | Request { request } -> (
+      match (List.mem request takes, stated) with
+      | false, None -> []
+      | false, Some (k, _) ->
+          [
+            refusal
+              (at / string_of_int k)
+              (Printf.sprintf
+                 "is the instrument, and %s, which %s sends, takes none" request
+                 called);
+          ]
+      | true, None ->
+          [
+            refusal at
+              (Printf.sprintf
+                 "lack %s: %s, which %s sends, takes an instrument, and its \
+                  caller is to be able to state one"
+                 field request called);
+          ]
+      | true, Some (k, parameter) -> (
+          let its_own =
+            Option.map
+              (fun schema -> schema ^ "#/properties/" ^ field)
+              (validated_by registry request)
+          in
+          match parameter with
+          | Value
+              {
+                required = false;
+                absent = None;
+                schema =
+                  Some
+                    (Reference { ref = { target; _ }; type_arguments = None });
+                _;
+              }
+            when Some target = its_own ->
+              []
+          | _ ->
+              [
+                refusal
+                  (at / string_of_int k)
+                  (Printf.sprintf
+                     "is the instrument, and not as %s has it: %s, which a \
+                      caller may leave out"
+                     request
+                     (Option.value its_own ~default:"no schema"));
+              ]))
   | _ -> []
 
 let field name = function
@@ -1326,6 +1399,7 @@ let refusals ~ids ~read_json ~schema_at ~registry
       (indexed surface.namespaces)
   in
   each (returns_refusals ~registry)
+  @ each (instrument_refusals ~registry)
   @ (match (read_json file, read_json "bus/registry.json") with
     | Some json, Some registry_json ->
         names_refusals ~registry_json json

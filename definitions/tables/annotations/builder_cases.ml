@@ -14,16 +14,15 @@ let v =
          of a span found in a resource's text. A case gives `text` when the \
          resource is a text, or `anchored`, a PDF's anchored text as \
          definitions/tables/annotations/pdf_locate_cases.ml describes it, when \
-         it is a PDF. With it come the `resourceId`; the `generator`, which \
-         says what made the annotation; the `motivation`; the `span`, which is \
-         its `start` and `end`, the `exact` words, and maybe the `prefix` and \
-         `suffix` (as definitions/tables/annotations/reconcile_cases.ml \
-         reconciles one), `start` and `end` being offsets, which count the \
-         text's Unicode code points; and maybe a `body`, one body or a list of \
-         them. The answer is the `annotation`, or `refused` and which refusal. \
-         EVERY BUILT ANNOTATION has `@context` \
-         \"http://www.w3.org/ns/anno.jsonld\" and `type` \"Annotation\"; the \
-         `motivation`; the `generator` as given; the `body` as given, and no \
+         it is a PDF. With it come the `resourceId`; the `motivation`; the \
+         `span`, which is its `start` and `end`, the `exact` words, and maybe \
+         the `prefix` and `suffix` (as \
+         definitions/tables/annotations/reconcile_cases.ml reconciles one), \
+         `start` and `end` being offsets, which count the text's Unicode code \
+         points; and maybe a `body`, one body or a list of them. The answer is \
+         the `annotation`, or `refused` and which refusal. EVERY BUILT \
+         ANNOTATION has `@context` \"http://www.w3.org/ns/anno.jsonld\" and \
+         `type` \"Annotation\"; the `motivation`; the `body` as given, and no \
          `body` member when none was; a `target` whose `type` is \
          \"SpecificResource\", whose `source` is the resource id and whose \
          `selector` is a list; and an `id` derived as \
@@ -34,50 +33,51 @@ let v =
          annotation of a resource as a whole has no span, and its anchor is \
          the empty string: the link a worker commits from a resource to the \
          one it generated from it is such an annotation. Nothing in the \
-         annotation says who asked for it: that is derived where the \
-         annotation is recorded. The last selector is a TextQuoteSelector with \
-         the span's `exact`, and with its `prefix` and its `suffix` when they \
-         are given and not empty. A SPAN IS CHECKED before anything is built, \
-         and the first check that fails is the refusal. Its `start` and `end` \
+         annotation says who asked for it, who made it or what they made it \
+         with: the first two are derived where the annotation is recorded, and \
+         the third is said beside it, in the command that commits it. The last \
+         selector is a TextQuoteSelector with the span's `exact`, and with its \
+         `prefix` and its `suffix` when they are given and not empty. A SPAN \
+         IS CHECKED before anything is built, and the first check that fails \
+         is the refusal. Its `start` and `end` must be two whole numbers, with \
+         `start` at least 0, `end` at least `start`, and `end` at most the \
+         length in code points of the text (for a PDF, of the anchored text): \
+         a span given backwards, one that runs past the end, one that starts \
+         below zero and one stated in fractions are each refused \
+         (`span-out-of-range`), whatever words lie between. FOR A TEXT the \
+         selector before the quote is a TextPositionSelector with the span's \
+         `start` and `end`. The annotation is then refused if the text from \
+         `start` to `end` is not `exact` (`exact-mismatch`); or a prefix is \
+         given and is not the text just before `start`, as many code points of \
+         it as the prefix has, or all there are if fewer (`prefix-mismatch`); \
+         or a suffix is given and is not the text just after `end`, in the \
+         same way (`suffix-mismatch`). FOR A PDF the anchored text is held to \
+         itself before the span is held to it. Every item's `start` and `end` \
          must be two whole numbers, with `start` at least 0, `end` at least \
-         `start`, and `end` at most the length in code points of the text (for \
-         a PDF, of the anchored text): a span given backwards, one that runs \
-         past the end, one that starts below zero and one stated in fractions \
-         are each refused (`span-out-of-range`), whatever words lie between. \
-         FOR A TEXT the selector before the quote is a TextPositionSelector \
-         with the span's `start` and `end`. The annotation is then refused if \
-         the text from `start` to `end` is not `exact` (`exact-mismatch`); or \
-         a prefix is given and is not the text just before `start`, as many \
-         code points of it as the prefix has, or all there are if fewer \
-         (`prefix-mismatch`); or a suffix is given and is not the text just \
-         after `end`, in the same way (`suffix-mismatch`). FOR A PDF the \
-         anchored text is held to itself before the span is held to it. Every \
-         item's `start` and `end` must be two whole numbers, with `start` at \
-         least 0, `end` at least `start`, and `end` at most the length in code \
-         points of the anchored text. An item that is not, whether the span \
-         touches it or not, refuses the span (`item-out-of-range`), and this \
-         check comes before every other: the items are what say where the text \
-         is on a page, and one that is no stretch of the text shows that they \
-         do not index it, so that a rectangle made from any of them may be \
-         drawn in the wrong place. There is no TextPositionSelector. The span \
-         is located as definitions/tables/annotations/pdf_locate_cases.ml \
-         says, and before the quote comes one FragmentSelector for each \
-         rectangle, in their order, with `conformsTo` \
-         \"http://tools.ietf.org/rfc/rfc3778\" and the rectangle's fragment as \
-         its `value`. The annotation is then refused if the span is located \
-         nowhere (`nothing-located`), or if `exact` is not in the covered text \
-         (`exact-not-covered`): the covered text is the anchored text from the \
-         least `start` to the greatest `end` of the items the span overlaps, \
-         and both it and `exact` have every run of white space made one space, \
-         and the white space at their ends dropped, before the one is looked \
-         for in the other. Its prefix and its suffix are then checked against \
-         the anchored text exactly as a text span's are against its text, with \
-         the same two refusals. `resources` BUILD an annotation of a resource \
-         as a whole, which has no span: the link from a resource to the one \
-         generated from it is one. A case gives the `resourceId`, the \
-         `motivation`, and maybe a `generator` and a `body`. The `annotation` \
-         has `@context` and `type` as above; the `motivation`; the `generator` \
-         if one was given; the `body` as given, and no `body` member when none \
+         `start`, and `end` at most the length in code points of the anchored \
+         text. An item that is not, whether the span touches it or not, \
+         refuses the span (`item-out-of-range`), and this check comes before \
+         every other: the items are what say where the text is on a page, and \
+         one that is no stretch of the text shows that they do not index it, \
+         so that a rectangle made from any of them may be drawn in the wrong \
+         place. There is no TextPositionSelector. The span is located as \
+         definitions/tables/annotations/pdf_locate_cases.ml says, and before \
+         the quote comes one FragmentSelector for each rectangle, in their \
+         order, with `conformsTo` \"http://tools.ietf.org/rfc/rfc3778\" and \
+         the rectangle's fragment as its `value`. The annotation is then \
+         refused if the span is located nowhere (`nothing-located`), or if \
+         `exact` is not in the covered text (`exact-not-covered`): the covered \
+         text is the anchored text from the least `start` to the greatest \
+         `end` of the items the span overlaps, and both it and `exact` have \
+         every run of white space made one space, and the white space at their \
+         ends dropped, before the one is looked for in the other. Its prefix \
+         and its suffix are then checked against the anchored text exactly as \
+         a text span's are against its text, with the same two refusals. \
+         `resources` BUILD an annotation of a resource as a whole, which has \
+         no span: the link from a resource to the one generated from it is \
+         one. A case gives the `resourceId`, the `motivation`, and maybe a \
+         `body`. The `annotation` has `@context` and `type` as above; the \
+         `motivation`; the `body` as given, and no `body` member when none \
          was; a `target` that is the resource's id as its `source`, and \
          nothing else; and an `id` derived as \
          definitions/tables/annotations/id_cases.ml says, with the anchor the \
@@ -111,13 +111,6 @@ let v =
                  definitions/tables/annotations/id_cases.ml)";
               text = "Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 `Assoc
@@ -134,16 +127,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "8yQdnrBndVZasyRD7ORRX");
                     ("motivation", `String "highlighting");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -176,13 +159,6 @@ let v =
                  part of the id";
               text = "Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Commenting;
               span =
                 `Assoc
@@ -212,16 +188,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "eTgxnCP0D9xM17AZIl7S_");
                     ("motivation", `String "commenting");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -266,13 +232,6 @@ let v =
                  written into the quote";
               text = "Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 `Assoc
@@ -291,16 +250,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "lBxliU73D1-YYmKhQhYbf");
                     ("motivation", `String "highlighting");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -332,20 +281,9 @@ let v =
               why =
                 "a reference found in a text, whose body is the one object \
                  naming its entity type: carried as one object, not made a \
-                 list; and a generator that states the parameters it ran with \
-                 is carried with them";
+                 list";
               text = "Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters =
-                    Some
-                      (`Assoc
-                         [ ("temperature", `Int 0); ("maxTokens", `Int 2048) ]);
-                };
               motivation = Linking;
               span =
                 `Assoc
@@ -369,21 +307,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "xvw-OmqM0xvv7bmfSzDrA");
                     ("motivation", `String "linking");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                          ( "parameters",
-                            `Assoc
-                              [
-                                ("temperature", `Int 0); ("maxTokens", `Int 2048);
-                              ] );
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -421,13 +344,6 @@ let v =
                  refused, not built";
               text = "Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -448,13 +364,6 @@ let v =
                  space, not `Lovelace`";
               text = "Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -474,13 +383,6 @@ let v =
                  cannot be that text";
               text = "Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -498,13 +400,6 @@ let v =
               why = "a suffix that is not what the text has just after the span";
               text = "Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -525,13 +420,6 @@ let v =
                  to it";
               text = "Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -551,13 +439,6 @@ let v =
                  cannot be that text";
               text = "Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -579,13 +460,6 @@ let v =
                  the anchor `2:14:Ada Lovelace`";
               text = "😀 Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 `Assoc
@@ -602,16 +476,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "KxmaWULQ3qhFn7N21Bk5r");
                     ("motivation", `String "highlighting");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -643,13 +507,6 @@ let v =
                  there: refused";
               text = "😀 Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -670,13 +527,6 @@ let v =
                  anchor as themselves";
               text = "😀 said 𝑥𝑦 holds";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Commenting;
               span =
                 `Assoc
@@ -706,16 +556,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "EC6ecBvKDj4WZEcB_2k2z");
                     ("motivation", `String "commenting");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -760,13 +600,6 @@ let v =
                  part of it";
               text = "Intro. Rated 🎉🎉 good, then 😀 bad. Outro.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 `Assoc
@@ -784,16 +617,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "qEMILkz17tkjk3SmlwRU_");
                     ("motivation", `String "highlighting");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -825,13 +648,6 @@ let v =
                  emoji one of them, and the text after them is no part of it";
               text = "Intro. Rated 🎉🎉 good, then 😀 bad. Outro.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 `Assoc
@@ -849,16 +665,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "qEMILkz17tkjk3SmlwRU_");
                     ("motivation", `String "highlighting");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -891,13 +697,6 @@ let v =
                  than a string of it is in UTF-16 code units";
               text = "😀 Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -917,13 +716,6 @@ let v =
                  its two offsets are the words it states";
               text = "Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -944,13 +736,6 @@ let v =
                  the text is 39 code points long";
               text = "Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -970,13 +755,6 @@ let v =
                  from 0 to its end is the words it states";
               text = "Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -996,13 +774,6 @@ let v =
                  refused";
               text = "Ada Lovelace wrote the first algorithm.";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -1024,13 +795,6 @@ let v =
                  code units, runs past the end";
               text = "😀 Ada Lovelace";
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -1099,13 +863,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 `Assoc
@@ -1122,16 +879,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "8mzsO4oS88lXiAeLOZ1ER");
                     ("motivation", `String "highlighting");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -1215,13 +962,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Commenting;
               span =
                 `Assoc
@@ -1251,16 +991,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "p2dUyK-07YuB-QXSOiLeI");
                     ("motivation", `String "commenting");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -1366,13 +1096,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 `Assoc
@@ -1389,16 +1112,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "1Aqkd45MCQ6e-tkvEeO3f");
                     ("motivation", `String "highlighting");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -1489,13 +1202,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Linking;
               span =
                 `Assoc
@@ -1519,16 +1225,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "fnGCAyZpliTKBHb049emL");
                     ("motivation", `String "linking");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -1618,13 +1314,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -1693,13 +1382,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -1788,13 +1470,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 `Assoc
@@ -1811,16 +1486,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "DYs4fnZVhO9IPwCRFg2hG");
                     ("motivation", `String "highlighting");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -1923,13 +1588,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Commenting;
               span =
                 `Assoc
@@ -1959,16 +1617,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "Fe453bZz37I_t1ZATKfiq");
                     ("motivation", `String "commenting");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -2074,13 +1722,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -2148,13 +1789,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -2223,13 +1857,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -2297,13 +1924,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -2393,13 +2013,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 `Assoc
@@ -2418,16 +2031,6 @@ let v =
                     ("type", `String "Annotation");
                     ("id", `String "DYs4fnZVhO9IPwCRFg2hG");
                     ("motivation", `String "highlighting");
-                    ( "generator",
-                      `Assoc
-                        [
-                          ("@type", `String "Software");
-                          ( "@id",
-                            `String "did:web:kb.example:agents:xynolog-worker"
-                          );
-                          ("provider", `String "ollama");
-                          ("model", `String "gemma3");
-                        ] );
                     ( "target",
                       `Assoc
                         [
@@ -2495,13 +2098,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -2550,13 +2146,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -2622,13 +2211,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -2677,13 +2259,6 @@ let v =
                         ] );
                   ];
               resource_id = "res-1";
-              generator =
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
               motivation = Highlighting;
               span =
                 {
@@ -2707,14 +2282,6 @@ let v =
                string";
             resource_id = "res-1";
             motivation = Linking;
-            generator =
-              Some
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
             body =
               Some
                 (`Assoc
@@ -2730,15 +2297,6 @@ let v =
                   ("type", `String "Annotation");
                   ("id", `String "xdaSX40cMJa46S2JHwFtC");
                   ("motivation", `String "linking");
-                  ( "generator",
-                    `Assoc
-                      [
-                        ("@type", `String "Software");
-                        ( "@id",
-                          `String "did:web:kb.example:agents:xynolog-worker" );
-                        ("provider", `String "ollama");
-                        ("model", `String "gemma3");
-                      ] );
                   ("target", `Assoc [ ("source", `String "res-1") ]);
                   ( "body",
                     `Assoc
@@ -2750,12 +2308,9 @@ let v =
                 ];
           };
           {
-            why =
-              "a body that is a list is carried as that list; with no \
-               generator given the annotation has none";
+            why = "a body that is a list is carried as that list";
             resource_id = "res-1";
             motivation = Tagging;
-            generator = None;
             body =
               Some
                 (`List
@@ -2801,18 +2356,11 @@ let v =
           };
           {
             why =
-              "with no body given the annotation has no `body` member, and \
-               three members go into its id";
+              "with no body given the annotation has no `body` member: it is \
+               its context, its type, its id, its motivation and its target, \
+               and three members go into its id";
             resource_id = "res-1";
             motivation = Highlighting;
-            generator =
-              Some
-                {
-                  id = Some "did:web:kb.example:agents:xynolog-worker";
-                  provider = Some "ollama";
-                  model = Some "gemma3";
-                  parameters = None;
-                };
             body = None;
             annotation =
               `Assoc
@@ -2821,34 +2369,7 @@ let v =
                   ("type", `String "Annotation");
                   ("id", `String "EqaovAwF9KTh47GpsGdT9");
                   ("motivation", `String "highlighting");
-                  ( "generator",
-                    `Assoc
-                      [
-                        ("@type", `String "Software");
-                        ( "@id",
-                          `String "did:web:kb.example:agents:xynolog-worker" );
-                        ("provider", `String "ollama");
-                        ("model", `String "gemma3");
-                      ] );
                   ("target", `Assoc [ ("source", `String "res-1") ]);
-                ];
-          };
-          {
-            why =
-              "neither a body nor a generator: the annotation is its context, \
-               its type, its id, its motivation and its target";
-            resource_id = "res-7";
-            motivation = Assessing;
-            generator = None;
-            body = None;
-            annotation =
-              `Assoc
-                [
-                  ("@context", `String "http://www.w3.org/ns/anno.jsonld");
-                  ("type", `String "Annotation");
-                  ("id", `String "_7b1fkq1dFOuoXWcTVZV0");
-                  ("motivation", `String "assessing");
-                  ("target", `Assoc [ ("source", `String "res-7") ]);
                 ];
           };
         ];

@@ -194,12 +194,11 @@ let v =
               ( "AddRepresentationResponse",
                 Author.ref Definitions_schemas.Add_representation_response.v );
               ("Agent", Author.ref Definitions_schemas.Agent.v);
-              ( "AgentOrganization",
-                Author.ref Definitions_schemas.Agent_organization.v );
               ("AgentPerson", Author.ref Definitions_schemas.Agent_person.v);
               ("AgentSoftware", Author.ref Definitions_schemas.Agent_software.v);
               ( "OneOrMoreAgents",
                 Author.ref Definitions_schemas.One_or_more_agents.v );
+              ("Instrument", Author.ref Definitions_schemas.Instrument.v);
               ("Annotation", Author.ref Definitions_schemas.Annotation.v);
               ( "AnnotationAddedPayload",
                 Author.ref Definitions_schemas.Annotation_added_payload.v );

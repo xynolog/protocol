@@ -28,19 +28,19 @@ let v =
          `resourceStored` and `resourceRead` say the same of a resource. Where \
          an implementation must refuse, the part has `refused`: a word the \
          refusal names (the missing field, or the resource an update tried to \
-         move to). An annotation a case gives is as a read answers it, with a \
-         person named; the graph's side of every case holds that person \
-         without the name. Text here is carried and never counted, so a \
-         character outside the basic plane is in the table to be carried as \
-         itself. Add a case here before changing an implementation.";
+         move to). An annotation or a resource a case gives is as a read \
+         answers it, with each agent named; the graph's side of every case \
+         holds that agent without the name. Text here is carried and never \
+         counted, so a character outside the basic plane is in the table to be \
+         carried as itself. Add a case here before changing an implementation.";
       cases =
         [
           {
             why =
               "a highlight is its row and nothing else: no link, no tags, and \
                the quoted text pulled out beside the selector. Who it is by is \
-               stored as who, without a person's name: the name is the \
-               directory's, which a read joins on and a person can change";
+               stored as who, without a name: an agent's name is its \
+               profile's, which a read joins on and which can change";
             annotation_stored =
               Some
                 {
@@ -102,6 +102,7 @@ let v =
                                ("suffix", `String " led");
                              ]);
                       generator = None;
+                      instrument = None;
                     };
                   tags = [];
                   links_to = None;
@@ -195,6 +196,7 @@ let v =
                           ];
                       selector = None;
                       generator = None;
+                      instrument = None;
                     };
                   tags = [];
                   links_to = Some "res-2";
@@ -292,6 +294,7 @@ let v =
                           ];
                       selector = None;
                       generator = None;
+                      instrument = None;
                     };
                   tags = [];
                   links_to = Some "res-2";
@@ -395,6 +398,7 @@ let v =
                           ];
                       selector = None;
                       generator = None;
+                      instrument = None;
                     };
                   tags = [ "Person"; "Place" ];
                   links_to = Some "res-2";
@@ -483,7 +487,7 @@ let v =
                                     `String
                                       "did:web:example.org:agents:xynolog-worker"
                                   );
-                                  ("name", `String "model");
+                                  ("name", `String "Xynolog Worker");
                                 ];
                             ] );
                         ( "body",
@@ -518,6 +522,7 @@ let v =
                           ];
                       selector = None;
                       generator = None;
+                      instrument = None;
                     };
                   tags = [];
                   links_to = None;
@@ -545,8 +550,9 @@ let v =
           };
           {
             why =
-              "when it was changed and the software that made it are carried; \
-               a body that is one item and not a list is read as that one item";
+              "when it was changed, who made it and what they made it with are \
+               carried; a body that is one item and not a list is read as that \
+               one item";
             annotation_stored =
               Some
                 {
@@ -581,7 +587,18 @@ let v =
                               ( "@id",
                                 `String
                                   "did:web:example.org:agents:xynolog-worker" );
-                              ("name", `String "model");
+                              ("name", `String "Xynolog Worker");
+                            ] );
+                        ( "instrument",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("name", `String "gemma3:27b");
+                                  ("provider", `String "ollama");
+                                  ( "settings",
+                                    `Assoc [ ("temperature", `Int 0) ] );
+                                ];
                             ] );
                       ];
                   properties =
@@ -613,8 +630,18 @@ let v =
                                  `String
                                    "did:web:example.org:agents:xynolog-worker"
                                );
-                               ("name", `String "model");
                              ]);
+                      instrument =
+                        Some
+                          [
+                            {
+                              name = "gemma3:27b";
+                              provider = Some "ollama";
+                              version = None;
+                              settings =
+                                Some (`Assoc [ ("temperature", `Int 0) ]);
+                            };
+                          ];
                     };
                   tags = [];
                   links_to = Some "res-2";
@@ -651,7 +678,17 @@ let v =
                               ( "@id",
                                 `String
                                   "did:web:example.org:agents:xynolog-worker" );
-                              ("name", `String "model");
+                            ] );
+                        ( "instrument",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("name", `String "gemma3:27b");
+                                  ("provider", `String "ollama");
+                                  ( "settings",
+                                    `Assoc [ ("temperature", `Int 0) ] );
+                                ];
                             ] );
                       ];
                 };
@@ -740,6 +777,7 @@ let v =
                                  ];
                              ]);
                       generator = None;
+                      instrument = None;
                     };
                   tags = [];
                   links_to = None;
@@ -1690,7 +1728,7 @@ let v =
             why =
               "a resource is its name, entity types, format, checksum, storage \
                location, whether it is archived, when the record says it was \
-               created and who the record says it is by";
+               created and who the record says it is by, each without a name";
             annotation_stored = None;
             annotation_read = None;
             annotation_updated = None;
@@ -1738,7 +1776,7 @@ let v =
                                        `String
                                          "did:web:example.org:agents:xynolog-worker"
                                      );
-                                     ("name", `String "model");
+                                     ("name", `String "Xynolog Worker");
                                    ];
                                ] );
                          ];
@@ -1763,7 +1801,6 @@ let v =
                                    ("@type", `String "Person");
                                    ( "@id",
                                      `String "did:web:example.org:users:ada" );
-                                   ("name", `String "Ada");
                                  ];
                                `Assoc
                                  [
@@ -1772,7 +1809,6 @@ let v =
                                      `String
                                        "did:web:example.org:agents:xynolog-worker"
                                    );
-                                   ("name", `String "model");
                                  ];
                              ];
                        };
@@ -1807,7 +1843,6 @@ let v =
                                      ( "@id",
                                        `String "did:web:example.org:users:ada"
                                      );
-                                     ("name", `String "Ada");
                                    ];
                                  `Assoc
                                    [
@@ -1816,7 +1851,6 @@ let v =
                                        `String
                                          "did:web:example.org:agents:xynolog-worker"
                                      );
-                                     ("name", `String "model");
                                    ];
                                ] );
                          ];
@@ -1872,7 +1906,7 @@ let v =
                                        `String
                                          "did:web:example.org:agents:xynolog-worker"
                                      );
-                                     ("name", `String "model");
+                                     ("name", `String "Xynolog Worker");
                                    ];
                                ] );
                          ];
@@ -1897,7 +1931,6 @@ let v =
                                    ("@type", `String "Person");
                                    ( "@id",
                                      `String "did:web:example.org:users:ada" );
-                                   ("name", `String "Ada");
                                  ];
                                `Assoc
                                  [
@@ -1906,7 +1939,6 @@ let v =
                                      `String
                                        "did:web:example.org:agents:xynolog-worker"
                                    );
-                                   ("name", `String "model");
                                  ];
                              ];
                        };
@@ -1939,7 +1971,6 @@ let v =
                                      ( "@id",
                                        `String "did:web:example.org:users:ada"
                                      );
-                                     ("name", `String "Ada");
                                    ];
                                  `Assoc
                                    [
@@ -1948,7 +1979,6 @@ let v =
                                        `String
                                          "did:web:example.org:agents:xynolog-worker"
                                      );
-                                     ("name", `String "model");
                                    ];
                                ] );
                          ];
@@ -2012,7 +2042,6 @@ let v =
                              [
                                ("@type", `String "Person");
                                ("@id", `String "did:web:example.org:users:ada");
-                               ("name", `String "Ada");
                              ];
                        };
                      holds =
@@ -2041,7 +2070,6 @@ let v =
                                [
                                  ("@type", `String "Person");
                                  ("@id", `String "did:web:example.org:users:ada");
-                                 ("name", `String "Ada");
                                ] );
                          ];
                    });
@@ -2109,7 +2137,7 @@ let v =
                                        `String
                                          "did:web:example.org:agents:xynolog-worker"
                                      );
-                                     ("name", `String "model");
+                                     ("name", `String "Xynolog Worker");
                                    ];
                                ] );
                            ("description", `String "A county");
@@ -2137,7 +2165,6 @@ let v =
                                    ("@type", `String "Person");
                                    ( "@id",
                                      `String "did:web:example.org:users:ada" );
-                                   ("name", `String "Ada");
                                  ];
                                `Assoc
                                  [
@@ -2146,7 +2173,6 @@ let v =
                                      `String
                                        "did:web:example.org:agents:xynolog-worker"
                                    );
-                                   ("name", `String "model");
                                  ];
                              ];
                        };
@@ -2181,7 +2207,6 @@ let v =
                                      ( "@id",
                                        `String "did:web:example.org:users:ada"
                                      );
-                                     ("name", `String "Ada");
                                    ];
                                  `Assoc
                                    [
@@ -2190,7 +2215,6 @@ let v =
                                        `String
                                          "did:web:example.org:agents:xynolog-worker"
                                      );
-                                     ("name", `String "model");
                                    ];
                                ] );
                          ];
@@ -2248,7 +2272,7 @@ let v =
                                        `String
                                          "did:web:example.org:agents:xynolog-worker"
                                      );
-                                     ("name", `String "model");
+                                     ("name", `String "Xynolog Worker");
                                    ];
                                ] );
                          ];
@@ -2307,7 +2331,7 @@ let v =
                                        `String
                                          "did:web:example.org:agents:xynolog-worker"
                                      );
-                                     ("name", `String "model");
+                                     ("name", `String "Xynolog Worker");
                                    ];
                                ] );
                          ];
@@ -2395,7 +2419,7 @@ let v =
                                        `String
                                          "did:web:example.org:agents:xynolog-worker"
                                      );
-                                     ("name", `String "model");
+                                     ("name", `String "Xynolog Worker");
                                    ];
                                ] );
                          ];
@@ -2454,7 +2478,7 @@ let v =
                                        `String
                                          "did:web:example.org:agents:xynolog-worker"
                                      );
-                                     ("name", `String "model");
+                                     ("name", `String "Xynolog Worker");
                                    ];
                                ] );
                          ];
@@ -2512,7 +2536,7 @@ let v =
                                        `String
                                          "did:web:example.org:agents:xynolog-worker"
                                      );
-                                     ("name", `String "model");
+                                     ("name", `String "Xynolog Worker");
                                    ];
                                ] );
                          ];
@@ -2545,10 +2569,9 @@ let v =
                          creator =
                            Some
                              "[{\"@type\": \"Person\", \"@id\": \
-                              \"did:web:example.org:users:ada\", \"name\": \
-                              \"Ada\"}, {\"@type\": \"Software\", \"@id\": \
-                              \"did:web:example.org:agents:xynolog-worker\", \
-                              \"name\": \"model\"}]";
+                              \"did:web:example.org:users:ada\"}, {\"@type\": \
+                              \"Software\", \"@id\": \
+                              \"did:web:example.org:agents:xynolog-worker\"}]";
                        };
                      resource =
                        `Assoc
@@ -2581,7 +2604,6 @@ let v =
                                      ( "@id",
                                        `String "did:web:example.org:users:ada"
                                      );
-                                     ("name", `String "Ada");
                                    ];
                                  `Assoc
                                    [
@@ -2590,7 +2612,6 @@ let v =
                                        `String
                                          "did:web:example.org:agents:xynolog-worker"
                                      );
-                                     ("name", `String "model");
                                    ];
                                ] );
                          ];
@@ -2619,10 +2640,9 @@ let v =
                          creator =
                            Some
                              "[{\"@type\": \"Person\", \"@id\": \
-                              \"did:web:example.org:users:ada\", \"name\": \
-                              \"Ada\"}, {\"@type\": \"Software\", \"@id\": \
-                              \"did:web:example.org:agents:xynolog-worker\", \
-                              \"name\": \"model\"}]";
+                              \"did:web:example.org:users:ada\"}, {\"@type\": \
+                              \"Software\", \"@id\": \
+                              \"did:web:example.org:agents:xynolog-worker\"}]";
                        };
                      resource =
                        `Assoc
@@ -2654,7 +2674,6 @@ let v =
                                      ( "@id",
                                        `String "did:web:example.org:users:ada"
                                      );
-                                     ("name", `String "Ada");
                                    ];
                                  `Assoc
                                    [
@@ -2663,7 +2682,6 @@ let v =
                                        `String
                                          "did:web:example.org:agents:xynolog-worker"
                                      );
-                                     ("name", `String "model");
                                    ];
                                ] );
                          ];
@@ -2692,10 +2710,9 @@ let v =
                          creator =
                            Some
                              "[{\"@type\": \"Person\", \"@id\": \
-                              \"did:web:example.org:users:ada\", \"name\": \
-                              \"Ada\"}, {\"@type\": \"Software\", \"@id\": \
-                              \"did:web:example.org:agents:xynolog-worker\", \
-                              \"name\": \"model\"}]";
+                              \"did:web:example.org:users:ada\"}, {\"@type\": \
+                              \"Software\", \"@id\": \
+                              \"did:web:example.org:agents:xynolog-worker\"}]";
                        };
                      refused = "id";
                    });
@@ -2723,10 +2740,9 @@ let v =
                          creator =
                            Some
                              "[{\"@type\": \"Person\", \"@id\": \
-                              \"did:web:example.org:users:ada\", \"name\": \
-                              \"Ada\"}, {\"@type\": \"Software\", \"@id\": \
-                              \"did:web:example.org:agents:xynolog-worker\", \
-                              \"name\": \"model\"}]";
+                              \"did:web:example.org:users:ada\"}, {\"@type\": \
+                              \"Software\", \"@id\": \
+                              \"did:web:example.org:agents:xynolog-worker\"}]";
                        };
                      refused = "name";
                    });
@@ -2754,10 +2770,9 @@ let v =
                          creator =
                            Some
                              "[{\"@type\": \"Person\", \"@id\": \
-                              \"did:web:example.org:users:ada\", \"name\": \
-                              \"Ada\"}, {\"@type\": \"Software\", \"@id\": \
-                              \"did:web:example.org:agents:xynolog-worker\", \
-                              \"name\": \"model\"}]";
+                              \"did:web:example.org:users:ada\"}, {\"@type\": \
+                              \"Software\", \"@id\": \
+                              \"did:web:example.org:agents:xynolog-worker\"}]";
                        };
                      refused = "entityTypes";
                    });
@@ -2785,10 +2800,9 @@ let v =
                          creator =
                            Some
                              "[{\"@type\": \"Person\", \"@id\": \
-                              \"did:web:example.org:users:ada\", \"name\": \
-                              \"Ada\"}, {\"@type\": \"Software\", \"@id\": \
-                              \"did:web:example.org:agents:xynolog-worker\", \
-                              \"name\": \"model\"}]";
+                              \"did:web:example.org:users:ada\"}, {\"@type\": \
+                              \"Software\", \"@id\": \
+                              \"did:web:example.org:agents:xynolog-worker\"}]";
                        };
                      refused = "format";
                    });
@@ -2816,10 +2830,9 @@ let v =
                          creator =
                            Some
                              "[{\"@type\": \"Person\", \"@id\": \
-                              \"did:web:example.org:users:ada\", \"name\": \
-                              \"Ada\"}, {\"@type\": \"Software\", \"@id\": \
-                              \"did:web:example.org:agents:xynolog-worker\", \
-                              \"name\": \"model\"}]";
+                              \"did:web:example.org:users:ada\"}, {\"@type\": \
+                              \"Software\", \"@id\": \
+                              \"did:web:example.org:agents:xynolog-worker\"}]";
                        };
                      refused = "archived";
                    });
@@ -2847,10 +2860,9 @@ let v =
                          creator =
                            Some
                              "[{\"@type\": \"Person\", \"@id\": \
-                              \"did:web:example.org:users:ada\", \"name\": \
-                              \"Ada\"}, {\"@type\": \"Software\", \"@id\": \
-                              \"did:web:example.org:agents:xynolog-worker\", \
-                              \"name\": \"model\"}]";
+                              \"did:web:example.org:users:ada\"}, {\"@type\": \
+                              \"Software\", \"@id\": \
+                              \"did:web:example.org:agents:xynolog-worker\"}]";
                        };
                      refused = "created";
                    });
@@ -2903,10 +2915,9 @@ let v =
                          creator =
                            Some
                              "[{\"@type\": \"Person\", \"@id\": \
-                              \"did:web:example.org:users:ada\", \"name\": \
-                              \"Ada\"}, {\"@type\": \"Software\", \"@id\": \
-                              \"did:web:example.org:agents:xynolog-worker\", \
-                              \"name\": \"model\"}]";
+                              \"did:web:example.org:users:ada\"}, {\"@type\": \
+                              \"Software\", \"@id\": \
+                              \"did:web:example.org:agents:xynolog-worker\"}]";
                        };
                      refused = "contentChecksum";
                    });

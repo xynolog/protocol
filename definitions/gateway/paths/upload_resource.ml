@@ -112,7 +112,7 @@ let v =
                          ResourceUpload (a field it requires is missing, or \
                          one is not what it must be); the format's base media \
                          type is not a SupportedMediaType; `entityTypes`, \
-                         `generator` or `originatedFrom` is not what it must \
+                         `instrument` or `originatedFrom` is not what it must \
                          be; `representationFields` is not, does not describe \
                          each `representation` part, or gives one a place no \
                          file may be added at; or the upload carries no \

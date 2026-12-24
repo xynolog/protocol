@@ -26,6 +26,13 @@ let v =
                ~items:(Author.schema ~type_:[ String ] ())
                () );
            ("language", Author.schema ~type_:[ String ] ());
+           ( "generator",
+             Author.schema ~ref_:(Author.ref Agent.v)
+               ~description:
+                 "Who made the clone: its verified emitter, a person or \
+                  software alike. Set by the knowledge base at write time, \
+                  never sent by the emitter."
+               () );
            ( "creator",
              Author.schema ~ref_:(Author.ref Agent.v)
                ~description:
@@ -42,5 +49,8 @@ let v =
                   alone. The value the resource view carries."
                () );
          ]
-       ~required:[ "name"; "format"; "contentChecksum"; "parentResourceId" ]
+       ~required:
+         [
+           "name"; "format"; "contentChecksum"; "parentResourceId"; "generator";
+         ]
        ())

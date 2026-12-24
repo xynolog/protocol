@@ -19,6 +19,15 @@ let properties =
     ( "language",
       Author.schema ~description:"IETF BCP 47 language tag (e.g., en, es-ES)."
         ~type_:[ String ] () );
+    ( "instrument",
+      Author.schema
+        ~description:
+          "What this file was made with, when the uploader says: a \
+           JSON-stringified array of Instrument, never empty. The knowledge \
+           base records it on the event that adds the file, as the uploader's \
+           own word, and the representation shows it. The display, and each \
+           other file, says its own."
+        ~type_:[ String ] () );
   ]
 
 let required = [ "format"; "rel"; "storageUri" ]

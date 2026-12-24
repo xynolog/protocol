@@ -57,8 +57,8 @@ let v =
                ~description:
                  "Items detection has returned for this unit through the last \
                   committed chunk — the numerator a resumed attempt continues \
-                  from rather than restarting at zero. Counts what the model \
-                  reported, before dedupe."
+                  from rather than restarting at zero. Counts what was \
+                  proposed, before dedupe."
                ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
            ( "emitted",
              Author.schema
