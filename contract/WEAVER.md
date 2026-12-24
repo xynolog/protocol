@@ -201,7 +201,7 @@ a store answers after what it was told, as every store must answer it.
   *Held by `images/packages/rust/graph/tests/codec_cases.rs`, and by `images/packages/rust/graph-drivers/tests/store_cases/mod.rs` for what a store writes.*
 - **Of a resource:** its id, name, entity types, format, checksum, storage
   URI, whether it is archived, when the record says it was created, and who
-  the record says it is by. What made it, and what it was made with, are the
+  the record says it is by. Who made it, and what it was made with, are the
   view's.
   *Held by `images/packages/rust/graph/tests/codec_cases.rs`.*
 - **No store reads a clock.** Every date in the graph is one an event carried.

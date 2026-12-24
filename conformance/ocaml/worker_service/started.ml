@@ -538,7 +538,7 @@ let tests implementations =
          holds, and the jobs it has completed"
         says_in_health;
       case
-        "runs each job on the engine whose claim took it, and attributes what \
-         it makes to the agent and that engine"
+        "runs each job on the engine whose claim took it, commits what it \
+         makes as the agent, and says it made it with that engine"
         runs_on_its_engine;
     ]

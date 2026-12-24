@@ -669,8 +669,8 @@ let tests implementations =
          says_its_name;
        case
          "runs the job each knowledge base hands it on the engine that claimed \
-          it there, and attributes what it makes to the agent it is at that \
-          knowledge base and to that engine"
+          it there, commits what it makes as the agent it is at that knowledge \
+          base, and says it made it with that engine"
          runs_each_job;
        case
          "answers GET /health with each knowledge base in the order of its \

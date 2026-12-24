@@ -138,7 +138,7 @@ let expected_of_an_upload () =
   check "an upload made with something else"
     (held (stated @ [ origin "given"; ("instrument", {|[{"name":"A pen"}]|}) ])
     <> None);
-  check "an upload that says nothing of what made it"
+  check "an upload that says nothing of what it was made with"
     (held (stated @ [ origin "given" ]) <> None)
 
 let tests =
