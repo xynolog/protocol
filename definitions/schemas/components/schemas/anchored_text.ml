@@ -1,5 +1,10 @@
 open Xynolog_protocol_schema
 
+let text =
+  ( "text",
+    Author.schema ~description:"Reading-order text of the whole resource."
+      ~type_:[ String ] () )
+
 let v =
   Author.component "AnchoredText"
     (Author.schema
@@ -12,10 +17,7 @@ let v =
        ~type_:[ Object ]
        ~properties:
          [
-           ( "text",
-             Author.schema
-               ~description:"Reading-order text of the whole resource."
-               ~type_:[ String ] () );
+           text;
            ( "items",
              Author.schema
                ~description:

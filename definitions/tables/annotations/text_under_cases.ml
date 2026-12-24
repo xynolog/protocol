@@ -47,7 +47,43 @@ let v =
   Author.table "annotations" "text-under-cases" ~stamp
     {
       comment =
-        "The text a rectangle on a page has under it, as every implementation must answer it. A person annotates a PDF by drawing a rectangle on one of its pages, and the annotation quotes the text under it (contract/W3C-SELECTORS.md, \"Paired with a TextQuoteSelector\"), so two implementations that answer differently quote one rectangle as two passages. It is the other direction of definitions/tables/annotations/pdf_locate_cases.ml, and ANCHORED TEXT is what that table says it is: a `text` and its `items`, each a run of the text, from its `start` up to but not including its `end`, with the `page` it is on and its box there, `x`, `y`, `width` and `height` in PDF points from the bottom-left corner of the page, `y` growing upward. `rect` is a rectangle measured as the items are, and `under` is the text under it. COVERED. A run is covered when it is on the rectangle's page and at least half of its area is in the rectangle: the width the two share times the height they share is at least 0.5 x the run's `width` x its `height`. Where they share no width or no height the run is not covered, so a run of no area never is. It is half because a rectangle is drawn by hand: it runs over the edges of the lines above and below the ones it is meant for, and clips a word it is not meant for. QUOTED. The covered runs are taken in the order of their `start`, whatever order `items` has them in, and each is quoted whole, the part outside the rectangle too. Between one and the next stands what the text has between the `end` of the first and the `start` of the next, where that is nothing or only white space: the document's own spacing. Where it is anything else, the rectangle missed it, and one space (U+0020) stands for it. White space at the two ends of the whole is dropped. Where no run is covered, `under` is empty, and an annotation of the rectangle has no quote. NUMBERS are IEEE 754 doubles, and every step of the arithmetic here comes out exact. White space is what Unicode gives the White_Space property; no case rests on U+0085 or U+FEFF, about which implementations disagree. No case has two runs that share a character of the text. What an offset counts is held by a table of its own, definitions/tables/text/offset_cases.ml; some texts here have a character outside the Basic Multilingual Plane, which is one code point and two UTF-16 code units, so that a count of code units fails them. Add a case here before changing an implementation.";
+        "The text a rectangle on a page has under it, as every implementation \
+         must answer it. A person annotates a PDF by drawing a rectangle on \
+         one of its pages, and the annotation quotes the text under it \
+         (contract/W3C-SELECTORS.md, \"Paired with a TextQuoteSelector\"), so \
+         two implementations that answer differently quote one rectangle as \
+         two passages. It is the other direction of \
+         definitions/tables/annotations/pdf_locate_cases.ml, and ANCHORED TEXT \
+         is what that table says it is: a `text` and its `items`, each a run \
+         of the text, from its `start` up to but not including its `end`, with \
+         the `page` it is on and its box there, `x`, `y`, `width` and `height` \
+         in PDF points from the bottom-left corner of the page, `y` growing \
+         upward. `rect` is a rectangle measured as the items are, and `under` \
+         is the text under it. COVERED. A run is covered when it is on the \
+         rectangle's page and at least half of its area is in the rectangle: \
+         the width the two share times the height they share is at least 0.5 x \
+         the run's `width` x its `height`. Where they share no width or no \
+         height the run is not covered, so a run of no area never is. It is \
+         half because a rectangle is drawn by hand: it runs over the edges of \
+         the lines above and below the ones it is meant for, and clips a word \
+         it is not meant for. QUOTED. The covered runs are taken in the order \
+         of their `start`, whatever order `items` has them in, and each is \
+         quoted whole, the part outside the rectangle too. Between one and the \
+         next stands what the text has between the `end` of the first and the \
+         `start` of the next, where that is nothing or only white space: the \
+         document's own spacing. Where it is anything else, the rectangle \
+         missed it, and one space (U+0020) stands for it. White space at the \
+         two ends of the whole is dropped. Where no run is covered, `under` is \
+         empty, and an annotation of the rectangle has no quote. NUMBERS are \
+         IEEE 754 doubles, and every step of the arithmetic here comes out \
+         exact. White space is what Unicode gives the White_Space property; no \
+         case rests on U+0085 or U+FEFF, about which implementations disagree. \
+         No case has two runs that share a character of the text. What an \
+         offset counts is held by a table of its own, \
+         definitions/tables/text/offset_cases.ml; some texts here have a \
+         character outside the Basic Multilingual Plane, which is one code \
+         point and two UTF-16 code units, so that a count of code units fails \
+         them. Add a case here before changing an implementation.";
       cases =
         [
           {
@@ -69,7 +105,9 @@ let v =
             under = "Hello world again\nSecond line";
           };
           {
-            why = "only the runs of the rectangle's page are under it: at the same place on page 1 are other words";
+            why =
+              "only the runs of the rectangle's page are under it: at the same \
+               place on page 1 are other words";
             anchored = two_pages;
             rect = rect 2 (70., 695., 60., 20.);
             under = "Elsewhere";
@@ -81,19 +119,25 @@ let v =
             under = "";
           };
           {
-            why = "a run with exactly half of its area in the rectangle is covered: 15 of the 30 points of `Hello`";
+            why =
+              "a run with exactly half of its area in the rectangle is \
+               covered: 15 of the 30 points of `Hello`";
             anchored = two_pages;
             rect = rect 1 (87., 698., 53., 16.);
             under = "Hello world";
           };
           {
-            why = "a run with a little less than half is not: 14 of the 30 points";
+            why =
+              "a run with a little less than half is not: 14 of the 30 points";
             anchored = two_pages;
             rect = rect 1 (88., 698., 52., 16.);
             under = "world";
           };
           {
-            why = "it is the area that counts, and not each side: with 7 of the 10 points of both runs' height, 24 of the 30 of `Hello`'s width are 56 hundredths of it, and 28 of the 40 of `world`'s are 49";
+            why =
+              "it is the area that counts, and not each side: with 7 of the 10 \
+               points of both runs' height, 24 of the 30 of `Hello`'s width \
+               are 56 hundredths of it, and 28 of the 40 of `world`'s are 49";
             anchored =
               anchored "Hello world"
                 [ run 0 5 1 (72, 700, 30, 10); run 6 11 1 (106, 700, 40, 10) ];
@@ -101,32 +145,44 @@ let v =
             under = "Hello";
           };
           {
-            why = "a line the rectangle only grazes is left out: 1 of its 12 points of height";
+            why =
+              "a line the rectangle only grazes is left out: 1 of its 12 \
+               points of height";
             anchored = two_pages;
             rect = rect 1 (70., 660., 200., 41.);
             under = "Second line";
           };
           {
-            why = "a line the rectangle has most of is quoted: 8 of its 12 points of height";
+            why =
+              "a line the rectangle has most of is quoted: 8 of its 12 points \
+               of height";
             anchored = two_pages;
             rect = rect 1 (70., 660., 200., 48.);
             under = "Hello world again\nSecond line";
           };
           {
-            why = "a run is quoted whole or not at all: here one run is a whole line, and a rectangle over 70 of its 100 points has every word of it";
+            why =
+              "a run is quoted whole or not at all: here one run is a whole \
+               line, and a rectangle over 70 of its 100 points has every word \
+               of it";
             anchored =
               anchored "The quick brown fox" [ run 0 19 1 (72, 700, 100, 12) ];
             rect = rect 1 (70., 698., 72., 16.);
             under = "The quick brown fox";
           };
           {
-            why = "a word the rectangle only clips is left out, and one space stands for it: 5 of the 38 points of `Second`";
+            why =
+              "a word the rectangle only clips is left out, and one space \
+               stands for it: 5 of the 38 points of `Second`";
             anchored = two_pages;
             rect = rect 1 (105., 675., 75., 40.);
             under = "world again line";
           };
           {
-            why = "words between two covered runs that the rectangle misses are not quoted: down the left of two lines, one space stands for the rest of the first";
+            why =
+              "words between two covered runs that the rectangle misses are \
+               not quoted: down the left of two lines, one space stands for \
+               the rest of the first";
             anchored =
               anchored "one two three\nfour five six"
                 [
@@ -141,7 +197,9 @@ let v =
             under = "one four";
           };
           {
-            why = "runs that touch in the text are joined with nothing between them, as where a word is cut in two at a change of font";
+            why =
+              "runs that touch in the text are joined with nothing between \
+               them, as where a word is cut in two at a change of font";
             anchored =
               anchored "again"
                 [ run 0 3 1 (72, 700, 18, 12); run 3 5 1 (90, 700, 12, 12) ];
@@ -149,7 +207,9 @@ let v =
             under = "again";
           };
           {
-            why = "the runs are quoted in the text's order, whatever order `items` has them in and wherever they are on the page";
+            why =
+              "the runs are quoted in the text's order, whatever order `items` \
+               has them in and wherever they are on the page";
             anchored =
               anchored "beta alpha"
                 [ run 5 10 1 (72, 700, 30, 12); run 0 4 1 (110, 700, 24, 12) ];
@@ -163,7 +223,9 @@ let v =
             under = "Hello";
           };
           {
-            why = "an ideographic space (U+3000) is white space: between two runs it stands as the text has it, and at the end it is dropped";
+            why =
+              "an ideographic space (U+3000) is white space: between two runs \
+               it stands as the text has it, and at the end it is dropped";
             anchored =
               anchored "東京\u{3000}大阪\u{3000}"
                 [ run 0 2 1 (72, 700, 24, 12); run 3 6 1 (108, 700, 36, 12) ];
@@ -179,13 +241,17 @@ let v =
             under = "a";
           };
           {
-            why = "a run after a character outside the Basic Multilingual Plane is quoted whole: its offsets count that character once";
+            why =
+              "a run after a character outside the Basic Multilingual Plane is \
+               quoted whole: its offsets count that character once";
             anchored = outside_the_bmp;
             rect = rect 1 (86., 698., 34., 16.);
             under = "Hello";
           };
           {
-            why = "such a character is quoted itself, with the space the text has after it";
+            why =
+              "such a character is quoted itself, with the space the text has \
+               after it";
             anchored = outside_the_bmp;
             rect = rect 1 (70., 698., 50., 16.);
             under = "😀 Hello";
@@ -197,7 +263,9 @@ let v =
             under = "Hello 𝑥 world";
           };
           {
-            why = "one space stands for the text a rectangle misses, which begins and ends where the offsets say";
+            why =
+              "one space stands for the text a rectangle misses, which begins \
+               and ends where the offsets say";
             anchored =
               anchored "😀 Hello 𝑥 world"
                 [ run 0 1 1 (72, 700, 12, 12); run 10 15 1 (72, 680, 32, 12) ];
