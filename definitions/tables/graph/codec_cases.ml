@@ -838,6 +838,7 @@ let v =
                          type_ = "SpecificResource";
                          motivation = Some Linking;
                          created = Some "2020-03-04T05:06:07.000Z";
+                         modified = None;
                          source = Some "res-2";
                          exact = Some "Black Hawk";
                          selector =
@@ -849,6 +850,8 @@ let v =
                            Some
                              "{\"@type\": \"Person\", \"@id\": \
                               \"did:web:example.org:users:ada\"}";
+                         generator = None;
+                         instrument = None;
                        };
                      tags = [ "Place"; "Person" ];
                      annotation =
@@ -908,6 +911,83 @@ let v =
             resource_read = None;
           };
           {
+            why =
+              "a row that says when it was changed, who made it and what with \
+               is read as the annotation that says so";
+            annotation_stored = None;
+            annotation_read =
+              Some
+                (Read
+                   {
+                     properties =
+                       {
+                         id = Some "ann-1";
+                         resource_id = Some "res-1";
+                         type_ = "SpecificResource";
+                         motivation = Some Highlighting;
+                         created = Some "2020-03-04T05:06:07.000Z";
+                         modified = Some "2020-03-05T06:07:08.000Z";
+                         source = None;
+                         exact = None;
+                         selector = None;
+                         creator =
+                           Some
+                             "{\"@type\": \"Person\", \"@id\": \
+                              \"did:web:example.org:users:ada\"}";
+                         generator =
+                           Some
+                             "{\"@type\": \"Software\", \"@id\": \
+                              \"did:web:example.org:agents:xynolog-worker\"}";
+                         instrument =
+                           Some
+                             "[{\"name\": \"gemma3:27b\", \"provider\": \
+                              \"ollama\", \"settings\": {\"temperature\": 0}}]";
+                       };
+                     tags = [];
+                     annotation =
+                       `Assoc
+                         [
+                           ( "@context",
+                             `String "http://www.w3.org/ns/anno.jsonld" );
+                           ("type", `String "Annotation");
+                           ("id", `String "ann-1");
+                           ("motivation", `String "highlighting");
+                           ("target", `Assoc [ ("source", `String "res-1") ]);
+                           ( "creator",
+                             `Assoc
+                               [
+                                 ("@type", `String "Person");
+                                 ("@id", `String "did:web:example.org:users:ada");
+                               ] );
+                           ( "generator",
+                             `Assoc
+                               [
+                                 ("@type", `String "Software");
+                                 ( "@id",
+                                   `String
+                                     "did:web:example.org:agents:xynolog-worker"
+                                 );
+                               ] );
+                           ( "instrument",
+                             `List
+                               [
+                                 `Assoc
+                                   [
+                                     ("name", `String "gemma3:27b");
+                                     ("provider", `String "ollama");
+                                     ( "settings",
+                                       `Assoc [ ("temperature", `Int 0) ] );
+                                   ];
+                               ] );
+                           ("created", `String "2020-03-04T05:06:07.000Z");
+                           ("modified", `String "2020-03-05T06:07:08.000Z");
+                         ];
+                   });
+            annotation_updated = None;
+            resource_stored = None;
+            resource_read = None;
+          };
+          {
             why = "a tag edge with no name is no tag";
             annotation_stored = None;
             annotation_read =
@@ -921,6 +1001,7 @@ let v =
                          type_ = "SpecificResource";
                          motivation = Some Linking;
                          created = Some "2020-03-04T05:06:07.000Z";
+                         modified = None;
                          source = None;
                          exact = None;
                          selector = None;
@@ -928,6 +1009,8 @@ let v =
                            Some
                              "{\"@type\": \"Person\", \"@id\": \
                               \"did:web:example.org:users:ada\"}";
+                         generator = None;
+                         instrument = None;
                        };
                      tags = [ ""; "Person" ];
                      annotation =
@@ -978,6 +1061,7 @@ let v =
                          type_ = "SpecificResource";
                          motivation = Some Linking;
                          created = Some "2020-03-04T05:06:07.000Z";
+                         modified = None;
                          source = None;
                          exact = None;
                          selector = None;
@@ -985,6 +1069,8 @@ let v =
                            Some
                              "{\"@type\": \"Person\", \"@id\": \
                               \"did:web:example.org:users:ada\"}";
+                         generator = None;
+                         instrument = None;
                        };
                      tags = [];
                      refused = "id";
@@ -1009,6 +1095,7 @@ let v =
                          type_ = "SpecificResource";
                          motivation = Some Linking;
                          created = Some "2020-03-04T05:06:07.000Z";
+                         modified = None;
                          source = None;
                          exact = None;
                          selector = None;
@@ -1016,6 +1103,8 @@ let v =
                            Some
                              "{\"@type\": \"Person\", \"@id\": \
                               \"did:web:example.org:users:ada\"}";
+                         generator = None;
+                         instrument = None;
                        };
                      tags = [];
                      refused = "resourceId";
@@ -1040,10 +1129,13 @@ let v =
                          type_ = "SpecificResource";
                          motivation = Some Linking;
                          created = Some "2020-03-04T05:06:07.000Z";
+                         modified = None;
                          source = None;
                          exact = None;
                          selector = None;
                          creator = None;
+                         generator = None;
+                         instrument = None;
                        };
                      tags = [];
                      refused = "creator";
@@ -1068,6 +1160,7 @@ let v =
                          type_ = "SpecificResource";
                          motivation = None;
                          created = Some "2020-03-04T05:06:07.000Z";
+                         modified = None;
                          source = None;
                          exact = None;
                          selector = None;
@@ -1075,6 +1168,8 @@ let v =
                            Some
                              "{\"@type\": \"Person\", \"@id\": \
                               \"did:web:example.org:users:ada\"}";
+                         generator = None;
+                         instrument = None;
                        };
                      tags = [];
                      refused = "motivation";
@@ -1099,6 +1194,7 @@ let v =
                          type_ = "SpecificResource";
                          motivation = Some Linking;
                          created = None;
+                         modified = None;
                          source = None;
                          exact = None;
                          selector = None;
@@ -1106,6 +1202,8 @@ let v =
                            Some
                              "{\"@type\": \"Person\", \"@id\": \
                               \"did:web:example.org:users:ada\"}";
+                         generator = None;
+                         instrument = None;
                        };
                      tags = [];
                      refused = "created";

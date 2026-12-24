@@ -368,9 +368,7 @@ let refused_writes w =
     (str
        (A.refused other "mark:commit" (commit ~job_id id [ whole id "worker" ])));
   (* It may not say who made an annotation, though it is who did. *)
-  let named =
-    whole id "worker" ~extra:[ ("generator", described worker.did) ]
-  in
+  let named = whole id "worker" ~extra:[ ("generator", software worker.did) ] in
   Check.equal "the refusal of an annotation that names its maker"
     (str
        (refusal "annotation-with-provenance"
@@ -574,8 +572,9 @@ let tests implementations =
            for, with the worker as generator"
           annotations_attributed;
         case
-          "refuses a worker's write that cites no job, a job never assigned, \
-           or a job another holds"
+          "refuses a worker's write that cites no job, a job never assigned or \
+           a job another holds, and an annotation of its own that says who \
+           made it"
           refused_writes;
         case
           "attributes a generated resource to whoever the generation was \

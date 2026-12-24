@@ -7,9 +7,8 @@ let v =
          "A persisted event as a history reply carries it: the stored event, \
           and the agent its `userId` identifies. The agent is derived when the \
           reply is made — the DID read into a Person or a Software agent, and \
-          a Person's name filled in from the knowledge base's profiles — and \
-          is stored nowhere. A Person the record does not name carries no \
-          `name`."
+          its `name` filled in from the knowledge base's profiles — and is \
+          stored nowhere. An agent with no profile carries no `name`."
        ~type_:[ Object ]
        ~all_of:
          [

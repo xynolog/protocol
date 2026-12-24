@@ -150,9 +150,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   tokens forgotten.
 - **A tree written before** ([`fixture.ml`](fixture.ml)): the knowledge base
   in `fixtures/typescript-tree`, written by the Archivist's first
-  implementation and kept as it was left, but for what `fixture.ml` says is
-  under its present name, is rebuilt from its log into the very views it was
-  left with, byte for byte, served as recorded, and gone on from.
+  implementation and kept as it was left, but for what `fixture.ml` says was
+  changed, is rebuilt from its log into the very views it was left with, byte
+  for byte, served as recorded, and gone on from.
 - **Environment** ([`environment.ml`](environment.ml)): what each variable
   `definitions/tables/service_environment/variables.ml` lists for the
   Archivist changes, and that a reply continues its request's trace.
