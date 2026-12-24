@@ -669,8 +669,9 @@ implementation need not reproduce any of it.
 - When the views cannot be changed after the line is written, or the annotation cannot be attached,
   the command is answered as failed, the event stays in the log, and it is not published. The view
   then counts later events without it until the next rebuild.
-- No command checks that its resource exists: a command naming an unknown id begins a stream for it,
-  and one naming `__system__` is recorded in the knowledge base's own.
+- Of the commands that record an event on a resource they name, only `mark:create-request` checks that
+  the resource exists. Any other that names an unknown id begins a stream for it, and one that names
+  `__system__` is recorded in the knowledge base's own.
   `mark:delete` does not check that the annotation exists.
 - `mark:archive` and the upload change the working tree before the event is recorded. A record that
   then fails leaves the tree changed.

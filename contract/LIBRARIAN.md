@@ -925,9 +925,12 @@ projection, and answers the profiles of the principals a reader names
   *Held by `librarian/answers/tests/answers/naming.rs`, `librarian/answers/tests/answers/text_search.rs` and `librarian/answers/tests/answers/messages.rs`.*
 - **The replies to the two gathers, to a summary, to what refers to a
   resource and to the two limits requests are not named here:** what refers
-  to a resource names no principal, and a gather's resources and annotations
-  are as the Archivist answers them, which has named their principals already.
-  *Held by `librarian/gather`, for a gather's resources and annotations.*
+  to a resource names no principal. The annotation and the resources of a
+  gather's focus are as the Archivist answers them, which has named their
+  principals already, and the annotations among its graph's nodes are as the
+  graph holds them ([WEAVER.md](WEAVER.md#what-the-graph-holds)), with no
+  person named.
+  *Held by `librarian/gather`, for the annotation and the resources of a gather's focus.*
 
 ## What a failed read does
 

@@ -553,10 +553,16 @@ let lists_directory (w : A.t) =
       let expected, payload = refused path "path-escapes" in
       Check.equal path (`Assoc expected) payload)
     [ "../outside"; "/etc" ];
-  (* That it has no code is a known defect, which no case holds. *)
+  (* That it has no code is a known defect, which no case holds: with one or
+     without, it is this and no more. *)
   let missing = "tree/missing" in
   let expected, payload = refused missing "path-not-found" in
-  Check.matching missing expected payload
+  let uncoded =
+    match payload with
+    | `Assoc members -> `Assoc (List.remove_assoc "code" members)
+    | other -> other
+  in
+  Check.equal missing (`Assoc expected) uncoded
 
 let answer_too_large (w : A.t) =
   let reader = A.person w "reader" in

@@ -1197,7 +1197,7 @@ focused on a resource or on an annotation.
   its body, and the claim's `anchor`. Of the citations that come to one `id`,
   as where a claim names one source twice, one is made, and the service logs
   each other, `citation-repeated`.
-  *Held by `worker-service/yield`, but for their being asked together, for an annotation not answered for in time, and for when a PDF's are read.*
+  *Held by `worker-service/yield`, but for their being asked together, for an annotation not answered for in time, and for a PDF's citations of annotations: that they name their passages, and when those are read.*
 - **Y8.** A `yield` job reports `generating-resource` at 5, `creating-resource`
   at 95 and `complete-generated`, with `truncated`, at 100. Its result is the
   new resource's `resourceId`, the job's `title` as `resourceName`,

@@ -227,7 +227,7 @@ hide.
 | Whether a Smelter reads a made PDF as `yield_pdf.ml` has it read (Y15, Y16) | The case states the Smelter's answer: the words and the rectangles a Smelter read out of that PDF, as the `typst` 0.15.1 of the service's image laid it out. A service with another `typst` may lay it out otherwise, and then the case is measured again |
 | That the annotations a generation's citations name are asked for together (Y7) | Not written: the suite answers each as it is asked, so asking in turn looks the same |
 | A cited annotation the knowledge base does not answer for within `busRequestTimeoutMs` (Y7) | It is thirty seconds, which a case cannot shorten. `yield.ml` holds one that is not there |
-| When the annotations a PDF's citations name are read (Y7) | Not written: no source `yield_pdf.ml` scripts cites one |
+| That a PDF's citation of an annotation names its passage, and when that annotation is read (Y7) | Not written: no source `yield_pdf.ml` scripts cites one |
 | A compiler that cannot be run, or that leaves no PDF (Y11) | The suite starts the service with the compiler its image has |
 | A compile of the marked source, or the asking where its marks landed, that is not done in its time (Y19) | Not written: it would take the suite another thirty seconds, and the source without its marks would have to compile. `yield_pdf.ml` holds a source with no mark |
 | A compiler that asks for a package over the network itself, with no proxy (Y20), where the suite runs with no network | It is refused there whatever the service does. Where `packages.typst.org` answers, `yield_pdf.ml` catches it: the package is fetched, and the source compiles |

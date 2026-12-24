@@ -23,8 +23,8 @@
    - Job's discriminator is its members, each one's status the value that
      selects it, and JobConclusion's is its members, each one's outcome;
    - a FailedJobConclusion is a JobFailCommand: JobFailCommand is open, and
-     a failed conclusion requires what a job:fail requires and states each
-     member a job:fail has as a job:fail states it, so a follower reads the
+     a failed conclusion requires what a job:fail requires, and states each
+     member the two share as a job:fail states it, so a follower reads the
      sweep's conclusion as the job:fail it stands for;
    - DispatcherConfig and WorkerConfig default nothing, and leave optional
      only a field that is a secret's name ([...Env]): the dispatcher and a
