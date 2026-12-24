@@ -218,6 +218,8 @@ let end_to_end (w : W.t) =
                ("resourceId", str yielded);
                ("resourceName", str "The Analytical Engine");
                ("truncated", `Bool false);
+               ("citations", `Int 3);
+               ("citationsDropped", `Int 1);
              ] );
          ("durability", str "acknowledged");
        ])
@@ -302,8 +304,174 @@ let anchored (w : W.t) =
                ("resourceId", str upload.resource_id);
                ("resourceName", str "Charles Babbage");
                ("truncated", `Bool true);
+               ("citations", `Int 0);
+               ("citationsDropped", `Int 0);
              ] );
        ])
+    completion
+
+let passage_source = "res-ws-passages"
+
+(* The parameters kept as yield-markdown, their context holding a passage of
+   [passage_source] found by each of the annotations [ids]. *)
+let shown_passages_of ids =
+  let passage id =
+    `Assoc
+      [
+        ("text", str "A passage.");
+        ("resourceId", str passage_source);
+        ("resourceName", str "Letters");
+        ("annotationId", str id);
+        ("score", `Float 0.9);
+      ]
+  in
+  let semantic = `Assoc [ ("similar", `List (List.map passage ids)) ] in
+  match params "yield-markdown" with
+  | `Assoc members ->
+      `Assoc
+        (List.map
+           (function
+             | "context", `Assoc context ->
+                 ("context", `Assoc (("semanticContext", semantic) :: context))
+             | other -> other)
+           members)
+  | other -> failwith ("no parameters: " ^ Check.shown other)
+
+let cites_passages (w : W.t) =
+  let marked = "ann-ws-marked" in
+  let whole = "ann-ws-whole" in
+  let gone = "ann-ws-gone" in
+  let selector =
+    `List
+      [
+        `Assoc
+          [
+            ("type", str "TextPositionSelector");
+            ("start", `Int 7);
+            ("end", `Int 22);
+          ];
+        `Assoc
+          [
+            ("type", str "TextQuoteSelector"); ("exact", str "Charles Babbage");
+          ];
+      ]
+  in
+  let recorded id target =
+    `Assoc
+      [
+        ("@context", str "http://www.w3.org/ns/anno.jsonld");
+        ("type", str "Annotation");
+        ("id", str id);
+        ("motivation", str "highlighting");
+        ("target", `Assoc (("source", str passage_source) :: target));
+        ("created", str "2026-01-01T00:00:00.000Z");
+      ]
+  in
+  Hashtbl.replace w.own.recorded passage_source
+    [
+      recorded marked
+        [ ("type", str "SpecificResource"); ("selector", selector) ];
+      recorded whole [];
+    ];
+  let job =
+    yield_job w.own ~source:case_source
+      (shown_passages_of [ marked; whole; gone ])
+  in
+  let mark id claim = Printf.sprintf "[[%s/%s: %s]]" passage_source id claim in
+  Ollama.script w.ollama
+    [
+      (* An annotation cited twice, one of a resource as a whole, one the
+         record does not hold, cited twice too, and a claim that names one
+         source twice. *)
+      answer
+        (String.concat ". "
+           [
+             mark marked "He designed it";
+             mark marked "He drew it";
+             mark whole "It was planned";
+             mark gone "It was sold";
+             Printf.sprintf "[[%s, %s: It was lost]]" passage_source
+               passage_source;
+             mark gone "It was gone";
+           ]);
+    ];
+  let served = W.start w in
+  let completion = settled served job in
+  expect_sequence served
+    [
+      "emit job:claim";
+      "emit job:start";
+      "POST /resources";
+      "emit mark:commit";
+      "emit browse:annotation-requested";
+      "emit browse:annotation-requested";
+      "emit browse:annotation-requested";
+      "emit mark:commit";
+      "emit job:complete";
+      "emit job:claim";
+    ];
+  let upload = upload_of w in
+  Check.equal "what it uploaded"
+    (str
+       "He designed it. He drew it. It was planned. It was sold. It was lost. \
+        It was gone")
+    (str upload.file);
+  (* Each annotation cited is read once, however many claims cite it. *)
+  Check.equal "the annotations it read"
+    (strs (List.sort compare [ marked; whole; gone ]))
+    (strs
+       (List.sort compare
+          (List.map
+             (fun p ->
+               Check.equal "the resource whose annotation it read"
+                 (str passage_source) (member "resourceId" p);
+               text_of (member "annotationId" p))
+             (W.payloads served "browse:annotation-requested"))));
+  let body passage =
+    `Assoc
+      ([
+         ("type", str "SpecificResource");
+         ("source", str passage_source);
+         ("purpose", str "linking");
+       ]
+      @ passage)
+  in
+  let citation start stop exact passage =
+    let body = body passage in
+    text_annotation (W.generator w.own) upload.resource_id "linking"
+      (annotation_id_of ~body upload.resource_id "linking"
+         (str (Printf.sprintf "%d:%d:%s" start stop exact)))
+      ~start ~stop ~body exact
+  in
+  let passage = [ ("selector", selector) ] in
+  (match batches served with
+  | `List [ _; citations ] ->
+      Check.equal "its citations"
+        (`List
+           [
+             citation 0 14 "He designed it" passage;
+             citation 16 26 "He drew it" passage;
+             citation 28 42 "It was planned" [];
+             citation 44 55 "It was sold" [];
+             citation 57 68 "It was lost" [];
+             citation 70 81 "It was gone" [];
+           ])
+        citations
+  | other ->
+      failwith ("not a link and a batch of citations: " ^ Check.shown other));
+  ignore
+    (expect_logged served "citation-passage-unread"
+       (let unread =
+          [ ("resourceId", passage_source); ("annotationId", gone) ]
+        in
+        [ unread; unread ])
+      : Yojson.Safe.t list);
+  ignore
+    (expect_logged served "citation-repeated"
+       [ [ ("resourceId", passage_source) ] ]
+      : Yojson.Safe.t list);
+  Check.equal "its completion"
+    (generated job upload ~cited:6 ~dropped:1 ~truncated:false)
     completion
 
 (* Hold that a yield job asked its model nothing, uploaded nothing, and
@@ -397,6 +565,10 @@ let tests implementations =
             less its citation marks, links it from its source, and cites its \
             sources on it"
            end_to_end;
+         case
+           "cites the passage of each annotation its model cites, read once, \
+            and the resource alone where there is no passage to be had"
+           cites_passages;
          case
            "names the annotation a job is anchored to on everything it says of \
             the job, binds what it made to that annotation, and says when the \

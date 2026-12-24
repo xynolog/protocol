@@ -73,6 +73,8 @@ let unreported =
           ("resourceId", str "res-made");
           ("resourceName", str "Made");
           ("truncated", `Bool false);
+          ("citations", `Int 12);
+          ("citationsDropped", `Int 1);
         ] );
     ( "a count of no errors, which is said by leaving it out",
       `Assoc [ ("found", `Int 4); ("persisted", `Int 4); ("errors", `Int 0) ] );
@@ -88,6 +90,8 @@ let made =
       ("resourceId", str "res-made");
       ("resourceName", str "Made");
       ("truncated", `Bool false);
+      ("citations", `Int 12);
+      ("citationsDropped", `Int 1);
     ]
 
 let counts = `Assoc [ ("found", `Int 4); ("persisted", `Int 3) ]
@@ -132,6 +136,8 @@ let stored =
           ("resourceId", str "res-made");
           ("resourceName", str "Made");
           ("truncated", `Bool true);
+          ("citations", `Int 12);
+          ("citationsDropped", `Int 1);
         ] );
     ( "a decline",
       D.highlighting,

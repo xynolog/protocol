@@ -1182,8 +1182,9 @@ let upload_of (w : W.t) =
            (List.length uploads))
 
 (* The completion of a yield job that made [upload], named by the job's
-   title. *)
-let generated (job : W.job) (upload : Archivist_standin.upload) ~truncated =
+   title, and [cited] citations, having dropped [dropped]. *)
+let generated ?(cited = 0) ?(dropped = 0) (job : W.job)
+    (upload : Archivist_standin.upload) ~truncated =
   identified job
     [
       ( "result",
@@ -1192,6 +1193,8 @@ let generated (job : W.job) (upload : Archivist_standin.upload) ~truncated =
             ("resourceId", str upload.resource_id);
             ("resourceName", Check.at job.running [ "params"; "title" ]);
             ("truncated", `Bool truncated);
+            ("citations", `Int cited);
+            ("citationsDropped", `Int dropped);
           ] );
       ("durability", str "acknowledged");
     ]
@@ -1251,6 +1254,44 @@ let logged lines message =
    definitions/tables/worker/messages.ml's [logged] row [name] states it. *)
 let kb_logged (served : W.served) name =
   logged (Worker_service.stdout served.worker) (kb_log name)
+
+(* The lines its log wrote as the [logged] row [name] states: at its level,
+   each of its fields as [filled] fills it, and each fact it carries there. *)
+let expect_logged served name filled =
+  let row =
+    List.find
+      (fun (r : M.smelter_messages_logged_item) -> r.name = name)
+      (messages ()).logged
+  in
+  let shown = function
+    | `String s -> s
+    | other -> Yojson.Safe.to_string other
+  in
+  let fields = List.map fst row.fields in
+  let lines = kb_logged served name in
+  Check.equal
+    (Printf.sprintf "what its log says of %s" name)
+    (`List
+       (List.map
+          (fun fill ->
+            `Assoc (List.map (fun f -> (f, str (List.assoc f fill))) fields))
+          filled))
+    (`List
+       (List.map
+          (fun line ->
+            `Assoc (List.map (fun f -> (f, str (shown (member f line)))) fields))
+          lines));
+  List.iter
+    (fun line ->
+      Check.equal "the line's level" (str "warn") (member "level" line);
+      List.iter
+        (fun carried ->
+          Check.that
+            (Printf.sprintf "the line says %s" carried)
+            (match member carried line with `String s -> s <> "" | _ -> false))
+        row.carries)
+    lines;
+  lines
 
 (* The lines the worker's log wrote of a knowledge base it confirmed. *)
 let confirmed_logged (served : W.served) =
