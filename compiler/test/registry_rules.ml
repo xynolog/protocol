@@ -653,6 +653,103 @@ let emitters =
          "/mayEmit/anyone/1: \"demo:limits-result\" is an operation's reply, \
           so who may emit it is derived from mayEmit.replies: remove it from \
           mayEmit.anyone");
+    case "the replies of an operation another role answers" (fun () ->
+        let answered =
+          may_emit
+            (fun m ->
+              {
+                m with
+                roles =
+                  m.roles
+                  @ [
+                      {
+                        role = "demo-worker";
+                        channels =
+                          [ "demo:limits-result"; "demo:limits-failed" ];
+                      };
+                    ];
+              })
+            base
+        in
+        accepts answered ();
+        List.iter
+          (fun channel ->
+            if May_emit.of_channel answered channel <> Role "demo-worker" then
+              Alcotest.failf "%s is not demo-worker's to emit" channel;
+            if May_emit.of_channel base channel <> Role "demo-service" then
+              Alcotest.failf "%s is not the role's mayEmit.replies names"
+                channel)
+          [ "demo:limits-result"; "demo:limits-failed" ]);
+    case "a reply listed by the role every reply needs"
+      (refuses
+         (may_emit
+            (fun m ->
+              {
+                m with
+                roles =
+                  [
+                    {
+                      role = "demo-service";
+                      channels =
+                        [
+                          "demo:happened";
+                          "demo:limits-result";
+                          "demo:limits-failed";
+                        ];
+                    };
+                  ];
+              })
+            base)
+         "/mayEmit/roles/0/channels/1: \"demo:limits-result\" is an \
+          operation's reply, so who may emit it is derived from \
+          mayEmit.replies: remove it from mayEmit.roles.demo-service");
+    case "an operation whose replies two roles send"
+      (refuses
+         (may_emit
+            (fun m ->
+              {
+                m with
+                roles =
+                  m.roles
+                  @ [
+                      {
+                        role = "demo-worker";
+                        channels = [ "demo:limits-result" ];
+                      };
+                    ];
+              })
+            base)
+         "/operations/0: mayEmit.roles.demo-worker says who may emit \
+          \"demo:limits-result\", and mayEmit.replies who may emit \
+          \"demo:limits-failed\": whoever answers a request also says that it \
+          failed");
+    case "a channel nobody may emit" (fun () ->
+        let emitted_by_nobody validate =
+          base
+          |> may_emit (fun m ->
+              {
+                m with
+                roles = [ { role = "demo-service"; channels = [] } ];
+                nobody = [ "demo:happened" ];
+              })
+          |> channels
+               (nth 3 (fun _ : R.channels_item ->
+                    Schema
+                      {
+                        channel = "demo:happened";
+                        schema = "DemoEvent";
+                        validate;
+                        docs;
+                        schema_docs = docs;
+                      }))
+        in
+        accepts (emitted_by_nobody None) ();
+        refuses
+          (emitted_by_nobody (Some "DemoEvent"))
+          "/mayEmit/nobody/0: \"demo:happened\" validates against DemoEvent, \
+           and nobody may emit it: /bus/emit holds no payload of it to a \
+           schema"
+          ());
     case "an in-process channel given an emitter"
       (refuses
          (may_emit (fun m -> { m with nobody = [ "demo:internal" ] }) base)

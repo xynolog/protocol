@@ -311,14 +311,7 @@ let create (implementations : Implementations.t) =
   let kb =
     Archivist_world.create ~git_sync:false ~gateway:implementations.gateway
       ~command:implementations.archivist
-      ~accounts:
-        [
-          ( weaver_client,
-            {
-              Issuer.proof = Secret secret;
-              roles = [ Protocol.service_role () ];
-            } );
-        ]
+      ~accounts:[ (weaver_client, Issuer.service_account secret) ]
       ()
   in
   (* A standing stream of what the Weaver says it has applied, open before

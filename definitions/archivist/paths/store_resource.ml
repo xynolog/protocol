@@ -42,7 +42,8 @@ let v =
                         Some
                           "The DID of the caller the gateway verified. The \
                            record attributes the resource to it. Believed \
-                           because only a service account can call this route.";
+                           because only one of the knowledge base's own \
+                           services can call this route.";
                       schema = Author.schema ~type_:[ String ] ~min_length:1 ();
                     };
                   Inline

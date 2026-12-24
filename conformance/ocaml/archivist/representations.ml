@@ -1138,7 +1138,7 @@ let refused_whole w =
      files are taken out again, and not the one that was there before. *)
   holds_http_error "a resource that is refused" "upload-refused"
     [ ("refusal", refusal ~channel:"yield:create" "uncited-worker" []) ]
-    (A.upload w ~roles:(A.worker_roles ())
+    (A.upload w ~roles:(Protocol.worker_roles ())
        ~further:[ good; (stated untracked, "somebody's own file") ]
        (ada w)
        (("format", png)
@@ -1301,7 +1301,7 @@ let by_two_names w name =
 (* An upload whose resource the record refuses, once every file is stored. *)
 let refused_by_the_record w further =
   let directory = Filename.dirname (fst (List.hd further)) in
-  A.upload w ~roles:(A.worker_roles ())
+  A.upload w ~roles:(Protocol.worker_roles ())
     ~further:(List.map (fun (uri, bytes) -> (stated uri, bytes)) further)
     (ada w)
     (("format", png)

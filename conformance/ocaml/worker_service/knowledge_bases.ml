@@ -1,10 +1,10 @@
 (* A worker of two knowledge bases (WORKER-SERVICE.md
    § The agent, § Knowledge bases, § Health). At each it signs in as the
-   client its document names there, asks which knowledge base it reached,
-   says what it is called, and runs the jobs that knowledge base hands it, as
-   the agent it is there. One that answers as another, or refuses it, is
-   refused alone. One whose stream drops keeps its work there, and one in
-   trouble is started again alone. Its health answers once one is
+   client its document names there, asks which knowledge base it reached, and
+   runs the jobs that knowledge base hands it, as the agent it is there and
+   under the name that one's issuer gives it. One that answers as another, or
+   refuses it, is refused alone. One whose stream drops keeps its work there,
+   and one in trouble is started again alone. Its health answers once one is
    confirmed. *)
 
 open Xynolog_conformance
@@ -215,43 +215,33 @@ let asks_once (w : W.t) =
                (List.length lines) (W.domain kb)))
     [ w.own; second ]
 
-let says_its_name (w : W.t) =
+let named_by_each_issuer (w : W.t) =
   let second = W.second w in
   let served = serving_both w second in
   both_claimed_at w second;
   List.iter
-    (fun ((kb : W.kb), client) ->
+    (fun (kb : W.kb) ->
       let at = W.at served kb in
       Check.equal
-        ("what it said it is called at " ^ W.domain kb)
-        (`List
-           [
-             `Assoc
-               [
-                 ("by", str (W.did kb));
-                 ("payload", `Assoc [ ("name", str client) ]);
-                 ("scope", `Null);
-                 ("status", `Int 202);
-               ];
-           ])
+        ("what the record is told it is called at " ^ W.domain kb)
+        (strs [ kb.called ]) (W.names_told kb);
+      Check.equal
+        ("what it says of that itself at " ^ W.domain kb)
+        (`List [])
         (`List (List.map said_on (W.emits ~channel:"principal:profile" at)));
       match
         ( W.emits ~channel:"browse:kb-requested" at,
-          W.emits ~channel:"principal:profile" at,
           W.emits ~channel:"job:claim" at )
       with
-      | asked :: _, profile :: _, claim :: _ ->
-          let answer = answer_to at asked in
-          Check.equal
-            ("the order of what it said at " ^ W.domain kb)
-            (`List [ `Bool true; `Bool true ])
-            (`List
-               [
-                 `Bool (answer.carried_at < profile.arrived);
-                 `Bool (profile.arrived < claim.arrived);
-               ])
-      | _ -> failwith ("it asked, named itself and claimed at " ^ W.domain kb))
-    [ (w.own, W.worker_client); (second, W.second_worker_client) ]
+      | asked :: _, claim :: _ ->
+          Check.that
+            ("it claimed at " ^ W.domain kb ^ " once that one was confirmed")
+            ((answer_to at asked).carried_at < claim.arrived)
+      | _ ->
+          failwith
+            ("it did not ask which knowledge base this is and claim at "
+           ^ W.domain kb))
+    [ w.own; second ]
 
 let runs_each_job (w : W.t) =
   let second = W.second w in
@@ -510,8 +500,6 @@ let stream_drops (w : W.t) =
     (`Int (List.length (W.tokens served)));
   Check.equal "how often it asked which knowledge base this is" (`Int 1)
     (`Int (List.length (W.emits ~channel:"browse:kb-requested" served)));
-  Check.equal "how often it said what it is called" (`Int 1)
-    (`Int (List.length (W.emits ~channel:"principal:profile" served)));
   working w.own (List.hd (states served));
   other_kept w served second held
 
@@ -563,13 +551,8 @@ let trouble failure (w : W.t) =
       held_is "the job the other holds" held other
   | _ -> failwith "its health names two knowledge bases");
   (* It is started again once it has waited: a grant of its own, the gateway
-     asked who it is, its stream, the question, its name, and its claims. *)
-  let named = W.emitted served "principal:profile" in
-  ignore
-    (W.emitted ~timeout:15.0
-       ~matches:(fun e -> e.arrived > named.arrived)
-       served "job:claim"
-      : W.emitted);
+     asked who it is, its stream, the question, and its claims. *)
+  ignore (W.emitted ~timeout:15.0 served "job:claim" : W.emitted);
   (match
      List.find_opt
        (fun (r : Client_proxy.request) -> r.path = "/api/users/me")
@@ -665,10 +648,9 @@ let tests implementations =
           the domain its document names, saying so in its log"
          asks_once;
        case
-         "says at each knowledge base, once it is confirmed and before it \
-          claims there, that it is called by the client its document names \
-          there"
-         says_its_name;
+         "claims at each knowledge base once it is confirmed, and is called \
+          there what that one's issuer calls it, saying no name itself"
+         named_by_each_issuer;
        case
          "runs the job each knowledge base hands it on the engine that claimed \
           it there, and attributes what it makes to the agent it is at that \

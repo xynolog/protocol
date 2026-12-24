@@ -56,11 +56,12 @@ and a case of a service of two knowledge bases has it serve the world's
 second beside it, another case of that table. Each knowledge base has:
 
 - the trusted issuer, which holds the public half of the service's key on a
-  client of that knowledge base's own (the two clients are named apart), and
-  grants that account the service and worker roles and marks it an agent's:
-  the gateway names the service by that account, as one agent there,
-  whatever engines it runs. A case can have it fail a grant first, answered
-  503 or its connection ended unanswered;
+  client of that knowledge base's own (the two clients are named apart),
+  grants that account the worker role alone, marks it an agent's, and calls it
+  by a name of its own: the gateway names the service by that account, as one
+  agent there, whatever engines it runs, and tells the record that name. A
+  case can have it fail a grant first, answered 503 or its connection ended
+  unanswered;
 - a real gateway, on the in-process plane, with the harness's stand-in
   Archivist ([harness/archivist_standin.ml](../harness/archivist_standin.ml))
   behind it for a resource's bytes, for uploads, and for a resource's
@@ -155,9 +156,8 @@ is held to the Archivist's spec.
   checkpoint, the settle, the next claim) are compared in the order the
   gateway received them. What a service says at a knowledge base as it
   starts there (its sign-in, the question of which knowledge base this is and
-  the stream it is asked on, its own stream, and what the agent is called) is
-  compared apart, against the frames its streams carried, on the one clock
-  the proxy keeps.
+  the stream it is asked on, and its own stream) is compared apart, against
+  the frames its streams carried, on the one clock the proxy keeps.
 - **Health** is held to the spec's `WorkerHealth` each time a case reads it,
   and then compared as the case needs.
 - **Progress reports** are compared as a set with repeats: every report, as

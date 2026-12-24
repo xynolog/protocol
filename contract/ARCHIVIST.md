@@ -429,8 +429,8 @@ recorded.
 **`frame:add-entity-type`** and **`frame:add-tag-schema`** record the type or the schema in the
 `__system__` stream.
 
-**`principal:profile`** records the sender's name in the `__system__` stream, unless it is the name the
-stream last recorded for them.
+**`principal:profile`** records what a principal is called in the `__system__` stream, unless it is the
+name the stream last recorded for them. The gateway sends it, from the name in the principal's token.
 
 **`job:start`**, **`job:assign`**, **`job:complete`**, **`job:fail`** and **`job:conclude`** record
 the lifecycle of a job in the stream of the resource it runs on. Payloads: `job:started` `{jobId,
@@ -530,7 +530,8 @@ what they missed from the log, by position (`GET /events/{resourceId}`). The num
 
 The Archivist serves these routes on its port. Every route but `/health` requires `Authorization:
 Bearer <token>`: a token of the knowledge base's issuer, for the knowledge base's audience, whose
-flat `roles` claim includes `xynolog-service`. Every refusal is `401` with body
+flat `roles` claim includes `xynolog-service`, as the account of each of the knowledge base's own services
+does, and a worker's does not. Every refusal is `401` with body
 `{"error":"unauthorized"}` and a `WWW-Authenticate` header: `Bearer error="invalid_token"` when a
 token was presented, `Bearer` when none was.
 

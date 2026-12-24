@@ -228,13 +228,9 @@ let client t token did channels =
 let person ?(channels = []) t sub =
   client t (World.person t.world sub) (World.person_did t.world sub) channels
 
-(* A worker: a software agent holding the worker role. *)
+(* A worker: a software agent holding the worker role alone. *)
 let worker ?(channels = []) t model =
-  let token, did =
-    World.agent t.world
-      ~roles:[ Protocol.service_role (); Protocol.worker_role () ]
-      model
-  in
+  let token, did = World.worker t.world model in
   client t token did channels
 
 (* A sidecar: a software agent holding the service role and not the worker
@@ -521,14 +517,7 @@ let start ~gateway ~command ?(timing = []) ?(vocabulary = Some vocabulary)
   let secret = Fresh.hex 24 in
   let world =
     World.create ~command:gateway
-      ~accounts:
-        [
-          ( dispatcher_client,
-            {
-              Issuer.proof = Secret secret;
-              roles = [ Protocol.service_role () ];
-            } );
-        ]
+      ~accounts:[ (dispatcher_client, Issuer.service_account secret) ]
       In_process
   in
   let broker = Nats.start_broker ?credentials () in

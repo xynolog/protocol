@@ -19,14 +19,14 @@ let v =
           {
             role = "xynolog-service";
             docs =
-              "Carried by every service's account: it marks a service's \
-               account.";
+              "Carried by the account of each of the knowledge base's own \
+               services, and by no worker's: it marks a service's account.";
           };
           {
             role = "xynolog-worker";
             docs =
-              "Carried by a worker's account: it grants the right to claim \
-               jobs.";
+              "The one role a worker's account carries: it grants the right to \
+               claim jobs, and to say what becomes of them.";
           };
         ];
       kind_claim = "kind";

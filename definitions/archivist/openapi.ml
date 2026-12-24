@@ -93,10 +93,11 @@ let v =
                          base's trusted issuer — the issuer and audience the \
                          `bearerAuth` scheme of the gateway's API names — \
                          carrying `xynolog-service` in its flat `roles` claim: \
-                         a service account of this knowledge base. People \
-                         never call the Archivist; the gateway does, as \
-                         itself, and so do the stack's own services: the \
-                         Smelter keeps the anchored-text store here.";
+                         the account of one of this knowledge base's own \
+                         services. Neither a person nor a worker calls the \
+                         Archivist; the gateway does, as itself, and so do the \
+                         stack's other services: the Smelter keeps the \
+                         anchored-text store here.";
                     limits = None;
                   } );
             ];

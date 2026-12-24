@@ -1326,7 +1326,7 @@ let v =
             {
               channel = "principal:profile";
               schema = "PrincipalProfileCommand";
-              validate = Some "PrincipalProfileCommand";
+              validate = None;
               docs =
                 {
                   lead =
@@ -1337,10 +1337,10 @@ let v =
                           comment =
                             [
                               String
-                                "Command — what a principal is called: emitted \
-                                 by the gateway from a token's name, or by a \
-                                 principal of itself. The gateway stamps the \
-                                 sender's DID.";
+                                "Command — what a principal is called: \
+                                 published by the gateway, from the name the \
+                                 principal's token carries, when it writes. \
+                                 `_userId` is the principal's DID.";
                             ];
                         };
                     ];
@@ -2695,7 +2695,7 @@ let v =
             {
               channel = "session:joined";
               schema = "SessionJoinedEvent";
-              validate = Some "SessionJoinedEvent";
+              validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
@@ -2703,7 +2703,7 @@ let v =
             {
               channel = "session:left";
               schema = "SessionLeftEvent";
-              validate = Some "SessionLeftEvent";
+              validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
@@ -3192,9 +3192,10 @@ let v =
                       "`<SchemaName>`: payload validates against \
                        `components['schemas'][SchemaName]`.";
                       "`null`: no single-schema validation. Used for branded \
-                       `StoredEvent` wrappers, `void` UI signals, and inline \
-                       wrapper types (e.g. `{ response: T }`). These are not \
-                       validated by `/bus/emit`.";
+                       `StoredEvent` wrappers, `void` UI signals, inline \
+                       wrapper types (e.g. `{ response: T }`), and channels \
+                       nobody may emit. These are not validated by \
+                       `/bus/emit`.";
                     ];
                 };
               String
@@ -3499,9 +3500,11 @@ let v =
                  request is granted is the answering service's.";
               String
                 "Two classes are derived, not listed: an operation's result \
-                 and failure need the role `replies` names, since only a \
-                 service answers a request, and an inProcess channel is \
-                 emitted by nobody, since it never crosses. Every other \
+                 and failure need the role `replies` names, since a service \
+                 answers a request, and an inProcess channel is emitted by \
+                 nobody, since it never crosses. The one exception is an \
+                 operation another role answers, which lists both its replies \
+                 — a worker's, for the limits of its own engines. Every other \
                  channel names exactly one member, and the compiler refuses \
                  one that names none — there is no default.";
             ];
@@ -3567,6 +3570,8 @@ let v =
                     "job:fail";
                     "job:checkpoint";
                     "job:cancel";
+                    "job:limits-result";
+                    "job:limits-failed";
                   ];
               };
               {
@@ -3591,7 +3596,6 @@ let v =
                     "frame:entity-type-added";
                     "frame:tag-schema-added";
                     "principal:profiled";
-                    "principal:profile";
                     "job:started";
                     "job:assigned";
                     "job:completed";
@@ -3605,7 +3609,13 @@ let v =
                   ];
               };
             ];
-          nobody = [ "bus:resume-gap"; "session:joined"; "session:left" ];
+          nobody =
+            [
+              "bus:resume-gap";
+              "session:joined";
+              "session:left";
+              "principal:profile";
+            ];
           replies = "xynolog-service";
         };
       trace =

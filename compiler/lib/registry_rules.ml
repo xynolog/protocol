@@ -5,9 +5,9 @@
    each crossing channel declares its kind and audience, each request and
    command its effect, and each channel that crosses and is no reply who may
    emit it, from roles principals/roles.json declares, with no default for
-   any; each payload field the bus
-   writes, the trace's and the stamps', is a name that begins with [_] and a
-   letter; and each operation's failure carries a CommandError, or a
+   any; an operation's two replies have one emitter; each payload field the
+   bus writes, the trace's and the stamps', is a name that begins with [_] and
+   a letter; and each operation's failure carries a CommandError, or a
    component that composes one with allOf.
 
    Its prose, which every SDK's generator lays out for its own language, so the
@@ -247,8 +247,9 @@ let lists ~roles (reg : R.t) =
           ch)
     acts;
   (* Who may emit a channel through /bus/emit. A reply's and an inProcess
-     channel's are derived (May_emit), so neither is listed; every other
-     channel is listed once. *)
+     channel's are derived (May_emit), so neither is listed, but where a role
+     that is not mayEmit.replies answers an operation: it lists both replies.
+     Every other channel is listed once. *)
   let may_emit = reg.may_emit in
   let declared_role pointer role =
     if not (List.mem role roles) then
@@ -275,6 +276,13 @@ let lists ~roles (reg : R.t) =
          may_emit.roles
     @ [ ("nobody", "/mayEmit/nobody", may_emit.nobody) ]
   in
+  let may_answer =
+    List.filter_map
+      (fun (r : R.roles_item) ->
+        if String.equal r.role may_emit.replies then None
+        else Some ("roles." ^ r.role))
+      may_emit.roles
+  in
   let emitter_of = Hashtbl.create 256 in
   List.iter
     (fun (member, pointer, list) ->
@@ -293,7 +301,7 @@ let lists ~roles (reg : R.t) =
                    has one emitter"
                   ch prior member
             | None -> Hashtbl.replace emitter_of ch member);
-            if List.mem ch replies then
+            if List.mem ch replies && not (List.mem member may_answer) then
               refuse at
                 "%S is an operation's reply, so who may emit it is derived \
                  from mayEmit.replies: remove it from mayEmit.%s"
@@ -307,9 +315,29 @@ let lists ~roles (reg : R.t) =
               refuse at
                 "%S is an operation's request: an operation nobody may ask is \
                  never answered"
-                ch))
+                ch
+            else
+              match (member, Hashtbl.find_opt declared ch) with
+              | "nobody", Some (R.Schema { validate = Some validate; _ }) ->
+                  refuse at
+                    "%S validates against %s, and nobody may emit it: \
+                     /bus/emit holds no payload of it to a schema"
+                    ch validate
+              | _ -> ()))
         list)
     members;
+  List.iter
+    (fun (i, (o : R.operations_item)) ->
+      let member ch =
+        Option.value (Hashtbl.find_opt emitter_of ch) ~default:"replies"
+      in
+      if not (String.equal (member o.result) (member o.failure)) then
+        refuse
+          (Printf.sprintf "/operations/%d" i)
+          "mayEmit.%s says who may emit %S, and mayEmit.%s who may emit %S: \
+           whoever answers a request also says that it failed"
+          (member o.result) o.result (member o.failure) o.failure)
+    (indexed reg.operations);
   List.iter
     (fun (i, c) ->
       let channel = name c in

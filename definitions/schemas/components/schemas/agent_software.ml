@@ -27,10 +27,10 @@ let v =
            ( "name",
              Author.schema
                ~description:
-                 "What the agent last said it is called. ABSENT until \
-                  resolved: filled in from its profile when a record is read, \
-                  as a Person's name is. Absent also where it has said \
-                  nothing. Not parsed."
+                 "What the agent is called. ABSENT until resolved: filled in \
+                  from its profile when a record is read, as a Person's name \
+                  is. Absent also where its issuer has given it no name. Not \
+                  parsed."
                ~type_:[ String ] () );
            ( "provider",
              Author.schema
