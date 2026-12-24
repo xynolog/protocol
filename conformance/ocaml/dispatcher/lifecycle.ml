@@ -56,9 +56,8 @@ let end_to_end w =
   let status = D.until_status creator job_id "the job to complete" "complete" in
   Check.matching "the status"
     [
-      ("jobId", str job_id);
-      ("type", str "mark");
-      ("userId", str creator.did);
+      ("metadata", Check.at job [ "metadata" ]);
+      ("params", Check.at job [ "params" ]);
       ("startedAt", Check.at job [ "startedAt" ]);
       ("result", result);
     ]
