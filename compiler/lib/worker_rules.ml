@@ -8,10 +8,17 @@
      tagging job's, and only then. It is about one of a linking job's
      entityTypes, or one of a tagging job's categories, and a job of any
      other motivation is about none. Each prompt carries its piece.
+   - Each task and each structure of worker/generation-choices.json is listed
+     once, the task of a job that states none is one of them, and a yield case
+     of prompt-cases.json states each, so its prompt says what it asks for.
+     GenerationJobRequest gives them as its two members' examples, which is
+     where a caller of the MCP tool reads them, and names the unset task.
    - worker/messages.json names a job by each JobType, and no other. *)
 
 let formats = "worker/answer-formats.json"
 let prompts = "worker/prompt-cases.json"
+let choices = "worker/generation-choices.json"
+let generation = "components/schemas/GenerationJobRequest.json"
 let messages = "worker/messages.json"
 let mark_params = "components/schemas/MarkJobParams.json"
 let job_type = "components/schemas/JobType.json"
@@ -118,6 +125,65 @@ let refusals ~(read_json : string -> Yojson.Safe.t option) =
           | _ -> ())
       | _ -> ())
     cases;
+  let offered member property =
+    let values =
+      List.map
+        (fun row -> text (at "/value" row))
+        (rows choices member read_json)
+    in
+    let asked =
+      List.filter_map
+        (fun case ->
+          if text (at "/job" case) = Some "yield" then
+            text (at ("/params" / property) case)
+          else None)
+        cases
+    in
+    List.iteri
+      (fun i value ->
+        match value with
+        | None -> ()
+        | Some value ->
+            let pointer = member / string_of_int i / "value" in
+            if List.length (List.filter (( = ) (Some value)) values) > 1 then
+              refuse choices pointer "%s is listed twice" value;
+            if not (List.mem value asked) then
+              refuse choices pointer
+                "no yield case of %s has %s as its %s, so nothing says what a \
+                 model is asked for it"
+                prompts value property)
+      values;
+    let values = List.filter_map Fun.id values in
+    let examples =
+      List.filter_map
+        (fun example -> text (Some example))
+        (rows generation ("/properties" / property / "examples") read_json)
+    in
+    if examples <> values then
+      refuse generation
+        ("/properties" / property / "examples")
+        "the examples are %s, and %s lists %s" (shown examples) choices
+        (shown values);
+    values
+  in
+  let tasks = offered "/tasks" "task" in
+  ignore (offered "/structures" "structure" : string list);
+  (match text (Option.bind (read_json choices) (at "/unsetTask")) with
+  | Some unset ->
+      if not (List.mem unset tasks) then
+        refuse choices "/unsetTask" "%s is none of the tasks" unset;
+      let says = Printf.sprintf "Unset ⇒ '%s'" unset in
+      let pointer = "/properties/task/description" in
+      let description =
+        text (Option.bind (read_json generation) (at pointer))
+      in
+      if
+        not
+          (Option.fold ~none:false
+             ~some:(fun within -> contains says ~within)
+             description)
+      then refuse generation pointer "does not say: %s" says
+  | None -> ());
   let types =
     match Option.bind (read_json job_type) (at "/enum") with
     | Some (`List types) -> List.filter_map (fun t -> text (Some t)) types

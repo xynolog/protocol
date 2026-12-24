@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 361
+let classified_on_the_model = 366
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3359,6 +3359,45 @@ let () =
     "worker/prompt-cases.json"
     (mark_prompt 0 (fun p -> { p with about = Some "Person" }))
     "/cases/0/about: a highlighting prompt is about no entity type or category";
+  let generation_choices change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          worker_generation_choices = change t.worker_generation_choices;
+        })
+  in
+  refuses ~why:"offers a task no prompt case asks for"
+    "worker/generation-choices.json"
+    (generation_choices (fun (c : Tables.Worker_generation_choices.t) ->
+         {
+           c with
+           tasks =
+             c.tasks @ [ { value = "poem"; label = "Poem"; asks = "A poem." } ];
+         }))
+    "/tasks/3/value: no yield case of worker/prompt-cases.json has poem as its \
+     task, so nothing says what a model is asked for it";
+  refuses ~why:"offers a structure twice" "worker/generation-choices.json"
+    (generation_choices (fun c ->
+         { c with structures = c.structures @ [ List.hd c.structures ] }))
+    "/structures/0/value: prose is listed twice";
+  refuses ~why:"gives a job that states no task one that is not listed"
+    "worker/generation-choices.json"
+    (generation_choices (fun c -> { c with unset_task = "poem" }))
+    "/unsetTask: poem is none of the tasks";
+  let generation_request = "components/schemas/GenerationJobRequest.json" in
+  refuses ~why:"has a generation's request leave out a task it can be asked for"
+    generation_request
+    (schema generation_request
+       (property "task" (fun p ->
+            { p with examples = Some [ `String "resource"; `String "answer" ] })))
+    "/properties/task/examples: the examples are [resource,answer], and \
+     worker/generation-choices.json lists [resource,answer,summary]";
+  refuses ~why:"has a generation's request misname the task unset is"
+    generation_request
+    (schema generation_request
+       (property "task" (fun p ->
+            { p with description = Some "Unset ⇒ 'answer'." })))
+    "/properties/task/description: does not say: Unset ⇒ 'resource'";
   refuses ~why:"states a score element that is not its schema's"
     "librarian/answer-formats.json"
     (tables (fun (t : Tables.t) ->
