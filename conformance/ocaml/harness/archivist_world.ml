@@ -577,13 +577,15 @@ let service_token ?(roles = [ Protocol.service_role () ]) t =
 (* A request of the HTTP surface, as a service unless [token] or
    [anonymous] says otherwise; with [route], held to the Archivist's
    API. *)
-let http t ?(anonymous = false) ?token ?route ?json ?body ?(headers = []) meth
-    path =
+let http t ?(anonymous = false) ?token ?route ?json ?body ?(headers = [])
+    ?at_most meth path =
   let token =
     if anonymous then None
     else Some (match token with Some t -> t | None -> service_token t)
   in
-  let reply = Call.call ?token ?json ?body ~headers (origin t) meth path in
+  let reply =
+    Call.call ?token ?json ?body ~headers ?at_most (origin t) meth path
+  in
   Option.iter
     (fun route ->
       List.iter
@@ -703,14 +705,14 @@ let add_and_leave t principal id fields content =
     (resource_path id "/representations")
 
 (* A resource's bytes: its display's, or those of the representation
-   [checksum] names. *)
-let content t ?checksum id =
+   [checksum] names, asked for with [headers]. *)
+let content t ?checksum ?headers ?at_most id =
   let query =
     match checksum with
     | None -> ""
     | Some checksum -> "?checksum=" ^ Protocol.uri_component checksum
   in
-  http t ~route:"/resources/{id}/content" "GET"
+  http t ?headers ?at_most ~route:"/resources/{id}/content" "GET"
     (resource_path id ("/content" ^ query))
 
 (* Every stream the log holds, as the Archivist lists them: each id, with

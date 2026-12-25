@@ -1,10 +1,10 @@
 (* Bytes in and out: POST /resources, POST /resources/{id}/representations,
    the pipe at GET /resources/{id} and its media-token alias, each with a
-   checksum and without, the JSON-LD description, and a resource's anchored
-   text. The gateway stores nothing and records nothing: it forwards an
-   upload to the Archivist, which stores the bytes and records the resource,
-   and reads bytes, descriptions and anchored text back from it (the
-   stand-in Archivist in harness/archivist_standin.ml). *)
+   checksum and without, whole and by range, the JSON-LD description, and a
+   resource's anchored text. The gateway stores nothing and records nothing:
+   it forwards an upload to the Archivist, which stores the bytes and records
+   the resource, and reads bytes, descriptions and anchored text back from it
+   (the stand-in Archivist in harness/archivist_standin.ml). *)
 
 open Xynolog_conformance
 open Support
@@ -254,15 +254,58 @@ let get ?token (w : World.t) template id =
   Call.call ?token (World.origin w) "GET"
     (Protocol.path_of Gateway "GET" template [ ("id", id) ])
 
-let store (w : World.t) id media_type =
+let store ?(bytes = every_byte) (w : World.t) id media_type =
   Hashtbl.replace w.archivist.resources id
     { storage_uri = "file://" ^ id; media_type };
-  Hashtbl.replace w.archivist.content ("file://" ^ id) every_byte
+  Hashtbl.replace w.archivist.content ("file://" ^ id) bytes
+
+let media_token (w : World.t) token id =
+  text_member "token"
+    (Call.call ~token
+       ~json:(`Assoc [ ("resourceId", `String id) ])
+       (World.origin w) "POST"
+       (Protocol.path Gateway "POST" "/api/tokens/media"))
+
+(* Each way the bytes of the resource [id] are read: by each route, and by
+   the alias with a media token alone. The route, and a read by it that
+   carries [headers] and asks for [query]. *)
+let ways_to_read (w : World.t) id =
+  let token = World.person w "reader" in
+  let media = media_token w token id in
+  List.map
+    (fun (template, token, own) ->
+      ( template,
+        fun ~headers query ->
+          let query =
+            List.map (fun (name, value) -> (name, [ value ])) (query @ own)
+          in
+          Call.call ?token ~headers (World.origin w) "GET"
+            (Protocol.path_of Gateway "GET" template [ ("id", id) ]
+            ^ if query = [] then "" else "?" ^ Uri.encoded_of_query query) ))
+    [
+      ("/resources/{id}", Some token, []);
+      ("/api/resources/{id}", Some token, []);
+      ("/api/resources/{id}", None, [ ("token", media) ]);
+    ]
 
 let calls_since (w : World.t) asked =
   List.filteri (fun at _ -> at >= asked) (Dynarray.to_list w.archivist.calls)
 
 let error_of (reply : Call.reply) = text_member "error" reply
+
+(* Each way to read the bytes of [id], asked for with [headers] and [query],
+   is a 404 that says [message]. *)
+let not_found_each_way what ?(headers = []) w id query message =
+  List.iter
+    (fun (template, read) ->
+      let what = Printf.sprintf "%s: %s" template what in
+      let reply = read ~headers query in
+      status what 404 reply;
+      conforms "GET" template reply;
+      Check.equal what
+        (`String (Protocol.message_text message))
+        (`String (error_of reply)))
+    (ways_to_read w id)
 
 (* Run [body] with the stand-in's mode changed by [set], and set back by
    [reset] after, however it ends. *)
@@ -431,32 +474,10 @@ let pipe_by_checksum { world = w; _ } =
   Hashtbl.replace w.archivist.beside id
     [ { storage_uri = "file://beside-" ^ id; media_type = "text/plain" } ];
   Hashtbl.replace w.archivist.content ("file://beside-" ^ id) source;
-  let token = World.person w "reader" in
-  let media =
-    text_member "token"
-      (Call.call ~token
-         ~json:(`Assoc [ ("resourceId", `String id) ])
-         (World.origin w) "POST"
-         (Protocol.path Gateway "POST" "/api/tokens/media"))
-  in
-  (* By each route, and by the alias with a media token alone. *)
-  let reads checksum =
-    let query = "checksum=" ^ Protocol.uri_component checksum in
-    List.map
-      (fun (template, token, query) ->
-        ( template,
-          Call.call ?token (World.origin w) "GET"
-            (Protocol.path_of Gateway "GET" template [ ("id", id) ]
-            ^ "?" ^ query) ))
-      [
-        ("/resources/{id}", Some token, query);
-        ("/api/resources/{id}", Some token, query);
-        ("/api/resources/{id}", None, query ^ "&token=" ^ media);
-      ]
-  in
   let serves what bytes content_type =
     List.iter
-      (fun (template, reply) ->
+      (fun (template, read) ->
+        let reply = read ~headers:[] [ ("checksum", checksum bytes) ] in
         status what 200 reply;
         conforms "GET" template reply;
         Check.that (what ^ ": its bytes") (reply.Call.text = bytes);
@@ -464,20 +485,15 @@ let pipe_by_checksum { world = w; _ } =
           (what ^ ": its content type")
           (`String content_type)
           (`String (required_header "content-type" reply)))
-      (reads (checksum bytes))
+      (ways_to_read w id)
   in
   serves "the display, by its checksum" every_byte "image/png";
   serves "the source, by its checksum" source "text/plain";
   List.iter
     (fun (what, asked) ->
-      List.iter
-        (fun (template, reply) ->
-          status what 404 reply;
-          conforms "GET" template reply;
-          Check.equal what
-            (`String (Protocol.message_text "representation-not-found"))
-            (`String (error_of reply)))
-        (reads asked))
+      not_found_each_way what w id
+        [ ("checksum", asked) ]
+        "representation-not-found")
     [
       ("a checksum no representation has", checksum "other bytes");
       ("what is no checksum", "strokes & more");
@@ -502,52 +518,15 @@ let pipe_for_a_worker { world = w; _ } =
             c.path = Printf.sprintf "/resources/%s/content" id))
     = Some World.gateway_client)
 
-let media_alias { world = w; _ } =
-  let id = "res-" ^ Fresh.uuid () in
-  store w id "application/pdf";
-  let token = World.person w "reader" in
-  let media =
-    text_member "token"
-      (Call.call ~token
-         ~json:(`Assoc [ ("resourceId", `String id) ])
-         (World.origin w) "POST"
-         (Protocol.path Gateway "POST" "/api/tokens/media"))
-  in
-  let by_bearer = get ~token w "/api/resources/{id}" id in
-  let by_media =
-    Call.call (World.origin w) "GET"
-      (Protocol.path_of Gateway "GET" "/api/resources/{id}" [ ("id", id) ]
-      ^ "?token=" ^ media)
-  in
-  List.iter
-    (fun (reply : Call.reply) ->
-      status "the media alias" 200 reply;
-      conforms "GET" "/api/resources/{id}" reply;
-      Check.that "the alias serves the bytes verbatim" (reply.text = every_byte);
-      Check.equal "its content type" (`String "application/pdf")
-        (`String (required_header "content-type" reply)))
-    [ by_bearer; by_media ]
-
 let pipe_not_found { world = w; _ } =
-  let token = World.person w "reader" in
   let without_bytes = "res-" ^ Fresh.uuid () in
   Hashtbl.replace w.archivist.resources without_bytes
     { storage_uri = "file://" ^ without_bytes; media_type = "text/plain" };
-  List.iter
-    (fun (id, message) ->
-      List.iter
-        (fun path ->
-          let reply = get ~token w path id in
-          status path 404 reply;
-          conforms "GET" path reply;
-          Check.equal path
-            (`String (Protocol.message_text message))
-            (`String (error_of reply)))
-        [ "/resources/{id}"; "/api/resources/{id}" ])
-    [
-      ("res-" ^ Fresh.uuid (), "resource-not-found");
-      (without_bytes, "representation-not-found");
-    ]
+  not_found_each_way "no such resource" w
+    ("res-" ^ Fresh.uuid ())
+    [] "resource-not-found";
+  not_found_each_way "a resource with no bytes" w without_bytes []
+    "representation-not-found"
 
 let every_read =
   [
@@ -640,9 +619,9 @@ let methods_and_paths calls =
        (fun (c : Archivist_standin.call) -> `String (c.meth ^ " " ^ c.path))
        calls)
 
-(* The gateway's reads of a resource's bytes while the Archivist closes the
-   next [hang_ups] connections unanswered. *)
-let read_met_by_hang_ups (w : World.t) hang_ups =
+(* The gateway's reads of a resource's bytes, asked for with [headers],
+   while the Archivist closes the next [hang_ups] connections unanswered. *)
+let read_met_by_hang_ups ?headers (w : World.t) hang_ups =
   let id = "res-" ^ Fresh.uuid () in
   store w id "text/plain";
   let token = World.person w "reader" in
@@ -651,9 +630,9 @@ let read_met_by_hang_ups (w : World.t) hang_ups =
     ~set:(fun () -> w.archivist.mode.hangs_up <- hang_ups)
     ~reset:(fun () -> w.archivist.mode.hangs_up <- 0)
     (fun () ->
-      let reply = read_bytes w token id in
+      let reply = read_bytes ?headers w token id in
       conforms "GET" "/resources/{id}" reply;
-      (reply, methods_and_paths (calls_since w asked), id))
+      (reply, calls_since w asked, id))
 
 let two_reads id =
   let read = `String (Printf.sprintf "GET /resources/%s/content" id) in
@@ -663,7 +642,21 @@ let sent_once_more { world = w; _ } =
   let reply, reads, id = read_met_by_hang_ups w 1 in
   status "a read met by one close" 200 reply;
   Check.that "the bytes are served whole" (reply.text = every_byte);
-  Check.equal "the reads" (two_reads id) reads
+  Check.equal "the reads" (two_reads id) (methods_and_paths reads);
+  let range = "bytes=100-199" in
+  let reply, reads, id =
+    read_met_by_hang_ups ~headers:[ ("range", range) ] w 1
+  in
+  Byte_range.holds "a range met by one close" ~media_type:"text/plain"
+    ~bytes:every_byte
+    (Part (100, 199))
+    reply;
+  Check.equal "the reads of a range" (two_reads id) (methods_and_paths reads);
+  Check.that "each asks for the range"
+    (List.for_all
+       (fun (c : Archivist_standin.call) ->
+         Http.Header.get c.headers "range" = Some range)
+       reads)
 
 let not_again { world = w; _ } =
   let reply, reads, id = read_met_by_hang_ups w 2 in
@@ -671,7 +664,118 @@ let not_again { world = w; _ } =
   Check.equal "its error"
     (`String (Protocol.message_text "content-store-unavailable"))
     (`String (error_of reply));
-  Check.equal "the reads" (two_reads id) reads
+  Check.equal "the reads" (two_reads id) (methods_and_paths reads)
+
+let ranges { world = w; _ } =
+  let id = "res-" ^ Fresh.uuid () in
+  store ~bytes:Byte_range.bytes w id "video/mp4";
+  List.iter
+    (fun (template, read) ->
+      List.iter
+        (fun (why, headers, answer) ->
+          let what = Printf.sprintf "%s: %s" template why in
+          let asked = Dynarray.length w.archivist.calls in
+          let reply = read ~headers [] in
+          conforms "GET" template reply;
+          Byte_range.holds what ~media_type:"video/mp4" ~bytes:Byte_range.bytes
+            answer reply;
+          match calls_since w asked with
+          | [ call ] ->
+              List.iter
+                (fun name ->
+                  Check.that
+                    (Printf.sprintf "%s: the Archivist's %s is as it came" what
+                       name)
+                    (Http.Header.get call.headers name
+                    = List.assoc_opt name headers))
+                [ "range"; "if-range" ]
+          | calls ->
+              failwith
+                (Printf.sprintf "%s: the Archivist was asked %d times" what
+                   (List.length calls)))
+        Byte_range.cases)
+    (ways_to_read w id)
+
+let large_ranges { world = w; _ } =
+  let id = "res-" ^ Fresh.uuid () in
+  let bytes = Lazy.force Byte_range.large in
+  store ~bytes w id "video/mp4";
+  Eio.Fiber.List.iter
+    (fun (template, read) ->
+      Eio.Fiber.List.iter
+        (fun (why, headers, answer) ->
+          let reply = read ~headers [] in
+          conforms "GET" template reply;
+          Byte_range.holds
+            (Printf.sprintf "%s: %s" template why)
+            ~media_type:"video/mp4" ~bytes answer reply)
+        Byte_range.large_cases)
+    (ways_to_read w id)
+
+let refused_whole { world = w; _ } =
+  let id = "res-" ^ Fresh.uuid () in
+  store w id "video/mp4";
+  let headers = [ ("range", "bytes=5000-") ] in
+  not_found_each_way "no such resource" ~headers w
+    ("res-" ^ Fresh.uuid ())
+    [] "resource-not-found";
+  not_found_each_way "a checksum it has none of" ~headers w id
+    [ ("checksum", checksum "other bytes") ]
+    "representation-not-found";
+  let asked = Dynarray.length w.archivist.calls in
+  List.iter
+    (fun template ->
+      let reply =
+        Call.call ~headers (World.origin w) "GET"
+          (Protocol.path_of Gateway "GET" template [ ("id", id) ])
+      in
+      status template 401 reply;
+      conforms "GET" template reply)
+    [ "/resources/{id}"; "/api/resources/{id}" ];
+  Check.equal "the Archivist's calls" (`List [])
+    (paths_called (calls_since w asked))
+
+let range_of_one_content { world = w; _ } =
+  let id = "res-" ^ Fresh.uuid () in
+  let bytes = Byte_range.bytes and media_type = "audio/mpeg" in
+  store ~bytes w id media_type;
+  let headers = [ ("range", "bytes=512-") ]
+  and named = [ ("checksum", checksum bytes) ] in
+  List.iter
+    (fun (template, read) ->
+      Byte_range.holds template ~media_type ~bytes
+        (Part (512, 1023))
+        (read ~headers named))
+    (ways_to_read w id);
+  store w id media_type;
+  not_found_each_way "the content it had" ~headers w id named
+    "representation-not-found"
+
+(* A player that goes to another place leaves the read it was making. *)
+let left_part_way { world = w; _ } =
+  let id = "res-" ^ Fresh.uuid () in
+  store ~bytes:Byte_range.bytes w id "video/mp4";
+  Hashtbl.replace w.archivist.mode.answered_in_part id ();
+  let token = World.person w "reader" in
+  let asked = Dynarray.length w.archivist.calls in
+  Eio.Switch.run (fun sw ->
+      let response, _ =
+        Call.exchange ~sw
+          ~headers:
+            [ ("authorization", "Bearer " ^ token); ("range", "bytes=0-") ]
+          "GET"
+          (World.origin w
+          ^ Protocol.path_of Gateway "GET" "/resources/{id}" [ ("id", id) ])
+      in
+      Check.equal "the status of the read it left" (`Int 206)
+        (`Int (Http.Status.to_int (Http.Response.status response))));
+  match calls_since w asked with
+  | [ call ] ->
+      Run.eventually "the gateway to leave its read of the Archivist" 5.0
+        (fun () -> if call.abandoned () then Some () else None)
+  | calls ->
+      failwith
+        (Printf.sprintf "the Archivist was asked %d times" (List.length calls))
 
 let upload_not_resent { world = w; _ } =
   let token = World.person w "uploader" in
@@ -978,13 +1082,29 @@ let tests implementations =
          person"
         pipe_for_a_worker;
       case
-        "the media alias serves the same bytes to a bearer or to the \
-         resource's media token"
-        media_alias;
-      case
         "a representation is read by its checksum, from the pipe and its media \
          alias, and a checksum the resource has none of is a 404"
         pipe_by_checksum;
+      case
+        "the pipe, and its media alias to a bearer or to the resource's media \
+         token, ask the Archivist for the range they are asked for, as it \
+         came, and answer as it answers: the range, the whole, or a 416 with \
+         how many bytes there are"
+        ranges;
+      case "ranges of a large file, asked for at once, are each served whole"
+        large_ranges;
+      case
+        "what refuses the whole refuses a range of it, though none could be \
+         served: a 401, for which the Archivist is not asked, and a 404"
+        refused_whole;
+      case
+        "a range of the bytes a checksum names is a 404 once the content is \
+         another, not a range of the new"
+        range_of_one_content;
+      case
+        "a read its reader leaves part way is left by the gateway, which reads \
+         no more of the Archivist"
+        left_part_way;
       case
         "the pipe answers 404 for an unknown resource, and for a resource \
          without bytes"
@@ -1000,7 +1120,7 @@ let tests implementations =
         cannot_serve;
       case
         "a read the Archivist closed its connection on, unanswered, is sent \
-         once more, and its answer served"
+         once more, for the range it asked for, and its answer served"
         sent_once_more;
       case
         "a read is sent once more, not again: a second close unanswered is a \

@@ -1,5 +1,18 @@
 open Xynolog_protocol_schema
 
+let content_type : Definitions_gateway.Get_resource_representation.headers =
+  [
+    ( "Content-Type",
+      {
+        description = "The media type the record stores.";
+        schema = Author.schema ~type_:[ String ] ();
+      } );
+  ]
+
+let not_whole =
+  "A read that fails after the first byte closes the connection rather than \
+   end a truncated body as if it were whole."
+
 let v =
   Author.path_item Archivist "get-resource-content"
     {
@@ -11,7 +24,8 @@ let v =
             description =
               "The bytes of the resource's display, or of the representation \
                `checksum` names, streamed, with the media type the record \
-               stores.";
+               stores: the whole, or the range a `Range` asks for \
+               (contract/TRANSPORT-HTTP.md § A range of a resource's bytes).";
             tags = None;
             security = [ [ ("serviceAccount", []) ] ];
             parameters =
@@ -41,38 +55,19 @@ let v =
                            checksum, names none.";
                       schema = Author.schema ~type_:[ String ] ();
                     };
+                  Definitions_gateway.Get_resource_representation.range;
+                  Definitions_gateway.Get_resource_representation.if_range;
                 ];
             request_body = None;
             responses =
               [
                 ( "200",
-                  Inline
-                    {
-                      description =
-                        "The bytes, verbatim. A read that fails after the \
-                         first byte closes the connection rather than end a \
-                         truncated body as if it were whole.";
-                      headers =
-                        Some
-                          [
-                            ( "Content-Type",
-                              {
-                                description =
-                                  "The media type the record stores.";
-                                schema = Author.schema ~type_:[ String ] ();
-                              } );
-                          ];
-                      content =
-                        Some
-                          [
-                            ( "*/*",
-                              {
-                                schema =
-                                  Author.schema ~type_:[ String ] ~format:Binary
-                                    ();
-                              } );
-                          ];
-                    } );
+                  Definitions_gateway.Get_resource_representation.whole
+                    content_type
+                    ("The bytes, verbatim. " ^ not_whole) );
+                ( "206",
+                  Definitions_gateway.Get_resource_representation.(
+                    part content_type (part_description ^ " " ^ not_whole)) );
                 ("401", Ref (Author.file_ref Archivist_unauthorized.v));
                 ( "404",
                   Inline
@@ -98,6 +93,10 @@ let v =
                               } );
                           ];
                     } );
+                ( "416",
+                  Ref
+                    (Author.file_ref Definitions_gateway.Range_not_satisfiable.v)
+                );
                 ( "500",
                   Inline
                     {

@@ -813,6 +813,29 @@ let message_code name =
       failwith
         ("definitions/tables/gateway/messages.ml's " ^ name ^ " states no code")
 
+(* The error [name] a route of the Archivist answers. *)
+let archivist_error name : Tables.Archivist_messages.http_item =
+  match
+    List.find_opt
+      (fun (row : Tables.Archivist_messages.http_item) -> row.name = name)
+      (tables ()).archivist_messages.http
+  with
+  | Some row -> row
+  | None ->
+      failwith
+        ("definitions/tables/archivist/messages.ml states no route error "
+       ^ name)
+
+(* The body it is answered with: its error, filled, and its code. *)
+let archivist_error_body name fill =
+  let row = archivist_error name in
+  `Assoc
+    (("error", `String (fill_template row.error fill))
+    ::
+    (match row.code with
+    | Some code -> [ ("code", `String code) ]
+    | None -> []))
+
 (* A failure the gateway answers on the bus, by its name. *)
 let failure name : Tables.Gateway_messages.failures_item =
   match

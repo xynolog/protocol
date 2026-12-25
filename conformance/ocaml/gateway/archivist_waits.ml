@@ -11,10 +11,11 @@
    with its retry inside it, over a stand-in for its connector
    (consumer-owned Gateway implementation).
 
-   Plane-independent, and slow: the one case waits four waits out side by
-   side, the longest connectSeconds and readSeconds together. The fourth is
-   an upload the Archivist recorded and never answered: its resend, under
-   its key, is answered with the resource it made
+   Plane-independent, and slow: the one case waits five waits out side by
+   side, the longest connectSeconds and readSeconds together, beside two
+   answers that take longer than any of them and keep coming. The last wait
+   is an upload's that the Archivist recorded and never answered: its resend,
+   under its key, is answered with the resource it made
    (definitions/gateway/paths/upload_resource.ml, A key). *)
 
 open Xynolog_conformance
@@ -124,12 +125,13 @@ let rec chunks_end rest =
           String.length rest >= next
           && chunks_end (String.sub rest next (String.length rest - next)))
 
-(* A GET of [path] as fetch makes one, and how its body came: its status,
-   when its head came, and whether its body came "whole" or "cut short" —
-   framed by its Content-Length or its chunks, as fetch reads one. cohttp's
-   reader ends a body cut short as it ends a whole one, so the body is
-   read here as it came, to the end of the connection. *)
-let framed_read origin token path =
+(* A GET of [path] as fetch makes one, with [headers] too, and how its body
+   came: its status, when its head came, and whether its body came "whole",
+   "cut short" or longer than its Content-Length — framed by that or by its
+   chunks, as fetch reads one. cohttp's reader ends each of these as it ends a
+   whole one, so the body is read here as it came, to the end of the
+   connection. *)
+let framed_read origin token ~headers path =
   let uri = Uri.of_string origin in
   let host = Option.get (Uri.host uri) and port = Option.get (Uri.port uri) in
   Eio.Switch.run @@ fun sw ->
@@ -142,9 +144,13 @@ let framed_read origin token path =
        "GET %s HTTP/1.1\r\n\
         Host: %s:%d\r\n\
         Authorization: Bearer %s\r\n\
-        Connection: close\r\n\
+        %sConnection: close\r\n\
         \r\n"
-       path host port token)
+       path host port token
+       (String.concat ""
+          (List.map
+             (fun (name, value) -> Printf.sprintf "%s: %s\r\n" name value)
+             headers)))
     socket;
   let input = Eio.Buf_read.of_flow ~max_size:max_int socket in
   match Wire.Response_io.read input with
@@ -156,23 +162,24 @@ let framed_read origin token path =
         | exception Eio.Io _ -> None
       in
       let headers = Http.Response.headers response in
-      let whole =
+      let whole_if complete = if complete then "whole" else "cut short" in
+      let body =
         match
           ( rest,
             Http.Header.get headers "content-length",
             Http.Header.get headers "transfer-encoding" )
         with
-        | None, _, _ -> false
+        | None, _, _ -> "cut short"
         | Some rest, Some length, _ ->
-            String.length rest >= int_of_string length
+            let past = String.length rest - int_of_string length in
+            if past > 0 then Printf.sprintf "%d bytes longer than it said" past
+            else whole_if (past = 0)
         | Some rest, None, Some coding
           when String.lowercase_ascii (String.trim coding) = "chunked" ->
-            chunks_end rest
-        | Some _, None, _ -> true
+            whole_if (chunks_end rest)
+        | Some _, None, _ -> "whole"
       in
-      ( Http.Status.to_int (Http.Response.status response),
-        headed,
-        if whole then "whole" else "cut short" )
+      (Http.Status.to_int (Http.Response.status response), headed, body)
   | `Eof -> failwith ("GET " ^ path ^ " was closed unanswered")
   | `Invalid why ->
       failwith ("GET " ^ path ^ " was answered what is not HTTP: " ^ why)
@@ -209,18 +216,31 @@ let stops_answering (w : World.t) =
       (Printf.sprintf "the read was sent %d times, not once" (List.length reads))
       (List.length reads = 1)
   in
-  let answered_in_part () =
+  let answered_in_part (what, headers, expected) () =
     let id = "res-" ^ Fresh.uuid () in
     stored id;
     Hashtbl.replace w.archivist.mode.answered_in_part id ();
     let status, headed, body =
-      framed_read (World.origin w) token (bytes_path id)
+      framed_read (World.origin w) token ~headers (bytes_path id)
     in
-    Check.equal "the answer's status" (`Int 200) (`Int status);
-    waited_out "an answer that stopped part way"
-      (Run.now () -. headed)
-      (read ());
-    Check.equal "the body" (`String "cut short") (`String body)
+    Check.equal (what ^ ": its status") (`Int expected) (`Int status);
+    waited_out what (Run.now () -. headed) (read ());
+    Check.equal (what ^ ": its body") (`String "cut short") (`String body)
+  in
+  let answered_slowly (what, headers, expected) () =
+    let id = "res-" ^ Fresh.uuid () in
+    stored id;
+    Hashtbl.replace w.archivist.mode.answered_slowly id (0.75 *. read ());
+    let status, headed, body =
+      framed_read (World.origin w) token ~headers (bytes_path id)
+    in
+    let elapsed = Run.now () -. headed in
+    Check.equal (what ^ ": its status") (`Int expected) (`Int status);
+    Check.equal (what ^ ": its body") (`String "whole") (`String body);
+    Check.that
+      (Printf.sprintf "%s: it came in %g s, not longer than any wait" what
+         elapsed)
+      (elapsed > answer_begins ())
   in
   let upload_never_answered () =
     let storage_uri = "file://uploads/" ^ Fresh.uuid () in
@@ -281,7 +301,12 @@ let stops_answering (w : World.t) =
   Eio.Fiber.all
     [
       never_answered;
-      answered_in_part;
+      answered_in_part ("an answer that stopped part way", [], 200);
+      answered_in_part
+        ("a range that stopped part way", [ ("Range", "bytes=0-") ], 206);
+      answered_slowly ("an answer that keeps coming", [], 200);
+      answered_slowly
+        ("a range that keeps coming", [ ("Range", "bytes=1-") ], 206);
       upload_never_answered;
       recorded_never_answered;
     ]
@@ -293,8 +318,8 @@ let tests implementations =
       case
         ~timeout:((answer_begins () *. 2.0) +. sending +. 30.0)
         "is waited for connectSeconds and readSeconds for a read's answer to \
-         begin, and readSeconds for each next part and for an upload's answer \
-         from its last byte; an upload it recorded and never answered is \
-         answered on its resend under its key"
+         begin, and readSeconds for each next part, however long the whole \
+         takes, and for an upload's answer from its last byte; an upload it \
+         recorded and never answered is answered on its resend under its key"
         stops_answering;
     ]
