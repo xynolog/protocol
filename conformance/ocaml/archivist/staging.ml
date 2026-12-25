@@ -66,21 +66,48 @@ let updated w =
   let content = content_of w uri in
   A.until_indexed w content;
   let second = "second\n" in
-  A.write w uri second;
-  ignore
-    (A.ask editor "yield:update"
-       (`Assoc
-          [
-            ("resourceId", str id);
-            ("storageUri", str uri);
-            ("contentChecksum", str (A.sha256 second));
-            ("byteSize", `Int (String.length second));
-          ])
-      : Yojson.Safe.t);
+  renewed w editor id uri second;
   Run.eventually "the index to hold the new content"
     (A.max_wait w +. 5.0)
     (fun () ->
       if A.git w [ "show"; ":" ^ content ] = second then Some () else None)
+
+(* git takes a path with any of these in it for a pattern, unless it is told
+   otherwise: some versions always, and others once no file has that very
+   name. *)
+let not_a_pattern (w : A.t) =
+  let editor = A.person w "editor" in
+  let matched = "file://patterns/ab.md" in
+  A.write w matched "a person's own\n";
+  let named =
+    List.map
+      (fun name ->
+        let uri = "file://patterns/" ^ name in
+        (A.created w editor.did (fields "Named so" uri) "first\n", uri))
+      [ "a*.md"; "a?.md"; "a[bc].md" ]
+  in
+  let paths = List.map (fun (_, uri) -> content_of w uri) named in
+  let alone when_ =
+    Check.that
+      ("the file that each name would match is not staged, with " ^ when_)
+      (not (List.mem (content_of w matched) (A.indexed w)))
+  in
+  List.iter (A.until_indexed w) paths;
+  alone "the files there";
+  let release = A.hold_git_index w.dirs.root in
+  Fun.protect ~finally:release (fun () ->
+      List.iter
+        (fun (id, uri) ->
+          renewed w editor id uri "second\n";
+          Sys.remove (A.content_path w uri))
+        named);
+  Run.eventually "the index to hold none of the files that are gone"
+    (A.max_wait w +. 5.0)
+    (fun () ->
+      let indexed = A.indexed w in
+      if List.exists (fun path -> List.mem path indexed) paths then None
+      else Some ());
+  alone "the files gone"
 
 let archived w =
   let owner = A.person w "owner" in
@@ -145,18 +172,7 @@ let unsynced (w : A.t) =
   let owner = A.person w "owner" in
   let uri = "file://unstaged/plain.md" in
   let id = A.created w owner.did (fields "Plain" uri) "plain\n" in
-  let edited = "plain, edited\n" in
-  A.write w uri edited;
-  ignore
-    (A.ask owner "yield:update"
-       (`Assoc
-          [
-            ("resourceId", str id);
-            ("storageUri", str uri);
-            ("contentChecksum", str (A.sha256 edited));
-            ("byteSize", `Int (String.length edited));
-          ])
-      : Yojson.Safe.t);
+  renewed w owner id uri "plain, edited\n";
   Check.that "the knowledge base names no branch"
     (Protocol.at (A.ask owner "browse:kb-requested" (`Assoc [])) [ "gitBranch" ]
     = None);
@@ -188,6 +204,10 @@ let tests implementations =
          on disk"
         later_events;
       case "stages new content recorded by yield:update" updated;
+      case
+        "stages a file by its name, and no other that the name would match as \
+         a pattern"
+        not_a_pattern;
       case "unstages nothing for an archive, whatever file the command names"
         archived;
       case "names the branch the tree is on, read when asked" branch;

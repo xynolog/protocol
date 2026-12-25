@@ -85,18 +85,18 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   published; bytes the resource holds answered with the representation that
   holds them, added again, twice at once and stated otherwise; a place that is
   one place however its URI spells it, in the working tree, the index, a
-  directory's listing and `yield:update`; one place by two names, through a
-  link to a directory, and by names that differ in case or in how an accent is
-  written, which are one place only where the disk says so, so that a run on a
-  disk that keeps case apart, as CI's does, holds the second half alone; a
-  link to a file, which is a place of its own; two files sent to one place at
-  once; every file refused, for its role, its media type or its place among
+  directory's listing and `yield:update`, which refuses it by another name;
+  one place by two names, through a link to a directory, and staged by the
+  directory's own; names that differ in case or in how an accent is written,
+  which are one place only where the disk says so: on one that keeps case
+  apart, as CI's does, the case holds that they are two; a link to a file,
+  symbolic or hard, which is a place of its own; two files sent to one place
+  at once; every file refused, for its role, its media type or its place among
   them, by whatever URI the place is named, one that cannot be stored, and one
   whose place somebody's file takes while it is stored; each file read by its
   checksum, and none by that of content it no longer has; the display told by
-  its role and not by where it is in the list,
-  and nothing read in place of one that is not there; new content that is the
-  display's alone; an upload that brings a resource with its further files,
+  its role and not by where it is in the list, and nothing read in place of
+  one that is not there; new content that is the display's alone; an upload that brings a resource with its further files,
   recorded whole, completed when sent again, and refused whole, for two files
   that go to one place by two names among the rest, and for a file somebody
   put at one of its places while it was stored; while one is being refused,
@@ -104,10 +104,12 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   file, and a `yield:create` of it, which records nothing; what is being
   stored when such an upload arrives, which it waits for, and each way a file
   comes into the record after it, which waits for it, wherever the files go;
-  uploads stored and recorded though their caller goes away, and though the
+  one sent again for files its resource lacks, which an addition elsewhere
+  waits for, and which takes out the files it stored when a later one cannot
+  be; uploads stored and recorded though their caller goes away, and though the
   Archivist is told to stop then; and what `yield:moved`,
-  `yield:representation-added` and `yield:representation-removed` written into
-  a log by hand change in the view and the storage-uri index.
+  `yield:representation-added` and `yield:representation-removed` written into a
+  log by hand change in the view and the storage-uri index.
 - **What an act was done with** ([`instrument.ml`](instrument.ml)): what a
   sender says they did it with, recorded on each event the act appends, for
   every command
@@ -117,15 +119,16 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   whatever is done to them after, by a view built again from the log, and by
   each event of the history a reply gives; and refused of an upload, naming
   the setting refused and never its value, a credential's name among them.
-- **An upload sent again** ([`idempotency.ml`](idempotency.ml)): one
-  carrying an `Idempotency-Key` its principal has used makes no new resource.
-  With the same fields and bytes of the display it is answered with the resource the key
-  made, sent again, sent twice at once, carrying a clone token already
+- **An upload sent again** ([`idempotency.ml`](idempotency.ml)): one carrying
+  an `Idempotency-Key` its principal has used makes no new resource. With the
+  same fields and bytes of the display it is answered with the resource the
+  key made, sent again, sent twice at once, carrying a clone token already
   spent, saying what it was made with in another spelling, and after a
   restart; with other bytes or other fields, or said to be made with
   something else, or with something where nothing was said, it is refused 422,
-  and nothing is stored or recorded.
-  Another principal's key of the same text is another key.
+  and nothing is stored or recorded; as a worker's that cites no job it is
+  refused as a first upload is, whatever else differs. Another principal's key
+  of the same text is another key.
 - **Annotations** ([`annotations.ml`](annotations.ml)): an annotation
   assembled, a batch committed once however often it is sent, an annotation
   refused that says who made it or what with, bodies changed,
@@ -193,9 +196,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   `resource`: exported under exactly the keys it lists for the Archivist,
   with `xynolog.kb` the DID of the `site.domain` its tree commits.
 - **Staging** ([`staging.ml`](staging.ml)): what reaches the git index and
-  within what bound, that an archive unstages nothing, the branch, a batch
-  that cannot be staged, and a knowledge base that does not sync git, which
-  runs none.
+  within what bound, a file whose name git could take for a pattern staged
+  alone, that an archive unstages nothing, the branch, a batch that cannot be
+  staged, and a knowledge base that does not sync git, which runs none.
 
 Behaviour ARCHIVIST.md lists as a known defect is not pinned by any case. A
 case the Archivist this suite is held to is known to fail says why, and fails the run once it
@@ -205,7 +208,9 @@ passes.
 
 The implementation and its drivers are built in their owning repository and
 named in an implementation manifest. This suite does not build consumer
-code. `git` and `nats-server` must be on `PATH`. From the repository's root:
+code. `git` and `nats-server` must be on `PATH`, and the disk that has the
+machine's temporary directory must make symbolic links and hard links. From the
+repository's root:
 
 ```bash
 dune build --root conformance/ocaml

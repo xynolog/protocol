@@ -35,7 +35,7 @@ let place_invalid prefix route whose =
 (* The refusal of a place another file has, for a file added to a resource, by
    the route that adds one and by the upload that brings one with a new
    resource. *)
-let place_taken prefix route whose =
+let place_taken prefix route whose ~among =
   {
     name = prefix ^ "-place-taken";
     method_ = Post;
@@ -45,11 +45,10 @@ let place_taken prefix route whose =
     situation =
       whose
       ^ " `storageUri` where another file is, by whatever name of the place: \
-         the storage-uri index has an entry for it; the working tree has \
+         the storage-uri index has an entry for it, or the working tree has \
          something there that is not a file of these bytes, or a file or a \
-         link to nothing where one of its directories would be; or another \
-         file of the same upload is to be there, inside it or around it. \
-         `{uri}` is the URI.";
+         link to nothing where one of its directories would be." ^ among
+      ^ " `{uri}` is the URI.";
     error = "Another file is at this storage URI: {uri}";
   }
 
@@ -657,9 +656,12 @@ let v =
           };
           place_invalid "upload" "/resources"
             "The display's, or a `representation` part's,";
-          place_taken "upload" "/resources" "A `representation` part's";
+          place_taken "upload" "/resources" "A `representation` part's"
+            ~among:
+              " Another file of the same upload that is to be there, inside it \
+               or around it, is such a file too.";
           place_invalid "representation" added "A";
-          place_taken "representation" added "A";
+          place_taken "representation" added "A" ~among:"";
         ];
       logged =
         [

@@ -898,8 +898,11 @@ let restart ?(change = Fun.id) t =
    comes of [f]. *)
 let without_a_rebuild t f =
   let skipping skipped = Edit.set_at [ "skipRebuild" ] (`Bool skipped) in
-  restart ~change:(skipping true) t;
-  Fun.protect ~finally:(fun () -> restart ~change:(skipping false) t) f
+  Fun.protect
+    ~finally:(fun () -> restart ~change:(skipping false) t)
+    (fun () ->
+      restart ~change:(skipping true) t;
+      f ())
 
 (* Kill the Archivist without its shutdown, and start another on the same
    trees. *)

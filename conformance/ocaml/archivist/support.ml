@@ -94,8 +94,30 @@ let scan (w : A.t) name storage_uri content =
 (* A command's payload naming the resource [id] alone. *)
 let on id = `Assoc [ ("resourceId", str id) ]
 
+(* The bytes at [uri], as `yield:update` states them of a resource. *)
+let new_content id uri bytes =
+  `Assoc
+    [
+      ("resourceId", str id);
+      ("storageUri", str uri);
+      ("contentChecksum", str (A.sha256 bytes));
+      ("byteSize", `Int (String.length bytes));
+    ]
+
+(* Put [bytes] at [uri], and tell the Archivist, with the place [spelled] so,
+   that they are the resource's new content. *)
+let renewed ?(spelled = Fun.id) w editor id uri bytes =
+  A.write w uri bytes;
+  ignore
+    (A.ask editor "yield:update" (new_content id (spelled uri) bytes)
+      : Yojson.Safe.t)
+
 (* The storage-uri index's entry for [uri], at which the resource [id] is. *)
 let uri_entry uri id = `Assoc [ ("uri", str uri); ("resourceId", str id) ]
+
+(* The id of every stream the log holds, as the Archivist lists them,
+   sorted. *)
+let streams w = sorted (List.map fst (A.streams w))
 let of_type type_ event = Check.at event [ "type" ] = str type_
 let types_of events = `List (List.map (fun e -> Check.at e [ "type" ]) events)
 

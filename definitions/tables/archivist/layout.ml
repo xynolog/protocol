@@ -10,10 +10,10 @@ let v =
          file's tree, `root` (the working tree), `stateHome` (the state \
          directory) or `anchoredTextDir` (the anchored-text store), and its \
          path in that tree. A path's `{resourceId}` is the resource's id, \
-         `{uriHash}` the SHA-256 of a storage URI's UTF-8 bytes in lowercase \
-         hex, `{contentChecksum}` a content checksum, and its `{shard}` the \
-         two-level shard, `<ab>/<cd>`, of the key the file is filed by (the \
-         resource id, the URI, or the checksum), as \
+         `{uriHash}` the SHA-256 of a storage-uri entry's `uri`, its UTF-8 \
+         bytes, in lowercase hex, `{contentChecksum}` a content checksum, and \
+         its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file \
+         is filed by (the resource id, the entry's `uri`, or the checksum), as \
          definitions/tables/archivist/shard_cases.ml states the arithmetic. A \
          stream is a directory of event files, named by `eventFile`, numbered \
          from `first` in `digits` decimal digits, each holding at most \

@@ -108,8 +108,6 @@ let sketches w =
   strs
     (sorted (Array.to_list (Sys.readdir (A.content_path w "file://sketches"))))
 
-let streams w = strs (sorted (List.map fst (A.streams w)))
-
 (* Make a directory of [name]'s own and, beside it, more names of it: links to
    it, and [name] in capitals, which is a link too where the disk does not take
    the two for one already. Answers what each name is, and the first part of its
@@ -153,6 +151,18 @@ let large letter = String.make (4 * 1024 * 1024) letter
    storing it makes, is there. *)
 let very_large = lazy (String.make (64 * 1024 * 1024) 's')
 
+(* What [upload] is answered, and what [meanwhile] comes to, done once it has
+   made [path], or once it is over. *)
+let once_it_made path upload meanwhile =
+  let over = ref false in
+  Eio.Fiber.pair
+    (fun () -> Fun.protect ~finally:(fun () -> over := true) upload)
+    (fun () ->
+      Run.eventually ~every:0.001 (path ^ " to be made") 10.0 (fun () ->
+          if Sys.file_exists path || !over then Some () else None);
+      meanwhile ())
+
+(* For an upload whose caller has gone. *)
 let until_its_directory w uri =
   let directory = Filename.dirname (A.content_path w uri) in
   Run.eventually ~every:0.001 (directory ^ " to be made") 10.0 (fun () ->
@@ -270,23 +280,46 @@ let placed w =
     other_spellings
 
 let one_entry w =
+  let no_entry uri =
+    Check.that
+      ("there is no storage-uri entry for " ^ uri)
+      (A.storage_uri_entry w uri = None)
+  in
   List.iteri
     (fun index spelled ->
       let id, uri, _ =
         sketch ~spelled w (Printf.sprintf "one-entry-%d" index)
       in
-      at_its_place w id uri picture)
+      at_its_place w id uri picture;
+      no_entry (spelled uri))
     other_spellings;
   (* Another name of its place is no spelling: the entry is by the path of the
      name the record uses. *)
+  let directory, others = by_other_names w "one-entry-a-name" in
   List.iteri
     (fun index (what, other) ->
-      let uri = Printf.sprintf "%s%d.png" other index in
+      let file = Printf.sprintf "%d.png" index in
+      let uri = other ^ file in
       let id =
         A.created w (ada w) (("format", png) :: fields what uri) picture
       in
-      at_its_place w id uri picture)
-    (snd (by_other_names w "one-entry-a-name"))
+      at_its_place w id uri picture;
+      no_entry (directory ^ file))
+    others
+
+(* git takes no path that goes through a link. *)
+let staged_by_its_own_name w =
+  let own, others = by_other_names w "staged-through-a-link" in
+  let linked = List.assoc "through a link" others in
+  let id =
+    A.created w (ada w)
+      (("format", png) :: fields "Through a link" (linked ^ "it.png"))
+      picture
+  in
+  let source = stated (linked ^ "it.drawing") in
+  answered "the file added through the link" source strokes
+    (A.add w (ada w) id source strokes);
+  List.iter (fun name -> staged w (own ^ name)) [ "it.png"; "it.drawing" ]
 
 let listed w =
   let reader = A.person w "reader" in
@@ -457,18 +490,14 @@ let taken_by_another_name w =
          (fun way (by, asked) ->
            let file kind = Printf.sprintf "%s-%d-%d.png" kind index way in
            let there = file "there" and gone = file "gone" in
-           let holder =
-             A.created w (ada w)
-               (("format", png) :: fields "There" (by ^ there))
-               strokes
-           in
-           ignore (holder : string);
-           let holder =
-             A.created w (ada w)
-               (("format", png) :: fields "Gone" (by ^ gone))
-               strokes
-           in
-           ignore (holder : string);
+           List.iter
+             (fun (name, file) ->
+               ignore
+                 (A.created w (ada w)
+                    (("format", png) :: fields name (by ^ file))
+                    strokes
+                   : string))
+             [ ("There", there); ("Gone", gone) ];
            Sys.remove (A.content_path w (by ^ gone));
            [
              (what ^ ", its file there", asked ^ there);
@@ -540,7 +569,7 @@ let named_alike w =
           "upload-place-taken"
           [ ("uri", at ("both" ^ second)) ]
           whole;
-        Check.equal "the streams" before (streams w))
+        Check.equal "the streams" (strs before) (strs (streams w)))
       else (
         answered ("the second, " ^ pair) (stated (at second)) strokes again;
         at_its_place w one (at first) strokes;
@@ -708,14 +737,15 @@ let added_too_late w =
   let id, uri, _ = sketch w "added-too-late" in
   let beside = "file://added-too-late/strokes.drawing" in
   let theirs = "somebody's own drawing" in
+  let source = stated beside and drawn = Lazy.force very_large in
   let reply, is_theirs =
-    Eio.Fiber.pair
-      (fun () -> A.add w (ada w) id (stated beside) (Lazy.force very_large))
-      (fun () ->
-        until_its_directory w beside;
-        put_there w beside theirs)
+    once_it_made
+      (Filename.dirname (A.content_path w beside))
+      (fun () -> A.add w (ada w) id source drawn)
+      (fun () -> put_there w beside theirs)
   in
-  if is_theirs then (
+  if not is_theirs then answered "the addition" source drawn reply
+  else (
     holds_http_error "the addition" "representation-place-taken"
       [ ("uri", beside) ]
       reply;
@@ -781,24 +811,6 @@ let served w =
     [ ("id", nowhere) ]
     (A.content w ~checksum:(A.sha256 strokes) nowhere)
 
-(* The bytes at [uri], as `yield:update` states them of a resource. *)
-let new_content id uri bytes =
-  `Assoc
-    [
-      ("resourceId", str id);
-      ("storageUri", str uri);
-      ("contentChecksum", str (A.sha256 bytes));
-      ("byteSize", `Int (String.length bytes));
-    ]
-
-(* Put [bytes] at [uri], and tell the Archivist, with the place [spelled] so,
-   that they are the resource's new content. *)
-let drawn_again ?(spelled = Fun.id) w editor id uri bytes =
-  A.write w uri bytes;
-  ignore
-    (A.ask editor "yield:update" (new_content id (spelled uri) bytes)
-      : Yojson.Safe.t)
-
 (* New content is the display's: another representation keeps its own, and
    its file is no new content of the resource's. *)
 let updated w =
@@ -810,7 +822,7 @@ let updated w =
     (str (refusal "update-not-the-display" [ ("uri", beside) ]))
     (str (A.refused editor "yield:update" (new_content id beside strokes)));
   let next = picture ^ ", drawn again" in
-  drawn_again w editor id uri next;
+  renewed w editor id uri next;
   Check.equal "the resource's representations"
     (`List
        [
@@ -831,7 +843,7 @@ let range_of_one_content w =
   in
   served "a range of its content" picture;
   let next = picture ^ ", drawn again" in
-  drawn_again w (A.person w "editor") id uri next;
+  renewed w (A.person w "editor") id uri next;
   holds_http_error "a range of the content it had" "content-no-checksum"
     [ ("id", id); ("checksum", A.sha256 picture) ]
     (range_of picture);
@@ -843,7 +855,7 @@ let updated_by_another_spelling w =
   List.iter
     (fun spelled ->
       let next = picture ^ ", drawn again at " ^ spelled uri in
-      drawn_again ~spelled w editor id uri next;
+      renewed ~spelled w editor id uri next;
       Check.equal "the resource's representations"
         (`List [ held (stated ~format:png ~rel:"display" uri) next ])
         (representations w id))
@@ -982,9 +994,7 @@ let stopped_in_hand (w : A.t) =
   A.upload_and_leave w ~further (ada w)
     (("format", png) :: fields "Stopped in hand" uri)
     picture;
-  Run.eventually "the first of its files to be stored" 10.0 (fun () ->
-      if Sys.file_exists (Filename.dirname (A.content_path w uri)) then Some ()
-      else None);
+  until_its_directory w uri;
   let code = Archivist.stop w.archivist in
   A.restart w;
   Check.equal "its exit code" (`Int 0)
@@ -1079,7 +1089,10 @@ let bytes_sent_twice w =
   absent w again;
   Check.equal "the resource's representations"
     (`List [ display uri; held source strokes ])
-    (representations w id)
+    (representations w id);
+  Check.equal "the resource's events"
+    (strs [ "yield:created"; "yield:representation-added" ])
+    (types_of (A.stored w id))
 
 let refused_whole w =
   let _, taken, _ = sketch w "a-place-taken" in
@@ -1232,7 +1245,7 @@ let refused_whole w =
             ],
             [ strokes ] ))
         never_added);
-  Check.equal "the streams" before (streams w);
+  Check.equal "the streams" (strs before) (strs (streams w));
   Check.equal "what is in the directory" there (sketches w);
   List.iter
     (fun (uri, bytes) ->
@@ -1283,7 +1296,7 @@ let refused_by_another_name w =
             ])
         [ (directory, other); (other, directory) ])
     others;
-  Check.equal "the streams" before (streams w);
+  Check.equal "the streams" (strs before) (strs (streams w));
   Check.equal "what is in the directory" (strs [])
     (strs (Array.to_list (Sys.readdir (A.content_path w (directory ^ ".")))));
   absent w "file://one-place-for-two.png"
@@ -1311,27 +1324,13 @@ let many_beside first =
       ( Printf.sprintf "%s/%d.drawing" (Filename.dirname first) index,
         Printf.sprintf "drawing %d" index ))
 
-(* What [upload] is answered, and what [meanwhile] comes to, done once the first
-   of its further files is at [first], or once the upload is answered. *)
-let with_the_first_there w first upload meanwhile =
-  let answered = ref false in
-  Eio.Fiber.pair
-    (fun () ->
-      let reply = upload () in
-      answered := true;
-      reply)
-    (fun () ->
-      Run.eventually ~every:0.001 "the first of its further files" 10.0
-        (fun () ->
-          if Sys.file_exists (A.content_path w first) || !answered then Some ()
-          else None);
-      meanwhile ())
-
-(* Do [meanwhile] while an upload that the record refuses is in hand. *)
+(* Do [meanwhile] while an upload that the record refuses is in hand, the first
+   of its further files at [first]. One that is refused before that is seen has
+   nothing to wait for. *)
 let while_refused w first meanwhile =
   let rest = many_beside first in
   let reply, () =
-    with_the_first_there w first
+    once_it_made (A.content_path w first)
       (fun () -> refused_by_the_record w ((first, strokes) :: rest))
       meanwhile
   in
@@ -1351,7 +1350,7 @@ let taken_meanwhile w =
   let before = streams w in
   let theirs = "somebody's own drawing" in
   let reply, is_theirs =
-    with_the_first_there w first
+    once_it_made (A.content_path w first)
       (fun () ->
         A.upload w
           ~further:(List.map (fun (uri, bytes) -> (stated uri, bytes)) further)
@@ -1360,18 +1359,19 @@ let taken_meanwhile w =
           picture)
       (fun () -> put_there w last theirs)
   in
-  if is_theirs then (
+  if not is_theirs then ignore (A.recorded_id reply : string)
+  else (
     holds_http_error "the upload" "upload-place-taken" [ ("uri", last) ] reply;
     Check.equal "the bytes of the file put there" (str theirs)
       (str (A.read_file (A.content_path w last)));
-    Check.equal "the streams" before (streams w);
+    Check.equal "the streams" (strs before) (strs (streams w));
     List.iter
       (fun (place, _) -> if place <> last then absent w place)
       ((uri, picture) :: further))
 
-(* The file is the other resource's by then, or is stored again for it; and it
-   stays when a second upload brings it, whose place is taken. A new resource's
-   display, which would replace the file, is stored once it is taken out. *)
+(* The other resource's file is stored anew once the refused upload's are taken
+   out, whether it is added, shown or brought. The one that is added stays when a
+   second upload, refused for its place, brings it too. *)
 let refused_beside_another w =
   let id, uri, _ = sketch w "by-another-name" in
   let first, again = by_two_names w "given-to-another" in
@@ -1412,6 +1412,16 @@ let refused_beside_another w =
             picture );
     ]
 
+(* What a command says of [strokes], a file that is at [uri] already. *)
+let already_at uri =
+  [
+    ("name", str "Already there");
+    ("storageUri", str uri);
+    ("contentChecksum", str (A.sha256 strokes));
+    ("byteSize", `Int (String.length strokes));
+    ("format", str drawing);
+  ]
+
 (* The file is the refused upload's alone, so once it is taken out there is none
    to record. *)
 let refused_before_a_command w =
@@ -1420,21 +1430,13 @@ let refused_before_a_command w =
   let before = streams w in
   while_refused w first (fun () ->
       ignore
-        (A.refused editor "yield:create"
-           (`Assoc
-              [
-                ("name", str "Taken out");
-                ("storageUri", str again);
-                ("contentChecksum", str (A.sha256 strokes));
-                ("byteSize", `Int (String.length strokes));
-                ("format", str drawing);
-              ])
-          : string));
-  Check.equal "the streams" before (streams w);
+        (A.refused editor "yield:create" (`Assoc (already_at again)) : string));
+  Check.equal "the streams" (strs before) (strs (streams w));
   List.iter (absent w) [ first; again ]
 
 (* What is storing a file when such an upload arrives has recorded it by the
-   time the upload is answered, wherever its own files go. *)
+   time the upload is answered, wherever its own files go. A file that is in the
+   record before the upload is sent has nothing to say of that. *)
 let waits_for_what_is_at_work w =
   let drawn = Lazy.force very_large in
   let id, _, _ = sketch w "at-work-already" in
@@ -1442,25 +1444,25 @@ let waits_for_what_is_at_work w =
     (fun (name, take) ->
       let stored = Printf.sprintf "file://%s/strokes.drawing" name in
       let uri, beside = places name in
-      let reply, () =
-        Eio.Fiber.pair
+      let reply, recorded =
+        once_it_made
+          (Filename.dirname (A.content_path w stored))
           (fun () -> take stored)
           (fun () ->
-            until_its_directory w stored;
-            let after =
-              A.recorded_id
-                (A.upload w
-                   ~further:[ (stated beside, strokes) ]
-                   (ada w)
-                   (("format", png) :: fields name uri)
-                   picture)
-            in
-            ignore (after : string);
-            Check.that
-              (name ^ ": the file is in the record")
-              (A.storage_uri_entry w stored <> None))
+            ignore
+              (A.recorded_id
+                 (A.upload w
+                    ~further:[ (stated beside, strokes) ]
+                    (ada w)
+                    (("format", png) :: fields name uri)
+                    picture)
+                : string);
+            A.storage_uri_entry w stored <> None)
       in
-      Check.equal (name ^ ": its status") (`Int 200) (`Int reply.Call.status))
+      Check.equal (name ^ ": its status") (`Int 200) (`Int reply.Call.status);
+      Check.that
+        (name ^ ": the file was in the record once the upload was answered")
+        recorded)
     [
       ("after-an-addition", fun uri -> A.add w (ada w) id (stated uri) drawn);
       ( "after-an-upload",
@@ -1469,6 +1471,15 @@ let waits_for_what_is_at_work w =
             (("format", drawing) :: fields "At work already" uri)
             drawn );
     ]
+
+(* Of the files at [uris] that an upload stored and was refused, none is left once
+   [what], sent while it was at work, is answered. *)
+let taken_out w what uris =
+  Check.equal
+    (what ^ ": the refused upload's files, once it is answered")
+    (strs [])
+    (strs
+       (List.filter (fun uri -> Sys.file_exists (A.content_path w uri)) uris))
 
 (* Whatever takes a file into the record once such an upload is at work waits
    for it, wherever its own file goes: when it is answered, the refused upload's
@@ -1482,33 +1493,18 @@ let waited_for_everywhere w =
   (* A file in the working tree already, for a command to take from there. *)
   let there uri =
     A.write w uri strokes;
-    [
-      ("name", str "Elsewhere");
-      ("storageUri", str uri);
-      ("contentChecksum", str (A.sha256 strokes));
-      ("byteSize", `Int (String.length strokes));
-      ("format", str drawing);
-    ]
+    already_at uri
   in
   let created = there "file://sketches/created-elsewhere.drawing" in
   let persisted = there "file://sketches/persisted-elsewhere.drawing" in
   let copied = there "file://sketches/copied-elsewhere.drawing" in
-  let issued =
-    A.ask editor "yield:clone-token-requested"
-      (`Assoc [ ("resourceId", str id) ])
-  in
+  let issued = A.ask editor "yield:clone-token-requested" (on id) in
   List.iter
     (fun (name, take) ->
       let first = Printf.sprintf "file://%s/strokes.drawing" name in
       while_refused w first (fun () ->
           take ();
-          Check.equal
-            (name ^ ": the refused upload's files, once it is answered")
-            (strs [])
-            (strs
-               (List.filter
-                  (fun uri -> Sys.file_exists (A.content_path w uri))
-                  (first :: List.map fst (many_beside first))))))
+          taken_out w name (first :: List.map fst (many_beside first))))
     [
       ( "before-an-addition",
         fun () ->
@@ -1522,9 +1518,22 @@ let waited_for_everywhere w =
                :: fields "Elsewhere" "file://sketches/shown-elsewhere.png")
                picture
               : string) );
+      ( "before-an-upload-with-further-files",
+        fun () ->
+          let brought = "file://sketches/brought-elsewhere.drawing" in
+          ignore
+            (A.recorded_id
+               (A.upload w
+                  ~further:[ (stated brought, strokes) ]
+                  (ada w)
+                  (("format", png)
+                  :: fields "Elsewhere"
+                       "file://sketches/shown-elsewhere-too.png")
+                  picture)
+              : string) );
       ("before-a-create", fun () -> asked "yield:create" created);
       ( "before-an-update",
-        fun () -> drawn_again w editor id shown "the picture again" );
+        fun () -> renewed w editor id shown "the picture again" );
       ( "before-a-clone-persist",
         fun () ->
           asked "yield:clone-persist" (("parentResourceId", str id) :: persisted)
@@ -1534,6 +1543,40 @@ let waited_for_everywhere w =
           asked "yield:clone-create"
             (("token", Check.at issued [ "token" ]) :: copied) );
     ]
+
+(* An upload sent again for files its resource lacks is waited for as well, and
+   takes out those it has stored when a later one cannot be. *)
+let refused_when_sent_again w =
+  let uri, _ = places "refused-when-sent-again" in
+  let other, _, elsewhere = sketch w "added-elsewhere" in
+  let first = "file://sent-again/strokes.drawing" in
+  (* In a directory that is not there, only storing it shows that its name is
+     too long. *)
+  let unstorable = "file://sent-again-later/" ^ String.make 300 'x' in
+  let further = (first, strokes) :: many_beside first in
+  let key = Fresh.uuid () in
+  let upload further =
+    A.upload w ~key
+      ~further:(List.map (fun (uri, bytes) -> (stated uri, bytes)) further)
+      (ada w)
+      (("format", png) :: fields "Sent again" uri)
+      picture
+  in
+  let id = A.recorded_id (upload []) in
+  let reply, () =
+    once_it_made (A.content_path w first)
+      (fun () -> upload (further @ [ (unstorable, "others") ]))
+      (fun () ->
+        answered "the addition" (stated elsewhere) strokes
+          (A.add w (ada w) other (stated elsewhere) strokes);
+        taken_out w "an addition elsewhere" (List.map fst further))
+  in
+  naming
+    ~status:(http_status "upload-refused")
+    "the upload sent again" unstorable reply;
+  List.iter (fun (uri, _) -> absent w uri) further;
+  Check.equal "the resource's events" (strs [ "yield:created" ])
+    (types_of (A.stored w id))
 
 let cloned w =
   let source, _, beside = sketch w "cloned" in
@@ -1631,7 +1674,7 @@ let told_by_its_role w =
     (representations w id);
   reads w id "with no checksum" png picture;
   let next = picture ^ ", drawn again" in
-  drawn_again w editor id uri next;
+  renewed w editor id uri next;
   Check.equal "the representations, the display given new content"
     (`List
        [
@@ -1639,7 +1682,7 @@ let told_by_its_role w =
        ])
     (representations w id);
   reads w id "the new content" png next;
-  drawn_again w editor id uri strokes;
+  renewed w editor id uri strokes;
   reads w id "the checksum the display and the source have"
     ~checksum:(A.sha256 strokes) png strokes
 
@@ -1738,6 +1781,10 @@ let tests implementations =
          spells it"
         one_entry;
       case
+        "sent through a link to its directory, as the display may be too, is \
+         staged by the directory's own name"
+        staged_by_its_own_name;
+      case
         "is tracked in its directory's listing, the display or another, \
          however its URI spells its place"
         listed;
@@ -1791,7 +1838,8 @@ let tests implementations =
         range_of_one_content;
       case
         "that is the display is given new content at its place, however the \
-         command's URI spells it"
+         command's URI spells it, and is refused it by another name of that \
+         place"
         updated_by_another_spelling;
       case
         "is the display by its role, wherever it is among them, and with none \
@@ -1853,4 +1901,8 @@ let tests implementations =
           "is waited for until it is refused and its files are taken out, by \
            whatever takes a file into the record, wherever that file goes"
           waited_for_everywhere;
+        case
+          "sent again is waited for too, and takes out the files it stored \
+           when a later one cannot be"
+          refused_when_sent_again;
       ]
