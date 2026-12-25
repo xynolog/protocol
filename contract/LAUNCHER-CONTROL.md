@@ -124,8 +124,9 @@ checks that a path named here exists.
   root explicitly, as identity's methods do, and switch one worker on or off
   there. A worker somebody adds is off at each knowledge base that has started
   before. A worker that is off has its account there locked, not deleted, so it
-  is the same worker in the record when it is switched on again. No answer
-  holds a worker's key or a provider's.
+  is the same worker in the record when it is switched on again. At an issuer
+  somebody else runs, that is theirs to do. No answer holds a worker's key or a
+  provider's.
   *Held by `definitions/tables/control/request_cases.ml` for the params; for
   what is done, by no case.*
 

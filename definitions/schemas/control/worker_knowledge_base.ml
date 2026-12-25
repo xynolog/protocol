@@ -22,7 +22,8 @@ let v =
                ~description:
                  "Whether the worker is switched on there. Where it is not, \
                   its account there is locked, so it signs in to nothing and \
-                  reads nothing. For a knowledge base that has never started, \
+                  reads nothing; at an issuer somebody else runs, that is \
+                  theirs to do. For a knowledge base that has never started, \
                   it is what its first start will do: local, and each worker \
                   this machine provides whose every provider the knowledge \
                   base's own document names, are on."

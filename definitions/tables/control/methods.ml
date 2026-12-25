@@ -252,8 +252,10 @@ let v =
               "Switch a worker off for one local knowledge base: xynolog \
                worker kb remove. It stops working there and its account there \
                is locked, at once where that stack runs, and otherwise before \
-               its next start lets anybody in. Switched on again, it is the \
-               same worker in the record.";
+               its next start lets anybody in. At an issuer somebody else \
+               runs, its account is theirs to lock, and a warning in the \
+               progress says so. Switched on again, it is the same worker in \
+               the record.";
           };
           {
             name = "logs.follow";
