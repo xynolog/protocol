@@ -5446,7 +5446,14 @@ let v =
                               ("callId", `String "call-1");
                               ("tool", `String "match_search");
                               ( "arguments",
-                                `Assoc [ ("query", `String "the river") ] );
+                                `Assoc
+                                  [
+                                    ("query", `String "the river");
+                                    ("limit", `Int 5);
+                                    ("exact", `Bool false);
+                                    ("types", `List [ `String "Place" ]);
+                                    ("within", `Assoc [ ("shelf", `Null) ]);
+                                  ] );
                             ];
                         ] );
                     ("said", `String "I will look for the river.");

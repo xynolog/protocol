@@ -23,6 +23,7 @@ let v =
        ~description:
          "A value within a tool call's arguments: any JSON, with no member, at \
           any depth, under a name a credential goes by."
+       ~type_:[ Object; Array; String; Number; Boolean; Null ]
        ~property_names:member_name
        ~additional_properties:(Author.schema ~ref_:itself ())
        ~items:(Author.schema ~ref_:itself ())
