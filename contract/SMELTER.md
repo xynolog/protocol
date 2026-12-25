@@ -143,8 +143,7 @@ Archivist.
   `GET /resources/{id}/annotations`: their number follows the document's, so
   they are no bus read.
   *Held by `images/packages/rust/service/tests/archivist.rs` and `smelter/follow/tests/smelter.rs`.*
-- **It answers one command,** `smelt:rebuild-anchors` ([Rebuild](#rebuild)),
-  **and emits one signal,** `smelt:settled`
+- **It answers no command, and emits one signal,** `smelt:settled`
   ([What it decides](#what-it-decides)).
   *Held by `smelter/follow/tests/smelter.rs`.*
 - **It writes the vector index, and the anchored-text store through the
@@ -286,14 +285,14 @@ indexed is the display, whatever other representations the resource holds.
 - **An event whose payload is not its event's is refused:** it is logged,
   taken as nothing and counted, and the resource's later events are applied.
   *Held by `smelter/follow/tests/smelter.rs`; that such an event is logged is held by no case.*
-- **The work a start plans, and a rebuild's, takes its turn among a
-  resource's events as an event does.** So it never puts back what a later
+- **The work a start plans takes its turn among a resource's events as an
+  event does.** So it never puts back what a later
   event changed. Taking out an annotation's point takes its turn among the
   events of the resource the point says the annotation is on.
   *Held by `smelter/follow/tests/properties.rs` and `smelter/follow/tests/smelter.rs`.*
 - **No more PDFs are worked on at once than its document states**
-  (`pdfsAtOnce`), whatever asks for them: an event, the work a start plans or
-  a rebuild. A PDF's turn lasts from reading its bytes to writing its points
+  (`pdfsAtOnce`), whatever asks for them: an event or the work a start plans.
+  A PDF's turn lasts from reading its bytes to writing its points
   or its anchored text. Deriving a scanned document's text holds a page's
   pixels and an OCR process, so how many fit at once is a matter of the
   memory a Smelter is given: the launcher writes the number its knowledge
@@ -506,11 +505,10 @@ asked again; and how many times a start asks again.
 ## Boot
 
 A Smelter starts in this order: it reads its settings; signs in; asks the
-knowledge base which it is, on a stream that names no command; reaches its
+knowledge base which it is, on a stream that names no event; reaches its
 embedding provider and its vector database; holds the index to what it makes
 one by, and forgets its cursors where it made the index again; opens its
-stream, which names every event of the record and the command it answers,
-and follows the record; opens its health port. Once it follows the record and
+stream, which names every event of the record, and follows the record; opens its health port. Once it follows the record and
 its stream is open, it sweeps the record, and a resource no cursor names is
 started by a reconcile.
 
@@ -519,13 +517,9 @@ started by a reconcile.
   (`browse:kb-requested`, which the Archivist answers from the committed
   `.xynolog/config.yaml`), and asks again while nothing answers there
   (`bus.peer-unavailable`), as it asks again for a page of the catalog. It
-  asks on a stream of its own, which names that request's replies and not
-  the command it answers (`smelt:rebuild-anchors`), and closes it before it
-  reaches its vector database. A command reaches every stream that names its
-  channel, and fails at once only where it reaches none
-  ([TRANSPORT-HTTP.md § POST /bus/emit](./TRANSPORT-HTTP.md#post-busemit)):
-  no command reaches a Smelter before it can answer one, and one sent while
-  it starts fails as one sent where no Smelter runs. Where the answer names
+  asks on a stream of its own, which names that request's replies and no
+  event of the record, and closes it before it reaches its vector database.
+  Where the answer names
   another domain than its settings do, it refuses to start, naming both
   knowledge bases by their DIDs; where it is a failure, it refuses to start
   saying what failed. Either way it exits with a status other than 0 having
@@ -658,28 +652,6 @@ in prose.
   came.
   *Held by `smelter/follow/tests/smelter.rs`, `smelter/follow/tests/reconcile_cases.rs`, `smelter/boot` and `smelter/reconcile`.*
 
-## Rebuild
-
-- **`smelt:rebuild-anchors` naming a resource derives that resource's
-  anchored text where the store has no entry for its bytes; naming none, that
-  of every resource of the catalog whose text has places on a page.** A
-  document that is declined is done, and its decline is what is stored. A
-  resource named that has no such text is done, with nothing derived.
-  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
-- **Nothing is deleted first, and an entry that is there is kept.** So a
-  rebuild that fails part way has lost nothing. *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
-- **Nothing is embedded, and the index is not touched.**
-  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
-- **Rebuilds are done one at a time, and never while the work of reconcile
-  is being done:** of a rebuild and a reconcile, the one whose work is ready
-  first is done first, and the other waits.
-  *Held by `smelter/follow/tests/smelter.rs`.*
-- **It answers `smelt:rebuild-anchors-ok` when every resource was done, and
-  `smelt:rebuild-anchors-failed`, saying how many of how many were not,
-  otherwise,** in the words of `rebuild-incomplete` in
-  [`definitions/tables/smelter/messages.ml`](../definitions/tables/smelter/messages.ml). The ones that could be done are done.
-  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
-
 ## Health
 
 The answer is a [`SmelterHealth`](../definitions/schemas/smelter/smelter_health.ml).
@@ -733,8 +705,7 @@ every resource had a cursor at its start.
   ([`definitions/tables/smelter/applied.ml`](../definitions/tables/smelter/applied.ml)), and not refused.
   An event taken as nothing is not counted.
   *Held by `smelter/follow/tests/smelter.rs`, and by `smelter/boot` for a Smelter that was delivered nothing.*
-- **The work of reconcile and of a rebuild is not counted among the events
-  processed.**
+- **The work of reconcile is not counted among the events processed.**
   *Held by `smelter/follow/tests/smelter.rs`, `smelter/boot` and `smelter/reconcile`.*
 - **`reconcile` is how far the latest reconcile has got:** a `phase`
   (`pending`, `running`, `done` or `failed`), with the pass's `summary` when

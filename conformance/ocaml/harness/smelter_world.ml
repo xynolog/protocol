@@ -9,8 +9,7 @@
 
    Cases meet the Smelter where the rest of Xynolog does: in the index it
    writes and in the anchored-text store, each read here by the suite's own
-   hand; on the bus, where it signals what it has decided and answers a
-   rebuild; at its health port; at its provider; and in what it writes to its
+   hand; on the bus, where it signals what it has decided; at its health port; at its provider; and in what it writes to its
    output. Nothing is recorded but through the Archivist, as people record:
    the Smelter is given the events the record gives it, and reads the bytes
    the Archivist serves. *)
@@ -461,19 +460,6 @@ let unsettled ?(nth = 1) ?(within = 3.0) t resource_id =
         watch ()
   in
   watch ()
-
-(* ── What it is asked ───────────────────────────────────────────────── *)
-
-(* Ask the Smelter to derive anchored text again, of one resource or of
-   every one, as a service asks: its answer. *)
-let rebuild_anchors ?resource_id t =
-  Archivist_world.request ~timeout:60.0
-    (Archivist_world.sidecar t.kb "rebuild-anchors")
-    "smelt:rebuild-anchors"
-    (`Assoc
-       (match resource_id with
-       | Some id -> [ ("resourceId", `String id) ]
-       | None -> []))
 
 (* ── The index ──────────────────────────────────────────────────────── *)
 

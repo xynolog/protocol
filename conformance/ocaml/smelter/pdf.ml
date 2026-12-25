@@ -1,8 +1,7 @@
 (* What a Smelter does with a PDF (SMELTER.md § A PDF's text,
-   § The anchored-text store, § Rebuild): what it stores of the text it
+   § The anchored-text store): what it stores of the text it
    derives and of where each word is on a page, what the Archivist then
-   serves from that store, and what it does when it is asked to derive
-   anchored text again. With it, what it signals of a PDF it has decided on,
+   serves from that store. With it, what it signals of a PDF it has decided on,
    one it indexed and one it declined (§ What it decides). And that it reads
    a scan by OCR: the one document here that is a file, the scan the
    extraction table holds beside its cases (heldBeside.legibleScan), of which
@@ -27,15 +26,10 @@ let to_int = Yojson.Safe.Util.to_int
 
 module Extraction = Xynolog_protocol.Tables.Smelter_extraction_cases
 
-(* How many PDFs the cases have recorded so far. A rebuild that names no
-   resource works through every one of them, whatever was decided of it. *)
-let recorded = ref 0
-
 (* Record bytes as a PDF, and wait for what the Smelter decides of them: its
    id, the checksum of its bytes, and the decision. *)
 let recorded_pdf (w : W.t) bytes =
   let id = W.created w bytes pdf in
-  incr recorded;
   (id, sha256 bytes, W.settled w id)
 
 (* What the store holds for bytes of [checksum], which is to be their
@@ -96,14 +90,6 @@ let indexed_text (w : W.t) resource_id =
 
 let contains what text word =
   Check.that (Printf.sprintf "%s holds %s" what word) (mentions word text)
-
-(* Hold a rebuild's answer to be [ok], on [channel]. *)
-let answered ok channel (answer : Archivist_world.answer) =
-  Check.equal "the rebuild's answer"
-    (`Assoc [ ("ok", `Bool ok); ("channel", str channel) ])
-    (`Assoc [ ("ok", `Bool answer.ok); ("channel", str answer.channel) ])
-
-let rebuilt = answered true "smelt:rebuild-anchors-ok"
 
 let stamp (w : W.t) =
   match W.anchored_stamp w with
@@ -254,65 +240,6 @@ let declined_as reason bytes (w : W.t) =
     (`Assoc [ ("kind", str "declined"); ("declined", str reason) ])
     (Archivist_world.anchored_text w.kb id)
 
-let rebuild_named (w : W.t) =
-  let id, checksum, _ =
-    recorded_pdf w (Pdf.of_pages [ [ "A dipper bobs on a wet stone" ] ])
-  in
-  let entry = stored_text w checksum in
-  let points = Qdrant.points_of ~vectors:true w.index "resources" id in
-  Check.that "it has points" (points <> []);
-  W.lose_anchored_entry w checksum;
-  let before = Ollama_embed.mark w.provider in
-  rebuilt (W.rebuild_anchors ~resource_id:id w);
-  Check.equal "the store's entry" entry (entry_of w checksum);
-  Check.equal "how many requests the provider was given" (`Int 0)
-    (`Int (List.length (Ollama_embed.since w.provider before)));
-  (* The index is not touched: the same points, by their ids, their payloads
-     and their vectors. *)
-  Check.equal "its points" (`List points)
-    (`List (Qdrant.points_of ~vectors:true w.index "resources" id))
-
-let deletes_nothing_first (w : W.t) =
-  let id, checksum, _ =
-    recorded_pdf w (Pdf.of_pages [ [ "A snipe drums over the fen" ] ])
-  in
-  let entry = stored_text w checksum in
-  rebuilt (W.rebuild_anchors ~resource_id:id w);
-  Check.equal "the store's entry" entry (entry_of w checksum)
-
-let rebuild_all (w : W.t) =
-  let _, first, _ =
-    recorded_pdf w (Pdf.of_pages [ [ "A curlew calls across the saltmarsh" ] ])
-  in
-  let _, second, _ =
-    recorded_pdf w (Pdf.of_pages [ [ "A lapwing tumbles over the furrows" ] ])
-  in
-  let decoded =
-    "A text that is decoded from its bytes has no places on a page.\n"
-  in
-  let text = W.created w decoded plain in
-  ignore (W.settled w text : Yojson.Safe.t);
-  let entries = `List [ stored_text w first; stored_text w second ] in
-  let points = Qdrant.points_of ~vectors:true w.index "resources" text in
-  Check.that "the text has points" (points <> []);
-  W.lose_anchored_entry w first;
-  W.lose_anchored_entry w second;
-  let before = Ollama_embed.mark w.provider in
-  (* It works through every PDF the knowledge base holds, the earlier cases'
-     too, the scan among them, which is read by OCR again. Deriving a
-     declined one again comes to its decline: an outcome, and no failure. *)
-  rebuilt (W.rebuild_anchors w);
-  Check.equal "the store's entries" entries
-    (`List [ entry_of w first; entry_of w second ]);
-  Check.equal "how many requests the provider was given" (`Int 0)
-    (`Int (List.length (Ollama_embed.since w.provider before)));
-  (* The text resource is as it was: no entry under the checksum of its
-     bytes, and the points it had. *)
-  Check.equal "the store's entry for the text" `Null
-    (entry_of w (sha256 decoded));
-  Check.equal "the text's points" (`List points)
-    (`List (Qdrant.points_of ~vectors:true w.index "resources" text))
-
 let entry_unwritable (w : W.t) =
   let bytes = Pdf.of_pages [ [ "A wren sings from the bracken" ] ] in
   let checksum = sha256 bytes in
@@ -323,10 +250,7 @@ let entry_unwritable (w : W.t) =
   in
   Archivist_world.write_file in_the_way "";
   Fun.protect
-    ~finally:(fun () ->
-      (* Left in the way, it would fail every later rebuild of this
-         resource's anchored text. *)
-      Sys.remove in_the_way)
+    ~finally:(fun () -> Sys.remove in_the_way)
     (fun () ->
       let id, _, decided = recorded_pdf w bytes in
       Check.equal "the decision" (decision id checksum "indexed") decided;
@@ -334,38 +258,6 @@ let entry_unwritable (w : W.t) =
       (* The entry was not written some other way: the case was of an entry
          that could not be. *)
       Check.equal "the store's entry" `Null (entry_of w checksum))
-
-(* The last case of the file. It leaves the knowledge base holding a PDF
-   whose bytes cannot be read, and every rebuild that names no resource
-   would fail on it from here on. *)
-let rebuild_incomplete (w : W.t) =
-  let done_id, done_checksum, _ =
-    recorded_pdf w (Pdf.of_pages [ [ "A dunlin probes the mudflat" ] ])
-  in
-  let undone, undone_checksum, _ =
-    recorded_pdf w (Pdf.of_pages [ [ "A redshank pipes on the strand" ] ])
-  in
-  ignore done_id;
-  let restored = stored_text w done_checksum in
-  let kept = stored_text w undone_checksum in
-  W.lose_anchored_entry w done_checksum;
-  Sys.remove (W.content_file w undone);
-  let answer = W.rebuild_anchors w in
-  answered false "smelt:rebuild-anchors-failed" answer;
-  (* One resource, of every PDF the knowledge base holds: the message says both
-     numbers, as definitions/tables/smelter/messages.ml's rebuild-incomplete
-     says it. *)
-  Check.equal "the rebuild's message"
-    (str
-       (refusal "rebuild-incomplete"
-          [ ("failed", "1"); ("total", string_of_int !recorded) ]))
-    (Check.at answer.payload [ "message" ]);
-  Check.equal "the store's entry of the one done" restored
-    (entry_of w done_checksum);
-  (* Nothing was deleted first, so the entry of the one that could not be
-     derived again is not lost. *)
-  Check.equal "the store's entry of the one not done" kept
-    (entry_of w undone_checksum)
 
 let tests implementations =
   in_world implementations "pdf"
@@ -402,24 +294,6 @@ let tests implementations =
         "declines bytes that are no PDF, recorded as one, as corrupt: it is \
          skipped, has no points, and the decline is what is stored and served"
         (declined_as "corrupt" not_a_pdf);
-      Case.case
-        "derives a resource's anchored text again when a rebuild names it: the \
-         lost entry is back, nothing is embedded, and its points are the ones \
-         it had"
-        rebuild_named;
-      Case.case
-        "deletes nothing before it derives again: an entry that is there when \
-         a rebuild is asked for is there after it"
-        deletes_nothing_first;
-      Case.case
-        "derives the anchored text of every PDF again when a rebuild names \
-         none, and gives a resource whose text has no places on a page no \
-         entry"
-        rebuild_all;
       Case.case "indexes a PDF although its entry cannot be written"
         entry_unwritable;
-      Case.case
-        "answers a rebuild that could not do every resource with how many of \
-         how many it could not, having done the rest and lost no entry"
-        rebuild_incomplete;
     ]

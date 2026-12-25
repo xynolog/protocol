@@ -5,28 +5,12 @@ let v =
   Author.table "smelter" "messages" ~stamp
     {
       comment =
-        "The words of the Smelter's refusals and of the messages it logs that \
-         a reader of its output relies on (SMELTER.md), word for word. A \
-         text's `{name}` is filled as the row's `situation` says, and nothing \
-         else in it varies. `refusals` is each refusal of an operation, the \
-         `message` of its failure. `logged` is each message the Smelter logs, \
-         at its `level`, with the facts named in `fields`, each of the form \
-         given, and the facts named in `carries` beside them.";
-      refusals =
-        [
-          {
-            name = "rebuild-incomplete";
-            operation = "smelt:rebuild-anchors";
-            situation =
-              "A rebuild of anchored text that could not do every resource it \
-               set out to (SMELTER.md § Rebuild): `{failed}` is how many it \
-               could not do, and `{total}` how many it set out to do, each in \
-               decimal digits.";
-            message =
-              "{failed} of {total} resources failed to re-anchor: see the \
-               Smelter's log";
-          };
-        ];
+        "The words of the messages the Smelter logs that a reader of its \
+         output relies on (SMELTER.md), word for word. A text's `{name}` is \
+         filled as the row's `situation` says, and nothing else in it varies. \
+         `logged` is each message the Smelter logs, at its `level`, with the \
+         facts named in `fields`, each of the form given, and the facts named \
+         in `carries` beside them.";
       logged =
         [
           {

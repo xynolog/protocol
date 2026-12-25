@@ -168,18 +168,6 @@ let logged name =
         ("definitions/tables/smelter/messages.ml states no logged message "
        ^ name)
 
-(* The refusal [name] of definitions/tables/smelter/messages.ml, filled. *)
-let refusal name fill =
-  match
-    List.find_opt
-      (fun (r : M.refusals_item) -> r.name = name)
-      (messages ()).refusals
-  with
-  | Some row -> Protocol.fill_template row.message fill
-  | None ->
-      failwith
-        ("definitions/tables/smelter/messages.ml states no refusal " ^ name)
-
 (* The facts of a line of a Smelter's output that logs [row]'s message: the
    JSON object written after it. None for a line that logs another. *)
 let facts_of (row : M.logged_item) line =

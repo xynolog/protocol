@@ -52,7 +52,6 @@ let v =
            String_literal "match:resources-requested";
            String_literal "match:limits-requested";
            String_literal "weave:rebuild";
-           String_literal "smelt:rebuild-anchors";
            String_literal "yield:create";
            String_literal "yield:clone-persist";
            String_literal "yield:update";

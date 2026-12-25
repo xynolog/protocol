@@ -682,9 +682,6 @@ let v =
               );
               ("UserId", Author.ref Definitions_schemas.User_id.v);
               ("UserResponse", Author.ref Definitions_schemas.User_response.v);
-              ( "SmeltRebuildAnchorsCommand",
-                Author.ref Definitions_schemas.Smelt_rebuild_anchors_command.v
-              );
               ( "WeaveRebuildCommand",
                 Author.ref Definitions_schemas.Weave_rebuild_command.v );
               ( "YieldCloneCreateCommand",

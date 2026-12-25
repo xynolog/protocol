@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 421
+let classified_on_the_model = 420
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3478,23 +3478,6 @@ let () =
              };
          }))
     "/http/0/route: PUT /events is no operation of the Archivist's API";
-  refuses ~why:"has the Smelter refuse an operation it does not answer"
-    "smelter/messages.json"
-    (tables (fun (t : Tables.t) ->
-         {
-           t with
-           smelter_messages =
-             {
-               t.smelter_messages with
-               refusals =
-                 nth 0
-                   (fun (r : Tables.Smelter_messages.refusals_item) ->
-                     { r with operation = "job:create" })
-                   t.smelter_messages.refusals;
-             };
-         }))
-    "/refusals/0/operation: job:create is no operation the registry says the \
-     Smelter answers";
   refuses ~why:"has the worker log a message every service logs"
     "worker/messages.json"
     (worker_messages (fun w ->

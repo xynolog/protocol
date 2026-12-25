@@ -36,8 +36,7 @@ minted from it, whose claims are what
 [`definitions/tables/vectors/token_cases.ml`](../../../definitions/tables/vectors/token_cases.ml)
 states.
 
-Every text a case holds is Protocol's: what a Smelter logs and the words of
-a refused rebuild from
+Every text a case holds is Protocol's: what a Smelter logs from
 [`definitions/tables/smelter/messages.ml`](../../../definitions/tables/smelter/messages.ml), the
 words of a refused document from
 [`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml)
@@ -143,10 +142,8 @@ case about what happens while the reconcile runs starts the Smelter to
   indexed from it; that a scan whose pixels are words is read by OCR, and every
   point made from it marked as read from pixels; that what deriving came to is
   stored under the checksum of the bytes, a decline too, and is what the
-  Archivist then serves; that a resource is indexed though its entry cannot be
-  written; and the rebuild command, naming a resource and naming none: what it
-  derives, that it embeds nothing and deletes nothing, and what it answers when
-  it could not do every resource.
+  Archivist then serves; and that a resource is indexed though its entry cannot
+  be written.
 - **Starting after things changed** ([`reconcile.ml`](reconcile.ml)): an
   index and an anchored-text store that were cleared, points taken out,
   bytes and entity types changed, an entry lost, a resource archived,
