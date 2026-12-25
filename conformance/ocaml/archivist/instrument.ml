@@ -335,15 +335,7 @@ let shown_by_what_it_made (w : A.t) =
   let update what bytes sent shown =
     A.write w uri bytes;
     ignore
-      (A.ask grace "yield:update"
-         (sent
-            (`Assoc
-               [
-                 ("resourceId", str id);
-                 ("storageUri", str uri);
-                 ("contentChecksum", str (A.sha256 bytes));
-                 ("byteSize", `Int (String.length bytes));
-               ]))
+      (A.ask grace "yield:update" (sent (new_content id uri bytes))
         : Yojson.Safe.t);
     made_with_each w id what (Some by_hand) [ shown; Some by_export; None ]
   in
@@ -412,8 +404,7 @@ let refused_forms () =
 let refused (w : A.t) =
   let ada = World.person_did w.world "ada" in
   let id = A.created w ada (fields "Held" "file://refused/held.md") text in
-  let streams () = strs (sorted (List.map fst (A.streams w))) in
-  let before = streams () in
+  let before = streams w in
   let elsewhere = "file://refused/elsewhere.md"
   and beside = "file://refused/beside.txt" in
   let ways =
@@ -447,7 +438,7 @@ let refused (w : A.t) =
           Instruments.holds_refusal what refused error)
         (refused_forms ()))
     ways;
-  Check.equal "the streams" before (streams ());
+  Check.equal "the streams" (strs before) (strs (streams w));
   Check.equal "the resource's events" (strs [ "yield:created" ])
     (types_of (A.stored w id));
   List.iter

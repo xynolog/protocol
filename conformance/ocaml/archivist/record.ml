@@ -467,15 +467,7 @@ let held_in_a_hidden_place (w : A.t) =
   let held = A.stream_lines w id in
   Check.equal "new content for it"
     (str (refusal "storage-uri-hidden" [ ("uri", hidden) ]))
-    (str
-       (A.refused owner "yield:update"
-          (`Assoc
-             [
-               ("resourceId", str id);
-               ("storageUri", str hidden);
-               ("contentChecksum", str (A.sha256 text));
-               ("byteSize", `Int (String.length text));
-             ])));
+    (str (A.refused owner "yield:update" (new_content id hidden text)));
   Check.equal "the resource's stream"
     (`List (List.map str held))
     (`List (List.map str (A.stream_lines w id)))
