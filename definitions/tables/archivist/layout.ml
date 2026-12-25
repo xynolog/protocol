@@ -10,20 +10,26 @@ let v =
          file's tree, `root` (the working tree), `stateHome` (the state \
          directory) or `anchoredTextDir` (the anchored-text store), and its \
          path in that tree. A path's `{resourceId}` is the resource's id, \
-         `{didHash}` the SHA-256 of a principal's DID, and `{uriHash}` of a \
-         storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase \
-         hex, `{contentChecksum}` a content checksum, and its `{shard}` the \
-         two-level shard, `<ab>/<cd>`, of the key the file is filed by (the \
-         resource id, the DID, the entry's `uri`, or the checksum), as \
+         `{conversationId}` the conversation's, `{didHash}` the SHA-256 of a \
+         principal's DID, and `{uriHash}` of a storage-uri entry's `uri`, each \
+         of its UTF-8 bytes and in lowercase hex, `{contentChecksum}` a \
+         content checksum, and its `{shard}` the two-level shard, `<ab>/<cd>`, \
+         of the key the file is filed by (the resource id, the conversation's, \
+         the DID, the entry's `uri`, or the checksum), as \
          definitions/tables/archivist/shard_cases.ml states the arithmetic. \
          `streams` is each kind of stream: its `name`, whose `{resourceId}` is \
-         the resource's id and whose `{principalDid}` is the principal's DID, \
-         as it is spelled, and its directory, at `path`. A stream is a \
-         directory of event files, named by `eventFile`, numbered from `first` \
-         in `digits` decimal digits, each holding at most `maxEvents` events, \
-         the next event opening the next file; each line of one is a stored \
-         event, compact JSON ended by a single newline, as `storedEvent` names \
-         it. A resource's view is JSON indented by two spaces, as \
+         the resource's id, whose `{principalDid}` is the principal's DID, as \
+         it is spelled, and whose `{conversationId}` is the conversation's id, \
+         and its directory, at `path`. A stream is the event files of its \
+         directory, named by `eventFile`, numbered from `first` in `digits` \
+         decimal digits, each holding at most `maxEvents` events, the next \
+         event opening the next file; each line of one is a stored event, \
+         compact JSON ended by a single newline, as `storedEvent` names it. A \
+         conversation's directory also holds its messages' files, and no other \
+         stream's holds anything else. `chosenFiles` is where the file of a \
+         resource is when the Archivist chooses its place: a `message`'s, \
+         filed by its conversation's id, and a `givenText`'s, which is not \
+         sharded. A resource's view is JSON indented by two spaces, as \
          `view.schema` names it, and so is each of `projections`, what the \
          vocabulary's stream and the principals' add up to, as its `schema` \
          names it, and each entry of the storage-uri index, as \
@@ -47,6 +53,26 @@ let v =
               name = "principals/{principalDid}";
               tree = Root;
               path = ".xynolog/principals/{shard}/{didHash}";
+            };
+          conversation =
+            {
+              name = "conversations/{conversationId}";
+              tree = Root;
+              path = ".xynolog/conversations/{shard}/{conversationId}";
+            };
+        };
+      chosen_files =
+        {
+          message =
+            {
+              tree = Root;
+              path =
+                ".xynolog/conversations/{shard}/{conversationId}/{resourceId}";
+            };
+          given_text =
+            {
+              tree = Root;
+              path = ".xynolog/conversations/given/{contentChecksum}";
             };
         };
       event_file =

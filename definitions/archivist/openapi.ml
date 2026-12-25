@@ -67,6 +67,8 @@ let v =
           ("/events/vocabulary", Author.file_ref Get_vocabulary_events.v);
           ( "/events/principals/{principalDid}",
             Author.file_ref Get_principal_events.v );
+          ( "/events/conversations/{conversationId}",
+            Author.file_ref Get_conversation_events.v );
           ("/resources", Author.file_ref Store_resource.v);
           ("/resources/{id}/content", Author.file_ref Get_resource_content.v);
           ( "/resources/{id}/representations",
@@ -76,6 +78,12 @@ let v =
             Author.file_ref Get_resource_annotations.v );
           ( "/resources/{id}/anchored-text",
             Author.file_ref Resource_anchored_text.v );
+          ("/conversations/{conversationId}", Author.file_ref Get_conversation.v);
+          ( "/conversations/{conversationId}/turns/{turnId}",
+            Author.file_ref Store_message.v );
+          ( "/conversations/{conversationId}/runs/{runId}",
+            Author.file_ref Get_conversation_run.v );
+          ("/conversations/given", Author.file_ref Store_given_text.v);
           ( "/anchored-text/entries",
             Author.file_ref List_anchored_text_entries.v );
           ( "/resources/{id}/anchored-text/stored",
@@ -152,6 +160,16 @@ let v =
                 Author.ref Definitions_schemas.Resource_upload.v );
               ( "StoredEventResponse",
                 Author.ref Definitions_schemas.Stored_event_response.v );
+              ("TurnId", Author.ref Definitions_schemas.Turn_id.v);
+              ("RunId", Author.ref Definitions_schemas.Run_id.v);
+              ("MessageUpload", Author.ref Definitions_schemas.Message_upload.v);
+              ( "GivenTextUpload",
+                Author.ref Definitions_schemas.Given_text_upload.v );
+              ( "ConversationRunDetail",
+                Author.ref Definitions_schemas.Conversation_run_detail.v );
+              ( "ConversationId",
+                Author.ref Definitions_schemas.Conversation_id.v );
+              ("Conversation", Author.ref Definitions_schemas.Conversation.v);
             ];
         };
     }

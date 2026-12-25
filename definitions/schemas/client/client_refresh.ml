@@ -43,6 +43,8 @@ let v =
                                       String_literal "annotation";
                                       String_literal "filters";
                                       String_literal "resource-filters";
+                                      String_literal "conversation";
+                                      String_literal "conversation-run";
                                     ]
                                   () );
                               ( "asks",
@@ -111,6 +113,8 @@ let v =
                                       String_literal "annotation";
                                       String_literal "filters";
                                       String_literal "resource-filters";
+                                      String_literal "conversation";
+                                      String_literal "conversation-run";
                                     ]
                                   () );
                               ( "reads",
@@ -203,7 +207,7 @@ let v =
                                 Author.schema
                                   ~description:
                                     "Where in the event a subject row finds \
-                                     the resource and the annotation it names."
+                                     what it names."
                                   ~type_:[ Object ]
                                   ~properties:
                                     [
@@ -219,6 +223,28 @@ let v =
                                             "^[a-z][A-Za-z]*(\\.[a-z][A-Za-z]*)*$"
                                           () );
                                       ( "annotation",
+                                        Author.schema
+                                          ~description:
+                                            "A way into the event's payload: \
+                                             the names of the members it \
+                                             passes through and of its own, \
+                                             joined by dots."
+                                          ~type_:[ String ]
+                                          ~pattern:
+                                            "^[a-z][A-Za-z]*(\\.[a-z][A-Za-z]*)*$"
+                                          () );
+                                      ( "conversation",
+                                        Author.schema
+                                          ~description:
+                                            "A way into the event's payload: \
+                                             the names of the members it \
+                                             passes through and of its own, \
+                                             joined by dots."
+                                          ~type_:[ String ]
+                                          ~pattern:
+                                            "^[a-z][A-Za-z]*(\\.[a-z][A-Za-z]*)*$"
+                                          () );
+                                      ( "run",
                                         Author.schema
                                           ~description:
                                             "A way into the event's payload: \

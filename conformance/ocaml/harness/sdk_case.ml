@@ -1071,23 +1071,27 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
       let answer = object_ "answer" in
       Hashtbl.replace archivist.anchored_texts (text "resource") (fun () ->
           answer)
+  | Conversation ->
+      allowed [ "conversation"; "answer" ];
+      Hashtbl.replace archivist.conversations (text "conversation")
+        (object_ "answer")
+  | Conversation_run ->
+      allowed [ "conversation"; "run"; "answer" ];
+      Hashtbl.replace archivist.runs
+        (text "conversation", text "run")
+        (object_ "answer")
   | Uploaded -> (
       allowed [ "resource"; "fields"; "bytes"; "representations" ];
-      match
-        Dynarray.find_opt
-          (fun (u : Archivist_standin.upload) ->
-            u.resource_id = text "resource")
-          archivist.uploads
-      with
+      match Archivist_standin.recorded_upload archivist (text "resource") with
       | None -> failf "the Archivist recorded no upload as %s" (text "resource")
-      | Some upload ->
-          (match fields_difference run.bindings args upload.fields with
+      | Some (fields, file, recorded, strays, principal) ->
+          (match fields_difference run.bindings args fields with
           | Some difference -> failf "the upload's fields differ: %s" difference
           | None -> ());
-          nothing_stray "the upload" upload.strays;
-          if upload.file <> Base64.decode_exn (text "bytes") then
+          nothing_stray "the upload" strays;
+          if file <> Base64.decode_exn (text "bytes") then
             failf "the upload's bytes differ: the Archivist stored %d bytes"
-              (String.length upload.file);
+              (String.length file);
           let further =
             match List.assoc_opt "representations" args with
             | None -> []
@@ -1101,17 +1105,17 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
                   files
             | Some _ -> failwith "backend uploaded's representations are a list"
           in
-          if upload.further <> further then
+          if recorded <> further then
             failf
               "the upload's further files differ: the Archivist stored [%s], \
                each its bytes' length"
               (String.concat ","
                  (List.map
                     (fun bytes -> string_of_int (String.length bytes))
-                    upload.further));
-          if upload.principal <> run.client then
+                    recorded));
+          if principal <> run.client then
             failf "the upload was recorded for %s, not the client (%s)"
-              upload.principal run.client)
+              principal run.client)
   | Added ->
       allowed [ "resource"; "fields"; "bytes" ];
       let sent =
@@ -1880,8 +1884,20 @@ let step run (step : Conformance.conformance_step) =
          a cancellation signalled too soon is told once, and would otherwise
          pass for the one a later step expects. *)
       if run.layer = Worker then nothing_unreported run ~when_
-  | Observe { observe = { query; resource; annotation; search; filters }; as_ }
-    ->
+  | Observe
+      {
+        observe =
+          {
+            query;
+            resource;
+            annotation;
+            conversation;
+            run = of_run;
+            search;
+            filters;
+          };
+        as_;
+      } ->
       let query =
         `Assoc
           (("query", `String query)
@@ -1890,6 +1906,8 @@ let step run (step : Conformance.conformance_step) =
                [
                  ("resource", resource);
                  ("annotation", annotation);
+                 ("conversation", conversation);
+                 ("run", of_run);
                  ("search", search);
                  ("filters", filters);
                ])
@@ -2365,6 +2383,9 @@ let run_case world command (case : Corpus.case) =
   List.iter
     (fun name -> bind name (`String ("ann-" ^ Fresh.uuid ())))
     [ "a1"; "a2" ];
+  List.iter
+    (fun name -> bind name (`String ("conv-" ^ Fresh.uuid ())))
+    [ "c1"; "c2" ];
   bind "resourceScopedChannels"
     (`List
        (List.map

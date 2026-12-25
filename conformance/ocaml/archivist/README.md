@@ -183,6 +183,25 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   for, with the worker as who made them, whatever it says of itself in an
   upload, and every refusal of a write that cites no job or the wrong one, or
   whose annotation names who made it.
+- **Conversations** ([`conversations.ml`](conversations.ml)): a message, a
+  tool call and an answer recorded as they happen, each text a resource at its
+  place, with the id
+  [`definitions/tables/archivist/conversation_file_cases.ml`](../../../definitions/tables/archivist/conversation_file_cases.ml)
+  gives it; two turns after one, and two that come after none; a turn that is
+  a resource already there; one text given to a model in two conversations,
+  which is one resource; every turn, run and call that does not follow from
+  what the conversation holds, refused with nothing recorded; a message and a
+  given text stored over whatever is at their places, an empty file and one cut
+  short among them; a conversation's id refused for a capital; a message sent
+  again, twice at once, with its file changed by hand and after a crash
+  between its resource and its turn, recorded once, and another under its ids
+  refused; a command sent again likewise; new content refused to a message and
+  to a given text; what a resource was made as, which no upload, command or
+  copy says; a conversation, a run and the list as their streams add up to
+  them, before a restart and after one; the resources listed without those
+  made for conversations, and those alone; and a conversation's stream
+  followed by position, published once for each event, and staged with its
+  messages.
 - **The record read by position** ([`events.ml`](events.ml)): a stream's
   events from a sequence number on, a page at a time, across the files it is
   kept in, each answer with the sequence number of the stream's last event;

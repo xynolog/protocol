@@ -110,8 +110,10 @@ Archivist.
   and a failed one stopping its resource's log until the next sweep. It
   follows the resources' logs and no others (`follows` in
   [`definitions/tables/smelter/applied.ml`](../definitions/tables/smelter/applied.ml)):
-  nothing in the vocabulary's log or a principal's changes what either
-  store is made of. Its cursors are kept in the file its document names,
+  nothing in the vocabulary's log, a principal's or a conversation's changes
+  what either store is made of. A message of a conversation, and a text a
+  model was given, are resources, and are indexed as any other is, from their
+  own logs. Its cursors are kept in the file its document names,
   each by its log's name.
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **The events of the record that do something are those

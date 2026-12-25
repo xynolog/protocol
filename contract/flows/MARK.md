@@ -4,6 +4,8 @@ Mark says something about a passage or a region: a highlight, a comment, an asse
 
 Every mark is a [W3C Web Annotation](../W3C-WEB-ANNOTATION.md). A person and an AI agent produce the same annotation through the same operation, and the record tells them apart only by who it is attributed to.
 
+Mark also records what a [conversation](YIELD.md#conversations) is called, which is no annotation.
+
 ## Operations
 
 | SDK method | Returns | On the wire | Answered by |
@@ -12,13 +14,14 @@ Every mark is a [W3C Web Annotation](../W3C-WEB-ANNOTATION.md). A person and an 
 | `mark.delete` | nothing | `mark:delete` | the archivist |
 | `mark.archive`, `mark.unarchive` | nothing | `mark:archive`, `mark:unarchive` | the archivist |
 | `mark.updateEntityTypes` | nothing | `mark:update-entity-types` | the archivist |
+| `mark.nameConversation` | nothing | `mark:name-conversation` | the archivist |
 | `mark.delegate` | a delegation: the job's events, then its completion | `job:create`, with job type `mark` | the dispatcher admits it; a worker runs it |
 
 A worker commits what it detected with `mark:commit`, one request carrying a batch of annotations and the job they were made for.
 
 ## What it records
 
-Each of these is appended to the event log and delivered to the clients viewing that resource:
+Each of these is appended to the event log. Each is delivered to the clients viewing its resource, and a conversation's name to everyone:
 
 | Event | Records |
 |---|---|
@@ -27,6 +30,7 @@ Each of these is appended to the event log and delivered to the clients viewing 
 | `mark:body-updated` | An annotation's body changed, by a list of add, remove and replace operations. The delivered event carries the annotation as it stands |
 | `mark:entity-tag-added`, `mark:entity-tag-removed` | A resource gained or lost an entity type |
 | `mark:archived`, `mark:unarchived` | A resource was archived or restored |
+| `mark:conversation-named` | A conversation was named, in place of any name it had |
 
 ## Motivations
 
@@ -59,6 +63,8 @@ An annotation's `motivation` says why it was made, and decides its body:
 **Body updates apply in the order the log received them.** The semantics of each operation under concurrency are in [Bind](BIND.md#concurrent-updates).
 
 **Entity types on a resource are a diff.** `mark.updateEntityTypes` is given the current set and the wanted set, and the difference is recorded as individual added and removed events. It classifies a resource with types the vocabulary already has; adding a type to the vocabulary is [Frame](FRAME.md).
+
+**A conversation has a title before it has a name.** Until it is named it is called what its first turn's message is. The name it has already is not recorded again.
 
 **Delegation is a job.** `mark.delegate` has no channel of its own. Progress and the outcome arrive on the job channels, matched by the job's id, and the annotations arrive as `mark:added` like any others. See [Jobs](../JOBS.md).
 

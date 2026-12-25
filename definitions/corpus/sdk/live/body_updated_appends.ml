@@ -123,6 +123,8 @@ let v =
                   query = "annotations";
                   resource = Some (`Assoc [ ("$var", `String "r1") ]);
                   annotation = None;
+                  conversation = None;
+                  run = None;
                   search = None;
                   filters = None;
                 };

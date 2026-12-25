@@ -17,6 +17,7 @@ let suite : Xynolog_conformance.Suite.t =
             Boot.tests;
             Record.tests;
             Repair.tests;
+            Conversations.tests;
             Telemetry.tests;
             Environment.tests;
           ]);

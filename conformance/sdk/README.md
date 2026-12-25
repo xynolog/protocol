@@ -161,6 +161,10 @@ before it. Frames and failures are sequences: every one, in order.
 | `graph` | `resource` | the description the gateway answered |
 | `annotations` | `resource` | the annotations the gateway answered |
 | `anchored-text` | `resource` | what the gateway answered |
+| `put-message` | `conversation`, `turn`, `name`, `format`, `bytes` (base64), and any of `priorTurnId`, `runId`, `instrument` | `{"resourceId": "..."}` |
+| `put-given-text` | `madeAs`, `bytes` (base64) | `{"resourceId": "..."}` |
+| `conversation` | `conversation` | the conversation the gateway answered |
+| `conversation-run` | `conversation`, `run` | the run the gateway answered |
 | `health`, `status`, `current-user`, `protected-resource-metadata` | | what the gateway answered |
 | `media-token` | `resource` | what the gateway answered |
 | `sync` | | `null`, after everything the transport reported before it |
@@ -199,6 +203,8 @@ closed client for something. Its operations:
 A `query` names what is observed: `{"query": "resource", "resource": id}`, and
 likewise `annotations`, `events`; `annotation` with `resource` and
 `annotation`; `referencedBy` with `resource` and optional `filters`;
+`conversations` with optional `filters`; `conversation` with `conversation`;
+`conversationRun` with `conversation` and `run`;
 `resources` with optional `filters`; `matchedResources` with `search` and
 optional `filters`; `entityTypes`; `tagSchemas`; `engines`. Each is a query of
 definitions/tables/client/refresh.ml, by its name there. An observer of
@@ -368,6 +374,7 @@ The suite binds these before a case begins:
 | `participantRoles` | the roles its token carries, which the gateway stamps on what it emits (`_roles`) |
 | `r1`, `r2`, `r3` | three resource ids no other case uses, in name order |
 | `a1`, `a2` | two annotation ids no other case uses |
+| `c1`, `c2` | two conversation ids no other case uses |
 | `resourceScopedChannels` | the channels a resource's scope carries, from the registry |
 
 `open` is given the proxy as its `baseUrl`, and `token` when the step names
@@ -385,7 +392,9 @@ no other.
 | `description` | `resource`, `graph` | the Archivist holds this description of the resource |
 | `annotations` | `resource`, `annotations` | the Archivist holds these annotations of the resource |
 | `anchored-text` | `resource`, `answer` | the Archivist answers this for the resource's anchored text |
-| `uploaded` | `resource`, `fields`, `bytes`, `representations` | the Archivist recorded this upload, for the case's principal. `fields` is a value the step expects: each field's text, by its name. `representations` is the bytes of each of the resource's further files, in order; without it, the upload brought none. A field said twice, or a file the route does not take, fails the step |
+| `conversation` | `conversation`, `answer` | the Archivist answers this for the conversation |
+| `conversation-run` | `conversation`, `run`, `answer` | the Archivist answers this for the conversation's run |
+| `uploaded` | `resource`, `fields`, `bytes`, `representations` | the Archivist recorded this upload, of a resource, a message or a text a model is given, for the case's principal. `fields` is a value the step expects: each field's text, by its name. `representations` is the bytes of each of the resource's further files, in order; without it, the upload brought none. A field said twice, or a file the route does not take, fails the step |
 | `added` | `resource`, `fields`, `bytes` | the Archivist added this file to the resource, and no other, for the case's principal, and was sent it with these fields and bytes each time. `fields` is as for `uploaded`, and so is what fails the step |
 | `refuse` | `wire`, `status`, `retryAfter`, `headers` (any other header the refusal declares, such as a 401's `WWW-Authenticate`), `body`, `times` | the proxy answers the next `times` such requests itself, as the spec lets a gateway answer |
 | `unanswered` | `wire`, `times` | the proxy reads the next `times` such requests whole and closes each one's connection with nothing written |
@@ -412,7 +421,7 @@ says what each event on the bus, and the reopening of a dropped stream, does
 to a client's cache. [refresh_cases.ml](../ocaml/sdk/refresh_cases.ml)
 builds a live case from each row, named `refresh-<trigger>`, and the suite
 runs them beside the cases in `live/`. Each has a client observe every live query the table
-names, on two resources; causes the row's trigger; and expects exactly what
+names, on two resources and two conversations; causes the row's trigger; and expects exactly what
 the row says: a request for each query it refetches, of the keys it reaches,
 the written value where it writes, `bus.not-found` where it removes, and
 nothing else. A row is held by being built: a trigger the builder cannot

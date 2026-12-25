@@ -10,6 +10,13 @@ let v =
          [
            ("archived", Author.schema ~type_:[ Boolean ] ());
            ("entityType", Author.schema ~type_:[ String ] ());
+           ( "madeForConversation",
+             Author.schema
+               ~description:
+                 "True for the resources that were made for a conversation \
+                  alone, its messages and the texts models were given, and \
+                  false for all the others. Absent for every resource."
+               ~type_:[ Boolean ] () );
            ( "offset",
              Author.schema
                ~description:

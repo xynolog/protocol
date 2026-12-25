@@ -1,6 +1,52 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Weaver_fold_cases
 
+(* An event of the conversation c-1, as the bus carries it. *)
+let recorded n type_ payload =
+  `Assoc
+    [
+      ("id", `String (Printf.sprintf "evt-%d" n));
+      ("type", `String type_);
+      ("timestamp", `String (Printf.sprintf "2020-03-04T05:06:0%d.000Z" n));
+      ("userId", `String "did:web:example.org:users:ada");
+      ("version", `Int 1);
+      ("payload", `Assoc (("conversationId", `String "c-1") :: payload));
+      ("metadata", `Assoc [ ("sequenceNumber", `Int n) ]);
+    ]
+
+let asking =
+  `Assoc
+    [
+      ("@type", `String "Person");
+      ("@id", `String "did:web:example.org:users:ada");
+    ]
+
+let resource_at id =
+  `Assoc
+    [ ("resourceId", `String id); ("contentChecksum", `String "sha256:abc") ]
+
+let turn ?after ?run n turn_id ~says =
+  let optional name =
+    Option.fold ~none:[] ~some:(fun v -> [ (name, `String v) ])
+  in
+  recorded n "yield:turn-added"
+    ((("turnId", `String turn_id) :: optional "priorTurnId" after)
+    @ optional "runId" run
+    @ [ ("message", resource_at says) ])
+
+let run n run_id ~answers ~given =
+  recorded n "conversation:run-started"
+    [
+      ("runId", `String run_id);
+      ("answersTurnId", `String answers);
+      ("shownFromTurnId", `String "t-1");
+      ("given", `List (List.map resource_at given));
+    ]
+
+let held ?after turn_id ~says :
+    Xynolog_protocol.Tables.Weaver_fold_cases.turns_item =
+  { turn_id; prior_turn_id = after; resource_id = says }
+
 let v =
   Author.table "weaver" "fold-cases" ~stamp
     {
@@ -12,24 +58,26 @@ let v =
          order they are delivered, each as the bus carries a recorded event (a \
          StoredEventResponse, with the payload the bus registry names for its \
          channel): an event that appears twice is delivered twice. `graph` is \
-         what the graph then holds, as a store answers it: its `resources` and \
+         what the graph then holds, as a store answers it: its `resources`, \
          its `annotations` (each as the graph's annotation codec says the \
-         graph holds it, which is not all a view holds). Resources, \
-         annotations and a resource's entity types are sets: no order of \
-         theirs is stated. `applied` is, for each resource, the last event of \
-         its log the Weaver has taken, which it also signals on \
-         `weave:applied`: a Weaver follows the record \
-         (contract/TRANSPORT-CONTRACT.md § What repairs a passing frame), and \
-         an event the graph cannot take as recorded is taken as nothing. \
-         `refused` is how many such events there were, where there are any. \
-         The graph says what the record says: a resource's date and an updated \
-         annotation's `modified` are the moments their events were recorded, \
-         who a thing is by is who its event records, and what an annotation \
-         was made with is what its event states beside its sender, so that a \
-         check of the graph against the record's views finds nothing to repair \
-         in a graph the fold has just built. What a rebuild, a catch-up and a \
-         reconcile do are not here: they are the service's, and its suite's. \
-         Add a case here before changing an implementation.";
+         graph holds it, which is not all a view holds) and its \
+         `conversations` (each as definitions/tables/graph/store_cases.ml's \
+         `conversationRead` answers it). Resources, annotations, \
+         conversations, a resource's entity types, and a conversation's turns \
+         and the texts given in it are sets: no order of theirs is stated. \
+         `applied` is, for each resource, the last event of its log the Weaver \
+         has taken, which it also signals on `weave:applied`: a Weaver follows \
+         the record (contract/TRANSPORT-CONTRACT.md § What repairs a passing \
+         frame), and an event the graph cannot take as recorded is taken as \
+         nothing. `refused` is how many such events there were, where there \
+         are any. The graph says what the record says: a resource's date and \
+         an updated annotation's `modified` are the moments their events were \
+         recorded, who a thing is by is who its event records, and what an \
+         annotation was made with is what its event states beside its sender, \
+         so that a check of the graph against the record's views finds nothing \
+         to repair in a graph the fold has just built. What a rebuild, a \
+         catch-up and a reconcile do are not here: they are the service's, and \
+         its suite's. Add a case here before changing an implementation.";
       cases =
         [
           {
@@ -149,6 +197,7 @@ let v =
                       ];
                   ];
                 annotations = [];
+                conversations = [];
               };
             applied = [ ("res-1", 1) ];
             refused = None;
@@ -259,6 +308,7 @@ let v =
                       ];
                   ];
                 annotations = [];
+                conversations = [];
               };
             applied = [ ("res-1", 1) ];
             refused = None;
@@ -369,6 +419,7 @@ let v =
                       ];
                   ];
                 annotations = [];
+                conversations = [];
               };
             applied = [ ("res-1", 4) ];
             refused = None;
@@ -577,6 +628,7 @@ let v =
                             ] );
                       ];
                   ];
+                conversations = [];
               };
             applied = [ ("res-1", 2) ];
             refused = None;
@@ -759,6 +811,7 @@ let v =
                             ] );
                       ];
                   ];
+                conversations = [];
               };
             applied = [ ("res-1", 2) ];
             refused = None;
@@ -921,6 +974,7 @@ let v =
                         ("created", `String "2020-03-04T05:06:30.000Z");
                       ];
                   ];
+                conversations = [];
               };
             applied = [ ("res-1", 2) ];
             refused = None;
@@ -1024,6 +1078,7 @@ let v =
                       ];
                   ];
                 annotations = [];
+                conversations = [];
               };
             applied = [ ("res-1", 2) ];
             refused = Some 1;
@@ -1228,6 +1283,7 @@ let v =
                         ("created", `String "2020-03-04T05:06:30.000Z");
                       ];
                   ];
+                conversations = [];
               };
             applied = [ ("res-1", 4) ];
             refused = Some 1;
@@ -1412,6 +1468,7 @@ let v =
                         ("created", `String "2020-03-04T05:06:30.000Z");
                       ];
                   ];
+                conversations = [];
               };
             applied = [ ("res-1", 5) ];
             refused = None;
@@ -1650,6 +1707,7 @@ let v =
                         );
                       ];
                   ];
+                conversations = [];
               };
             applied = [ ("res-1", 3); ("res-2", 1) ];
             refused = None;
@@ -1921,6 +1979,7 @@ let v =
                         ("modified", `String "2021-06-07T08:09:11.000Z");
                       ];
                   ];
+                conversations = [];
               };
             applied = [ ("res-1", 4); ("res-2", 1) ];
             refused = None;
@@ -2250,6 +2309,7 @@ let v =
                         ("modified", `String "2021-06-07T08:09:10.000Z");
                       ];
                   ];
+                conversations = [];
               };
             applied = [ ("res-1", 3); ("res-2", 1); ("res-3", 1) ];
             refused = None;
@@ -2585,6 +2645,7 @@ let v =
                         ("modified", `String "2021-06-07T08:09:11.000Z");
                       ];
                   ];
+                conversations = [];
               };
             applied = [ ("res-1", 4); ("res-2", 1); ("res-3", 1) ];
             refused = None;
@@ -2945,6 +3006,7 @@ let v =
                         ("modified", `String "2021-06-07T08:09:12.000Z");
                       ];
                   ];
+                conversations = [];
               };
             applied = [ ("res-1", 5); ("res-2", 1); ("res-3", 1) ];
             refused = None;
@@ -3206,6 +3268,7 @@ let v =
                         ("modified", `String "2020-03-05T00:00:06.000Z");
                       ];
                   ];
+                conversations = [];
               };
             applied = [ ("res-a", 6) ];
             refused = None;
@@ -3386,6 +3449,7 @@ let v =
                         ("modified", `String "2021-06-07T08:09:10.000Z");
                       ];
                   ];
+                conversations = [];
               };
             applied = [ ("res-1", 3) ];
             refused = None;
@@ -3520,6 +3584,7 @@ let v =
                       ];
                   ];
                 annotations = [];
+                conversations = [];
               };
             applied = [ ("res-1", 6) ];
             refused = None;
@@ -3729,6 +3794,7 @@ let v =
                             ] );
                       ];
                   ];
+                conversations = [];
               };
             applied = [ ("res-1", 2); ("res-2", 1) ];
             refused = None;
@@ -3877,8 +3943,168 @@ let v =
                             ] );
                       ];
                   ];
+                conversations = [];
               };
             applied = [ ("res-1", 2) ];
+            refused = None;
+          };
+          {
+            why =
+              "a conversation is in the graph as its log records it, dated \
+               when its first turn was: each turn after the one it names, two \
+               after one as two branches, with its message, which need not \
+               have reached the graph; and each text a model was given, once \
+               however many runs were given it. What a run called, how it \
+               ended and what the conversation is named are the record's to \
+               answer, and not the graph's";
+            history =
+              [
+                turn 1 "t-1" ~says:"res-asked";
+                run 2 "r-1" ~answers:"t-1" ~given:[ "res-text"; "res-tools" ];
+                recorded 3 "conversation:tools-called"
+                  [
+                    ("runId", `String "r-1");
+                    ( "calls",
+                      `List
+                        [
+                          `Assoc
+                            [
+                              ("callId", `String "k-1");
+                              ("tool", `String "browse_resource");
+                              ("arguments", `Assoc [ ("id", `String "res-1") ]);
+                            ];
+                        ] );
+                  ];
+                turn 4 "t-2" ~after:"t-1" ~run:"r-1" ~says:"res-answered";
+                run 5 "r-2" ~answers:"t-1" ~given:[ "res-text" ];
+                turn 6 "t-3" ~after:"t-1" ~run:"r-2" ~says:"res-otherwise";
+                recorded 7 "mark:conversation-named"
+                  [ ("name", `String "Of rivers") ];
+              ];
+            graph =
+              {
+                resources = [];
+                annotations = [];
+                conversations =
+                  [
+                    {
+                      conversation_id = "c-1";
+                      created = "2020-03-04T05:06:01.000Z";
+                      turns =
+                        [
+                          held "t-1" ~says:"res-asked";
+                          held "t-2" ~after:"t-1" ~says:"res-answered";
+                          held "t-3" ~after:"t-1" ~says:"res-otherwise";
+                        ];
+                      given = [ "res-text"; "res-tools" ];
+                    };
+                  ];
+              };
+            applied = [];
+            refused = None;
+          };
+          {
+            why =
+              "a turn that reaches the graph before the resource that is its \
+               message ends the same: the resource is held once its own event \
+               is taken, and says what it was made as";
+            history =
+              [
+                turn 1 "t-1" ~says:"res-asked";
+                `Assoc
+                  [
+                    ("id", `String "evt-9");
+                    ("type", `String "yield:created");
+                    ("timestamp", `String "2020-03-04T05:06:00.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-asked");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("name", `String "Which rivers meet here?");
+                          ("format", `String "text/markdown");
+                          ("contentChecksum", `String "sha256:abc");
+                          ("madeAs", `String "message");
+                          ("creator", asking);
+                          ("generator", asking);
+                          ("wasAttributedTo", `List [ asking ]);
+                          ("storageUri", `String "file:///kb/res-asked");
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
+                  ];
+              ];
+            graph =
+              {
+                resources =
+                  [
+                    `Assoc
+                      [
+                        ("@context", `String "https://schema.org/");
+                        ("@id", `String "res-asked");
+                        ("name", `String "Which rivers meet here?");
+                        ("entityTypes", `List []);
+                        ( "representations",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("mediaType", `String "text/markdown");
+                                  ("checksum", `String "sha256:abc");
+                                  ("rel", `String "display");
+                                  ("storageUri", `String "file:///kb/res-asked");
+                                ];
+                            ] );
+                        ("archived", `Bool false);
+                        ("dateCreated", `String "2020-03-04T05:06:00.000Z");
+                        ("wasAttributedTo", `List [ asking ]);
+                        ("madeAs", `String "message");
+                      ];
+                  ];
+                annotations = [];
+                conversations =
+                  [
+                    {
+                      conversation_id = "c-1";
+                      created = "2020-03-04T05:06:01.000Z";
+                      turns = [ held "t-1" ~says:"res-asked" ];
+                      given = [];
+                    };
+                  ];
+              };
+            applied = [ ("res-asked", 1) ];
+            refused = None;
+          };
+          {
+            why =
+              "an event of a conversation delivered again is applied once, \
+               whether at once or after later ones";
+            history =
+              [
+                turn 1 "t-1" ~says:"res-asked";
+                turn 1 "t-1" ~says:"res-asked";
+                turn 2 "t-2" ~after:"t-1" ~says:"res-answered";
+                turn 1 "t-1" ~says:"res-asked";
+              ];
+            graph =
+              {
+                resources = [];
+                annotations = [];
+                conversations =
+                  [
+                    {
+                      conversation_id = "c-1";
+                      created = "2020-03-04T05:06:01.000Z";
+                      turns =
+                        [
+                          held "t-1" ~says:"res-asked";
+                          held "t-2" ~after:"t-1" ~says:"res-answered";
+                        ];
+                      given = [];
+                    };
+                  ];
+              };
+            applied = [];
             refused = None;
           };
         ];

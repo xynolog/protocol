@@ -63,6 +63,14 @@ let v =
                   as the create stated them. The resource's descriptor carries \
                   the same. Absent when the create stated none."
                () );
+           ( "madeAs",
+             Author.schema ~ref_:(Author.ref Made_as.v)
+               ~description:
+                 "What this resource was made as, when it was made for a \
+                  conversation. The Archivist's own word, of an upload that \
+                  only it may make one by: no other command or upload carries \
+                  it. Absent for any other resource."
+               () );
            ( "generator",
              Author.schema ~ref_:(Author.ref Agent.v)
                ~description:

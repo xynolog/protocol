@@ -189,9 +189,11 @@ let bad_requests (w : A.t) =
       (A.Resource (List.hd unused_ids), "resource-events-bad-request");
       (A.Vocabulary, "vocabulary-events-bad-request");
       (A.Principal ada, "principal-events-bad-request");
+      (A.Conversation "c-1", "conversation-events-bad-request");
     ];
-  (* What names no resource, and what names no principal: a name for one, the
-     knowledge base itself, and a DID whose escapes were not escaped. *)
+  (* What names no resource; what names no principal: a name for one, the
+     knowledge base itself, and a DID whose escapes were not escaped; and what
+     names no conversation, for its capital. *)
   List.iter
     (fun (stream, error) ->
       holds_http_error (A.stream_name stream) error []
@@ -202,6 +204,7 @@ let bad_requests (w : A.t) =
       (A.Principal w.world.kb.did, "principal-events-bad-request");
       ( A.Principal (World.person_did w.world "" ^ escaped),
         "principal-events-bad-request" );
+      (A.Conversation "C-1", "conversation-events-bad-request");
     ]
 
 (* No stream is of any other kind, nor is one read by what it is of alone. *)

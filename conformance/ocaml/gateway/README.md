@@ -110,6 +110,12 @@ lean on a variable the spec does not state.
     - a read the Archivist closes its connection on without answering,
       which is sent once more, range and all, and not again, as an upload
       never is;
+  - conversations ([`conversations.ml`](conversations.ml)): a message sent
+    with its turn and a text a model is given, forwarded whole for the one who
+    sent it, and refused as the Archivist refuses it; a conversation and a run
+    as the Archivist answers them, a path that names what is no id, and one
+    that is not there; and a tool call whose arguments hold a member a
+    credential goes by, at any depth, refused with its value said to nobody;
   - emitting: stamping, claims, profiles, unanswerable requests, what an
     act may say it was done with, what a refusal says is wrong with a payload
     that may have several shapes, and the ids a payload and a scope may carry

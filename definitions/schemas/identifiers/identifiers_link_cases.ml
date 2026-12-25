@@ -37,6 +37,8 @@ let names =
         thing "principal"
           "A person or an agent, as the knowledge base records them."
           [ ("principalDid", Principal_did.v) ];
+        thing "conversation" "A conversation in it."
+          [ ("conversationId", Conversation_id.v) ];
       ]
     ()
 

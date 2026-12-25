@@ -86,6 +86,12 @@ their order.
   entity types and an annotation's removal; how far it says it has taken each
   resource's stream; and that its own reconcile finds nothing to repair in a
   graph it has just built.
+- **Conversations** ([`conversations.ml`](conversations.ml)): one held to what
+  the graph is to hold of its stream: its turns, which come after which, the
+  message of each and the texts a model was given; what was recorded of it,
+  and of one begun, while the Weaver was down; one the graph lost, brought
+  back with no other; and a turn that stays when the resource of its message
+  is rebuilt.
 - **Bringing the graph back** ([`repair.ml`](repair.ml)): what was recorded
   while it was down, with its cursors and with nothing kept; what was lost
   from the graph behind its back, and a graph that was cleaned whole; a

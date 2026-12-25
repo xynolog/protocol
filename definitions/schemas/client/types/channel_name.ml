@@ -16,6 +16,7 @@ let v =
            String_literal "yield:moved";
            String_literal "yield:representation-added";
            String_literal "yield:representation-removed";
+           String_literal "yield:turn-added";
            String_literal "yield:create";
            String_literal "yield:clone-persist";
            String_literal "yield:update";
@@ -35,6 +36,9 @@ let v =
            String_literal "yield:clone-resource-failed";
            String_literal "yield:clone-created";
            String_literal "yield:clone-create-failed";
+           String_literal "yield:add-turn";
+           String_literal "yield:add-turn-ok";
+           String_literal "yield:add-turn-failed";
            String_literal "mark:added";
            String_literal "mark:removed";
            String_literal "mark:body-updated";
@@ -42,6 +46,7 @@ let v =
            String_literal "mark:entity-tag-removed";
            String_literal "mark:archived";
            String_literal "mark:unarchived";
+           String_literal "mark:conversation-named";
            String_literal "mark:create-request";
            String_literal "mark:delete";
            String_literal "mark:update-body";
@@ -61,6 +66,9 @@ let v =
            String_literal "mark:unarchive-failed";
            String_literal "mark:update-entity-types-ok";
            String_literal "mark:update-entity-types-failed";
+           String_literal "mark:name-conversation";
+           String_literal "mark:name-conversation-ok";
+           String_literal "mark:name-conversation-failed";
            String_literal "mark:body-update-failed";
            String_literal "mark:requested";
            String_literal "mark:submit";
@@ -139,6 +147,9 @@ let v =
            String_literal "browse:directory-requested";
            String_literal "browse:directory-result";
            String_literal "browse:directory-failed";
+           String_literal "browse:conversations-requested";
+           String_literal "browse:conversations-result";
+           String_literal "browse:conversations-failed";
            String_literal "browse:click";
            String_literal "browse:resource-open";
            String_literal "browse:resource-viewed";
@@ -188,6 +199,22 @@ let v =
            String_literal "job:claim-failed";
            String_literal "job:cancel-ok";
            String_literal "job:cancel-failed";
+           String_literal "conversation:run-started";
+           String_literal "conversation:tools-called";
+           String_literal "conversation:tool-returned";
+           String_literal "conversation:run-ended";
+           String_literal "conversation:start-run";
+           String_literal "conversation:start-run-ok";
+           String_literal "conversation:start-run-failed";
+           String_literal "conversation:call-tools";
+           String_literal "conversation:call-tools-ok";
+           String_literal "conversation:call-tools-failed";
+           String_literal "conversation:return-tool";
+           String_literal "conversation:return-tool-ok";
+           String_literal "conversation:return-tool-failed";
+           String_literal "conversation:end-run";
+           String_literal "conversation:end-run-ok";
+           String_literal "conversation:end-run-failed";
            String_literal "weave:applied";
            String_literal "smelt:settled";
            String_literal "weave:rebuild";

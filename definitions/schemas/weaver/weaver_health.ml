@@ -50,17 +50,22 @@ let v =
                                ~description:"How many resources it checked."
                                ~type_:[ Integer ] ~minimum:0.
                                ~maximum:9007199254740991. () );
+                           ( "conversationsChecked",
+                             Author.schema
+                               ~description:"How many conversations it checked."
+                               ~type_:[ Integer ] ~minimum:0.
+                               ~maximum:9007199254740991. () );
                            ( "divergent",
                              Author.schema
                                ~description:
-                                 "How many of them were divergent: the graph \
+                                 "How many of either were divergent: the graph \
                                   held them otherwise than the record."
                                ~type_:[ Integer ] ~minimum:0.
                                ~maximum:9007199254740991. () );
                            ( "healed",
                              Author.schema
                                ~description:
-                                 "How many divergent resources it rebuilt."
+                                 "How many of the divergent it rebuilt."
                                ~type_:[ Integer ] ~minimum:0.
                                ~maximum:9007199254740991. () );
                            ( "healFailures",
@@ -83,6 +88,7 @@ let v =
                        ~required:
                          [
                            "resourcesChecked";
+                           "conversationsChecked";
                            "divergent";
                            "healed";
                            "healFailures";

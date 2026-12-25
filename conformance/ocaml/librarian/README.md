@@ -154,8 +154,9 @@ the stand-in answers what the real Archivist answers when it is asked.
   matched, a later page, blank text, its filters by name and by meaning, the
   floor a hit by meaning must reach, a PDF's empty preview, and the empty page
   of a Librarian whose token reads another knowledge base's index and none of
-  its own; what refers to a resource, a page at a time, and the failure for a
-  resource nobody made; the names of the persons a page and a candidate
+  its own; what refers to a resource, annotations and conversations in one
+  order, a page at a time, those of one motivation, which are annotations
+  alone, and the failure for a resource nobody made; the names of the persons a page and a candidate
   mention; and the limits each actor reports of its own engine, with a
   provider that does not answer left out.
 - **Gathering** ([`gather.ml`](gather.ml)): around an annotation, the
@@ -166,8 +167,9 @@ the stand-in answers what the real Archivist answers when it is asked.
   sentence its model writes, similar passages, each
   option, and each failure; around a resource, its text and its neighbours',
   a summary and suggestions when asked, with the texts and without them,
-  similar passages by its own vectors, and each failure; an annotation's
-  summary; that gathers for one resource are answered one at a time; and how
+  similar passages by its own vectors, and each failure; around a message,
+  nothing of the message before it, which only a conversation joins to it; an
+  annotation's summary; that gathers for one resource are answered one at a time; and how
   many requests of one kind are answered and wait, the one after them told
   that the Librarian is busy.
 - **When a writer is behind** ([`barriers.ml`](barriers.ml)): with the

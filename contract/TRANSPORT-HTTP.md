@@ -74,14 +74,18 @@ name, or, when they name none, its error stream
 ([TRANSPORT-CONTRACT.md § The transport](./TRANSPORT-CONTRACT.md#the-transport)).
 
 No other transport is used for bus traffic. Regular HTTP is for
-credentials, health, and a resource's content: its uploads
+credentials, health, conversations, and a resource's content: its uploads
 (`POST /resources`, and `POST /resources/{id}/representations` for a file added
 to one), and the reads of its bytes (`GET /resources/{id}`, with `?checksum=`
 for a representation other than its display, and with a `Range` for
 [one range of them](#a-range-of-a-resources-bytes)), of
 its description (`GET /resources/{id}/jsonld`), of its annotations
 (`GET /resources/{id}/annotations`) and of its anchored text
-(`GET /resources/{id}/anchored-text`).
+(`GET /resources/{id}/anchored-text`). A conversation's are the uploads of a
+message with its turn (`PUT /conversations/{conversationId}/turns/{turnId}`)
+and of a text a model is given (`POST /conversations/given`), and the reads of
+a conversation (`GET /conversations/{conversationId}`) and of a run of one
+(`GET /conversations/{conversationId}/runs/{runId}`).
 
 ## Every response
 
@@ -267,13 +271,14 @@ status 1 before it serves.
   context's `focus` whose `kind` is `resource` is no annotation's. The value
   has the one shape that is left. Where none is left, or several, the one
   fault is that it has none of them, at its own place.
-- **Ids.** The spec names five kinds of id, each a schema whose pattern is
-  the rule a value of that kind is held to
+- **Ids.** Each kind of id is a schema whose pattern is the rule a value of
+  that kind is held to
   ([definitions/tables/identifiers/kinds.ml](../definitions/tables/identifiers/kinds.ml)).
   A resource's, an annotation's and a job's id is a name: 1 to 128 letters,
-  digits, `_` and `-`, never a URI or a path. Whoever did something is
-  named by a DID, and a knowledge base by its did:web. Every property that
-  carries an id refers to its kind, so a payload carrying anything else
+  digits, `_` and `-`, never a URI or a path. So is the id of a turn, a run
+  or a tool call of a conversation, and a conversation's own, which has no
+  capital. Whoever did something is named by a DID, and a knowledge base by
+  its did:web. Every property that carries an id refers to its kind, so a payload carrying anything else
   fails the validation above and is refused 400. A `scope` is a resource's id and is held to the same rule,
   on an emit and in each `scoped` entry of a subscription; so are an
   annotation target's `source`, a reference body's `source`, and a

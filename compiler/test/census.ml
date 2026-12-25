@@ -680,12 +680,12 @@ let () =
      defaulted parameters, and sends 3 at /options/depth, not \
      option-defaults.json's 2 (/defaults/2)";
   refuses ~why:"has a client send what it was not given" "client/surface.json"
-    (method_case 1 15 0 (fun c ->
+    (method_case 1 18 0 (fun c ->
          {
            c with
            sends = members (fun m -> m @ [ ("extra", `Bool true) ]) c.sends;
          }))
-    "/namespaces/1/methods/15/cases/0/sends/extra: is neither an argument nor \
+    "/namespaces/1/methods/18/cases/0/sends/extra: is neither an argument nor \
      a default of option-defaults.json";
   refuses ~why:"defaults a parameter its method does not take"
     "client/option-defaults.json"
@@ -2723,12 +2723,12 @@ let () =
      be answered";
   refuses ~why:"gives an argument below its scalar's minimum"
     "client/surface.json"
-    (method_case 6 2 1 (fun c ->
+    (method_case 6 5 1 (fun c ->
          {
            c with
            args = update [ "stallDeadlineMs" ] (fun _ -> `Int (-1)) c.args;
          }))
-    "/namespaces/6/methods/2/cases/1/args/stallDeadlineMs: is less than 0";
+    "/namespaces/6/methods/5/cases/1/args/stallDeadlineMs: is less than 0";
   refuses ~why:"has a fixture name itself through another"
     "client/state-units.json"
     (tables (fun (t : Tables.t) ->
@@ -2877,7 +2877,7 @@ let () =
     "/namespaces/8/methods/6/parameters/1: names jobId, which job.status takes \
      already";
   refuses ~why:"has a signal return a value" "client/surface.json"
-    (method_ 1 17 (fun (m : Surface.methods_item) ->
+    (method_ 1 20 (fun (m : Surface.methods_item) ->
          {
            m with
            returns =
@@ -2888,12 +2888,12 @@ let () =
                       {
                         Decode.target = id "ResourceId.json";
                         file = "client/surface.json";
-                        pointer = "/namespaces/1/methods/17/returns";
+                        pointer = "/namespaces/1/methods/20/returns";
                       };
                     type_arguments = None;
                   });
          }))
-    "/namespaces/1/methods/17/returns: is a value, and browse.click is a \
+    "/namespaces/1/methods/20/returns: is a value, and browse.click is a \
      signal, whose shape says all it gives: it returns null";
   refuses ~why:"has a count return a value" "client/surface.json"
     (method_ 7 0 (fun (m : Surface.methods_item) ->
@@ -4489,12 +4489,12 @@ let () =
          {
            t with
            spans =
-             nth 12
+             nth 13
                (fun (s : Tables.Service_telemetry_telemetry.spans_item) ->
                  { s with attributes = nth 0 drop_last_value s.attributes })
                t.spans;
          }))
-    "/spans/12/attributes/0/values: lists inference.provider values \
+    "/spans/13/attributes/0/values: lists inference.provider values \
      [\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\"], \
      not InferenceProvider's \
      [\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]";
@@ -5325,7 +5325,7 @@ let () =
   refuses ~why:"has the Weaver follow streams with nothing to fold"
     "weaver/folded.json"
     (folded (fun f -> { f with follows = f.follows @ [ Vocabulary ] }))
-    "/follows/1: names vocabulary, and no event of /events is in a stream of \
+    "/follows/2: names vocabulary, and no event of /events is in a stream of \
      that kind";
   refuses ~why:"has the Smelter apply an event of a stream it does not follow"
     "smelter/applied.json"

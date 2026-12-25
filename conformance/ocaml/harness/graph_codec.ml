@@ -268,34 +268,58 @@ let read_resource (row : Yojson.Safe.t) =
   let date_created = required "created" in
   let creator = required "creator" in
   let checksum = required "contentChecksum" in
-  let storage_uri =
-    match member "storageUri" row with
-    | `String uri when uri <> "" -> [ ("storageUri", `String uri) ]
+  let stated key =
+    match member key row with
+    | `String value when value <> "" -> [ (key, `String value) ]
     | _ -> []
   in
   checked of_ "ResourceDescriptor"
     (`Assoc
-       [
-         ("@context", `String "https://schema.org/");
-         ("@id", `String id);
-         ("name", `String name);
-         ("entityTypes", entity_types);
-         ( "representations",
-           `List
-             [
-               `Assoc
-                 ([
-                    ("mediaType", `String media_type);
-                    ("checksum", `String checksum);
-                    ("rel", `String "display");
-                  ]
-                 @ storage_uri);
-             ] );
-         ("archived", `Bool archived);
-         ("dateCreated", `String date_created);
-         ( "wasAttributedTo",
-           held of_ "creator" creator (Protocol.against "OneOrMoreAgents") );
-       ])
+       ([
+          ("@context", `String "https://schema.org/");
+          ("@id", `String id);
+          ("name", `String name);
+          ("entityTypes", entity_types);
+          ( "representations",
+            `List
+              [
+                `Assoc
+                  ([
+                     ("mediaType", `String media_type);
+                     ("checksum", `String checksum);
+                     ("rel", `String "display");
+                   ]
+                  @ stated "storageUri");
+              ] );
+          ("archived", `Bool archived);
+          ("dateCreated", `String date_created);
+          ( "wasAttributedTo",
+            held of_ "creator" creator (Protocol.against "OneOrMoreAgents") );
+        ]
+       @ stated "madeAs"))
+
+(* A turn's row and a conversation's: which turn, of which conversation, and
+   which conversation, begun when. A turn's `id` is its conversation's and its
+   own. *)
+let required_text of_ row key =
+  match text of_ row key with
+  | Some value when value <> "" -> value
+  | _ -> failwith (Printf.sprintf "%s missing required field: %s" of_ key)
+
+let read_turn row =
+  let id = required_text "Turn" row "id" in
+  let required = required_text ("Turn " ^ id) row in
+  let conversation_id = required "conversationId" in
+  let turn_id = required "turnId" in
+  if id <> conversation_id ^ "/" ^ turn_id then
+    failwith
+      (Printf.sprintf "Turn %s: it is the turn %s of the conversation %s" id
+         turn_id conversation_id);
+  (conversation_id, turn_id)
+
+let read_conversation row =
+  let id = required_text "Conversation" row "id" in
+  (id, required_text ("Conversation " ^ id) row "created")
 
 (* What the graph is meant to hold of a resource the record holds: its
    display, with no byte size, and no other representation; who it is by,
@@ -323,34 +347,39 @@ let intended_resource (resource : Yojson.Safe.t) =
     | value -> (key, value)
   in
   `Assoc
-    [
-      ("@context", required "@context");
-      ("@id", required "@id");
-      ("name", required "name");
-      ( "entityTypes",
-        match member "entityTypes" resource with `Null -> `List [] | t -> t );
-      ( "representations",
-        `List
-          [
-            `Assoc
-              ([ held "mediaType"; held "checksum"; held "rel" ]
-              @
-              match member "storageUri" representation with
-              | `Null -> []
-              | uri -> [ ("storageUri", uri) ]);
-          ] );
-      ( "archived",
-        match member "archived" resource with `Null -> `Bool false | a -> a );
-      ("dateCreated", required "dateCreated");
-      ( "wasAttributedTo",
-        match required "wasAttributedTo" with
-        | `List agents -> `List (List.map who agents)
-        | agent -> who agent );
-    ]
+    ([
+       ("@context", required "@context");
+       ("@id", required "@id");
+       ("name", required "name");
+       ( "entityTypes",
+         match member "entityTypes" resource with `Null -> `List [] | t -> t );
+       ( "representations",
+         `List
+           [
+             `Assoc
+               ([ held "mediaType"; held "checksum"; held "rel" ]
+               @
+               match member "storageUri" representation with
+               | `Null -> []
+               | uri -> [ ("storageUri", uri) ]);
+           ] );
+       ( "archived",
+         match member "archived" resource with `Null -> `Bool false | a -> a );
+       ("dateCreated", required "dateCreated");
+       ( "wasAttributedTo",
+         match required "wasAttributedTo" with
+         | `List agents -> `List (List.map who agents)
+         | agent -> who agent );
+     ]
+    @
+    match member "madeAs" resource with
+    | `Null -> []
+    | word -> [ ("madeAs", word) ])
 
 (* The reader held to definitions/tables/graph/codec_cases.ml: the parts a
-   reader has (a row read as an annotation, a row read as a resource, and what
-   the graph is meant to hold of an annotation the record holds), each case as
+   reader has (a row read as an annotation, as a resource, as a conversation
+   and as a turn, and what the graph is meant to hold of an annotation and of
+   a resource the record holds), each case as
    the table writes it. The parts that are a writer's are run by the writer's
    codec. Every case is of one part, and each part read here has cases. *)
 let cases_checked =
@@ -392,7 +421,12 @@ let cases_checked =
      in
      let parts =
        [
-         "annotationStored"; "annotationRead"; "resourceStored"; "resourceRead";
+         "annotationStored";
+         "annotationRead";
+         "resourceStored";
+         "resourceRead";
+         "conversationStored";
+         "turnStored";
        ]
      in
      let counted = Hashtbl.create 3 in
@@ -424,6 +458,22 @@ let cases_checked =
                  read why given
                    (fun () -> read_resource (member "properties" given))
                    "resource"
+             | "conversationStored" ->
+                 let id, began =
+                   read_conversation (member "properties" given)
+                 in
+                 if
+                   (`String id, `String began)
+                   <> (member "conversationId" given, member "began" given)
+                 then say why "read as %s, begun at %s" id began
+             | "turnStored" ->
+                 let conversation, turn =
+                   read_turn (member "properties" given)
+                 in
+                 if
+                   (`String conversation, `String turn)
+                   <> (member "conversationId" given, member "turnId" given)
+                 then say why "read as the turn %s of %s" turn conversation
              | _ -> ())
          | _ -> say why "is not of one part")
        cases;

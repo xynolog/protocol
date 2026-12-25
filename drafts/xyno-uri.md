@@ -8,9 +8,9 @@ has not been submitted.
 ## Purpose
 
 A Xynolog URI names a knowledge base, or something in one: a resource,
-an annotation on a resource, the vocabulary, or a person or an agent as
-the knowledge base records them. A link names what it links to, and never
-acts.
+an annotation on a resource, a conversation, the vocabulary, or a person or
+an agent as the knowledge base records them. A link names what it links to,
+and never acts.
 
 Two researchers have copies of the same knowledge base. One pastes a
 reference to an annotation into a message. The other follows it on a
@@ -21,14 +21,18 @@ copy. They need agree only on the identity and the meaning of the link.
 xyno:did:web:example.org:research
 xyno:did:web:example.org:research/resources/r1
 xyno:did:web:example.org:research/resources/r1/annotations/a1
+xyno:did:web:example.org:research/conversations/c1
 xyno:did:web:example.org:research/vocabulary
 xyno:did:web:example.org:research/principals/did:web:example.org:research:users:ada
 ```
 
-All five names contain the complete knowledge-base DID,
+All six names contain the complete knowledge-base DID,
 `did:web:example.org:research`. The first literal slash, if present,
 ends the DID. What follows it selects a named object in the knowledge
 base. A link identifies no particular revision.
+
+A *conversation* is messages that answer one another. Each message is a
+resource of the knowledge base, so a link to a message is a resource's.
 
 A *principal* is a person or an agent. The last link names what the
 knowledge base records of one. Who they are is their own DID, which the
@@ -63,23 +67,26 @@ ABNF with [RFC 7405](https://www.rfc-editor.org/rfc/rfc7405) string
 literals. ALPHA and DIGIT are the RFC 5234 core rules.
 
 ```abnf
-xyno-uri        = %i"xyno:" kb-identity [ object-path ]
-kb-identity     = %s"did:web:" did-part *( ":" did-part )
-did-part        = 1*( ALPHA / DIGIT / "." / "-" / "_" / pct-encoded )
-pct-encoded     = "%" upper-hex upper-hex
-upper-hex       = DIGIT / %x41-46
-object-path     = resource-path / vocabulary-path / principal-path
-resource-path   = %s"/resources/" resource-id [ annotation-path ]
-annotation-path = %s"/annotations/" annotation-id
-resource-id     = object-id
-annotation-id   = object-id
-object-id       = 1*128( ALPHA / DIGIT / "-" / "_" )
-vocabulary-path = %s"/vocabulary"
-principal-path  = %s"/principals/" principal-did
-principal-did   = kb-identity ":" principal-kind ":" subject
-principal-kind  = %s"users" / %s"agents"
-subject         = 1*( ALPHA / DIGIT / "-" / "_" / "." / "!" / "~" / "*"
-                    / "'" / "(" / ")" / pct-encoded )
+xyno-uri          = %i"xyno:" kb-identity [ object-path ]
+kb-identity       = %s"did:web:" did-part *( ":" did-part )
+did-part          = 1*( ALPHA / DIGIT / "." / "-" / "_" / pct-encoded )
+pct-encoded       = "%" upper-hex upper-hex
+upper-hex         = DIGIT / %x41-46
+object-path       = resource-path / conversation-path / vocabulary-path
+                  / principal-path
+resource-path     = %s"/resources/" resource-id [ annotation-path ]
+annotation-path   = %s"/annotations/" annotation-id
+conversation-path = %s"/conversations/" conversation-id
+resource-id       = object-id
+annotation-id     = object-id
+conversation-id   = object-id
+object-id         = 1*128( ALPHA / DIGIT / "-" / "_" )
+vocabulary-path   = %s"/vocabulary"
+principal-path    = %s"/principals/" principal-did
+principal-did     = kb-identity ":" principal-kind ":" subject
+principal-kind    = %s"users" / %s"agents"
+subject           = 1*( ALPHA / DIGIT / "-" / "_" / "." / "!" / "~" / "*"
+                  / "'" / "(" / ")" / pct-encoded )
 ```
 
 A reader MUST match the whole input and apply the additional rules below.
@@ -92,8 +99,9 @@ A reader MUST match the whole input and apply the additional rules below.
   the [canonical spelling rules](#canonical-percent-encoding) below.
   Matching the grammar establishes neither a valid DNS registration nor
   control of a DID.
-* [Resource IDs](../definitions/schemas/components/schemas/resource_id.ml)
-  and [annotation IDs](../definitions/schemas/components/schemas/annotation_id.ml)
+* [Resource IDs](../definitions/schemas/components/schemas/resource_id.ml),
+  [annotation IDs](../definitions/schemas/components/schemas/annotation_id.ml)
+  and [conversation IDs](../definitions/schemas/components/schemas/conversation_id.ml)
   have one alphabet and one length limit, and none is reserved.
 * A [principal's DID](../definitions/schemas/components/schemas/principal_did.ml)
   is the one the gateway [gives them](../definitions/tables/principals/cases.ml).
@@ -146,8 +154,8 @@ across such libraries.
 ## Processing and transport
 
 Parsing yields a knowledge-base DID and what the link names: the knowledge
-base itself, a resource, an annotation on a resource, the vocabulary or a
-principal, with the IDs that say which one. Parsing requires no network
+base itself, a resource, an annotation on a resource, a conversation, the
+vocabulary or a principal, with the IDs that say which one. Parsing requires no network
 access. The scheme defines no
 command, default retrieval operation, media type or required resolver.
 
@@ -177,7 +185,8 @@ and the endpoint of a running instance are separate from the link.
 The collection route `/resources/r1/annotations` in the
 [HTTP binding](../contract/TRANSPORT-HTTP.md) has no corresponding
 collection identifier in this scheme. Neither have a knowledge base's
-principals together, nor one word of its vocabulary.
+principals together, its conversations together, one turn of a conversation,
+nor one word of its vocabulary.
 
 ## Examples and interoperability
 
@@ -190,6 +199,7 @@ xyno:did:web:example.org:kb:resources:r1
 xyno:did:web:example.org:kb/resources/r1
 xyno:did:web:example.org:kb/resources/r1/annotations/a1
 XYNO:did:web:Example.ORG:KB/resources/R_1/annotations/a-2
+xyno:did:web:example.org:kb/conversations/c1
 xyno:did:web:localhost%3A4000:demo
 xyno:did:web:example.org:kb/vocabulary
 xyno:did:web:example.org:kb/principals/did:web:example.org:kb:users:ada%40example.org
@@ -199,7 +209,7 @@ xyno:did:web:example.org:kb/principals/did:web:example.org:kb:agents:xynolog-wor
 The third link names the knowledge base whose DID ends in
 `:kb:resources:r1`. The fourth names resource `r1` in the knowledge base
 whose DID ends in `:kb`. The uppercase scheme in the sixth
-example is accepted on input and written back as `xyno:`. The ninth names
+example is accepted on input and written back as `xyno:`. The tenth names
 a person whose subject is an email address, its `@` escaped as it is in
 their DID.
 
@@ -216,6 +226,8 @@ their DID.
 | `xyno:did:web:example.org/resources/r%31` | Escape in an object ID |
 | `xyno:did:web:example.org/resources/r1/annotations` | Missing annotation ID |
 | `xyno:did:web:example.org/annotations/a1` | Missing resource |
+| `xyno:did:web:example.org/conversations` | Missing conversation ID |
+| `xyno:did:web:example.org/conversations/c1/turns/t1` | Something after a conversation |
 | `xyno:did:web:example.org/vocabulary/Person` | Something after the vocabulary |
 | `xyno:did:web:example.org/principals/ada` | A name in place of a DID |
 | `xyno:did:web:example.org/principals/did:web:example.org` | A knowledge base's DID in place of a principal's |
@@ -238,7 +250,8 @@ instance reports the expected knowledge-base identity before using it.
 That comparison alone cannot establish the trustworthiness of the instance.
 
 Links disclose the knowledge-base name and may reveal relationships
-between resources and annotations. A principal's discloses that they take
+between resources and annotations. A conversation's discloses that it took
+place, and no word of it. A principal's discloses that they take
 part in the knowledge base, and their subject may be an email address or
 an account's name. Avoid secrets in identifiers and
 avoid sending complete links to third-party resolvers, logs or analytics
@@ -259,8 +272,8 @@ Status: Provisional
 
 Applications/protocols that use this scheme name:
   The Xynolog Protocol defines references to knowledge bases, and
-  to the resources, annotations, vocabulary, people and agents
-  they record. The xyno scheme lets applications exchange these
+  to the resources, annotations, conversations, vocabulary,
+  people and agents they record. The xyno scheme lets applications exchange these
   references through generic URI dispatch across independently
   administered domains. The identifier embeds the
   knowledge base's did:web identity. It specifies no deployment,

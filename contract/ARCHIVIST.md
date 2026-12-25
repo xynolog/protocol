@@ -88,7 +88,13 @@ A resource id is 1 to 128 characters of `A-Z`, `a-z`, `0-9`, `_` and `-`. An id 
 that rule wherever it becomes a file or directory name, and a name that fails it is refused. The
 Archivist makes resource ids and annotation ids of 32 lowercase hex digits: at random, except for
 a resource recorded by `POST /resources`, whose id its upload's key decides
-([The HTTP surface](#the-http-surface)).
+([The HTTP surface](#the-http-surface)), and one made for a conversation, whose id its place in the
+conversation or its content does ([Conversations](#conversations)).
+
+A conversation's id is 1 to 128 characters of `a-z`, `0-9`, `_` and `-`. It has no capital, because it
+names a directory: where the file system ignores case, two ids that differed in nothing else would name
+the same one. The ids of a conversation's turns, its runs and their tool calls name no file, and are held
+to a resource id's rule. Whoever sends one of these ids chooses it.
 
 Files are spread over two levels of directories, `<ab>/<cd>`, by the **shard** of a key: a 16-bit
 number written as four lowercase hex digits and split in two. It is computed over the key's UTF-16
@@ -101,6 +107,7 @@ every implementation runs.
 |---|---|
 | A resource's event stream | the resource id |
 | A principal's event stream | the principal's DID |
+| A conversation's event stream, and its messages' files | the conversation id |
 | A resource's view | the resource id |
 | A storage-uri index entry | the entry's `uri` |
 | An anchored-text entry | the content checksum |
@@ -115,6 +122,7 @@ appended. A stream has a name and a directory, by what it is of:
 | A resource | `resources/<resourceId>` | `events/<ab>/<cd>/<resourceId>/` | Those with its `resourceId` |
 | The vocabulary | `vocabulary` | `vocabulary/` | `frame:entity-type-added` and `frame:tag-schema-added` |
 | A principal: a person or an agent | `principals/<DID>` | `principals/<ab>/<cd>/<h>/`, where `<h>` is the SHA-256 of the DID's UTF-8 bytes in lowercase hex | `principal:profiled`, by the DID that is its `userId` |
+| A conversation | `conversations/<conversationId>` | `conversations/<ab>/<cd>/<conversationId>/` | Those whose payload has its `conversationId`: `yield:turn-added`, `mark:conversation-named`, `conversation:run-started`, `conversation:tools-called`, `conversation:tool-returned` and `conversation:run-ended` |
 
 The knowledge base has one vocabulary, so that stream is not sharded.
 [The registry](../definitions/tables/bus/registry.ml) says of each recorded event which stream it is
@@ -131,6 +139,10 @@ and the events in it say whose it is.
 A stream is a sequence of files named `events-NNNNNN.jsonl`, numbered from `000001` in six decimal
 digits. A file holds at most 10,000 events; the next event opens the next file. The first file is
 created, empty, with the directory.
+
+A conversation's directory holds its messages' files too ([The working tree](#the-working-tree)). Each
+has a resource's id as its name, and no such id is an event file's name. What is said here of a
+stream's files is said of its event files alone.
 
 **A stored event is one line:** compact JSON in UTF-8, ended by a single newline. Its keys are the
 event as the Archivist built it, then `id`, `timestamp` and `metadata`:
@@ -222,6 +234,9 @@ place for the next write to replace.
 A projection file that is absent reads as empty. Each is written as a view is: to a temporary file,
 renamed onto the path.
 
+**A conversation has no file here.** What the Archivist answers of one is what the events of its stream
+add up to ([Conversations](#conversations)), before a restart and after it.
+
 **Dictionary order** compares two names by their letters, whatever their accents and their case;
 then puts an unaccented letter before an accented one; then a small letter before its capital. It
 is the same in any locale.
@@ -245,6 +260,13 @@ it was created with. A resource has one, and may hold other representations besi
 Where a representation is in the list says nothing. Of a resource whose view holds no `display`, no
 other representation is read as one.
 
+**A resource made for a conversation says what it was made as,** in its descriptor's `madeAs`: `message`,
+`instructions` or `tool-definitions`, a
+[`MadeAs`](../definitions/schemas/components/schemas/made_as.ml). The Archivist writes the word on the
+event that makes the resource, and only for one it makes [for a conversation](#conversations). No upload
+and no command states it: a `madeAs` in one is read past, as any member or field its schema does not name
+is. A copy of such a resource is not one, and has none.
+
 Every event of a resource's stream adds 1 to the view's `annotations.version`, sets
 `annotations.updatedAt` to the event's timestamp, and raises `lastSequence` to the event's sequence
 number. An event type not in this table changes nothing else.
@@ -257,7 +279,7 @@ theirs.
 
 | Event | Change |
 |---|---|
-| `yield:created` | The descriptor gains `name`, `entityTypes`, `dateCreated` (the event's timestamp), `wasAttributedTo`, `isDraft`, and one representation: `mediaType` (the payload's `format`), `checksum`, `byteSize`, `rel` `display`, `language`, `storageUri`. `wasDerivedFrom` is the source resource when the payload names one; `generator` is the payload's, and `originatedFrom` when it has one. The descriptor and the representation each gain the event's `instrument`. A storage-uri entry is written for `storageUri` |
+| `yield:created` | The descriptor gains `name`, `entityTypes`, `dateCreated` (the event's timestamp), `wasAttributedTo`, `isDraft`, and one representation: `mediaType` (the payload's `format`), `checksum`, `byteSize`, `rel` `display`, `language`, `storageUri`. `wasDerivedFrom` is the source resource when the payload names one; `generator` is the payload's, and `originatedFrom` and `madeAs` when it has them. The descriptor and the representation each gain the event's `instrument`. A storage-uri entry is written for `storageUri` |
 | `yield:cloned` | As `yield:created` for `name`, `entityTypes`, `dateCreated`, `wasAttributedTo`, `generator`, `instrument` and the representation; `sourceResourceId` is the payload's `parentResourceId`. A storage-uri entry is written |
 | `yield:updated` | The display's `checksum` and `byteSize` become the payload's, and its `instrument` the event's, or none; `dateModified` becomes the event's timestamp |
 | `yield:moved` | The `storageUri` of the representation that is at `fromUri`, the display or another, becomes `toUri`; `dateModified` becomes the event's timestamp. The storage-uri entry for `fromUri` is removed when it names this resource, and one for `toUri` written |
@@ -274,6 +296,7 @@ theirs.
 | `frame:entity-type-added` | `entitytypes.json` gains the payload's `entityType`, once, and is sorted |
 | `frame:tag-schema-added` | `tagschemas.json` gains the payload's `schema`, in place of one with the same `id` if it holds one, and is sorted by `id` |
 | `principal:profiled` | `profiles.json` records the principal's DID, the event's `userId`, as `{name, since}`: the payload's `name` and the event's timestamp |
+| `yield:turn-added`, `mark:conversation-named`, `conversation:run-started`, `conversation:tools-called`, `conversation:tool-returned`, `conversation:run-ended` | Nothing in any file |
 
 **An append is four steps in order:** write the line; change the views; attach the annotation to the
 event if its type calls for it ([Enrichment](#enrichment)); queue its fact for publishing
@@ -298,6 +321,20 @@ file and git's own files are in such places. Characters that print nothing, thos
 systems pass over them in a name. The rule is for what is sent: a file the record already holds in a
 hidden place is still served, and its resource can be cloned.
 
+**The Archivist chooses the place of a file it makes a resource of for a conversation.** The place of
+each kind is in `chosenFiles` in [`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml):
+
+| The file | Its place, under `<root>/.xynolog/` | May a new event write over it |
+|---|---|---|
+| A message | `conversations/<ab>/<cd>/<conversationId>/<resourceId>`, in its conversation's directory | No |
+| A text given to a model | `conversations/given/<checksum>` | No |
+
+- The Archivist fills the place in and records it as the file's `storageUri`. No sender names one.
+- The bytes are stored before they are recorded. So a file at the place whose bytes are not the ones
+  recorded for it was left by a crash or changed by hand, and the next upload that is accepted for that
+  place puts it right, even one that records nothing new. No other file is stored over what is there.
+- Where such a file is, is read from the record, and never taken from a command.
+
 A `yield` command is refused for its storage URI, in any of these words, before the place is compared
 with the display's or with those resources hold, and before what is there is looked at.
 
@@ -316,7 +353,8 @@ place, by whatever name: not when the resource is archived, and not when the fil
 could not be written is the exception ([Known defects](#known-defects)). Only a `yield:moved` or a
 `yield:representation-removed` gives a place up, and no command records either yet. Files are taken into
 the record at one place one at a time, however they come: when two are sent to it at once, or one for
-two resources, only one is recorded, and the other is refused.
+two resources, only one is recorded, and the other is refused. The same message, or the same text given to
+a model, sent twice at once is one resource, and both uploads are answered with it.
 
 A **checksum** is the SHA-256 of the content's bytes, in lowercase hex.
 
@@ -328,6 +366,11 @@ A **checksum** is the SHA-256 of the content's bytes, in lowercase hex.
   What somebody saves there in that moment may be ([Known defects](#known-defects)). No hard link is
   made: some file systems have none. A file of the same bytes that is there is left as it is, and
   flushed. Directories above the place are created.
+- **Storing a message or a text given to a model** replaces a file of other bytes, or an empty one, that
+  is at its place, whether the upload is the first of it or is sent again. No sender names such a place, so
+  nobody keeps a file of their own there. No empty file is made: the temporary file is flushed and renamed
+  onto the place, so whoever reads there finds the bytes that were there or the new ones, whole. The rest
+  is as for other content.
 - **Registering** content reads the file already at a URI, hashes it, and refuses it if it is not
   the checksum expected: `Checksum mismatch for <uri>: expected <8 characters>... but got <8
   characters>...`, followed by a second line saying the file differs from the recorded checksum. It
@@ -340,6 +383,10 @@ directories on the way to it. A flush of content that fails refuses the upload o
 write that fails does: nothing has been recorded of it. A directory that the storage cannot flush
 refuses nothing.
 
+The file of a message or a given text that is sent again is named by an event already. It is flushed all
+the same, with its name, before the upload is answered or records anything more, whether it was put right
+or found right. When that flush fails, the upload is refused, and the record stays as it was.
+
 ### Staging
 
 Staging records the working tree's changes where a person can commit them. When the knowledge base
@@ -351,9 +398,11 @@ syncs git, that is the git index; when it does not, nothing is staged and no git
 - **A stage is queued,** and its caller has already succeeded. Pending paths are staged together,
   each once, by one `git add`, after `staging.flushMs` with no new change and never more than
   `staging.maxWaitMs` after the oldest pending change. Staged: a registered content file, a file
-  added to a resource, a new stream's directory, and the log file after each append. A content file is
-  given to git by its path with no link on the way to it: git refuses a path that goes through one, and
-  its whole batch with it. Each path is given as a name and not as a pattern, so that a file with a `*`,
+  added to a resource, a message's file and a text's given to a model, a new stream's directory, and the
+  log file after each append. Of a new conversation it is the first event file, and not the directory,
+  which may hold the temporary file of a message that is being stored. A content file is given to git by
+  its path with no link on the way to it: git refuses a path that goes through one, and its whole batch
+  with it. Each path is given as a name and not as a pattern, so that a file with a `*`,
   a `?` or a `[` in its name brings in no other that the name would match.
 - **A batch that fails is a degradation, not an error:** it is logged and counted, and nothing is
   told to the caller. A batch that failed because git's index was locked is queued again.
@@ -418,6 +467,12 @@ A failure that cannot be sent is logged.
 | `frame:add-entity-type` | `frame:entity-type-add-ok` `{changed}` | `frame:entity-type-add-failed` | `frame:entity-type-added`, when the type is new |
 | `frame:add-tag-schema` | `frame:tag-schema-add-ok` `{changed}` | `frame:tag-schema-add-failed` | `frame:tag-schema-added`, when the vocabulary holds no equal schema under its id |
 | `principal:profile` | none | none | `principal:profiled`, when the name is new |
+| `yield:add-turn` | `yield:add-turn-ok` | `yield:add-turn-failed` | `yield:turn-added` |
+| `mark:name-conversation` | `mark:name-conversation-ok` | `mark:name-conversation-failed` | `mark:conversation-named`, when the name is new |
+| `conversation:start-run` | `conversation:start-run-ok` | `conversation:start-run-failed` | `conversation:run-started` |
+| `conversation:call-tools` | `conversation:call-tools-ok` | `conversation:call-tools-failed` | `conversation:tools-called` |
+| `conversation:return-tool` | `conversation:return-tool-ok` | `conversation:return-tool-failed` | `conversation:tool-returned` |
+| `conversation:end-run` | `conversation:end-run-ok` | `conversation:end-run-failed` | `conversation:run-ended` |
 | `job:start` | none | none | `job:started` |
 | `job:assign` | none | none | `job:assigned` |
 | `job:complete` | none | none | `job:completed` |
@@ -425,7 +480,8 @@ A failure that cannot be sent is logged.
 | `job:conclude` | none | none | `job:cancelled`, or `job:failed` |
 
 A failure reply is `{message}`, the reason in words. [`definitions/tables/archivist/messages.ml`](../definitions/tables/archivist/messages.ml) states the words of each refusal this document quotes, of each error its HTTP surface answers with, and of each message it logs that a reader relies on; `<channel>` in a refusal is the command's channel. Commands on one channel are handled one at a
-time, in the order they arrive; commands on different channels are not ordered against each other.
+time, in the order they arrive; commands on different channels are not ordered against each other. What
+is sent of one conversation, on whichever of its channels and by upload, is handled one at a time.
 Appends never interleave: the events of a command that go in one stream are
 [on the disk](#the-event-log), their views changed and their facts queued before the next append is
 begun, whichever channels they came on. A command that carries no `_userId` is refused, or
@@ -510,6 +566,8 @@ the sender.
 **`yield:update`** gives a resource's display new bytes: it registers the content at `storageUri` and
 records its checksum and size. Where the resource's display is at another place, or the record holds
 no display of it: `The resource's display is not at this storage URI: <uri>`.
+A resource made for a conversation keeps the content it was made with: `The content of resource
+<resourceId> does not change: it was made as <madeAs>`. To say a message differently is another turn.
 
 **`mark:archive`** records that a resource is archived, and **`mark:unarchive`** that it no longer is.
 Recording it is all either does: no file is removed or looked for, and an archived resource's content
@@ -550,6 +608,85 @@ no job.
 
 **`bind:update-body`** is `mark:update-body` with a reply: `bind:body-updated` once the event is
 recorded.
+
+### Conversations
+
+**A conversation is its turns and its runs,** as [its stream](#the-event-log) records them.
+
+- A **turn** is a message, by the resource that is the message and the checksum that resource's content
+  then had. It says which turn it comes after. One that says none is a beginning of the conversation, and a
+  conversation may have several, as any turn may have several after it.
+- A **run** is a model given the conversation to answer one of its turns. It is recorded as it goes: what
+  the model was given and shown, the tools it called, what each call came to, and how the run ended. A run
+  that answers is ended by the turn that is its answer, and leaves no other end. Any number of runs may
+  answer one turn. A run with no end is under way, or was cut off, and nothing in the record tells the two
+  apart: an application that starts again ends the runs it left open.
+
+A conversation begins with its first turn. Each event says who sent it and
+[what they did it with](#what-it-was-done-with), as any event does. Anyone who may open the knowledge base,
+a person or an agent, may add to any conversation, and no role is asked for.
+
+**Two resources are made for conversations,** each at a place
+[the Archivist chooses](#the-working-tree) and under an id no sender chooses:
+
+- **A message,** made with its turn by [`PUT /conversations/{conversationId}/turns/{turnId}`](#the-http-surface).
+  Its id is the first 32 hex digits of the SHA-256 of the compact JSON array `[conversationId, turnId]`.
+- **A text given to a model,** its instructions or its tool definitions, made by
+  [`POST /conversations/given`](#the-http-surface). Its id is the first 32 hex digits of its checksum, so the
+  same text is one resource, whoever sent it and in however many conversations it was given.
+
+[`definitions/tables/archivist/conversation_file_cases.ml`](../definitions/tables/archivist/conversation_file_cases.ml)
+is the table both are held to. Such a resource is otherwise like any other: it has a stream and a view, it
+can be annotated, archived, copied and given further files. Archiving a message marks its resource, and its
+turn and its file stay.
+
+**What is sent again is recorded once.** The sender chooses the ids, a turn's and a run's within the
+conversation, and a call's within its run. A command whose id the conversation has, sent by the same
+principal and with the same payload, records nothing and is answered as the first was, whatever has been
+recorded since. Its `instrument` is not compared: the first recorded stands. Anything else under that id
+is refused: `Another <kind> is recorded under this id: <id>`, where the kind is `turn`, `run` or `call`.
+This is looked at before anything else is.
+
+Every refusal below records nothing. A command about a conversation that has no turn, `yield:add-turn`
+aside, fails with `code` `not-found` and message `Conversation not found`; and one that names a run the
+conversation does not have, with `code` `not-found` and message `Run <runId> is not in the conversation`.
+
+**`yield:add-turn`** adds a turn whose message is a resource already there, whatever it was made as. The
+event is `yield:turn-added` `{conversationId, turnId, priorTurnId?, message, runId?}`, where `message` is
+the resource and its display's checksum. A turn whose message is not there yet is uploaded with it.
+- The resource must be there: `code` `not-found` and message `Resource not found`.
+- The turn it comes after must be in the conversation: `code` `not-found` and message `Turn <turnId> is not
+  in the conversation`.
+- A turn with a `runId` is that run's answer. The run must be open: `Run <runId> is over`. The turn must come
+  after the one the run answers, next or further on: `The turn does not come after turn <turnId>, which run
+  <runId> answers`.
+
+**`mark:name-conversation`** records what the conversation is called, unless that is the name last recorded.
+The conversation's **title** is that name or, where it was given none, the name of its first turn's message.
+
+**`conversation:start-run`** records a run before the model is asked. The event is
+`conversation:run-started` `{conversationId, runId, answersTurnId, given, shownFromTurnId,
+callsShownFromTurnId?}`, where `given` is each text the command names, in its order, by resource and checksum.
+- The turn it answers must be in the conversation, and so must the two it is shown from, refused as a prior
+  turn is. Each of those two is the turn it answers or one on the way back from it: `Turn <turnId> is not on
+  the way back from turn <answersTurnId>`.
+- Each text must be one given to a model: `Resource <resourceId> holds no text given to a model`.
+
+**`conversation:call-tools`** records the calls a model made at once, before any of them is run. The event is
+`conversation:tools-called` `{conversationId, runId, said?, calls}`, as sent. The run must be open. No two
+calls of a run have one id.
+
+A call's arguments are in no model API's shape. One with a member, at any depth, under a name a credential
+goes by, as an [`Instrument`](../definitions/schemas/components/schemas/instrument.ml)'s settings refuse, is
+refused by the command's schema at the gateway, and never reaches the Archivist.
+
+**`conversation:return-tool`** records what became of a call, and what the model was told of it. The event is
+`conversation:tool-returned` `{conversationId, runId, callId, outcome, told}`, as sent. The run must be open,
+and must have made the call: `code` `not-found` and message `Run <runId> made no call <callId>`. A call that
+has a result takes no other.
+
+**`conversation:end-run`** records that a run ended without an answer. The event is
+`conversation:run-ended` `{conversationId, runId, outcome, reason?}`, as sent. The run must be open.
 
 ### Vocabulary, profiles and jobs
 
@@ -609,7 +746,8 @@ Failures are on `yield:clone-token-failed`, `yield:clone-resource-failed` and
 The Archivist answers these reads. Each replies on the channel's `-result`, or on its `-failed` with
 `{message}`; one whose answer cannot be sent is answered as a command's is. Requests are answered
 concurrently, in no particular order. A resource's annotations are no bus read: their number
-follows the document's, and they are read over HTTP (§ The HTTP surface).
+follows the document's, and they are read over HTTP (§ The HTTP surface). Nor is a conversation, which
+grows without a bound, or a run of one, whose tools may answer at any length.
 
 **Names.** A reply that mentions principals names them from `profiles.json`: every object of type
 `Person` or `Software`, a person or an agent, whose DID has a profile carries that profile's name, as
@@ -621,7 +759,8 @@ log holds it.
 | Request | Answers |
 |---|---|
 | `browse:resource-requested` `{resourceId}` | `{resource, lastSequence}` from the view, built from the log if there is none: the descriptor, and the sequence number of the resource's last event. A resource with no events fails with `code` `not-found` and message `Resource not found` |
-| `browse:resources-requested` `{archived?, entityType?, offset?, limit?}` | `{resources, total, offset, limit}`: the descriptors that match, newest `dateCreated` first and by id among equals, from `offset` (0 when absent) for `limit` (50 when absent). `total` counts every match |
+| `browse:resources-requested` `{archived?, entityType?, madeForConversation?, offset?, limit?}` | `{resources, total, offset, limit}`: the descriptors that match, newest `dateCreated` first and by id among equals, from `offset` (0 when absent) for `limit` (50 when absent). `total` counts every match. With `madeForConversation` `false`, the resources that have a `madeAs` are left out, and with `true` the others are |
+| `browse:conversations-requested` `{conversationIds?, offset?, limit?}` | `{conversations, total, offset, limit}`: each conversation's title, when its first and its latest turn were recorded, and who has added a turn, each once and in the order of their first. The one with the latest turn is first, and by id among equals, from `offset` (0 when absent) for `limit` (50 when absent). Neither a run nor a name moves a conversation in the list. With `conversationIds`, those alone, and one that has no turn is left out |
 | `browse:annotation-requested` `{annotationId, resourceId}` | `{annotation, resource, resolvedResource}`: the annotation, its resource's descriptor, and the descriptor of the resource its body links to, if any. An annotation not in the view fails with `code` `not-found` and message `Annotation not found`, and one asked for on a resource with no view with `code` `not-found` and message `Resource <id> not found in view storage` |
 | `browse:annotation-history-requested` `{annotationId, resourceId}` | `{events, total, annotationId, resourceId}`: the resource's events about that annotation, in sequence order. It fails as `browse:annotation-requested` does, for an annotation not in the view and for a resource with no view |
 | `browse:events-requested` `{resourceId, type?, userId?, limit?}` | `{events, total, resourceId}`: the resource's events in log order, filtered, then the first `limit`. Each event carries `agent`, its sender as an agent. A resource with no events fails with `code` `not-found` and message `Resource not found`; one whose events the filters leave out is answered with none |
@@ -678,7 +817,7 @@ token was presented, `Bearer` when none was.
 |---|---|
 | `GET` `/health` | `200` an [`ArchivistHealth`](../definitions/schemas/archivist/archivist_health.ml), `{"status":"ok","actors":["stower","browser","cloneTokenManager"]}`, its actors in the order the schema lists them. It answers once the Archivist has booted |
 | `GET` `/events` | `200` `{"streams":[{"name":…,"lastSequence":n},…]}`: every stream of the log that has an event, of whatever kind, by [its name](#the-event-log), with the sequence number of its last event, in no order. A failed read: `500` `{"error":"stream listing failed"}` |
-| `GET` `/events/resources/{resourceId}`, `GET` `/events/vocabulary` and `GET` `/events/principals/{principalDid}`, with `?fromSequence=N` | One stream, at `/events/` and its name. `200` `{"events":[…],"lastSequence":n}`: the stream's stored events from sequence `N` on, in log order, at most the operation's `x-xynolog-limits.maxEvents` of them, and the sequence number of the stream's last event (0 for a stream with none). A reader that wants more asks again from the sequence after the last event it was given, until it has the last. A stream that is not there has no events. Only the files that hold events from `N` on are read. A DID is one segment, percent-encoded once, so the `%` of its own escapes is sent as `%25`. `N` must be an integer of at least 1, in decimal digits, and the id one of its kind: `400` `{"error":"<id> path segment and integer fromSequence >= 1 are required"}`, where `<id>` is `resourceId` or `principalDid`, or for the vocabulary `{"error":"integer fromSequence >= 1 is required"}`. A failed read: `500` `{"error":"event read failed"}` |
+| `GET` `/events/resources/{resourceId}`, `GET` `/events/vocabulary`, `GET` `/events/principals/{principalDid}` and `GET` `/events/conversations/{conversationId}`, with `?fromSequence=N` | One stream, at `/events/` and its name. `200` `{"events":[…],"lastSequence":n}`: the stream's stored events from sequence `N` on, in log order, at most the operation's `x-xynolog-limits.maxEvents` of them, and the sequence number of the stream's last event (0 for a stream with none). A reader that wants more asks again from the sequence after the last event it was given, until it has the last. A stream that is not there has no events. Only the files that hold events from `N` on are read. A DID is one segment, percent-encoded once, so the `%` of its own escapes is sent as `%25`. `N` must be an integer of at least 1, in decimal digits, and the id one of its kind: `400` `{"error":"<id> path segment and integer fromSequence >= 1 are required"}`, where `<id>` is `resourceId`, `principalDid` or `conversationId`, or for the vocabulary `{"error":"integer fromSequence >= 1 is required"}`. A failed read: `500` `{"error":"event read failed"}` |
 | `GET` `/resources/{id}/content`, with `?checksum=` | `200` with the display's bytes streamed, or those of the representation `checksum` names (the display, where another has the same one): the file's, as it is when it is opened, whatever checksum and size are recorded. `Content-Type` is the media type recorded for it, and `Content-Length` how many bytes the answer carries. With a `Range`, `206` with that range of them, `416` `{"error":"Range not satisfiable: the representation holds <length> bytes"}`, or the whole, as [TRANSPORT-HTTP.md § A range of a resource's bytes](./TRANSPORT-HTTP.md#a-range-of-a-resources-bytes) says; only the range is read from the file. A file missing from the tree: `500` `{"error":"content read failed"}`. No view: `404` `{"error":"Resource not found: <id>","code":"resource"}`. A view with no display, or one with no storage URI: `404` `{"error":"Resource representation not found: no storageUri for <id>","code":"representation"}`. A `checksum` no representation of the resource has, one that is no checksum or is empty among them: `404` `{"error":"Resource representation not found: <id> holds none with checksum <checksum>","code":"representation"}` |
 | `GET` `/resources/{id}/jsonld` | `200`, `Content-Type: application/ld+json; charset=utf-8`: `{resource, annotations}` from the view, built from the log if there is none, principals named. A resource with no events: `404` `{"error":"Resource not found"}` |
 | `GET` `/resources/{id}/annotations` | `200`, `Content-Type: application/json`: `{annotations, total}` in the view's order, principals named. No view, or an id that is not one: `404` `{"error":"Resource not found"}` |
@@ -689,6 +828,10 @@ token was presented, `Bearer` when none was.
 | `PUT` `/anchored-text/stamp` | States the stamp, an [`AnchoredTextStamp`](../definitions/schemas/archivist/anchored_text_stamp.ml): `204`. A body that is not one: `400`. The Smelter's |
 | `POST` `/resources` | Stores content and records it; see below |
 | `POST` `/resources/{id}/representations` | Stores a file and adds it to the resource; see below |
+| `GET` `/conversations/{conversationId}` | `200` a [`Conversation`](../definitions/schemas/components/schemas/conversation.ml): its title, its turns, and its runs with how each stands, principals named. No words of a message and no tool call. One that has no turn, or an id that is not one: `404` `{"error":"Conversation not found"}` |
+| `GET` `/conversations/{conversationId}/runs/{runId}` | `200` a [`ConversationRunDetail`](../definitions/schemas/components/schemas/conversation_run_detail.ml): the run, with what it called and what each call came to, principals named. No such conversation: `404` `{"error":"Conversation not found"}`. No such run: `404` `{"error":"Run not found"}` |
+| `PUT` `/conversations/{conversationId}/turns/{turnId}` | Stores a message and adds its turn; see below |
+| `POST` `/conversations/given` | Stores a text given to a model; see below |
 
 A body larger than its operation's `x-xynolog-limits.maxBodyBytes` in the
 [API](../definitions/archivist/openapi.ml) is `413`: refused unread when its `Content-Length`
@@ -865,16 +1008,64 @@ takes `multipart/form-data` with a `file` part and the fields of a
 Files are added to one resource one at a time, in the order they arrive, so two uploads of the same
 bytes at once record one representation.
 
+**`PUT /conversations/{conversationId}/turns/{turnId}`** makes a message and adds it to the conversation as
+a turn. It takes `multipart/form-data` with a `file` part and the fields of a
+[`MessageUpload`](../definitions/schemas/components/schemas/message_upload.ml), and no `Idempotency-Key`:
+the two ids are the upload's name.
+
+1. `Xynolog-Principal` is required, and a body that is not multipart, fields the schema refuses, an
+   `instrument` that is not what it must be and a `format` whose media type is not one Xynolog knows are
+   refused, each as for `POST /resources`. An id of the path that is not one:
+   `400` `{"error":"<conversationId or turnId> is not an id"}`.
+2. **The conversation has a turn under this id.** When the same principal sent it with the same fields and
+   the same bytes, its file is put right if it is not those bytes, nothing is recorded, and the answer,
+   once the file is [on the disk](#the-working-tree), is `200` `{"resourceId":"<id>"}`. Its `instrument` is
+   not compared. Any other upload: `422`
+   `{"error":"Another turn is recorded under this id: <turnId>"}`, and the file is left as it is. An upload
+   is held to the message in the same way where the message was recorded and its turn was not, as when a
+   crash came between them.
+3. A turn that `yield:add-turn` would refuse for the turn it comes after or for its run
+   ([Conversations](#conversations)): `409` `{"error":"<the refusal>"}`. Nothing is stored.
+4. The message is stored at [its place](#the-working-tree) and staged. Its resource is recorded, unless it
+   is already, by a `yield:created` with the upload's `name` and `format`, no entity types, `isDraft`
+   `false` and `madeAs` `message`. The turn is recorded by a `yield:turn-added`. The principal is the sender
+   of both, and both have the upload's `instrument`.
+5. `200` `{"resourceId":"<id>"}`. Bytes that cannot be stored, or a record that is refused: `500`
+   `{"error":"<the refusal>"}`.
+
+A message recorded without its turn is in no conversation until it is sent again. It says that it is a
+message all the same.
+
+**`POST /conversations/given`** keeps a text a model is given. It takes `multipart/form-data` with a `file`
+part and the fields of a [`GivenTextUpload`](../definitions/schemas/components/schemas/given_text_upload.ml),
+and no `Idempotency-Key`: the text is the upload's name.
+
+1. `Xynolog-Principal` is required, and a body that is not multipart and fields the schema refuses are
+   refused, each as for `POST /resources`. A text that is empty or not UTF-8: `400` `{"error":"The text is
+   empty, or is not UTF-8"}`. Tool definitions that are not JSON: `400` `{"error":"The tool definitions are not
+   JSON"}`.
+2. Instructions are kept byte for byte, and tool definitions as canonical JSON, whichever way they were
+   spelled. The checksum of what is kept names the resource and its file.
+3. The knowledge base holds the text already, whoever sent it: its file is put right if it is not those
+   bytes, nothing is recorded, and the answer, once the file is [on the disk](#the-working-tree), is `200`
+   with that resource. Where it was made as the other kind: `422`
+   `{"error":"This text is recorded as another kind: <madeAs>"}`.
+4. Otherwise the text is stored at its place and staged, and its resource recorded by a `yield:created` with
+   the principal as its sender, the name and media type
+   [the table](../definitions/tables/archivist/conversation_file_cases.ml) gives its kind, no entity types,
+   `isDraft` `false`, and `madeAs`.
+5. `200` `{"resourceId":"<id>"}`, or `500` as above.
+
 **A refused upload never takes out a file that another resource holds,** whatever name of its place
 each was sent to. So while an upload that brings further files is at work, nothing else that takes a
-file into the record is: no other upload, on either route, and no `yield:create`, `yield:update`,
+file into the record is: no other upload, on any route, and no `yield:create`, `yield:update`,
 `yield:clone-persist` or `yield:clone-create`. It is at work from before step 6 of `POST /resources`
 until its resource is recorded; one sent again, until its further files are stored; and one that is
 refused, until they are taken out. It waits for all that are taking a file into the record then, an
 upload that is still recording its further files among them, and those that come after it wait for it.
 With no such upload at work or waiting, none of them waits on this account.
 
-An upload whose whole body has arrived, on either route, is seen to its end though its caller goes
+An upload whose whole body has arrived, on any route, is seen to its end though its caller goes
 away before the answer: it is stored and recorded as if the caller had waited.
 
 ## Boot and shutdown
@@ -886,7 +1077,8 @@ The Archivist boots in this order, and a failure at any step ends the process wi
 3. Refuse to start without a `site.domain`, and refuse to start on a tree with a **misplaced event
    file**: one [named as a stream's files are](#the-event-log), anywhere under `.xynolog/`, in a
    directory that is no stream's. A resource's stream is in the directory of its id, under the id's
-   shard, and a principal's in that of the DID its first event has as its `userId`. Such events would
+   shard, a conversation's likewise, and a principal's in that of the DID its first event has as its
+   `userId`. Such events would
    be in no view and in no read, and nothing else would say so. That holds of a kind of stream this
    Archivist does not know, too. Outside `.xynolog/` a file may have any name: nothing is looked for
    there. Nothing has been written, no one has been asked anything, and `skipRebuild` changes none of
@@ -1011,7 +1203,9 @@ implementation need not reproduce any of it.
   saved at the place of a refused upload's file between the look at that file and its removal.
 - An Archivist that ends, by a power cut or otherwise, as it stores a file may leave the temporary file,
   under its hidden name, which nothing takes away. When it ends just before the renaming, it leaves the
-  empty file too, which bars its place until somebody takes it away.
+  empty file too, where one was made, which bars its place until somebody takes it away.
+- A name that some system keeps for itself, as Windows does `con` and `aux`, is refused neither in a
+  storage URI nor as a conversation's id. A knowledge base that holds one cannot be checked out there.
 - A refused upload leaves the directories it made for its files.
 - When git refuses one path, nothing of its batch is staged, and no content file of it is staged again.
   It refuses a file that it does not hold yet and that is gone by then, and one that a link leads to

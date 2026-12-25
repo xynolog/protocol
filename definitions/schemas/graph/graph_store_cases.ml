@@ -41,6 +41,59 @@ let entity_types =
 let annotation_ids ~description =
   Author.schema ~description ~type_:[ Array ] ~items:annotation_id ()
 
+let conversation_id = Author.schema ~ref_:(Author.ref Conversation_id.v) ()
+let turn_id = Author.schema ~ref_:(Author.ref Turn_id.v) ()
+
+let resource_ids ~description =
+  Author.schema ~description ~type_:[ Array ] ~items:resource_id
+    ~unique_items:true ()
+
+let created =
+  Author.schema
+    ~ref_:(Author.ref_at Conversation_summary.v "/properties/began")
+    ~description:"When its event was recorded." ()
+
+(* A conversation as the graph holds it. *)
+let conversation =
+  Author.schema ~type_:[ Object ]
+    ~properties:
+      [
+        ("conversationId", conversation_id);
+        ( "created",
+          Author.schema
+            ~ref_:(Author.ref_at Conversation_summary.v "/properties/began")
+            () );
+        ( "turns",
+          Author.schema ~description:"Its turns: a set." ~type_:[ Array ]
+            ~items:
+              (Author.schema ~type_:[ Object ]
+                 ~properties:
+                   [
+                     ("turnId", turn_id);
+                     ( "priorTurnId",
+                       Author.schema ~ref_:(Author.ref Turn_id.v)
+                         ~description:
+                           "The turn it comes after. Absent where it begins \
+                            the conversation."
+                         () );
+                     ( "resourceId",
+                       Author.schema ~ref_:(Author.ref Resource_id.v)
+                         ~description:
+                           "The resource that is its message, held or not."
+                         () );
+                   ]
+                 ~required:[ "turnId"; "resourceId" ]
+                 ~additional_properties:(Boolean_schema false) ())
+            ~min_items:1 () );
+        ( "given",
+          resource_ids
+            ~description:
+              "The resources that are the texts a model was given in it, held \
+               or not: a set." );
+      ]
+    ~required:[ "conversationId"; "created"; "turns"; "given" ]
+    ~additional_properties:(Boolean_schema false) ()
+
 let v =
   Author.table_schema "graph" "store-cases"
     (Author.schema
@@ -149,6 +202,52 @@ let v =
                                        ~properties:
                                          [ ("annotationId", annotation_id) ]
                                        ~required:[ "annotationId" ];
+                                     write "turnStored"
+                                       ~description:
+                                         "Stores a turn of a conversation, and \
+                                          the conversation with the first of \
+                                          its turns; or stores it again in \
+                                          place of the one held under its id."
+                                       ~properties:
+                                         [
+                                           ("conversationId", conversation_id);
+                                           ("turnId", turn_id);
+                                           ("priorTurnId", turn_id);
+                                           ("resourceId", resource_id);
+                                           ("created", created);
+                                           refused;
+                                         ]
+                                       ~required:
+                                         [
+                                           "conversationId";
+                                           "turnId";
+                                           "resourceId";
+                                           "created";
+                                         ];
+                                     write "textsGiven"
+                                       ~description:
+                                         "Says of a conversation that a model \
+                                          was given these texts in it, beside \
+                                          any it was given before."
+                                       ~properties:
+                                         [
+                                           ("conversationId", conversation_id);
+                                           ( "resourceIds",
+                                             resource_ids
+                                               ~description:
+                                                 "The resources that are the \
+                                                  texts." );
+                                           refused;
+                                         ]
+                                       ~required:
+                                         [ "conversationId"; "resourceIds" ];
+                                     write "conversationDeleted"
+                                       ~description:
+                                         "Takes a conversation out, and its \
+                                          turns."
+                                       ~properties:
+                                         [ ("conversationId", conversation_id) ]
+                                       ~required:[ "conversationId" ];
                                      write "cleared"
                                        ~description:
                                          "Takes everything the graph holds out."
@@ -292,9 +391,12 @@ let v =
                                        ~required:[ "resourceId"; "answers" ];
                                      read "referencedBy"
                                        ~description:
-                                         "The annotations, on any resource, \
-                                          that link to a resource: all of \
-                                          them, or those of one motivation."
+                                         "What refers to a resource from \
+                                          elsewhere: the annotations, on any \
+                                          resource, that link to it, and the \
+                                          conversations it is a message of or \
+                                          a text given in; or the annotations \
+                                          of one motivation alone."
                                        ~properties:
                                          [
                                            ("resourceId", resource_id);
@@ -303,12 +405,50 @@ let v =
                                                ~ref_:(Author.ref Motivation.v)
                                                () );
                                            ( "answers",
-                                             annotation_ids
+                                             Author.schema
                                                ~description:
-                                                 "Each by its id, newest first."
-                                           );
+                                                 "Each by its kind and its id, \
+                                                  newest first."
+                                               ~type_:[ Array ]
+                                               ~items:
+                                                 (Author.schema
+                                                    ~type_:[ Object ]
+                                                    ~properties:
+                                                      [
+                                                        ( "kind",
+                                                          Author.schema
+                                                            ~type_:[ String ]
+                                                            ~enum:
+                                                              [
+                                                                String_literal
+                                                                  "annotation";
+                                                                String_literal
+                                                                  "conversation";
+                                                              ]
+                                                            () );
+                                                        ( "id",
+                                                          Author.schema
+                                                            ~type_:[ String ]
+                                                            ~min_length:1 () );
+                                                      ]
+                                                    ~required:[ "kind"; "id" ]
+                                                    ~additional_properties:
+                                                      (Boolean_schema false) ())
+                                               () );
                                          ]
                                        ~required:[ "resourceId"; "answers" ];
+                                     read "conversationRead"
+                                       ~description:
+                                         "One conversation; no `answers` where \
+                                          the graph does not hold it. The \
+                                          store's read alone: a reader has \
+                                          none."
+                                       ~properties:
+                                         [
+                                           ("conversationId", conversation_id);
+                                           ("answers", conversation);
+                                         ]
+                                       ~required:[ "conversationId" ];
                                      read "connections"
                                        ~description:
                                          "The resources a resource links to, \

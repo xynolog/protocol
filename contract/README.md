@@ -37,13 +37,13 @@ Each verb's contract is in **[flows/](flows/README.md)**.
 
 **The set is derived from the work, not from a data model.** Put several participants in front of a shared corpus — some of them human — and a short list of questions has to have answers. How does new material get in? (Yield) How do I say something about this passage? (Mark) How do I say that this mention means that thing? (Bind) What kinds of things are we tracking? (Frame) How do I read what is here? (Browse) How do I find what's relevant? (Match) How do I assemble everything known about something? (Gather) How do I show you where to look? (Beckon) Eight questions, eight verbs. Remove any one and something becomes impossible to express rather than merely inconvenient.
 
-**Nothing else earns verb status.** Jobs, sessions, permissions, transports, and storage are how the eight get executed, secured, and delivered. They are machinery. A verb is an operation on knowledge — something a participant *does* to the corpus or to another participant's attention — and that test is what keeps the surface from growing every time the implementation does.
+**Nothing else earns verb status.** Jobs, a model's runs over a conversation, sessions, permissions, transports, and storage are how the eight get executed, secured, and delivered. They are machinery. A verb is an operation on knowledge — something a participant *does* to the corpus or to another participant's attention — and that test is what keeps the surface from growing every time the implementation does.
 
 **The altitude is the point.** A CRUD surface is too low: every application built on it reinvents what an annotation means, and each one invents it differently. A task-shaped API ("summarize this corpus") is too high: it locks you into someone else's workflow. These eight sit at the level where operations are meaningful to the domain but say nothing about your process.
 
 **The boundary falls where durability changes.** Applications are ephemeral — rewritten, redesigned, increasingly generated outright. The knowledge they produce is not: it accretes in an event log that outlives every one of them. So the protocol constrains exactly the operations whose consequences persist, and says nothing about presentation. You may improvise screens, layouts, and interaction idioms freely. You may not improvise what an annotation is, how a reference resolves, or what an entity type means — because those choices are permanent and shared across every application that ever touches the corpus. Without that line, each generation of each app silently invents its own micro-schema and the corpus fragments.
 
-**The set stays closed under pressure.** The honest test of a verb vocabulary is what happens when it meets a use case it wasn't designed for. Expressive pressure arrives as *options on existing verbs* — output shape and citation controls on Yield, exclusion filters on Gather — rather than as new verbs. A document-grounded chat application is built from Yield, Mark, Match and Gather with no protocol additions at all.
+**The set stays closed under pressure.** The honest test of a verb vocabulary is what happens when it meets a use case it wasn't designed for. Expressive pressure arrives as *options on existing verbs* — output shape and citation controls on Yield, exclusion filters on Gather — rather than as new verbs. A chat about the corpus needed no ninth: a message is a resource that is yielded, a conversation is named with Mark and read with Browse, and an answer is grounded with Match and Gather. What chat did add is machinery. The `conversation:` channels record what a model was given, the tools it called and how it ended, as the `job:` channels carry how work is handed out.
 
 ## Separate identity, interaction, representation and application behavior
 
@@ -51,7 +51,7 @@ Keep four questions separate when designing a protocol feature.
 
 | Question | Responsibility |
 | --- | --- |
-| Which object? | A URI identifies a knowledge base, or a resource, an annotation, the vocabulary or a principal in one. See the [proposed `xyno:` scheme](../drafts/xyno-uri.md). |
+| Which object? | A URI identifies a knowledge base, or a resource, an annotation, a conversation, the vocabulary or a principal in one. See the [proposed `xyno:` scheme](../drafts/xyno-uri.md). |
 | What interaction? | The Event Transport carries requests, replies and notifications for protocol operations. |
 | Which representation? | The Content Transport transfers representations such as resource bytes or an annotation collection. |
 | What should happen here? | The receiving application decides how to use the identity, including whether to initiate an interaction or retrieve content. |
@@ -70,7 +70,7 @@ Keep commands out of identifiers. Define interactions and representation transfe
 
 **Coordination is first-class.** `beckon:focus`, `beckon:sparkle`, `browse:click` and `browse:resource-open` reach every connected participant as protocol events, not as one viewer's local state. An agent can direct a person's attention to what it found, and a person can direct an agent's.
 
-**A link names what it links to, and never acts.** `xyno:did:web:example.org:my-kb` is the knowledge base `did:web:example.org:my-kb`, `…/resources/<id>` after it one of its resources, `…/annotations/<id>` after that one of the resource's annotations, `…/vocabulary` after it its vocabulary, and `…/principals/<DID>` a person or an agent as it records them. It names a knowledge base by its permanent identity, so it means the same on every machine, and it says nothing of where a copy of one runs. **[`definitions/tables/identifiers/link_cases.ml`](../definitions/tables/identifiers/link_cases.ml)** states how every link is written and read.
+**A link names what it links to, and never acts.** `xyno:did:web:example.org:my-kb` is the knowledge base `did:web:example.org:my-kb`, `…/resources/<id>` after it one of its resources, `…/annotations/<id>` after that one of the resource's annotations, `…/conversations/<id>` after the knowledge base's one of its conversations, `…/vocabulary` its vocabulary, and `…/principals/<DID>` a person or an agent as it records them. It names a knowledge base by its permanent identity, so it means the same on every machine, and it says nothing of where a copy of one runs. **[`definitions/tables/identifiers/link_cases.ml`](../definitions/tables/identifiers/link_cases.ml)** states how every link is written and read.
 
 ## Media independence
 
@@ -92,7 +92,7 @@ The same holds one level up. **[`definitions/tables/client/surface.ml`](../defin
 
 ## Speaking the protocol
 
-The eight verbs are also the eight namespaces of a client in every SDK: `yield`, `mark`, `bind`, `frame`, `browse`, `match`, `gather` and `beckon`. The protocol's vocabulary and the typed surface are one to one, so there is no translation step between reading a verb's contract and writing code. In Python, whose names are the surface's own (`sign_in_device` and `session_from_kept` are `signInDevice` and `sessionFromKept` in Python's spelling):
+The eight verbs are also the eight namespaces of a client in every SDK: `yield`, `mark`, `bind`, `frame`, `browse`, `match`, `gather` and `beckon`. The protocol's vocabulary and the typed surface are one to one, so there is no translation step between reading a verb's contract and writing code. Beside the eight, a client has namespaces for the machinery: `job` and `conversation`, for work handed out and for a model's runs, and `auth` and `system`, for the gateway's own answers. In Python, whose names are the surface's own (`sign_in_device` and `session_from_kept` are `signInDevice` and `sessionFromKept` in Python's spelling):
 
 ```python
 from xynolog.channels import BRIDGED_CHANNELS

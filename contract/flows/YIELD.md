@@ -4,6 +4,8 @@ Yield brings a resource into the knowledge base: by upload, by generation, or by
 
 A resource is anything a knowledge base holds: a document, an image, a PDF, any file. Once yielded it can be annotated, linked, gathered around and searched for.
 
+A message is a resource too. Yield brings one in with the turn of the [conversation](#conversations) it is.
+
 ## Operations
 
 | SDK method | Returns | On the wire | Answered by |
@@ -14,6 +16,9 @@ A resource is anything a knowledge base holds: a document, an image, a PDF, any 
 | `yield.cloneToken` | a short-lived token for one resource | `yield:clone-token-requested` | the archivist |
 | `yield.fromToken` | the resource a token names | `yield:clone-resource-requested` | the archivist |
 | `yield.createFromToken` | the id of the new copy | `POST /resources`, an upload carrying the token | the archivist, through the gateway |
+| `yield.message` | an upload: its progress, then the id of the resource the message is | `PUT /conversations/{conversationId}/turns/{turnId}`, a multipart upload | the archivist, through the gateway |
+| `yield.turn` | nothing | `yield:add-turn` | the archivist |
+| `yield.givenText` | an upload: its progress, then the id of the resource the text is | `POST /conversations/given`, a multipart upload | the archivist, through the gateway |
 
 The return shapes are the SDK's, the same in every language: see [the reactive model](https://github.com/xynolog/docs/blob/main/builder/REACTIVE-MODEL.md).
 
@@ -28,6 +33,7 @@ Each of these is appended to the event log and delivered to clients:
 | `yield:updated` | A resource's content was replaced | everyone |
 | `yield:moved` | A resource's file moved in the working tree | everyone |
 | `yield:representation-added`, `yield:representation-removed` | A rendition of the resource was added or removed | clients viewing that resource |
+| `yield:turn-added` | A message joined a conversation: which turn it comes after, and the run that made it, when one did | everyone |
 
 ## Rules
 
@@ -35,11 +41,11 @@ Each of these is appended to the event log and delivered to clients:
 
 - A resource holds the same bytes once. Adding bytes it holds records nothing, and answers with the representation that holds them.
 - One upload that brings a resource with its further files is refused whole or recorded: a refused file leaves no resource without it. When a crash, or a record that is refused, comes between the resource and one of its files, the same upload sent again adds the file, or is refused if another file has taken its place since.
-- No file of a new resource, its display or another, replaces one that is there already, and neither does an added one. A file of the very same bytes that no resource holds is taken in as it is.
+- No file of a new resource, its display or another, replaces one that is there already, and neither does an added one. A file of the very same bytes that no resource holds is taken in as it is. A message and a text given to a model are the exception: the Archivist chooses their places, and [stores over what is there](../ARCHIVIST.md#the-working-tree).
 - A resource keeps the places of its files, though it be archived or a file be gone: nothing else is stored there. To give a resource new content is [another act](../ARCHIVIST.md#resources), `yield:update`.
 - A clone has the files its own upload brings. The source's other representations are not copied.
 
-**Bytes never ride the bus.** An upload is an HTTP request, and so is every read of content. The bus carries what happened to a resource, never the resource. See [what does not ride the bus](../EVENT-BUS.md#what-rides-the-bus-and-the-six-things-that-deliberately-do-not).
+**Bytes never ride the bus.** An upload is an HTTP request, and so is every read of content. The bus carries what happened to a resource, never the resource. See [what does not ride the bus](../EVENT-BUS.md#what-rides-the-bus-and-what-deliberately-does-not).
 
 **The emitter never names itself.** The knowledge base derives a resource's `creator`, who asked for it, and its `generator`, who made it, from the verified identity of whoever made the request. For a resource somebody makes for themselves they are the same. For a generated resource the creator is whoever asked for the job, and the generator is the agent that did it. `wasAttributedTo` lists both.
 
@@ -70,12 +76,44 @@ See [What it was done with](../ARCHIVIST.md#what-it-was-done-with).
 
 **What to make, and how to organize it, are open words with known values.** A generation's `task` and `structure` are strings. The values a worker has words of its own for, each with the label to offer it by, are listed in [`definitions/tables/worker/generation_choices.ml`](../../definitions/tables/worker/generation_choices.ml): a client that offers a choice derives it from there. Any other string goes to the model as it is written.
 
-**The caller says where a file goes.** `yield.resource`, `yield.representation`, `yield.delegate` and `yield.createFromToken` each take its `storageUri`, and none has a default. It is sent as given: nothing makes a place from a title.
+**The caller says where a file goes.** `yield.resource`, `yield.representation`, `yield.delegate` and `yield.createFromToken` each take its `storageUri`, and none has a default. It is sent as given: nothing makes a place from a title. What is made for a [conversation](#conversations) is the exception: `yield.message` and `yield.givenText` take none, and the knowledge base chooses.
 
 - A client may propose a place, and proposes one where there is no file. A clone often keeps its source's title, and the file named from that title in the source's folder can be the source's own. A copy sent there is refused, and its token stays good for another place.
 - A place that is taken refuses a generation too, once the model has written: the job fails, and what was written is not kept. Whoever asks for one looks at the place first.
 
 **A clone token is single-purpose.** It names one resource, expires after 15 minutes, and is spent by creating one copy. The copy's bytes are uploaded like any others.
+
+## Conversations
+
+A conversation is messages that answer one another. Each message is a resource, so it can be annotated, linked and searched for as any other can. The conversation holds the links between them: each **turn** is a message, and says which turn it comes after. Two turns that come after one turn are two branches.
+
+`yield.message` uploads a message and adds its turn in one request. `yield.turn` adds a turn whose message is a resource that is already there. The first turn of an id nobody has used begins a conversation, and nothing else does. What it is [called](MARK.md) is Mark's to record, and [Browse](BROWSE.md) reads it.
+
+- **The sender chooses the ids:** the conversation's, and each turn's, run's and call's within it. What is sent again under its ids is recorded once, so a sender that heard no answer sends the same again. Something else under an id that is taken is refused.
+- **The knowledge base chooses the file's place,** in the conversation's own folder. A message takes no new content: another message is another turn.
+- **People and agents add turns alike,** and anyone who may open the knowledge base may add to any conversation. Who wrote a message is who sent it.
+
+### A model's run
+
+When a model is given a conversation to answer, the application running it records a **run**, so that what the model was given, and what it did, can be read later by anyone. A run is recorded as it goes, and not when it is over: what was recorded stays when the application stops.
+
+| SDK method | Records | On the wire |
+|---|---|---|
+| `yield.givenText` | a text the model is given beside the conversation: its instructions, or its tool definitions. The same text is one resource, however often it is given | `POST /conversations/given` |
+| `conversation.startRun` | that a run began: the turn it answers, the texts it is given, and how far back it is shown the conversation | `conversation:start-run` |
+| `conversation.callTools` | the tools the model called at once, and what it said beside them | `conversation:call-tools` |
+| `conversation.returnTool` | what became of one call, and what the model is told of it | `conversation:return-tool` |
+| `conversation.endRun` | that the run ended with no answer: it failed, or somebody stopped it | `conversation:end-run` |
+
+`conversation` is no ninth verb. It is machinery, as [`job`](../JOBS.md) is.
+
+- **Each step is recorded before it is taken.** The start before the model is asked, and the calls before any of them is run. A call whose recording is refused is not made.
+- **An answer ends its run:** the turn that is the answer names it (`runId`), and no `conversation.endRun` is sent.
+- **An application that starts again ends the runs it left open.** Nothing else will, and nothing in the record tells a run that is under way from one that was cut off.
+- **What ran is stated as it is for any act,** in the `instrument` of the run's start and of the answer: a model and its settings, and the application.
+- **No credential is recorded.** A call with an argument under a name a credential goes by is refused.
+
+What each command must follow from, and how each is refused, is in [the Archivist's contract](../ARCHIVIST.md#conversations).
 
 ## Media types
 
@@ -111,6 +149,34 @@ const done = await xynolog.yield.delegate({
 if (done.result && 'resourceId' in done.result) {
   console.log(done.result.resourceId);
 }
+```
+
+A question, and a model's answer to it:
+
+```typescript
+await xynolog.yield.message(conversationId, 't-1', {
+  name: 'Where does it begin?',
+  file: new File([question], 'question.md'),
+  format: 'text/markdown',
+});
+
+const { resourceId: instructions } = await xynolog.yield.givenText({
+  madeAs: 'instructions',
+  file: new File([prompt], 'prompt.txt'),
+});
+const instrument = [{ name: 'gemma3:27b', provider: 'ollama', settings: { temperature: 0.2 } }];
+await xynolog.conversation.startRun(conversationId, 'run-1', 't-1', 't-1', [instructions], undefined, instrument);
+
+const answer = await model.ask(prompt, question);
+
+await xynolog.yield.message(conversationId, 't-2', {
+  name: 'In the hills',
+  file: new File([answer], 'answer.md'),
+  format: 'text/markdown',
+  priorTurnId: 't-1',
+  runId: 'run-1',
+  instrument,
+});
 ```
 
 From the launcher: `xynolog yield --upload <file>`, and `xynolog yield --help` for generation.

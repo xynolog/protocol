@@ -59,7 +59,7 @@ table refreshes only the client's caches, so a host invalidates its own.
 
 | Term | Meaning |
 |---|---|
-| **Key** | A value identifying one logical cache entry. For `resource(id)` the key is `id`; for `resources(filters)` the key is `JSON.stringify(filters)`; for `referencedBy(id, filters)` it is both, the resource and its filters; for `entityTypes()` the key is the empty tuple. Keys are per-cache, not global. |
+| **Key** | A value identifying one logical cache entry. For `resource(id)` the key is `id`; for `resources(filters)` the key is `JSON.stringify(filters)`; for `referencedBy(id, filters)` it is both, the resource and its filters; for `conversationRun(conversationId, runId)` it is the two ids; for `entityTypes()` the key is the empty tuple. Keys are per-cache, not global. |
 | **Entry** | The current value (or absence) associated with a key. |
 | **Observer** | A caller who holds the `Observable<CacheState<V>>` returned from a live-query method (e.g. `browse.resource(id)`). Observers receive the current state and every subsequent change. |
 | **Fetch** | An async operation (via `Bus.request`) that produces a value to store. |
@@ -709,12 +709,15 @@ everything it holds of that scope: the resource, its annotations (the list
 and each one held), its event history and what refers to it.
 
 **Events without one.** `yield:created`, `yield:updated`, `yield:cloned`,
-`yield:moved`, `frame:entity-type-added` and `frame:tag-schema-added` reach
+`yield:moved`, `frame:entity-type-added`, `frame:tag-schema-added`,
+`yield:turn-added`, `mark:conversation-named`, `conversation:run-started`
+and `conversation:run-ended` reach
 every client, on no scope, and so carry no position. One published while
 the stream is down is lost, and nothing replays it. So when the stream is
 open again **after a drop**, the cache asks again for everything those
 events feed and it holds: every list of resources, every text search of
-them, every resource, the entity types and the tag schemas. The knowledge base's engines, which
+them, every resource, every list of conversations, every conversation and
+run, the entity types and the tag schemas. The knowledge base's engines, which
 no event feeds, are asked for again here too: a gateway restarted with
 changed engines presents as a drop.
 
@@ -741,7 +744,7 @@ cannot be read. Every SDK applies its own generation of the table
 (TypeScript's `BrowseNamespace` applies `CACHE_REFRESH` in `@xynolog/core`).
 
 What an event names is the table's too. A row's `names` are the ways to the
-resource and the annotation the event names, and its `carries` the way to
+resource, the annotation, the conversation and the run the event names, and its `carries` the way to
 the value it writes, each the names of the members it is within and its
 own. A way names nothing where a member on it is absent or null. A split
 channel's event is `enriched` when the member its `enriched` row carries is

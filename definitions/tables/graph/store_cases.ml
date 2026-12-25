@@ -107,6 +107,10 @@ let stored resource = Resource_stored { resource; refused = None }
 let annotated annotation = Annotation_stored { annotation; refused = None }
 let made = "2020-03-04T05:06:07.000Z"
 
+(* An entry of what refers to a resource. *)
+let by id = { kind = Annotation; id }
+let in_ id = { kind = Conversation; id }
+
 let res_on =
   resource "res-on" ~name:"The annotated" ~types:[ "Person" ] ~created:made
 
@@ -207,6 +211,57 @@ let relinked =
       };
   ]
 
+(* The rows of a conversation that branches: two answers to its first turn,
+   and a turn after the second of them. *)
+let turn ?after ?refused ?(conversation = "c-1") turn_id ~says ~at =
+  Turn_stored
+    {
+      conversation_id = conversation;
+      turn_id;
+      prior_turn_id = after;
+      resource_id = says;
+      created = at;
+      refused;
+    }
+
+let given ?refused ?(conversation = "c-1") texts =
+  Texts_given { conversation_id = conversation; resource_ids = texts; refused }
+
+let first = "2021-01-01T00:00:00.000Z"
+let second = "2021-01-01T00:01:00.000Z"
+let third = "2021-01-01T00:02:00.000Z"
+let fourth = "2021-01-01T00:03:00.000Z"
+
+let said ?made_as id ~created =
+  let words = resource id ~name:("Says " ^ id) ~types:[] ~created in
+  match made_as with
+  | None -> words
+  | Some word -> also "madeAs" (`String word) words
+
+let branched =
+  [
+    turn "t-1" ~says:"res-asked" ~at:first;
+    turn "t-2" ~after:"t-1" ~says:"res-answered" ~at:second;
+    turn "t-3" ~after:"t-1" ~says:"res-otherwise" ~at:third;
+    turn "t-4" ~after:"t-3" ~says:"res-more" ~at:fourth;
+  ]
+
+let held ?after turn_id ~says =
+  { turn_id; prior_turn_id = after; resource_id = says }
+
+let holds ?(conversation = "c-1") ?(created = first) ?(given = []) turns =
+  Conversation_read
+    {
+      conversation_id = conversation;
+      answers = Some { conversation_id = conversation; created; turns; given };
+    }
+
+let holds_none conversation_id =
+  Conversation_read { conversation_id; answers = None }
+
+let refers ?motivation resource_id answers =
+  Referenced_by { resource_id; motivation; answers }
+
 let v =
   Author.table "graph" "store-cases" ~stamp
     {
@@ -216,67 +271,89 @@ let v =
          gives. Every store runs every case: the one in memory, and each store \
          of a database against a real one. A reader of a graph, which writes \
          nothing, makes the reads of a graph a store wrote: every read but \
-         `annotationRead`. What the graph holds of a resource and of an \
-         annotation, and what its codecs refuse, is \
-         definitions/tables/graph/codec_cases.ml; its nodes, relationships and \
-         stub are definitions/tables/graph/schema.ml. A HISTORY. `writes` are \
-         done in order, on a graph that holds nothing. `resourceStored` stores \
-         a `resource` as the record gives it: stored again under its id, it is \
-         the one resource, as it was stored last, with the annotations on it \
-         and the links to it. `resourceChanged` sets whether the resource \
-         `resourceId` is `archived`, its `entityTypes`, or both, and changes \
-         nothing else of it. `resourceDeleted` takes the resource out, and \
-         every annotation on it; an annotation on another resource that links \
-         to it stays, with its link. `annotationStored` stores an `annotation` \
-         under its own id: stored again under that id, it is the one \
-         annotation, with the tags and the link it was stored with last. \
-         `annotationUpdated` replaces the fields its `updates` name, and \
-         leaves what definitions/tables/graph/codec_cases.ml's \
-         `annotationUpdated` says an update leaves, which the store writes \
-         whole: the annotation, its tags and its link, so a tag or a link the \
-         update took away is gone. `annotationDeleted` takes an annotation \
-         out, and `cleared` takes out everything the graph holds. Deleting \
-         what the graph does not hold changes nothing. A write that states \
-         `refused` is refused, by a refusal that names the word it states, and \
-         changes nothing: a resource or an annotation the codec refuses, by \
-         the field it lacks; an update that would move an annotation to \
-         another resource, by that resource; and a change to a resource, an \
-         annotation on a resource, or an update to an annotation, that the \
-         graph does not hold, by the id of what it does not hold. Where it is \
-         not refused, `resourceStored`, `resourceChanged`, `annotationStored` \
-         and `annotationUpdated` each answer the resource or the annotation as \
-         the graph then holds it: what `resourceRead` or `annotationRead` of \
-         it answers next. A STUB. A link's target the graph does not hold, \
-         because no resource was stored under its id yet or because the one \
-         that was has been deleted, is a stub \
-         (definitions/tables/graph/schema.ml): `referencedBy` answers the \
-         annotations that link to it, and nothing else answers it. No read \
-         answers it, lists it, counts it or follows it; a change to it and an \
-         annotation on it are refused, as what the graph does not hold; and \
-         storing the resource fills it in, and the links to it are followed \
-         again. READS. `reads` are made after the writes, in order, and none \
-         of them changes anything; each states what it `answers`. \
+         `annotationRead` and `conversationRead`. What the graph holds of a \
+         resource, an annotation, a conversation and a turn, and what its \
+         codecs refuse, is definitions/tables/graph/codec_cases.ml; its nodes, \
+         relationships and stub are definitions/tables/graph/schema.ml. A \
+         HISTORY. `writes` are done in order, on a graph that holds nothing. \
+         `resourceStored` stores a `resource` as the record gives it: stored \
+         again under its id, it is the one resource, as it was stored last, \
+         with the annotations on it and the links to it. `resourceChanged` \
+         sets whether the resource `resourceId` is `archived`, its \
+         `entityTypes`, or both, and changes nothing else of it. \
+         `resourceDeleted` takes the resource out, and every annotation on it; \
+         an annotation on another resource that links to it stays, with its \
+         link. `annotationStored` stores an `annotation` under its own id: \
+         stored again under that id, it is the one annotation, with the tags \
+         and the link it was stored with last. `annotationUpdated` replaces \
+         the fields its `updates` name, and leaves what \
+         definitions/tables/graph/codec_cases.ml's `annotationUpdated` says an \
+         update leaves, which the store writes whole: the annotation, its tags \
+         and its link, so a tag or a link the update took away is gone. \
+         `annotationDeleted` takes an annotation out. `turnStored` stores the \
+         turn `turnId` of the conversation `conversationId`: after the turn \
+         `priorTurnId` of that conversation where it names one, and with the \
+         resource `resourceId`, held or not, as its message. The first of a \
+         conversation's turns to be stored makes the conversation, dated by \
+         its `created`. Stored again under its id in its conversation it is \
+         the one turn, as it was stored last. `textsGiven` says that a model \
+         was given the texts `resourceIds`, held or not, in the conversation \
+         `conversationId`; what it was given before stays. \
+         `conversationDeleted` takes a conversation out, and its turns, and \
+         leaves the resources they go to. `cleared` takes out everything the \
+         graph holds. Deleting what the graph does not hold changes nothing. A \
+         write that states `refused` is refused, by a refusal that names the \
+         word it states, and changes nothing: a resource or an annotation the \
+         codec refuses, by the field it lacks; an update that would move an \
+         annotation to another resource, by that resource; and a change to a \
+         resource, an annotation on a resource, an update to an annotation, or \
+         texts given in a conversation, that the graph does not hold, by the \
+         id of what it does not hold; and a turn after one its conversation \
+         does not hold, by that turn's id. Where it is not refused, \
+         `resourceStored`, `resourceChanged`, `annotationStored` and \
+         `annotationUpdated` each answer the resource or the annotation as the \
+         graph then holds it: what `resourceRead` or `annotationRead` of it \
+         answers next. A STUB. What a link, a turn or a conversation goes to \
+         and the graph does not hold, because no resource was stored under its \
+         id yet or because the one that was has been deleted, is a stub \
+         (definitions/tables/graph/schema.ml): `referencedBy` answers what \
+         refers to it, `conversationRead` names it, and nothing else answers \
+         it. No read answers it, lists it, counts it or follows it; a change \
+         to it and an annotation on it are refused, as what the graph does not \
+         hold; and storing the resource fills it in, and the links to it are \
+         followed again. READS. `reads` are made after the writes, in order, \
+         and none of them changes anything; each states what it `answers`. \
          `resourceRead` answers the resource `resourceId` as the graph holds \
          it, and has no `answers` where the graph does not hold it; \
          `annotationRead` says the same of the annotation `annotationId`. \
          `resourcesListed` answers a page of the resources a query matches, \
          each by its id, and the `total` the query matches. \
          `annotationsOfResource` answers the annotations on the resource \
-         `resourceId`, and `referencedBy` those, on any resource, whose link \
-         goes to it: all of them, or those of the one `motivation`. Each is by \
-         its id, newest first by `created`, and by id where two were made at \
-         one moment. `connections` answers a connection for each resource the \
-         graph holds that a reference on the resource `resourceId` links to, \
-         by that resource's id: the `annotations` on `resourceId` whose \
-         motivation is `linking` and that link to it, each by its id, and \
-         whether the connection is `bidirectional`, a reference on that \
-         resource linking back to `resourceId`. An annotation of another \
-         motivation that links to a resource is answered by `referencedBy`, \
-         and makes no connection. The connections, and the annotations of one, \
-         are sets: no order of theirs is stated. `entityTypesCounted` answers \
-         how many of the resources the graph holds have each entity type, the \
-         most first, and by name where two have as many. An annotation's \
-         entity tags are its own, and no resource's. A LISTING. A query has \
+         `resourceId`, each by its id, newest first by `created`, and by id \
+         where two were made at one moment. `referencedBy` answers what refers \
+         to it from elsewhere, each by its `kind` and its `id`: the \
+         annotations, on any resource, whose link goes to it, and the \
+         conversations it is the message of a turn of, or a text given in, \
+         each once. They are in one order whatever their kind, newest first, \
+         an annotation by when it was `created` and a conversation by when its \
+         first turn was, and by id where two are of one moment. With a \
+         `motivation` it answers the annotations of that motivation, and no \
+         conversation, which has none. `conversationRead` answers the \
+         conversation `conversationId`: when it was `created`, its `turns`, \
+         and the texts `given` in it, each a set; it has no `answers` where \
+         the graph does not hold it. `connections` answers a connection for \
+         each resource the graph holds that a reference on the resource \
+         `resourceId` links to, by that resource's id: the `annotations` on \
+         `resourceId` whose motivation is `linking` and that link to it, each \
+         by its id, and whether the connection is `bidirectional`, a reference \
+         on that resource linking back to `resourceId`. An annotation of \
+         another motivation that links to a resource is answered by \
+         `referencedBy`, and makes no connection, and neither does a \
+         conversation. The connections, and the annotations of one, are sets: \
+         no order of theirs is stated. `entityTypesCounted` answers how many \
+         of the resources the graph holds have each entity type, the most \
+         first, and by name where two have as many. An annotation's entity \
+         tags are its own, and no resource's. A LISTING. A query has \
          `entityTypes`, which keeps a resource that has any one of them, where \
          an empty list keeps every one; may have `search`, which keeps a \
          resource in which every word of it appears, each in its name, its \
@@ -941,7 +1018,7 @@ let v =
                   {
                     resource_id = "res-other";
                     motivation = None;
-                    answers = [ "ann-again" ];
+                    answers = [ by "ann-again" ];
                   };
                 Connections
                   {
@@ -1015,13 +1092,13 @@ let v =
                   {
                     resource_id = "res-to";
                     motivation = None;
-                    answers = [ "ann-new"; "ann-old" ];
+                    answers = [ by "ann-new"; by "ann-old" ];
                   };
                 Referenced_by
                   {
                     resource_id = "res-to";
                     motivation = Some Linking;
-                    answers = [ "ann-new"; "ann-old" ];
+                    answers = [ by "ann-new"; by "ann-old" ];
                   };
                 Referenced_by
                   {
@@ -1062,7 +1139,7 @@ let v =
                   {
                     resource_id = "res-to";
                     motivation = None;
-                    answers = [ "ann-tie-a"; "ann-tie-b"; "ann-tie-c" ];
+                    answers = [ by "ann-tie-a"; by "ann-tie-b"; by "ann-tie-c" ];
                   };
               ];
           };
@@ -1095,19 +1172,19 @@ let v =
                   {
                     resource_id = "res-to";
                     motivation = None;
-                    answers = [ "ann-comment"; "ann-ref" ];
+                    answers = [ by "ann-comment"; by "ann-ref" ];
                   };
                 Referenced_by
                   {
                     resource_id = "res-to";
                     motivation = Some Commenting;
-                    answers = [ "ann-comment" ];
+                    answers = [ by "ann-comment" ];
                   };
                 Referenced_by
                   {
                     resource_id = "res-to";
                     motivation = Some Linking;
-                    answers = [ "ann-ref" ];
+                    answers = [ by "ann-ref" ];
                   };
                 Connections
                   {
@@ -1171,7 +1248,7 @@ let v =
                   {
                     resource_id = "res-to";
                     motivation = None;
-                    answers = [ "ann-bound" ];
+                    answers = [ by "ann-bound" ];
                   };
                 Connections
                   {
@@ -1208,7 +1285,7 @@ let v =
                   {
                     resource_id = "res-other";
                     motivation = None;
-                    answers = [ "ann-relinked" ];
+                    answers = [ by "ann-relinked" ];
                   };
                 Connections
                   {
@@ -1300,7 +1377,7 @@ let v =
                   {
                     resource_id = "res-to";
                     motivation = None;
-                    answers = [ "ann-kept" ];
+                    answers = [ by "ann-kept" ];
                   };
                 Connections
                   {
@@ -1424,13 +1501,13 @@ let v =
                   {
                     resource_id = "res-unseen";
                     motivation = None;
-                    answers = [ "ann-made" ];
+                    answers = [ by "ann-made" ];
                   };
                 Referenced_by
                   {
                     resource_id = "res-later";
                     motivation = None;
-                    answers = [ "ann-bound" ];
+                    answers = [ by "ann-bound" ];
                   };
                 Resource_read { resource_id = "res-unseen"; answers = None };
                 Resource_read { resource_id = "res-later"; answers = None };
@@ -1475,7 +1552,7 @@ let v =
                   {
                     resource_id = "res-unseen";
                     motivation = None;
-                    answers = [ "ann-made" ];
+                    answers = [ by "ann-made" ];
                   };
                 listed
                   {
@@ -1566,7 +1643,7 @@ let v =
                   {
                     resource_id = "res-gone";
                     motivation = None;
-                    answers = [ "ann-inward" ];
+                    answers = [ by "ann-inward" ];
                   };
                 Connections { resource_id = "res-linking"; answers = [] };
                 Resource_read { resource_id = "res-gone"; answers = None };
@@ -1592,7 +1669,7 @@ let v =
                   {
                     resource_id = "res-gone";
                     motivation = None;
-                    answers = [ "ann-inward" ];
+                    answers = [ by "ann-inward" ];
                   };
                 Connections
                   {
@@ -1750,6 +1827,206 @@ let v =
                 Connections { resource_id = "res-on"; answers = [] };
                 Entity_types_counted { answers = [] };
               ];
+          };
+          {
+            why =
+              "a conversation is held whole: each turn with the turn it comes \
+               after and the resource that is its message, two that come after \
+               one turn as two branches, dated when its first was recorded. \
+               Its messages need not be held yet";
+            writes = branched;
+            reads =
+              [
+                holds
+                  [
+                    held "t-1" ~says:"res-asked";
+                    held "t-2" ~after:"t-1" ~says:"res-answered";
+                    held "t-3" ~after:"t-1" ~says:"res-otherwise";
+                    held "t-4" ~after:"t-3" ~says:"res-more";
+                  ];
+                holds_none "c-2";
+                refers "res-answered" [ in_ "c-1" ];
+                Resource_read { resource_id = "res-answered"; answers = None };
+                listed nothing;
+              ];
+          };
+          {
+            why =
+              "a turn stored again is the one turn, with what it was stored \
+               with last, and moves neither its conversation's date nor \
+               another turn; and one turn id in two conversations is two turns";
+            writes =
+              [
+                turn "t-1" ~says:"res-asked" ~at:first;
+                turn "t-2" ~after:"t-1" ~says:"res-wrong" ~at:second;
+                turn "t-2" ~after:"t-1" ~says:"res-answered" ~at:second;
+                turn "t-1" ~says:"res-asked" ~at:first;
+                turn "t-1" ~conversation:"c-2" ~says:"res-elsewhere" ~at:third;
+              ];
+            reads =
+              [
+                holds
+                  [
+                    held "t-1" ~says:"res-asked";
+                    held "t-2" ~after:"t-1" ~says:"res-answered";
+                  ];
+                holds ~conversation:"c-2" ~created:third
+                  [ held "t-1" ~says:"res-elsewhere" ];
+                refers "res-wrong" [];
+              ];
+          };
+          {
+            why =
+              "a turn after one its conversation does not hold is refused, by \
+               the id of that turn, also where another conversation holds one \
+               of that id; and so are texts given in a conversation the graph \
+               does not hold, by the conversation's";
+            writes =
+              [
+                turn "t-1" ~says:"res-asked" ~at:first;
+                turn "t-2" ~after:"t-absent" ~refused:"t-absent"
+                  ~says:"res-answered" ~at:second;
+                turn "t-2" ~conversation:"c-2" ~after:"t-1" ~refused:"t-1"
+                  ~says:"res-answered" ~at:second;
+                given ~conversation:"c-2" ~refused:"c-2" [ "res-text" ];
+              ];
+            reads =
+              [
+                holds [ held "t-1" ~says:"res-asked" ];
+                holds_none "c-2";
+                refers "res-answered" [];
+                refers "res-text" [];
+              ];
+          };
+          {
+            why =
+              "a text a model was given refers back to each conversation it \
+               was given in, once however many runs were given it, and a text \
+               given later is beside the ones given before";
+            writes =
+              [
+                turn "t-1" ~says:"res-asked" ~at:first;
+                given [ "res-text"; "res-tools" ];
+                given [ "res-text"; "res-text-2" ];
+                turn "t-1" ~conversation:"c-2" ~says:"res-elsewhere" ~at:second;
+                given ~conversation:"c-2" [ "res-text" ];
+              ];
+            reads =
+              [
+                holds
+                  ~given:[ "res-text"; "res-tools"; "res-text-2" ]
+                  [ held "t-1" ~says:"res-asked" ];
+                refers "res-text" [ in_ "c-2"; in_ "c-1" ];
+                refers "res-tools" [ in_ "c-1" ];
+              ];
+          };
+          {
+            why =
+              "what refers to a resource is annotations and conversations in \
+               one order, newest first and by id where two are of one moment, \
+               a conversation by when it began and once however many of its \
+               turns it is the message of; and one motivation has annotations \
+               alone";
+            writes =
+              [
+                stored res_on;
+                stored res_to;
+                annotated
+                  (reference "b-ann" ~on:"res-on" ~to_:"res-to" ~tags:[]
+                     ~created:second);
+                annotated
+                  (reference "ann-newest" ~on:"res-on" ~to_:"res-to" ~tags:[]
+                     ~created:fourth);
+                turn "t-1" ~conversation:"a-chat" ~says:"res-to" ~at:second;
+                turn "t-2" ~conversation:"a-chat" ~after:"t-1" ~says:"res-to"
+                  ~at:fourth;
+                turn "t-1" ~conversation:"c-chat" ~says:"res-asked" ~at:second;
+                turn "t-2" ~conversation:"c-chat" ~after:"t-1" ~says:"res-to"
+                  ~at:fourth;
+                turn "t-1" ~conversation:"oldest" ~says:"res-to" ~at:first;
+              ];
+            reads =
+              [
+                refers "res-to"
+                  [
+                    by "ann-newest";
+                    in_ "a-chat";
+                    by "b-ann";
+                    in_ "c-chat";
+                    in_ "oldest";
+                  ];
+                refers "res-to" ~motivation:Linking
+                  [ by "ann-newest"; by "b-ann" ];
+                refers "res-to" ~motivation:Highlighting [];
+              ];
+          };
+          {
+            why =
+              "a conversation connects no resource to another: its messages \
+               are listed and counted as resources are, and a gather that \
+               follows connections reaches none of them by it";
+            writes =
+              [
+                stored (said "res-asked" ~made_as:"message" ~created:first);
+                stored (said "res-answered" ~made_as:"message" ~created:second);
+                turn "t-1" ~says:"res-asked" ~at:first;
+                turn "t-2" ~after:"t-1" ~says:"res-answered" ~at:second;
+              ];
+            reads =
+              [
+                Connections { resource_id = "res-answered"; answers = [] };
+                Connections { resource_id = "res-asked"; answers = [] };
+                Annotations_of_resource
+                  { resource_id = "res-asked"; answers = [] };
+                Resource_read
+                  {
+                    resource_id = "res-asked";
+                    answers =
+                      Some (said "res-asked" ~made_as:"message" ~created:first);
+                  };
+                listed
+                  { resources = [ "res-answered"; "res-asked" ]; total = 2 };
+                Entity_types_counted { answers = [] };
+              ];
+          };
+          {
+            why =
+              "deleting a resource leaves the turns it is the message of and \
+               the conversations it was given in, which refer to it when it is \
+               stored again; deleting a conversation takes its turns, and \
+               leaves its messages and every other conversation";
+            writes =
+              [
+                stored (said "res-asked" ~created:first);
+                stored (said "res-text" ~created:first);
+                turn "t-1" ~says:"res-asked" ~at:first;
+                turn "t-2" ~after:"t-1" ~says:"res-answered" ~at:second;
+                given [ "res-text" ];
+                turn "t-1" ~conversation:"c-2" ~says:"res-asked" ~at:second;
+                Resource_deleted { resource_id = "res-asked" };
+                Resource_deleted { resource_id = "res-text" };
+                stored (said "res-asked" ~created:first);
+                Conversation_deleted { conversation_id = "c-2" };
+                Conversation_deleted { conversation_id = "c-absent" };
+              ];
+            reads =
+              [
+                holds ~given:[ "res-text" ]
+                  [
+                    held "t-1" ~says:"res-asked";
+                    held "t-2" ~after:"t-1" ~says:"res-answered";
+                  ];
+                holds_none "c-2";
+                refers "res-asked" [ in_ "c-1" ];
+                refers "res-text" [ in_ "c-1" ];
+                listed { resources = [ "res-asked" ]; total = 1 };
+              ];
+          };
+          {
+            why = "clearing takes out every conversation with all the rest";
+            writes = branched @ [ given [ "res-text" ]; Cleared ];
+            reads =
+              [ holds_none "c-1"; refers "res-asked" []; refers "res-text" [] ];
           };
         ];
     }
