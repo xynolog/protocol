@@ -460,18 +460,16 @@ let person ?(channels = []) ?(scopes = []) t sub =
     (World.person_did t.world sub)
     ~channels ~scopes
 
-(* The roles a worker holds. *)
-let worker_roles () = [ Protocol.service_role (); Protocol.worker_role () ]
-
-(* A worker: a software agent holding the worker role. *)
+(* A worker: a software agent holding the worker role alone. *)
 let worker ?(channels = []) ?(scopes = []) t model =
-  let token, did = World.agent t.world ~roles:(worker_roles ()) model in
+  let token, did = World.worker t.world model in
   client t token did ~channels ~scopes
 
 (* A sidecar: a software agent holding the service role and not the worker
-   role. *)
-let sidecar ?(channels = []) ?(scopes = []) t model =
-  let token, did = World.agent t.world model in
+   role, whose token carries the name its issuer gives it, when it is
+   [called]. *)
+let sidecar ?(channels = []) ?(scopes = []) ?called t model =
+  let token, did = World.agent t.world ?called model in
   client t token did ~channels ~scopes
 
 (* Emit a frame, uncorrelated unless given a correlationId; the gateway must
@@ -942,13 +940,7 @@ let create ?(git_sync = true) ?(engines = no_engines) ?(staging = [])
      start. *)
   let world =
     World.create ~command:gateway
-      ~accounts:
-        (( archivist_client,
-           {
-             Issuer.proof = Secret secret;
-             roles = [ Protocol.service_role () ];
-           } )
-        :: accounts)
+      ~accounts:((archivist_client, Issuer.service_account secret) :: accounts)
       ~env:[ ("XYNOLOG_BUS_LOG", Some "1") ]
       In_process
   in

@@ -100,11 +100,7 @@ let stamped (w : World.t) =
   let stamps = (Protocol.tables ()).bus_registry.stamps in
   let watcher = watch w [ broadcast ] in
   let person = World.person w "stamped" in
-  let worker, worker_did =
-    World.agent w
-      ~roles:[ Protocol.service_role (); Protocol.worker_role () ]
-      "stamp-model"
-  in
+  let worker, worker_did = World.worker w "stamp-model" in
   let forged =
     [
       (stamps.emitter, `String "did:web:forged.example:users:mallory");
@@ -137,22 +133,20 @@ let stamped (w : World.t) =
     (Check.at from_worker.payload [ stamps.emitter ]);
   (* The roles its account holds, as its token carries them. *)
   Check.equal "the worker's roles"
-    (`List
-       [ `String (Protocol.service_role ()); `String (Protocol.worker_role ()) ])
+    (`List (List.map (fun role -> `String role) (Protocol.worker_roles ())))
     (Check.at from_worker.payload [ stamps.roles ]);
-  (* A person may hold a role as an agent may; the issuer's token carries
-     it. *)
-  let roled =
-    World.person w
-      ~claims:[ ("roles", `List [ `String (Protocol.worker_role ()) ]) ]
-      "stamped-roled"
+  (* A person may hold a role as an agent may, and more than one; the
+     issuer's token carries them. *)
+  let two_roles =
+    `List
+      [ `String (Protocol.service_role ()); `String (Protocol.worker_role ()) ]
   in
+  let roled = World.person w ~claims:[ ("roles", two_roles) ] "stamped-roled" in
   let from_roled = emitted roled in
   Check.equal "the roled person's stamp"
     (`String (World.person_did w "stamped-roled"))
     (Check.at from_roled.payload [ stamps.emitter ]);
-  Check.equal "the roled person's roles"
-    (`List [ `String (Protocol.worker_role ()) ])
+  Check.equal "the roled person's roles" two_roles
     (Check.at from_roled.payload [ stamps.roles ])
 
 let concurrent (w : World.t) =
@@ -758,27 +752,24 @@ let writes_publish_names (w : World.t) =
 
 let agent_write_named (w : World.t) =
   let watcher = watch w [ "principal:profile" ] in
-  let subject = "named-writer-" ^ Fresh.uuid () in
-  let did = Protocol.agent_did w.kb.domain subject in
-  let token =
-    Issuer.token w.issuer
-      [
-        ("sub", `String subject);
-        (Protocol.kind_claim (), `String (Protocol.agent_kind ()));
-        ("roles", `List [ `String (Protocol.service_role ()) ]);
-        ("name", `String "The Named Agent");
-      ]
-  in
-  status "the agent's write" 202
-    (World.emit w token
-       (body write ~payload:(fields [ ("tag", "Named agent") ])));
-  let profile =
-    Bus_stream.frame watcher "principal:profile" ~matches:(fun f ->
-        member f (Protocol.tables ()).bus_registry.stamps.emitter
-        = Some (`String did))
-  in
-  Check.equal "its name" (`String "The Named Agent")
-    (Check.at profile.payload [ "name" ])
+  List.iter
+    (fun (who, roles) ->
+      let called = "Named " ^ who in
+      let token, did = World.agent w ?roles ~called ("named-" ^ who) in
+      status (who ^ "'s write") 202
+        (World.emit w token (body write ~payload:(fields [ ("tag", called) ])));
+      let profile =
+        Bus_stream.frame watcher "principal:profile" ~matches:(fun f ->
+            member f (Protocol.tables ()).bus_registry.stamps.emitter
+            = Some (`String did))
+      in
+      Check.equal (who ^ "'s name") (`String called)
+        (Check.at profile.payload [ "name" ]))
+    [
+      ("agent", Some []);
+      ("worker", Some (Protocol.worker_roles ()));
+      ("service", None);
+    ]
 
 let no_profile (w : World.t) =
   let watcher = watch w [ "principal:profile" ] in
@@ -808,30 +799,21 @@ let no_profile (w : World.t) =
        (body write ~payload:(fields [ ("tag", "Nameless") ])));
   Bus_stream.quiet watcher "principal:profile" 0.5
 
-let says_its_name (w : World.t) =
+let says_no_name (w : World.t) =
   let watcher = watch w [ "principal:profile" ] in
-  let agent, agent_did = World.agent w "says-its-name" in
-  let someone_else =
-    Protocol.agent_did w.kb.domain ("someone-else-" ^ Fresh.uuid ())
-  in
-  let name = "says-its-name-" ^ Fresh.uuid () in
-  status "the profile" 202
-    (World.emit w agent
-       (body "principal:profile"
-          ~payload:
-            (fields
-               [
-                 ((Protocol.tables ()).bus_registry.stamps.emitter, someone_else);
-                 ("name", name);
-               ])));
-  let profile =
-    Bus_stream.frame watcher "principal:profile" ~matches:(marked "name" name)
-  in
-  Check.equal "its stamp" (`String agent_did)
-    (Check.at profile.payload
-       [ (Protocol.tables ()).bus_registry.stamps.emitter ]);
-  Check.that "nothing is stamped with the DID it wrote"
-    (profiles_of watcher someone_else = [])
+  List.iter
+    (fun (who, token) ->
+      refused_400
+        (who ^ " says what they are called")
+        (World.emit w token
+           (body "principal:profile"
+              ~payload:(fields [ ("name", "Says Its Name") ]))))
+    [
+      ("a person", World.person w "says-its-name");
+      ("a worker", fst (World.worker w "says-its-name"));
+      ("a service", fst (World.agent w "says-its-name"));
+    ];
+  Bus_stream.quiet watcher "principal:profile" 0.5
 
 let reaches_nobody (w : World.t) =
   let token = World.person w "lonely" in
@@ -1097,10 +1079,10 @@ let tests implementations =
            agent's, publishes no profile"
           no_profile;
         case
-          "a principal that says what it is called says it of itself: its \
-           principal:profile is stamped with its own DID, over whatever it \
-           wrote"
-          says_its_name;
+          "nobody says what they are called themselves: a principal:profile \
+           emitted by a person, a worker or a service is refused, and none is \
+           published"
+          says_no_name;
         case
           "a request that reaches nobody is answered at once — to its \
            requester only — with its operation's failure echoing the request, \

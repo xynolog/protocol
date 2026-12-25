@@ -110,8 +110,9 @@ lean on a variable the spec does not state.
     that may have several shapes, and the ids a payload and a scope may carry
     ([`emit.ml`](emit.ml));
   - who may emit each channel, as the bus registry's `mayEmit` says: 403
-    without the channel's role, 400 on a channel nobody may emit, and no
-    key held by a 403 ([`emitters.ml`](emitters.ml));
+    without the channel's role, 400 on a channel nobody may emit, no key
+    held by a 403, and, of all the channels, which a service and which a
+    worker may emit ([`emitters.ml`](emitters.ml));
   - the stream: delivery, reply routing, replay and every gap reason,
     recovery, presence and the heartbeat ([`stream.ml`](stream.ml));
   - the bounds:

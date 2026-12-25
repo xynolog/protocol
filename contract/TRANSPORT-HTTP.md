@@ -251,10 +251,8 @@ status 1 before it serves.
 - **Profile.** When the channel is one whose registry `effect` writes and
   the principal's token carries `name`, a person's or an agent's, the
   gateway also publishes `principal:profile` `{_userId, name}` — how the
-  record learns what a principal is called. A principal holding
-  `xynolog-service` may emit `principal:profile` itself, as a worker whose
-  token carries no name does;
-  it is stamped as every emit is, so it names only the sender.
+  record learns what a principal is called. Nobody else may emit
+  `principal:profile`: an emit of it is refused (400), whoever sends it.
 - **An unanswerable request fails fast.** When an operation's request
   with a `correlationId` reaches no observer, the gateway publishes the
   operation's own failure channel with the request's fields,

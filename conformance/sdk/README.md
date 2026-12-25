@@ -87,7 +87,8 @@ the client:
   keep the gateway's answer from the client, and pass a stream on a byte at
   a time;
 - a **participant**: a software agent the suite plays in place of the
-  services, which listens for requests and emits what a case tells it to.
+  services and of a worker, which listens for requests and emits what a case
+  tells it to.
 
 The proxy answers in the gateway's place in one directive only, `refuse`, and
 the suite holds what it is told to say to the response the spec declares

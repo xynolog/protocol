@@ -8,7 +8,7 @@ let v =
         "How the principals a reply mentions are named, as every \
          implementation must name them. No stored thing carries a principal's \
          name: a person and an agent are each identified by an id, and what \
-         the knowledge base calls them, what each last said it is called, is \
+         the knowledge base calls them, the name its issuer last gave each, is \
          filled in when a reply is read. Every implementation runs every case \
          and fails on a difference, in whatever language it is written. WHAT A \
          CASE STATES. `reply` is a reply, which is any JSON. `profiles` is \

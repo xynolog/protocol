@@ -271,8 +271,6 @@ let with_mode ~set ~reset body =
   set ();
   Fun.protect ~finally:reset body
 
-let worker_roles () = [ Protocol.service_role (); Protocol.worker_role () ]
-
 let small_upload ?(extra = []) () =
   form ~file:("x", "text/plain")
     ([
@@ -284,25 +282,34 @@ let small_upload ?(extra = []) () =
 
 let worker_upload { world = w; _ } =
   let watcher = profile_watcher w in
-  let worker, did = World.agent w ~roles:(worker_roles ()) "uploading-model" in
-  let reply =
-    World.upload w worker
-      (form
-         ~file:("# generated", "text/markdown")
-         [
-           ("name", "Generated");
-           ("format", "text/markdown");
-           ("storageUri", Printf.sprintf "file://uploads/%s.md" (Fresh.uuid ()));
-           ("jobId", "job-2");
-         ])
-  in
-  status "the worker's upload" 202 reply;
-  let recorded = last_upload w in
-  Check.that "the upload is the worker's agent's" (recorded.principal = did);
-  (* The roles its account holds, as its token carries them. *)
-  Check.equal "the roles the record is told"
-    (`String (String.concat "," (worker_roles ())))
-    (match recorded.roles with Some r -> `String r | None -> `Null);
+  List.iter
+    (fun (who, roles) ->
+      let uploader, did = World.agent w ~roles ("uploads-as-" ^ who) in
+      let reply =
+        World.upload w uploader
+          (form
+             ~file:("# generated", "text/markdown")
+             [
+               ("name", "Generated");
+               ("format", "text/markdown");
+               ( "storageUri",
+                 Printf.sprintf "file://uploads/%s.md" (Fresh.uuid ()) );
+               ("jobId", "job-2");
+             ])
+      in
+      status (who ^ "'s upload") 202 reply;
+      let recorded = last_upload w in
+      Check.that (who ^ "'s upload is its own") (recorded.principal = did);
+      (* The roles its account holds, as its token carries them. *)
+      Check.equal
+        ("the roles the record is told of " ^ who)
+        (`String (String.concat "," roles))
+        (match recorded.roles with Some r -> `String r | None -> `Null))
+    [
+      ("a-worker", Protocol.worker_roles ());
+      ( "a-holder-of-two-roles",
+        [ Protocol.service_role (); Protocol.worker_role () ] );
+    ];
   Bus_stream.quiet watcher "principal:profile" 0.5
 
 let malformed_upload { world = w; _ } =
@@ -488,7 +495,7 @@ let pipe_by_checksum { world = w; _ } =
 let pipe_for_a_worker { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
   store w id "text/markdown";
-  let worker, _ = World.agent w ~roles:(worker_roles ()) "reading-model" in
+  let worker, _ = World.worker w "reading-model" in
   let reply = read_bytes w worker id in
   status "the pipe, for a worker" 200 reply;
   conforms "GET" "/resources/{id}" reply;
@@ -959,8 +966,8 @@ let tests implementations =
          about"
         addition_refused;
       case
-        "a worker's upload carries its roles to the record, and its token, \
-         carrying no name, publishes no profile"
+        "an upload carries its uploader's roles to the record, be it one, as a \
+         worker's, or two, and a token carrying no name publishes no profile"
         worker_upload;
       case
         "an upload the Archivist finds malformed is a 400 carrying its reason"

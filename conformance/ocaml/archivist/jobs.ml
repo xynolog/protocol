@@ -40,7 +40,7 @@ let assigned ?(job_type = "mark") w (worker : A.client) (requester : A.client) =
 
 (* An upload as [worker], holding its roles, as the gateway sends one on. *)
 let upload w (worker : A.client) fields content =
-  A.upload w ~roles:(A.worker_roles ()) worker.did fields content
+  A.upload w ~roles:(Protocol.worker_roles ()) worker.did fields content
 
 let job_frame id job_id job_type members =
   `Assoc
