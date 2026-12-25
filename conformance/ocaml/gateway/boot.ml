@@ -19,11 +19,7 @@ let make implementations () =
   let secret = Fresh.hex 24 in
   let issuer =
     Issuer.start kb.resource
-      [
-        ( World.gateway_client,
-          { Issuer.proof = Secret secret; roles = [ Protocol.service_role () ] }
-        );
-      ]
+      [ (World.gateway_client, Issuer.service_account secret) ]
   in
   {
     command = implementations.Implementations.gateway;

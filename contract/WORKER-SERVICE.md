@@ -129,16 +129,17 @@ the name each clause gives it.
 
 A Worker service is an **agent** at each knowledge base its document's
 `knowledgeBases` names: the account that knowledge base's issuer holds the
-worker's key on, signed in, holding the worker role. At each it runs one
-**engine** for each entry of that knowledge base's `engines`: a provider and a
-model, the jobs it does with that engine, and where the provider is reached.
-An engine is no part of who the agent is. The service claims for each engine
-on its own, as [WORKER-CONTRACT.md](./WORKER-CONTRACT.md) has a worker claim:
-each engine's claims hold one job at a time, and the engines of one service
-work at once. The knowledge bases are apart: each has its own sign-in,
-stream, claims, profile and limits, and none waits on another
-([Knowledge bases](#knowledge-bases)). Two knowledge bases that name one
-engine share its provider's client.
+worker's key on, signed in, holding the worker role and no other
+([RBAC.md § A worker is no service](./RBAC.md#a-worker-is-no-service)). At
+each it runs one **engine** for each entry of that knowledge base's `engines`:
+a provider and a model, the jobs it does with that engine, and where the
+provider is reached. An engine is no part of who the agent is. The service
+claims for each engine on its own, as
+[WORKER-CONTRACT.md](./WORKER-CONTRACT.md) has a worker claim: each engine's
+claims hold one job at a time, and the engines of one service work at once.
+The knowledge bases are apart: each has its own sign-in, stream, claims, name
+and limits, and none waits on another ([Knowledge bases](#knowledge-bases)).
+Two knowledge bases that name one engine share its provider's client.
 
 - **G1.** At each knowledge base the service signs in once, as its account
   there: it is granted a token for the client `identity.clientId` names at the
@@ -167,11 +168,12 @@ engine share its provider's client.
   base the job came from, and `provider` and
   `model`. It states no `name`: what the agent is called is its profile (G5).
   *Held by `worker-service/started`, `worker-service/knowledge_bases`.*
-- **G5.** Once a knowledge base is confirmed ([R1](#knowledge-bases)), and
-  before any of its engines claims, the service says what the agent is called
-  there: one `principal:profile` on that knowledge base's stream, whose `name`
-  is that knowledge base's `identity.clientId`, emitted as the agent. Readers
-  name the agent from its profile, as they name a person.
+- **G5.** A knowledge base's issuer decides what the agent is called there: it
+  is the `name` in the agent's token, which the gateway passes on to the record
+  when the agent first claims
+  ([TRANSPORT-HTTP.md § POST /bus/emit](./TRANSPORT-HTTP.md#post-busemit)).
+  The service says no name itself. Readers name the agent from its profile, as
+  they name a person.
   *Held by `worker-service/started`, `worker-service/knowledge_bases`.*
 
 ## Knowledge bases

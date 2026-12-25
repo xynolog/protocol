@@ -126,7 +126,7 @@ let end_to_end (w : W.t) =
     (str upload.principal);
   (* The roles of the worker's account, as its token carries them. *)
   Check.equal "the roles its upload carries"
-    (str (String.concat "," (W.worker_roles ())))
+    (str (String.concat "," (Protocol.worker_roles ())))
     (match upload.roles with Some roles -> str roles | None -> `Null);
   let yielded = upload.resource_id in
   (* First, on the source: a link to what was made of it, an annotation of

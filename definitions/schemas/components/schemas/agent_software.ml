@@ -8,9 +8,9 @@ let v =
           account as a person is. Its `provider` and `model` are what it says \
           of itself, attributed to it and not checked; the knowledge base \
           reads neither from its DID. Its `name` is no part of what it writes: \
-          what it last said it is called is its profile, and readers fill it \
-          in, as they do a person's. A generator the knowledge base supplies, \
-          for an agent that supplied none, carries `@type` and `@id` alone."
+          what its issuer calls it is its profile, and readers fill it in, as \
+          they do a person's. A generator the knowledge base supplies, for an \
+          agent that supplied none, carries `@type` and `@id` alone."
        ~type_:[ Object ]
        ~properties:
          [
@@ -27,10 +27,10 @@ let v =
            ( "name",
              Author.schema
                ~description:
-                 "What the agent last said it is called. ABSENT until \
-                  resolved: filled in from its profile when a record is read, \
-                  as a Person's name is. Absent also where it has said \
-                  nothing. Not parsed."
+                 "What the agent is called. ABSENT until resolved: filled in \
+                  from its profile when a record is read, as a Person's name \
+                  is. Absent also where its issuer has given it no name. Not \
+                  parsed."
                ~type_:[ String ] () );
            ( "provider",
              Author.schema

@@ -84,13 +84,9 @@ let outrun (w : World.t) =
   let limit =
     Protocol.limit Gateway "POST" "/bus/subscribe" "replayBufferEvents"
   in
-  (* A worker's role makes its emits unlimited: the flood is the replay's
+  (* A service's role makes its emits unlimited: the flood is the replay's
      bound to meet, not this principal's emit bucket. *)
-  let emitter, _ =
-    World.agent w
-      ~roles:[ Protocol.service_role (); Protocol.worker_role () ]
-      "outrunner"
-  in
+  let emitter, _ = World.agent w "outrunner" in
   let token = World.person w "resumer" in
   let run live =
     let scope = "res-" ^ Fresh.uuid () in

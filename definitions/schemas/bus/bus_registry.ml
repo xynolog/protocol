@@ -667,7 +667,10 @@ let v =
                      Author.schema
                        ~description:
                          "Each role, with the channels only a principal \
-                          holding it may emit."
+                          holding it may emit. Where a worker answers an \
+                          operation, one role lists its result and its \
+                          failure, since a worker does not hold the role \
+                          `replies` names."
                        ~type_:[ Array ]
                        ~items:
                          (Author.schema ~type_:[ Object ]
@@ -709,7 +712,8 @@ let v =
                      Author.schema
                        ~description:
                          "The role a principal must hold to emit an \
-                          operation's result or failure."
+                          operation's result or failure, unless `roles` lists \
+                          them under another."
                        ~type_:[ String ] ~min_length:1 () );
                  ]
                ~required:[ "doc"; "anyone"; "roles"; "nobody"; "replies" ]

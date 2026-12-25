@@ -33,10 +33,7 @@ let create ~command ?(accounts = []) ?kb ?(document = Fun.id) ?(env = [])
   let secret = Fresh.hex 24 in
   let issuer =
     Issuer.start kb.resource
-      (( gateway_client,
-         { Issuer.proof = Secret secret; roles = [ Protocol.service_role () ] }
-       )
-      :: accounts)
+      ((gateway_client, Issuer.service_account secret) :: accounts)
   in
   let archivist = Archivist_standin.start issuer in
   let broker =
@@ -148,11 +145,15 @@ let person t ?claims sub = Issuer.person t.issuer ?claims sub
 let person_did t sub = Protocol.person_did t.kb.domain sub
 
 (* An agent's token, its own account's, for an account the suite names
-   [name]; and the DID the gateway names it by. *)
-let agent t ?(roles = [ Protocol.service_role () ]) name =
+   [name] and the issuer names [called], if anything; and the DID the gateway
+   names it by. *)
+let agent t ?(roles = [ Protocol.service_role () ]) ?called name =
   let client = "conformance-agent-" ^ name in
-  ( Issuer.service t.issuer ~roles client,
+  ( Issuer.service t.issuer ~roles ?called client,
     Protocol.agent_did t.kb.domain (Issuer.subject_of client) )
+
+(* A worker's token, and its DID, as an agent's. *)
+let worker t name = agent t ~roles:(Protocol.worker_roles ()) name
 
 (* Open a stream without waiting for it to catch up: a replay case reads
    what comes first. Fails unless the gateway answers 200. *)

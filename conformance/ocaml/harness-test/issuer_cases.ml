@@ -10,6 +10,9 @@ open Expect
 
 let client = "xynolog-worker-alice-laptop"
 
+(* What the issuer calls the account. *)
+let called = "Alice's laptop"
+
 let generated () =
   Lazy.force Fresh.seeded;
   Mirage_crypto_pk.Rsa.generate ~bits:2048 ()
@@ -40,7 +43,8 @@ let started () =
         ( client,
           {
             Issuer.proof = Key (Mirage_crypto_pk.Rsa.pub_of_priv key);
-            roles = [ Protocol.service_role (); Protocol.worker_role () ];
+            roles = Protocol.worker_roles ();
+            called = Some called;
           } );
       ]
   in
@@ -102,10 +106,9 @@ let grants_by_key () =
     (Yojson.Safe.Util.member "azp" body = `String client);
   check "and carries its roles"
     (Yojson.Safe.Util.member "roles" body
-    = `List
-        [
-          `String (Protocol.service_role ()); `String (Protocol.worker_role ());
-        ]);
+    = `List (List.map (fun role -> `String role) (Protocol.worker_roles ())));
+  check "and what the issuer calls it"
+    (Yojson.Safe.Util.member "name" body = `String called);
   check "the grant is counted" (Issuer.granted issuer.grants client = 1)
 
 let refuses made () =

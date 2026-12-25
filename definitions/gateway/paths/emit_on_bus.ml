@@ -17,12 +17,12 @@ let v =
                **Who may emit.** The registry's `mayEmit` names, for each \
                channel, who may emit it: any principal, a principal whose \
                token carries one role, or nobody. An operation's result and \
-               failure need the role `mayEmit.replies` names, and a channel \
-               that never leaves a process is emitted by nobody. An emit on a \
-               channel nobody emits is refused 400, and one by a principal \
-               without the channel's role 403, before its payload is read. \
-               Whether a request is then granted is the service's that answers \
-               it.\n\n\
+               failure need the role `mayEmit.replies` names, unless another \
+               role lists them, and a channel that never leaves a process is \
+               emitted by nobody. An emit on a channel nobody emits is refused \
+               400, and one by a principal without the channel's role 403, \
+               before its payload is read. Whether a request is then granted \
+               is the service's that answers it.\n\n\
                **Identity.** The verified holder's DID is written to the \
                payload as `_userId` and the token's roles as `_roles`, \
                replacing anything the caller put there. `_userId` is the only \
@@ -31,7 +31,8 @@ let v =
                **Profile.** When the channel is one whose registry `effect` \
                writes, and the holder's token carries `name`, a person's or an \
                agent's, the gateway also publishes `principal:profile` \
-               `{_userId, name}`.\n\n\
+               `{_userId, name}`. Nobody else may emit it: what a principal is \
+               called is its issuer's to say.\n\n\
                **A key.** Every emit carries an `Idempotency-Key`: the \
                client's name for it, a new one for each emit and the same on \
                every attempt at it. A key is its principal's: another \

@@ -1,7 +1,7 @@
 (* Runs one case against one SDK's driver (conformance/sdk/README.md, "A
    case"). The client is the driver's; the backend is the world's real
    gateway behind the client proxy, with a participant the suite plays in
-   place of the services.
+   place of the services and of a worker.
 
    Beyond its steps, every case holds the client to four things it never
    has to state: each request it sent is one the spec declares, with a body
@@ -2212,8 +2212,9 @@ let run_case world command (case : Corpus.case) =
     | _ -> Driver.start command
   in
   let subject = "client-" ^ Fresh.uuid () in
-  (* The participant answers as a service and reports a job's progress as a
-     worker, so it holds both roles a worker service holds. *)
+  (* The participant is every other party there is: it answers as a service
+     and reports a job's progress as a worker, so it holds the role of
+     each. *)
   let participant_roles =
     [ Protocol.service_role (); Protocol.worker_role () ]
   in
@@ -2256,16 +2257,13 @@ let run_case world command (case : Corpus.case) =
     `String
       (World.person world ~claims:[ ("jti", `String (Fresh.uuid ())) ] subject)
   in
-  (* A worker signs in as an agent whose token carries the worker role
-     beside the service's; every other client is a person. *)
+  (* A worker signs in as an agent whose token carries the worker role; every
+     other client is a person. *)
   bind "token"
     (match layer with
     | Worker ->
         `String
-          (fst
-             (World.agent world
-                ~roles:[ Protocol.service_role (); Protocol.worker_role () ]
-                ("conformance-worker-" ^ Fresh.uuid ())))
+          (fst (World.worker world ("conformance-worker-" ^ Fresh.uuid ())))
     | Wire | Live -> person ());
   bind "token2" (person ());
   bind "client" (`String run.client);

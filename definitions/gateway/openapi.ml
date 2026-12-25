@@ -114,9 +114,12 @@ let v =
                          `did:web:<domain>:users:<subject>` otherwise. `email` \
                          is optional; when present, `email_verified: false` is \
                          refused. `name` and `picture` are displayed when \
-                         present. Capabilities ride a flat `roles` array: \
-                         `xynolog-service` marks a service's account, and \
-                         `xynolog-worker` grants the right to claim jobs. \
+                         present, and `name` is what the record calls the \
+                         holder, a person or an agent: one whose token has \
+                         never carried a name has none there. Capabilities \
+                         ride a flat `roles` array: `xynolog-service` marks a \
+                         service's account, and `xynolog-worker` grants the \
+                         right to claim jobs. \
                          definitions/tables/principals/roles.ml states the \
                          claims and the roles. A token whose claims do not \
                          make a `UserId` names no principal and is refused. \

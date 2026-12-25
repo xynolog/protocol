@@ -374,10 +374,11 @@ let profiles (w : A.t) =
     (present "profiles.json" (A.projection w "profiles.json"))
     [ "profiles" ]
 
-(* The gateway profiles a person, from their token, when they first write. *)
-let first_write (person : A.client) id =
+(* The gateway profiles a principal, from the name its token carries, when it
+   first writes. *)
+let first_write (principal : A.client) id =
   ignore
-    (A.ask person "mark:update-entity-types"
+    (A.ask principal "mark:update-entity-types"
        (`Assoc
           [
             ("resourceId", str id);
@@ -414,17 +415,8 @@ let names_person (w : A.t) =
     (Check.at (List.hd (A.stored w id)) [ "payload"; "wasAttributedTo" ])
 
 let names_agent (w : A.t) =
-  let agent = A.sidecar w "names-itself" in
+  let agent = A.sidecar w ~called:"The Indexer" "named-agent" in
   let reader = A.person w "reader" in
-  (* An agent's token carries no name: it says what it is called itself. *)
-  A.emit agent "principal:profile" (`Assoc [ ("name", str "The Indexer") ]);
-  ignore
-    (A.fact reader
-       ~matches:(fun e ->
-         Check.at e [ "userId" ] = str agent.did
-         && Check.at e [ "payload"; "name" ] = str "The Indexer")
-       "principal:profiled"
-      : Yojson.Safe.t);
   let id =
     A.created w agent.did
       [
@@ -433,6 +425,8 @@ let names_agent (w : A.t) =
       ]
       "by an agent\n"
   in
+  first_write agent id;
+  ignore (profiled_by reader agent : Yojson.Safe.t);
 
   let named =
     `Assoc
@@ -468,37 +462,45 @@ let profiles_asked (w : A.t) =
        (`Assoc [ ("dids", strs [ lovelace.did; nobody ]) ]))
 
 let records_profile (w : A.t) =
-  let namer = A.sidecar w "namer" in
+  let reader = A.person w "reader" in
+  let _, did = World.agent w.world "renamed" in
   let mine () =
     List.filter_map
       (fun e ->
-        if Check.at e [ "userId" ] = str namer.did then
+        if Check.at e [ "userId" ] = str did then
           Some (Check.at e [ "payload"; "name" ])
         else None)
       (List.filter (of_type "principal:profiled") (A.stored w A.system))
   in
-  let profile name =
-    A.emit namer "principal:profile" (`Assoc [ ("name", str name) ])
+  (* A write with a token by which its issuer calls the one account
+     [called]. *)
+  let writes ~called tag =
+    ignore
+      (A.ask
+         (A.sidecar w ~called "renamed")
+         "frame:add-entity-type"
+         (`Assoc [ ("tag", str tag) ])
+        : Yojson.Safe.t)
   in
   let profiled name =
-    A.fact namer
+    A.fact reader
       ~matches:(fun e ->
-        Check.at e [ "userId" ] = str namer.did
+        Check.at e [ "userId" ] = str did
         && Check.at e [ "payload"; "name" ] = str name)
       "principal:profiled"
   in
 
-  profile "First";
+  writes ~called:"First" "Written once";
   ignore (profiled "First" : Yojson.Safe.t);
-  profile "First";
-  profile "Second";
+  writes ~called:"First" "Written twice";
+  writes ~called:"Second" "Written renamed";
   let second = profiled "Second" in
 
   Check.equal "the names recorded"
     (strs [ "First"; "Second" ])
     (`List (mine ()));
   Check.equal "profiles.json's profile" (profile_of second)
-    (Check.at (profiles w) [ namer.did ])
+    (Check.at (profiles w) [ did ])
 
 let lists_directory (w : A.t) =
   let reader = A.person w "reader" in
@@ -905,8 +907,7 @@ let tests implementations =
         system_is_no_resource;
       case "names each person a reply mentions by their profile" names_person;
       case
-        "names each agent a reply mentions by what it said it is called, as a \
-         person is named"
+        "names each agent a reply mentions by its profile, as a person is named"
         names_agent;
       case
         "answers the profiles of the principals asked after, and leaves out \

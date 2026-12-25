@@ -103,8 +103,10 @@ let rebuilt (w : A.t) =
                 ] );
           ])
       : Yojson.Safe.t);
-  let indexer = A.sidecar w "indexer" in
-  A.emit indexer "principal:profile" (`Assoc [ ("name", str "The Indexer") ]);
+  let indexer = A.sidecar w ~called:"The Indexer" "indexer" in
+  ignore
+    (A.ask indexer "frame:add-entity-type" (`Assoc [ ("tag", str "Indexed") ])
+      : Yojson.Safe.t);
   ignore
     (A.fact indexer "principal:profiled" ~matches:(fun e ->
          Protocol.at e [ "payload"; "name" ] = Some (str "The Indexer"))
