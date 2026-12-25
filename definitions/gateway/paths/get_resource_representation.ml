@@ -1,5 +1,32 @@
 open Xynolog_protocol_schema
 
+(* The headers that the gateway's two routes to a resource's bytes send with
+   them. *)
+let link_and_cache_control :
+    (string * Xynolog_protocol_schema.Openapi.header) list =
+  [
+    ( "Link",
+      {
+        description =
+          "`</resources/{id}/jsonld>; rel=\"describedby\"; \
+           type=\"application/ld+json\"` — where the resource's JSON-LD \
+           description is.";
+        schema = Author.schema ~type_:[ String ] ();
+      } );
+    ( "Cache-Control",
+      {
+        description =
+          "The reader's own cache may keep the bytes for a year and not ask \
+           for them again. `private`: no shared cache may keep them, since it \
+           answers other people too, and would give them the bytes once the \
+           credential has expired, or with no credential at all.";
+        schema =
+          Author.schema ~type_:[ String ]
+            ~enum:[ String_literal "private, max-age=31536000, immutable" ]
+            ();
+      } );
+  ]
+
 let v =
   Author.path_item Gateway "get-resource-representation"
     {
@@ -20,10 +47,7 @@ let v =
                registered checksum.\n\n\
                The resource's JSON-LD description (descriptor + annotations) \
                lives at GET /resources/{id}/jsonld; every content response \
-               advertises it via a `Link: rel=\"describedby\"` header.\n\n\
-               Content is immutable (checksum-addressed), and this route is \
-               bearer-authenticated, so responses carry `Cache-Control: \
-               private, max-age=31536000, immutable`.";
+               advertises it via a `Link: rel=\"describedby\"` header.";
             tags = Some [ "Resources" ];
             security = [ [ ("bearerAuth", []) ] ];
             parameters =
@@ -66,35 +90,7 @@ let v =
                         "The stored representation's bytes, verbatim, with the \
                          stored media type as Content-Type \
                          (`application/octet-stream` when none is recorded).";
-                      headers =
-                        Some
-                          [
-                            ( "Link",
-                              {
-                                description =
-                                  "`</resources/{id}/jsonld>; \
-                                   rel=\"describedby\"; \
-                                   type=\"application/ld+json\"` — where the \
-                                   resource's JSON-LD description is.";
-                                schema = Author.schema ~type_:[ String ] ();
-                              } );
-                            ( "Cache-Control",
-                              {
-                                description =
-                                  "Content is immutable; `private` because \
-                                   this route is bearer-authenticated and a \
-                                   shared cache must not serve it to anyone \
-                                   else.";
-                                schema =
-                                  Author.schema ~type_:[ String ]
-                                    ~enum:
-                                      [
-                                        String_literal
-                                          "private, max-age=31536000, immutable";
-                                      ]
-                                    ();
-                              } );
-                          ];
+                      headers = Some link_and_cache_control;
                       content =
                         Some
                           [

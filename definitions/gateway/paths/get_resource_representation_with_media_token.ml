@@ -15,11 +15,7 @@ let v =
                type in Content-Type, Accept never read. Exists only as the \
                auth affordance for `<img>` / PDF.js / download links, which \
                cannot carry Authorization headers: the `?token=` media token \
-               rides along automatically.\n\n\
-               Responses carry `Cache-Control: public, max-age=31536000, \
-               immutable` — `public` is safe here, unlike the \
-               bearer-authenticated main route, because the `?token=` is part \
-               of the cache key.";
+               rides along automatically.";
             tags = Some [ "Resources" ];
             security = [ [ ("bearerAuth", []) ]; [ ("mediaToken", []) ] ];
             parameters =
@@ -63,33 +59,7 @@ let v =
                          stored media type as Content-Type \
                          (`application/octet-stream` when none is recorded).";
                       headers =
-                        Some
-                          [
-                            ( "Link",
-                              {
-                                description =
-                                  "`</resources/{id}/jsonld>; \
-                                   rel=\"describedby\"; \
-                                   type=\"application/ld+json\"` — where the \
-                                   resource's JSON-LD description is.";
-                                schema = Author.schema ~type_:[ String ] ();
-                              } );
-                            ( "Cache-Control",
-                              {
-                                description =
-                                  "Content is immutable; `public` is safe \
-                                   because the `?token=` is part of the cache \
-                                   key.";
-                                schema =
-                                  Author.schema ~type_:[ String ]
-                                    ~enum:
-                                      [
-                                        String_literal
-                                          "public, max-age=31536000, immutable";
-                                      ]
-                                    ();
-                              } );
-                          ];
+                        Some Get_resource_representation.link_and_cache_control;
                       content =
                         Some
                           [
