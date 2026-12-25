@@ -214,11 +214,21 @@ let no_streams (w : A.t) =
   let at stream = A.in_tree w (A.stream_dir w stream) in
   let one = at (Resource (String.make 32 'a'))
   and other = at (Resource (String.make 32 'b')) in
-  Check.that "the two resources are under two shards"
-    (Filename.dirname one <> Filename.dirname other);
+  let conversation id = at (Conversation id) in
+  let c = conversation "c-1" and d = conversation "c-2" in
+  List.iter
+    (fun (what, a, b) ->
+      Check.that
+        (Printf.sprintf "the two %s are under two shards" what)
+        (Filename.dirname a <> Filename.dirname b))
+    [ ("resources", one, other); ("conversations", c, d) ];
   [
     ".xynolog/events/__system__";
     Filename.dirname other // Filename.basename one;
+    Filename.dirname d // Filename.basename c;
+    ".xynolog/conversations/c-1";
+    ".xynolog/conversations/given";
+    ".xynolog/conversations";
     at (Principal (World.person_did w.world "grace"));
     at Vocabulary // "words";
     ".xynolog/logs";

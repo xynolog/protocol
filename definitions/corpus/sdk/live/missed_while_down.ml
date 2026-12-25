@@ -89,6 +89,8 @@ let v =
                   query = "resources";
                   resource = None;
                   annotation = None;
+                  conversation = None;
+                  run = None;
                   search = None;
                   filters = None;
                 };
@@ -147,6 +149,8 @@ let v =
                   query = "entityTypes";
                   resource = None;
                   annotation = None;
+                  conversation = None;
+                  run = None;
                   search = None;
                   filters = None;
                 };
@@ -193,6 +197,8 @@ let v =
                   query = "tagSchemas";
                   resource = None;
                   annotation = None;
+                  conversation = None;
+                  run = None;
                   search = None;
                   filters = None;
                 };
@@ -231,6 +237,8 @@ let v =
                   query = "resource";
                   resource = Some (`Assoc [ ("$var", `String "r1") ]);
                   annotation = None;
+                  conversation = None;
+                  run = None;
                   search = None;
                   filters = None;
                 };
@@ -282,6 +290,8 @@ let v =
                   query = "events";
                   resource = Some (`Assoc [ ("$var", `String "r1") ]);
                   annotation = None;
+                  conversation = None;
+                  run = None;
                   search = None;
                   filters = None;
                 };
@@ -509,6 +519,8 @@ let v =
                   query = "events";
                   resource = Some (`Assoc [ ("$var", `String "r2") ]);
                   annotation = None;
+                  conversation = None;
+                  run = None;
                   search = None;
                   filters = None;
                 };

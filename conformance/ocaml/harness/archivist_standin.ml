@@ -353,16 +353,31 @@ let start (issuer : Issuer.t) =
                 | [], Some (status, reason), _ -> error status reason
                 | [], None, None -> failwith "an upload with no file passed"
                 | [], None, Some file ->
-                    let resource_id = "res-" ^ Fresh.uuid () in
-                    Dynarray.add_last said
-                      {
-                        said_at = request.path;
-                        said_fields = fields;
-                        said_file = file;
-                        said_by = principal;
-                        said_id = resource_id;
-                      };
-                    json 200 (`Assoc [ ("resourceId", `String resource_id) ]))
+                    (* One sent again is the resource it first made. *)
+                    let recorded =
+                      match
+                        Dynarray.find_opt
+                          (fun s ->
+                            s.said_at = request.path && s.said_fields = fields
+                            && s.said_file = file && s.said_by = principal)
+                          said
+                      with
+                      | Some recorded -> recorded
+                      | None ->
+                          let recorded =
+                            {
+                              said_at = request.path;
+                              said_fields = fields;
+                              said_file = file;
+                              said_by = principal;
+                              said_id = "res-" ^ Fresh.uuid ();
+                            }
+                          in
+                          Dynarray.add_last said recorded;
+                          recorded
+                    in
+                    json 200
+                      (`Assoc [ ("resourceId", `String recorded.said_id) ]))
           in
           match template with
           | "/conversations/{conversationId}/turns/{turnId}" ->
@@ -719,6 +734,23 @@ let start (issuer : Issuer.t) =
   }
 
 let close t = t.server.stop ()
+
+(* What the stand-in recorded of the upload it answered with [resource_id], be
+   it a resource's, a message's or a given text's: its fields, its file, the
+   files beside that one, and whom the gateway named. *)
+let recorded_upload t resource_id =
+  match
+    Dynarray.find_opt
+      (fun (u : upload) -> u.resource_id = resource_id)
+      t.uploads
+  with
+  | Some { fields; file; further; principal; _ } ->
+      Some (fields, file, further, principal)
+  | None ->
+      Option.map
+        (fun { said_fields; said_file; said_by; _ } ->
+          (said_fields, said_file, [], said_by))
+        (Dynarray.find_opt (fun said -> said.said_id = resource_id) t.said)
 
 (* A persisted event as the record stores it, for replay. *)
 let stored_event type_ resource_id sequence =

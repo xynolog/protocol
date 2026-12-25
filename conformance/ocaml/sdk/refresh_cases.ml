@@ -1,7 +1,8 @@
 (* The live cases built from definitions/tables/client/refresh.ml: one per row.
-   Each has a client observe every live query the table names, of one resource,
-   and a second resource and an annotation of it, which no event of the case
-   names; causes the row's trigger; and expects exactly what the row says of
+   Each has a client observe every live query the table names, of one resource
+   and one conversation, and of a second resource, an annotation of it, a second
+   conversation and a second run of the first, which no event of the case names;
+   causes the row's trigger; and expects exactly what the row says of
    the cache: a request for each query it refetches, of the keys it reaches,
    the written value where it writes, bus.not-found where it removes, and
    nothing else.
@@ -75,6 +76,69 @@ let referring offset =
       ("limit", `Int 50);
     ]
 
+let recorded_at = `String "2026-01-01T00:00:00.000Z"
+
+let somebody =
+  `Assoc
+    [
+      ("@type", `String "Person");
+      ("@id", `String "did:web:example.org:users:ada");
+    ]
+
+let message =
+  `Assoc
+    [
+      ("resourceId", var "r1"); ("contentChecksum", `String (String.make 64 'a'));
+    ]
+
+(* A conversation of one turn, and a run over it, as the Archivist answers
+   them. *)
+let conversation id =
+  `Assoc
+    [
+      ("conversationId", var id);
+      ("title", `String "Asked");
+      ( "turns",
+        `List
+          [
+            `Assoc
+              [
+                ("turnId", `String "t-1");
+                ("message", message);
+                ("by", somebody);
+                ("added", recorded_at);
+              ];
+          ] );
+      ("runs", `List []);
+    ]
+
+let conversation_run id run =
+  `Assoc
+    [
+      ("conversationId", var id);
+      ( "run",
+        `Assoc
+          [
+            ("runId", `String run);
+            ("answersTurnId", `String "t-1");
+            ("given", `List []);
+            ("shownFromTurnId", `String "t-1");
+            ("by", somebody);
+            ("started", recorded_at);
+            ("state", `String "open");
+          ] );
+      ("steps", `List []);
+    ]
+
+let conversations =
+  `Assoc
+    [
+      ("conversations", `List []);
+      ("total", `Int 0);
+      ("offset", `Int 0);
+      ("limit", `Int 50);
+    ]
+
 (* The operations a refresh of the engines asks beside its own: each key
    holder's limits. *)
 let limits_operations () =
@@ -97,12 +161,14 @@ type ask =
   | Read of { read : string; params : Yojson.Safe.t }
 
 (* One key the client holds: the observer that holds it, what observing it
-   asks, and the value it then shows. [of_] is the resource whose key it
-   is, for a query kept per resource or per annotation. *)
+   asks, and the value it then shows. [of_] is the resource or the
+   conversation whose key it is, for a query kept per one or per a part of one,
+   and [run] the run, for a query kept per run. *)
 type held = {
   observer : string;
   query : string;
   of_ : string option;
+  run : string option;
   observe : (string * Yojson.Safe.t) list;
   asks : ask list;
   seeded : Yojson.Safe.t option;
@@ -116,6 +182,7 @@ let per_resource ?(filters = []) observer query of_ operation response value =
     observer;
     query;
     of_ = Some of_;
+    run = None;
     observe =
       ([ ("query", `String query); ("resource", var of_) ]
       @ match filters with [] -> [] | _ -> [ ("filters", `Assoc filters) ]);
@@ -133,7 +200,54 @@ let per_resource ?(filters = []) observer query of_ operation response value =
   }
 
 let unkeyed observer query observe asks value =
-  { observer; query; of_ = None; observe; asks; seeded = None; value }
+  {
+    observer;
+    query;
+    of_ = None;
+    run = None;
+    observe;
+    asks;
+    seeded = None;
+    value;
+  }
+
+(* A read over HTTP of the conversation [of_], or of its [run], which the
+   stand-in Archivist answers with [value]. *)
+let of_conversation ?run observer query read of_ value =
+  let run_named name =
+    Option.fold ~none:[] ~some:(fun run -> [ (name, `String run) ]) run
+  in
+  let named = [ ("conversation", var of_) ] @ run_named "run" in
+  {
+    observer;
+    query;
+    of_ = Some of_;
+    run;
+    observe = ("query", `String query) :: named;
+    asks =
+      [
+        Read
+          {
+            read;
+            params = `Assoc ([ ("conversationId", var of_) ] @ run_named "runId");
+          };
+      ];
+    seeded =
+      Some
+        (`Assoc
+           [
+             ( "backend",
+               `String
+                 (match run with
+                 | None -> "conversation"
+                 | Some _ -> "conversation-run") );
+             ("with", `Assoc (named @ [ ("answer", value) ]));
+           ]);
+    value;
+  }
+
+let read_conversation = "GET /conversations/{conversationId}"
+let read_run = "GET /conversations/{conversationId}/runs/{runId}"
 
 let held () =
   let marked annotation_var of_ answer =
@@ -165,6 +279,7 @@ let held () =
       observer = "marks";
       query = "annotations";
       of_ = Some "r1";
+      run = None;
       observe = [ ("query", `String "annotations"); ("resource", var "r1") ];
       asks =
         [
@@ -197,6 +312,7 @@ let held () =
       observer = "mark";
       query = "annotation";
       of_ = Some "r1";
+      run = None;
       observe =
         [
           ("query", `String "annotation");
@@ -211,6 +327,7 @@ let held () =
       observer = "otherMark";
       query = "annotation";
       of_ = Some "r2";
+      run = None;
       observe =
         [
           ("query", `String "annotation");
@@ -232,6 +349,20 @@ let held () =
       (referring 50) (referring 50);
     per_resource "citingOther" "referencedBy" "r2"
       "gather:referenced-by-requested" (referring 0) (referring 0);
+    unkeyed "talks" "conversations"
+      [ ("query", `String "conversations") ]
+      [
+        asked "browse:conversations-requested" (Some (`Assoc [])) conversations;
+      ]
+      conversations;
+    of_conversation "talk" "conversation" read_conversation "c1"
+      (conversation "c1");
+    of_conversation "otherTalk" "conversation" read_conversation "c2"
+      (conversation "c2");
+    of_conversation "ran" "conversationRun" read_run "c1" ~run:"run-1"
+      (conversation_run "c1" "run-1");
+    of_conversation "alsoRan" "conversationRun" read_run "c1" ~run:"run-2"
+      (conversation_run "c1" "run-2");
     unkeyed "list" "resources"
       [ ("query", `String "resources") ]
       [ asked "browse:resources-requested" (Some (`Assoc [])) list ]
@@ -325,6 +456,30 @@ let record ?(extra = []) channel =
        else [ ("unscoped", `Bool true) ])
     @ extra)
 
+(* An event of the first conversation's log, of its first run where [run]:
+   published to every client, on no scope. *)
+let recorded_of_conversation channel payload =
+  backend "emit"
+    [
+      ("channel", `String channel);
+      ( "payload",
+        `Assoc
+          [
+            ( "id",
+              `Assoc
+                [ ("$join", `List [ `String "evt-"; var "c1"; `String "-1" ]) ]
+            );
+            ("type", `String channel);
+            ("timestamp", recorded_at);
+            ("userId", `String "did:web:example.org:users:ada");
+            ("version", `Int 1);
+            ("payload", `Assoc (("conversationId", var "c1") :: payload));
+            ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
+          ] );
+    ]
+
+let the_run = ("runId", `String "run-1")
+
 (* What a row is for: its channel, or what befalls the stream. *)
 let trigger : Refresh.refresh_item -> string = function
   | On { on; _ } -> on
@@ -335,7 +490,8 @@ let reach_and_refetches : Refresh.refresh_item -> _ = function
       (reach, refetches)
 
 (* The keys of [holding] a row's refetch reaches, as the requests that ask
-   for them again. *)
+   for them again: every key held, or those of the case's resource and of its
+   conversation, whose event names its first run where it names one. *)
 let refetched row holding =
   let reach, refetches = reach_and_refetches row in
   List.concat_map
@@ -344,8 +500,9 @@ let refetched row holding =
         (fun key ->
           if
             key.query = query
-            && (reach = Some Refresh.Held || key.of_ = None
-              || key.of_ = Some "r1")
+            && (reach = Some Refresh.Held
+               || List.mem key.of_ [ None; Some "r1"; Some "c1" ]
+                  && List.mem key.run [ None; Some "run-1" ])
           then key.asks
           else [])
         holding)
@@ -488,6 +645,32 @@ let cause (row : Refresh.refresh_item) all holding =
         _;
       } ->
       [ record on ]
+  | On { on = "yield:turn-added" as on; _ } ->
+      [
+        recorded_of_conversation on
+          [
+            ("turnId", `String "t-2");
+            ("priorTurnId", `String "t-1");
+            ("message", message);
+            the_run;
+          ];
+      ]
+  | On { on = "mark:conversation-named" as on; _ } ->
+      [ recorded_of_conversation on [ ("name", `String "Asked and answered") ] ]
+  | On { on = "conversation:run-started" as on; _ } ->
+      [
+        recorded_of_conversation on
+          [
+            the_run;
+            ("answersTurnId", `String "t-1");
+            ("given", `List []);
+            ("shownFromTurnId", `String "t-1");
+          ];
+      ]
+  | On { on = "conversation:run-ended" as on; _ } ->
+      [
+        recorded_of_conversation on [ the_run; ("outcome", `String "stopped") ];
+      ]
   | On { on; _ } ->
       failf
         "definitions/tables/client/refresh.ml has a row for %s, which \

@@ -74,14 +74,18 @@ name, or, when they name none, its error stream
 ([TRANSPORT-CONTRACT.md § The transport](./TRANSPORT-CONTRACT.md#the-transport)).
 
 No other transport is used for bus traffic. Regular HTTP is for
-credentials, health, and a resource's content: its uploads
+credentials, health, conversations, and a resource's content: its uploads
 (`POST /resources`, and `POST /resources/{id}/representations` for a file added
 to one), and the reads of its bytes (`GET /resources/{id}`, with `?checksum=`
 for a representation other than its display, and with a `Range` for
 [one range of them](#a-range-of-a-resources-bytes)), of
 its description (`GET /resources/{id}/jsonld`), of its annotations
 (`GET /resources/{id}/annotations`) and of its anchored text
-(`GET /resources/{id}/anchored-text`).
+(`GET /resources/{id}/anchored-text`). A conversation's are the uploads of a
+message with its turn (`PUT /conversations/{conversationId}/turns/{turnId}`)
+and of a text a model is given (`POST /conversations/given`), and the reads of
+a conversation (`GET /conversations/{conversationId}`) and of a run of one
+(`GET /conversations/{conversationId}/runs/{runId}`).
 
 ## Every response
 

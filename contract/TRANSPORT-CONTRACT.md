@@ -168,7 +168,7 @@ language's SDK offers the same operations in its own idiom.
 
 `Bus` (`@xynolog/core`) is the typed bus over any transport, and a client hands its own out as `client.wire`. Its `request(operation, payload, timeoutMs?, signal?)` is a request and its reply.
 
-**`IContentTransport`**: `putBinary`, `putRepresentation`, `getBinary`, `getBinaryStream`, `getResourceGraph`, `getAnnotations`, `getAnchoredText` and `dispose`.
+**`IContentTransport`**: `putBinary`, `putRepresentation`, `putMessage`, `putGivenText`, `getBinary`, `getBinaryStream`, `getResourceGraph`, `getAnnotations`, `getAnchoredText`, `getConversation`, `getConversationRun` and `dispose`.
 
 **`IGatewayOperations`**: `getCurrentUser`, `getMediaToken`, `getProtectedResourceMetadata`, `healthCheck` and `getStatus`.
 
@@ -183,7 +183,9 @@ export const transport: Exactly<ITransport,
   | 'emit' | 'stream' | 'frames' | 'on' | 'isSubscribed'
   | 'baseUrl' | 'state$' | 'errors$' | 'subscribeToResource' | 'trackReply' | 'bridgeInto' | 'dispose'> = true;
 export const content: Exactly<IContentTransport,
-  'putBinary' | 'putRepresentation' | 'getBinary' | 'getBinaryStream' | 'getResourceGraph' | 'getAnnotations' | 'getAnchoredText' | 'dispose'> = true;
+  | 'putBinary' | 'putRepresentation' | 'putMessage' | 'putGivenText'
+  | 'getBinary' | 'getBinaryStream' | 'getResourceGraph' | 'getAnnotations' | 'getAnchoredText'
+  | 'getConversation' | 'getConversationRun' | 'dispose'> = true;
 export const gateway: Exactly<IGatewayOperations,
   'getCurrentUser' | 'getMediaToken' | 'getProtectedResourceMetadata' | 'healthCheck' | 'getStatus'> = true;
 ```
@@ -192,7 +194,8 @@ export const gateway: Exactly<IGatewayOperations,
 ride the bus; a resource's description as linked data; a resource's
 annotations, which grow without a bound; and a resource's anchored text,
 the text read out of its content with where each run of it is on a page,
-which is as large as the content it was read from.
+which is as large as the content it was read from; and a conversation and a
+run of one, which grow as they are added to.
 `IGatewayOperations` is what a gateway answers for itself; a transport with
 no gateway behind it does not implement it.
 
@@ -633,6 +636,10 @@ Bytes do not ride the bus.
   resource's own path, and resolves with the representation the gateway
   answers.
   *Held by no case.*
+- A message is an upload to its turn's own path, and a text given to a model
+  one to a path every such text has. Each resolves with the id of the
+  resource it is.
+  *Held by `sdk/wire/message-upload`, `sdk/wire/given-text-upload`.*
 - An upload's bytes are a source that gives the same bytes, from the first,
   each time the upload is sent
   ([`ByteSource`](../definitions/schemas/client/types/byte_source.ml)), so an upload
@@ -662,11 +669,18 @@ Bytes do not ride the bus.
   stack cannot read fails as the network does, since the client cannot tell
   the two apart: sent once more, then `unavailable`.
   *Held by `sdk/typescript/http-transport/src/transport/__tests__/http-content-transport.xhr.test.ts`.*
-- An upload carries an `Idempotency-Key` header of the client's making: a
-  new key for each upload, and the same on every sending of it, the one
-  sent again with a renewed credential too
+- An upload of a resource, or of a file added to one, carries an
+  `Idempotency-Key` header of the client's making: a new key for each upload,
+  and the same on every sending of it, the one sent again with a renewed
+  credential too
   ([`definitions/gateway/paths/upload_resource.ml`](../definitions/gateway/paths/upload_resource.ml)).
   *Held by `sdk/wire/upload-keyed`, `sdk/wire/upload-credential-renewed`.*
+- An upload of a message carries none: its path names the turn, and the same
+  message put there twice is one turn, so it is sent again as an upload with a
+  key is. One of a text given to a model carries none either, and is not sent
+  again by the client, whose rules see a POST with no key. Its caller may send
+  it again: the same text is one resource.
+  *Held by `sdk/wire/message-upload-answer-lost`, for a message.*
 - An upload of several files sends each file's bytes as its own source gives
   them, and reports them as one: how many of all their bytes have gone, and
   how many there are.
@@ -690,6 +704,9 @@ Bytes do not ride the bus.
   or as a stream; a resource's description is what the gateway answers, and
   so are its annotations; and one that is not there fails as `not-found`.
   *Held by `sdk/wire/content-read`.*
+- A conversation, and a run of one, are what the gateway answers, and one that
+  is not there fails as `not-found`.
+  *Held by `sdk/wire/conversation-read`.*
 - The bytes a read returns are the display's, or, given a `checksum`, those
   of the representation of the resource that has it.
   *Held by `sdk/wire/content-read`, for the display's; for a `checksum`'s, by no case.*

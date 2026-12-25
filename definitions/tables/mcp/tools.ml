@@ -1027,6 +1027,9 @@ let v =
           ( "browse.annotation",
             "browse_annotations gives every annotation on a resource in full."
           );
+          ("browse.conversations", "Not yet asked for.");
+          ("browse.conversation", "Not yet asked for.");
+          ("browse.conversationRun", "Not yet asked for.");
           ("browse.engines", "Not yet asked for.");
           ("browse.events", "Not yet asked for.");
           ("browse.resourceAnchoredText", "Not yet asked for.");
@@ -1051,6 +1054,9 @@ let v =
             "frame_entity_types adds one entity type as it adds several." );
           ("mark.unarchive", "Not yet asked for.");
           ("mark.updateEntityTypes", "Not yet asked for.");
+          ( "mark.nameConversation",
+            "The application a conversation is held in records it, not the \
+             model it asks." );
           ( "mark.request",
             "A signal: published on the client's own bus and nowhere else, an \
              application's own state." );
@@ -1070,6 +1076,15 @@ let v =
             "A signal: published on the client's own bus and nowhere else, an \
              application's own state." );
           ("yield.representation", "Not yet asked for.");
+          ( "yield.message",
+            "The application a conversation is held in records it, not the \
+             model it asks." );
+          ( "yield.turn",
+            "The application a conversation is held in records it, not the \
+             model it asks." );
+          ( "yield.givenText",
+            "The application a conversation is held in records it, not the \
+             model it asks." );
           ("yield.cloneToken", "The Browser's clone flow.");
           ("yield.fromToken", "The Browser's clone flow.");
           ("yield.createFromToken", "The Browser's clone flow.");
@@ -1105,6 +1120,18 @@ let v =
             "A worker's: a claim hands out a held job, whose lease assumes a \
              process that keeps reporting in, not a conversation. A worker \
              stays an SDK program." );
+          ( "conversation.startRun",
+            "The application a conversation is held in records it, not the \
+             model it asks." );
+          ( "conversation.callTools",
+            "The application a conversation is held in records it, not the \
+             model it asks." );
+          ( "conversation.returnTool",
+            "The application a conversation is held in records it, not the \
+             model it asks." );
+          ( "conversation.endRun",
+            "The application a conversation is held in records it, not the \
+             model it asks." );
           ("auth.mediaToken", "Plumbing an agent has no task for.");
           ( "auth.protectedResourceMetadata",
             "Plumbing an agent has no task for." );

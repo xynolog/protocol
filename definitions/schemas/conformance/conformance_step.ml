@@ -370,6 +370,8 @@ let v =
                          String_literal "description";
                          String_literal "annotations";
                          String_literal "anchored-text";
+                         String_literal "conversation";
+                         String_literal "conversation-run";
                          String_literal "uploaded";
                          String_literal "refuse";
                          String_literal "unanswered";
@@ -485,6 +487,23 @@ let v =
                                 resolves to one (conformance/sdk/README.md, \
                                 \"Values\"): JSON by nature. The annotation a \
                                 query kept per annotation is of."
+                             () );
+                         ( "conversation",
+                           Author.schema
+                             ~comment:
+                               "An argument's value, or a pattern that \
+                                resolves to one (conformance/sdk/README.md, \
+                                \"Values\"): JSON by nature. The conversation \
+                                a query kept per conversation or per run is \
+                                of."
+                             () );
+                         ( "run",
+                           Author.schema
+                             ~comment:
+                               "An argument's value, or a pattern that \
+                                resolves to one (conformance/sdk/README.md, \
+                                \"Values\"): JSON by nature. The run a query \
+                                kept per run is of."
                              () );
                          ( "search",
                            Author.schema

@@ -32,6 +32,8 @@ These are appended to the event log. Everything else on this page is transient.
 | Annotations | `mark:added`, `mark:removed`, `mark:body-updated` | the resource's viewers |
 | A resource's own facts | `mark:entity-tag-added`, `mark:entity-tag-removed`, `mark:archived`, `mark:unarchived` | the resource's viewers |
 | Vocabulary | `frame:entity-type-added`, `frame:tag-schema-added` | everyone |
+| Conversations | `yield:turn-added`, `mark:conversation-named`, `conversation:run-started`, `conversation:run-ended` | everyone |
+| A run's tool calls | `conversation:tools-called`, `conversation:tool-returned` | the services that name it |
 | Jobs | `job:started`, `job:assigned`, `job:completed`, `job:failed`, `job:cancelled` | the resource's viewers |
 | Profiles | `principal:profiled` | the services that name it |
 
@@ -64,14 +66,15 @@ A request, answered on its result or its failure channel. The reply reaches only
 
 | Family | Requests | Effect |
 |---|---|---|
-| Yield | `yield:create`, `yield:update`, `yield:clone-create`, `yield:clone-persist` | writes |
+| Yield | `yield:create`, `yield:update`, `yield:clone-create`, `yield:clone-persist`, `yield:add-turn` | writes |
 | Yield | `yield:clone-token-requested`, `yield:clone-resource-requested` | reads |
-| Mark | `mark:create-request`, `mark:commit`, `mark:delete`, `mark:archive`, `mark:unarchive`, `mark:update-entity-types` | writes |
+| Mark | `mark:create-request`, `mark:commit`, `mark:delete`, `mark:archive`, `mark:unarchive`, `mark:update-entity-types`, `mark:name-conversation` | writes |
 | Bind | `bind:update-body` | writes |
 | Frame | `frame:add-entity-type`, `frame:add-tag-schema` | writes |
 | Browse | every `browse:…-requested` | reads |
 | Match | `match:search-requested`, `match:resources-requested`, `match:limits-requested` | reads |
 | Gather | `gather:requested`, `gather:resource-requested`, `gather:referenced-by-requested`, `gather:summary-requested`, `gather:limits-requested` | reads |
+| Conversations | `conversation:start-run`, `conversation:call-tools`, `conversation:return-tool`, `conversation:end-run` | writes |
 | Jobs | `job:create`, `job:claim`, `job:cancel-requested` | writes |
 | Jobs | `job:status-requested`, `job:list-requested`, `job:limits-requested` | reads |
 | Rebuilds | `weave:rebuild`, `smelt:rebuild-anchors` | writes |

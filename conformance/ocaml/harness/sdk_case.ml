@@ -835,12 +835,12 @@ let trace_answered run correlation_id =
               Option.map (fun v -> (name, v)) (Client_proxy.header asked name))
             (Protocol.trace_members ()))
 
-(* The first difference between the fields of an [upload] the Archivist
+(* The first difference between the [fields] of an upload the Archivist
    recorded and those an [uploaded] step expects. *)
-let upload_difference bindings args (upload : Archivist_standin.upload) =
+let upload_difference bindings args fields =
   Bindings.matches bindings
     (Option.value ~default:`Null (List.assoc_opt "fields" args))
-    (Some (`Assoc (List.map (fun (k, v) -> (k, `String v)) upload.fields)))
+    (Some (`Assoc (List.map (fun (k, v) -> (k, `String v)) fields)))
 
 let backend run directive (args : (string * Yojson.Safe.t) list) =
   let word = Conformance.conformance_step_backend_value directive in
@@ -1017,22 +1017,26 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
       let answer = object_ "answer" in
       Hashtbl.replace archivist.anchored_texts (text "resource") (fun () ->
           answer)
+  | Conversation ->
+      allowed [ "conversation"; "answer" ];
+      Hashtbl.replace archivist.conversations (text "conversation")
+        (object_ "answer")
+  | Conversation_run ->
+      allowed [ "conversation"; "run"; "answer" ];
+      Hashtbl.replace archivist.runs
+        (text "conversation", text "run")
+        (object_ "answer")
   | Uploaded -> (
       allowed [ "resource"; "fields"; "bytes"; "representations" ];
-      match
-        Dynarray.find_opt
-          (fun (u : Archivist_standin.upload) ->
-            u.resource_id = text "resource")
-          archivist.uploads
-      with
+      match Archivist_standin.recorded_upload archivist (text "resource") with
       | None -> failf "the Archivist recorded no upload as %s" (text "resource")
-      | Some upload ->
-          (match upload_difference run.bindings args upload with
+      | Some (fields, file, recorded, principal) ->
+          (match upload_difference run.bindings args fields with
           | Some difference -> failf "the upload's fields differ: %s" difference
           | None -> ());
-          if upload.file <> Base64.decode_exn (text "bytes") then
+          if file <> Base64.decode_exn (text "bytes") then
             failf "the upload's bytes differ: the Archivist stored %d bytes"
-              (String.length upload.file);
+              (String.length file);
           let further =
             match List.assoc_opt "representations" args with
             | None -> []
@@ -1046,17 +1050,17 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
                   files
             | Some _ -> failwith "backend uploaded's representations are a list"
           in
-          if upload.further <> further then
+          if recorded <> further then
             failf
               "the upload's further files differ: the Archivist stored [%s], \
                each its bytes' length"
               (String.concat ","
                  (List.map
                     (fun bytes -> string_of_int (String.length bytes))
-                    upload.further));
-          if upload.principal <> run.client then
+                    recorded));
+          if principal <> run.client then
             failf "the upload was recorded for %s, not the client (%s)"
-              upload.principal run.client)
+              principal run.client)
   | Refuse ->
       allowed [ "wire"; "status"; "retryAfter"; "headers"; "body"; "times" ];
       let wire = text "wire" in
@@ -1794,8 +1798,20 @@ let step run (step : Conformance.conformance_step) =
          a cancellation signalled too soon is told once, and would otherwise
          pass for the one a later step expects. *)
       if run.layer = Worker then nothing_unreported run ~when_
-  | Observe { observe = { query; resource; annotation; search; filters }; as_ }
-    ->
+  | Observe
+      {
+        observe =
+          {
+            query;
+            resource;
+            annotation;
+            conversation;
+            run = of_run;
+            search;
+            filters;
+          };
+        as_;
+      } ->
       let query =
         `Assoc
           (("query", `String query)
@@ -1804,6 +1820,8 @@ let step run (step : Conformance.conformance_step) =
                [
                  ("resource", resource);
                  ("annotation", annotation);
+                 ("conversation", conversation);
+                 ("run", of_run);
                  ("search", search);
                  ("filters", filters);
                ])
@@ -2279,6 +2297,9 @@ let run_case world command (case : Corpus.case) =
   List.iter
     (fun name -> bind name (`String ("ann-" ^ Fresh.uuid ())))
     [ "a1"; "a2" ];
+  List.iter
+    (fun name -> bind name (`String ("conv-" ^ Fresh.uuid ())))
+    [ "c1"; "c2" ];
   bind "resourceScopedChannels"
     (`List
        (List.map

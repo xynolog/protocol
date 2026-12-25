@@ -124,6 +124,8 @@ let v =
                   query = "annotation";
                   resource = Some (`Assoc [ ("$var", `String "r1") ]);
                   annotation = Some (`Assoc [ ("$var", `String "a1") ]);
+                  conversation = None;
+                  run = None;
                   search = None;
                   filters = None;
                 };
@@ -188,6 +190,8 @@ let v =
                   query = "annotations";
                   resource = Some (`Assoc [ ("$var", `String "r1") ]);
                   annotation = None;
+                  conversation = None;
+                  run = None;
                   search = None;
                   filters = None;
                 };

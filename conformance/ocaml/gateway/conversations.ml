@@ -154,7 +154,12 @@ let held did =
             ] );
         ("runs", `List [ `Assoc run ]);
       ],
-    `Assoc (run @ [ ("calls", `List []) ]) )
+    `Assoc
+      [
+        ("conversationId", `String "c-1");
+        ("run", `Assoc run);
+        ("steps", `List []);
+      ] )
 
 (* [reply] must be the gateway's refusal [name], filled. *)
 let refused what ?(fill = []) name (reply : Call.reply) =

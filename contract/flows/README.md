@@ -6,7 +6,7 @@ Every operation on a knowledge base belongs to one of eight verbs. Each is a con
 
 | Verb | Does | Who does it |
 |---|---|---|
-| **[Yield](YIELD.md)** | Brings a resource into the knowledge base: by upload, by generation, by cloning | Author, Generator, Feeder |
+| **[Yield](YIELD.md)** | Brings a resource into the knowledge base: by upload, by generation, by cloning; and adds a message to a conversation | Author, Generator, Feeder |
 | **[Mark](MARK.md)** | Annotates a passage or a region: a highlight, a comment, an assessment, a tag, a reference | Analyst, Author, Marker |
 | **[Bind](BIND.md)** | Says what a reference refers to | Analyst, Linker |
 | **[Frame](FRAME.md)** | Defines the vocabulary: entity types and tag schemas | Analyst, or an agent given the task |
@@ -15,7 +15,7 @@ Every operation on a knowledge base belongs to one of eight verbs. Each is a con
 
 | Verb | Does | Who does it |
 |---|---|---|
-| **[Browse](BROWSE.md)** | Reads the record: resources, annotations, history and vocabulary | every participant |
+| **[Browse](BROWSE.md)** | Reads the record: resources, annotations, conversations, history and vocabulary | every participant |
 | **[Match](MATCH.md)** | Searches: for resources by text, and for what a reference could refer to, ranking the candidates | Analyst, Linker |
 | **[Gather](GATHER.md)** | Assembles the context around an annotation or a resource, and lists what refers to a resource | Analyst, Generator, Linker |
 
@@ -67,3 +67,4 @@ Behind the bus, the knowledge base's own services answer: the archivist records 
 - The methods an SDK gives each verb, and what each returns, are declared in [`definitions/tables/client/surface.ml`](../../definitions/tables/client/surface.ml). Every SDK is held to it.
 - How frames are named, stamped with identity, correlated and delivered is in [the event-bus protocol](../EVENT-BUS.md).
 - Work an agent is delegated runs as a job: [Jobs](../JOBS.md).
+- What a model did to answer in a conversation is recorded as a run of it: [A model's run](YIELD.md#a-models-run).

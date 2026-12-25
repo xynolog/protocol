@@ -62,6 +62,8 @@ let v =
                   query = "resource";
                   resource = Some (`Assoc [ ("$var", `String "r1") ]);
                   annotation = None;
+                  conversation = None;
+                  run = None;
                   search = None;
                   filters = None;
                 };
@@ -93,6 +95,8 @@ let v =
                   query = "resource";
                   resource = Some (`Assoc [ ("$var", `String "r2") ]);
                   annotation = None;
+                  conversation = None;
+                  run = None;
                   search = None;
                   filters = None;
                 };

@@ -97,15 +97,7 @@ let expected_of_an_upload () =
     Bindings.bind bindings "uploaded" (`String "a-resource");
     Sdk_case.upload_difference bindings
       (Sdk_case.handed bindings Uploaded with_)
-      {
-        fields;
-        file = "";
-        further = [];
-        principal = "";
-        roles = None;
-        key = "";
-        resource_id = "a-resource";
-      }
+      fields
   in
   let fields =
     match List.assoc "fields" (Option.get with_) with
