@@ -188,6 +188,14 @@ let agent type_ did = `Assoc [ ("@type", str type_); ("@id", str did) ]
 let person = agent "Person"
 let software = agent "Software"
 
+(* Start the Archivist again with nothing but the log to build its views from. *)
+let from_the_log (w : A.t) =
+  ignore (Archivist.stop w.archivist : int option);
+  Array.iter
+    (fun entry -> Gateway.remove (w.dirs.state_home // entry))
+    (Sys.readdir w.dirs.state_home);
+  A.restart w
+
 (* The agent the principal [did] is recorded as. *)
 let agent_of did =
   let agents = Re.compile (Re.str ":agents:") in

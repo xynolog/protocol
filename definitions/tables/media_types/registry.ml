@@ -25,9 +25,9 @@ let v =
          downloadable and nothing more: a deliberate admission, promoted by \
          editing its row. `extension` is the one a stored name takes, with its \
          dot. ROW ORDER MATTERS: two types that share an extension (.xml, \
-         .yaml, .js, .ts, .webm) resolve, from the extension, to the first row \
-         that states it. The video rows are before the audio rows so that \
-         .webm is video. `extensionAliases` are other spellings of an \
+         .yaml, .js, .ts, .webm, .json) resolve, from the extension, to the \
+         first row that states it. The video rows are before the audio rows so \
+         that .webm is video. `extensionAliases` are other spellings of an \
          extension a file may carry, each with the extension a row states that \
          it is read as. The rules read from this table (which format a clone \
          takes, the file name a title makes) are held in every SDK by \
@@ -36,8 +36,7 @@ let v =
          calls `com.apple.drawing`, a drawing's Apple Pencil strokes: neither \
          Apple nor IANA names a media type for it. If one does, the row takes \
          that name. `application/vnd.xynolog.anchored-text+json` is the \
-         anchored text of a resource, and no resource's display: it is \
-         admitted with the `rel` `anchored-text` and with no other.";
+         anchored text of a resource. No upload gives it to any other file.";
       render = [ "text"; "image"; "pdf"; "audio"; "video"; "none" ];
       anchoring = [ "text-selector"; "spatial"; "media-fragment"; "none" ];
       text_source = [ "decode"; "derived"; "none" ];

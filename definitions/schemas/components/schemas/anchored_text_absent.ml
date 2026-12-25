@@ -1,5 +1,8 @@
 open Xynolog_protocol_schema
 
+(* What a resource's descriptor alone can say of its anchored text. *)
+let of_a_descriptor = [ "not-yet"; "no-map" ]
+
 let v =
   Author.component "AnchoredTextAbsent"
     (Author.schema
@@ -33,11 +36,9 @@ let v =
                   TERMINAL."
                ~type_:[ String ]
                ~enum:
-                 [
-                   String_literal "not-yet";
-                   String_literal "no-map";
-                   String_literal "unknown";
-                 ]
+                 (List.map
+                    (fun kind -> Schema.String_literal kind)
+                    (of_a_descriptor @ [ "unknown" ]))
                () );
          ]
        ~required:[ "kind" ] ())

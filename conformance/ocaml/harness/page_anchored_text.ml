@@ -94,6 +94,7 @@ let taken resource :
   | Some display when is_derived (to_string (member "mediaType" display)) -> (
       let of_its_content representation =
         member "rel" representation = `String "anchored-text"
+        && member "contentChecksum" representation <> `Null
         && member "contentChecksum" representation = member "checksum" display
       in
       match

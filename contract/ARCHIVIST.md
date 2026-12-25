@@ -334,7 +334,8 @@ conversation.** The place of each kind is in `chosenFiles` in
 - The Archivist fills the place in and records it as the file's `storageUri`. No sender names one.
 - The bytes are stored before they are recorded. So a file at the place whose bytes are not the ones
   recorded for it was left by a crash or changed by hand, and the next upload that is accepted for that
-  place puts it right, even one that records nothing new. No other file is stored over what is there.
+  place puts it right, even one that records nothing new. No other file is stored over what is there,
+  but where the table says that a new event's is.
 - Where such a file is, is read from the record, and never taken from a command.
 
 A `yield` command is refused for its storage URI, in any of these words, before the place is compared
@@ -977,9 +978,9 @@ takes `multipart/form-data` with a `file` part and the fields of a
    there. The Archivist adds for any principal it is sent, and keeps nothing of the key: what makes
    an addition safe to send again is step 4.
 2. No view of the resource, or an id that is not one: `404` `{"error":"Resource not found"}`.
-3. A body that is not multipart, fields the schema refuses, an `instrument` that is not what it must
-   be, and a `format` whose media type is not one Xynolog knows: `400`, each as for
-   `POST /resources`. The schema refuses a `rel` of `display`: a
+3. A body that is not multipart, fields the schema refuses (those of the shape `rel` says they are, a
+   refusal naming the field), an `instrument` that is not what it must be, and a `format` whose media
+   type is not one Xynolog knows: `400`, each as for `POST /resources`. The schema refuses a `rel` of `display`: a
    resource has one, which it was created with. A `rel` of `anchored-text` has fields of its own, and
    goes on as is said of one below. The `format` of an anchored text with any other `rel`: `400`
    `{"error":"This media type is an anchored text's: <type>"}`.
@@ -1055,8 +1056,8 @@ a turn. It takes `multipart/form-data` with a `file` part and the fields of a
 the two ids are the upload's name.
 
 1. `Xynolog-Principal` is required, and a body that is not multipart, fields the schema refuses, an
-   `instrument` that is not what it must be and a `format` whose media type is not one Xynolog knows are
-   refused, each as for `POST /resources`. An id of the path that is not one:
+   `instrument` that is not what it must be and a `format` whose media type is not one Xynolog knows, or
+   is an anchored text's, are refused, each as for `POST /resources`. An id of the path that is not one:
    `400` `{"error":"<conversationId or turnId> is not an id"}`.
 2. **The conversation has a turn under this id.** When the same principal sent it with the same fields and
    the same bytes, its file is put right if it is not those bytes, nothing is recorded, and the answer,

@@ -18,10 +18,11 @@ let representation rel media_type checksum more =
 
 let display media_type = representation "display" media_type content []
 
-let read_from content =
+let anchored_text =
   representation "anchored-text"
     Definitions_schemas.Page_anchored_text.media_type text
-    [ ("contentChecksum", `String content) ]
+
+let read_from content = anchored_text [ ("contentChecksum", `String content) ]
 
 let resource representations =
   `Assoc
@@ -33,6 +34,9 @@ let resource representations =
     ]
 
 let pdf = "application/pdf"
+
+(* A PDF that is the display, and whose checksum is not stated. *)
+let unsaid = `Assoc [ ("mediaType", `String pdf); ("rel", `String "display") ]
 
 let v =
   Author.table "text" "anchored-text-cases" ~stamp
@@ -48,10 +52,11 @@ let v =
          `derived`, or the answer is `no-map`. A resource with no display has \
          no media type, and is `no-map` too. The anchored text is `taken` \
          where its `contentChecksum` is the display's `checksum`, and its \
-         bytes are read by its own `checksum`. One that was read from other \
-         bytes is of content the resource had before: it is passed over, and \
-         the answer is `not-yet`, as where there is none. Where a \
-         representation is in the list says nothing. What the bytes are is \
+         bytes are read by its own `checksum`. Where either is not stated, \
+         they are not the same. One that was read from other bytes is of \
+         content the resource had before: it is passed over, and the answer is \
+         `not-yet`, as where there is none. Where a representation is in the \
+         list says nothing. What the bytes are is \
          definitions/tables/text/unpack_cases.ml's to say.";
       cases =
         [
@@ -94,6 +99,24 @@ let v =
               why =
                 "nor has one whose text was read from the content it had before";
               resource = resource [ display pdf; read_from earlier_content ];
+              absent = Not_yet;
+            };
+          Absent
+            {
+              why = "nor one that does not say what it was read from";
+              resource = resource [ display pdf; anchored_text [] ];
+              absent = Not_yet;
+            };
+          Absent
+            {
+              why = "of a display with no checksum, no text is known to be its";
+              resource = resource [ unsaid; read_from content ];
+              absent = Not_yet;
+            };
+          Absent
+            {
+              why = "though neither of the two states one";
+              resource = resource [ unsaid; anchored_text [] ];
               absent = Not_yet;
             };
           Absent

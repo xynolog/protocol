@@ -58,10 +58,10 @@ let place_taken prefix route whose ~among =
 
 (* The refusal of a file that has an anchored text's media type and is none, for
    [whose] file. *)
-let anchored_text_type prefix route whose =
+let anchored_text_type ?(method_ = Post) prefix route whose =
   {
     name = prefix ^ "-anchored-text-type";
-    method_ = Post;
+    method_;
     route;
     status = 400;
     code = None;
@@ -1091,6 +1091,7 @@ let v =
             place_empty "upload" "/resources"
               "The display's, or a `representation` part's,";
             anchored_text_type "representation" added "A";
+            anchored_text_type ~method_:Put "message" turn "A message's";
             place_invalid "representation" added "A";
             place_taken "representation" added "A" ~among:"";
             place_empty "representation" added "A";

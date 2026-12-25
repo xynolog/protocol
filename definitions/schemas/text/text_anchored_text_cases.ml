@@ -59,10 +59,9 @@ let v =
                                      while its display is of this type."
                                   ~type_:[ String ]
                                   ~enum:
-                                    [
-                                      String_literal "not-yet";
-                                      String_literal "no-map";
-                                    ]
+                                    (List.map
+                                       (fun kind -> Schema.String_literal kind)
+                                       Anchored_text_absent.of_a_descriptor)
                                   () );
                             ]
                           ~required:[ "why"; "resource"; "absent" ]

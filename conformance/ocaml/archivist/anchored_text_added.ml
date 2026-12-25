@@ -188,8 +188,8 @@ let written_over w =
   Check.equal "both are in the log"
     (`List [ held w id content first; held w id content second ])
     (recorded w id);
-  A.restart w;
-  as_left "after a restart"
+  from_the_log w;
+  as_left "built again from the log"
 
 let sent_again w =
   let content = "%PDF-1.7 sent again" in
@@ -330,6 +330,12 @@ let not_taken w =
         ],
         text );
     ];
+  holds_http_error "a message that is one" "message-anchored-text-type"
+    as_another
+    (Conversations.unrecorded w "a message that is one" (fun () ->
+         A.say w ~principal:(ada w) (Fresh.uuid ()) "turn"
+           [ ("name", "A message"); ("format", anchored) ]
+           text));
   (* A display whose bytes are its text has none, and neither has one that
      nothing reads. *)
   List.iter
