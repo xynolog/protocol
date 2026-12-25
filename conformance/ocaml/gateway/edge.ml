@@ -35,7 +35,7 @@ let security_headers (w : World.t) =
   let token = World.person w "edge" in
   let id = "res-" ^ Fresh.uuid () in
   Hashtbl.replace w.archivist.resources id
-    { storage_uri = "file://" ^ id; media_type = "text/plain" };
+    (Archivist_standin.display ("file://" ^ id) "text/plain");
   Hashtbl.replace w.archivist.content ("file://" ^ id) "bytes";
   let origin = World.origin w in
   let read headers =

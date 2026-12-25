@@ -216,10 +216,7 @@ let addition_whole { world = w; _ } =
 let pipe_verbatim { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
   Hashtbl.replace w.archivist.resources id
-    {
-      storage_uri = "file://" ^ id;
-      media_type = "text/plain; charset=iso-8859-1";
-    };
+    (Archivist_standin.display ("file://" ^ id) "text/plain; charset=iso-8859-1");
   Hashtbl.replace w.archivist.content ("file://" ^ id) every_byte;
   let token = World.person w "reader" in
   let reply =
@@ -257,7 +254,7 @@ let get ?token (w : World.t) template id =
 
 let store ?(bytes = every_byte) (w : World.t) id media_type =
   Hashtbl.replace w.archivist.resources id
-    { storage_uri = "file://" ^ id; media_type };
+    (Archivist_standin.display ("file://" ^ id) media_type);
   Hashtbl.replace w.archivist.content ("file://" ^ id) bytes
 
 let media_token (w : World.t) token id =
@@ -480,7 +477,15 @@ let pipe_by_checksum { world = w; _ } =
   store w id "image/png";
   let source = "the strokes of it" in
   Hashtbl.replace w.archivist.beside id
-    [ { storage_uri = "file://beside-" ^ id; media_type = "text/plain" } ];
+    [
+      {
+        storage_uri = "file://beside-" ^ id;
+        media_type = "text/plain";
+        rel = "source";
+        language = None;
+        instrument = None;
+      };
+    ];
   Hashtbl.replace w.archivist.content ("file://beside-" ^ id) source;
   let serves what bytes content_type =
     List.iter
@@ -529,7 +534,7 @@ let pipe_for_a_worker { world = w; _ } =
 let pipe_not_found { world = w; _ } =
   let without_bytes = "res-" ^ Fresh.uuid () in
   Hashtbl.replace w.archivist.resources without_bytes
-    { storage_uri = "file://" ^ without_bytes; media_type = "text/plain" };
+    (Archivist_standin.display ("file://" ^ without_bytes) "text/plain");
   not_found_each_way "no such resource" w
     ("res-" ^ Fresh.uuid ())
     [] "resource-not-found";
@@ -567,7 +572,7 @@ let not_an_id { world = w; _ } =
       Option.iter
         (fun id ->
           Hashtbl.replace w.archivist.resources id
-            { storage_uri = "file://" ^ segment; media_type = "text/plain" };
+            (Archivist_standin.display ("file://" ^ segment) "text/plain");
           Hashtbl.replace w.archivist.content ("file://" ^ segment) "bytes";
           Hashtbl.replace w.archivist.descriptions id
             (`Assoc

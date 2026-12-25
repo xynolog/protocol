@@ -185,6 +185,22 @@ let parameters (operation : Openapi.operation) =
             (spec ()).parameters)
     (Option.value ~default:[] operation.parameters)
 
+(* What a gateway operation's query may say: each parameter it declares there,
+   with its schema, and the key of each security scheme it takes there. *)
+let query_parameters (operation : Openapi.operation) =
+  List.filter_map
+    (fun (p : Openapi.parameter) ->
+      if p.in_ = Query then Some (p.name, Some p.schema) else None)
+    (parameters operation)
+  @ List.filter_map
+      (fun (scheme, _) ->
+        match
+          List.assoc scheme (spec ()).gateway.components.security_schemes
+        with
+        | Openapi.Api_key { in_ = Query; name; _ } -> Some (name, None)
+        | _ -> None)
+      (List.concat operation.security)
+
 (* One of an operation's x-xynolog-limits that is a count. *)
 let limit which meth path key =
   match (operation which meth path).limits with

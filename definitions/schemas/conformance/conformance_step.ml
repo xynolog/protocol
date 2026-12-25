@@ -168,7 +168,7 @@ let v =
                      ~comment:
                        "A value the case expects, as a pattern \
                         (conformance/sdk/README.md, \"Values\"): JSON by \
-                        nature. The values its path carried."
+                        nature. The values its path and its query carried."
                      () );
                  ( "body",
                    Author.schema
@@ -371,6 +371,7 @@ let v =
                          String_literal "annotations";
                          String_literal "anchored-text";
                          String_literal "uploaded";
+                         String_literal "added";
                          String_literal "refuse";
                          String_literal "unanswered";
                          String_literal "answer-lost";

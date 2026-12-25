@@ -6,8 +6,8 @@ let v =
        ~description:
          "A read over HTTP a live case expects the client to make: an \
           operation of the gateway's API by its method and path, with the \
-          values its path carries. The stand-in Archivist answers it from what \
-          the case seeded."
+          values its path and its query carry. The stand-in Archivist answers \
+          it from what the case seeded."
        ~type_:[ Object ]
        ~properties:
          [
@@ -19,7 +19,7 @@ let v =
                ~comment:
                  "A value the case expects, as a pattern \
                   (conformance/sdk/README.md, \"Values\"): JSON by nature. The \
-                  values its path carried."
+                  values its path and its query carried."
                () );
          ]
        ~required:[ "fetch" ] ~additional_properties:(Boolean_schema false) ())

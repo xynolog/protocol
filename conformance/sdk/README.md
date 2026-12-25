@@ -35,7 +35,10 @@ that:
 
 - sends a request the spec does not declare, a JSON body the declared
   operation does not accept, or without a header the operation requires, or
-  with one its schema does not accept;
+  with one its schema does not accept, or with a query that says something the
+  operation does not declare, says a thing twice, or says a value its schema
+  does not accept. A live case does not read the requests that open the
+  client's stream for this;
 - sends anything the case does not account for: the requests on the wire are
   a transcript, read in order, and a request with no step of its own is a
   failure;
@@ -152,8 +155,9 @@ before it. Frames and failures are sequences: every one, in order.
 | `upload-unsized` | as `upload`, its `bytes` given as a source the driver opens afresh each time the SDK asks, which states no length | `{"resourceId": "..."}` |
 | `upload-held` | as `upload`, and `file`: a name for a file the driver writes its `bytes` to and keeps, given as a held source, the handle to that file its SDK takes (`ByteSource`) | `{"resourceId": "..."}` |
 | `resize-held` | `file`, named by an `upload-held`; `bytes` (base64): the driver writes these in place of what that file holds | `null` |
-| `get` | `resource` | `{"contentType": "...", "bytes": "<base64>"}` |
-| `get-stream` | `resource`: read as a stream, to its end | the same |
+| `put-representation` | `resource`, the one the file is added to; `format`, `rel`, `storageUri`, `bytes` (base64), given as a source that states its length, and `language` and `instrument` when it has one | what the gateway answered |
+| `get` | `resource`, and `checksum` when given: that of the representation to read | `{"contentType": "...", "bytes": "<base64>"}` |
+| `get-stream` | as `get`: read as a stream, to its end | the same |
 | `graph` | `resource` | the description the gateway answered |
 | `annotations` | `resource` | the annotations the gateway answered |
 | `anchored-text` | `resource` | what the gateway answered |
@@ -294,7 +298,7 @@ Steps run in order, each waiting for what it states:
 | `{"settles": "name", "returns" or "fails": ...}` | an operation started with `as` settles |
 | `{"abandon": "name"}` | the case abandons a request started with `as`, as its caller would |
 | `{"settles": "name", "abandoned": true}` | it ended because it was abandoned, and reported nothing |
-| `{"wire": "POST /bus/emit", ...}` | the client's next request is this operation of the spec, with each of `status`, `params`, `body`, `token`, `headers` (only the headers named), `answer` given |
+| `{"wire": "POST /bus/emit", ...}` | the client's next request is this operation of the spec, with each of `status`, `params` (its path's values and its query's), `body`, `token`, `headers` (only the headers named), `answer` given |
 | `{"carried": "name", "is": frame}` | the stream a wire step named has carried this frame to the client |
 | `{"closed": "name"}` | the request a wire step named has ended with no answer reaching the client: the client closed it, or the proxy kept the gateway's answer from it (`answer-lost`), which the wire step's `status` and `answer` state |
 | `{"progress": "name"}` | an upload started with `as`, and not yet settled, has reported all of it sent: every report states the same total, none states less than the one before, and the last states the total |
@@ -381,7 +385,8 @@ no other.
 | `description` | `resource`, `graph` | the Archivist holds this description of the resource |
 | `annotations` | `resource`, `annotations` | the Archivist holds these annotations of the resource |
 | `anchored-text` | `resource`, `answer` | the Archivist answers this for the resource's anchored text |
-| `uploaded` | `resource`, `fields`, `bytes`, `representations` | the Archivist recorded this upload, for the case's principal. `fields` is a value the step expects: each field's text, by its name. `representations` is the bytes of each of the resource's further files, in order; without it, the upload brought none |
+| `uploaded` | `resource`, `fields`, `bytes`, `representations` | the Archivist recorded this upload, for the case's principal. `fields` is a value the step expects: each field's text, by its name. `representations` is the bytes of each of the resource's further files, in order; without it, the upload brought none. A field said twice, or a file the route does not take, fails the step |
+| `added` | `resource`, `fields`, `bytes` | the Archivist added this file to the resource, and no other, for the case's principal, and was sent it with these fields and bytes each time. `fields` is as for `uploaded`, and so is what fails the step |
 | `refuse` | `wire`, `status`, `retryAfter`, `headers` (any other header the refusal declares, such as a 401's `WWW-Authenticate`), `body`, `times` | the proxy answers the next `times` such requests itself, as the spec lets a gateway answer |
 | `unanswered` | `wire`, `times` | the proxy reads the next `times` such requests whole and closes each one's connection with nothing written |
 | `answer-lost` | `wire`, `times` | the proxy passes the next `times` such requests on, records the gateway's answer to each, and closes each one's connection with none of it written |
