@@ -281,7 +281,7 @@ let not_taken w =
     (fun () -> A.add w (ada w) id (read_from "%PDF-1.7 others") text);
   refused w id "representation-anchored-text-type"
     [ ("type", anchored) ]
-    "its media type, for another file"
+    "its media type, for a file that is none"
     (fun () ->
       A.add w (ada w) id
         [
@@ -309,6 +309,26 @@ let not_taken w =
         "format",
         ("format", "application/json")
         :: List.remove_assoc "format" (read_from content) );
+    ];
+  let as_another = [ ("type", anchored) ] in
+  let made what fields further =
+    holds_http_error what "upload-anchored-text-type" as_another
+      (Conversations.unrecorded w what (fun () ->
+           A.upload w ~further (ada w) fields content))
+  in
+  let place = place "not-made" in
+  made "a resource whose display is one"
+    (("format", anchored) :: fields "Not made" place)
+    [];
+  made "a resource with one beside its display"
+    (("format", "application/pdf") :: fields "Not made" place)
+    [
+      ( [
+          ("format", anchored);
+          ("rel", "other");
+          ("storageUri", "file://papers/not-made.json");
+        ],
+        text );
     ];
   (* A display whose bytes are its text has none, and neither has one that
      nothing reads. *)

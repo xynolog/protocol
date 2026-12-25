@@ -18,8 +18,8 @@ let v =
            ( "format",
              Author.schema
                ~description:
-                 "The media type of an anchored text, which no file of another \
-                  `rel` has. The bytes are a PageAnchoredText."
+                 "The media type of an anchored text, which no upload gives a \
+                  file of another `rel`. The bytes are a PageAnchoredText."
                ~type_:[ String ]
                ~enum:[ String_literal Page_anchored_text.media_type ]
                () );

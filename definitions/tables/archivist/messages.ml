@@ -56,8 +56,8 @@ let place_taken prefix route whose ~among =
     error = "Another file is at this storage URI: {uri}";
   }
 
-(* The refusal of an anchored text that does not say it is one, for the file
-   [whose] says. *)
+(* The refusal of a file that has an anchored text's media type and is none, for
+   [whose] file. *)
 let anchored_text_type prefix route whose =
   {
     name = prefix ^ "-anchored-text-type";
@@ -67,8 +67,8 @@ let anchored_text_type prefix route whose =
     code = None;
     situation =
       whose
-      ^ " file whose `format` is the media type of an anchored text, and whose \
-         `rel` is not `anchored-text`: `{type}` is the media type.";
+      ^ " file whose `format` is the media type of an anchored text, and which \
+         is not added as one: `{type}` is the media type.";
     error = "This media type is an anchored text's: {type}";
   }
 
@@ -1079,7 +1079,8 @@ let v =
                  one.";
               error = "Run not found";
             };
-            anchored_text_type "upload" "/resources" "A further";
+            anchored_text_type "upload" "/resources"
+              "The display, or a further,";
             place_invalid "upload" "/resources"
               "The display's, or a `representation` part's,";
             place_taken "upload" "/resources"

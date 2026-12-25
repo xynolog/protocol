@@ -380,7 +380,7 @@ each of its models can take.
   `decode`, the text is the resource's bytes, read from the gateway (`GET
   /resources/{id}`, under the agent's token) and decoded as
   [W3C-SELECTORS.md](W3C-SELECTORS.md#the-text-of-a-resource) says. For
-  `pdf-text-layer`, the text is the Smelter's: the resource's anchored text,
+  `derived`, the text is the Smelter's: the resource's anchored text,
   read from the gateway (`GET /resources/{id}/anchored-text`, under the
   agent's token). The service reads no bytes, and never works the text out
   itself. For `none`, the job is not done ([N3](#declines)).

@@ -42,8 +42,8 @@ let v =
          a Smelter reads, and whether reading it gives places on a page, is \
          read from definitions/tables/media_types/registry.ml: a type whose \
          `textSource` is `none` has no text, and one whose `textSource` is \
-         `pdf-text-layer` has text with places on a page. A type the registry \
-         does not list is decoded when it is a `text/` type, and has no text \
+         `derived` has text with places on a page. A type the registry does \
+         not list is decoded when it is a `text/` type, and has no text \
          otherwise. A type is looked up without its parameters. A resource \
          that has no display has no media type, and so no text. A case here \
          states a media type and the work that follows from it. THE RULE, OF \

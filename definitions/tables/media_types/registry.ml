@@ -15,7 +15,8 @@ let v =
          annotation model: character-offset text selectors, spatial geometry, \
          or a media fragment, which is a span of a recording's time. \
          `textSource` is where a type's text comes from: decoded from its own \
-         bytes, derived by reading them (`pdf-text-layer`), or nowhere. \
+         bytes, derived by reading them (`derived`), or nowhere. A resource \
+         has an anchored text only where its display's text is derived. \
          `authorable` types are offered where a person writes a resource, and \
          a clone keeps its source's type only when it is one. `generatable` \
          types are ones the generation worker can produce. `application/pdf` \
@@ -34,10 +35,12 @@ let v =
          `application/vnd.apple.drawing` is Xynolog's own name for what Apple \
          calls `com.apple.drawing`, a drawing's Apple Pencil strokes: neither \
          Apple nor IANA names a media type for it. If one does, the row takes \
-         that name.";
+         that name. `application/vnd.xynolog.anchored-text+json` is the \
+         anchored text of a resource, and no resource's display: it is \
+         admitted with the `rel` `anchored-text` and with no other.";
       render = [ "text"; "image"; "pdf"; "audio"; "video"; "none" ];
       anchoring = [ "text-selector"; "spatial"; "media-fragment"; "none" ];
-      text_source = [ "decode"; "pdf-text-layer"; "none" ];
+      text_source = [ "decode"; "derived"; "none" ];
       extension_aliases =
         [
           (".markdown", ".md");
@@ -119,7 +122,7 @@ let v =
             label = "PDF";
             render = "pdf";
             anchoring = "spatial";
-            text_source = "pdf-text-layer";
+            text_source = "derived";
             authorable = false;
             uploadable = true;
             generatable = true;
@@ -571,6 +574,17 @@ let v =
             media_type = "application/vnd.apple.drawing";
             extension = ".drawing";
             label = "Apple Pencil drawing";
+            render = "none";
+            anchoring = "none";
+            text_source = "none";
+            authorable = false;
+            uploadable = true;
+            generatable = false;
+          };
+          {
+            media_type = "application/vnd.xynolog.anchored-text+json";
+            extension = ".json";
+            label = "Anchored text";
             render = "none";
             anchoring = "none";
             text_source = "none";

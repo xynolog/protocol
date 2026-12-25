@@ -854,7 +854,7 @@ The answer is decided from the resource's display, in this order:
    an id. That there is no resource is an answer here, and never a `404`.
 2. `{"kind":"no-map"}` when the media type is not one whose text is derived by reading its
    content. The [media-type table](../definitions/tables/media_types/registry.ml) says which are: the
-   types whose `textSource` is `pdf-text-layer`. A type whose text is its own bytes decoded
+   types whose `textSource` is `derived`. A type whose text is its own bytes decoded
    (`decode`), one that has no text (`none`) and one the table does not have are each answered
    `no-map` at once, with nothing read from the store and no wait. Such a resource has no anchored
    text, and asking again does not change that.
@@ -905,7 +905,8 @@ themselves.
    `Idempotency-Key`.
 3. A body that is not multipart: `400` `{"error":"The body is not multipart/form-data"}`. Fields
    the schema refuses: `400` with the schema's reasons. A `format` whose media type is not one
-   Xynolog knows: `400` `{"error":"Unsupported media type: <type>"}`. A `storageUri` that
+   Xynolog knows: `400` `{"error":"Unsupported media type: <type>"}`. One that is an anchored text's:
+   `400` `{"error":"This media type is an anchored text's: <type>"}`. A `storageUri` that
    [The working tree](#the-working-tree) refuses: `400` `{"error":"<the refusal>"}`. `entityTypes`
    must be a JSON list of names, `originatedFrom` a JSON
    [`ResourceOrigin`](../definitions/schemas/components/schemas/resource_origin.ml), and `instrument`
@@ -1024,8 +1025,9 @@ schema refuses a `storageUri`:
 1. Bytes that do not unpack: `400` `{"error":"The file is not an anchored text: <why>"}`. What unpacks, and
    to what, is in
    [`definitions/tables/text/unpack_cases.ml`](../definitions/tables/text/unpack_cases.ml).
-2. The media type of the resource's display is not one whose text is derived, or the resource has no
-   display: `400` `{"error":"This resource's text is not derived: <the display's media type, or no display>"}`.
+2. The `textSource` of the display's media type, in the
+   [media-type table](../definitions/tables/media_types/registry.ml), is not `derived`, or the resource
+   has no display: `400` `{"error":"This resource's text is not derived: <the display's media type, or no display>"}`.
 3. `contentChecksum` is not the display's checksum: `409`
    `{"error":"This text was read from other content than the resource has"}`.
 4. **It is the one the resource has:** the same bytes, `contentChecksum` and `language`, from the same
