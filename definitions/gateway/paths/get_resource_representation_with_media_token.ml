@@ -1,11 +1,5 @@
 open Xynolog_protocol_schema
 
-let public_headers =
-  Get_resource_representation.link_and_cache_control
-    "public, max-age=31536000, immutable"
-    "May be kept for a year and not asked for again; `public` is safe because \
-     the `?token=` is part of the cache key."
-
 let v =
   Author.path_item Gateway "get-resource-representation-with-media-token"
     {
@@ -22,11 +16,7 @@ let v =
                read. Exists only as the auth affordance for `<img>`, media \
                players, PDF.js and download links, which are given an address \
                and nothing else: the `?token=` media token rides along \
-               automatically.\n\n\
-               Responses carry `Cache-Control: public, max-age=31536000, \
-               immutable` — `public` is safe here, unlike the \
-               bearer-authenticated main route, because the `?token=` is part \
-               of the cache key.";
+               automatically.";
             tags = Some [ "Resources" ];
             security = [ [ ("bearerAuth", []) ]; [ ("mediaToken", []) ] ];
             parameters =
@@ -66,10 +56,10 @@ let v =
               [
                 ( "200",
                   Get_resource_representation.(
-                    whole public_headers whole_description) );
+                    whole link_and_cache_control whole_description) );
                 ( "206",
                   Get_resource_representation.(
-                    part public_headers part_description) );
+                    part link_and_cache_control part_description) );
                 ("401", Ref (Author.file_ref Unauthorized.v));
                 ( "404",
                   Inline

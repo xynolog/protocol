@@ -77,9 +77,9 @@ let bytes_response headers description :
 let whole headers = bytes_response (headers @ length_and_ranges)
 let part headers = bytes_response (headers @ length_and_ranges @ content_range)
 
-(* What the gateway's two routes answer alike; only `Cache-Control` differs. *)
-
-let link_and_cache_control directives description : headers =
+(* The headers that the gateway's two routes to a resource's bytes send with
+   them. *)
+let link_and_cache_control : headers =
   [
     ( "Link",
       {
@@ -91,9 +91,15 @@ let link_and_cache_control directives description : headers =
       } );
     ( "Cache-Control",
       {
-        description;
+        description =
+          "The reader's own cache may keep the bytes for a year and not ask \
+           for them again. `private`: no shared cache may keep them, since it \
+           answers other people too, and would give them the bytes once the \
+           credential has expired, or with no credential at all.";
         schema =
-          Author.schema ~type_:[ String ] ~enum:[ String_literal directives ] ();
+          Author.schema ~type_:[ String ]
+            ~enum:[ String_literal "private, max-age=31536000, immutable" ]
+            ();
       } );
   ]
 
@@ -104,12 +110,6 @@ let whole_description =
 let part_description =
   "Of those bytes, the ones `Range` asks for: as many as there are, and no \
    others."
-
-let private_headers =
-  link_and_cache_control "private, max-age=31536000, immutable"
-    "May be kept for a year and not asked for again; `private` because this \
-     route is bearer-authenticated and a shared cache must not serve it to \
-     anyone else."
 
 let v =
   Author.path_item Gateway "get-resource-representation"
@@ -134,11 +134,9 @@ let v =
                The resource's JSON-LD description (descriptor + annotations) \
                lives at GET /resources/{id}/jsonld; every content response \
                advertises it via a `Link: rel=\"describedby\"` header.\n\n\
-               Responses carry `Cache-Control: private, max-age=31536000, \
-               immutable`: `private` because this route is \
-               bearer-authenticated. So a cache may go on answering with the \
-               bytes it holds after the resource is given new content. A \
-               reader that must have the new bytes names their `checksum`.";
+               The reader's own cache may go on answering with the bytes it \
+               holds after the resource is given new content. A reader that \
+               must have the new bytes names their `checksum`.";
             tags = Some [ "Resources" ];
             security = [ [ ("bearerAuth", []) ] ];
             parameters =
@@ -176,8 +174,8 @@ let v =
             request_body = None;
             responses =
               [
-                ("200", whole private_headers whole_description);
-                ("206", part private_headers part_description);
+                ("200", whole link_and_cache_control whole_description);
+                ("206", part link_and_cache_control part_description);
                 ("401", Ref (Author.file_ref Unauthorized.v));
                 ( "404",
                   Inline
