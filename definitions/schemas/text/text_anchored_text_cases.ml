@@ -61,7 +61,7 @@ let v =
                                   ~enum:
                                     (List.map
                                        (fun kind -> Schema.String_literal kind)
-                                       Anchored_text_absent.of_a_descriptor)
+                                       Anchored_text_absent.kinds)
                                   () );
                             ]
                           ~required:[ "why"; "resource"; "absent" ]

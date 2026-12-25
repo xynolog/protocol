@@ -10,11 +10,9 @@ let v =
           description =
             "The Archivist's HTTP surface: what the gateway (and only the \
              fleet's own services) call to store and read the knowledge base's \
-             bytes, read its linked-data descriptions and the text extracted \
-             from its content, and read the event log by position, to replay a \
-             resource's events and to follow the record; and what the Smelter \
-             calls to keep the anchored-text store. Everything else reaches \
-             the Archivist over the bus.\n\n\
+             bytes, read its linked-data descriptions, and read the event log \
+             by position, to replay a resource's events and to follow the \
+             record. Everything else reaches the Archivist over the bus.\n\n\
              **How long a caller waits.** A caller gives the Archivist \
              `x-xynolog-limits.connectSeconds` to take its connection, and \
              `readSeconds` for each part of an answer: for the answer to begin \
@@ -26,13 +24,10 @@ let v =
              large document takes as long as it takes, as long as it keeps \
              coming.\n\n\
              The waits nest, so the one inside ends first and is answered: \
-             `readSeconds` is longer than the Archivist holds a read of \
-             anchored text for the Smelter (`settleWaitSeconds` of `GET \
-             /resources/{id}/anchored-text`), and `connectSeconds` and \
-             `readSeconds` together, within which the answer to a read the \
-             gateway makes begins from the read's first send, its retry \
-             included, are shorter than a client's deadline on a request to \
-             the gateway (`httpRequestTimeoutMs`, \
+             `connectSeconds` and `readSeconds` together, within which the \
+             answer to a read the gateway makes begins from the read's first \
+             send, its retry included, are shorter than a client's deadline on \
+             a request to the gateway (`httpRequestTimeoutMs`, \
              definitions/tables/client/timing.ml), so a read the gateway makes \
              for a client has failed, and the gateway has answered, before the \
              client stops waiting. The compiler's protocol rules \
@@ -76,19 +71,12 @@ let v =
           ("/resources/{id}/jsonld", Author.file_ref Get_resource_json_ld.v);
           ( "/resources/{id}/annotations",
             Author.file_ref Get_resource_annotations.v );
-          ( "/resources/{id}/anchored-text",
-            Author.file_ref Resource_anchored_text.v );
           ("/conversations/{conversationId}", Author.file_ref Get_conversation.v);
           ( "/conversations/{conversationId}/turns/{turnId}",
             Author.file_ref Store_message.v );
           ( "/conversations/{conversationId}/runs/{runId}",
             Author.file_ref Get_conversation_run.v );
           ("/conversations/given", Author.file_ref Store_given_text.v);
-          ( "/anchored-text/entries",
-            Author.file_ref List_anchored_text_entries.v );
-          ( "/resources/{id}/anchored-text/stored",
-            Author.file_ref Get_stored_resource_anchored_text.v );
-          ("/anchored-text/stamp", Author.file_ref Put_anchored_text_stamp.v);
         ];
       components =
         {
@@ -108,8 +96,7 @@ let v =
                          the account of one of this knowledge base's own \
                          services. Neither a person nor a worker calls the \
                          Archivist; the gateway does, as itself, and so do the \
-                         stack's other services: the Smelter keeps the \
-                         anchored-text store here.";
+                         stack's other services.";
                     limits = None;
                   } );
             ];
@@ -119,16 +106,6 @@ let v =
             [
               ( "AddRepresentationResponse",
                 Author.ref Definitions_schemas.Add_representation_response.v );
-              ( "AnchoredTextAnswer",
-                Author.ref Definitions_schemas.Anchored_text_answer.v );
-              ( "AnchoredTextEntries",
-                Author.ref Definitions_schemas.Anchored_text_entries.v );
-              ( "AnchoredTextEntry",
-                Author.ref Definitions_schemas.Anchored_text_entry.v );
-              ( "AnchoredTextStamp",
-                Author.ref Definitions_schemas.Anchored_text_stamp.v );
-              ( "AnchoredTextWrite",
-                Author.ref Definitions_schemas.Anchored_text_write.v );
               ( "ArchivistEventsResponse",
                 Author.ref Definitions_schemas.Archivist_events_response.v );
               ( "ArchivistHealth",

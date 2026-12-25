@@ -38,8 +38,7 @@ let v =
                ~ref_:(Author.ref Service_address.v)
                ~description:
                  "Where the Archivist listens. The Smelter reads a resource's \
-                  bytes from it, and keeps the anchored-text store there, as \
-                  its service account."
+                  bytes from it, as its service account."
                () );
            ("embedding", Author.schema ~ref_:(Author.ref Embedding_config.v) ());
            ("vectors", Author.schema ~ref_:(Author.ref Vectors_config.v) ());

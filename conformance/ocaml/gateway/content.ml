@@ -1,10 +1,10 @@
 (* Bytes in and out: POST /resources, POST /resources/{id}/representations,
    the pipe at GET /resources/{id} and its media-token alias, each with a
    checksum and without, whole and by range, the JSON-LD description, and a
-   resource's anchored text. The gateway stores nothing and records nothing:
-   it forwards an upload to the Archivist, which stores the bytes and records
-   the resource, and reads bytes, descriptions and anchored text back from it
-   (the stand-in Archivist in harness/archivist_standin.ml). *)
+   resource's annotations. The gateway stores nothing and records nothing: it
+   forwards an upload to the Archivist, which stores the bytes and records the
+   resource, and reads bytes, descriptions and annotations back from it (the
+   stand-in Archivist in harness/archivist_standin.ml). *)
 
 open Xynolog_conformance
 open Support
@@ -563,12 +563,7 @@ let pipe_not_found { world = w; _ } =
     "representation-not-found"
 
 let every_read =
-  [
-    "/resources/{id}";
-    "/resources/{id}/jsonld";
-    "/resources/{id}/annotations";
-    "/resources/{id}/anchored-text";
-  ]
+  [ "/resources/{id}"; "/resources/{id}/jsonld"; "/resources/{id}/annotations" ]
 
 let paths_called calls =
   `List (List.map (fun (c : Archivist_standin.call) -> `String c.path) calls)
@@ -609,9 +604,7 @@ let not_an_id { world = w; _ } =
                  ("annotations", `List []);
                ]);
           Hashtbl.replace w.archivist.annotations id (fun () ->
-              Some (`Assoc [ ("annotations", `List []); ("total", `Int 0) ]));
-          Hashtbl.replace w.archivist.anchored_texts id (fun () ->
-              `Assoc [ ("kind", `String "no-map") ]))
+              Some (`Assoc [ ("annotations", `List []); ("total", `Int 0) ])))
         id;
       let asked = Dynarray.length w.archivist.calls in
       List.iter
@@ -887,175 +880,6 @@ let description_unknown { world = w; _ } =
   status "an unknown resource's description" 404 reply;
   conforms "GET" "/resources/{id}/jsonld" reply
 
-let read_anchored ?token (w : World.t) id =
-  get ?token w "/resources/{id}/anchored-text" id
-
-let text_item ~start ~end_ ~page ~y ~width =
-  `Assoc
-    [
-      ("start", `Int start);
-      ("end", `Int end_);
-      ("page", `Int page);
-      ("x", `Int 72);
-      ("y", `Int y);
-      ("width", `Int width);
-      ("height", `Int 12);
-    ]
-
-let anchored_verbatim { world = w; _ } =
-  let id = "res-" ^ Fresh.uuid () in
-  (* Its members in an order of their own, and an emoji: what reading the
-     answer and writing it again could change. *)
-  let answer =
-    `Assoc
-      [
-        ("kind", `String "extracted");
-        ("text", `String "\xf0\x9f\x98\x80 alpha");
-        ( "items",
-          `List
-            [
-              text_item ~start:0 ~end_:1 ~page:1 ~y:700 ~width:6;
-              text_item ~start:2 ~end_:7 ~page:1 ~y:686 ~width:30;
-            ] );
-        ("method", `String "ocr");
-      ]
-  in
-  Hashtbl.replace w.archivist.anchored_texts id (fun () -> answer);
-  let token = World.person w "reader" in
-  let reply = read_anchored ~token w id in
-  status "the anchored text" 200 reply;
-  conforms "GET" "/resources/{id}/anchored-text" reply;
-  Check.that "the answer is the Archivist's, byte for byte"
-    (reply.text = Yojson.Safe.to_string answer);
-  Check.equal "its content type" (`String "application/json")
-    (`String (required_header "content-type" reply));
-  Check.equal "its cache-control" (`String "no-cache")
-    (`String (required_header "cache-control" reply));
-  Check.that "the gateway read it as itself"
-    (azp
-       (last_call w (fun c ->
-            c.path = Printf.sprintf "/resources/%s/anchored-text" id))
-    = Some World.gateway_client)
-
-let anchored_each_time { world = w; _ } =
-  let id = "res-" ^ Fresh.uuid () in
-  let text =
-    `Assoc
-      [
-        ("kind", `String "extracted");
-        ("text", `String "alpha");
-        ("items", `List [ text_item ~start:0 ~end_:5 ~page:1 ~y:700 ~width:30 ]);
-        ("method", `String "pdf-text-layer");
-      ]
-  in
-  let not_yet = `Assoc [ ("kind", `String "not-yet") ] in
-  let reads = ref 0 in
-  Hashtbl.replace w.archivist.anchored_texts id (fun () ->
-      incr reads;
-      if !reads = 1 then not_yet else text);
-  let token = World.person w "reader" in
-  List.iter
-    (fun answer ->
-      let reply = read_anchored ~token w id in
-      status "the anchored text" 200 reply;
-      conforms "GET" "/resources/{id}/anchored-text" reply;
-      Check.equal "the answer" answer (Option.get reply.json))
-    [ not_yet; text ]
-
-let absence_and_decline { world = w; _ } =
-  let token = World.person w "reader" in
-  let answered id =
-    let reply = read_anchored ~token w id in
-    status "the anchored text" 200 reply;
-    conforms "GET" "/resources/{id}/anchored-text" reply;
-    Option.get reply.json
-  in
-  Check.equal "an unknown resource's anchored text"
-    (`Assoc [ ("kind", `String "unknown") ])
-    (answered ("res-" ^ Fresh.uuid ()));
-  List.iter
-    (fun answer ->
-      let id = "res-" ^ Fresh.uuid () in
-      Hashtbl.replace w.archivist.anchored_texts id (fun () -> answer);
-      Check.equal "the Archivist's answer" answer (answered id))
-    [
-      `Assoc [ ("kind", `String "no-map") ];
-      `Assoc [ ("kind", `String "declined"); ("declined", `String "encrypted") ];
-    ]
-
-let anchored_fails { world = w; _ } =
-  let token = World.person w "reader" in
-  with_mode
-    ~set:(fun () -> w.archivist.mode.anchored_text_fails <- true)
-    ~reset:(fun () -> w.archivist.mode.anchored_text_fails <- false)
-    (fun () ->
-      let reply = read_anchored ~token w ("res-" ^ Fresh.uuid ()) in
-      status "an anchored text whose read fails" 503 reply;
-      conforms "GET" "/resources/{id}/anchored-text" reply)
-
-let anchored_needs_a_token { world = w; _ } =
-  let id = "res-" ^ Fresh.uuid () in
-  Hashtbl.replace w.archivist.anchored_texts id (fun () ->
-      `Assoc [ ("kind", `String "no-map") ]);
-  let asked = Dynarray.length w.archivist.calls in
-  let reply = read_anchored w id in
-  status "an anchored text without a token" 401 reply;
-  conforms "GET" "/resources/{id}/anchored-text" reply;
-  Check.equal "the Archivist's calls" (`List [])
-    (paths_called (calls_since w asked))
-
-let anchored_larger_than_the_bus { world = w; _ } =
-  (* No emit may be larger than this, so no reply on the bus could carry the
-     answer below. *)
-  let bus_message_bytes =
-    Protocol.limit Gateway "POST" "/bus/emit" "maxBodyBytes"
-  in
-  (* Plain ASCII, forty lines to a page and one word to a line: each item's
-     offsets index its word, and each word's item is more than sixty bytes of
-     the answer. *)
-  let words =
-    List.init
-      ((bus_message_bytes + 59) / 60)
-      (fun index -> Printf.sprintf "word%d" index)
-  in
-  let offset = ref 0 in
-  let items =
-    List.mapi
-      (fun index word ->
-        let length = String.length word in
-        let item =
-          text_item ~start:!offset ~end_:(!offset + length)
-            ~page:((index / 40) + 1)
-            ~y:(700 - (index mod 40 * 14))
-            ~width:(length * 6)
-        in
-        offset := !offset + length + 1;
-        item)
-      words
-  in
-  let answer =
-    `Assoc
-      [
-        ("kind", `String "extracted");
-        ("text", `String (String.concat " " words));
-        ("items", `List items);
-        ("method", `String "pdf-text-layer");
-      ]
-  in
-  let stored = Yojson.Safe.to_string answer in
-  Check.that "the answer is larger than the largest bus message"
-    (String.length stored > bus_message_bytes);
-  let id = "res-" ^ Fresh.uuid () in
-  Hashtbl.replace w.archivist.anchored_texts id (fun () -> answer);
-  let reply = read_anchored ~token:(World.person w "reader") w id in
-  status "a large anchored text" 200 reply;
-  conforms "GET" "/resources/{id}/anchored-text" reply;
-  Check.that
-    (Printf.sprintf "it came whole: %d of %d bytes" (String.length reply.text)
-       (String.length stored))
-    (String.length reply.text = String.length stored);
-  Check.that "it came byte for byte" (reply.text = stored)
-
 let no_bus_request { world = w; requests } =
   let token = World.person w "uploader" in
   ignore (World.upload w token (small_upload ()) : Call.reply);
@@ -1153,8 +977,8 @@ let tests implementations =
          (definitions/tables/identifiers/kinds.ml)"
         not_an_id;
       case
-        "the pipe, the description, the annotations and the anchored text \
-         answer 503 when the Archivist cannot serve them"
+        "the pipe, the description and the annotations answer 503 when the \
+         Archivist cannot serve them"
         cannot_serve;
       case
         "a read the Archivist closed its connection on, unanswered, is sent \
@@ -1176,29 +1000,6 @@ let tests implementations =
         annotations_passed_through;
       case "the JSON-LD description of an unknown resource is a 404"
         description_unknown;
-      case
-        "the anchored text is the Archivist's answer, byte for byte, never \
-         cached, and asked for as the gateway itself"
-        anchored_verbatim;
-      case
-        "the anchored text is read from the Archivist each time it is asked \
-         for: not-yet, and then the text"
-        anchored_each_time;
-      case
-        "an absence and a decline are answers, not errors: unknown for a \
-         resource the Archivist does not hold, and what it answers for one it \
-         does"
-        absence_and_decline;
-      case "the anchored text answers 503 when the Archivist's read of it fails"
-        anchored_fails;
-      case
-        "the anchored text is refused without a token: a 401, and the \
-         Archivist is not asked"
-        anchored_needs_a_token;
-      case
-        "an anchored text larger than the largest bus message comes through \
-         whole"
-        anchored_larger_than_the_bus;
       case
         "the gateway makes no bus request of its own: an upload and a \
          description ask the Archivist over HTTP"

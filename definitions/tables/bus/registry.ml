@@ -2857,10 +2857,9 @@ let v =
                                  — \"settled at C\" is read-your-writes for \
                                  exactly that content. NEVER emitted on \
                                  transient failures: an error is not a \
-                                 decision. Consumed by the process-local \
-                                 `SmeltProgress` folds behind the gather and \
-                                 anchored-text barriers. This is the Smelter's \
-                                 single outbound signal.";
+                                 decision. Consumed by whoever waits for the \
+                                 content to be indexed, as the Librarian does. \
+                                 This is the Smelter's single outbound signal.";
                             ];
                         };
                     ];

@@ -39,14 +39,12 @@ let v =
                              Author.schema
                                ~description:
                                  "The tree the file is in: `root`, the working \
-                                  tree, `stateHome`, the state directory, or \
-                                  `anchoredTextDir`, the anchored-text store."
+                                  tree, or `stateHome`, the state directory."
                                ~type_:[ String ]
                                ~enum:
                                  [
                                    String_literal "root";
                                    String_literal "stateHome";
-                                   String_literal "anchoredTextDir";
                                  ]
                                () );
                            ( "path",
@@ -361,54 +359,6 @@ let v =
                  ]
                ~required:[ "tree"; "path"; "schema" ]
                ~additional_properties:(Boolean_schema false) () );
-           ( "anchoredTextEntry",
-             Author.schema
-               ~description:
-                 "An entry of the anchored-text store, keyed by the checksum \
-                  of the content it was extracted from."
-               ~type_:[ Object ]
-               ~properties:
-                 [
-                   ( "tree",
-                     Author.schema
-                       ~ref_:
-                         (Author.local
-                            "/properties/streams/properties/resource/properties/tree")
-                       () );
-                   ( "path",
-                     Author.schema
-                       ~description:"Its path in its tree, `/`-separated."
-                       ~type_:[ String ]
-                       ~pattern:
-                         "^[^{}]*\\{shard\\}/\\{contentChecksum\\}[^{}/]*$"
-                       () );
-                   ( "schema",
-                     Author.schema ~ref_:(Author.ref Json_schema.v)
-                       ~description:"The schema an entry is." () );
-                 ]
-               ~required:[ "tree"; "path"; "schema" ]
-               ~additional_properties:(Boolean_schema false) () );
-           ( "anchoredTextStamp",
-             Author.schema
-               ~description:
-                 "The file holding the stamp the anchored-text store's entries \
-                  are taken under: the stamp, followed by a newline."
-               ~type_:[ Object ]
-               ~properties:
-                 [
-                   ( "tree",
-                     Author.schema
-                       ~ref_:
-                         (Author.local
-                            "/properties/streams/properties/resource/properties/tree")
-                       () );
-                   ( "path",
-                     Author.schema
-                       ~description:"Its path in its tree, `/`-separated."
-                       ~type_:[ String ] ~pattern:"^[^{}]*$" () );
-                 ]
-               ~required:[ "tree"; "path" ]
-               ~additional_properties:(Boolean_schema false) () );
          ]
        ~required:
          [
@@ -420,7 +370,5 @@ let v =
            "view";
            "projections";
            "storageUriIndex";
-           "anchoredTextEntry";
-           "anchoredTextStamp";
          ]
        ~additional_properties:(Boolean_schema false) ())

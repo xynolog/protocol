@@ -61,8 +61,6 @@ let v =
           ("/resources/{id}/jsonld", Author.file_ref Get_resource_json_ld.v);
           ( "/resources/{id}/annotations",
             Author.file_ref Get_resource_annotations.v );
-          ( "/resources/{id}/anchored-text",
-            Author.file_ref Get_resource_anchored_text.v );
           ( "/api/resources/{id}",
             Author.file_ref Get_resource_representation_with_media_token.v );
           ("/conversations/{conversationId}", Author.file_ref Get_conversation.v);

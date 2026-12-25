@@ -709,55 +709,6 @@ let v =
               error = "Resource not found";
             };
             {
-              name = "anchored-text-read-failed";
-              method_ = Get;
-              route = "/resources/{id}/anchored-text";
-              status = 500;
-              code = None;
-              situation = "A read of the store that failed.";
-              error = "anchored-text read failed";
-            };
-            {
-              name = "anchored-text-not-a-write";
-              method_ = Put;
-              route = "/resources/{id}/anchored-text";
-              status = 400;
-              code = None;
-              situation =
-                "A body that is not an AnchoredTextWrite: `{why}` is why, \
-                 which varies.";
-              error = "The body is no AnchoredTextWrite: {why}";
-            };
-            {
-              name = "anchored-text-write-not-found";
-              method_ = Put;
-              route = "/resources/{id}/anchored-text";
-              status = 404;
-              code = None;
-              situation = "No view of the resource, or an id that is not one.";
-              error = "Resource not found";
-            };
-            {
-              name = "anchored-text-stored-not-found";
-              method_ = Get;
-              route = "/resources/{id}/anchored-text/stored";
-              status = 404;
-              code = None;
-              situation = "No view of the resource, or an id that is not one.";
-              error = "Resource not found";
-            };
-            {
-              name = "anchored-text-no-entry";
-              method_ = Get;
-              route = "/resources/{id}/anchored-text/stored";
-              status = 404;
-              code = None;
-              situation =
-                "No entry stored for the resource's content under the stamp \
-                 stated.";
-              error = "No entry is stored for this content";
-            };
-            {
               name = "upload-unattributed";
               method_ = Post;
               route = "/resources";

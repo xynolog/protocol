@@ -3,8 +3,8 @@
    the recording upload, which answers a repeat by its Idempotency-Key, the
    addition of a representation to a resource, byte reads by resource, by
    checksum and by range, the linked-data description, a resource's
-   annotations, its anchored text, a conversation's messages, texts, turns and
-   runs, and the sequence-ranged event read that backs replay.
+   annotations, a conversation's messages, texts, turns and runs, and the
+   sequence-ranged event read that backs replay.
    It checks the caller's token as the real one does (an issuer token
    carrying the service role) and records every call, so a case can see what
    the gateway sent it.
@@ -183,8 +183,6 @@ type mode = {
   mutable refuse_additions : (int * string) option;
       (** The addition of a representation is refused: answered this status,
           with this reason. *)
-  mutable anchored_text_fails : bool;
-      (** A read of anchored text answers 500. *)
   mutable hangs_up : int;
       (** This many requests, from the next, are recorded and read whole, and
           then their connection is closed with no answer. *)
@@ -221,10 +219,6 @@ type t = {
   annotations : (string, unit -> Yojson.Safe.t option) Hashtbl.t;
       (** What a read of a resource's annotations is answered, asked afresh at
           each read. None, or no entry, is answered 404. *)
-  anchored_texts : (string, unit -> Yojson.Safe.t) Hashtbl.t;
-      (** What a read of a resource's anchored text is answered, asked afresh at
-          each read. A resource with none is answered [unknown], as the
-          Archivist answers a resource it does not hold. *)
   uploads : upload Dynarray.t;
   additions : addition Dynarray.t;
   said : said Dynarray.t;
@@ -413,7 +407,6 @@ let start (issuer : Issuer.t) =
   let events = Hashtbl.create 16 in
   let descriptions = Hashtbl.create 16 in
   let annotations = Hashtbl.create 16 in
-  let anchored_texts = Hashtbl.create 16 in
   let uploads = Dynarray.create () in
   let additions = Dynarray.create () in
   let said = Dynarray.create () in
@@ -431,7 +424,6 @@ let start (issuer : Issuer.t) =
       replay_answer = None;
       refuse_uploads = None;
       refuse_additions = None;
-      anchored_text_fails = false;
       hangs_up = 0;
       records_unanswered = Hashtbl.create 4;
       unanswered = Hashtbl.create 4;
@@ -825,14 +817,6 @@ let start (issuer : Issuer.t) =
                   with
                   | None -> error 404 "Resource not found"
                   | Some answered -> json 200 answered)
-              | "/resources/{id}/anchored-text" ->
-                  if mode.anchored_text_fails then
-                    error 500 "anchored-text read failed"
-                  else
-                    json 200
-                      (match Hashtbl.find_opt anchored_texts (id ()) with
-                      | Some held -> held ()
-                      | None -> `Assoc [ ("kind", `String "unknown") ])
               | "/resources/{id}/content" -> (
                   match Hashtbl.find_opt resources (id ()) with
                   | None ->
@@ -954,7 +938,6 @@ let start (issuer : Issuer.t) =
     events;
     descriptions;
     annotations;
-    anchored_texts;
     uploads;
     additions;
     said;

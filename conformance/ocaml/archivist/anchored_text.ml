@@ -1,257 +1,345 @@
-(* The anchored-text store, as the Smelter keeps it (ARCHIVIST.md § The
-   anchored-text store, § HTTP surface): the stamp it states, an entry it
-   stores for a resource's bytes, the entry it reads back by checksum, and
-   the keys it lists. Each over the Archivist's surface, as a service
-   account. *)
+(* A resource's anchored text, as a representation it is given
+   (ARCHIVIST.md § The working tree, § The HTTP surface): one at most, at the
+   place the Archivist chooses, and written over by a newer one. *)
 
 open Xynolog_conformance
 open Support
 open Case
 
-let stamp = "conformance-reader-1+conformance-engine-1"
-let entry_of ?(stamp = stamp) text = A.stamped stamp (anchored_entry text)
+let ada w = World.person_did w.A.world "ada"
+let bea w = World.person_did w.A.world "bea"
+let anchored = Page_anchored_text.media_type
+let saying words = Page_anchored_text.saying words
+let place name = Printf.sprintf "file://papers/%s.pdf" name
 
-let status what expected (reply : Call.reply) =
-  Check.equal (what ^ ": its status") (`Int expected) (`Int reply.status)
+(* A resource whose display is [content], of the media type [format]: its id. *)
+let shown ?(format = "application/pdf") w name content =
+  A.created w (ada w) (("format", format) :: fields name (place name)) content
 
-let stored what reply = status what 204 reply
+(* What an upload states of an anchored text read from [content]. *)
+let read_from ?replaces ?language ?instrument content =
+  Page_anchored_text.stated
+    ?replaces:(Option.map A.sha256 replaces)
+    ?language ?instrument (A.sha256 content)
 
-let extracted w id text =
-  Check.like "the anchored text"
-    (`Assoc [ ("kind", str "extracted"); ("text", str text) ])
-    (A.anchored_text w id)
+(* The representation of the resource [id] that is [text], read from [content]:
+   as the event that adds it says it, and with [instrument] as the resource
+   shows it. *)
+let held ?language ?instrument w id content text =
+  let given name = Option.fold ~none:[] ~some:(fun v -> [ (name, v) ]) in
+  `Assoc
+    ([
+       ("mediaType", str anchored);
+       ("checksum", str (A.sha256 text));
+       ("byteSize", `Int (String.length text));
+       ("rel", str "anchored-text");
+       ("contentChecksum", str (A.sha256 content));
+       ("storageUri", str (A.anchored_text_place w id));
+       ("conformsTo", Page_anchored_text.shape ());
+     ]
+    @ given "language" (Option.map str language)
+    @ given "instrument" instrument)
 
-let same_bytes w =
-  let content = "%PDF-1.4 stored through the surface\n" in
-  let first = scan w "First" "file://scans/first.pdf" content in
-  let second = scan w "Second" "file://scans/second.pdf" content in
-  A.state_stamp w stamp;
-  stored "the write"
-    (A.store_anchored_text w first
-       (A.entry_write (A.sha256 content) (entry_of "alpha beta")));
+let answered what expected (reply : Call.reply) =
+  Check.equal (what ^ ": its status") (`Int 200) (`Int reply.status);
+  Check.equal what expected
+    (as_added (Check.at (json_of what reply) [ "representation" ]))
+
+let at_its_place w id =
+  A.read_file (A.content_path w (A.anchored_text_place w id))
+
+(* The anchored texts the resource [id] shows. *)
+let texts w id =
+  `List
+    (List.filter
+       (fun held -> Protocol.at held [ "rel" ] = Some (str "anchored-text"))
+       (Check.list (`Assoc [ ("held", representations w id) ]) [ "held" ]))
+
+(* The payloads that added one to it, first to last. *)
+let recorded w id =
+  `List
+    (List.filter_map
+       (fun event ->
+         if of_type "yield:representation-added" event then
+           Some (Check.at event [ "payload"; "representation" ])
+         else None)
+       (A.stored w (Resource id)))
+
+(* An upload must be refused in the words of [name], and leave the record and
+   the resource's anchored text as they are. *)
+let refused w id name fill what send =
+  let file () =
+    let path = A.content_path w (A.anchored_text_place w id) in
+    if Sys.file_exists path then str (A.read_file path) else `Null
+  in
+  let before = file () in
+  holds_http_error what name fill (Conversations.unrecorded w what send);
+  Check.equal (what ^ ": the file") before (file ())
+
+let added w =
+  let content = "%PDF-1.7 a letter" and text = saying "Hello" in
+  let id = shown w "added" content in
+  let engine = made_with "A reader" in
+  let stated = read_from ~language:"en" ~instrument:engine content in
+  let whole = held ~language:"en" ~instrument:engine w id content text in
+  answered "the anchored text added" whole (A.add w (bea w) id stated text);
+  Check.equal "the resource's anchored text" (`List [ whole ]) (texts w id);
+  Check.equal "its file" (str text) (str (at_its_place w id));
+  let event = last "the stream" (A.stored w (Resource id)) in
+  Check.like "the event"
+    (`Assoc
+       [
+         ("type", str "yield:representation-added");
+         ("userId", str (bea w));
+         ("instrument", engine);
+         ( "payload",
+           `Assoc [ ("representation", held ~language:"en" w id content text) ]
+         );
+       ])
+    event;
+  let uri = A.anchored_text_place w id in
+  Check.equal "its storage-uri entry" (uri_entry uri id)
+    (present uri (A.storage_uri_entry w uri));
+  let read = A.content w ~checksum:(A.sha256 text) id in
+  Check.equal "read by its checksum" (str text) (str read.text);
+  Check.equal "read with no checksum" (str content) (str (A.content w id).text);
+  A.until_indexed w (A.in_tree w (A.content_path w uri))
+
+(* Every file that unpacks is taken, a decline among them, and none that does
+   not. *)
+let unpacked w =
+  let content = "%PDF-1.7 a table of cases" in
+  let id = shown w "unpacked" content in
   List.iter
-    (fun id ->
-      Check.like "the anchored text"
-        (`Assoc
-           [
-             ("kind", str "extracted");
-             ("text", str "alpha beta");
-             ("method", str "ocr");
-           ])
-        (A.anchored_text w id))
-    [ first; second ];
-  (* A second write for the same bytes replaces the first. *)
-  stored "the second write"
-    (A.store_anchored_text w second
-       (A.entry_write (A.sha256 content) (entry_of "gamma delta")));
-  extracted w first "gamma delta"
+    (fun (c : Xynolog_protocol.Tables.Text_unpack_cases.cases_item) ->
+      match c with
+      | Unpacked { why; packed; unpacked = _ } ->
+          let replaces =
+            match Check.list (`Assoc [ ("held", texts w id) ]) [ "held" ] with
+            | [] -> []
+            | one :: _ -> [ ("replaces", A.string_member "checksum" one) ]
+          in
+          answered why (held w id content packed)
+            (A.add w (ada w) id (replaces @ read_from content) packed)
+      | Refused { why; packed } ->
+          let before = Conversations.record w in
+          let reply = A.add w (ada w) id (read_from content) packed in
+          Check.equal (why ^ ": its status")
+            (`Int (http_status "representation-not-an-anchored-text"))
+            (`Int reply.status);
+          Check.contains_text why "The file is not an anchored text: "
+            (A.string_member "error" (json_of why reply));
+          Check.equal (why ^ ": the record") before (Conversations.record w))
+    (Protocol.tables ()).text_unpack_cases.cases
 
-let read_back w =
-  let content = "%PDF-1.4 read back by checksum\n" in
-  let id = scan w "Read back" "file://scans/read-back.pdf" content in
-  A.state_stamp w stamp;
-  let entry = entry_of "read back" in
-  stored "the write"
-    (A.store_anchored_text w id (A.entry_write (A.sha256 content) entry));
-  let held = A.stored_anchored_text w id (Some (A.sha256 content)) in
-  status "the entry read back" 200 held;
-  Check.equal "the entry read back" entry (Option.get held.json);
-  (* Bytes with no entry, of a resource nothing has settled: answered at
-     once. *)
-  let unread = "%PDF-1.4 never derived\n" in
-  let never = scan w "Never derived" "file://scans/never.pdf" unread in
-  let asked = Run.now () in
-  status "the entry of bytes never derived"
-    (http_status "anchored-text-no-entry")
-    (A.stored_anchored_text w never (Some (A.sha256 unread)));
-  Check.that "the entry of bytes never derived is answered within 5 s"
-    (Run.now () -. asked < 5.0);
-  (* Read with a checksum the resource's content does not have: refused,
-     naming the one it has. *)
-  let stale = A.stored_anchored_text w id (Some (A.sha256 unread)) in
-  status "a read with another checksum" 409 stale;
-  Check.contains_text "a read with another checksum's error" (A.sha256 content)
-    (A.string_member "error" (Option.get stale.json));
-  (* Read with no checksum, or one that is none. *)
-  status "a read with no checksum" 400 (A.stored_anchored_text w id None);
-  status "a read with a checksum that is none" 400
-    (A.stored_anchored_text w id (Some "ABC"))
+let written_over w =
+  let content = "%PDF-1.7 read twice" in
+  let id = shown w "written-over" content in
+  let first = saying "Helo" and second = saying "Hello" in
+  answered "the first" (held w id content first)
+    (A.add w (ada w) id (read_from content) first);
+  answered "the second" (held w id content second)
+    (A.add w (bea w) id (read_from ~replaces:first content) second);
+  let as_left what =
+    Check.equal
+      (what ^ ": the one it has")
+      (`List [ held w id content second ])
+      (texts w id);
+    Check.equal (what ^ ": its file") (str second) (str (at_its_place w id));
+    holds_http_error
+      (what ^ ": the first, by its checksum")
+      "content-no-checksum"
+      [ ("id", id); ("checksum", A.sha256 first) ]
+      (A.content w ~checksum:(A.sha256 first) id)
+  in
+  as_left "written over";
+  Check.equal "both are in the log"
+    (`List [ held w id content first; held w id content second ])
+    (recorded w id);
+  from_the_log w;
+  as_left "built again from the log"
 
-let listed w =
-  let bytes =
-    List.map
-      (fun n -> Printf.sprintf "%%PDF-1.4 listed %s\n" n)
-      [ "one"; "two"; "three" ]
+let sent_again w =
+  let content = "%PDF-1.7 sent again" in
+  let id = shown w "sent-again" content in
+  let first = saying "One" and second = saying "Two" in
+  let engine = made_with "A reader" in
+  ignore (A.add w (ada w) id (read_from content) first : Call.reply);
+  let again =
+    let stated = read_from ~replaces:first ~instrument:engine content in
+    fun () -> A.add w (bea w) id stated second
   in
-  let ids =
-    List.mapi
-      (fun i content ->
-        scan w
-          (Printf.sprintf "Listed %d" i)
-          (Printf.sprintf "file://scans/listed-%d.pdf" i)
-          content)
-      bytes
+  let whole = held ~instrument:engine w id content second in
+  answered "the second" whole (again ());
+  answered "the second sent again" whole
+    (Conversations.unrecorded w "sent again" again);
+  (* Changed by hand, or left by a crash: the upload puts it right. *)
+  A.write w (A.anchored_text_place w id) "changed by hand";
+  answered "the second sent again, its file changed" whole
+    (Conversations.unrecorded w "its file changed" again);
+  Check.equal "its file put right" (str second) (str (at_its_place w id))
+
+(* The same bytes are recorded where anything else of them is new. *)
+let the_same_bytes w =
+  let content = "%PDF-1.7 the same bytes" in
+  let id = shown w "the-same-bytes" content in
+  let text = saying "Same" in
+  let engine = made_with "A reader" and newer = made_with "A newer reader" in
+  let add ?language ?instrument by content =
+    answered "the same bytes"
+      (held ?language ?instrument w id content text)
+      (A.add w by id
+         (read_from ~replaces:text ?language ?instrument content)
+         text)
   in
-  let a, b, c =
-    match List.map A.sha256 bytes with
-    | [ a; b; c ] -> (a, b, c)
-    | _ -> assert false
+  answered "the first"
+    (held ~instrument:engine w id content text)
+    (A.add w (ada w) id (read_from ~instrument:engine content) text);
+  add ~instrument:engine (bea w) content;
+  add ~instrument:newer (bea w) content;
+  add (bea w) content;
+  add ~language:"en" (bea w) content;
+  let next = content ^ ", drawn again" in
+  renewed w (A.person w "editor") id (place "the-same-bytes") next;
+  Check.equal "new content leaves the text of the old"
+    (`List [ held ~language:"en" w id content text ])
+    (texts w id);
+  add ~language:"en" (bea w) next;
+  Check.equal "how many the log has" (`Int 6)
+    (`Int (List.length (Check.list (`Assoc [ ("in", recorded w id) ]) [ "in" ])))
+
+let another_is_there w =
+  let content = "%PDF-1.7 two readers" in
+  let id = shown w "another-is-there" content in
+  let first = saying "First" and other = saying "Other" in
+  let refused_for what has stated =
+    refused w id "representation-text-replaced"
+      [ ("checksum", has) ]
+      what
+      (fun () -> A.add w (bea w) id stated other)
   in
-  let id n = List.nth ids n in
-  A.state_stamp w "stamp-before";
+  refused_for "one named where there is none" "none"
+    (read_from ~replaces:first content);
+  ignore (A.add w (ada w) id (read_from content) first : Call.reply);
+  refused_for "none named where there is one" (A.sha256 first)
+    (read_from content);
+  refused_for "another named" (A.sha256 first)
+    (read_from ~replaces:other content);
+  (* Two at once that would each be the first: one is, and the other hears so. *)
+  let id = shown w "two-at-once" content in
+  let one, two =
+    Eio.Fiber.pair
+      (fun () -> A.add w (ada w) id (read_from content) first)
+      (fun () -> A.add w (bea w) id (read_from content) other)
+  in
+  let kept, late, lost =
+    if one.status = 200 then (first, two, "the second")
+    else (other, one, "the first")
+  in
+  holds_http_error lost "representation-text-replaced"
+    [ ("checksum", A.sha256 kept) ]
+    late;
+  Check.equal "the one kept" (`List [ held w id content kept ]) (texts w id);
+  Check.equal "its file" (str kept) (str (at_its_place w id))
+
+let not_taken w =
+  let content = "%PDF-1.7 not taken" and text = saying "No" in
+  let id = shown w "not-taken" content in
+  refused w id "representation-text-of-other-content" [] "read from other bytes"
+    (fun () -> A.add w (ada w) id (read_from "%PDF-1.7 others") text);
+  refused w id "representation-anchored-text-type"
+    [ ("type", anchored) ]
+    "its media type, for a file that is none"
+    (fun () ->
+      A.add w (ada w) id
+        [
+          ("format", anchored);
+          ("rel", "other");
+          ("storageUri", "file://papers/not-taken.json");
+        ]
+        text);
   List.iter
-    (fun i ->
-      let content = List.nth bytes i in
-      stored "a write under the stamp before"
-        (A.store_anchored_text w (id i)
-           (A.entry_write (A.sha256 content)
-              (entry_of ~stamp:"stamp-before" (Printf.sprintf "before %d" i)))))
-    [ 0; 1 ];
-  let keys = A.anchored_text_keys w in
-  Check.that
-    (Printf.sprintf "the keys %s hold %s and %s" (String.concat ", " keys) a b)
-    (List.mem a keys && List.mem b keys);
-  Check.that
-    (Printf.sprintf "the keys %s hold no %s" (String.concat ", " keys) c)
-    (not (List.mem c (A.anchored_text_keys w)));
-  (* A new stamp: what was stored under the old one is listed and answered
-     to no one; nothing is deleted. *)
-  A.state_stamp w "stamp-after";
-  Check.equal "the keys under a new stamp" (`List [])
-    (strs (A.anchored_text_keys w));
-  status "an entry stored under the old stamp"
-    (http_status "anchored-text-no-entry")
-    (A.stored_anchored_text w (id 0) (Some a));
-  stored "a write under the new stamp"
-    (A.store_anchored_text w (id 2)
-       (A.entry_write c (entry_of ~stamp:"stamp-after" "after")));
-  Check.equal "the keys under the new stamp" (strs [ c ])
-    (strs (A.anchored_text_keys w));
-  (* The old stamp stated again: its entries are there. *)
-  A.state_stamp w "stamp-before";
-  Check.equal "the keys under the old stamp again"
-    (strs (sorted [ a; b ]))
-    (strs (A.anchored_text_keys w));
-  status "an entry stored under the old stamp, stated again" 200
-    (A.stored_anchored_text w (id 0) (Some a))
-
-let kept w =
-  let content = "%PDF-1.4 kept across a restart\n" in
-  let id = scan w "Kept" "file://scans/kept.pdf" content in
-  A.state_stamp w "stamp-kept";
-  stored "the write"
-    (A.store_anchored_text w id
-       (A.entry_write (A.sha256 content) (entry_of ~stamp:"stamp-kept" "kept")));
-  A.restart w;
-  status "the entry after a restart" 200
-    (A.stored_anchored_text w id (Some (A.sha256 content)));
-  extracted w id "kept"
-
-let refused_writes w =
-  let content = "%PDF-1.4 the bytes the resource has\n" in
-  let id = scan w "Changed" "file://scans/changed.pdf" content in
-  A.state_stamp w stamp;
-  let other = A.sha256 "%PDF-1.4 bytes it does not have\n" in
-  let stale =
-    A.store_anchored_text w id (A.entry_write other (entry_of "stale"))
-  in
-  status "a write for other bytes" 409 stale;
-  Check.contains_text "a write for other bytes' error" (A.sha256 content)
-    (A.string_member "error" (Option.get stale.json));
-  status "a write for a resource the record does not hold"
-    (http_status "anchored-text-write-not-found")
-    (A.store_anchored_text w (String.make 32 'c')
-       (A.entry_write (A.sha256 content) (entry_of "nowhere")));
-  let with_member name value = function
-    | `Assoc members ->
-        `Assoc (List.remove_assoc name members @ [ (name, value) ])
-    | other -> other
-  in
-  List.iter
-    (fun body ->
-      let shown = Check.shown body in
-      status
-        (String.sub shown 0 (min 80 (String.length shown)))
-        (http_status "anchored-text-not-a-write")
-        (A.store_anchored_text w id body))
+    (fun (what, named, stated) ->
+      let before = Conversations.record w in
+      let reply = A.add w (ada w) id stated text in
+      Check.equal (what ^ ": its status") (`Int 400) (`Int reply.status);
+      Check.contains_text what named
+        (A.string_member "error" (json_of what reply));
+      Check.equal (what ^ ": the record") before (Conversations.record w))
     [
-      `Assoc [ ("contentChecksum", str (A.sha256 content)) ];
-      A.entry_write "not-a-checksum" (entry_of "bad key");
-      A.entry_write (A.sha256 content)
-        (with_member "v" (`Int (A.entry_format () - 1)) (entry_of "old form"));
-      with_member "extra" (`Bool true)
-        (A.entry_write (A.sha256 content) (entry_of "extra"));
+      ( "one that names a place",
+        "storageUri",
+        ("storageUri", "file://papers/chosen.json") :: read_from content );
+      ( "one that says not what it was read from",
+        "contentChecksum",
+        List.remove_assoc "contentChecksum" (read_from content) );
+      ( "one of another media type",
+        "format",
+        ("format", "application/json")
+        :: List.remove_assoc "format" (read_from content) );
     ];
-  status "the entry after the refused writes"
-    (http_status "anchored-text-no-entry")
-    (A.stored_anchored_text w id (Some (A.sha256 content)));
-  let route = "/anchored-text/stamp" in
-  status "a stamp of two words" 400
-    (A.http w ~route
-       ~json:(`Assoc [ ("stamp", str "two words") ])
-       "PUT" "/anchored-text/stamp");
-  (* A body larger than the operation's maxBodyBytes, as the Archivist's API
-     states it. *)
-  let limit = Protocol.limit Archivist "PUT" route "maxBodyBytes" in
-  status "an oversized stamp" 413
-    (A.http w ~route
-       ~json:(`Assoc [ ("stamp", str (String.make limit 's')) ])
-       "PUT" "/anchored-text/stamp")
-
-let service_only w =
-  let content = "%PDF-1.4 admitted only as a service\n" in
-  let id = scan w "Admitted" "file://scans/admitted.pdf" content in
-  let unauthorized = (messages ()).unauthorized.status in
-  let refused_to (who, roles) =
-    let token = A.service_token ~roles w in
-    List.iter
-      (fun (what, call) -> status (what ^ who) unauthorized (call ()))
-      [
-        ( "the stamp",
-          fun () ->
-            A.http w ~route:"/anchored-text/stamp" ~token
-              ~json:(`Assoc [ ("stamp", str stamp) ])
-              "PUT" "/anchored-text/stamp" );
-        ( "a write",
-          fun () ->
-            A.store_anchored_text ~token w id
-              (A.entry_write (A.sha256 content) (entry_of "refused")) );
-        ( "a read",
-          fun () -> A.stored_anchored_text ~token w id (Some (A.sha256 content))
-        );
-        ( "the keys",
-          fun () ->
-            A.http w ~route:"/anchored-text/entries" ~token "GET"
-              "/anchored-text/entries" );
-      ]
+  let as_another = [ ("type", anchored) ] in
+  let made what fields further =
+    holds_http_error what "upload-anchored-text-type" as_another
+      (Conversations.unrecorded w what (fun () ->
+           A.upload w ~further (ada w) fields content))
   in
-  List.iter refused_to
-    [ (", with no role", []); (", as a worker", Protocol.worker_roles ()) ];
-  status "the keys, anonymously" unauthorized
-    (A.http w ~route:"/anchored-text/entries" ~anonymous:true "GET"
-       "/anchored-text/entries")
+  let place = place "not-made" in
+  made "a resource whose display is one"
+    (("format", anchored) :: fields "Not made" place)
+    [];
+  made "a resource with one beside its display"
+    (("format", "application/pdf") :: fields "Not made" place)
+    [
+      ( [
+          ("format", anchored);
+          ("rel", "other");
+          ("storageUri", "file://papers/not-made.json");
+        ],
+        text );
+    ];
+  holds_http_error "a message that is one" "message-anchored-text-type"
+    as_another
+    (Conversations.unrecorded w "a message that is one" (fun () ->
+         A.say w ~principal:(ada w) (Fresh.uuid ()) "turn"
+           [ ("name", "A message"); ("format", anchored) ]
+           text));
+  (* A display whose bytes are its text has none, and neither has one that
+     nothing reads. *)
+  List.iter
+    (fun (name, format, content) ->
+      let id = shown ~format w name content in
+      refused w id "representation-text-not-derived"
+        [ ("type", format) ]
+        ("one for " ^ format)
+        (fun () -> A.add w (ada w) id (read_from content) text))
+    [
+      ("notes", "text/markdown", "# Notes\n");
+      ("picture", "image/png", "\x89PNG\r\n\x1a\na picture");
+    ]
 
 let tests implementations =
-  with_archivist implementations "the anchored-text store"
+  with_archivist implementations "a resource's anchored text"
     [
       case
-        "stores an entry for a resource's bytes, which a reader then gets for \
-         that resource and for another with the same bytes"
-        same_bytes;
+        "is a representation at the place the Archivist chooses, that says \
+         what it was read from, who added it and with what"
+        added;
+      case "is taken when its bytes unpack, and refused when they do not"
+        unpacked;
       case
-        "answers the entry stored for a resource's content at once, as it was \
-         stored, 404 for content it has none of without waiting for the \
-         Smelter, and 409 for content the resource does not have"
-        read_back;
+        "takes the place of the one it names, in the file and in the resource, \
+         and both are in the log"
+        written_over;
+      case "sent again records nothing, and puts its file right" sent_again;
+      case "of the same bytes is recorded again when anything else of it is new"
+        the_same_bytes;
       case
-        "lists the keys stored under the stamp last stated, and answers \
-         nothing stored under another"
-        listed;
-      case "keeps the stamp it was told across a restart" kept;
+        "is refused, and changes nothing, when the resource has another than \
+         the one it names"
+        another_is_there;
       case
-        "refuses a write for bytes the resource does not have, for a resource \
-         the record does not hold, and a body that is no write"
-        refused_writes;
-      case "admits each of its four operations only with xynolog-service"
-        service_only;
+        "is refused for other content, for a display with none, and at a place \
+         its sender names"
+        not_taken;
     ]

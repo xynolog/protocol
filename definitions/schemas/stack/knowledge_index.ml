@@ -6,8 +6,8 @@ let v =
        ~description:
          "What a knowledge base's record is indexed into, and the services \
           that keep and read the indexes: the Weaver's graph, the Smelter's \
-          vectors and anchored text, and the Librarian that answers from them. \
-          Each can be rebuilt from the record."
+          vectors, and the Librarian that answers from them. Each can be \
+          rebuilt from the record."
        ~type_:[ Object ]
        ~properties:
          [
@@ -293,8 +293,9 @@ let v =
                    ( "smelter",
                      Author.schema
                        ~description:
-                         "The Smelter: it writes the vectors and the anchored \
-                          text."
+                         "The Smelter: it writes the vectors, and adds its \
+                          anchored text to a resource that needs one and has \
+                          none."
                        ~type_:[ Object ]
                        ~properties:
                          [

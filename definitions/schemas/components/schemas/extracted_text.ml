@@ -33,8 +33,7 @@ let v =
     (Author.schema
        ~description:
          "A successful extraction: the anchored text plus its provenance. The \
-          'extracted' member of ExtractionOutcome, the record the \
-          anchored-text store holds."
+          'extracted' member of ExtractionOutcome."
        ~all_of:
          [
            Author.schema ~ref_:(Author.ref Anchored_text.v) ();

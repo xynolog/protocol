@@ -184,21 +184,6 @@ let v =
               ];
           };
           {
-            name = "archivist.resources.anchored_text";
-            services = [ Gateway ];
-            kind = Client;
-            when_ = Traffic;
-            meaning = "A resource's anchored text asked of the Archivist.";
-            attributes =
-              [
-                {
-                  key = "peer.service";
-                  only = None;
-                  values = Some [ String "archivist" ];
-                };
-              ];
-          };
-          {
             name = "archivist.conversations.get";
             services = [ Gateway ];
             kind = Client;

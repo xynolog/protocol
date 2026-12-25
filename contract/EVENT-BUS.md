@@ -22,7 +22,7 @@ more; a reader refuses one that carries more, and tells the readers its channel 
 its place
 ([TRANSPORT-CONTRACT.md § The transport](./TRANSPORT-CONTRACT.md#the-transport)).
 
-Nine things are deliberately not on the bus. They are the whole list; a tenth is a design change,
+Eight things are deliberately not on the bus. They are the whole list; a ninth is a design change,
 not an oversight.
 
 | path | what | why not the bus |

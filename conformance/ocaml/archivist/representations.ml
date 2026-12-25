@@ -2116,9 +2116,6 @@ let told_by_its_role w =
   Check.equal "the refusal of new content for no display"
     (str (refusal "update-not-the-display" [ ("uri", uri) ]))
     (str (A.refused editor "yield:update" (new_content id uri picture)));
-  Check.equal "its anchored text"
-    (`Assoc [ ("kind", str "unknown") ])
-    (A.anchored_text w id);
   Check.equal "the refusal of an annotation on it"
     (str (refusal "resource-not-found" []))
     (str

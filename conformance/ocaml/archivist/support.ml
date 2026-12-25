@@ -82,15 +82,6 @@ let fields name storage_uri = [ ("name", name); ("storageUri", storage_uri) ]
 let origin address learned =
   `Assoc [ ("address", str address); ("learned", str learned) ]
 
-(* A PDF the reader uploads. *)
-let scan (w : A.t) name storage_uri content =
-  A.created w
-    (World.person_did w.world "reader")
-    [
-      ("name", name); ("storageUri", storage_uri); ("format", "application/pdf");
-    ]
-    content
-
 (* What a command of the vocabulary's is answered with: whether it changed
    anything. *)
 let changed whether = `Assoc [ ("changed", `Bool whether) ]
@@ -293,54 +284,6 @@ let highlight resource_id exact start =
                     [ ("type", str "TextQuoteSelector"); ("exact", str exact) ];
                 ] );
           ] );
-    ]
-
-(* How many code points [text] holds. *)
-let code_points text =
-  let rec count at n =
-    if at >= String.length text then n
-    else
-      count
-        (at + Uchar.utf_decode_length (String.get_utf_8_uchar text at))
-        (n + 1)
-  in
-  count 0 0
-
-(* An anchored-text entry's body for [text], one word per line of the page.
-   A word's offsets count code points. *)
-let anchored_entry text =
-  let words = String.split_on_char ' ' text in
-  let _, lines =
-    List.fold_left
-      (fun (offset, lines) (index, word) ->
-        let points = code_points word in
-        ( offset + points + 1,
-          `Assoc
-            [
-              ("p", `Int 1);
-              ("y", `Int (700 - (index * 14)));
-              ("h", `Int 12);
-              ( "words",
-                `List
-                  [
-                    `List
-                      [
-                        `Int 72;
-                        `Int (points * 6);
-                        `Int offset;
-                        `Int (offset + points);
-                      ];
-                  ] );
-            ]
-          :: lines ))
-      (0, [])
-      (List.mapi (fun i w -> (i, w)) words)
-  in
-  `Assoc
-    [
-      ("text", str text);
-      ("lines", `List (List.rev lines));
-      ("method", str "ocr");
     ]
 
 (* The agent [name] adds the entity type [tag], with a token by which its issuer

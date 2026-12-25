@@ -23,8 +23,6 @@ let members =
     ("components/schemas/TextPositionSelector.json", "/properties/end");
     ("components/schemas/PdfTextItem.json", "/properties/start");
     ("components/schemas/PdfTextItem.json", "/properties/end");
-    ( "archivist/AnchoredTextExtractedEntry.json",
-      "/properties/lines/items/properties/words" );
     ( "components/schemas/PageAnchoredTextExtracted.json",
       "/properties/lines/items/properties/words" );
     ("components/schemas/UnitCursor.json", "/properties/next");

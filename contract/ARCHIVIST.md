@@ -26,22 +26,21 @@ It is the only process that mounts the knowledge base's working tree, and the on
 log, the content and the views. It dials one thing, the gateway, for the bus. It holds no graph, no
 vector store and no model: finding things is the Librarian's.
 
-The Librarian reads the view files. The Smelter keeps the anchored-text store through the
-Archivist's HTTP surface, and mounts none of it. Those formats are schemas in the spec, named where
-each file is described below.
+The Librarian reads the view files. Their formats are schemas in the spec, named where each file is
+described below.
 
 ## Configuration
 
 **The Archivist reads one document, named by its `--config` flag,** and defaults nothing. The
 document is an [`ArchivistConfig`](../definitions/schemas/archivist/archivist_config.ml): the
-gateway's URL, the issuer, the working tree's root, the state volume, the anchored-text store's
-directory, the engine
-for each job and each actor, the port of its HTTP surface, whether to skip the boot rebuild, the staging
-bounds, and its log level and format. Its image passes `--config /etc/xynolog/archivist.json`, and
-the launcher writes the document there, from the knowledge base's stack documents. Started without
-`--config`, or with a path that names no file, no JSON, or a document the schema refuses, the
-Archivist writes the refusal [`definitions/tables/service_environment/boot_refusals.ml`](../definitions/tables/service_environment/boot_refusals.ml) states to stderr and exits with status 1 before it
-serves.
+gateway's URL, the issuer, the working tree's root, the state volume, the engine for each job and
+each actor, the port of its HTTP surface, whether to skip the boot rebuild, the staging bounds, and
+its log level and format. Its image passes `--config /etc/xynolog/archivist.json`, and the launcher
+writes the document there, from the knowledge base's stack documents. Started without `--config`, or
+with a path that names no file, no JSON, or a document the schema refuses, the Archivist writes the
+refusal
+[`definitions/tables/service_environment/boot_refusals.ml`](../definitions/tables/service_environment/boot_refusals.ml)
+states to stderr and exits with status 1 before it serves.
 
 The document carries no secret. The Archivist's own account at the issuer is the pair
 `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET`; without both it does not start.
@@ -72,15 +71,14 @@ principal: whichever worker claims a job does it, under its own account.
 
 ## The record on disk
 
-Three trees:
+Two trees:
 
 | Tree | Where | Holds |
 |---|---|---|
 | The working tree | `root` | The content, and under `.xynolog/` the event log. Committed by people |
 | The state directory | `stateHome` | The views and projections, at its top: an Archivist serves one knowledge base, so the volume is that knowledge base's alone. Rebuilt from the log; never committed |
-| The anchored-text store | `anchoredTextDir` | Text extracted from content, with where each word is. Written by the Archivist, from what the Smelter stores over HTTP |
 
-[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml) states what each stream of the event log is called and where it is, and where the views, the projections, the storage-uri index, the anchored-text entries and the store's `STAMP` are, as this section says, for a reader of the Archivist's files.
+[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml) states what each stream of the event log is called and where it is, and where the views, the projections and the storage-uri index are, as this section says, for a reader of the Archivist's files.
 
 ### Identifiers and shards
 
@@ -109,8 +107,8 @@ every implementation runs.
 | A principal's event stream | the principal's DID |
 | A conversation's event stream, and its messages' files | the conversation id |
 | A resource's view | the resource id |
+| A resource's anchored text | the resource id |
 | A storage-uri index entry | the entry's `uri` |
-| An anchored-text entry | the content checksum |
 
 ### The event log
 
@@ -420,27 +418,6 @@ syncs git, that is the git index; when it does not, nothing is staged and no git
   sync git, and none in a checkout with no commit.
 
 The views and projections are outside the working tree and are never staged.
-
-### The anchored-text store
-
-The store holds, for content that is not plain text, the text extracted from it and where each word
-is on the page. The Smelter derives it and sends it over the HTTP surface; the Archivist writes it,
-and is the only process that mounts it.
-
-An entry is the file `<ab>/<cd>/<checksum>.json` in the store, keyed by the checksum of the content
-it was extracted from. It is an
-[`AnchoredTextEntry`](../definitions/schemas/archivist/anchored_text_entry.ml), compact JSON with
-`v` and `stamp` first: either the text with its lines and how it was extracted, or a decline naming
-why nothing was extracted. It is written whole, beside its name and moved onto it, and replaces what
-was there.
-
-**The stamp is the Smelter's.** It names the PDF reader and the OCR engine that derived an entry.
-The Smelter states its stamp over the HTTP surface when it starts (`PUT /anchored-text/stamp`), and
-the Archivist keeps it, followed by a newline, in the file `STAMP` at the store's root, where it
-outlasts a restart. An entry is taken only when its `v` is 3 and its `stamp` is the one stated, by
-every read and by the listing. With no stamp stated, with an entry under another stamp, with no
-file, or with a file that is not an entry, the read is a miss. Nothing deletes an entry: those of
-an older stamp stay until the store is cleared.
 
 ## Commands
 
@@ -776,9 +753,6 @@ log holds it.
 | `browse:kb-requested` | `{name, domain, gitBranch?}`, the domain and the branch read when asked |
 | `browse:directory-requested` `{path, sort?}` | `{path, entries}`: the directories and regular files at a path of the working tree, without names that begin `.`. A file a resource holds, by its storage URI, is `tracked` and carries the resource's id, entity types, annotation count and creator. Sorted by `name` in dictionary order (the default), by `mtime` newest first, or by `annotationCount` highest first. A path outside the root: `path escapes project root`. No such path: `path not found` |
 
-**Anchored text** is not read on the bus. An answer is as large as its document, and a frame has a
-size limit, so it is a route of [the HTTP surface](#the-http-surface).
-
 **The engines.** The answer lists each engine once, in the order it first appears: for a `mark`
 job of each motivation (`highlighting`, `commenting`, `assessing`, `linking`, `tagging`), for a
 `yield` job, then for the actors `gatherer`, `matcher`. An entry is
@@ -826,11 +800,6 @@ token was presented, `Bearer` when none was.
 | `GET` `/resources/{id}/content`, with `?checksum=` | `200` with the display's bytes streamed, or those of the representation `checksum` names (the display, where another has the same one): the file's, as it is when it is opened, whatever checksum and size are recorded. `Content-Type` is the media type recorded for it, and `Content-Length` how many bytes the answer carries. With a `Range`, `206` with that range of them, `416` `{"error":"Range not satisfiable: the representation holds <length> bytes"}`, or the whole, as [TRANSPORT-HTTP.md § A range of a resource's bytes](./TRANSPORT-HTTP.md#a-range-of-a-resources-bytes) says; only the range is read from the file. A file missing from the tree: `500` `{"error":"content read failed"}`. No view: `404` `{"error":"Resource not found: <id>","code":"resource"}`. A view with no display, or one with no storage URI: `404` `{"error":"Resource representation not found: no storageUri for <id>","code":"representation"}`. A `checksum` no representation of the resource has, one that is no checksum or is empty among them: `404` `{"error":"Resource representation not found: <id> holds none with checksum <checksum>","code":"representation"}` |
 | `GET` `/resources/{id}/jsonld` | `200`, `Content-Type: application/ld+json; charset=utf-8`: `{resource, annotations}` from the view, built from the log if there is none, principals named. A resource with no events: `404` `{"error":"Resource not found"}` |
 | `GET` `/resources/{id}/annotations` | `200`, `Content-Type: application/json`: `{annotations, total}` in the view's order, principals named. No view, or an id that is not one: `404` `{"error":"Resource not found"}` |
-| `GET` `/resources/{id}/anchored-text` | `200`, `Content-Type: application/json`: the resource's anchored text, or why there is none; see below. A failed read: `500` `{"error":"anchored-text read failed"}` |
-| `PUT` `/resources/{id}/anchored-text` | Stores an entry for the resource's content; see below. The Smelter's |
-| `GET` `/resources/{id}/anchored-text/stored`, with `?contentChecksum=` | `200` with the entry stored for the resource's content, as stored, under the stamp stated, at once and never waiting for the Smelter. A `contentChecksum` missing or not 64 lowercase hex digits: `400`. No view, or an id that is not one: `404` `{"error":"Resource not found"}`. Content of another checksum, or none: `409`, as for the write. No entry: `404` `{"error":"No entry is stored for this content"}`. The Smelter's |
-| `GET` `/anchored-text/entries` | `200` `{"checksums":[…]}`: the checksum of every entry stored under the stamp stated, in no order. The Smelter's |
-| `PUT` `/anchored-text/stamp` | States the stamp, an [`AnchoredTextStamp`](../definitions/schemas/archivist/anchored_text_stamp.ml): `204`. A body that is not one: `400`. The Smelter's |
 | `POST` `/resources` | Stores content and records it; see below |
 | `POST` `/resources/{id}/representations` | Stores a file and adds it to the resource; see below |
 | `GET` `/conversations/{conversationId}` | `200` a [`Conversation`](../definitions/schemas/components/schemas/conversation.ml): its title, its turns, and its runs with how each stands, principals named. No words of a message and no tool call. One that has no turn, or an id that is not one: `404` `{"error":"Conversation not found"}` |
@@ -843,49 +812,6 @@ A body larger than its operation's `x-xynolog-limits.maxBodyBytes` in the
 says so, and otherwise once more than that has arrived.
 
 Any other request is `404` with no body.
-
-**`GET /resources/{id}/anchored-text`** answers one
-[`AnchoredTextAnswer`](../definitions/schemas/components/schemas/anchored_text_answer.ml), and the answer
-is the whole body, with nothing around it. No answer is too large: one larger than the largest
-frame the bus carries is answered whole.
-
-The answer is decided from the resource's display, in this order:
-
-1. `{"kind":"unknown"}` when the resource has no view or no checksum, or when the path's id is not
-   an id. That there is no resource is an answer here, and never a `404`.
-2. `{"kind":"no-map"}` when the media type is not one whose text is derived by reading its
-   content. The [media-type table](../definitions/tables/media_types/registry.ml) says which are: the
-   types whose `textSource` is `derived`. A type whose text is its own bytes decoded
-   (`decode`), one that has no text (`none`) and one the table does not have are each answered
-   `no-map` at once, with nothing read from the store and no wait. Such a resource has no anchored
-   text, and asking again does not change that.
-3. The stored entry for the checksum, when the store has one: the extracted text with each word's
-   place, or the decline.
-4. With no entry, the Archivist waits up to the operation's `x-xynolog-limits.settleWaitSeconds`
-   for the Smelter to say on the bus that it has settled that content (`smelt:settled`, naming the
-   resource and the checksum), and then reads the entry again. If there is still none, or the wait runs out: `{"kind":"not-yet"}`,
-   whether the Smelter said it indexed the content or skipped it. The Smelter stores what deriving
-   a text came to, a decline included, so settled content with no entry is content whose entry was
-   lost, and the Smelter derives it again when it next starts.
-
-**`PUT /resources/{id}/anchored-text`** takes an
-[`AnchoredTextWrite`](../definitions/schemas/archivist/anchored_text_write.ml): the checksum of the
-content the entry was derived from, and the entry. The whole body is read before anything is
-answered.
-
-- A body that is not one: `400` `{"error":"The body is no AnchoredTextWrite: …"}`. One larger than
-  the operation's `maxBodyBytes`: `413`.
-- No view of the resource, or an id that is not one: `404` `{"error":"Resource not found"}`.
-- The resource's display has another checksum, or none: `409`, whose `error` names the
-  checksum it has. Content that changed while the Smelter read it is derived again from what it is.
-- Otherwise the entry is written under the checksum, with `v` and `stamp` first, and the answer is
-  `204`. Every resource with that content has it from then on.
-
-A wait ends when the Archivist is told to stop: every read it is holding is answered
-`{"kind":"not-yet"}` at once, and the process does not wait the reads out before it exits.
-
-The Archivist remembers the latest `smelt:settled` for each resource for five minutes, so a request
-that follows the signal does not wait.
 
 **`POST /resources`** takes `multipart/form-data` with a `file` part, which is the resource's display,
 and the fields of a

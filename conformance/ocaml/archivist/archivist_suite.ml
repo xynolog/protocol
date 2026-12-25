@@ -11,7 +11,6 @@ let suite : Xynolog_conformance.Suite.t =
           (fun tests -> tests implementations)
           [
             Anchored_text.tests;
-            Anchored_text_added.tests;
             Annotations.tests;
             Boot.tests;
             Browse.tests;
