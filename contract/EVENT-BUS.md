@@ -272,6 +272,7 @@ With the bus log switched on, every cross-transport event prints one grep-friend
 [bus PUT] content trace=8f3ca4ed {resourceId, format, rel, storageUri, sizeBytes}
 [bus GET] content trace=8f3ca4ed {resourceId}
 [bus GET] content trace=8f3ca4ed {resourceId, checksum}
+[bus GET] content trace=8f3ca4ed {resourceId, checksum, range}
 ```
 
 A line is the operation, the channel (`content` for an upload or a read of content), and then `scope=` (the resource a frame is about), `cid=` (the first eight characters of the correlation id) and `trace=` (the first eight of the id of the trace the frame or request travels in), each written only where there is one. What is sent (an emit, an upload, a read) travels in the trace named by the `traceparent` it is sent with; a frame received travels in the trace it is delivered in (§ Trace context on a relayed frame), so a received frame that carried none, whose span no tracer records, has no `trace=`. The payload is the last thing on it. [`definitions/tables/service_telemetry/log_lines.ml`](../definitions/tables/service_telemetry/log_lines.ml) states the line's form.
@@ -300,7 +301,7 @@ Six operations, all logged at transport-contract choke points (not in the SDK's 
 | `RECV` | HttpTransport SSE-side fan-in |
 | `SSE` | Gateway `Connection::deliver` in `gateway/src/routes/stream.rs` |
 | `PUT` | `HttpContentTransport.putBinary()`, whose line has the new resource's `name`, and `putRepresentation()`, whose line has the `resourceId` it adds to and the file's `rel`. Each has `sizeBytes` only when each of the upload's ByteSources states its length: all of them together. The gateway writes none for an upload |
-| `GET` | `HttpContentTransport.getBinary()`, `getBinaryStream()`, `getResourceGraph()` and `getAnchoredText()`; and, for a read of bytes, the matching gateway route. A read of bytes has `checksum` when it names one |
+| `GET` | `HttpContentTransport.getBinary()`, `getBinaryStream()`, `getResourceGraph()` and `getAnchoredText()`; and, for a read of bytes, the matching gateway route. A read of bytes has `checksum` when it names one, and `range`, its `Range` as it came, when it carries one |
 | `LINGER` | HttpTransport SSE-side fan-in, after a frame's `RECV`, when the connection it came on is one a handoff retired and is still read for `lingerMs` ([TRANSPORT-HTTP.md § Abort discipline](./TRANSPORT-HTTP.md#abort-discipline)): the channel, and `delivered on superseded connection` in place of the parts and the payload |
 
 The full capture API and per-test fixture are in **[../../images/e2e/docs/bus-logging.md](https://github.com/xynolog/images/tree/main/e2e/docs/bus-logging.md)**.

@@ -13,9 +13,10 @@ let v =
             description =
               "A short-lived, resource-scoped media token (see the \
                `mediaToken` scheme) for a `?token=` query parameter on `GET \
-               /api/resources/{id}`, where `<img>`, PDF.js and download links \
-               cannot send a header. It reads any of the resource's \
-               representations. Requires a bearer token.";
+               /api/resources/{id}`, for `<img>`, media players, PDF.js and \
+               download links, which are given an address and nothing else. It \
+               reads any of the resource's representations. Requires a bearer \
+               token.";
             tags = Some [ "Authentication" ];
             security = [ [ ("bearerAuth", []) ] ];
             parameters =

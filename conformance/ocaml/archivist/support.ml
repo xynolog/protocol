@@ -347,26 +347,8 @@ let unsent name =
       failwith
         ("definitions/tables/archivist/messages.ml states no unsent " ^ name)
 
-let http_row name =
-  match
-    List.find_opt (fun (r : M.http_item) -> r.name = name) (messages ()).http
-  with
-  | Some r -> r
-  | None ->
-      failwith
-        ("definitions/tables/archivist/messages.ml states no route error "
-       ^ name)
-
 (* The status a route answers the error [name] with. *)
-let http_status name = (http_row name).status
-
-(* The body an error [name] is answered with: its error, filled, and its
-   code. *)
-let error_body name fill =
-  let r = http_row name in
-  `Assoc
-    (("error", str (filled r.error fill))
-    :: (match r.code with Some c -> [ ("code", str c) ] | None -> []))
+let http_status name = (Protocol.archivist_error name).status
 
 (* Fail unless [reply] is the error [name] a route answers with, filled: its
    status, and its body. *)
@@ -374,7 +356,9 @@ let holds_http_error what name fill (reply : Call.reply) =
   Check.equal (what ^ ": its status")
     (`Int (http_status name))
     (`Int reply.status);
-  Check.equal (what ^ ": its body") (error_body name fill) (json_of what reply)
+  Check.equal (what ^ ": its body")
+    (Protocol.archivist_error_body name fill)
+    (json_of what reply)
 
 (* The message [name] definitions/tables/archivist/messages.ml says the
    Archivist logs. *)

@@ -172,8 +172,9 @@ let v =
                        Accepted only by `GET /api/resources/{id}` of that \
                        knowledge base's gateway, and only for the resource it \
                        names: a gateway sharing the ring but serving another \
-                       knowledge base refuses it — for `<img>`, PDF.js and \
-                       download links, which cannot send a header.";
+                       knowledge base refuses it — for `<img>`, media players, \
+                       PDF.js and download links, which are given an address \
+                       and nothing else.";
                   } );
             ];
           parameters =
@@ -189,6 +190,7 @@ let v =
                 ("InternalError", Author.file_ref Internal_error.v);
                 ("ServiceUnavailable", Author.file_ref Service_unavailable.v);
                 ("PayloadTooLarge", Author.file_ref Payload_too_large.v);
+                ("RangeNotSatisfiable", Author.file_ref Range_not_satisfiable.v);
                 ("TooManyRequests", Author.file_ref Too_many_requests.v);
                 ("AtCapacity", Author.file_ref At_capacity.v);
               ];
