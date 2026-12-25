@@ -41,8 +41,8 @@ Each file runs its cases in a world of its own
   does not list for it and the document does not name;
 - in four worlds, a proxy between the dispatcher and the gateway
   ([harness/client_proxy.ml](../harness/client_proxy.ml)), which refuses its
-  announcements in the gateway's own words, or keeps it from the gateway
-  altogether, for as long as a case says.
+  announcements in the gateway's own words, keeps them waiting, or keeps it
+  from the gateway altogether, for as long as a case says.
 
 Cases play people, workers and sidecars. They emit through the gateway and
 read the replies off their own streams. The operations they ask are those
@@ -95,8 +95,9 @@ job type's retry budget from
 - **The clocks** ([`clocks.ml`](clocks.ml)): the wake-up tick, the
   dead-worker sweep, the error it records, its `job:conclude` and its
   announcement, how often progress is written, and retention: a finished job,
-  and a record the dispatcher cannot read, let go of and said to be, and no
-  longer listed or known from the end of its window.
+  and a record the dispatcher cannot read, let go of and said to be, last of
+  all that is said of it, and no longer listed or known from the end of its
+  window.
 - **Restarts, the broker and the gateway** ([`restart.ml`](restart.ml)): the
   queue outlives its dispatcher, the next one announces how each job stands,
   and the dispatcher rides out its broker restarting, but not a change of

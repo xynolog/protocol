@@ -220,6 +220,22 @@ let let_go_again w =
       refused job_id "let go of" lets_go);
   let_go w creator job_id
 
+(* The gateway has the end before it, unanswered, for longer than the window
+   and several passes. *)
+let let_go_last w =
+  let creator = D.person w "creator" in
+  let job_id = mark creator [ motivation "commenting" ] in
+  ignore
+    (D.announced w job_id "as it was asked for" (revision_is 1) : Yojson.Safe.t);
+  D.holding_announcements w (fun sent ->
+      stop creator job_id;
+      ignore (sent job_id : Yojson.Safe.t list);
+      D.settle ~seconds:2.5 ();
+      is_unknown creator job_id;
+      Check.that "nothing says yet that the queue has let go of the job"
+        (not (List.exists lets_go (sent job_id))));
+  let_go w creator job_id
+
 (* A record that is no JobRecord, as an earlier dispatcher may have left one. *)
 let unreadable_record = `Assoc [ ("status", str "complete") ]
 
@@ -362,8 +378,14 @@ let tests implementations =
       ]
   @ with_dispatcher implementations ~proxied:true
       ~timing:[ ("retentionMs", 1_000); ("retentionSweepMs", 300) ]
-      "retention, its announcement refused"
-      [ case "lets go of the job again at the next pass" let_go_again ]
+      "retention, its announcements not taken"
+      [
+        case "lets go of the job again at the next pass" let_go_again;
+        case
+          "says that it has let go of the job once every other announcement of \
+           it is answered, and not before"
+          let_go_last;
+      ]
   @ with_dispatcher implementations
       ~timing:[ ("retentionSweepMs", 300) ]
       "retention, inside the window"

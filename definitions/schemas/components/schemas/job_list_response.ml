@@ -27,8 +27,9 @@ let v =
              Author.schema
                ~ref_:(Author.ref Job_position.v)
                ~description:
-                 "Where the next page begins, for its request's `after`. \
-                  Absent: this is the last page. A page with a `next` may have \
+                 "Where the next page begins, for its request's `after`: the \
+                  place of the last job this page gives or passes over. \
+                  Absent: no job comes after it. A page with a `next` may have \
                   fewer jobs than its `limit`, or none."
                () );
          ]

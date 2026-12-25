@@ -418,9 +418,12 @@ let jobs_cases =
        lets go of each job it lacked, but of none announced since it began"
       [
         String;
-        page 0 ~total:3
+        page 0 ~total:4
           [
-            complete 1 ~revision:3; running 2 ~revision:2; pending 3 ~revision:1;
+            complete 1 ~revision:3;
+            running 2 ~revision:2;
+            pending 3 ~revision:1;
+            complete 5 ~revision:3;
           ];
         String;
         Reopen;
@@ -428,9 +431,13 @@ let jobs_cases =
         pages_asked [ First; First ];
         holds ~is_listed:true
           [
-            complete 1 ~revision:3; running 2 ~revision:2; pending 3 ~revision:1;
+            complete 1 ~revision:3;
+            running 2 ~revision:2;
+            pending 3 ~revision:1;
+            complete 5 ~revision:3;
           ];
         announced (pending 4 ~revision:1);
+        announced (complete 5 ~revision:3);
         page 1 ~next:2 ~total:2 [ running 2 ~revision:4 ~percentage:60 ];
         String;
         pages_asked [ First; First; After 2 ];
@@ -440,6 +447,7 @@ let jobs_cases =
             running 2 ~revision:4 ~percentage:60;
             pending 3 ~revision:1;
             pending 4 ~revision:1;
+            complete 5 ~revision:3;
           ];
         page 2 ~total:2 [ complete 3 ~revision:3 ];
         String;
@@ -448,6 +456,7 @@ let jobs_cases =
             running 2 ~revision:4 ~percentage:60;
             complete 3 ~revision:3;
             pending 4 ~revision:1;
+            complete 5 ~revision:3;
           ];
         pages_asked [ First; First; After 2 ];
       ];

@@ -8,8 +8,9 @@ let v =
           it has written a change of one: created, claimed, its progress \
           recorded, asked to stop, put back to `pending`, or ended; and when \
           the queue lets go of one. It says what a status would. One may be \
-          said more than once, and two of a job may arrive in either order: \
-          the one whose job has the higher `metadata.revision` is the later."
+          said more than once, and two that carry a job may arrive in either \
+          order: the one whose job has the higher `metadata.revision` is the \
+          later. That the queue has let go of a job is the last said of it."
        ~type_:[ Object ]
        ~properties:
          [

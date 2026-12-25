@@ -548,13 +548,16 @@ resource with no job, or one the knowledge base does not hold, has an empty list
 **A page begins at a place, and not at a count.** The first request states no `after`. Each one after it
 states the `next` of the page before, a
 [`JobPosition`](../definitions/schemas/components/schemas/job_position.ml): the place just after one job
-in that order. A place stays where it is when jobs before it are deleted, as many may be between two
-pages, and it need not be one where the queue still has a job, so no job is passed over because another
-went. A job asked for meanwhile comes last.
+in that order, the last that page gave or passed over. A page with no job after that one has no `next`,
+however many jobs it gave. A place stays where it is when jobs before it are deleted, as many may be
+between two pages, and it need not be one where the queue still has a job, so no job is passed over
+because another went. A job asked for meanwhile comes last.
 
-**A page has as many jobs as one message can carry, up to its `limit`.** One with no `next` is the last.
-One with a `next` may have fewer jobs than its `limit`, or none. A job too large for a message by itself
-is in no page: the page goes on past it, and `total` counts it.
+**A page has as many jobs as one message can carry, up to its `limit`.** A message is the body of a
+`POST /bus/emit`, and carries at most its `x-xynolog-limits.maxBodyBytes` in the gateway's
+[API](../definitions/gateway/paths/emit_on_bus.ml). So a page with a `next` may have fewer jobs than its
+`limit`, or none, and only one with no `next` is the last. A job too large for a message by itself is in
+no page: the page goes on past it, and `total` counts it.
 
 A client that keeps a list of jobs opens its stream first and lists second
 ([Following every job](#following-every-job)).
@@ -641,15 +644,20 @@ It is emitted:
   of each whose end the one before it wrote and did not announce.
 
 **It carries the job as it stands when it is sent,** not what changed. So a job may be announced again
-with nothing changed, and two changes that come close together may be announced as one, the later.
-Announcements are not ordered: `metadata.revision` says which of two is the later
+with nothing changed, and two changes that come close together may be announced as one, the later. Two
+that carry the job are not ordered: `metadata.revision` says which is the later
 ([The job record](#the-job-record)).
+
+**That the queue has let go of a job is the last said of it.** It has no revision to be known as the later
+by, so the dispatcher sends it only once every other announcement of that job is answered. One that came
+after it would give the job back to a client, and nothing would say again that it is gone.
 
 **The end of a job is announced at least once, and so is its letting go.** An announcement the gateway
 does not take is sent again, with the job as it stands by then, when the dispatcher next extends its
-leases, and the lease of a job that has ended is kept until its end is announced. A letting go is sent
-again at the next retention pass. A job too large for a message is the exception: its changes are not
-announced, as it is not listed, and its letting go is.
+leases, and the lease of a job that has ended is kept until its end is announced, or its letting go. A
+letting go is sent again at the next retention pass. A job too large for
+[a message](#joblist-requested) is the exception: its changes are not announced, as it is not listed, and
+its letting go is.
 
 A client whose stream is down when a job is announced is not told later. How it learns what it missed
 is in [Following every job](#following-every-job).
@@ -868,10 +876,11 @@ protocol.
   dispatcher allows itself 60 seconds to connect the queue.
 - **A status does not tell a job that was from one that never was.** After 24 hours a finished job
   answers `job-not-found`, as an id that never existed does.
-- **A job can be too large to tell of.** `job:create` admits one that no message can carry back, and a
-  running one may grow so. It is in no page and its changes are not announced. So a client that follows
-  every job does not hold it, or lets go of it at its next listing, as it does of one whose record stops
-  decoding, though the queue has it still.
+- **A job can be too large to tell of.** `job:create` admits one that no message can carry back, and one
+  may grow so as it runs, or by its end. It is in no page and its changes are not announced. A client that
+  follows every job does not hold such a job, or holds it as it was last announced, `running` though it
+  has ended, until its next listing. Then it lets go of it, as it does of one whose record stops decoding,
+  though the queue has it still.
 - **Nothing enforces one dispatcher.** A second dispatcher on the same knowledge base admits every
   `job:create` a second time and answers every `job:claim`, claiming two jobs for one request. Only
   the deployment prevents it.
