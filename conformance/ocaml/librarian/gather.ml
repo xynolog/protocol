@@ -226,9 +226,9 @@ let pdf_target (w : W.t) =
       answer "The passage links to a page about birds.";
     ];
   let reply = gathered w reference source in
-  (* The anchored text the Archivist serves is the text the Smelter stored:
-     no byte of the PDF is read as text. *)
-  let derived = member "text" (Archivist_world.anchored_text w.kb linked) in
+  (* The text is the anchored text the resource has: no byte of the PDF is
+     read as text. *)
+  let derived = member "text" (Archivist_world.extracted w.kb linked) in
   let focus = annotation_focus (Check.at reply [ "response" ]) in
   Check.equal "the target's text and summary"
     (`Assoc
@@ -592,8 +592,8 @@ let pdf_resource (w : W.t) =
       (resource_focus (Check.at reply [ "response" ]))
       [ "content"; "main" ]
   in
-  Check.equal "its text, as the Smelter derived it"
-    (member "text" (Archivist_world.anchored_text w.kb pdf))
+  Check.equal "its text, which is its anchored text's"
+    (member "text" (Archivist_world.extracted w.kb pdf))
     main;
   List.iter
     (fun word ->

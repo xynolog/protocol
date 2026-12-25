@@ -3,7 +3,8 @@
    otherwise, a git checkout; a state volume and an anchored-text store
    beside it; the trusted issuer, which admits the Archivist's service
    account; and a gateway on the in-process plane, the Archivist's only
-   route to the bus.
+   route to the bus. The gateway asks the harness's stand-in Archivist, which
+   is there before the Archivist is, and which passes each request on to it.
 
    Cases meet the Archivist where the rest of Xynolog does: on the bus, as
    people, workers and sidecars emitting through the gateway and reading
@@ -662,6 +663,31 @@ let fact ?(timeout = 10.0) ?(matches = fun _ -> true) c type_ =
 
 let origin t = t.archivist.origin
 
+(* What the Archivist answers a request of the gateway's, as it came but for
+   what belongs to the one connection; or None while it is down. *)
+let passed_on t (request : Serve.request) =
+  let of_one_connection =
+    [
+      "host"; "connection"; "keep-alive"; "content-length"; "transfer-encoding";
+    ]
+  in
+  let passing headers =
+    List.filter
+      (fun (name, _) ->
+        not (List.mem (String.lowercase_ascii name) of_one_connection))
+      (Http.Header.to_list headers)
+  in
+  match
+    Call.call ~headers:(passing request.headers)
+      ?body:(if request.body = "" then None else Some request.body)
+      (origin t) request.meth
+      (Uri.to_string
+         (Uri.with_query (Uri.of_string request.path) request.query))
+  with
+  | { status; headers; text; _ } ->
+      Some { Serve.status; headers = passing headers; body = text }
+  | exception (Eio.Io _ | End_of_file) -> None
+
 (* A service account's token: what the Archivist's HTTP surface admits. *)
 let service_token ?(roles = [ Protocol.service_role () ]) t =
   Issuer.service t.world.issuer ~roles participant_client
@@ -1241,6 +1267,7 @@ let create ?(git_sync = true) ?(engines = no_engines) ?(staging = [])
     Archivist.start (Archivist.launched ?path_first ~command ~document env)
   in
   let t = { world; base; dirs; archivist; responses = Dynarray.create () } in
+  world.archivist.mode.passes_on <- Some (passed_on t);
   answering t;
   t
 

@@ -50,7 +50,7 @@ let refused_settings () =
       [ "vectors" ],
       Some (`Assoc [ ("type", `String "memory") ]),
       names "vectors.type is memory" );
-    (* A gather's two waits, for the graph and for the vectors, must both end
+    (* A gather's waits, for the graph and for the Smelter, must all end
        before a worker that holds a job is called stalled. *)
     ( "on a settle bound as long as the stall of a held job",
       [ "gather"; "settleTimeoutMs" ],

@@ -121,11 +121,6 @@ or changes one, takes it out of the document or changes it there; a
 Librarian that must refuse to start is given its document as the case
 changed it, unchecked.
 
-One read is carried to the real Archivist by the harness. A Librarian reads a
-resource's anchored text from the gateway, and the gateway of an Archivist
-world asks the harness's stand-in Archivist; for every resource a case makes,
-the stand-in answers what the real Archivist answers when it is asked.
-
 ## What it checks
 
 - **As a process** ([`boot.ml`](boot.ml)): what its health reports, as it
