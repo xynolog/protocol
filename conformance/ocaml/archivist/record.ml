@@ -1,6 +1,6 @@
 (* The record across restarts (ARCHIVIST.md § The record on disk, § Boot and
-   shutdown): what survives, what is rebuilt, what is reaped, and how a log
-   written before is read. *)
+   shutdown): what survives, what is rebuilt, what is reaped, how a log written
+   before is read, and what a line cut short costs. *)
 
 open Xynolog_conformance
 open Support
@@ -203,6 +203,36 @@ let logged_lines (w : A.t) (row : M.logged_item) =
                (Printf.sprintf "a line that is not JSON (%s): %s" why line))
        (Dynarray.to_list w.archivist.process.stdout))
 
+(* Fail unless the Archivist has logged each of the lines [numbers] of the log
+   file [file] as no event, in that order, and no other line of any file. *)
+let logs_no_events w file numbers =
+  let row = logged "not-an-event" in
+  let level_key, _ = level_and_message () in
+  let logging = logged_lines w row in
+  Check.equal
+    (Printf.sprintf "the lines logging %S" row.message)
+    (`Int (List.length numbers))
+    (`Int (List.length logging));
+  List.iter2
+    (fun line number ->
+      Check.equal "the line's level"
+        (str (M.log_level_value row.level))
+        (Check.at line [ level_key ]);
+      List.iter
+        (fun (field, form) ->
+          Check.equal
+            (Printf.sprintf "the line's %s" field)
+            (str
+               (filled form [ ("path", file); ("line", string_of_int number) ]))
+            (Check.at line [ field ]))
+        row.fields)
+    logging numbers
+
+(* Add [text] to the end of the file at [path]. *)
+let add_to path text =
+  Out_channel.with_open_gen [ Open_append; Open_binary ] 0o644 path (fun out ->
+      output_string out text)
+
 let as_found (w : A.t) =
   let id, _ = annotated w "as found" in
   let file = A.stream_dir w id // A.first_event_file () in
@@ -226,44 +256,19 @@ let as_found (w : A.t) =
       ]
   in
   ignore (Archivist.stop w.archivist : int option);
-  Out_channel.with_open_gen [ Open_append; Open_binary ] 0o644 file (fun out ->
-      output_string out
-        ("\nthis line is not JSON\n" ^ Yojson.Safe.to_string untyped ^ "\n"));
+  add_to file
+    ("\nthis line is not JSON\n" ^ Yojson.Safe.to_string untyped ^ "\n");
   A.restart w;
   let view = view w id in
   Check.equal "the view's last sequence" (`Int 2)
     (Check.at view [ "lastSequence" ]);
   Check.equal "whether the view's resource is archived" (`Bool false)
     (Check.at view [ "resource"; "archived" ]);
-  let replay =
-    A.http w ~route:"/events/{resourceId}" "GET"
-      ("/events/" ^ Protocol.uri_component id ^ "?fromSequence=1")
-  in
+  let replayed, _ = stream_page w id 1 in
   Check.equal "the events replayed"
     (numbered_as [ ("yield:created", 1); ("mark:added", 2) ])
-    (numbered_events
-       (Check.list (present "the replay" replay.json) [ "events" ]));
-  let row = logged "not-an-event" in
-  let level_key, _ = level_and_message () in
-  let logging = logged_lines w row in
-  Check.equal
-    (Printf.sprintf "the lines logging %S" row.message)
-    (`Int 2)
-    (`Int (List.length logging));
-  List.iter2
-    (fun line number ->
-      Check.equal "the line's level"
-        (str (M.log_level_value row.level))
-        (Check.at line [ level_key ]);
-      List.iter
-        (fun (field, form) ->
-          Check.equal
-            (Printf.sprintf "the line's %s" field)
-            (str
-               (filled form [ ("path", file); ("line", string_of_int number) ]))
-            (Check.at line [ field ]))
-        row.fields)
-    logging [ 4; 5 ];
+    (numbered_events replayed);
+  logs_no_events w file [ 4; 5 ];
   (* The next event follows the last one read, whatever number a skipped
      line carries. *)
   ignore (A.ask (A.person w "editor") "mark:archive" (on id) : Yojson.Safe.t);
@@ -272,6 +277,144 @@ let as_found (w : A.t) =
     (numbered_as [ ("mark:archived", 3) ])
     (numbered_events
        [ Yojson.Safe.from_string (last "the stream's lines" lines) ])
+
+(* Where a line is cut: before its first 書, a letter of three bytes, or
+   after that letter's first byte. *)
+type cut = Between_letters | Inside_a_letter
+
+(* What the next event after a cut line is appended by. *)
+type appender = Whose_write_failed | Started_since
+
+(* Two names that hold the letter a line is cut at. *)
+let draft = "下書き"
+let fair_copy = "清書"
+
+(* What is left of [line], cut so. *)
+let left_of line cut =
+  let letter =
+    match Re.exec_opt (Re.compile (Re.str "書")) line with
+    | Some found -> Re.Group.start found 0
+    | None -> failwith (line ^ " holds no 書")
+  in
+  let left =
+    String.sub line 0
+      (match cut with
+      | Between_letters -> letter
+      | Inside_a_letter -> letter + 1)
+  in
+  Check.equal "whether what is left is UTF-8"
+    (`Bool (cut = Between_letters))
+    (`Bool (String.is_valid_utf_8 left));
+  left
+
+(* A write to [stream] is cut short, and the next event there is the one [c]
+   asks for with [operation] and [payload], of the kind of the stream's last.
+   Where the process whose write failed appends it, that write was of the same
+   request, and was refused. What is left of the cut line is then a line of its
+   own and no event, and every event is there, under its number, before a
+   restart and after one. *)
+let cut_short w stream cut appender c operation payload =
+  let file = A.stream_dir w stream // A.first_event_file () in
+  let lines = A.stream_lines w stream in
+  let left = left_of (last "the stream's lines" lines) cut in
+  (match appender with
+  | Whose_write_failed ->
+      (* No disk is full here. A directory in the file's place fails the write
+         too, and the file is then put back as a full disk leaves it. *)
+      let whole = A.read_file file in
+      Sys.remove file;
+      Sys.mkdir file 0o755;
+      Fun.protect
+        ~finally:(fun () ->
+          Sys.rmdir file;
+          A.write_file file (whole ^ left))
+        (fun () -> ignore (A.refused c operation payload : string))
+  | Started_since ->
+      ignore (Archivist.stop w.A.archivist : int option);
+      add_to file left;
+      A.restart w);
+  ignore (A.ask c operation payload : Yojson.Safe.t);
+  let held = List.length lines in
+  let now = A.stream_lines w stream in
+  let appended = last "the stream's lines" now in
+  Check.equal "the lines there were" (strs lines) (strs (List.take held now));
+  Check.equal "what is left of the cut line, and the line after it"
+    (strs [ left; appended ])
+    (strs (List.drop held now));
+  let events = List.map Yojson.Safe.from_string (lines @ [ appended ]) in
+  let count = List.length events in
+  Check.equal "the events' numbers"
+    (ints (List.init count succ))
+    (ints (List.map sequence_of events));
+  let served whence =
+    let page, last_sequence = stream_page w stream 1 in
+    Check.equal ("the events served " ^ whence) (`List events) (`List page);
+    Check.equal
+      ("the last sequence served " ^ whence)
+      (`Int count) (`Int last_sequence);
+    Check.equal
+      ("the last sequence listed " ^ whence)
+      (`Int count)
+      (match List.assoc_opt stream (A.streams w) with
+      | Some last_sequence -> `Int last_sequence
+      | None -> `Null)
+  in
+  served "by the process that appended the last";
+  A.restart w;
+  served "after a restart";
+  logs_no_events w file [ held + 1 ]
+
+let cut_in_a_resource cut appender (w : A.t) =
+  let id =
+    A.created w
+      (World.person_did w.world "ada")
+      (fields "Cut short" "file://survives/cut-short.md")
+      text
+  in
+  let importer = A.person w "importer" in
+  let comment words =
+    whole text id "record"
+      ~extra:
+        [
+          ("motivation", str "commenting");
+          ( "body",
+            `Assoc
+              [
+                ("type", str "TextualBody");
+                ("value", str words);
+                ("purpose", str "commenting");
+              ] );
+        ]
+  in
+  let first = comment draft and second = comment fair_copy in
+  ignore (A.ask importer "mark:commit" (commit id [ first ]) : Yojson.Safe.t);
+  cut_short w id cut appender importer "mark:commit" (commit id [ second ]);
+  Check.equal "the resource's annotations, after a restart"
+    (ids [ first; second ])
+    (ids
+       (Check.list
+          (present "the resource" (A.annotations w id))
+          [ "annotations" ]))
+
+let cut_in_the_system_stream appender w =
+  (* No name is in its token, so nothing but the types it adds is recorded in
+     the stream meanwhile. *)
+  let curator = A.sidecar w "curator" in
+  let add tag = `Assoc [ ("tag", str tag) ] in
+  ignore (A.ask curator "frame:add-entity-type" (add draft) : Yojson.Safe.t);
+  cut_short w A.system Inside_a_letter appender curator "frame:add-entity-type"
+    (add fair_copy);
+  let entity_types =
+    Check.list
+      (A.ask curator "browse:entity-types-requested" (`Assoc []))
+      [ "entityTypes" ]
+  in
+  List.iter
+    (fun tag ->
+      Check.that
+        (tag ^ " is an entity type after a restart")
+        (List.mem (str tag) entity_types))
+    [ draft; fair_copy ]
 
 (* No caller names a hidden place, and the record may hold a file in one all the
    same, from before that was so. *)
@@ -355,8 +498,51 @@ let tokened w =
        (A.refused (A.person w "cloner") "yield:clone-resource-requested"
           with_token))
 
+let title = "the record, across restarts"
+
+(* The cases that cut a line short, each in a world of its own: an Archivist
+   that does not get over one may not start on that log again. No git runs
+   there, which would look for the file while it is away. *)
+let cut_cases implementations =
+  let appenders =
+    [
+      (Whose_write_failed, "in the process whose write failed");
+      (Started_since, "after a restart");
+    ]
+  in
+  let cuts =
+    [
+      (Between_letters, "between two letters");
+      (Inside_a_letter, "inside a letter");
+    ]
+  in
+  List.map
+    (fun c ->
+      Case.test ~category:[ title ] c (fun () ->
+          own_world implementations ~git_sync:false c.run))
+    (List.concat_map
+       (fun (appender, whence) ->
+         List.map
+           (fun (cut, where) ->
+             case
+               (Printf.sprintf
+                  "ends a line cut short %s before the next event, %s, and \
+                   loses no other"
+                  where whence)
+               (cut_in_a_resource cut appender))
+           cuts
+         @ [
+             case
+               (Printf.sprintf
+                  "ends a line of `__system__` cut short inside a letter \
+                   before the next event, %s, and starts again"
+                  whence)
+               (cut_in_the_system_stream appender);
+           ])
+       appenders)
+
 let tests implementations =
-  with_archivist implementations "the record, across restarts"
+  with_archivist implementations title
     [
       case "agrees with the shard table" shard_table;
       case
@@ -385,3 +571,4 @@ let tests implementations =
         held_in_a_hidden_place;
       case "keeps a clone token only as long as the process" tokened;
     ]
+  @ cut_cases implementations

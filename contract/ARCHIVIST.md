@@ -136,14 +136,19 @@ A payload key whose value is absent is not written. A command's correlation id i
 log stores facts, not routing.
 
 **Sequence numbers** count from 1 within a stream, one per event, in the order appended. After a
-restart a stream's next number follows its last event. A last line that was cut short, with no
-newline, is ended with one before the next event is appended.
+restart a stream's next number follows its last event. A write that fails, as when the disk fills,
+or that a crash interrupts, may leave a last line that was cut short, with no newline. That line is
+ended with one before the next event is appended, by the process whose write failed as by one started
+since. It is then read as any other line is. Where what is left is no event, the next event takes the
+number the cut one would have had, and what was refused may be sent again. A line that lacks its
+newline alone is an event.
 
 **Reading.** A stream is read file by file in file-number order. Blank lines are skipped. A line is
 an event when it is a JSON object with a string `type` at its top level. A line that is anything
 else is logged and skipped: it is in no view, in no replay, and its sequence number, if it carries
-one, is not counted. A read that fails for any reason but a missing file reports the path it was
-reading.
+one, is not counted. One that is not UTF-8, as a line cut inside a letter is not, is skipped the same
+way: the lines around it are read, its stream is served and appended to, and the Archivist starts. A
+read that fails for any reason but a missing file reports the path it was reading.
 
 ### The views
 
