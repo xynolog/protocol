@@ -335,15 +335,7 @@ let shown_by_what_it_made (w : A.t) =
   let update what bytes sent shown =
     A.write w uri bytes;
     ignore
-      (A.ask grace "yield:update"
-         (sent
-            (`Assoc
-               [
-                 ("resourceId", str id);
-                 ("storageUri", str uri);
-                 ("contentChecksum", str (A.sha256 bytes));
-                 ("byteSize", `Int (String.length bytes));
-               ]))
+      (A.ask grace "yield:update" (sent (new_content id uri bytes))
         : Yojson.Safe.t);
     made_with_each w id what (Some by_hand) [ shown; Some by_export; None ]
   in

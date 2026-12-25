@@ -239,17 +239,7 @@ let originated w =
   let id, stated = List.hd kept in
   let uri = "file://kept/0.md" in
   let next = "new content\n" in
-  A.write w uri next;
-  ignore
-    (A.ask ada "yield:update"
-       (`Assoc
-          [
-            ("resourceId", str id);
-            ("storageUri", str uri);
-            ("contentChecksum", str (A.sha256 next));
-            ("byteSize", `Int (String.length next));
-          ])
-      : Yojson.Safe.t);
+  renewed w ada id uri next;
   Check.equal "the descriptor's origin after new content" stated
     (Option.get (of_view id))
 
@@ -703,14 +693,7 @@ let updated w =
   A.write w uri next;
   Check.equal "the answer"
     (`Assoc [ ("resourceId", str id) ])
-    (A.ask editor "yield:update"
-       (`Assoc
-          [
-            ("resourceId", str id);
-            ("storageUri", str uri);
-            ("contentChecksum", str (A.sha256 next));
-            ("byteSize", `Int (String.length next));
-          ]));
+    (A.ask editor "yield:update" (new_content id uri next));
   let update =
     match A.stored w (Resource id) with
     | [ _; update ] -> update
@@ -791,15 +774,7 @@ let nobodys w =
   A.write w uri content;
   Check.equal "the refusal"
     (str (refusal "update-not-the-display" [ ("uri", uri) ]))
-    (str
-       (A.refused editor "yield:update"
-          (`Assoc
-             [
-               ("resourceId", str id);
-               ("storageUri", str uri);
-               ("contentChecksum", str (A.sha256 content));
-               ("byteSize", `Int (String.length content));
-             ])));
+    (str (A.refused editor "yield:update" (new_content id uri content)));
   Check.that "no stream is begun"
     (not (Sys.file_exists (A.stream_dir w (Resource id))));
   Check.that "no view is kept" (A.view w id = None)

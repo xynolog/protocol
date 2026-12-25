@@ -11,10 +11,10 @@ let v =
          directory) or `anchoredTextDir` (the anchored-text store), and its \
          path in that tree. A path's `{resourceId}` is the resource's id, \
          `{didHash}` the SHA-256 of a principal's DID, and `{uriHash}` of a \
-         storage URI, each of its UTF-8 bytes and in lowercase hex, \
-         `{contentChecksum}` a content checksum, and its `{shard}` the \
+         storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase \
+         hex, `{contentChecksum}` a content checksum, and its `{shard}` the \
          two-level shard, `<ab>/<cd>`, of the key the file is filed by (the \
-         resource id, the DID, the URI, or the checksum), as \
+         resource id, the DID, the entry's `uri`, or the checksum), as \
          definitions/tables/archivist/shard_cases.ml states the arithmetic. \
          `streams` is each kind of stream: its `name`, whose `{resourceId}` is \
          the resource's id and whose `{principalDid}` is the principal's DID, \

@@ -141,6 +141,30 @@ let an_instrument_said_since w =
     (types_of (A.stored w (Resource id)));
   made_with_each w id "the resource" None [ None ]
 
+(* Who sends it is judged before what it holds is compared. *)
+let refused_by_the_record w =
+  let ada = World.person_did w.A.world "ada" in
+  let key = Fresh.uuid () in
+  let content = "first sent by a person\n" in
+  let uri = "file://keyed/a-persons-first.md" in
+  let first = fields "A person's first" uri in
+  let id = A.recorded_id (A.upload w ~key ada first content) in
+  let before = A.recorded_resources w in
+  List.iter
+    (fun (what, sent) ->
+      holds_http_error what "upload-refused"
+        [ ("refusal", refusal ~channel:"yield:create" "uncited-worker" []) ]
+        (A.upload w ~key ~roles:(Protocol.worker_roles ()) ada sent content))
+    [
+      ("the upload sent again as a worker's that cites no job", first);
+      ("and with another name", fields "Another name" uri);
+    ];
+  Check.equal "the resources recorded" (strs before)
+    (strs (A.recorded_resources w));
+  Check.equal "the resource's events"
+    (`List [ str "yield:created" ])
+    (types_of (A.stored w (Resource id)))
+
 let another_principal w =
   let ada = World.person_did w.A.world "ada" in
   let bea = World.person_did w.A.world "bea" in
@@ -171,8 +195,7 @@ let with_a_clone_token w =
   in
   let token =
     A.string_member "token"
-      (A.ask owner "yield:clone-token-requested"
-         (`Assoc [ ("resourceId", str source) ]))
+      (A.ask owner "yield:clone-token-requested" (on source))
   in
   let key = Fresh.uuid () in
   let stated =
@@ -239,6 +262,10 @@ let tests implementations =
         other_fields_refused;
       case "is refused when it says what it was made with and the first did not"
         an_instrument_said_since;
+      case
+        "is refused as a first upload is when the record refuses who sends it, \
+         whatever else differs"
+        refused_by_the_record;
       case "from another principal is another key, and makes another resource"
         another_principal;
       case
