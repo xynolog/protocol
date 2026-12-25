@@ -9,6 +9,9 @@
    resolving with nothing; any other shape gives a value. An [events] method
    returns the schema bus/registry.json states for the channel it observes.
 
+   And each case's [answers]: a response the result of its method's request
+   carries, or null where the result carries none.
+
    And what a caller did it with: a method whose request or emit may state an
    instrument (bus/registry.json's [instrument]) takes one, last, which a
    caller may leave unsaid, and no other method sent as either does.
@@ -1422,6 +1425,58 @@ let reply_refusals ~ids ~read_json ~schema_at (registry : Tables.Bus_registry.t)
             (indexed (items (field "steps" case))))
         (indexed (items (field "cases" table)))
 
+(* What answers each case of the method at [at]: the response alone, as the
+   result channel of its request states it, or null where it states none. *)
+let answers_refusals ~ids ~codes ~schema_at ~(registry : Tables.Bus_registry.t)
+    ~fixtures ~at ~called (method_ : Tables.Client_surface.methods_item) =
+  let result =
+    match method_.via with
+    | Request { request } ->
+        List.find_map
+          (fun (o : Tables.Bus_registry.operations_item) ->
+            if o.request = request then Some o.result else None)
+          registry.operations
+    | _ -> None
+  in
+  let response channel =
+    List.find_map
+      (fun (c : Tables.Bus_registry.channels_item) ->
+        let place schema pointer : Validate.place option =
+          Some { file = Places.components ^ schema ^ ".json"; pointer }
+        in
+        match c with
+        | Schema s when s.channel = channel ->
+            place s.schema "/properties/response"
+        | Envelope e when e.channel = channel -> place e.schema ""
+        | _ -> None)
+      registry.channels
+  in
+  let answer at value =
+    match result with
+    | None -> [ refusal at (called ^ " requests nothing to be answered") ]
+    | Some channel -> (
+        match Option.bind (response channel) schema_at with
+        | None when value = `Null -> []
+        | None ->
+            [
+              refusal at
+                (Printf.sprintf "is answered on %s, which carries no response"
+                   channel);
+            ]
+        | Some schema ->
+            let value, unnamed = with_fixtures ~file fixtures at value in
+            unnamed
+            @ List.map
+                (fun (pointer, message) -> refusal pointer message)
+                (Validate.errors ids ~codes schema_at schema value at))
+  in
+  List.concat_map
+    (fun (c, (case : Tables.Client_surface.cases_item)) ->
+      Option.fold ~none:[]
+        ~some:(answer (at / "cases" / string_of_int c / "answers"))
+        case.answers)
+    (indexed method_.cases)
+
 let refusals ~ids ~read_json ~schema_at ~registry
     (surface : Tables.Client_surface.t) =
   let each f =
@@ -1456,7 +1511,6 @@ let refusals ~ids ~read_json ~schema_at ~registry
   match Option.bind (read_json file) (Decode.at_pointer "/fixtures") with
   | None -> [ refusal "" "has no fixtures" ]
   | Some fixtures ->
-      each
-        (method_refusals ~ids
-           ~codes:(Codes_rules.codes ~read_json)
-           ~schema_at ~fixtures)
+      let codes = Codes_rules.codes ~read_json in
+      each (method_refusals ~ids ~codes ~schema_at ~fixtures)
+      @ each (answers_refusals ~ids ~codes ~schema_at ~registry ~fixtures)
