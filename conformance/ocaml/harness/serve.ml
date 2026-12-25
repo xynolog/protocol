@@ -38,6 +38,9 @@ type answer =
   | Partly of reply * int
       (** The head, stating the whole body's length, and that many of its bytes;
           then nothing, until the client ends the connection. *)
+  | Slowly of reply * float
+      (** As [Reply], but with its body in three parts, each this many seconds
+          after the one before. *)
 
 type t = { port : int; origin : string; stop : unit -> unit }
 
@@ -73,13 +76,16 @@ let head status headers =
     ~headers:(Http.Header.of_list headers)
     ()
 
-let write_reply oc ~keep_alive (reply : reply) =
+(* The headers of [reply] and its body's length, which every answer that is
+   no stream states. *)
+let framed (reply : reply) =
+  reply.headers
+  @ [ ("content-length", string_of_int (String.length reply.body)) ]
+
+let write_reply oc ~keep_alive reply =
   let headers =
-    reply.headers
-    @ [
-        ("content-length", string_of_int (String.length reply.body));
-        ("connection", if keep_alive then "keep-alive" else "close");
-      ]
+    framed reply
+    @ [ ("connection", if keep_alive then "keep-alive" else "close") ]
   in
   Response_io.write ~flush:true
     (fun writer -> Response_io.write_body writer reply.body)
@@ -155,15 +161,23 @@ let connection handler flow _peer =
                 raise Drop)
         | Dropped -> raise Drop
         | Partly (reply, sent) ->
-            let headers =
-              reply.headers
-              @ [ ("content-length", string_of_int (String.length reply.body)) ]
-            in
-            Response_io.write_header (head reply.status headers) oc;
+            Response_io.write_header (head reply.status (framed reply)) oc;
             Eio.Buf_write.string oc (String.sub reply.body 0 sent);
             Eio.Buf_write.flush oc;
             ignore (until_gone ic : [ `Gone | `Spoke ]);
-            raise Drop)
+            asked.abandoned <- true;
+            raise Drop
+        | Slowly (reply, pause) ->
+            Response_io.write_header (head reply.status (framed reply)) oc;
+            let cut part = String.length reply.body * part / 3 in
+            List.iter
+              (fun part ->
+                if part > 0 then Run.sleep pause;
+                Eio.Buf_write.string oc
+                  (String.sub reply.body (cut part) (cut (part + 1) - cut part));
+                Eio.Buf_write.flush oc)
+              [ 0; 1; 2 ];
+            again ())
   in
   next ()
 

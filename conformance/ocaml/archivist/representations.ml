@@ -760,6 +760,11 @@ let served w =
   answers "with no checksum" png picture;
   answers "the display's checksum" ~checksum:(A.sha256 picture) png picture;
   answers "the source's checksum" ~checksum:(A.sha256 strokes) drawing strokes;
+  Byte_range.holds "a range of the source" ~media_type:drawing ~bytes:strokes
+    (Part (1, 3))
+    (A.content w ~checksum:(A.sha256 strokes)
+       ~headers:[ ("range", "bytes=1-3") ]
+       id);
   List.iter
     (fun (what, checksum) ->
       holds_http_error what "content-no-checksum"
@@ -812,6 +817,25 @@ let updated w =
          held (stated ~format:png ~rel:"display" uri) next; held source strokes;
        ])
     (representations w id)
+
+(* Who joins ranges names them by a checksum, so as to join no others. *)
+let range_of_one_content w =
+  let id, uri, _ = sketch w "range-of-one-content" in
+  let range_of bytes =
+    A.content w ~checksum:(A.sha256 bytes)
+      ~headers:[ ("range", "bytes=1-3") ]
+      id
+  in
+  let served what bytes =
+    Byte_range.holds what ~media_type:png ~bytes (Part (1, 3)) (range_of bytes)
+  in
+  served "a range of its content" picture;
+  let next = picture ^ ", drawn again" in
+  drawn_again w (A.person w "editor") id uri next;
+  holds_http_error "a range of the content it had" "content-no-checksum"
+    [ ("id", id); ("checksum", A.sha256 picture) ]
+    (range_of picture);
+  served "a range of its new content" next
 
 let updated_by_another_spelling w =
   let id, uri, _ = sketch w "updated-by-another-spelling" in
@@ -1761,6 +1785,10 @@ let tests implementations =
         "keeps its bytes when the display is given new content, and is no new \
          content of the resource's"
         updated;
+      case
+        "that is the display, once given new content, is no longer named by \
+         the checksum of the old, for a range either"
+        range_of_one_content;
       case
         "that is the display is given new content at its place, however the \
          command's URI spells it"

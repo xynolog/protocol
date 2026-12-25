@@ -247,25 +247,146 @@ let scoped w =
        ~matches:(fun e -> Protocol.at e [ "resourceId" ] = Some (str id))
        "mark:archived")
 
-let served w =
-  let content = "\x89PNG\r\n\x1a\n\x00\xff\x10" in
+(* A film of [bytes], and the check of each read of it that [cases] make. *)
+let filmed w name bytes =
+  let media_type = "video/mp4" in
   let id =
     A.created w
       (World.person_did w.A.world "ada")
-      [
-        ("name", "Pixels");
-        ("storageUri", "file://images/pixels.png");
-        ("format", "image/png");
-      ]
-      content
+      (("format", media_type) :: fields name ("file://films/" ^ name ^ ".mp4"))
+      bytes
   in
-  let reply =
-    A.http w ~route:"/resources/{id}/content" "GET"
+  fun (why, headers, answer) ->
+    Byte_range.holds why ~media_type ~bytes answer (A.content w ~headers id)
+
+let ranged w = List.iter (filmed w "ranged" Byte_range.bytes) Byte_range.cases
+
+let ranged_at_once w =
+  Eio.Fiber.List.iter
+    (filmed w "ranged-at-once" (Lazy.force Byte_range.large))
+    Byte_range.large_cases
+
+(* A read of the whole of a file this large takes many times readSeconds, so
+   a range of its end is answered in time only by a read that begins there.
+   On the disk it takes the room of what is written of it, and no more. No
+   command is sent meanwhile: one that stores or stages the file would read
+   it whole. Nor is an answer held past a mebibyte, since a service that
+   ignores the range sends the file. *)
+let far_into_a_file (w : A.t) =
+  let media_type = "video/mp4" in
+  let uri = "file://films/far-into-a-file.mp4" in
+  let id =
+    A.created w
+      (World.person_did w.world "ada")
+      (("format", media_type) :: fields "Far into a file" uri)
+      "a film\n"
+  in
+  let length = 1 lsl 40 in
+  let past_32_bits = "past 32 bits" and at_the_end = "the end" in
+  let parts =
+    [
+      ((1 lsl 32) + 5, past_32_bits);
+      (length - String.length at_the_end, at_the_end);
+    ]
+  in
+  let file = Unix.openfile (A.content_path w uri) [ O_WRONLY ] 0 in
+  Fun.protect
+    ~finally:(fun () -> Unix.close file)
+    (fun () ->
+      Unix.ftruncate file length;
+      List.iter
+        (fun (first, part) ->
+          ignore (Unix.lseek file first SEEK_SET : int);
+          Check.equal "what was written of the file"
+            (`Int (String.length part))
+            (`Int (Unix.write_substring file part 0 (String.length part))))
+        parts);
+  let within = float_of_int (Protocol.document_limit Archivist "readSeconds") in
+  let holds range ~first part =
+    match
+      Eio.Time.with_timeout (Run.clock ()) within (fun () ->
+          Ok (A.content w ~at_most:(1 lsl 20) ~headers:[ ("range", range) ] id))
+    with
+    | Ok reply -> Byte_range.is_part range ~media_type ~length ~first part reply
+    | Error `Timeout ->
+        failwith (Printf.sprintf "%s: not answered within %g s" range within)
+  in
+  List.iter
+    (fun (first, part) ->
+      holds
+        (Printf.sprintf "bytes=%d-%d" first (first + String.length part - 1))
+        ~first part)
+    parts;
+  holds
+    (Printf.sprintf "bytes=-%d" (String.length at_the_end))
+    ~first:(length - String.length at_the_end)
+    at_the_end
+
+let edited w =
+  let uri = "file://docs/edited.md" and media_type = "text/markdown" in
+  let id =
+    A.created w
+      (World.person_did w.A.world "ada")
+      (("format", media_type) :: fields "Edited" uri)
+      "ten bytes\n"
+  in
+  List.iter
+    (fun (bytes, reads) ->
+      A.write w uri bytes;
+      List.iter
+        (fun (headers, answer) ->
+          Byte_range.holds
+            (Printf.sprintf "%S, %s" bytes
+               (String.concat ""
+                  (List.map (fun (name, value) -> name ^ ": " ^ value) headers)))
+            ~media_type ~bytes answer (A.content w ~headers id))
+        reads)
+    [
+      ( "fourteen bytes",
+        [
+          ([], Byte_range.Whole);
+          ([ ("range", "bytes=10-") ], Part (10, 13));
+          ([ ("range", "bytes=14-") ], Not_satisfiable);
+        ] );
+      ( "five\n",
+        [
+          ([], Whole);
+          ([ ("range", "bytes=-3") ], Part (2, 4));
+          ([ ("range", "bytes=5-9") ], Not_satisfiable);
+        ] );
+      ( "",
+        [
+          ([], Whole);
+          ([ ("range", "bytes=0-") ], Whole);
+          ([ ("range", "bytes=-5") ], Whole);
+        ] );
+    ]
+
+let refused_whole w =
+  let uri = "file://docs/refused-whole.md" in
+  let id =
+    A.created w
+      (World.person_did w.A.world "ada")
+      (fields "Refused whole" uri)
+      "short\n"
+  in
+  let headers = [ ("range", "bytes=5000-") ] in
+  let nowhere = String.make 32 'e' and other = A.sha256 "other bytes" in
+  holds_http_error "a resource it does not hold" "content-no-resource"
+    [ ("id", nowhere) ]
+    (A.content w ~headers nowhere);
+  holds_http_error "a checksum no representation has" "content-no-checksum"
+    [ ("id", id); ("checksum", other) ]
+    (A.content w ~headers ~checksum:other id);
+  let anonymous =
+    A.http w ~anonymous:true ~headers ~route:"/resources/{id}/content" "GET"
       (A.resource_path id "/content")
   in
-  Check.equal "its status" (`Int 200) (`Int reply.status);
-  Check.equal "its content type" (str "image/png") (header reply "content-type");
-  Check.that "its bytes are those stored" (reply.text = content)
+  Check.equal "no token" (`Int (messages ()).unauthorized.status)
+    (`Int anonymous.status);
+  Sys.remove (A.content_path w uri);
+  holds_http_error "a file that is not there" "content-read-failed" []
+    (A.content w ~headers id)
 
 let not_held w =
   let id = "0123456789abcdef0123456789abcdef" in
@@ -881,7 +1002,22 @@ let tests implementations =
         "publishes each event to its resource's scope too, with the id a \
          stream resumes from"
         scoped;
-      case "serves the content it stored, as the media type recorded" served;
+      case
+        "serves the content it stored, as the media type recorded, and a range \
+         of it: the whole for what is no one range, and a 416 for one it holds \
+         no byte of"
+        ranged;
+      case
+        "serves ranges of a large file, asked for at once, each of them whole"
+        ranged_at_once;
+      case
+        "serves a file as it now is in the working tree, its length and its \
+         ranges, whatever was recorded"
+        edited;
+      case
+        "refuses a range of what it cannot serve whole, though it would hold \
+         no byte of the range"
+        refused_whole;
       case
         "answers 404 for content and for a description of a resource it does \
          not hold"
@@ -924,6 +1060,13 @@ let tests implementations =
       case "files every stream, view and index entry where the shard table says"
         filed;
     ]
+  @ with_archivist implementations ~git_sync:false "a file of 1 TiB"
+      [
+        case
+          "is read from where a range of it begins, past 32 bits and at its \
+           end, and no further than the range"
+          far_into_a_file;
+      ]
   @ with_archivist implementations "the facts"
       [
         case
