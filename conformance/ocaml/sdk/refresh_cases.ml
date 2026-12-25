@@ -355,14 +355,14 @@ let held () =
         asked "browse:conversations-requested" (Some (`Assoc [])) conversations;
       ]
       conversations;
-    of_conversation "talk" "conversation" read_conversation "c1"
-      (conversation "c1");
-    of_conversation "otherTalk" "conversation" read_conversation "c2"
-      (conversation "c2");
-    of_conversation "ran" "conversationRun" read_run "c1" ~run:"run-1"
-      (conversation_run "c1" "run-1");
-    of_conversation "alsoRan" "conversationRun" read_run "c1" ~run:"run-2"
-      (conversation_run "c1" "run-2");
+    of_conversation "talk" "conversation" read_conversation "talk1"
+      (conversation "talk1");
+    of_conversation "otherTalk" "conversation" read_conversation "talk2"
+      (conversation "talk2");
+    of_conversation "ran" "conversationRun" read_run "talk1" ~run:"run-1"
+      (conversation_run "talk1" "run-1");
+    of_conversation "alsoRan" "conversationRun" read_run "talk1" ~run:"run-2"
+      (conversation_run "talk1" "run-2");
     unkeyed "list" "resources"
       [ ("query", `String "resources") ]
       [ asked "browse:resources-requested" (Some (`Assoc [])) list ]
@@ -467,13 +467,14 @@ let recorded_of_conversation channel payload =
           [
             ( "id",
               `Assoc
-                [ ("$join", `List [ `String "evt-"; var "c1"; `String "-1" ]) ]
-            );
+                [
+                  ("$join", `List [ `String "evt-"; var "talk1"; `String "-1" ]);
+                ] );
             ("type", `String channel);
             ("timestamp", recorded_at);
             ("userId", `String "did:web:example.org:users:ada");
             ("version", `Int 1);
-            ("payload", `Assoc (("conversationId", var "c1") :: payload));
+            ("payload", `Assoc (("conversationId", var "talk1") :: payload));
             ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
           ] );
     ]
@@ -501,7 +502,7 @@ let refetched row holding =
           if
             key.query = query
             && (reach = Some Refresh.Held
-               || List.mem key.of_ [ None; Some "r1"; Some "c1" ]
+               || List.mem key.of_ [ None; Some "r1"; Some "talk1" ]
                   && List.mem key.run [ None; Some "run-1" ])
           then key.asks
           else [])

@@ -364,7 +364,8 @@ list, the same keys. Five operators:
   [`definitions/tables/json/number_cases.ml`](../../definitions/tables/json/number_cases.ml) and
   holds the client to writing its `written`.
 
-The suite binds these before a case begins:
+The suite binds these before a case begins, and a case takes none of these
+names for a value of its own:
 
 | Name | Value |
 |---|---|
@@ -374,7 +375,7 @@ The suite binds these before a case begins:
 | `participantRoles` | the roles its token carries, which the gateway stamps on what it emits (`_roles`) |
 | `r1`, `r2`, `r3` | three resource ids no other case uses, in name order |
 | `a1`, `a2` | two annotation ids no other case uses |
-| `c1`, `c2` | two conversation ids no other case uses |
+| `talk1`, `talk2` | two conversation ids no other case uses |
 | `resourceScopedChannels` | the channels a resource's scope carries, from the registry |
 
 `open` is given the proxy as its `baseUrl`, and `token` when the step names
