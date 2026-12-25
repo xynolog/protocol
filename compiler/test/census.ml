@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 392
+let classified_on_the_model = 421
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -348,6 +348,29 @@ let shape_case index change =
           };
       })
 
+let read_fragment index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        annotations_media_fragment_cases =
+          {
+            t.annotations_media_fragment_cases with
+            read = nth index change t.annotations_media_fragment_cases.read;
+          };
+      })
+
+let written_fragment index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        annotations_media_fragment_cases =
+          {
+            t.annotations_media_fragment_cases with
+            written =
+              nth index change t.annotations_media_fragment_cases.written;
+          };
+      })
+
 let reply_bounds change =
   tables (fun (t : Tables.t) ->
       {
@@ -680,12 +703,12 @@ let () =
      defaulted parameters, and sends 3 at /options/depth, not \
      option-defaults.json's 2 (/defaults/2)";
   refuses ~why:"has a client send what it was not given" "client/surface.json"
-    (method_case 1 15 0 (fun c ->
+    (method_case 1 18 0 (fun c ->
          {
            c with
            sends = members (fun m -> m @ [ ("extra", `Bool true) ]) c.sends;
          }))
-    "/namespaces/1/methods/15/cases/0/sends/extra: is neither an argument nor \
+    "/namespaces/1/methods/18/cases/0/sends/extra: is neither an argument nor \
      a default of option-defaults.json";
   refuses ~why:"defaults a parameter its method does not take"
     "client/option-defaults.json"
@@ -1897,6 +1920,42 @@ let () =
       | Shape_accepted c -> Shape_accepted { c with schema = "Nowhere" }
       | Shape_refused _ -> failwith "the first shape case is refused"))
     "/cases/0/schema: Nowhere names no schema file";
+  refuses ~why:"has a span of a recording end otherwise than its value"
+    "annotations/media-fragment-cases.json"
+    (read_fragment 0 (fun c ->
+         { c with found = Some { start = 10.; end_ = Some 21.; region = None } }))
+    "/read/0: is 10 to 20 by Media Fragments URI 1.0, where the case says 10 \
+     to 21";
+  refuses ~why:"has a moment of a recording found"
+    "annotations/media-fragment-cases.json"
+    (read_fragment 0 (fun c -> { c with fragment = "t=10,10" }))
+    "/read/0: is nothing by Media Fragments URI 1.0, where the case says 10 to \
+     20";
+  refuses ~why:"has the first of two spans of a recording count"
+    "annotations/media-fragment-cases.json"
+    (read_fragment 0 (fun c -> { c with fragment = "t=10,20&t=1,2" }))
+    "/read/0: is 1 to 2 by Media Fragments URI 1.0, where the case says 10 to \
+     20";
+  refuses ~why:"has a rectangle of a video's picture unread"
+    "annotations/media-fragment-cases.json"
+    (read_fragment 0 (fun c -> { c with fragment = "t=10,20&xywh=1,2,3,4" }))
+    "/read/0: is 10 to 20 in 1,2,3,4 pixels by Media Fragments URI 1.0, where \
+     the case says 10 to 20";
+  refuses ~why:"has a span written with a zero at a fraction's end"
+    "annotations/media-fragment-cases.json"
+    (written_fragment 2 (fun c -> { c with fragment = Some "t=12.50,17" }))
+    "/written/2: is t=12.5,17 by the table's comment, where the case says \
+     t=12.50,17";
+  refuses ~why:"has half a millisecond go down"
+    "annotations/media-fragment-cases.json"
+    (written_fragment 7 (fun c -> { c with fragment = Some "t=0.062,0.187" }))
+    "/written/7: is t=0.063,0.188 by the table's comment, where the case says \
+     t=0.062,0.187";
+  refuses ~why:"has a moment written as a span"
+    "annotations/media-fragment-cases.json"
+    (written_fragment 10 (fun c -> { c with fragment = Some "t=10,10" }))
+    "/written/10: is nothing by the table's comment, where the case says \
+     t=10,10";
   refuses ~why:"names a schema by its path"
     "components/schemas/JobCancelRequest.json"
     (schema "components/schemas/JobCancelRequest.json"
@@ -2699,14 +2758,36 @@ let () =
          }))
     "/namespaces/5/methods/0/cases/1/args/options/limmit: is a member the \
      schema does not state";
+  refuses ~why:"answers a request with a payload in place of its response"
+    "client/surface.json"
+    (method_case 0 1 0 (fun c ->
+         {
+           c with
+           answers =
+             Some (`Assoc [ ("response", `Assoc [ ("changed", `Bool true) ]) ]);
+         }))
+    "/namespaces/0/methods/1/cases/0/answers: lacks changed";
+  refuses ~why:"answers a request with no response where its result has one"
+    "client/surface.json"
+    (method_case 0 1 0 (fun c -> { c with answers = Some `Null }))
+    "/namespaces/0/methods/1/cases/0/answers: is null, which is no object";
+  refuses ~why:"answers a request with a response its result does not carry"
+    "client/surface.json"
+    (method_case 2 2 0 (fun c -> { c with answers = Some (`Assoc []) }))
+    "/namespaces/2/methods/2/cases/0/answers: is answered on mark:archive-ok, \
+     which carries no response";
+  refuses ~why:"answers a call that requests nothing" "client/surface.json"
+    (method_case 7 1 0 (fun c -> { c with answers = Some `Null }))
+    "/namespaces/7/methods/1/cases/0/answers: beckon.click requests nothing to \
+     be answered";
   refuses ~why:"gives an argument below its scalar's minimum"
     "client/surface.json"
-    (method_case 6 2 1 (fun c ->
+    (method_case 6 5 1 (fun c ->
          {
            c with
            args = update [ "stallDeadlineMs" ] (fun _ -> `Int (-1)) c.args;
          }))
-    "/namespaces/6/methods/2/cases/1/args/stallDeadlineMs: is less than 0";
+    "/namespaces/6/methods/5/cases/1/args/stallDeadlineMs: is less than 0";
   refuses ~why:"has a fixture name itself through another"
     "client/state-units.json"
     (tables (fun (t : Tables.t) ->
@@ -2855,7 +2936,7 @@ let () =
     "/namespaces/8/methods/6/parameters/1: names jobId, which job.status takes \
      already";
   refuses ~why:"has a signal return a value" "client/surface.json"
-    (method_ 1 17 (fun (m : Surface.methods_item) ->
+    (method_ 1 20 (fun (m : Surface.methods_item) ->
          {
            m with
            returns =
@@ -2866,12 +2947,12 @@ let () =
                       {
                         Decode.target = id "ResourceId.json";
                         file = "client/surface.json";
-                        pointer = "/namespaces/1/methods/17/returns";
+                        pointer = "/namespaces/1/methods/20/returns";
                       };
                     type_arguments = None;
                   });
          }))
-    "/namespaces/1/methods/17/returns: is a value, and browse.click is a \
+    "/namespaces/1/methods/20/returns: is a value, and browse.click is a \
      signal, whose shape says all it gives: it returns null";
   refuses ~why:"has a count return a value" "client/surface.json"
     (method_ 7 0 (fun (m : Surface.methods_item) ->
@@ -4467,12 +4548,12 @@ let () =
          {
            t with
            spans =
-             nth 12
+             nth 13
                (fun (s : Tables.Service_telemetry_telemetry.spans_item) ->
                  { s with attributes = nth 0 drop_last_value s.attributes })
                t.spans;
          }))
-    "/spans/12/attributes/0/values: lists inference.provider values \
+    "/spans/13/attributes/0/values: lists inference.provider values \
      [\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\"], \
      not InferenceProvider's \
      [\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]";
@@ -5112,6 +5193,245 @@ let () =
     (timing_row 26 (fun r -> { r with member = Some "JobPollOptions.everyMs" }))
     "/timing/26/member: jobPollTimeoutMs is overridden where jobPollMs is: \
      JobPollOptions.everyMs";
+  (* The streams of the record: what the registry says of an event's, the
+     layout of each kind, and everything that names one. *)
+  let place event =
+    match
+      List.find_index
+        (function
+          | Tables.Bus_registry.Stored_event e -> e.event = event | _ -> false)
+        spec.tables.bus_registry.channels
+    with
+    | Some i -> Printf.sprintf "/channels/%d/stream" i
+    | None -> failwith ("no recorded event " ^ event)
+  in
+  let streams change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          bus_registry =
+            {
+              t.bus_registry with
+              channels =
+                List.map
+                  (function
+                    | Tables.Bus_registry.Stored_event e ->
+                        Tables.Bus_registry.Stored_event
+                          { e with stream = change e.event e.stream }
+                    | channel -> channel)
+                  t.bus_registry.channels;
+            };
+        })
+  in
+  let named_by event member =
+    streams (fun e (s : Tables.Bus_registry.stream) ->
+        if e = event then { s with named_by = member } else s)
+  in
+  refuses ~why:"names an event's stream by a member the event lacks"
+    "bus/registry.json"
+    (named_by "principal:profiled" (Some "/payload/did"))
+    (place "principal:profiled"
+   ^ "/namedBy: names no member that every principal:profiled has");
+  refuses ~why:"names another stream than a resource's by a resource's id"
+    "bus/registry.json"
+    (named_by "principal:profiled" (Some "/resourceId"))
+    (place "principal:profiled"
+   ^ "/namedBy: is /resourceId, which an event has only in a resource's stream"
+    );
+  refuses ~why:"names a resource's stream by another member" "bus/registry.json"
+    (named_by "mark:added" (Some "/userId"))
+    (place "mark:added"
+   ^ "/namedBy: is /userId, and a resource's stream is named by its events' \
+      /resourceId");
+  refuses ~why:"says which one of a kind the record has one stream of"
+    "bus/registry.json"
+    (named_by "frame:entity-type-added" (Some "/userId"))
+    (place "frame:entity-type-added"
+    ^ "/namedBy: says which one, and the record has one stream of the kind \
+       vocabulary (archivist/layout.json)");
+  refuses ~why:"does not say which one of a kind of many" "bus/registry.json"
+    (named_by "principal:profiled" None)
+    (place "principal:profiled"
+   ^ ": has no namedBy, and the record has many streams of the kind principal \
+      (archivist/layout.json)");
+  refuses ~why:"keeps a kind of stream no event is in" "archivist/layout.json"
+    (streams (fun _ (s : Tables.Bus_registry.stream) ->
+         match s.kind with
+         | Vocabulary -> { kind = Principal; named_by = Some "/userId" }
+         | _ -> s))
+    "/streams/vocabulary: is a stream no event of bus/registry.json is in";
+  refuses ~why:"has a kind of stream it keeps nowhere" "archivist/layout.json"
+    (schema "bus/BusRegistry.json"
+       (property "channels" (fun channels ->
+            let nested change (layer : Schema.schema) =
+              {
+                layer with
+                items =
+                  some "items"
+                    (keywords (fun item ->
+                         {
+                           item with
+                           one_of =
+                             some "oneOf" (nth 2 (keywords change)) item.one_of;
+                         }))
+                    layer.items;
+              }
+            in
+            nested
+              (property "stream"
+                 (property "kind" (fun kind ->
+                      {
+                        kind with
+                        enum =
+                          some "enum"
+                            (fun kinds ->
+                              kinds @ [ Schema.String_literal "dream" ])
+                            kind.enum;
+                      })))
+              channels)))
+    "/streams: has no dream, a kind of stream an event may be in \
+     (bus/BusRegistry.json)";
+  refuses ~why:"names a stream by what is no kind of id" "archivist/layout.json"
+    (tables (fun (t : Tables.t) ->
+         let layout = t.archivist_layout in
+         let principal = layout.streams.principal in
+         {
+           t with
+           archivist_layout =
+             {
+               layout with
+               streams =
+                 {
+                   layout.streams with
+                   principal =
+                     { principal with name = "principals/{principalName}" };
+                 };
+             };
+         }))
+    "/streams/principal/name: has a {principalName} in it, and PrincipalName \
+     is no kind of id of identifiers/kinds.json";
+  let stream_name = "archivist/ArchivistStreamName.json" in
+  let pattern =
+    match List.assoc stream_name spec.schemas with
+    | Schema.Schema { pattern = Some pattern; _ } -> pattern
+    | _ -> failwith "a stream's name has no pattern"
+  in
+  refuses ~why:"takes a stream's name the layout does not give" stream_name
+    (schema stream_name (fun s -> { s with pattern = Some "^\\S+$" }))
+    ("/pattern: is not the names archivist/layout.json gives the streams, each \
+      id by its own pattern: " ^ pattern);
+  let archivist_paths change (spec : Spec.t) =
+    {
+      spec with
+      archivist = { spec.archivist with paths = change spec.archivist.paths };
+    }
+  in
+  refuses ~why:"cannot read a kind of stream" "archivist/openapi.json"
+    (archivist_paths (rekey ~from:"/events/vocabulary" ~onto:"/events/words"))
+    "/paths: has no /events/vocabulary, where a stream archivist/layout.json \
+     names is read";
+  refuses ~why:"reads a stream the layout does not name"
+    "archivist/openapi.json"
+    (archivist_paths (fun paths ->
+         paths @ [ ("/events/dreams", List.assoc "/events/vocabulary" paths) ]))
+    "/paths/~1events~1dreams: reads no stream archivist/layout.json names";
+  let link_cases change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          identifiers_link_cases =
+            {
+              t.identifiers_link_cases with
+              links = change t.identifiers_link_cases.links;
+            };
+        })
+  in
+  let of_the_vocabulary (link : Tables.Identifiers_link_cases.links_item) =
+    link.names = Vocabulary
+  in
+  refuses ~why:"links to what a stream is of by another name than the stream's"
+    "identifiers/link-cases.json"
+    (link_cases
+       (List.map (fun link ->
+            if of_the_vocabulary link then
+              {
+                link with
+                link = "xyno:did:web:example.org/words";
+                knowledge_base = "did:web:example.org";
+              }
+            else link)))
+    (Printf.sprintf
+       "/links/%d/link: is not the link archivist/layout.json makes of what it \
+        names: xyno:did:web:example.org/vocabulary"
+       (Option.get
+          (List.find_index of_the_vocabulary
+             spec.tables.identifiers_link_cases.links)));
+  refuses ~why:"states no link to what a kind of stream is of"
+    "identifiers/link-cases.json"
+    (link_cases (List.filter (fun link -> not (of_the_vocabulary link))))
+    "/links: has none of the kind vocabulary, which archivist/layout.json \
+     names the streams of";
+  let folded change =
+    tables (fun (t : Tables.t) ->
+        { t with weaver_folded = change t.weaver_folded })
+  in
+  refuses ~why:"has the Weaver fold an event of a stream it does not follow"
+    "weaver/folded.json"
+    (folded (fun f ->
+         { f with events = nth 0 (fun _ -> "principal:profiled") f.events }))
+    "/events/0: principal:profiled is in a stream of the kind principal, which \
+     /follows does not name";
+  refuses ~why:"has the Weaver follow streams with nothing to fold"
+    "weaver/folded.json"
+    (folded (fun f -> { f with follows = f.follows @ [ Vocabulary ] }))
+    "/follows/2: names vocabulary, and no event of /events is in a stream of \
+     that kind";
+  refuses ~why:"has the Smelter apply an event of a stream it does not follow"
+    "smelter/applied.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           smelter_applied =
+             {
+               t.smelter_applied with
+               events =
+                 nth 0
+                   (fun _ -> "frame:tag-schema-added")
+                   t.smelter_applied.events;
+             };
+         }))
+    "/events/0: frame:tag-schema-added is in a stream of the kind vocabulary, \
+     which /follows does not name";
+  let follow_case index change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          follower_follow_cases =
+            {
+              t.follower_follow_cases with
+              cases = nth index change t.follower_follow_cases.cases;
+            };
+        })
+  in
+  refuses ~why:"gives a follower a log with another kind's event in it"
+    "follower/follow-cases.json"
+    (follow_case 0 (fun case ->
+         { case with record = [ ("vocabulary", [ "mark:added" ]) ] }))
+    "/cases/0/record/vocabulary/0: mark:added is no event of a stream of the \
+     kind vocabulary";
+  refuses ~why:"records an event in another kind's log"
+    "follower/follow-cases.json"
+    (follow_case 0 (fun case ->
+         {
+           case with
+           steps =
+             [
+               Record
+                 { record = { log = "resources/r1"; type_ = "smelt:settled" } };
+             ];
+         }))
+    "/cases/0/steps/0/record/type: smelt:settled is no event of a stream of \
+     the kind resource";
   if !asserted_on_the_model <> classified_on_the_model then (
     Printf.eprintf
       "The census asserts %d refusals on the model, and %d cases are \
@@ -5145,11 +5465,11 @@ let () =
      provider, model, failure or log row nothing states, that says twice or \
      not at all what came of it, whose askings its waits do not part, that \
      states a date and not which, whose most wait is less than its least, or \
-     that is counted as no generation is, a shape case its schema disagrees \
-     with, a server URL its variables disagree with, a malformed or ambiguous \
-     path, a path parameter undeclared or unnamed, a parameter or an \
-     operationId twice, a response keyed by no status, an operation without \
-     the 2xx or the 4xx it owes, a timing overridden where nothing is or where \
-     another is, an integer with no maximum or one past 2^53 - 1, or a \
-     protocol fact left to the code; and it reads each value as the type its \
-     schema states"
+     that is counted as no generation is, a span of a recording read or \
+     written otherwise than its rule, a shape case its schema disagrees with, \
+     a server URL its variables disagree with, a malformed or ambiguous path, \
+     a path parameter undeclared or unnamed, a parameter or an operationId \
+     twice, a response keyed by no status, an operation without the 2xx or the \
+     4xx it owes, a timing overridden where nothing is or where another is, an \
+     integer with no maximum or one past 2^53 - 1, or a protocol fact left to \
+     the code; and it reads each value as the type its schema states"

@@ -5,9 +5,8 @@ let v =
   Author.case Places.Worker "commit-refused"
     {
       about =
-        "a commit the record refuses fails with the record's reason; nothing \
-         is asked, since the record has answered, and the job's failure states \
-         no observation";
+        "a commit the record refuses fails with the record's reason, and is \
+         not sent again, since the record has answered";
       source = "contract/WORKER-CONTRACT.md § Committing annotations";
       planes = None;
       tier = None;
@@ -156,8 +155,6 @@ let v =
                        ( "global",
                          `List
                            [
-                             `String "browse:annotation-failed";
-                             `String "browse:annotation-result";
                              `String "job:cancel-requested";
                              `String "job:claim-failed";
                              `String "job:claimed";

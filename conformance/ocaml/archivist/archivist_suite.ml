@@ -15,6 +15,7 @@ let suite : Xynolog_conformance.Suite.t =
             Boot.tests;
             Browse.tests;
             Clone.tests;
+            Conversations.tests;
             Environment.tests;
             Events.tests;
             Fixture.tests;
@@ -26,5 +27,6 @@ let suite : Xynolog_conformance.Suite.t =
             Representations.tests;
             Resources.tests;
             Staging.tests;
+            Vocabulary.tests;
           ]);
   }

@@ -11,7 +11,7 @@ If you only want to *use* the protocol from a script, you don't need this doc �
 
 The authority is the bus registry, written in **[`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml)**; [`sdk/typescript/core/src/bus-protocol.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/bus-protocol.ts) (the `EventMap` type and `CHANNEL_SCHEMAS` map) and the Go and Rust equivalents are GENERATED from it — see "The registry is the authority" below. This doc is the prose explanation; the registry is the truth.
 
-## What rides the bus, and the six things that deliberately do not
+## What rides the bus, and what deliberately does not
 
 **The bus mediates subsystem messaging.** A request between two Xynolog processes is a channel, a
 payload and an envelope — not an HTTP call. That is what makes a subsystem relocatable: the
@@ -22,16 +22,19 @@ more; a reader refuses one that carries more, and tells the readers its channel 
 its place
 ([TRANSPORT-CONTRACT.md § The transport](./TRANSPORT-CONTRACT.md#the-transport)).
 
-Six things are deliberately not on the bus. They are the whole list; a seventh is a design change,
+Nine things are deliberately not on the bus. They are the whole list; a tenth is a design change,
 not an oversight.
 
 | path | what | why not the bus |
 |---|---|---|
 | `POST /resources` and `POST /resources/:id/representations` (on the Archivist) | an upload: the bytes, and the resource, or the representation of one, they are recorded as | Bytes ride HTTP, never the bus. Streaming an arbitrarily large body as a frame is the wrong shape; and the Archivist, which writes the tree, records them in the same call, so the gateway makes no request of its own. |
+| `PUT /conversations/:conversationId/turns/:turnId` and `POST /conversations/given` (on the Archivist) | an upload of a conversation's: a message with the turn it is, and a text a model is given | Same: bytes, and what they are recorded as, in one call. A turn whose message is a resource already there is a command, `yield:add-turn`. |
 | `GET /resources/:id/content` | byte reads from the Archivist, of a resource's display or of the representation a `checksum` names | Same. |
 | `GET /resources/:id/jsonld` | a resource's linked-data description, for an HTTP client following a content response's `Link: rel="describedby"` | A client dereferencing a link speaks HTTP. `browse:resource-requested` remains the bus-side read for everyone else. |
 | `GET /resources/:id/anchored-text` | a resource's anchored text: the text read out of its content, with where each run of it is on a page | It is as large as the document it was read from, and an emit's body is limited in size. It is content, and content rides HTTP. |
-| `GET /events/:resourceId?fromSequence=N` | the `Last-Event-ID` replay behind `/bus/subscribe` | A bulk backlog read at connection setup, not an event. Bounded to one resource from one sequence, one customer. `browse:events-requested` remains the bus-side read for ordinary queries — the duplication is accepted and narrow. |
+| `GET /resources/:id/annotations` | a resource's annotations | They grow without a bound, as the document they are on does. `browse:annotation-requested` remains the bus-side read of one. |
+| `GET /conversations/:conversationId` and `GET /conversations/:conversationId/runs/:runId` | a conversation's turns and runs, and one run with each tool it called | A conversation grows without a bound, and what a tool returned is as large as the tool made it. `browse:conversations-requested` remains the bus-side read of the list. |
+| `GET /events`, and `GET /events/…` for one log from one sequence | the record read by position: the `Last-Event-ID` replay behind `/bus/subscribe`, and what a follower of the record catches up from | A bulk backlog read, not an event. `browse:events-requested` remains the bus-side read for ordinary queries — the duplication is accepted and narrow. |
 | `GET /api/users/me` | a principal asking who the gateway names it | Bootstrapping an identity must not depend on the thing the identity is for. |
 
 **Outside this rule by nature**, not exceptions to it: the trusted issuer (token endpoint, admin
@@ -48,8 +51,8 @@ Every channel is `verb:action` or `verb:action-state`. The prefix is one of the 
 
 | Prefix | Examples | Purpose |
 |---|---|---|
-| `yield:` | `yield:create`, `yield:created`, `yield:create-ok` | Writing: resources coming in, by upload, generation or cloning |
-| `mark:` | `mark:create-request`, `mark:added`, `mark:create-ok` | Writing: annotations, and a resource's own facts |
+| `yield:` | `yield:create`, `yield:created`, `yield:create-ok` | Writing: resources coming in, by upload, generation or cloning; and turns joining a conversation |
+| `mark:` | `mark:create-request`, `mark:added`, `mark:create-ok` | Writing: annotations, a resource's own facts, and a conversation's name |
 | `bind:` | `bind:update-body`, `bind:body-updated` | Writing: what a reference refers to |
 | `frame:` | `frame:add-entity-type`, `frame:entity-type-added` | Writing: the vocabulary (entity types and tag schemas) |
 | `browse:` | `browse:resource-requested`, `browse:click` | Reading: the record; and viewer navigation |
@@ -57,6 +60,7 @@ Every channel is `verb:action` or `verb:action-state`. The prefix is one of the 
 | `gather:` | `gather:requested`, `gather:complete`, `gather:referenced-by-requested` | Reading: assembled context, and what refers to a resource |
 | `beckon:` | `beckon:focus`, `beckon:sparkle` | Directing attention |
 | `job:` | `job:create`, `job:report-progress`, `job:complete` | Delegated work ([JOBS.md](JOBS.md)) |
+| `conversation:` | `conversation:start-run`, `conversation:run-started`, `conversation:tools-called` | A model run over a conversation: what it was given, the tools it called, and how it ended |
 | `principal:`, `session:` | `principal:profiled`, `session:joined` | What a principal is called; who is connected |
 | `smelt:`, `weave:` | `smelt:settled`, `weave:applied` | The vector and graph projections reporting what they have applied |
 | `bus:` | `bus:resume-gap` | The stream itself |
@@ -211,7 +215,7 @@ A channel reaches clients in one of two **disjoint** delivery disciplines:
 - **Global fan-out** — forwarded to every connected client, which filters by `correlationId` (correlation replies like `match:search-results`) or just reacts (KB-global events like `frame:entity-type-added`). This is the *bridged* set (see [Fan-in](#fan-in-sse-bridging)).
 - **Resource-scoped** — delivered only to clients that have *joined* a resource's scope via `subscribeToResource(id)`. Publishers emit on a scoped bus (`eventBus.scope(resourceId)`); the HTTP transport carries each subscription as a `{scope, channels, lastEventId?}` entry in the `POST /bus/subscribe` matrix, and scoped SSE frames are tagged with their originating scope. One connection holds many resource scopes at once — distinct resources compose. On the client, subscribing to a resource's `browse.*` live queries attaches a ref-counted scope that auto-detaches on the last unsubscribe — *freshness follows observation*.
 
-Which discipline a channel has is declared, not computed: the registry gives each such channel an `audience` of `everyone` or `scoped`, and the two generated lists (`BRIDGED_BROADCASTS` and `RESOURCE_SCOPED_CHANNELS`, in [bridged-channels.ts](https://github.com/xynolog/sdk/tree/main/typescript/core/src/bridged-channels.ts)) are those declarations. The scoped channels are the events of the record that concern one resource: annotations, a resource's own facts, its renditions, and its jobs. A scoped channel is always a stored event: [sdk's generator](https://github.com/xynolog/sdk/tree/main/codegen/lib/bus/registry.ml) refuses one that is not. The events of the record that concern the whole knowledge base (`frame:entity-type-added`, `yield:created` and their siblings) go to everyone.
+Which discipline a channel has is declared, not computed: the registry gives each such channel an `audience` of `everyone` or `scoped`, and the two generated lists (`BRIDGED_BROADCASTS` and `RESOURCE_SCOPED_CHANNELS`, in [bridged-channels.ts](https://github.com/xynolog/sdk/tree/main/typescript/core/src/bridged-channels.ts)) are those declarations. The scoped channels are the events of the record that concern one resource: annotations, a resource's own facts, its renditions, and its jobs. A scoped channel is always a stored event: [sdk's generator](https://github.com/xynolog/sdk/tree/main/codegen/lib/bus/registry.ml) refuses one that is not. The events of the record that concern the whole knowledge base (`frame:entity-type-added`, `yield:created` and their siblings) go to everyone, and so do a conversation's turns, its names and its runs' starts and ends: a list of conversations shows every one of them. A conversation has no scope of its own. What a run called, and what it was told, go to the services that name those channels, and a client reads them with the run.
 
 **A channel has one audience.** A channel delivered on both the global subscription and a scoped one would arrive twice, with different ids, and be duplicated on the client's bus. One declaration per channel makes that unrepresentable, and an invariant test (`BRIDGED_CHANNELS ∩ RESOURCE_SCOPED_CHANNELS === ∅`) backstops it.
 
@@ -226,7 +230,7 @@ The rule, by event kind:
 | Command (one handler) | **No** | No fan-out to narrow. Handler subscribes by channel name; that's sufficient. |
 | Correlation-ID response (e.g. `mark:create-ok`) | **No** | Caller filters by `correlationId`. Scope adds nothing and would require the emitter to know which resource the caller is on. |
 | Resource-bound broadcast (persisted domain events, actor progress meant for all viewers) | **Yes** | Many viewers, only some care. Scope narrows fan-out to viewers of that resource. |
-| System-wide broadcast (`frame:entity-type-added`, `beckon:*`) | **No** | Concerns everyone — not about a specific resource. |
+| System-wide broadcast (`frame:entity-type-added`, `yield:turn-added`, `beckon:*`) | **No** | Concerns everyone — not about a specific resource. |
 
 ## Persistence: the system of record
 
@@ -300,8 +304,8 @@ Six operations, all logged at transport-contract choke points (not in the SDK's 
 | `EMIT` | `HttpTransport.emit()`, gateway `/bus/emit` route |
 | `RECV` | HttpTransport SSE-side fan-in |
 | `SSE` | Gateway `Connection::deliver` in `gateway/src/routes/stream.rs` |
-| `PUT` | `HttpContentTransport.putBinary()`, whose line has the new resource's `name`, and `putRepresentation()`, whose line has the `resourceId` it adds to and the file's `rel`. Each has `sizeBytes` only when each of the upload's ByteSources states its length: all of them together. The gateway writes none for an upload |
-| `GET` | `HttpContentTransport.getBinary()`, `getBinaryStream()`, `getResourceGraph()` and `getAnchoredText()`; and, for a read of bytes, the matching gateway route. A read of bytes has `checksum` when it names one, and `range`, its `Range` as it came, when it carries one |
+| `PUT` | `HttpContentTransport.putBinary()`, whose line has the new resource's `name`, `putRepresentation()`, whose line has the `resourceId` it adds to and the file's `rel`, `putMessage()`, whose line has the `conversationId`, the `turnId` and the message's `name`, and `putGivenText()`, whose line has its `madeAs`. Each has `sizeBytes` only when each of the upload's ByteSources states its length: all of them together. The gateway writes none for an upload |
+| `GET` | `HttpContentTransport.getBinary()`, `getBinaryStream()`, `getResourceGraph()`, `getAnchoredText()`, `getConversation()` and `getConversationRun()`; and, for a read of bytes, the matching gateway route. A read of bytes has `checksum` when it names one, and `range`, its `Range` as it came, when it carries one |
 | `LINGER` | HttpTransport SSE-side fan-in, after a frame's `RECV`, when the connection it came on is one a handoff retired and is still read for `lingerMs` ([TRANSPORT-HTTP.md § Abort discipline](./TRANSPORT-HTTP.md#abort-discipline)): the channel, and `delivered on superseded connection` in place of the parts and the payload |
 
 The full capture API and per-test fixture are in **[../../images/e2e/docs/bus-logging.md](https://github.com/xynolog/images/tree/main/e2e/docs/bus-logging.md)**.
@@ -450,7 +454,7 @@ generator writes from the registry.
 
 The compile-time discipline is strict by design. A new channel requires changes in two places (the registry and the OpenAPI schema), plus an SDK method to call it:
 
-1. **The registry** ([`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml)) — add the channel with its payload: a `shape` (`schema`, `envelope`, `storedEvent`, `void` or `empty`) and the OpenAPI schema it names (`schema`, or `payload` for a stored event — one that mutates an annotation also takes `"enriched": true`, and one that belongs to no resource `"system": true`), and its `validate` entry: the schema the `/bus/emit` route enforces, or `null` for non-validated. Then run `make generate` in this repository, which prints the registry, and `make generate` in the sdk repository, whose generator writes every SDK's bus files from the registry, the `EventMap` and `CHANNEL_SCHEMAS` entries among them. The generated `satisfies Record<EventName, ...>` clause still fails the typecheck if the two maps disagree, and the [registry's schema](../definitions/schemas/bus/bus_registry.ml), which this repository's compiler holds the registry to, refuses a payload stated any other way. A channel that writes, or whose payload names its emitter, goes in the registry's `instrument` too, unless nobody may emit it: in `takes`, and its schema then has the member (`Instrument.on_command`), or in `takesNone` under the reason.
+1. **The registry** ([`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml)) — add the channel with its payload: a `shape` (`schema`, `envelope`, `storedEvent`, `void` or `empty`) and the OpenAPI schema it names (`schema`, or `payload` for a stored event — one that mutates an annotation also takes `"enriched": true`, and each says its `stream`: what the stream it is recorded in is of, and the member of the event that says which one), and its `validate` entry: the schema the `/bus/emit` route enforces, or `null` for non-validated. Then run `make generate` in this repository, which prints the registry, and `make generate` in the sdk repository, whose generator writes every SDK's bus files from the registry, the `EventMap` and `CHANNEL_SCHEMAS` entries among them. The generated `satisfies Record<EventName, ...>` clause still fails the typecheck if the two maps disagree, and the [registry's schema](../definitions/schemas/bus/bus_registry.ml), which this repository's compiler holds the registry to, refuses a payload stated any other way. A channel that writes, or whose payload names its emitter, goes in the registry's `instrument` too, unless nobody may emit it: in `takes`, and its schema then has the member (`Instrument.on_command`), or in `takesNone` under the reason.
 2. **The routing**, for SSE delivery: a request/reply operation is declared as an `operations` entry in the **registry** (generated into `BUS_OPERATIONS`) (which *derives* its reply channels into `BRIDGED_CHANNELS`); a non-request/reply broadcast that should reach every client is declared **`audience: everyone`** in the registry (and one that should reach only viewers of a resource, `audience: scoped`). You never hand-edit `BRIDGED_CHANNELS` — replies are derived, and broadcasts are registry data. Each list has its own completeness check, an equality test pins the derived bridged set, and [sdk's generator](https://github.com/xynolog/sdk/tree/main/codegen/lib/bus/registry.ml) refuses a broadcast entry that is really an operation's reply.
 
 Then for the OpenAPI schema:

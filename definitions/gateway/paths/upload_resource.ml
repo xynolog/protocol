@@ -140,10 +140,11 @@ let v =
                   Inline
                     {
                       description =
-                        "A `representation` part's `storageUri` is where \
-                         another file is, where a resource holds one that is \
-                         gone, or where another of this upload is to be. \
-                         Nothing is stored or recorded. Final.";
+                        "The upload's `storageUri`, or a `representation` \
+                         part's, is where another file is, where a resource \
+                         holds one that is gone, or where another of this \
+                         upload is to be. Nothing is stored or recorded. \
+                         Final.";
                       headers = None;
                       content =
                         Some

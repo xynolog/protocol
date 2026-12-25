@@ -210,6 +210,12 @@ let lists ~roles (reg : R.t) =
             "%S has audience scoped and is no stored event: a resource's scope \
              carries the events of its record"
             channel
+      | Some "scoped", Stored_event { stream = { kind; _ }; _ }
+        when kind <> Resource ->
+          refuse at
+            "%S has audience scoped and is in no resource's stream: a \
+             resource's scope carries the events of its record"
+            channel
       | _ -> ())
     (indexed reg.channels);
   (* Whether emitting a request or a command changes the knowledge base is

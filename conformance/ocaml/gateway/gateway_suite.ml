@@ -15,6 +15,7 @@ let suite : Xynolog_conformance.Suite.t =
             Outage.tests;
             Capacity.tests;
             Content.tests;
+            Conversations.tests;
             Stream.tests;
             Boot.tests;
             Bounds.tests;

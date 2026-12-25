@@ -16,6 +16,8 @@ let node kind : Schema.resource =
   | "resource" -> nodes.resource
   | "annotation" -> nodes.annotation
   | "entityType" -> nodes.entity_type
+  | "conversation" -> nodes.conversation
+  | "turn" -> nodes.turn
   | other ->
       failwith
         ("definitions/tables/graph/schema.ml names no kind of node " ^ other)
@@ -208,6 +210,77 @@ let entity_type_counts t =
           (lookup "resource" "entityTypes"))
        [])
 
+(* A conversation the graph holds, or None: as
+   definitions/tables/graph/store_cases.ml's `conversationRead` answers it,
+   each set in the order of its ids. *)
+let conversation t id =
+  let r = relationships () in
+  let whole = pattern ~var:"c" ~by:(key "conversation", "id") "conversation" in
+  let parameters = [ ("id", id) ] in
+  match
+    asked t ("MATCH " ^ whole ^ " RETURN properties(c) AS row") parameters
+  with
+  | [] -> None
+  | [ [ begun ] ] ->
+      let conversation_id, created =
+        Graph_codec.read_conversation (row "row" begun)
+      in
+      let turn = function
+        | [ said; prior; message ] ->
+            let of_, turn_id = Graph_codec.read_turn (row "row" said) in
+            let after =
+              match prior with
+              | `Null -> []
+              | prior ->
+                  let held_in, prior_id =
+                    Graph_codec.read_turn (row "prior" prior)
+                  in
+                  if held_in <> id then
+                    failwith
+                      (Printf.sprintf "a turn of %s comes after one of %s" id
+                         held_in);
+                  [ ("priorTurnId", `String prior_id) ]
+            in
+            if of_ <> id then
+              failwith (Printf.sprintf "a turn of %s is part of %s" of_ id);
+            `Assoc
+              ([ ("turnId", `String turn_id) ]
+              @ after
+              @ [ ("resourceId", message) ])
+        | _ -> failwith "the graph answered a turn with other columns"
+      in
+      let turns =
+        asked t
+          (Printf.sprintf
+             "MATCH %s, %s OPTIONAL MATCH %s RETURN properties(t) AS row, \
+              properties(p) AS prior, d.%s AS message"
+             (related r.part_of
+                ("turn", pattern ~var:"t" "turn")
+                ("conversation", whole))
+             (related r.has_message ("turn", "(t)")
+                ("resource", pattern ~var:"d" "resource"))
+             (related r.comes_after ("turn", "(t)")
+                ("turn", pattern ~var:"p" "turn"))
+             (key "resource"))
+          parameters
+      and given =
+        asked t
+          (Printf.sprintf "MATCH %s RETURN d.%s AS text"
+             (related r.was_given ("conversation", whole)
+                ("resource", pattern ~var:"d" "resource"))
+             (key "resource"))
+          parameters
+      in
+      Some
+        (`Assoc
+           [
+             ("conversationId", `String conversation_id);
+             ("created", `String created);
+             ("turns", `List (List.sort compare (List.map turn turns)));
+             ("given", `List (List.sort compare (List.concat given)));
+           ])
+  | _ -> failwith ("the graph holds more than one conversation " ^ id)
+
 (* ── What a case does behind a Weaver's back ─────────────────────────── *)
 
 (* Empty the graph: every node, and with it every relationship. *)
@@ -220,5 +293,15 @@ let lose t annotation_id =
     ~parameters:[ ("id", `String annotation_id) ]
     (Printf.sprintf "MATCH %s DETACH DELETE a"
        (pattern ~var:"a" ~by:(key "annotation", "id") "annotation"))
+
+(* Take one conversation out of the graph, its turns with it. *)
+let lose_conversation t id =
+  Neo4j.run t
+    ~parameters:[ ("id", `String id) ]
+    (Printf.sprintf "MATCH %s DETACH DELETE t, c"
+       (related (relationships ()).part_of
+          ("turn", pattern ~var:"t" "turn")
+          ( "conversation",
+            pattern ~var:"c" ~by:(key "conversation", "id") "conversation" )))
 
 let close = Neo4j.close

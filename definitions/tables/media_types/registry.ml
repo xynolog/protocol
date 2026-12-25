@@ -12,30 +12,31 @@ let v =
          is membership: every row is storable, nameable and uploadable. The \
          capabilities say what more there is. `render` is the viewer a reader \
          mounts (`none`: metadata and a download). `anchoring` is the \
-         annotation model: character-offset text selectors, or spatial \
-         geometry. `textSource` is where a type's text comes from: decoded \
-         from its own bytes, derived by reading them (`pdf-text-layer`), or \
-         nowhere. `authorable` types are offered where a person writes a \
-         resource, and a clone keeps its source's type only when it is one. \
-         `generatable` types are ones the generation worker can produce. \
-         `application/pdf` is one because the worker compiles Typst the model \
-         writes. Every row whose `render` and `anchoring` are `none` is \
-         stored, named and downloadable and nothing more: a deliberate \
-         admission, promoted by editing its row. `extension` is the one a \
-         stored name takes, with its dot. ROW ORDER MATTERS: two types that \
-         share an extension (.xml, .yaml, .js, .ts, .webm) resolve, from the \
-         extension, to the first row that states it. The video rows are before \
-         the audio rows so that .webm is video. `extensionAliases` are other \
-         spellings of an extension a file may carry, each with the extension a \
-         row states that it is read as. The rules read from this table (which \
-         format a clone takes, the name content is stored under) are held in \
-         every SDK by definitions/tables/media_types/cases.ml. \
+         annotation model: character-offset text selectors, spatial geometry, \
+         or a media fragment, which is a span of a recording's time. \
+         `textSource` is where a type's text comes from: decoded from its own \
+         bytes, derived by reading them (`pdf-text-layer`), or nowhere. \
+         `authorable` types are offered where a person writes a resource, and \
+         a clone keeps its source's type only when it is one. `generatable` \
+         types are ones the generation worker can produce. `application/pdf` \
+         is one because the worker compiles Typst the model writes. Every row \
+         whose `render` and `anchoring` are `none` is stored, named and \
+         downloadable and nothing more: a deliberate admission, promoted by \
+         editing its row. `extension` is the one a stored name takes, with its \
+         dot. ROW ORDER MATTERS: two types that share an extension (.xml, \
+         .yaml, .js, .ts, .webm) resolve, from the extension, to the first row \
+         that states it. The video rows are before the audio rows so that \
+         .webm is video. `extensionAliases` are other spellings of an \
+         extension a file may carry, each with the extension a row states that \
+         it is read as. The rules read from this table (which format a clone \
+         takes, the file name a title makes) are held in every SDK by \
+         definitions/tables/media_types/cases.ml. \
          `application/vnd.apple.drawing` is Xynolog's own name for what Apple \
          calls `com.apple.drawing`, a drawing's Apple Pencil strokes: neither \
          Apple nor IANA names a media type for it. If one does, the row takes \
          that name.";
-      render = [ "text"; "image"; "pdf"; "none" ];
-      anchoring = [ "text-selector"; "spatial"; "none" ];
+      render = [ "text"; "image"; "pdf"; "audio"; "video"; "none" ];
+      anchoring = [ "text-selector"; "spatial"; "media-fragment"; "none" ];
       text_source = [ "decode"; "pdf-text-layer"; "none" ];
       extension_aliases =
         [
@@ -581,8 +582,8 @@ let v =
             media_type = "video/mp4";
             extension = ".mp4";
             label = "MP4 video";
-            render = "none";
-            anchoring = "none";
+            render = "video";
+            anchoring = "media-fragment";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -592,8 +593,8 @@ let v =
             media_type = "video/mpeg";
             extension = ".mpeg";
             label = "MPEG video";
-            render = "none";
-            anchoring = "none";
+            render = "video";
+            anchoring = "media-fragment";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -603,8 +604,8 @@ let v =
             media_type = "video/webm";
             extension = ".webm";
             label = "WebM video";
-            render = "none";
-            anchoring = "none";
+            render = "video";
+            anchoring = "media-fragment";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -614,8 +615,8 @@ let v =
             media_type = "video/ogg";
             extension = ".ogv";
             label = "Ogg video";
-            render = "none";
-            anchoring = "none";
+            render = "video";
+            anchoring = "media-fragment";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -625,8 +626,8 @@ let v =
             media_type = "video/quicktime";
             extension = ".mov";
             label = "QuickTime video";
-            render = "none";
-            anchoring = "none";
+            render = "video";
+            anchoring = "media-fragment";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -636,8 +637,8 @@ let v =
             media_type = "video/x-msvideo";
             extension = ".avi";
             label = "AVI video";
-            render = "none";
-            anchoring = "none";
+            render = "video";
+            anchoring = "media-fragment";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -647,8 +648,8 @@ let v =
             media_type = "audio/mpeg";
             extension = ".mp3";
             label = "MP3 audio";
-            render = "none";
-            anchoring = "none";
+            render = "audio";
+            anchoring = "media-fragment";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -658,8 +659,8 @@ let v =
             media_type = "audio/wav";
             extension = ".wav";
             label = "WAV audio";
-            render = "none";
-            anchoring = "none";
+            render = "audio";
+            anchoring = "media-fragment";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -669,8 +670,8 @@ let v =
             media_type = "audio/ogg";
             extension = ".ogg";
             label = "Ogg audio";
-            render = "none";
-            anchoring = "none";
+            render = "audio";
+            anchoring = "media-fragment";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -680,8 +681,8 @@ let v =
             media_type = "audio/webm";
             extension = ".webm";
             label = "WebM audio";
-            render = "none";
-            anchoring = "none";
+            render = "audio";
+            anchoring = "media-fragment";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -691,8 +692,8 @@ let v =
             media_type = "audio/aac";
             extension = ".aac";
             label = "AAC audio";
-            render = "none";
-            anchoring = "none";
+            render = "audio";
+            anchoring = "media-fragment";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -702,8 +703,8 @@ let v =
             media_type = "audio/flac";
             extension = ".flac";
             label = "FLAC audio";
-            render = "none";
-            anchoring = "none";
+            render = "audio";
+            anchoring = "media-fragment";
             text_source = "none";
             authorable = false;
             uploadable = true;

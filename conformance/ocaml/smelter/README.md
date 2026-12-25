@@ -134,7 +134,9 @@ case about what happens while the reconcile runs starts the Smelter to
   content given to an archived resource, which has no point for it until it
   is unarchived; an annotation
   added and removed, one that quotes nothing, and one made on an archived
-  resource; entity types rewritten with nothing embedded; an image and a
+  resource; a message of a conversation, indexed as any resource is, and
+  nothing of the conversation's own stream; entity types rewritten with
+  nothing embedded; an image and a
   blank text skipped, by reason, and logged; and that bytes it cannot read,
   or text it cannot get vectors for, change nothing and stop nothing.
 - **Given a PDF** ([`pdf.ml`](pdf.ml)): that a PDF with text of its own is

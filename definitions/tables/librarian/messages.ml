@@ -434,5 +434,19 @@ let v =
             fields = [ ("resourceId", "{resourceId}") ];
             carries = [];
           };
+          {
+            name = "conversations-untitled";
+            level = Warn;
+            situation =
+              "What a page's conversations are called could not be read from \
+               the Archivist, so that their entries state no title \
+               (LIBRARIAN.md § What refers to a resource): `{resourceId}` is \
+               the resource they refer to. `error` says why.";
+            message =
+              "Conversation titles unread: a page's conversations are answered \
+               without";
+            fields = [ ("resourceId", "{resourceId}") ];
+            carries = [ "error" ];
+          };
         ];
     }

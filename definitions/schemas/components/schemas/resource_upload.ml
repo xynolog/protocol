@@ -50,7 +50,9 @@ let v =
                  "Where the content lives (file://... for local). Required — \
                   the client names the location; the server does not derive \
                   one. No part of its path begins with a `.`, unless it is `.` \
-                  alone."
+                  alone. No other file is there, and no resource holds one \
+                  there, by whatever name of the place, though the file be \
+                  gone."
                ~type_:[ String ] () );
            ( "language",
              Author.schema ~description:"ISO 639-1 language code"

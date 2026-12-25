@@ -14,18 +14,23 @@ let completed_as verb event =
   of_type "job:completed" event
   && Check.at event [ "payload"; "jobType" ] = str verb
 
-(* A resource, and a job on it assigned to [worker] for [requester], as the
-   dispatcher records a claim. *)
-let assigned ?(job_type = "mark") w (worker : A.client) (requester : A.client) =
-  let id =
-    A.created w requester.did
-      [
-        ("name", "Worked on");
-        ("storageUri", Printf.sprintf "file://jobs/%s.md" (Fresh.uuid ()));
-      ]
-      text
+let to_work_on w (owner : A.client) =
+  A.created w owner.did
+    [
+      ("name", "Worked on");
+      ("storageUri", Printf.sprintf "file://jobs/%s.md" (Fresh.uuid ()));
+    ]
+    text
+
+(* The job [job_id] on [id] assigned to [worker] for [requester], as the
+   dispatcher records a claim: the first, or, for a retry, one more. *)
+let assign ?(job_type = "mark") w (worker : A.client) (requester : A.client) id
+    job_id =
+  let assignments () =
+    List.length
+      (List.filter (of_type "job:assigned") (A.stored w (Resource id)))
   in
-  let job_id = Fresh.job_id () in
+  let before = assignments () in
   A.emit (A.sidecar w "dispatcher") "job:assign"
     (`Assoc
        [
@@ -35,7 +40,14 @@ let assigned ?(job_type = "mark") w (worker : A.client) (requester : A.client) =
          ("holder", str worker.did);
          ("requester", str requester.did);
        ]);
-  recorded w id "the assignment to be recorded" (of_type "job:assigned");
+  Run.eventually "the assignment to be recorded" 10.0 (fun () ->
+      if assignments () > before then Some () else None)
+
+(* A resource, and a job on it assigned to [worker] for [requester]. *)
+let assigned ?job_type w worker requester =
+  let id = to_work_on w requester in
+  let job_id = Fresh.job_id () in
+  assign ?job_type w worker requester id job_id;
   (id, job_id)
 
 (* An upload as [worker], holding its roles, as the gateway sends one on. *)
@@ -53,7 +65,13 @@ let job_frame id job_id job_type members =
 let attributed (requester : A.client) (worker : A.client) =
   attributed (person requester.did) (software worker.did)
 
-let marks_added w id = List.filter (of_type "mark:added") (A.stored w id)
+(* The first event of a type in a resource's stream, once it is there. *)
+let recorded_event w id what kind =
+  recorded w (Resource id) what (of_type kind);
+  List.find (of_type kind) (A.stored w (Resource id))
+
+let marks_added w id =
+  List.filter (of_type "mark:added") (A.stored w (Resource id))
 
 let lifecycle w =
   let worker = A.worker w "lifecycle" in
@@ -63,7 +81,7 @@ let lifecycle w =
   (* Each is recorded before the next is sent: the channels are not ordered
      against each other. *)
   A.emit worker "job:start" (job_frame id job_id "mark" []);
-  recorded w id "the start" (of_type "job:started");
+  recorded w (Resource id) "the start" (of_type "job:started");
   A.emit worker "job:fail"
     (job_frame id job_id "mark"
        [
@@ -72,14 +90,14 @@ let lifecycle w =
          ("failureClass", str "transient");
          ("willRetry", `Bool true);
        ]);
-  recorded w id "the failure" (of_type "job:failed");
+  recorded w (Resource id) "the failure" (of_type "job:failed");
   let result =
     `Assoc [ ("found", `Int 2); ("persisted", `Int 1); ("errors", `Int 1) ]
   in
   A.emit worker "job:complete"
     (job_frame id job_id "mark" [ ("attempt", `Int 2); ("result", result) ]);
-  recorded w id "the completion" (of_type "job:completed");
-  let events = List.tl (A.stored w id) in
+  recorded w (Resource id) "the completion" (of_type "job:completed");
+  let events = List.tl (A.stored w (Resource id)) in
   Check.equal "the events"
     (numbered_as
        [
@@ -175,8 +193,8 @@ let conclusions w =
     (job_frame id swept "yield"
        ([ ("outcome", str "failed"); ("requester", str requester.did) ]
        @ failure));
-  recorded w id "the sweep's failure" (of_type "job:failed");
-  let events = List.tl (A.stored w id) in
+  recorded w (Resource id) "the sweep's failure" (of_type "job:failed");
+  let events = List.tl (A.stored w (Resource id)) in
   Check.equal "the events"
     (numbered_as
        [
@@ -233,7 +251,7 @@ let completions w id =
   `List
     (List.map
        (fun e -> Check.at e [ "payload" ])
-       (List.filter (of_type "job:completed") (A.stored w id)))
+       (List.filter (of_type "job:completed") (A.stored w (Resource id))))
 
 (* Frames of one channel are recorded in the order they arrive, so once the
    job's own completion is stored, the one sent before it has been handled. *)
@@ -242,11 +260,11 @@ let other_verb (verb, own, other_verb, others) w =
   let requester = A.person w "requester" in
   let id, job_id = assigned ~job_type:verb w worker requester in
   A.emit worker "job:start" (job_frame id job_id verb []);
-  recorded w id "the start" (of_type "job:started");
+  recorded w (Resource id) "the start" (of_type "job:started");
   A.emit worker "job:complete"
     (job_frame id job_id other_verb [ ("result", others) ]);
   A.emit worker "job:complete" (job_frame id job_id verb [ ("result", own) ]);
-  recorded w id "the job's own completion" (completed_as verb);
+  recorded w (Resource id) "the job's own completion" (completed_as verb);
   Check.equal "the completions"
     (`List [ completion job_id verb own ])
     (completions w id);
@@ -264,6 +282,32 @@ let other_verb (verb, own, other_verb, others) w =
       if said () <> [] then Some () else None);
   Check.equal "the lines saying so" (`Int 1) (`Int (List.length (said ())))
 
+(* What workers of earlier releases say, beside what the schemas name, of how
+   their commits were established. *)
+let old_evidence w =
+  let worker = A.worker w "older" in
+  let requester = A.person w "requester" in
+  let id, job_id = assigned w worker requester in
+  let durability = ("durability", str "probe-confirmed") in
+  A.emit worker "job:fail"
+    (job_frame id job_id "mark"
+       [ ("error", str "the model was unavailable"); durability ]);
+  let failed = recorded_event w id "the failure" "job:failed" in
+  A.emit worker "job:complete"
+    (job_frame id job_id "mark" [ ("result", counts); durability ]);
+  let completed = recorded_event w id "the completion" "job:completed" in
+  Check.equal "the failure"
+    (`Assoc
+       [
+         ("jobId", str job_id);
+         ("jobType", str "mark");
+         ("error", str "the model was unavailable");
+       ])
+    (Check.at failed [ "payload" ]);
+  Check.equal "the completion"
+    (completion job_id "mark" counts)
+    (Check.at completed [ "payload" ])
+
 let unassigned_start w =
   let worker = A.worker w "unassigned" in
   let requester = A.person w "requester" in
@@ -277,18 +321,18 @@ let unassigned_start w =
   in
   let job_id = Fresh.job_id () in
   A.emit worker "job:start" (job_frame id job_id "mark" []);
-  recorded w id "the start" (of_type "job:started");
+  recorded w (Resource id) "the start" (of_type "job:started");
   A.emit worker "job:complete"
     (job_frame id job_id "yield" [ ("result", made) ]);
   A.emit worker "job:complete"
     (job_frame id job_id "mark" [ ("result", counts) ]);
-  recorded w id "the job's own completion" (completed_as "mark");
+  recorded w (Resource id) "the job's own completion" (completed_as "mark");
   Check.equal "the completions' verbs"
     (`List [ str "mark" ])
     (`List
        (List.map
           (fun e -> Check.at e [ "payload"; "jobType" ])
-          (List.filter (of_type "job:completed") (A.stored w id))))
+          (List.filter (of_type "job:completed") (A.stored w (Resource id)))))
 
 let unheard_of w =
   let worker = A.worker w "unheard-of" in
@@ -299,7 +343,7 @@ let unheard_of w =
   let job_id = Fresh.job_id () in
   A.emit worker "job:complete"
     (job_frame id job_id "yield" [ ("result", made) ]);
-  recorded w id "the completion" (of_type "job:completed");
+  recorded w (Resource id) "the completion" (of_type "job:completed");
   Check.equal "the completions"
     (`List [ completion job_id "yield" made ])
     (completions w id)
@@ -349,7 +393,7 @@ let refused_writes w =
   let other = A.worker w "another" in
   let requester = A.person w "requester" in
   let id, job_id = assigned w worker requester in
-  let before = List.length (A.stored w id) in
+  let before = List.length (A.stored w (Resource id)) in
   let refusal = refusal ~channel:"mark:commit" in
   Check.equal "the refusal of a write citing no job"
     (str (refusal "uncited-worker" []))
@@ -375,7 +419,7 @@ let refused_writes w =
           [ ("member", "generator"); ("annotationId", id_of named) ]))
     (str (A.refused worker "mark:commit" (commit ~job_id id [ named ])));
   Check.equal "the stream's length" (`Int before)
-    (`Int (List.length (A.stored w id)))
+    (`Int (List.length (A.stored w (Resource id))))
 
 let generated_attributed w =
   let worker = A.worker w "writer" in
@@ -397,7 +441,7 @@ let generated_attributed w =
          ]
          content)
   in
-  let created = List.hd (A.stored w generated) in
+  let created = List.hd (A.stored w (Resource generated)) in
   Check.matching "the generated resource's record"
     [ ("type", str "yield:created"); ("userId", str worker.did) ]
     created;
@@ -475,6 +519,109 @@ let annotations_on_made w =
         (Check.at event [ "payload"; "annotation" ]))
     recorded
 
+let delete (c : A.client) id annotation_id =
+  ignore
+    (A.ask c "mark:delete"
+       (`Assoc [ ("resourceId", str id); ("annotationId", str annotation_id) ])
+      : Yojson.Safe.t)
+
+(* [batch], committed by [worker] under [job_id], and answered as a whole. *)
+let commits (worker : A.client) ~job_id id batch =
+  Check.equal "the commit"
+    (`Assoc
+       [ ("persisted", `Int (List.length batch)); ("annotationIds", ids batch) ])
+    (A.ask worker "mark:commit" (commit ~job_id id batch))
+
+(* What the resource's stream says of annotations, in order: each added and
+   each removed, by its id. *)
+let added_and_removed w id =
+  `List
+    (List.filter_map
+       (fun e ->
+         if of_type "mark:added" e then
+           Some
+             (`List
+                [ str "added"; Check.at e [ "payload"; "annotation"; "id" ] ])
+         else if of_type "mark:removed" e then
+           Some
+             (`List [ str "removed"; Check.at e [ "payload"; "annotationId" ] ])
+         else None)
+       (A.stored w (Resource id)))
+
+let added a = `List [ str "added"; str (id_of a) ]
+let removed a = `List [ str "removed"; str (id_of a) ]
+
+let holds w id annotations =
+  Check.equal "the annotations it holds" (ids annotations)
+    (ids (Check.list (view w id) [ "annotations"; "annotations" ]))
+
+(* A batch sent again, and one a retry makes, which is assigned again. *)
+let deleted_since w =
+  let worker = A.worker w "again" in
+  let requester = A.person w "requester" in
+  let id, job_id = assigned w worker requester in
+  let deleted = whole id "worker" and kept = whole id "marks" in
+  commits worker ~job_id id [ deleted; kept ];
+  delete requester id (id_of deleted);
+  commits worker ~job_id id [ deleted; kept ];
+  assign w worker requester id job_id;
+  (* A removal of what was never there is no deletion of it. *)
+  let late = whole id "reads" in
+  delete requester id (id_of late);
+  commits worker ~job_id id [ deleted; kept; late ];
+  Check.equal "what its stream says"
+    (`List
+       [ added deleted; added kept; removed deleted; removed late; added late ])
+    (added_and_removed w id);
+  holds w id [ kept; late ]
+
+let deleted_from_made w =
+  let worker = A.worker w "again-on-made" in
+  let requester = A.person w "requester" in
+  let id, job_id = assigned ~job_type:"yield" w worker requester in
+  let generated = made_under w worker ~name:"Made" ~prefix:"made" id job_id in
+  let deleted = whole generated "worker" and kept = whole generated "marks" in
+  commits worker ~job_id generated [ deleted; kept ];
+  delete requester generated (id_of deleted);
+  commits worker ~job_id generated [ deleted; kept ];
+  Check.equal "what its stream says"
+    (`List [ added deleted; added kept; removed deleted ])
+    (added_and_removed w generated);
+  holds w generated [ kept ]
+
+(* Neither annotation is the job's own: somebody recorded both before it. *)
+let deleted_before w =
+  let worker = A.worker w "afresh" in
+  let requester = A.person w "requester" in
+  (* Another job was assigned on it first: only this job's own assignment
+     counts. *)
+  let id, _ = assigned w worker requester in
+  let before = whole id "worker" and since = whole id "marks" in
+  let sent = [ before; since ] in
+  ignore (A.ask requester "mark:commit" (commit id sent) : Yojson.Safe.t);
+  delete requester id (id_of before);
+  let job_id = Fresh.job_id () in
+  assign w worker requester id job_id;
+  (* Removed again, it was not there to be removed. *)
+  delete requester id (id_of before);
+  delete requester id (id_of since);
+  commits worker ~job_id id sent;
+  Check.equal "what its stream says"
+    (`List
+       [
+         added before;
+         added since;
+         removed before;
+         removed before;
+         removed since;
+         added before;
+       ])
+    (added_and_removed w id);
+  holds w id [ before ];
+  (* A commit that cites no job brings back what it names. *)
+  ignore (A.ask requester "mark:commit" (commit id sent) : Yojson.Safe.t);
+  holds w id [ before; since ]
+
 let trespass w =
   let worker = A.worker w "trespasser" in
   let other = A.worker w "bystander" in
@@ -536,6 +683,10 @@ let tests implementations =
          "has the ends the dispatcher concludes itself recorded as the facts \
           they are: a cancellation as job:cancelled, the sweep's as job:failed"
          conclusions;
+       case
+         "is recorded as failed or completed when its worker states a member \
+          no schema names, and that member is not"
+         old_evidence;
      ]
     @ List.map
         (fun (what, verb, own, other, others) ->
@@ -584,6 +735,17 @@ let tests implementations =
           "attributes a worker's annotations on the resource its job made to \
            whoever the job was assigned for"
           annotations_on_made;
+        case
+          "does not bring back what somebody deleted while it ran, when its \
+           worker sends a batch again or is assigned it again"
+          deleted_since;
+        case
+          "does not bring back what somebody deleted from the resource it made"
+          deleted_from_made;
+        case
+          "records an annotation somebody deleted before it was assigned, and \
+           none deleted since, whoever had made it"
+          deleted_before;
         case
           "refuses a write citing a job on a resource it neither was assigned \
            on nor made, on one another job made, and from another writer on \

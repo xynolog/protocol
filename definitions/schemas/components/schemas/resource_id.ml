@@ -1,5 +1,8 @@
 open Xynolog_protocol_schema
 
+(* A resource's id, as a pattern writes it inside another. *)
+let id = "[A-Za-z0-9_-]{1,128}"
+
 let v =
   Author.component "ResourceId"
     (Author.schema
@@ -8,7 +11,7 @@ let v =
           128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It \
           is one segment of a URL and one name in a file system, and it is \
           held to that wherever it enters: a gateway refuses a payload that \
-          carries anything else. How one is made is no part of the rule. \
-          `__system__` is the one that names no resource: the scope events \
-          about the knowledge base itself are logged under."
-       ~type_:[ String ] ~pattern:"^[A-Za-z0-9_-]{1,128}$" ())
+          carries anything else. How one is made is no part of the rule."
+       ~type_:[ String ]
+       ~pattern:("^" ^ id ^ "$")
+       ())

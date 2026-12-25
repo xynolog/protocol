@@ -42,8 +42,6 @@ let v =
                   annotation."
                () );
            ("result", Author.schema ~ref_:(Author.ref Yield_job_result.v) ());
-           ( "durability",
-             Author.schema ~ref_:(Author.ref Durability_evidence.v) () );
          ]
        ~required:[ "resourceId"; "jobId"; "jobType" ]
        ())

@@ -211,6 +211,26 @@ let add ?key t token id parts =
     (Protocol.path_of Gateway "POST" "/resources/{id}/representations"
        [ ("id", id) ])
 
+(* An upload that carries no Idempotency-Key: its path, or its content, is its
+   name. *)
+let sent_by_name t token meth parts path =
+  let content_type, body = Call.multipart parts in
+  Call.call ~token ~body
+    ~headers:[ ("content-type", content_type) ]
+    (origin t) meth path
+
+(* Send [parts] as the message of the turn [turn] of [conversation]. *)
+let say t token conversation turn parts =
+  sent_by_name t token "PUT" parts
+    (Protocol.path_of Gateway "PUT"
+       "/conversations/{conversationId}/turns/{turnId}"
+       [ ("conversationId", conversation); ("turnId", turn) ])
+
+(* Send [parts] as a text a model is given. *)
+let give t token parts =
+  sent_by_name t token "POST" parts
+    (Protocol.path Gateway "POST" "/conversations/given")
+
 type responder = {
   stream : Bus_stream.t;
   token : string;  (** The agent token it emits with. *)

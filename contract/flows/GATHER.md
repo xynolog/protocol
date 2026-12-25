@@ -2,7 +2,7 @@
 
 Gather assembles context: the passage, what surrounds it, and what the knowledge base knows about its neighborhood. The result is what a model is given to work from, and what a person is shown before deciding. It is one of the three reading verbs, with [Browse](BROWSE.md) and [Match](MATCH.md).
 
-Gather also lists what refers to a resource: the references elsewhere that are bound to it.
+Gather also lists what refers to a resource: the references elsewhere that are bound to it, and the conversations it is a message of or was given in.
 
 Gather adds no knowledge. It finds and assembles what is already there.
 
@@ -12,7 +12,7 @@ Gather adds no knowledge. It finds and assembles what is already there.
 |---|---|---|---|
 | `gather.annotation` | a stream that gives the context around one annotation | `gather:requested` | the librarian |
 | `gather.resource` | the context around a whole resource | `gather:resource-requested` | the librarian |
-| `gather.referencedBy` | a live query that gives a page of the annotations elsewhere that refer to a resource, newest first, with the total: `limit` annotations (50 when none is stated, 100 at most) after the first `offset` (none when none is stated), which the client sends only when its caller states them | `gather:referenced-by-requested` | the librarian |
+| `gather.referencedBy` | a live query that gives a page of the annotations elsewhere and the conversations that refer to a resource, newest first, with the total: `limit` of them (50 when none is stated, 100 at most) after the first `offset` (none when none is stated), which the client sends only when its caller states them | `gather:referenced-by-requested` | the librarian |
 
 The replies are `gather:complete`, `gather:resource-complete` and `gather:referenced-by-result`, or their `-failed` counterparts.
 
@@ -36,7 +36,9 @@ The lists a consumer usually wants (connected resources, what cites the source, 
 
 ## What refers to a resource
 
-`gather.referencedBy` gives a page of the references bound to the resource, read from the graph, with the `total` of them, and the `offset` and the `limit` of the page. Its filters are a `motivation`, to keep to annotations of that kind, an `offset` and a `limit`. The page, `referencedBy`, has one entry for each reference:
+`gather.referencedBy` gives a page of what refers to the resource, read from the graph, with the `total` of it, and the `offset` and the `limit` of the page. Its filters are a `motivation`, to keep to annotations of that kind, which leaves out every conversation, an `offset` and a `limit`. The page, `referencedBy`, has one entry for each reference, and its `kind` says which of two it is.
+
+An `annotation` is a reference bound to the resource:
 
 | Part | Holds |
 |---|---|
@@ -44,6 +46,15 @@ The lists a consumer usually wants (connected resources, what cites the source, 
 | `resourceName` | The name of the resource the annotation is on |
 | `target.source` | The resource the annotation is on |
 | `target.selector.exact` | The text the annotation covers |
+
+A `conversation` has the resource as the message of a turn, or gave it to a model. It is one entry, however often it does, in the place of when the conversation began:
+
+| Part | Holds |
+|---|---|
+| `conversationId` | The conversation |
+| `title` | What it is called. Absent when the librarian could not learn it |
+
+A gathered context counts annotations alone: what a conversation refers to changes nothing in it.
 
 It is kept current as a [live query](../CACHE-SEMANTICS.md) is.
 
@@ -83,7 +94,10 @@ const context = await xynolog.gather.resource(resourceId, {
 // What refers to a resource
 const references = await xynolog.gather.referencedBy(resourceId).fresh();
 console.log(`${references.total} in all`);
-for (const ref of references.referencedBy) console.log(`${ref.resourceName ?? ref.target.source}: "${ref.target.selector.exact}"`);
+for (const ref of references.referencedBy) {
+  if (ref.kind === 'annotation') console.log(`${ref.resourceName ?? ref.target.source}: "${ref.target.selector.exact}"`);
+  else console.log(`a conversation: ${ref.title ?? ref.conversationId}`);
+}
 ```
 
 From the launcher: `xynolog gather <resourceId>` for a resource, and `xynolog gather <resourceId> <annotationId>` for an annotation.

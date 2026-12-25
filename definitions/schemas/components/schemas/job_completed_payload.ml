@@ -44,7 +44,5 @@ let v =
              Author.schema ~description:"Full result object for extensibility"
                ~type_:[ Object ] ~additional_properties:(Boolean_schema true) ()
            );
-           ( "durability",
-             Author.schema ~ref_:(Author.ref Durability_evidence.v) () );
          ]
        ~required:[ "jobId"; "jobType" ] ())

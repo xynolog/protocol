@@ -33,6 +33,58 @@ let stated : Yojson.Safe.t =
       `Assoc [ ("name", `String "notes-app"); ("version", `String "3.1") ];
     ]
 
+(* An argument whose schema is [ref]. *)
+let taking ?(required = true) parameter ref : parameters_item =
+  Value
+    {
+      parameter;
+      schema = Some (Reference { ref; type_arguments = None });
+      required;
+      absent = None;
+      refused = None;
+    }
+
+let giving ref : schema option = Some (Reference { ref; type_arguments = None })
+
+(* A case with nothing to say of its answer. *)
+let case ?why args sends : cases_item =
+  {
+    why;
+    args = `Assoc args;
+    sends = `Assoc sends;
+    answers = None;
+    then_ = None;
+    correlation_id = None;
+  }
+
+(* The conversation, turn and run every case of one names. *)
+let in_conversation = ("conversationId", `String "c-1")
+let the_turn = ("turnId", `String "t-2")
+let the_run = ("runId", `String "run-1")
+
+(* The argument that names the conversation a method is of. *)
+let the_conversation =
+  taking "conversationId" (Author.ref Definitions_schemas.Conversation_id.v)
+
+(* A method that sends a [request] of a conversation, and its cases: what it
+   sends is what it is given, with what the caller did it with or without. *)
+let recorded method_ request command parameters args : methods_item =
+  let args = in_conversation :: args in
+  let with_instrument = args @ [ ("instrument", stated) ] in
+  {
+    method_;
+    shape = Promise;
+    via = Request { request };
+    parameters = (the_conversation :: parameters) @ [ instrument command ];
+    returns = None;
+    cases =
+      [
+        case args args;
+        case ~why:"the caller says what they did it with" with_instrument
+          with_instrument;
+      ];
+  }
+
 let v =
   Author.table "client" "surface" ~stamp
     {
@@ -204,8 +256,9 @@ let v =
           local = "A frame published on the client's own bus and nowhere else.";
           content =
             "An operation of the content transport: putBinary, \
-             putRepresentation, getBinary, getBinaryStream, getResourceGraph, \
-             getAnnotations or getAnchoredText.";
+             putRepresentation, putMessage, putGivenText, getBinary, \
+             getBinaryStream, getResourceGraph, getAnnotations, \
+             getAnchoredText, getConversation or getConversationRun.";
           gateway =
             "One of the gateway's own operations: getCurrentUser, \
              getMediaToken, getProtectedResourceMetadata, healthCheck or \
@@ -284,7 +337,16 @@ let v =
                       instrument
                         Definitions_schemas.Frame_add_entity_type_command.v;
                     ];
-                  returns = None;
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref_at
+                               Definitions_schemas.Frame_add_ok_response.v
+                               "/properties/changed";
+                           type_arguments = None;
+                         });
                   cases =
                     [
                       {
@@ -340,7 +402,16 @@ let v =
                       instrument
                         Definitions_schemas.Frame_add_entity_type_command.v;
                     ];
-                  returns = None;
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref_at
+                               Definitions_schemas.Get_entity_types_response.v
+                               "/properties/entityTypes";
+                           type_arguments = None;
+                         });
                   cases =
                     [
                       {
@@ -353,7 +424,7 @@ let v =
                                 `List [ `String "Person"; `String "Place" ] );
                             ];
                         sends = `Assoc [ ("tag", `String "Person") ];
-                        answers = Some `Null;
+                        answers = Some (`Assoc [ ("changed", `Bool true) ]);
                         then_ =
                           Some
                             [
@@ -380,7 +451,7 @@ let v =
                             [
                               ("tag", `String "Person"); ("instrument", stated);
                             ];
-                        answers = Some `Null;
+                        answers = Some (`Assoc [ ("changed", `Bool true) ]);
                         then_ =
                           Some
                             [
@@ -423,7 +494,16 @@ let v =
                       instrument
                         Definitions_schemas.Frame_add_tag_schema_command.v;
                     ];
-                  returns = None;
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref_at
+                               Definitions_schemas.Frame_add_ok_response.v
+                               "/properties/changed";
+                           type_arguments = None;
+                         });
                   cases =
                     [
                       {
@@ -751,6 +831,76 @@ let v =
                         then_ = None;
                         correlation_id = None;
                       };
+                    ];
+                };
+                {
+                  method_ = "conversations";
+                  shape = Cache;
+                  via = Request { request = "browse:conversations-requested" };
+                  parameters =
+                    [
+                      taking ~required:false "filters"
+                        (Author.ref
+                           Definitions_schemas.Browse_conversations_request.v);
+                    ];
+                  returns =
+                    giving
+                      (Author.ref
+                         Definitions_schemas.List_conversations_response.v);
+                  cases =
+                    [
+                      case ~why:"no filters: the page is the Archivist's" [] [];
+                      case
+                        ~why:
+                          "a page further on: the conversations before it are \
+                           passed over"
+                        [
+                          ( "filters",
+                            `Assoc [ ("limit", `Int 50); ("offset", `Int 100) ]
+                          );
+                        ]
+                        [ ("limit", `Int 50); ("offset", `Int 100) ];
+                      case ~why:"the conversations it names, and no other"
+                        [
+                          ( "filters",
+                            `Assoc
+                              [
+                                ( "conversationIds",
+                                  `List [ `String "c-1"; `String "c-2" ] );
+                              ] );
+                        ]
+                        [
+                          ( "conversationIds",
+                            `List [ `String "c-1"; `String "c-2" ] );
+                        ];
+                    ];
+                };
+                {
+                  method_ = "conversation";
+                  shape = Cache;
+                  via = Content { content = "getConversation" };
+                  parameters = [ the_conversation ];
+                  returns =
+                    giving (Author.ref Definitions_schemas.Conversation.v);
+                  cases = [ case [ in_conversation ] [ in_conversation ] ];
+                };
+                {
+                  method_ = "conversationRun";
+                  shape = Cache;
+                  via = Content { content = "getConversationRun" };
+                  parameters =
+                    [
+                      the_conversation;
+                      taking "runId" (Author.ref Definitions_schemas.Run_id.v);
+                    ];
+                  returns =
+                    giving
+                      (Author.ref Definitions_schemas.Conversation_run_detail.v);
+                  cases =
+                    [
+                      case
+                        [ in_conversation; the_run ]
+                        [ in_conversation; the_run ];
                     ];
                 };
                 {
@@ -2007,6 +2157,15 @@ let v =
                       };
                     ];
                 };
+                recorded "nameConversation" "mark:name-conversation"
+                  Definitions_schemas.Mark_name_conversation_command.v
+                  [
+                    taking "name"
+                      (Author.ref_at
+                         Definitions_schemas.Mark_name_conversation_command.v
+                         "/properties/name");
+                  ]
+                  [ ("name", `String "Where the river begins") ];
                 {
                   method_ = "delegate";
                   shape = Delegation;
@@ -3017,8 +3176,8 @@ let v =
                       {
                         why =
                           Some
-                            "a page further on: the annotations before it are \
-                             passed over";
+                            "a page further on: what comes before it is passed \
+                             over";
                         args =
                           `Assoc
                             [
@@ -3391,7 +3550,8 @@ let v =
             namespace = "yield";
             docs =
               "Creating resources: by upload, by a generation delegated as a \
-               job, by cloning.";
+               job, by cloning; and adding to a conversation, whose messages \
+               are resources.";
             methods =
               [
                 {
@@ -3712,6 +3872,117 @@ let v =
                     ];
                 };
                 {
+                  method_ = "message";
+                  shape = Upload;
+                  via = Content { content = "putMessage" };
+                  parameters =
+                    [
+                      the_conversation;
+                      taking "turnId" (Author.ref Definitions_schemas.Turn_id.v);
+                      taking "data"
+                        (Author.ref Definitions_schemas.Put_message_request.v);
+                    ];
+                  returns =
+                    giving
+                      (Author.ref Definitions_schemas.Create_resource_response.v);
+                  cases =
+                    [
+                      case ~why:"a turn that comes after none"
+                        [
+                          in_conversation;
+                          the_turn;
+                          ( "data",
+                            `Assoc
+                              [
+                                ("name", `String "Where does it begin?");
+                                ("file", `String "Where does the river begin?");
+                                ("format", `String "text/markdown");
+                              ] );
+                        ]
+                        [
+                          in_conversation;
+                          the_turn;
+                          ("name", `String "Where does it begin?");
+                          ("content", `String "Where does the river begin?");
+                          ("format", `String "text/markdown");
+                        ];
+                      case
+                        ~why:
+                          "an answer: the turn it comes after, the run that \
+                           made it, and what wrote it"
+                        [
+                          in_conversation;
+                          the_turn;
+                          ( "data",
+                            `Assoc
+                              [
+                                ("name", `String "In the hills");
+                                ("file", `String "It begins in the hills.");
+                                ("format", `String "text/markdown");
+                                ("priorTurnId", `String "t-1");
+                                the_run;
+                                ("instrument", stated);
+                              ] );
+                        ]
+                        [
+                          in_conversation;
+                          the_turn;
+                          ("name", `String "In the hills");
+                          ("content", `String "It begins in the hills.");
+                          ("format", `String "text/markdown");
+                          ("priorTurnId", `String "t-1");
+                          the_run;
+                          ("instrument", stated);
+                        ];
+                    ];
+                };
+                recorded "turn" "yield:add-turn"
+                  Definitions_schemas.Yield_add_turn_command.v
+                  [
+                    taking "turnId" (Author.ref Definitions_schemas.Turn_id.v);
+                    taking "resourceId"
+                      (Author.ref Definitions_schemas.Resource_id.v);
+                    taking ~required:false "priorTurnId"
+                      (Author.ref Definitions_schemas.Turn_id.v);
+                    taking ~required:false "runId"
+                      (Author.ref Definitions_schemas.Run_id.v);
+                  ]
+                  [
+                    the_turn;
+                    ("resourceId", `String "res-1");
+                    ("priorTurnId", `String "t-1");
+                    the_run;
+                  ];
+                {
+                  method_ = "givenText";
+                  shape = Upload;
+                  via = Content { content = "putGivenText" };
+                  parameters =
+                    [
+                      taking "data"
+                        (Author.ref Definitions_schemas.Put_given_text_request.v);
+                    ];
+                  returns =
+                    giving
+                      (Author.ref Definitions_schemas.Create_resource_response.v);
+                  cases =
+                    [
+                      case
+                        [
+                          ( "data",
+                            `Assoc
+                              [
+                                ("madeAs", `String "instructions");
+                                ("file", `String "Answer in one sentence.");
+                              ] );
+                        ]
+                        [
+                          ("madeAs", `String "instructions");
+                          ("content", `String "Answer in one sentence.");
+                        ];
+                    ];
+                };
+                {
                   method_ = "delegate";
                   shape = Delegation;
                   via = Request { request = "job:create" };
@@ -3983,8 +4254,8 @@ let v =
                         why =
                           Some
                             "the source is read first; the clone is uploaded \
-                             in a format its source's allows, under a name \
-                             made from its own";
+                             in a format its source's allows, to the place the \
+                             caller names";
                         args =
                           `Assoc
                             [
@@ -3994,6 +4265,8 @@ let v =
                                     ("token", `String "tok-1");
                                     ("name", `String "A Copy");
                                     ("content", `String "hello");
+                                    ( "storageUri",
+                                      `String "file://drafts/second.md" );
                                   ] );
                             ];
                         sends = `Assoc [ ("token", `String "tok-1") ];
@@ -4034,7 +4307,7 @@ let v =
                                         ("content", `String "hello");
                                         ("format", `String "text/markdown");
                                         ( "storageUri",
-                                          `String "file://a-copy.md" );
+                                          `String "file://drafts/second.md" );
                                         ("cloneToken", `String "tok-1");
                                       ];
                                 };
@@ -4045,7 +4318,8 @@ let v =
                         why =
                           Some
                             "a source in a format nobody authors is cloned as \
-                             plain text";
+                             plain text, and the clone's place is sent as \
+                             given, whatever its extension";
                         args =
                           `Assoc
                             [
@@ -4055,6 +4329,8 @@ let v =
                                     ("token", `String "tok-1");
                                     ("name", `String "A Copy");
                                     ("content", `String "hello");
+                                    ( "storageUri",
+                                      `String "file://drafts/second.md" );
                                   ] );
                             ];
                         sends = `Assoc [ ("token", `String "tok-1") ];
@@ -4095,7 +4371,7 @@ let v =
                                         ("content", `String "hello");
                                         ("format", `String "text/plain");
                                         ( "storageUri",
-                                          `String "file://a-copy.txt" );
+                                          `String "file://drafts/second.md" );
                                         ("cloneToken", `String "tok-1");
                                       ];
                                 };
@@ -4116,6 +4392,8 @@ let v =
                                     ("token", `String "tok-1");
                                     ("name", `String "A Copy");
                                     ("content", `String "hello");
+                                    ( "storageUri",
+                                      `String "file://drafts/second.md" );
                                     ("instrument", stated);
                                   ] );
                             ];
@@ -4157,9 +4435,71 @@ let v =
                                         ("content", `String "hello");
                                         ("format", `String "text/markdown");
                                         ( "storageUri",
-                                          `String "file://a-copy.md" );
+                                          `String "file://drafts/second.md" );
                                         ("cloneToken", `String "tok-1");
                                         ("instrument", stated);
+                                      ];
+                                };
+                            ];
+                        correlation_id = None;
+                      };
+                      {
+                        why =
+                          Some
+                            "no place is made from the title, so one with no \
+                             letter a to z and no digit is as good as any";
+                        args =
+                          `Assoc
+                            [
+                              ( "options",
+                                `Assoc
+                                  [
+                                    ("token", `String "tok-1");
+                                    ("name", `String "第二稿");
+                                    ("content", `String "hello");
+                                    ("storageUri", `String "file://草稿/第二稿.md");
+                                  ] );
+                            ];
+                        sends = `Assoc [ ("token", `String "tok-1") ];
+                        answers =
+                          Some
+                            (`Assoc
+                               [
+                                 ( "sourceResource",
+                                   `Assoc
+                                     [
+                                       ("@context", `String "https://schema.org");
+                                       ("@id", `String "res-1");
+                                       ("name", `String "A resource");
+                                       ( "representations",
+                                         `List
+                                           [
+                                             `Assoc
+                                               [
+                                                 ( "mediaType",
+                                                   `String "text/markdown" );
+                                                 ("rel", `String "display");
+                                               ];
+                                           ] );
+                                     ] );
+                                 ( "expiresAt",
+                                   `String "2030-01-01T00:00:00.000Z" );
+                               ]);
+                        then_ =
+                          Some
+                            [
+                              Content
+                                {
+                                  content = "putBinary";
+                                  sends =
+                                    `Assoc
+                                      [
+                                        ("name", `String "第二稿");
+                                        ("content", `String "hello");
+                                        ("format", `String "text/markdown");
+                                        ( "storageUri",
+                                          `String "file://草稿/第二稿.md" );
+                                        ("cloneToken", `String "tok-1");
                                       ];
                                 };
                             ];
@@ -4463,8 +4803,8 @@ let v =
             namespace = "job";
             docs =
               "Jobs: their lifecycle as it is announced, their status, the \
-               list of the open ones, their cancellation, and, for a worker, \
-               the claiming of them.";
+               list of those the queue has, their cancellation, and, for a \
+               worker, the claiming of them.";
             methods =
               [
                 {
@@ -5048,6 +5388,114 @@ let v =
                       };
                     ];
                 };
+              ];
+          };
+          {
+            namespace = "conversation";
+            docs =
+              "Running a model over a conversation: what is recorded of a run \
+               before the model is asked, of each tool it calls before that is \
+               run, and of a run that ends with no answer. A run that answers \
+               is ended by its turn (`yield.message`).";
+            methods =
+              [
+                recorded "startRun" "conversation:start-run"
+                  Definitions_schemas.Conversation_start_run_command.v
+                  [
+                    taking "runId" (Author.ref Definitions_schemas.Run_id.v);
+                    taking "answersTurnId"
+                      (Author.ref Definitions_schemas.Turn_id.v);
+                    taking "shownFromTurnId"
+                      (Author.ref Definitions_schemas.Turn_id.v);
+                    taking "givenResourceIds"
+                      (Author.ref_at
+                         Definitions_schemas.Conversation_start_run_command.v
+                         "/properties/givenResourceIds");
+                    taking ~required:false "callsShownFromTurnId"
+                      (Author.ref Definitions_schemas.Turn_id.v);
+                  ]
+                  [
+                    the_run;
+                    ("answersTurnId", `String "t-3");
+                    ("shownFromTurnId", `String "t-1");
+                    ( "givenResourceIds",
+                      `List [ `String "res-instructions"; `String "res-tools" ]
+                    );
+                    ("callsShownFromTurnId", `String "t-3");
+                  ];
+                recorded "callTools" "conversation:call-tools"
+                  Definitions_schemas.Conversation_call_tools_command.v
+                  [
+                    taking "runId" (Author.ref Definitions_schemas.Run_id.v);
+                    taking "calls"
+                      (Author.ref_at
+                         Definitions_schemas.Conversation_call_tools_command.v
+                         "/properties/calls");
+                    taking ~required:false "said"
+                      (Author.ref_at
+                         Definitions_schemas.Conversation_call_tools_command.v
+                         "/properties/said");
+                  ]
+                  [
+                    the_run;
+                    ( "calls",
+                      `List
+                        [
+                          `Assoc
+                            [
+                              ("callId", `String "call-1");
+                              ("tool", `String "match_search");
+                              ( "arguments",
+                                `Assoc
+                                  [
+                                    ("query", `String "the river");
+                                    ("limit", `Int 5);
+                                    ("exact", `Bool false);
+                                    ("types", `List [ `String "Place" ]);
+                                    ("within", `Assoc [ ("shelf", `Null) ]);
+                                  ] );
+                            ];
+                        ] );
+                    ("said", `String "I will look for the river.");
+                  ];
+                recorded "returnTool" "conversation:return-tool"
+                  Definitions_schemas.Conversation_return_tool_command.v
+                  [
+                    taking "runId" (Author.ref Definitions_schemas.Run_id.v);
+                    taking "callId" (Author.ref Definitions_schemas.Call_id.v);
+                    taking "outcome"
+                      (Author.ref_at
+                         Definitions_schemas.Conversation_return_tool_command.v
+                         "/properties/outcome");
+                    taking "told"
+                      (Author.ref_at
+                         Definitions_schemas.Conversation_return_tool_command.v
+                         "/properties/told");
+                  ]
+                  [
+                    the_run;
+                    ("callId", `String "call-1");
+                    ("outcome", `String "returned");
+                    ("told", `String "One resource: The river's source");
+                  ];
+                recorded "endRun" "conversation:end-run"
+                  Definitions_schemas.Conversation_end_run_command.v
+                  [
+                    taking "runId" (Author.ref Definitions_schemas.Run_id.v);
+                    taking "outcome"
+                      (Author.ref_at
+                         Definitions_schemas.Conversation_end_run_command.v
+                         "/properties/outcome");
+                    taking ~required:false "reason"
+                      (Author.ref_at
+                         Definitions_schemas.Conversation_end_run_command.v
+                         "/properties/reason");
+                  ]
+                  [
+                    the_run;
+                    ("outcome", `String "failed");
+                    ("reason", `String "the model was not reached");
+                  ];
               ];
           };
           {
@@ -8306,12 +8754,7 @@ let v =
                     member = "jobCommitChannels";
                     named = None;
                     names =
-                      Some
-                        {
-                          replies_of =
-                            [ "mark:commit"; "browse:annotation-requested" ];
-                          channels = [];
-                        };
+                      Some { replies_of = [ "mark:commit" ]; channels = [] };
                     value = None;
                   };
                 Function { member = "willRetryAfter"; named = None };

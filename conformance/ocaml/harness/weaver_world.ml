@@ -204,7 +204,7 @@ let view t resource_id =
 let recorded t resource_id type_ =
   List.filter
     (fun event -> member "type" event = `String type_)
-    (Archivist_world.stored t.kb resource_id)
+    (Archivist_world.stored t.kb (Resource resource_id))
 
 (* ── What it says it has applied ────────────────────────────────────── *)
 
@@ -231,7 +231,7 @@ let applied_signals ?resource_id t =
    follows): it signals how far it took a resource's stream up to its last
    event, whatever that event's type. *)
 let last t resource_id =
-  match List.rev (Archivist_world.stored t.kb resource_id) with
+  match List.rev (Archivist_world.stored t.kb (Resource resource_id)) with
   | event :: _ ->
       Yojson.Safe.Util.to_int
         (member "sequenceNumber" (member "metadata" event))
@@ -275,12 +275,19 @@ let clean t =
     failwith "the graph is cleaned only while no Weaver runs: stop it first";
   Graph_reader.clean t.graph
 
-(* Take one annotation out of the graph, as one lost behind a Weaver's back
-   is. Only while no Weaver runs. *)
-let lose t annotation_id =
+(* Take one annotation, or one conversation, out of the graph, as one lost
+   behind a Weaver's back is. Only while no Weaver runs. *)
+let losing t =
   if t.weaver <> None then
-    failwith "an annotation is lost only while no Weaver runs: stop it first";
+    failwith "the graph loses nothing while a Weaver runs: stop it first"
+
+let lose t annotation_id =
+  losing t;
   Graph_reader.lose t.graph annotation_id
+
+let lose_conversation t id =
+  losing t;
+  Graph_reader.lose_conversation t.graph id
 
 (* ── The world ──────────────────────────────────────────────────────── *)
 

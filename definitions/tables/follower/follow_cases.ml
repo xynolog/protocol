@@ -1,6 +1,10 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Follower_follow_cases
 
+(* A principal's log, whose name has a DID in it. *)
+let ada = "principals/did:web:example.org:users:ada%40example.org"
+let conversation = "conversations/c-1"
+
 let v =
   Author.table "follower" "follow-cases" ~stamp
     {
@@ -12,32 +16,33 @@ let v =
          the stream. Every follower runs every case, in whatever language it \
          is written; the Weaver and the Smelter follow the record with one. \
          `record` is each log of the record and the type of each of its \
-         events, in order: the first is its event 1. A log is a resource's, \
-         named by the resource, or `__system__`. `fold` is what the projector \
-         does with an event: `uses` the types it applies (an event of any \
-         other type is taken as nothing), `refuses` the events it refuses as \
+         events, in order: the first is its event 1. A log is named as \
+         `streams` in definitions/tables/archivist/layout.ml says, and the \
+         kind of log an event is in is its channel's `stream` in \
+         definitions/tables/bus/registry.ml. `fold` is what the projector does \
+         with an event: `uses` the types it applies (an event of any other \
+         type is taken as nothing), `refuses` the events it refuses as \
          recorded, each by its `log` and `sequence` (taken as nothing, and \
          counted), and `fails` the events whose taking fails for a passing \
          reason, each by its `log` and `sequence`, with `times`: the first \
-         `times` takings of it fail. `follows` is the logs followed: \
-         `resources`, every resource's, and `__system__` where it is named. \
-         `cursors` is each log's cursor at the start; a log with none has no \
-         cursor. `withNoCursor` is how the projector starts a log that has no \
-         cursor at the start: `from-the-first`, taking it from its first \
-         event, or `own-start`, the projector's own way, which goes on from \
-         the log's last event as it then is. The follower is made, with its \
-         stream open, before the first step. `steps` are done in order, each \
-         let settle before the next: `start` (the follower starts, and \
-         sweeps), `deliver` a `log` and `sequence` (the record's event is \
-         delivered, live; one before `start` is delivered before the start's \
-         sweep reaches its log), `record` a `log` and `type` (an event is \
-         added to the record, and not delivered), `drop` and `reopen` (the \
-         stream drops, and opens again). `taken` is, for each log, every event \
-         taken, in order, each by its `sequence`, with `how`: `applied`, \
-         `nothing` or `refused`. A log nothing was taken of is not named. \
-         `cursorsAfter` is each log's cursor at the end, `stopped` the logs a \
-         failed taking has stopped, and `startedOwnWay` the logs started the \
-         projector's own way.";
+         `times` takings of it fail. `follows` is the logs followed, by what \
+         they are of: every log of each kind named, and of no other. `cursors` \
+         is each log's cursor at the start; a log with none has no cursor. \
+         `withNoCursor` is how the projector starts a log that has no cursor \
+         at the start: `from-the-first`, taking it from its first event, or \
+         `own-start`, the projector's own way, which goes on from the log's \
+         last event as it then is. The follower is made, with its stream open, \
+         before the first step. `steps` are done in order, each let settle \
+         before the next: `start` (the follower starts, and sweeps), `deliver` \
+         a `log` and `sequence` (the record's event is delivered, live; one \
+         before `start` is delivered before the start's sweep reaches its \
+         log), `record` a `log` and `type` (an event is added to the record, \
+         and not delivered), `drop` and `reopen` (the stream drops, and opens \
+         again). `taken` is, for each log, every event taken, in order, each \
+         by its `sequence`, with `how`: `applied`, `nothing` or `refused`. A \
+         log nothing was taken of is not named. `cursorsAfter` is each log's \
+         cursor at the end, `stopped` the logs a failed taking has stopped, \
+         and `startedOwnWay` the logs started the projector's own way.";
       cases =
         [
           {
@@ -47,7 +52,7 @@ let v =
                nothing, and taking it moves the cursor all the same";
             record =
               [
-                ( "res-1",
+                ( "resources/res-1",
                   [
                     "yield:created"; "mark:added"; "yield:updated"; "mark:added";
                   ] );
@@ -58,43 +63,44 @@ let v =
                 refuses = [];
                 fails = [];
               };
-            follows = [ Resources ];
-            cursors = [ ("res-1", 1) ];
+            follows = [ Resource ];
+            cursors = [ ("resources/res-1", 1) ];
             with_no_cursor = From_the_first;
             steps = [ Start ];
             taken =
               [
-                ( "res-1",
+                ( "resources/res-1",
                   [
                     { sequence = 2; how = Applied };
                     { sequence = 3; how = Nothing };
                     { sequence = 4; how = Applied };
                   ] );
               ];
-            cursors_after = [ ("res-1", 4) ];
+            cursors_after = [ ("resources/res-1", 4) ];
             stopped = [];
             started_own_way = [];
           };
           {
             why = "an event delivered right after the cursor is taken";
-            record = [ ("res-1", [ "yield:created"; "mark:added" ]) ];
+            record = [ ("resources/res-1", [ "yield:created"; "mark:added" ]) ];
             fold =
               {
                 uses = [ "yield:created"; "mark:added"; "mark:removed" ];
                 refuses = [];
                 fails = [];
               };
-            follows = [ Resources ];
-            cursors = [ ("res-1", 2) ];
+            follows = [ Resource ];
+            cursors = [ ("resources/res-1", 2) ];
             with_no_cursor = From_the_first;
             steps =
               [
                 Start;
-                Record { record = { log = "res-1"; type_ = "mark:added" } };
-                Deliver { deliver = { log = "res-1"; sequence = 3 } };
+                Record
+                  { record = { log = "resources/res-1"; type_ = "mark:added" } };
+                Deliver { deliver = { log = "resources/res-1"; sequence = 3 } };
               ];
-            taken = [ ("res-1", [ { sequence = 3; how = Applied } ]) ];
-            cursors_after = [ ("res-1", 3) ];
+            taken = [ ("resources/res-1", [ { sequence = 3; how = Applied } ]) ];
+            cursors_after = [ ("resources/res-1", 3) ];
             stopped = [];
             started_own_way = [];
           };
@@ -102,26 +108,29 @@ let v =
             why =
               "an event delivered again, or at or below the cursor, is \
                dropped: it was taken already";
-            record = [ ("res-1", [ "yield:created"; "mark:added" ]) ];
+            record = [ ("resources/res-1", [ "yield:created"; "mark:added" ]) ];
             fold =
               {
                 uses = [ "yield:created"; "mark:added"; "mark:removed" ];
                 refuses = [];
                 fails = [];
               };
-            follows = [ Resources ];
-            cursors = [ ("res-1", 2) ];
+            follows = [ Resource ];
+            cursors = [ ("resources/res-1", 2) ];
             with_no_cursor = From_the_first;
             steps =
               [
                 Start;
-                Record { record = { log = "res-1"; type_ = "mark:removed" } };
-                Deliver { deliver = { log = "res-1"; sequence = 3 } };
-                Deliver { deliver = { log = "res-1"; sequence = 3 } };
-                Deliver { deliver = { log = "res-1"; sequence = 2 } };
+                Record
+                  {
+                    record = { log = "resources/res-1"; type_ = "mark:removed" };
+                  };
+                Deliver { deliver = { log = "resources/res-1"; sequence = 3 } };
+                Deliver { deliver = { log = "resources/res-1"; sequence = 3 } };
+                Deliver { deliver = { log = "resources/res-1"; sequence = 2 } };
               ];
-            taken = [ ("res-1", [ { sequence = 3; how = Applied } ]) ];
-            cursors_after = [ ("res-1", 3) ];
+            taken = [ ("resources/res-1", [ { sequence = 3; how = Applied } ]) ];
+            cursors_after = [ ("resources/res-1", 3) ];
             stopped = [];
             started_own_way = [];
           };
@@ -133,7 +142,7 @@ let v =
                cursor is taken first, in order, and nothing is skipped";
             record =
               [
-                ( "res-1",
+                ( "resources/res-1",
                   [
                     "yield:created";
                     "mark:added";
@@ -150,21 +159,24 @@ let v =
                 refuses = [];
                 fails = [];
               };
-            follows = [ Resources ];
-            cursors = [ ("res-1", 4) ];
+            follows = [ Resource ];
+            cursors = [ ("resources/res-1", 4) ];
             with_no_cursor = From_the_first;
             steps =
-              [ Deliver { deliver = { log = "res-1"; sequence = 7 } }; Start ];
+              [
+                Deliver { deliver = { log = "resources/res-1"; sequence = 7 } };
+                Start;
+              ];
             taken =
               [
-                ( "res-1",
+                ( "resources/res-1",
                   [
                     { sequence = 5; how = Applied };
                     { sequence = 6; how = Nothing };
                     { sequence = 7; how = Applied };
                   ] );
               ];
-            cursors_after = [ ("res-1", 7) ];
+            cursors_after = [ ("resources/res-1", 7) ];
             stopped = [];
             started_own_way = [];
           };
@@ -173,36 +185,42 @@ let v =
               "an event delivered past the next one, with the stream open, is \
                a gap: the events before it are read from the record and taken \
                first, and the ones delivered late are dropped";
-            record = [ ("res-1", [ "yield:created" ]) ];
+            record = [ ("resources/res-1", [ "yield:created" ]) ];
             fold =
               {
                 uses = [ "yield:created"; "mark:added"; "mark:removed" ];
                 refuses = [];
                 fails = [];
               };
-            follows = [ Resources ];
-            cursors = [ ("res-1", 1) ];
+            follows = [ Resource ];
+            cursors = [ ("resources/res-1", 1) ];
             with_no_cursor = From_the_first;
             steps =
               [
                 Start;
-                Record { record = { log = "res-1"; type_ = "mark:added" } };
-                Record { record = { log = "res-1"; type_ = "yield:updated" } };
-                Record { record = { log = "res-1"; type_ = "mark:added" } };
-                Deliver { deliver = { log = "res-1"; sequence = 4 } };
-                Deliver { deliver = { log = "res-1"; sequence = 2 } };
-                Deliver { deliver = { log = "res-1"; sequence = 3 } };
+                Record
+                  { record = { log = "resources/res-1"; type_ = "mark:added" } };
+                Record
+                  {
+                    record =
+                      { log = "resources/res-1"; type_ = "yield:updated" };
+                  };
+                Record
+                  { record = { log = "resources/res-1"; type_ = "mark:added" } };
+                Deliver { deliver = { log = "resources/res-1"; sequence = 4 } };
+                Deliver { deliver = { log = "resources/res-1"; sequence = 2 } };
+                Deliver { deliver = { log = "resources/res-1"; sequence = 3 } };
               ];
             taken =
               [
-                ( "res-1",
+                ( "resources/res-1",
                   [
                     { sequence = 2; how = Applied };
                     { sequence = 3; how = Nothing };
                     { sequence = 4; how = Applied };
                   ] );
               ];
-            cursors_after = [ ("res-1", 4) ];
+            cursors_after = [ ("resources/res-1", 4) ];
             stopped = [];
             started_own_way = [];
           };
@@ -211,30 +229,38 @@ let v =
               "what is recorded while the stream is down is never delivered: \
                the sweep at its reopening takes it, for every log";
             record =
-              [ ("res-1", [ "yield:created" ]); ("res-2", [ "yield:created" ]) ];
+              [
+                ("resources/res-1", [ "yield:created" ]);
+                ("resources/res-2", [ "yield:created" ]);
+              ];
             fold =
               {
                 uses = [ "yield:created"; "mark:added"; "mark:removed" ];
                 refuses = [];
                 fails = [];
               };
-            follows = [ Resources ];
-            cursors = [ ("res-1", 1); ("res-2", 1) ];
+            follows = [ Resource ];
+            cursors = [ ("resources/res-1", 1); ("resources/res-2", 1) ];
             with_no_cursor = From_the_first;
             steps =
               [
                 Start;
                 Drop;
-                Record { record = { log = "res-1"; type_ = "mark:added" } };
-                Record { record = { log = "res-2"; type_ = "yield:updated" } };
+                Record
+                  { record = { log = "resources/res-1"; type_ = "mark:added" } };
+                Record
+                  {
+                    record =
+                      { log = "resources/res-2"; type_ = "yield:updated" };
+                  };
                 Reopen;
               ];
             taken =
               [
-                ("res-1", [ { sequence = 2; how = Applied } ]);
-                ("res-2", [ { sequence = 2; how = Nothing } ]);
+                ("resources/res-1", [ { sequence = 2; how = Applied } ]);
+                ("resources/res-2", [ { sequence = 2; how = Nothing } ]);
               ];
-            cursors_after = [ ("res-1", 2); ("res-2", 2) ];
+            cursors_after = [ ("resources/res-1", 2); ("resources/res-2", 2) ];
             stopped = [];
             started_own_way = [];
           };
@@ -243,26 +269,29 @@ let v =
               "an event the fold refuses as recorded is taken as nothing and \
                counted, and the log goes on";
             record =
-              [ ("res-1", [ "yield:created"; "mark:added"; "mark:added" ]) ];
+              [
+                ( "resources/res-1",
+                  [ "yield:created"; "mark:added"; "mark:added" ] );
+              ];
             fold =
               {
                 uses = [ "yield:created"; "mark:added"; "mark:removed" ];
-                refuses = [ { log = "res-1"; sequence = 2 } ];
+                refuses = [ { log = "resources/res-1"; sequence = 2 } ];
                 fails = [];
               };
-            follows = [ Resources ];
-            cursors = [ ("res-1", 1) ];
+            follows = [ Resource ];
+            cursors = [ ("resources/res-1", 1) ];
             with_no_cursor = From_the_first;
             steps = [ Start ];
             taken =
               [
-                ( "res-1",
+                ( "resources/res-1",
                   [
                     { sequence = 2; how = Refused };
                     { sequence = 3; how = Applied };
                   ] );
               ];
-            cursors_after = [ ("res-1", 3) ];
+            cursors_after = [ ("resources/res-1", 3) ];
             stopped = [];
             started_own_way = [];
           };
@@ -272,34 +301,38 @@ let v =
                where it is: the events after it wait, a delivered one too, and \
                the next sweep takes the log on from there";
             record =
-              [ ("res-1", [ "yield:created"; "mark:added"; "mark:added" ]) ];
+              [
+                ( "resources/res-1",
+                  [ "yield:created"; "mark:added"; "mark:added" ] );
+              ];
             fold =
               {
                 uses = [ "yield:created"; "mark:added"; "mark:removed" ];
                 refuses = [];
-                fails = [ { log = "res-1"; sequence = 2; times = 1 } ];
+                fails = [ { log = "resources/res-1"; sequence = 2; times = 1 } ];
               };
-            follows = [ Resources ];
-            cursors = [ ("res-1", 1) ];
+            follows = [ Resource ];
+            cursors = [ ("resources/res-1", 1) ];
             with_no_cursor = From_the_first;
             steps =
               [
                 Start;
-                Record { record = { log = "res-1"; type_ = "mark:added" } };
-                Deliver { deliver = { log = "res-1"; sequence = 4 } };
+                Record
+                  { record = { log = "resources/res-1"; type_ = "mark:added" } };
+                Deliver { deliver = { log = "resources/res-1"; sequence = 4 } };
                 Drop;
                 Reopen;
               ];
             taken =
               [
-                ( "res-1",
+                ( "resources/res-1",
                   [
                     { sequence = 2; how = Applied };
                     { sequence = 3; how = Applied };
                     { sequence = 4; how = Applied };
                   ] );
               ];
-            cursors_after = [ ("res-1", 4) ];
+            cursors_after = [ ("resources/res-1", 4) ];
             stopped = [];
             started_own_way = [];
           };
@@ -308,26 +341,27 @@ let v =
               "a delivered event whose taking fails stops its log as one a \
                sweep read does: the cursor stays, and the sweep at the \
                reopening takes it";
-            record = [ ("res-1", [ "yield:created" ]) ];
+            record = [ ("resources/res-1", [ "yield:created" ]) ];
             fold =
               {
                 uses = [ "yield:created"; "mark:added"; "mark:removed" ];
                 refuses = [];
-                fails = [ { log = "res-1"; sequence = 2; times = 1 } ];
+                fails = [ { log = "resources/res-1"; sequence = 2; times = 1 } ];
               };
-            follows = [ Resources ];
-            cursors = [ ("res-1", 1) ];
+            follows = [ Resource ];
+            cursors = [ ("resources/res-1", 1) ];
             with_no_cursor = From_the_first;
             steps =
               [
                 Start;
-                Record { record = { log = "res-1"; type_ = "mark:added" } };
-                Deliver { deliver = { log = "res-1"; sequence = 2 } };
+                Record
+                  { record = { log = "resources/res-1"; type_ = "mark:added" } };
+                Deliver { deliver = { log = "resources/res-1"; sequence = 2 } };
                 Drop;
                 Reopen;
               ];
-            taken = [ ("res-1", [ { sequence = 2; how = Applied } ]) ];
-            cursors_after = [ ("res-1", 2) ];
+            taken = [ ("resources/res-1", [ { sequence = 2; how = Applied } ]) ];
+            cursors_after = [ ("resources/res-1", 2) ];
             stopped = [];
             started_own_way = [];
           };
@@ -337,39 +371,44 @@ let v =
                takes it on, and stops no other log";
             record =
               [
-                ("res-1", [ "yield:created"; "mark:added" ]);
-                ("res-2", [ "yield:created" ]);
+                ("resources/res-1", [ "yield:created"; "mark:added" ]);
+                ("resources/res-2", [ "yield:created" ]);
               ];
             fold =
               {
                 uses = [ "yield:created"; "mark:added"; "mark:removed" ];
                 refuses = [];
-                fails = [ { log = "res-1"; sequence = 2; times = 99 } ];
+                fails =
+                  [ { log = "resources/res-1"; sequence = 2; times = 99 } ];
               };
-            follows = [ Resources ];
-            cursors = [ ("res-1", 1); ("res-2", 1) ];
+            follows = [ Resource ];
+            cursors = [ ("resources/res-1", 1); ("resources/res-2", 1) ];
             with_no_cursor = From_the_first;
             steps =
               [
                 Start;
-                Record { record = { log = "res-1"; type_ = "mark:added" } };
-                Deliver { deliver = { log = "res-1"; sequence = 3 } };
-                Record { record = { log = "res-2"; type_ = "mark:added" } };
-                Deliver { deliver = { log = "res-2"; sequence = 2 } };
+                Record
+                  { record = { log = "resources/res-1"; type_ = "mark:added" } };
+                Deliver { deliver = { log = "resources/res-1"; sequence = 3 } };
+                Record
+                  { record = { log = "resources/res-2"; type_ = "mark:added" } };
+                Deliver { deliver = { log = "resources/res-2"; sequence = 2 } };
               ];
-            taken = [ ("res-2", [ { sequence = 2; how = Applied } ]) ];
-            cursors_after = [ ("res-1", 1); ("res-2", 2) ];
-            stopped = [ "res-1" ];
+            taken = [ ("resources/res-2", [ { sequence = 2; how = Applied } ]) ];
+            cursors_after = [ ("resources/res-1", 1); ("resources/res-2", 2) ];
+            stopped = [ "resources/res-1" ];
             started_own_way = [];
           };
           {
             why =
-              "`__system__` is a log like any other, and one the follower does \
-               not follow is neither delivered to its fold nor given a cursor";
+              "a log of a kind the follower does not follow is neither \
+               delivered to its fold nor given a cursor";
             record =
               [
-                ("res-1", [ "yield:created" ]);
-                ("__system__", [ "frame:entity-type-added" ]);
+                ("resources/res-1", [ "yield:created" ]);
+                ("vocabulary", [ "frame:entity-type-added" ]);
+                (ada, [ "principal:profiled" ]);
+                (conversation, [ "yield:turn-added" ]);
               ];
             fold =
               {
@@ -379,12 +418,14 @@ let v =
                     "mark:added";
                     "mark:removed";
                     "frame:entity-type-added";
+                    "principal:profiled";
+                    "yield:turn-added";
                   ];
                 refuses = [];
                 fails = [];
               };
-            follows = [ Resources ];
-            cursors = [ ("res-1", 1) ];
+            follows = [ Resource ];
+            cursors = [ ("resources/res-1", 1) ];
             with_no_cursor = From_the_first;
             steps =
               [
@@ -392,23 +433,32 @@ let v =
                 Record
                   {
                     record =
-                      { log = "__system__"; type_ = "frame:entity-type-added" };
+                      { log = "vocabulary"; type_ = "frame:entity-type-added" };
                   };
-                Deliver { deliver = { log = "__system__"; sequence = 2 } };
+                Deliver { deliver = { log = "vocabulary"; sequence = 2 } };
+                Record { record = { log = ada; type_ = "principal:profiled" } };
+                Deliver { deliver = { log = ada; sequence = 2 } };
+                Record
+                  {
+                    record = { log = conversation; type_ = "yield:turn-added" };
+                  };
+                Deliver { deliver = { log = conversation; sequence = 2 } };
               ];
             taken = [];
-            cursors_after = [ ("res-1", 1) ];
+            cursors_after = [ ("resources/res-1", 1) ];
             stopped = [];
             started_own_way = [];
           };
           {
             why =
-              "`__system__`, where it is followed, is taken as a resource's \
-               log is: by its own cursor, a gap filled from the record";
+              "a log of any kind it follows is taken as a resource's is: by a \
+               cursor of its own, a gap filled from the record";
             record =
               [
-                ("res-1", [ "yield:created" ]);
-                ("__system__", [ "frame:entity-type-added" ]);
+                ("resources/res-1", [ "yield:created" ]);
+                ("vocabulary", [ "frame:entity-type-added" ]);
+                (ada, [ "principal:profiled" ]);
+                (conversation, [ "yield:turn-added" ]);
               ];
             fold =
               {
@@ -418,12 +468,20 @@ let v =
                     "mark:added";
                     "mark:removed";
                     "frame:entity-type-added";
+                    "principal:profiled";
+                    "yield:turn-added";
                   ];
                 refuses = [];
                 fails = [];
               };
-            follows = [ Resources; System ];
-            cursors = [ ("res-1", 1); ("__system__", 1) ];
+            follows = [ Resource; Vocabulary; Principal; Conversation ];
+            cursors =
+              [
+                ("resources/res-1", 1);
+                ("vocabulary", 1);
+                (ada, 1);
+                (conversation, 1);
+              ];
             with_no_cursor = From_the_first;
             steps =
               [
@@ -431,24 +489,56 @@ let v =
                 Record
                   {
                     record =
-                      { log = "__system__"; type_ = "principal:profiled" };
+                      { log = "vocabulary"; type_ = "frame:tag-schema-added" };
                   };
                 Record
                   {
                     record =
-                      { log = "__system__"; type_ = "frame:entity-type-added" };
+                      { log = "vocabulary"; type_ = "frame:entity-type-added" };
                   };
-                Deliver { deliver = { log = "__system__"; sequence = 3 } };
+                Deliver { deliver = { log = "vocabulary"; sequence = 3 } };
+                Record { record = { log = ada; type_ = "principal:profiled" } };
+                Record { record = { log = ada; type_ = "principal:profiled" } };
+                Deliver { deliver = { log = ada; sequence = 3 } };
+                Record
+                  {
+                    record =
+                      {
+                        log = conversation;
+                        type_ = "conversation:tools-called";
+                      };
+                  };
+                Record
+                  {
+                    record = { log = conversation; type_ = "yield:turn-added" };
+                  };
+                Deliver { deliver = { log = conversation; sequence = 3 } };
               ];
             taken =
               [
-                ( "__system__",
+                ( "vocabulary",
+                  [
+                    { sequence = 2; how = Nothing };
+                    { sequence = 3; how = Applied };
+                  ] );
+                ( ada,
+                  [
+                    { sequence = 2; how = Applied };
+                    { sequence = 3; how = Applied };
+                  ] );
+                ( conversation,
                   [
                     { sequence = 2; how = Nothing };
                     { sequence = 3; how = Applied };
                   ] );
               ];
-            cursors_after = [ ("res-1", 1); ("__system__", 3) ];
+            cursors_after =
+              [
+                ("resources/res-1", 1);
+                ("vocabulary", 3);
+                (ada, 3);
+                (conversation, 3);
+              ];
             stopped = [];
             started_own_way = [];
           };
@@ -456,26 +546,26 @@ let v =
             why =
               "a log with no cursor at the start is taken from its first event \
                by a projector that starts so";
-            record = [ ("res-1", [ "yield:created"; "mark:added" ]) ];
+            record = [ ("resources/res-1", [ "yield:created"; "mark:added" ]) ];
             fold =
               {
                 uses = [ "yield:created"; "mark:added"; "mark:removed" ];
                 refuses = [];
                 fails = [];
               };
-            follows = [ Resources ];
+            follows = [ Resource ];
             cursors = [];
             with_no_cursor = From_the_first;
             steps = [ Start ];
             taken =
               [
-                ( "res-1",
+                ( "resources/res-1",
                   [
                     { sequence = 1; how = Applied };
                     { sequence = 2; how = Applied };
                   ] );
               ];
-            cursors_after = [ ("res-1", 2) ];
+            cursors_after = [ ("resources/res-1", 2) ];
             stopped = [];
             started_own_way = [];
           };
@@ -484,57 +574,63 @@ let v =
               "a log with no cursor at the start is started the projector's \
                own way by one that starts so, and is followed from its last \
                event as it then was";
-            record = [ ("res-1", [ "yield:created"; "mark:added" ]) ];
+            record = [ ("resources/res-1", [ "yield:created"; "mark:added" ]) ];
             fold =
               {
                 uses = [ "yield:created"; "mark:added"; "mark:removed" ];
                 refuses = [];
                 fails = [];
               };
-            follows = [ Resources ];
+            follows = [ Resource ];
             cursors = [];
             with_no_cursor = Own_start;
             steps =
               [
                 Start;
-                Record { record = { log = "res-1"; type_ = "mark:added" } };
-                Deliver { deliver = { log = "res-1"; sequence = 3 } };
+                Record
+                  { record = { log = "resources/res-1"; type_ = "mark:added" } };
+                Deliver { deliver = { log = "resources/res-1"; sequence = 3 } };
               ];
-            taken = [ ("res-1", [ { sequence = 3; how = Applied } ]) ];
-            cursors_after = [ ("res-1", 3) ];
+            taken = [ ("resources/res-1", [ { sequence = 3; how = Applied } ]) ];
+            cursors_after = [ ("resources/res-1", 3) ];
             stopped = [];
-            started_own_way = [ "res-1" ];
+            started_own_way = [ "resources/res-1" ];
           };
           {
             why =
               "a log first met after the start is a new one: it is taken from \
                its first event, and never started the projector's own way";
-            record = [ ("res-1", [ "yield:created" ]) ];
+            record = [ ("resources/res-1", [ "yield:created" ]) ];
             fold =
               {
                 uses = [ "yield:created"; "mark:added"; "mark:removed" ];
                 refuses = [];
                 fails = [];
               };
-            follows = [ Resources ];
-            cursors = [ ("res-1", 1) ];
+            follows = [ Resource ];
+            cursors = [ ("resources/res-1", 1) ];
             with_no_cursor = Own_start;
             steps =
               [
                 Start;
-                Record { record = { log = "res-2"; type_ = "yield:created" } };
-                Record { record = { log = "res-2"; type_ = "mark:added" } };
-                Deliver { deliver = { log = "res-2"; sequence = 2 } };
+                Record
+                  {
+                    record =
+                      { log = "resources/res-2"; type_ = "yield:created" };
+                  };
+                Record
+                  { record = { log = "resources/res-2"; type_ = "mark:added" } };
+                Deliver { deliver = { log = "resources/res-2"; sequence = 2 } };
               ];
             taken =
               [
-                ( "res-2",
+                ( "resources/res-2",
                   [
                     { sequence = 1; how = Applied };
                     { sequence = 2; how = Applied };
                   ] );
               ];
-            cursors_after = [ ("res-1", 1); ("res-2", 2) ];
+            cursors_after = [ ("resources/res-1", 1); ("resources/res-2", 2) ];
             stopped = [];
             started_own_way = [];
           };

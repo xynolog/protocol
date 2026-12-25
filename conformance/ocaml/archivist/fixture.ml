@@ -2,10 +2,12 @@
    base in the fixture was written by the Archivist's first implementation,
    in TypeScript, and is kept as it was left, save that its profiles are
    under their present names (principal:profiled, profiles.json), each
-   view's representation has its present role (display), and each resource
+   view's representation has its present role (display), each resource
    and annotation says who made it (generator), as the event that made it
-   says who sent it. An Archivist serves it, rebuilds from its log the very
-   views it was left with, and goes on from it. *)
+   says who sent it, and the vocabulary and each principal have a stream of
+   their own, numbered from 1, the agent named as an account's agent now is.
+   An Archivist serves it, rebuilds from its log the very views it was left
+   with, and goes on from it. *)
 
 open Xynolog_conformance
 open Support
@@ -24,15 +26,15 @@ let copied (dirs : A.dirs) =
 let shared = "75cac8fed07641da9a9423a65108a2ce"
 let copy = "84660af034bb49b781d3904fde93f562"
 
-(* The lines of the stream of [id] as the fixture left them: its first
-   file, where the world's tree keeps it. *)
-let left_lines (w : A.t) id =
+(* The lines of [stream] as the fixture left them: its first file, where the
+   world's tree keeps it. *)
+let left_lines (w : A.t) stream =
   List.filter
     (fun line -> line <> "")
     (String.split_on_char '\n'
        (A.read_file
           (fixture // "kb"
-          // A.in_tree w (A.stream_dir w id)
+          // A.in_tree w (A.stream_dir w stream)
           // A.first_event_file ())))
 
 let in_order =
@@ -89,12 +91,9 @@ let served (w : A.t) =
   Check.equal "its annotations" (`Int 1)
     (Check.at (Option.get (A.annotations w shared)) [ "total" ]);
 
-  let replay =
-    A.http w ~route:"/events/{resourceId}" "GET"
-      (Printf.sprintf "/events/%s?fromSequence=1" shared)
-  in
+  let replay = A.read_stream w (Resource shared) "?fromSequence=1" in
   Check.equal "its replay"
-    (`List (List.map Yojson.Safe.from_string (left_lines w shared)))
+    (`List (List.map Yojson.Safe.from_string (left_lines w (Resource shared))))
     (Check.at (Option.get replay.json) [ "events" ]);
 
   let content =
@@ -111,7 +110,7 @@ let served (w : A.t) =
           [ "entityTypes" ]))
 
 let gone_on_from (w : A.t) =
-  let before = List.length (A.stored w shared) in
+  let before = List.length (A.stored w (Resource shared)) in
   Check.equal "Person seeded" (`Int 1)
     (`Int
        (List.length
@@ -119,11 +118,11 @@ let gone_on_from (w : A.t) =
              (fun e ->
                of_type "frame:entity-type-added" e
                && Check.at e [ "payload"; "entityType" ] = str "Person")
-             (A.stored w A.system))));
+             (A.stored w Vocabulary))));
 
   let editor = A.person w "editor" in
   ignore (A.ask editor "mark:archive" (on shared) : Yojson.Safe.t);
-  let events = A.stored w shared in
+  let events = A.stored w (Resource shared) in
   Check.equal "its events" (`Int (before + 1)) (`Int (List.length events));
   let latest = last "its events" events in
   Check.equal "the last's type" (str "mark:archived")
@@ -137,10 +136,36 @@ let gone_on_from (w : A.t) =
     (Check.at view [ "lastSequence" ]);
   Check.equal "its view's archived" (`Bool true)
     (Check.at view [ "resource"; "archived" ]);
+
+  (* The agent the fixture names is called what was last recorded for it, which
+     is not recorded again, and then something else. *)
+  let writes called = writes_called w ~called "namer" ("From " ^ called) in
+  ignore (writes "The Namer" : string);
+  let theirs = A.Principal (writes "The Namer, renamed") in
+  recorded w theirs "the new name" (fun e ->
+      Check.at e [ "payload"; "name" ] = str "The Namer, renamed");
+  Check.equal "the agent's events"
+    (numbered_as [ ("principal:profiled", 1); ("principal:profiled", 2) ])
+    (numbered_events (A.stored w theirs));
+
   (* What was there is as it was. *)
-  Check.equal "the lines left"
-    (strs (left_lines w shared))
-    (strs (List.filteri (fun at _ -> at < before) (A.stream_lines w shared)))
+  List.iter
+    (fun stream ->
+      let left = left_lines w stream in
+      Check.equal
+        ("the lines left of " ^ A.stream_name stream)
+        (strs left)
+        (strs
+           (List.filteri
+              (fun at _ -> at < List.length left)
+              (A.stream_lines w stream))))
+    [
+      A.Resource shared;
+      A.Resource copy;
+      A.Vocabulary;
+      A.Principal (World.person_did w.world "ada");
+      theirs;
+    ]
 
 let tests implementations =
   with_archivist implementations ~git_sync:false ~before:copied

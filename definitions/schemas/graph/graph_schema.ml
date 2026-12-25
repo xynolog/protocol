@@ -68,8 +68,25 @@ let v =
                        ~ref_:
                          (Author.local "/properties/nodes/properties/resource")
                        () );
+                   ( "conversation",
+                     Author.schema
+                       ~ref_:
+                         (Author.local "/properties/nodes/properties/resource")
+                       () );
+                   ( "turn",
+                     Author.schema
+                       ~ref_:
+                         (Author.local "/properties/nodes/properties/resource")
+                       () );
                  ]
-               ~required:[ "resource"; "annotation"; "entityType" ]
+               ~required:
+                 [
+                   "resource";
+                   "annotation";
+                   "entityType";
+                   "conversation";
+                   "turn";
+                 ]
                ~additional_properties:(Boolean_schema false) () );
            ( "relationships",
              Author.schema
@@ -119,15 +136,49 @@ let v =
                          (Author.local
                             "/properties/relationships/properties/belongsTo")
                        () );
+                   ( "partOf",
+                     Author.schema
+                       ~ref_:
+                         (Author.local
+                            "/properties/relationships/properties/belongsTo")
+                       () );
+                   ( "comesAfter",
+                     Author.schema
+                       ~ref_:
+                         (Author.local
+                            "/properties/relationships/properties/belongsTo")
+                       () );
+                   ( "hasMessage",
+                     Author.schema
+                       ~ref_:
+                         (Author.local
+                            "/properties/relationships/properties/belongsTo")
+                       () );
+                   ( "wasGiven",
+                     Author.schema
+                       ~ref_:
+                         (Author.local
+                            "/properties/relationships/properties/belongsTo")
+                       () );
                  ]
-               ~required:[ "belongsTo"; "references"; "taggedAs" ]
+               ~required:
+                 [
+                   "belongsTo";
+                   "references";
+                   "taggedAs";
+                   "partOf";
+                   "comesAfter";
+                   "hasMessage";
+                   "wasGiven";
+                 ]
                ~additional_properties:(Boolean_schema false) () );
            ( "stub",
              Author.schema
                ~description:
-                 "A link's target the graph has not been given yet: a node of \
-                  its kind that holds its key and the marker, `true`, and \
-                  nothing else. A node without the marker is no stub."
+                 "What a relationship goes to and the graph has not been given \
+                  yet: a node of its kind that holds its key and the marker, \
+                  `true`, and nothing else. A node without the marker is no \
+                  stub."
                ~type_:[ Object ]
                ~properties:
                  [

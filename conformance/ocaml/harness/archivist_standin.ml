@@ -3,8 +3,8 @@
    the recording upload, which answers a repeat by its Idempotency-Key, the
    addition of a representation to a resource, byte reads by resource, by
    checksum and by range, the linked-data description, a resource's
-   annotations, its anchored text, and the sequence-ranged event read that
-   backs replay.
+   annotations, its anchored text, a conversation's messages, texts, turns and
+   runs, and the sequence-ranged event read that backs replay.
    It checks the caller's token as the real one does (an issuer token
    carrying the service role) and records every call, so a case can see what
    the gateway sent it.
@@ -25,12 +25,13 @@ type call = {
 }
 
 (* An upload the stand-in stored and recorded: the multipart fields, the
-   file, the resource's further files in order, who the gateway named, and the
-   key it forwarded. *)
+   file, the resource's further files in order, what its form said that the
+   route does not take, who the gateway named, and the key it forwarded. *)
 type upload = {
   fields : (string * string) list;
   file : string;
   further : string list;
+  strays : string list;
   principal : string;
   roles : string option;
   key : string;
@@ -42,11 +43,60 @@ type addition = {
   added_to : string;
   added_fields : (string * string) list;
   added_file : string;
+  added_strays : string list;
+      (** What its form said that the route does not take. *)
   added_by : string;
   added_under : string;  (** The key the gateway forwarded. *)
+  added_anew : bool;  (** Whether [held] found no file of these bytes. *)
 }
 
-type stored = { storage_uri : string; media_type : string }
+(* A message, or a text given to a model, as the gateway sent it on. *)
+type said = {
+  said_at : string;  (** The path it was sent to. *)
+  said_fields : (string * string) list;
+  said_file : string;
+  said_strays : string list;
+      (** What its form said that the route does not take. *)
+  said_by : string;
+  said_id : string;  (** The resource it was answered with. *)
+}
+
+let sha256 bytes = Digestif.SHA256.(to_hex (digest_string bytes))
+
+type stored = {
+  storage_uri : string;
+  media_type : string;
+  rel : string;
+  language : string option;
+  instrument : Yojson.Safe.t option;
+}
+
+(* The display of a resource, of which the stand-in keeps no more than this. *)
+let display storage_uri media_type =
+  {
+    storage_uri;
+    media_type;
+    rel = "display";
+    language = None;
+    instrument = None;
+  }
+
+(* A file of a resource, as its record has it. *)
+let representation stored bytes =
+  `Assoc
+    ([
+       ("mediaType", `String stored.media_type);
+       ("checksum", `String (sha256 bytes));
+       ("byteSize", `Int (String.length bytes));
+       ("rel", `String stored.rel);
+       ("storageUri", `String stored.storage_uri);
+     ]
+    @ List.filter_map
+        (fun (name, value) -> Option.map (fun value -> (name, value)) value)
+        [
+          ("language", Option.map (fun said -> `String said) stored.language);
+          ("instrument", stored.instrument);
+        ])
 
 (* Behaviour switches a case flips. *)
 type mode = {
@@ -96,7 +146,7 @@ type t = {
   content : (string, string) Hashtbl.t;  (** Bytes by storageUri. *)
   resources : (string, stored) Hashtbl.t;  (** Each resource's display. *)
   beside : (string, stored list) Hashtbl.t;
-      (** Each resource's representations beside its display. *)
+      (** Each resource's representations added since it was made. *)
   events : (string, Yojson.Safe.t list) Hashtbl.t;
       (** The record's events, per resource, as StoredEventResponse. *)
   descriptions : (string, Yojson.Safe.t) Hashtbl.t;
@@ -109,6 +159,13 @@ type t = {
           Archivist answers a resource it does not hold. *)
   uploads : upload Dynarray.t;
   additions : addition Dynarray.t;
+  said : said Dynarray.t;
+  conversations : (string, Yojson.Safe.t) Hashtbl.t;
+      (** What a read of a conversation is answered, by its id. None is answered
+          404. *)
+  runs : (string * string, Yojson.Safe.t) Hashtbl.t;
+      (** What a read of a run is answered, by its conversation's id and its
+          own. *)
   mode : mode;
 }
 
@@ -157,21 +214,47 @@ let upload_required () =
   | Schema { required = Some required; _ } -> required
   | _ -> failwith "the Archivist's ResourceUpload requires nothing"
 
-(* A multipart form's fields, its [file], and its [representation] files in
-   order. *)
-let form_of parts =
-  let files name =
+(* A multipart form's fields, its [file], its [representation] files in order,
+   and the names of what its route does not take: a field or a [file] said
+   again, and a file of any other name, which [representation] is too unless
+   the route takes [further] files. *)
+let form_of ~further parts =
+  let files =
     List.filter_map
-      (function n, Some _, bytes when n = name -> Some bytes | _ -> None)
+      (function name, Some _, bytes -> Some (name, bytes) | _ -> None)
       parts
   in
-  ( List.filter_map
+  let fields =
+    List.filter_map
       (function name, None, value -> Some (name, value) | _ -> None)
-      parts,
-    List.nth_opt (files "file") 0,
-    files "representation" )
+      parts
+  in
+  let repeatable (name, _) = further && name = "representation" in
+  let representations, others = List.partition repeatable files in
+  let rec strays seen = function
+    | [] -> []
+    | name :: rest when List.mem name seen -> name :: strays seen rest
+    | name :: rest -> strays (name :: seen) rest
+  in
+  ( fields,
+    List.assoc_opt "file" others,
+    List.map snd representations,
+    strays [] (List.map fst fields)
+    @ strays [] (List.filter (String.equal "file") (List.map fst others))
+    @ List.filter (( <> ) "file") (List.map fst others) )
 
-let sha256 bytes = Digestif.SHA256.(to_hex (digest_string bytes))
+(* How an upload's form states no instrument in its field for one: each
+   refusal, and empty when it does or has no such field. *)
+let instrument_refusals fields =
+  match List.assoc_opt "instrument" fields with
+  | None -> []
+  | Some text -> (
+      match Yojson.Safe.from_string text with
+      | exception Yojson.Json_error _ -> [ "instrument is not JSON" ]
+      | value ->
+          List.map
+            (fun refusal -> "instrument" ^ refusal)
+            (Instruments.refusals value))
 
 let start (issuer : Issuer.t) =
   let calls = Dynarray.create () in
@@ -179,12 +262,30 @@ let start (issuer : Issuer.t) =
   let content = Hashtbl.create 16 in
   let resources = Hashtbl.create 16 in
   let beside = Hashtbl.create 16 in
+  let files_beside id = Option.value ~default:[] (Hashtbl.find_opt beside id) in
+  let bytes_of stored =
+    Option.map
+      (fun bytes -> (stored, bytes))
+      (Hashtbl.find_opt content stored.storage_uri)
+  in
+  (* The file of the resource [id] that has this checksum, and its bytes: its
+     display, or one added since it was made. Those its own upload brought
+     beside the display are in that upload alone. *)
+  let held id checksum =
+    List.find_opt
+      (fun (_, bytes) -> sha256 bytes = checksum)
+      (List.filter_map bytes_of
+         (Option.to_list (Hashtbl.find_opt resources id) @ files_beside id))
+  in
   let events = Hashtbl.create 16 in
   let descriptions = Hashtbl.create 16 in
   let annotations = Hashtbl.create 16 in
   let anchored_texts = Hashtbl.create 16 in
   let uploads = Dynarray.create () in
   let additions = Dynarray.create () in
+  let said = Dynarray.create () in
+  let conversations = Hashtbl.create 16 in
+  let runs = Hashtbl.create 16 in
   (* Each upload recorded, by its principal and its key: what a repeat is
      answered from. *)
   let keyed = Hashtbl.create 16 in
@@ -205,7 +306,7 @@ let start (issuer : Issuer.t) =
     }
   in
   let events_per_answer =
-    Protocol.limit Archivist "GET" "/events/{resourceId}" "maxEvents"
+    Protocol.limit Archivist "GET" "/events/resources/{resourceId}" "maxEvents"
   in
   let authorized (request : Serve.request) =
     match Http.Header.get request.headers "authorization" with
@@ -301,7 +402,83 @@ let start (issuer : Issuer.t) =
         else
           let id () = snd (List.hd values) in
           let header name = Http.Header.get request.headers name in
+          let said_as component =
+            match
+              ( Option.bind (header "content-type") (fun kind ->
+                    Call.parts kind request.body),
+                header "xynolog-principal" )
+            with
+            | None, _ ->
+                Dynarray.add_last violations
+                  (Printf.sprintf
+                     "the gateway's %s %s is not multipart/form-data"
+                     request.meth request.path);
+                error 400 "Not multipart/form-data"
+            | _, None -> error 400 "Missing Xynolog-Principal"
+            | Some parts, Some principal -> (
+                let fields, file, _, strays = form_of ~further:false parts in
+                let text (name, value) = (name, `String value) in
+                match
+                  ( Protocol.refusals
+                      (Protocol.component Archivist component)
+                      (`Assoc
+                         (List.map text fields
+                         @
+                         match file with
+                         | Some bytes -> [ ("file", `String bytes) ]
+                         | None -> []))
+                    @ instrument_refusals fields,
+                    mode.refuse_uploads,
+                    file )
+                with
+                | (_ :: _ as refusals), _, _ ->
+                    error 400 (String.concat "; " refusals)
+                | [], Some (status, reason), _ -> error status reason
+                | [], None, None -> failwith "an upload with no file passed"
+                | [], None, Some file ->
+                    (* One sent again is the resource it first made. *)
+                    let recorded =
+                      match
+                        Dynarray.find_opt
+                          (fun s ->
+                            s.said_at = request.path && s.said_fields = fields
+                            && s.said_file = file && s.said_by = principal)
+                          said
+                      with
+                      | Some recorded -> recorded
+                      | None ->
+                          let recorded =
+                            {
+                              said_at = request.path;
+                              said_fields = fields;
+                              said_file = file;
+                              said_strays = strays;
+                              said_by = principal;
+                              said_id = "res-" ^ Fresh.uuid ();
+                            }
+                          in
+                          Dynarray.add_last said recorded;
+                          recorded
+                    in
+                    json 200
+                      (`Assoc [ ("resourceId", `String recorded.said_id) ]))
+          in
           match template with
+          | "/conversations/{conversationId}/turns/{turnId}" ->
+              said_as "MessageUpload"
+          | "/conversations/given" -> said_as "GivenTextUpload"
+          | "/conversations/{conversationId}" -> (
+              match Hashtbl.find_opt conversations (id ()) with
+              | Some held -> json 200 held
+              | None -> error 404 "Conversation not found")
+          | "/conversations/{conversationId}/runs/{runId}" -> (
+              let run = List.assoc "runId" values in
+              match Hashtbl.find_opt runs (id (), run) with
+              | Some held -> json 200 held
+              | None ->
+                  error 404
+                    (if Hashtbl.mem conversations (id ()) then "Run not found"
+                     else "Conversation not found"))
           | "/resources" -> (
               match
                 Option.bind (header "content-type") (fun kind ->
@@ -312,7 +489,9 @@ let start (issuer : Issuer.t) =
                     "the gateway's POST /resources is not multipart/form-data";
                   error 400 "Not multipart/form-data"
               | Some parts -> (
-                  let fields, file, further = form_of parts in
+                  let fields, file, further, strays =
+                    form_of ~further:true parts
+                  in
                   let field name = List.assoc_opt name fields in
                   match field "storageUri" with
                   | Some uri when Hashtbl.mem mode.unanswered uri -> never ()
@@ -385,12 +564,13 @@ let start (issuer : Issuer.t) =
                                       in
                                       Hashtbl.replace content storage_uri file;
                                       Hashtbl.replace resources resource_id
-                                        { storage_uri; media_type = format };
+                                        (display storage_uri format);
                                       let recorded =
                                         {
                                           fields;
                                           file;
                                           further;
+                                          strays;
                                           principal;
                                           roles = header "xynolog-roles";
                                           key;
@@ -430,7 +610,7 @@ let start (issuer : Issuer.t) =
               | _, None, _ -> error 400 "Missing Xynolog-Principal"
               | _, _, None -> error 400 "Missing Idempotency-Key"
               | Some parts, Some principal, Some key -> (
-                  let fields, file, _ = form_of parts in
+                  let fields, file, _, strays = form_of ~further:false parts in
                   let text (name, value) = (name, `String value) in
                   match
                     ( Protocol.refusals
@@ -440,7 +620,8 @@ let start (issuer : Issuer.t) =
                            @
                            match file with
                            | Some bytes -> [ ("file", `String bytes) ]
-                           | None -> [])),
+                           | None -> []))
+                      @ instrument_refusals fields,
                       mode.refuse_additions,
                       file )
                   with
@@ -449,34 +630,41 @@ let start (issuer : Issuer.t) =
                   | [], Some (status, reason), _ -> error status reason
                   | [], None, None -> failwith "an upload with no file passed"
                   | [], None, Some file ->
-                      let field name = List.assoc name fields in
-                      let storage_uri = field "storageUri" in
+                      let already = held (id ()) (sha256 file) in
                       Dynarray.add_last additions
                         {
                           added_to = id ();
                           added_fields = fields;
                           added_file = file;
+                          added_strays = strays;
                           added_by = principal;
                           added_under = key;
+                          added_anew = Option.is_none already;
                         };
-                      Hashtbl.replace content storage_uri file;
-                      Hashtbl.replace beside (id ())
-                        (Option.value ~default:[]
-                           (Hashtbl.find_opt beside (id ()))
-                        @ [ { storage_uri; media_type = field "format" } ]);
+                      let stored =
+                        match already with
+                        | Some (stored, _) -> stored
+                        | None ->
+                            let field name = List.assoc name fields in
+                            let stored =
+                              {
+                                storage_uri = field "storageUri";
+                                media_type = field "format";
+                                rel = field "rel";
+                                language = List.assoc_opt "language" fields;
+                                instrument =
+                                  Option.map Yojson.Safe.from_string
+                                    (List.assoc_opt "instrument" fields);
+                              }
+                            in
+                            Hashtbl.replace content stored.storage_uri file;
+                            Hashtbl.replace beside (id ())
+                              (files_beside (id ()) @ [ stored ]);
+                            stored
+                      in
                       json 200
                         (`Assoc
-                           [
-                             ( "representation",
-                               `Assoc
-                                 [
-                                   ("mediaType", `String (field "format"));
-                                   ("checksum", `String (sha256 file));
-                                   ("byteSize", `Int (String.length file));
-                                   ("rel", `String (field "rel"));
-                                   ("storageUri", `String storage_uri);
-                                 ] );
-                           ])))
+                           [ ("representation", representation stored file) ])))
           | "/resources/{id}/jsonld" -> (
               match Hashtbl.find_opt descriptions (id ()) with
               | None -> error 404 "Resource not found"
@@ -511,21 +699,10 @@ let start (issuer : Issuer.t) =
               | None ->
                   error ~code:"resource" 404 ("Resource not found: " ^ id ())
               | Some display -> (
-                  let bytes_of stored =
-                    Option.map
-                      (fun bytes -> (stored, bytes))
-                      (Hashtbl.find_opt content stored.storage_uri)
-                  in
                   match
                     match List.assoc_opt "checksum" request.query with
                     | None -> bytes_of display
-                    | Some values ->
-                        List.find_opt
-                          (fun (_, bytes) -> values = [ sha256 bytes ])
-                          (List.filter_map bytes_of
-                             (display
-                             :: Option.value ~default:[]
-                                  (Hashtbl.find_opt beside (id ()))))
+                    | Some values -> held (id ()) (String.concat "," values)
                   with
                   | None ->
                       error ~code:"representation" 404
@@ -565,7 +742,7 @@ let start (issuer : Issuer.t) =
                             ~headers:
                               [ ("content-range", Byte_range.of_none ~length) ]
                             (Byte_range.refusal ~length))))
-          | "/events/{resourceId}" -> (
+          | "/events/resources/{resourceId}" -> (
               match
                 Option.bind (List.assoc_opt "fromSequence" request.query)
                   (function
@@ -634,10 +811,31 @@ let start (issuer : Issuer.t) =
     anchored_texts;
     uploads;
     additions;
+    said;
+    conversations;
+    runs;
     mode;
   }
 
 let close t = t.server.stop ()
+
+(* What the stand-in recorded of the upload it answered with [resource_id], be
+   it a resource's, a message's or a given text's: its fields, its file, the
+   files beside that one, what its form said that its route does not take, and
+   whom the gateway named. *)
+let recorded_upload t resource_id =
+  match
+    Dynarray.find_opt
+      (fun (u : upload) -> u.resource_id = resource_id)
+      t.uploads
+  with
+  | Some { fields; file; further; strays; principal; _ } ->
+      Some (fields, file, further, strays, principal)
+  | None ->
+      Option.map
+        (fun { said_fields; said_file; said_strays; said_by; _ } ->
+          (said_fields, said_file, [], said_strays, said_by))
+        (Dynarray.find_opt (fun said -> said.said_id = resource_id) t.said)
 
 (* A persisted event as the record stores it, for replay. *)
 let stored_event type_ resource_id sequence =

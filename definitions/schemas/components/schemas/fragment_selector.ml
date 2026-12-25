@@ -4,8 +4,10 @@ let v =
   Author.component "FragmentSelector"
     (Author.schema
        ~description:
-         "W3C Web Annotation FragmentSelector for media fragment identifiers \
-          (RFC 3778 for PDFs)"
+         "W3C Web Annotation FragmentSelector: a part of a PDF, named by an \
+          RFC 3778 fragment, or of audio or video, named by a Media Fragments \
+          one. The resource's media type says which of the two its value is \
+          read as, whether or not `conformsTo` does."
        ~type_:[ Object ]
        ~properties:
          [
@@ -16,16 +18,24 @@ let v =
            ( "value",
              Author.schema
                ~description:
-                 "Media fragment identifier (e.g., \
-                  'page=1&viewrect=100,200,50,30' for PDF)"
+                 "The fragment, without its '#' (e.g., \
+                  'page=1&viewrect=100,200,50,30' of a PDF, 't=12.5,17' of \
+                  audio or video)"
                ~type_:[ String ]
-               ~examples:[ `String "page=1&viewrect=100,200,50,30" ]
+               ~examples:
+                 [
+                   `String "page=1&viewrect=100,200,50,30"; `String "t=12.5,17";
+                 ]
                () );
            ( "conformsTo",
              Author.schema
                ~description:"URI identifying the fragment syntax specification"
                ~type_:[ String ]
-               ~examples:[ `String "http://tools.ietf.org/rfc/rfc3778" ]
+               ~examples:
+                 [
+                   `String "http://tools.ietf.org/rfc/rfc3778";
+                   `String "http://www.w3.org/TR/media-frags/";
+                 ]
                () );
          ]
        ~required:[ "type"; "value" ] ())

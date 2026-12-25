@@ -13,54 +13,198 @@ let v =
              Author.schema
                ~ref_:(Author.ref_at Case_table.v "/properties/$comment")
                () );
-           ( "eventStream",
+           ( "streams",
              Author.schema
                ~description:
-                 "A resource's event stream: a directory of event files."
+                 "Each kind of stream the record has, as \
+                  definitions/tables/bus/registry.ml says which kind an event \
+                  is in: what a stream of it is called, and its directory."
                ~type_:[ Object ]
                ~properties:
                  [
-                   ( "tree",
+                   ( "resource",
+                     Author.schema ~description:"A resource's stream."
+                       ~type_:[ Object ]
+                       ~properties:
+                         [
+                           ( "name",
+                             Author.schema
+                               ~description:
+                                 "The stream's name: what follows the \
+                                  knowledge base's DID and a `/` in a link to \
+                                  what it is of."
+                               ~type_:[ String ]
+                               ~pattern:"^[^{}/]+/\\{resourceId\\}$" () );
+                           ( "tree",
+                             Author.schema
+                               ~description:
+                                 "The tree the file is in: `root`, the working \
+                                  tree, `stateHome`, the state directory, or \
+                                  `anchoredTextDir`, the anchored-text store."
+                               ~type_:[ String ]
+                               ~enum:
+                                 [
+                                   String_literal "root";
+                                   String_literal "stateHome";
+                                   String_literal "anchoredTextDir";
+                                 ]
+                               () );
+                           ( "path",
+                             Author.schema
+                               ~description:
+                                 "Its path in its tree, `/`-separated."
+                               ~type_:[ String ]
+                               ~pattern:"^[^{}]*\\{shard\\}/\\{resourceId\\}$"
+                               () );
+                         ]
+                       ~required:[ "name"; "tree"; "path" ]
+                       ~additional_properties:(Boolean_schema false) () );
+                   ( "vocabulary",
                      Author.schema
                        ~description:
-                         "The tree the file is in: `root`, the working tree, \
-                          `stateHome`, the state directory, or \
-                          `anchoredTextDir`, the anchored-text store."
-                       ~type_:[ String ]
-                       ~enum:
+                         "The vocabulary's stream. There is one, so it is not \
+                          sharded."
+                       ~type_:[ Object ]
+                       ~properties:
                          [
-                           String_literal "root";
-                           String_literal "stateHome";
-                           String_literal "anchoredTextDir";
+                           ( "name",
+                             Author.schema
+                               ~description:
+                                 "The stream's name, as a resource's is."
+                               ~type_:[ String ] ~pattern:"^[^{}/]+$" () );
+                           ( "tree",
+                             Author.schema
+                               ~ref_:
+                                 (Author.local
+                                    "/properties/streams/properties/resource/properties/tree")
+                               () );
+                           ( "path",
+                             Author.schema
+                               ~description:
+                                 "Its path in its tree, `/`-separated."
+                               ~type_:[ String ] ~pattern:"^[^{}]*$" () );
                          ]
-                       () );
-                   ( "path",
+                       ~required:[ "name"; "tree"; "path" ]
+                       ~additional_properties:(Boolean_schema false) () );
+                   ( "principal",
                      Author.schema
-                       ~description:"Its path in its tree, `/`-separated."
-                       ~type_:[ String ]
-                       ~pattern:"^[^{}]*\\{shard\\}/\\{resourceId\\}$" () );
+                       ~description:"A person's stream, or an agent's."
+                       ~type_:[ Object ]
+                       ~properties:
+                         [
+                           ( "name",
+                             Author.schema
+                               ~description:
+                                 "The stream's name, as a resource's is."
+                               ~type_:[ String ]
+                               ~pattern:"^[^{}/]+/\\{principalDid\\}$" () );
+                           ( "tree",
+                             Author.schema
+                               ~ref_:
+                                 (Author.local
+                                    "/properties/streams/properties/resource/properties/tree")
+                               () );
+                           ( "path",
+                             Author.schema
+                               ~description:
+                                 "Its path in its tree, `/`-separated."
+                               ~type_:[ String ]
+                               ~pattern:"^[^{}]*\\{shard\\}/\\{didHash\\}$" ()
+                           );
+                         ]
+                       ~required:[ "name"; "tree"; "path" ]
+                       ~additional_properties:(Boolean_schema false) () );
+                   ( "conversation",
+                     Author.schema
+                       ~description:
+                         "A conversation's stream. Its directory also holds \
+                          the files of the conversation's messages, each named \
+                          by its resource's id, which is no event file's name."
+                       ~type_:[ Object ]
+                       ~properties:
+                         [
+                           ( "name",
+                             Author.schema
+                               ~description:
+                                 "The stream's name, as a resource's is."
+                               ~type_:[ String ]
+                               ~pattern:"^[^{}/]+/\\{conversationId\\}$" () );
+                           ( "tree",
+                             Author.schema
+                               ~ref_:
+                                 (Author.local
+                                    "/properties/streams/properties/resource/properties/tree")
+                               () );
+                           ( "path",
+                             Author.schema
+                               ~description:
+                                 "Its path in its tree, `/`-separated."
+                               ~type_:[ String ]
+                               ~pattern:
+                                 "^[^{}]*\\{shard\\}/\\{conversationId\\}$"
+                               () );
+                         ]
+                       ~required:[ "name"; "tree"; "path" ]
+                       ~additional_properties:(Boolean_schema false) () );
                  ]
-               ~required:[ "tree"; "path" ]
+               ~required:
+                 [ "resource"; "vocabulary"; "principal"; "conversation" ]
                ~additional_properties:(Boolean_schema false) () );
-           ( "systemStream",
+           ( "chosenFiles",
              Author.schema
                ~description:
-                 "The knowledge base's own stream, of the events that name no \
-                  resource. It is not sharded."
+                 "Where the file of a resource is, when the Archivist chooses \
+                  its place and no sender names one."
                ~type_:[ Object ]
                ~properties:
                  [
-                   ( "tree",
+                   ( "message",
+                     Author.schema ~description:"A message of a conversation."
+                       ~type_:[ Object ]
+                       ~properties:
+                         [
+                           ( "tree",
+                             Author.schema
+                               ~ref_:
+                                 (Author.local
+                                    "/properties/streams/properties/resource/properties/tree")
+                               () );
+                           ( "path",
+                             Author.schema
+                               ~description:
+                                 "Its path in its tree, `/`-separated."
+                               ~type_:[ String ]
+                               ~pattern:
+                                 "^[^{}]*\\{shard\\}/\\{conversationId\\}/\\{resourceId\\}$"
+                               () );
+                         ]
+                       ~required:[ "tree"; "path" ]
+                       ~additional_properties:(Boolean_schema false) () );
+                   ( "givenText",
                      Author.schema
-                       ~ref_:
-                         (Author.local "/properties/eventStream/properties/tree")
-                       () );
-                   ( "path",
-                     Author.schema
-                       ~description:"Its path in its tree, `/`-separated."
-                       ~type_:[ String ] ~pattern:"^[^{}]*$" () );
+                       ~description:
+                         "A text given to a model: its instructions, or its \
+                          tool definitions."
+                       ~type_:[ Object ]
+                       ~properties:
+                         [
+                           ( "tree",
+                             Author.schema
+                               ~ref_:
+                                 (Author.local
+                                    "/properties/streams/properties/resource/properties/tree")
+                               () );
+                           ( "path",
+                             Author.schema
+                               ~description:
+                                 "Its path in its tree, `/`-separated."
+                               ~type_:[ String ]
+                               ~pattern:"^[^{}]*/\\{contentChecksum\\}$" () );
+                         ]
+                       ~required:[ "tree"; "path" ]
+                       ~additional_properties:(Boolean_schema false) () );
                  ]
-               ~required:[ "tree"; "path" ]
+               ~required:[ "message"; "givenText" ]
                ~additional_properties:(Boolean_schema false) () );
            ( "eventFile",
              Author.schema ~description:"The files of a stream."
@@ -109,7 +253,8 @@ let v =
                    ( "tree",
                      Author.schema
                        ~ref_:
-                         (Author.local "/properties/eventStream/properties/tree")
+                         (Author.local
+                            "/properties/streams/properties/resource/properties/tree")
                        () );
                    ( "path",
                      Author.schema
@@ -123,18 +268,19 @@ let v =
                  ]
                ~required:[ "tree"; "path"; "schema" ]
                ~additional_properties:(Boolean_schema false) () );
-           ( "systemProjections",
+           ( "projections",
              Author.schema
                ~description:
-                 "The projections of what the `__system__` stream adds up to, \
-                  in the state directory."
+                 "The projections of what the vocabulary's stream and the \
+                  principals' add up to, in the state directory."
                ~type_:[ Object ]
                ~properties:
                  [
                    ( "tree",
                      Author.schema
                        ~ref_:
-                         (Author.local "/properties/eventStream/properties/tree")
+                         (Author.local
+                            "/properties/streams/properties/resource/properties/tree")
                        () );
                    ( "path",
                      Author.schema
@@ -176,7 +322,8 @@ let v =
                    ( "tree",
                      Author.schema
                        ~ref_:
-                         (Author.local "/properties/eventStream/properties/tree")
+                         (Author.local
+                            "/properties/streams/properties/resource/properties/tree")
                        () );
                    ( "path",
                      Author.schema
@@ -200,7 +347,8 @@ let v =
                    ( "tree",
                      Author.schema
                        ~ref_:
-                         (Author.local "/properties/eventStream/properties/tree")
+                         (Author.local
+                            "/properties/streams/properties/resource/properties/tree")
                        () );
                    ( "path",
                      Author.schema
@@ -226,7 +374,8 @@ let v =
                    ( "tree",
                      Author.schema
                        ~ref_:
-                         (Author.local "/properties/eventStream/properties/tree")
+                         (Author.local
+                            "/properties/streams/properties/resource/properties/tree")
                        () );
                    ( "path",
                      Author.schema
@@ -239,12 +388,12 @@ let v =
        ~required:
          [
            "$comment";
-           "eventStream";
-           "systemStream";
+           "streams";
+           "chosenFiles";
            "eventFile";
            "storedEvent";
            "view";
-           "systemProjections";
+           "projections";
            "storageUriIndex";
            "anchoredTextEntry";
            "anchoredTextStamp";

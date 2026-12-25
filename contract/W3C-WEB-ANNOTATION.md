@@ -3,7 +3,7 @@
 Xynolog implements the [W3C Web Annotation Data Model](https://www.w3.org/TR/annotation-model/), a standard specification for creating, sharing, and managing annotations across the web.
 
 **Related Documentation:**
-- [W3C Selectors](./W3C-SELECTORS.md) - Which selectors apply to text, PDFs and images
+- [W3C Selectors](./W3C-SELECTORS.md) - Which selectors apply to text, PDFs, images, audio and video
 - [Knowledge System](https://github.com/xynolog/docs/blob/main/architecture/KNOWLEDGE-SYSTEM.md) - How annotations flow through the event store, materialized views, and graph
 - [Xynolog Protocol](./README.md) - The eight verbs and the bus these annotations travel on
 - [OpenAPI Specification](../definitions/gateway/openapi.ml) - Machine-readable API contract
@@ -87,7 +87,7 @@ Every W3C annotation has these required fields:
 
 **`instrument` is what the maker says, and nothing checks it.** A write states it beside the annotation, never on it, so the verified and the claimed are never mixed. It says how the annotation came to be. What a later edit was made with is on that edit's own event, in the annotation's history.
 
-**What an agent is called, a person or software, is no part of the annotation — it is resolved when the annotation is read.** What the knowledge base writes is the `@id`: provenance joins on the DID and only the DID. What an agent is called is a separate fact about that identity, taken from the issuer's verified `name` claim, recorded on the knowledge base's own log once per *change* rather than once per act, and filled in by the Archivist on the way out. Two consequences worth knowing: a correction or a change of name reaches **every** annotation its subject ever wrote, because none of them froze a copy; and a DID the knowledge base has no name for comes back with no `name` at all, which is the honest shape — never a placeholder, and never the DID's own subject, which is an opaque identifier and not a name. A model is no part of who a software agent is: the DID says who it is and nothing it runs, and what it ran is in `instrument`.
+**What an agent is called, a person or software, is no part of the annotation — it is resolved when the annotation is read.** What the knowledge base writes is the `@id`: provenance joins on the DID and only the DID. What an agent is called is a separate fact about that identity, taken from the issuer's verified `name` claim, recorded in a log of that agent's own once per *change* rather than once per act, and filled in by the Archivist on the way out. Two consequences worth knowing: a correction or a change of name reaches **every** annotation its subject ever wrote, because none of them froze a copy; and a DID the knowledge base has no name for comes back with no `name` at all, which is the honest shape — never a placeholder, and never the DID's own subject, which is an opaque identifier and not a name. A model is no part of who a software agent is: the DID says who it is and nothing it runs, and what it ran is in `instrument`.
 
 ## Annotation Types
 
@@ -338,7 +338,7 @@ The `target` field describes what is being annotated. The resource is named by i
 
 ## Selectors
 
-A text annotation carries a selector array that combines a position and a quote. A PDF or an image is anchored by geometry instead: [W3C-SELECTORS.md](./W3C-SELECTORS.md) says which selectors apply to which media.
+A text annotation carries a selector array that combines a position and a quote. A PDF or an image is anchored by geometry instead, and audio or video by a span of its time: [W3C-SELECTORS.md](./W3C-SELECTORS.md) says which selectors apply to which media.
 
 ### TextPositionSelector
 

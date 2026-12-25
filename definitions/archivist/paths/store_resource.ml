@@ -13,21 +13,21 @@ let v =
             description =
               "The gateway's `POST /resources`, forwarded untouched, with the \
                principal the gateway verified. The Archivist stores the bytes \
-               at `storageUri`, outside git, and records the resource — as a \
-               clone of the token's source when the upload carries \
-               `cloneToken` — attributed to `Xynolog-Principal`. Each \
-               `representation` part is stored before the resource is \
-               recorded, and recorded after it, by the rules `POST \
-               /resources/{id}/representations` adds a file by. One that is \
-               refused, or cannot be stored, refuses the upload whole. The \
-               Archivist answers once every file is recorded. An upload whose \
-               `Idempotency-Key` the Archivist holds for the same principal \
-               makes no new resource: with the same fields and bytes of the \
-               display it is answered with the resource that key made, once \
-               each further file it carries that the resource does not hold is \
-               added, and with others it is refused 422. One that arrives \
-               while the first is still being recorded waits for it. The \
-               Archivist holds a key as long as the resource it made.";
+               at `storageUri` and records the resource — as a clone of the \
+               token's source when the upload carries `cloneToken` — \
+               attributed to `Xynolog-Principal`. Each `representation` part \
+               is stored before the resource is recorded, and recorded after \
+               it, by the rules `POST /resources/{id}/representations` adds a \
+               file by. One that is refused, or cannot be stored, refuses the \
+               upload whole. The Archivist answers once every file is \
+               recorded. An upload whose `Idempotency-Key` the Archivist holds \
+               for the same principal makes no new resource: with the same \
+               fields and bytes of the display it is answered with the \
+               resource that key made, once each further file it carries that \
+               the resource does not hold is added, and with others it is \
+               refused 422. One that arrives while the first is still being \
+               recorded waits for it. The Archivist holds a key as long as the \
+               resource it made.";
             tags = None;
             security = [ [ ("serviceAccount", []) ] ];
             parameters =
@@ -149,10 +149,10 @@ let v =
                   Inline
                     {
                       description =
-                        "A `representation` part's `storageUri` is where \
-                         another file is, where a resource holds one that is \
-                         gone, or where another of this upload is to be. \
-                         Nothing is stored or recorded.";
+                        "The upload's `storageUri`, or a `representation` \
+                         part's, is where another file is, where a resource \
+                         holds one that is gone, or where another of this \
+                         upload is to be. Nothing is stored or recorded.";
                       headers = None;
                       content =
                         Some

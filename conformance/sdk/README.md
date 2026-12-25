@@ -16,7 +16,7 @@ how each of the SDK's drivers is started.
 | Layer | Holds an SDK to | Cases |
 |---|---|---|
 | wire | the transport: the stream, emits, requests, content, the gateway's own operations | [definitions/corpus/sdk/wire/](../../definitions/corpus/sdk/wire/) |
-| live | the client's live queries and their cache: what an observer is given, and what each observation costs on the wire ([CACHE-SEMANTICS](../../contract/CACHE-SEMANTICS.md)) | [definitions/corpus/sdk/live/](../../definitions/corpus/sdk/live/) |
+| live | the client's live queries and their cache: what an observer is given, and what each observation costs on the wire ([CACHE-SEMANTICS](../../contract/CACHE-SEMANTICS.md)); the jobs it follows; and what adding to the vocabulary gives its caller ([FRAME](../../contract/flows/FRAME.md)) | [definitions/corpus/sdk/live/](../../definitions/corpus/sdk/live/) |
 
 The suite runs on the OCaml harness: [ocaml/sdk](../ocaml/sdk/sdk_suite.ml)
 puts every SDK through both layers.
@@ -35,7 +35,10 @@ that:
 
 - sends a request the spec does not declare, a JSON body the declared
   operation does not accept, or without a header the operation requires, or
-  with one its schema does not accept;
+  with one its schema does not accept, or with a query that says something the
+  operation does not declare, says a thing twice, or says a value its schema
+  does not accept. A live case does not read the requests that open the
+  client's stream for this;
 - sends anything the case does not account for: the requests on the wire are
   a transcript, read in order, and a request with no step of its own is a
   failure;
@@ -152,11 +155,16 @@ before it. Frames and failures are sequences: every one, in order.
 | `upload-unsized` | as `upload`, its `bytes` given as a source the driver opens afresh each time the SDK asks, which states no length | `{"resourceId": "..."}` |
 | `upload-held` | as `upload`, and `file`: a name for a file the driver writes its `bytes` to and keeps, given as a held source, the handle to that file its SDK takes (`ByteSource`) | `{"resourceId": "..."}` |
 | `resize-held` | `file`, named by an `upload-held`; `bytes` (base64): the driver writes these in place of what that file holds | `null` |
-| `get` | `resource` | `{"contentType": "...", "bytes": "<base64>"}` |
-| `get-stream` | `resource`: read as a stream, to its end | the same |
+| `put-representation` | `resource`, the one the file is added to; `format`, `rel`, `storageUri`, `bytes` (base64), given as a source that states its length, and `language` and `instrument` when it has one | what the gateway answered |
+| `get` | `resource`, and `checksum` when given: that of the representation to read | `{"contentType": "...", "bytes": "<base64>"}` |
+| `get-stream` | as `get`: read as a stream, to its end | the same |
 | `graph` | `resource` | the description the gateway answered |
 | `annotations` | `resource` | the annotations the gateway answered |
 | `anchored-text` | `resource` | what the gateway answered |
+| `put-message` | `conversation`, `turn`, `name`, `format`, `bytes` (base64), and any of `priorTurnId`, `runId`, `instrument` | `{"resourceId": "..."}` |
+| `put-given-text` | `madeAs`, `bytes` (base64) | `{"resourceId": "..."}` |
+| `conversation` | `conversation` | the conversation the gateway answered |
+| `conversation-run` | `conversation`, `run` | the run the gateway answered |
 | `health`, `status`, `current-user`, `protected-resource-metadata` | | what the gateway answered |
 | `media-token` | `resource` | what the gateway answered |
 | `sync` | | `null`, after everything the transport reported before it |
@@ -185,6 +193,9 @@ closed client for something. Its operations:
 | `fresh` | `query`: a one-shot read | `{"value": ...}` |
 | `invalidate` | `query`: the caller says the key is out of date | `null` |
 | `delete` | `resource`, `annotation`: the client deletes the annotation | `null` |
+| `addEntityType` | `type`: the client adds the entity type | `{"value": ...}`: whether it was new |
+| `addEntityTypes` | `types`: the client adds the entity types | `{"value": ...}`: those that were new |
+| `addTagSchema` | `schema`: the client adds the tag schema | `{"value": ...}`: whether the vocabulary changed |
 | `markDelegate` | `observer`, `resource`, `params` (what a `mark` job is created with, its motivation among them): the client creates the job and the observer follows it to its end | `null` |
 | `yieldDelegate` | `observer`, `params` (what a `yield` job is created with, its context among them), `stallDeadlineMs`: the client creates the job and the observer follows it, giving up on it after that long with nothing heard | `null` |
 | `sync` | | `null`, after everything the client reported before it |
@@ -192,6 +203,8 @@ closed client for something. Its operations:
 A `query` names what is observed: `{"query": "resource", "resource": id}`, and
 likewise `annotations`, `events`; `annotation` with `resource` and
 `annotation`; `referencedBy` with `resource` and optional `filters`;
+`conversations` with optional `filters`; `conversation` with `conversation`;
+`conversationRun` with `conversation` and `run`;
 `resources` with optional `filters`; `matchedResources` with `search` and
 optional `filters`; `entityTypes`; `tagSchemas`; `engines`. Each is a query of
 definitions/tables/client/refresh.ml, by its name there. An observer of
@@ -291,7 +304,7 @@ Steps run in order, each waiting for what it states:
 | `{"settles": "name", "returns" or "fails": ...}` | an operation started with `as` settles |
 | `{"abandon": "name"}` | the case abandons a request started with `as`, as its caller would |
 | `{"settles": "name", "abandoned": true}` | it ended because it was abandoned, and reported nothing |
-| `{"wire": "POST /bus/emit", ...}` | the client's next request is this operation of the spec, with each of `status`, `params`, `body`, `token`, `headers` (only the headers named), `answer` given |
+| `{"wire": "POST /bus/emit", ...}` | the client's next request is this operation of the spec, with each of `status`, `params` (its path's values and its query's), `body`, `token`, `headers` (only the headers named), `answer` given |
 | `{"carried": "name", "is": frame}` | the stream a wire step named has carried this frame to the client |
 | `{"closed": "name"}` | the request a wire step named has ended with no answer reaching the client: the client closed it, or the proxy kept the gateway's answer from it (`answer-lost`), which the wire step's `status` and `answer` state |
 | `{"progress": "name"}` | an upload started with `as`, and not yet settled, has reported all of it sent: every report states the same total, none states less than the one before, and the last states the total |
@@ -361,6 +374,7 @@ The suite binds these before a case begins:
 | `participantRoles` | the roles its token carries, which the gateway stamps on what it emits (`_roles`) |
 | `r1`, `r2`, `r3` | three resource ids no other case uses, in name order |
 | `a1`, `a2` | two annotation ids no other case uses |
+| `c1`, `c2` | two conversation ids no other case uses |
 | `resourceScopedChannels` | the channels a resource's scope carries, from the registry |
 
 `open` is given the proxy as its `baseUrl`, and `token` when the step names
@@ -378,7 +392,10 @@ no other.
 | `description` | `resource`, `graph` | the Archivist holds this description of the resource |
 | `annotations` | `resource`, `annotations` | the Archivist holds these annotations of the resource |
 | `anchored-text` | `resource`, `answer` | the Archivist answers this for the resource's anchored text |
-| `uploaded` | `resource`, `fields`, `bytes`, `representations` | the Archivist recorded this upload, for the case's principal. `fields` is a value the step expects: each field's text, by its name. `representations` is the bytes of each of the resource's further files, in order; without it, the upload brought none |
+| `conversation` | `conversation`, `answer` | the Archivist answers this for the conversation |
+| `conversation-run` | `conversation`, `run`, `answer` | the Archivist answers this for the conversation's run |
+| `uploaded` | `resource`, `fields`, `bytes`, `representations` | the Archivist recorded this upload, of a resource, a message or a text a model is given, for the case's principal. `fields` is a value the step expects: each field's text, by its name. `representations` is the bytes of each of the resource's further files, in order; without it, the upload brought none. A field said twice, or a file the route does not take, fails the step |
+| `added` | `resource`, `fields`, `bytes` | the Archivist added this file to the resource, and no other, for the case's principal, and was sent it with these fields and bytes each time. `fields` is as for `uploaded`, and so is what fails the step |
 | `refuse` | `wire`, `status`, `retryAfter`, `headers` (any other header the refusal declares, such as a 401's `WWW-Authenticate`), `body`, `times` | the proxy answers the next `times` such requests itself, as the spec lets a gateway answer |
 | `unanswered` | `wire`, `times` | the proxy reads the next `times` such requests whole and closes each one's connection with nothing written |
 | `answer-lost` | `wire`, `times` | the proxy passes the next `times` such requests on, records the gateway's answer to each, and closes each one's connection with none of it written |
@@ -404,7 +421,7 @@ says what each event on the bus, and the reopening of a dropped stream, does
 to a client's cache. [refresh_cases.ml](../ocaml/sdk/refresh_cases.ml)
 builds a live case from each row, named `refresh-<trigger>`, and the suite
 runs them beside the cases in `live/`. Each has a client observe every live query the table
-names, on two resources; causes the row's trigger; and expects exactly what
+names, on two resources and two conversations; causes the row's trigger; and expects exactly what
 the row says: a request for each query it refetches, of the keys it reaches,
 the written value where it writes, `bus.not-found` where it removes, and
 nothing else. A row is held by being built: a trigger the builder cannot

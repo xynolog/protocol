@@ -40,7 +40,8 @@ let v =
                             ~description:
                               "The subject the principal's issuer asserted."
                             ~type_:[ String ] ~min_length:1 () );
-                        ("did", Author.schema ~ref_:(Author.ref User_id.v) ());
+                        ( "did",
+                          Author.schema ~ref_:(Author.ref Principal_did.v) () );
                       ]
                     ~required:[ "why"; "domain"; "subject"; "did" ]
                     ~additional_properties:(Boolean_schema false) ())

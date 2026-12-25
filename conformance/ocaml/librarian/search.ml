@@ -880,6 +880,7 @@ let bound_reference (w : W.t) =
        [
          `Assoc
            [
+             ("kind", `String "annotation");
              ("id", `String reference);
              ("resourceName", `String "Ledger of the hunt");
              ( "target",
@@ -956,6 +957,142 @@ let pages_of_references (w : W.t) =
        ])
     (page ~offset:3 ~limit:2)
 
+(* A message ada adds to the conversation [id]: its resource's id. *)
+let said (w : W.t) ?prior ?run id turn name text =
+  Conversing.said w.kb ~did:(W.person_did w ()) id turn
+    (Conversing.message ?prior ?run name)
+    text
+
+let by_conversation id title =
+  `Assoc
+    [
+      ("kind", `String "conversation");
+      ("conversationId", `String id);
+      ("title", `String title);
+    ]
+
+(* What refers to [resource_id], once the graph holds [entries] of it. No
+   signal says when a conversation has reached the graph. *)
+let refers_in_time (w : W.t) what resource_id entries =
+  let last = ref `Null in
+  try
+    Run.eventually what 20.0 (fun () ->
+        last := referenced_by w resource_id;
+        if Check.canonical !last = Check.canonical (first_page entries) then
+          Some ()
+        else None)
+  with Failure _ -> Check.equal what (first_page entries) !last
+
+let conversations_refer (w : W.t) =
+  let id = Fresh.uuid () in
+  let asked = said w id "q" "Which bird is this?" tide in
+  let instructions =
+    Conversing.given w.kb ~did:(W.person_did w ()) "instructions"
+      ("Name the bird. " ^ Fresh.uuid ())
+  in
+  Conversing.started (W.person w "ada") ~given:[ instructions ] ~answers:"q" id
+    "r";
+  let answered = said w ~prior:"q" ~run:"r" id "a" "A redshank" fox in
+  (* A conversation with no name is called what its first message is. *)
+  let untitled = by_conversation id "Which bird is this?" in
+  List.iter
+    (fun (what, resource) -> refers_in_time w what resource [ untitled ])
+    [
+      ("what refers to its first message", asked);
+      ("what refers to its answer", answered);
+      ("what refers to the instructions", instructions);
+    ];
+  ignore
+    (Archivist_world.ask (W.person w "ada") "mark:name-conversation"
+       (Conversing.of_conversation id [ ("name", `String "Waders") ])
+      : Yojson.Safe.t);
+  Check.equal "what refers to its first message, once it has a name"
+    (first_page [ by_conversation id "Waders" ])
+    (referenced_by w asked);
+  Check.equal "of one motivation" nothing_refers
+    (referenced_by w ~motivation:"linking" asked)
+
+let both_kinds (w : W.t) =
+  let citing = W.created w fox ~name:"Ledger of the reeds" in
+  let cited = W.created w tide ~name:"Table of the reeds" in
+  let bound () =
+    let reference = W.referenced w citing "fox" in
+    W.bound w citing reference cited;
+    reference
+  in
+  let before = bound () in
+  (* A turn may point to a resource that was there. *)
+  let id = Fresh.uuid () in
+  ignore
+    (Archivist_world.ask (W.person w "ada") "yield:add-turn"
+       (Conversing.of_conversation id
+          [ ("turnId", `String "q"); ("resourceId", `String cited) ])
+      : Yojson.Safe.t);
+  let after = bound () in
+  W.woven w [ citing; cited ];
+  let page ?motivation ~offset ~limit () =
+    Check.at
+      (referenced_by w ?motivation cited
+         ~page:[ ("offset", `Int offset); ("limit", `Int limit) ])
+      [ "response" ]
+  in
+  let total page = Check.at page [ "total" ] in
+  Run.eventually "the graph to hold the conversation" 20.0 (fun () ->
+      if total (page ~offset:0 ~limit:3 ()) = `Int 3 then Some () else None);
+  let entry item =
+    match Check.at item [ "kind" ] with
+    | `String "annotation" -> Check.at item [ "id" ]
+    | _ -> Check.at item [ "conversationId" ]
+  in
+  let on page = List.map entry (Check.list page [ "referencedBy" ]) in
+  let two = page ~offset:0 ~limit:2 () and rest = page ~offset:2 ~limit:2 () in
+  Check.equal "every reference, newest first, both kinds in one order"
+    (`List [ `String after; `String id; `String before ])
+    (`List (on two @ on rest));
+  Check.equal "how many there are, on the second page" (`Int 3) (total rest);
+  let linking = page ~motivation:"linking" ~offset:0 ~limit:3 () in
+  Check.equal "the linking references"
+    (`List [ `String after; `String before ])
+    (`List (on linking));
+  Check.equal "how many of those there are" (`Int 2) (total linking)
+
+let mentioned_and_said (w : W.t) =
+  (* A document a message mentions has the mention, and not the conversation
+     the mention was made in. *)
+  let mentioned = W.created w tide ~name:"Table of the terns" in
+  let id = Fresh.uuid () in
+  let asked = said w id "q" "What of the quick brown fox?" fox in
+  let mention = W.referenced w asked "fox" in
+  W.bound w asked mention mentioned;
+  W.woven w [ asked; mentioned ];
+  Check.equal "what refers to the document"
+    (`List [ `String "annotation" ])
+    (`List
+       (ids "kind"
+          (Check.list
+             (referenced_by w mentioned)
+             [ "response"; "referencedBy" ])))
+
+let message_found (w : W.t) =
+  let id = Fresh.uuid () in
+  let word = "phalarope" in
+  let asked = said w id "q" ("A " ^ word ^ " asked of") tide in
+  let document = W.created w tide ~name:("A " ^ word ^ " described") in
+  W.woven w [ asked; document ];
+  let found =
+    Check.list
+      (W.answered w "match:resources-requested"
+         (`Assoc [ ("search", `String word) ]))
+      [ "response"; "resources" ]
+  in
+  Check.equal "what the search finds"
+    (`List (List.sort compare [ `String asked; `String document ]))
+    (`List (List.sort compare (ids "@id" found)));
+  Check.equal "what the message says it was made as" (`String "message")
+    (Check.at (one_of "@id" asked found) [ "madeAs" ]);
+  Check.that "the document says nothing of it"
+    (Protocol.at (one_of "@id" document found) [ "madeAs" ] = None)
+
 let nothing_refers_to (w : W.t) =
   let alone = W.created w tide ~name:"Table of the springs" in
   W.woven w [ alone ];
@@ -992,7 +1129,8 @@ let named_persons (w : W.t) =
   Check.equal "who the record says made it"
     (`List [ `Assoc [ ("@type", `String "Person"); ("@id", `String did) ] ])
     (Check.at
-       (member "payload" (List.hd (Archivist_world.stored w.kb resource)))
+       (member "payload"
+          (List.hd (Archivist_world.stored w.kb (Resource resource))))
        [ "wasAttributedTo" ]);
   let named =
     `List
@@ -1181,6 +1319,20 @@ let tests implementations =
       "answers a page of the references at the limit and the offset it is \
        told, each reference on one page, with how many there are in all"
       pages_of_references;
+    bound
+      "answers the conversation a message is in, and each that a text a model \
+       was given is of, by its title, and none for one motivation"
+      conversations_refer;
+    bound
+      "answers annotations and conversations in one order, newest first, a \
+       page at a time, with the total of both"
+      both_kinds;
+    bound "answers a document a message mentions with the mention alone"
+      mentioned_and_said;
+    by_text
+      "finds a message of a conversation as any resource, and says that it is \
+       one"
+      message_found;
     bound "answers an empty list for a resource nothing refers to"
       nothing_refers_to;
     bound

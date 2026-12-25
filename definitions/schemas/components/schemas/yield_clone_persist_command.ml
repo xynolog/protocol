@@ -4,8 +4,8 @@ let v =
   Author.component "YieldClonePersistCommand"
     (Author.schema
        ~description:
-         "Command: stow an already-uploaded clone's bytes and append \
-          `yield:cloned`.\n\n\
+         "Command: take a clone's file, which is in the working tree already, \
+          into the record and append `yield:cloned`.\n\n\
           The INNER half of the clone flow. `yield:clone-create` reaches the \
           CloneTokenManager, which alone can validate the token and read the \
           source's entity types; it then emits this so the Stower — the only \
@@ -32,10 +32,11 @@ let v =
            ( "storageUri",
              Author.schema
                ~description:
-                 "The caller's instruction for WHERE the bytes are — the \
-                  uploader wrote them before emitting this. The stored \
-                  location lives on the clone's display, the one home of a \
-                  storage URI."
+                 "The caller's instruction for WHERE the bytes are: a file \
+                  that is there already and that no resource holds, by \
+                  whatever name of the place, though the file be gone. The \
+                  stored location lives on the clone's display, the one home \
+                  of a storage URI."
                ~type_:[ String ] () );
            ("contentChecksum", Author.schema ~type_:[ String ] ());
            ( "byteSize",

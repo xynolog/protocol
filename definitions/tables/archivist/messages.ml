@@ -2,6 +2,9 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Archivist_messages
 
 let added = "/resources/{id}/representations"
+let turn = "/conversations/{conversationId}/turns/{turnId}"
+let run = "/conversations/{conversationId}/runs/{runId}"
+let given = "/conversations/given"
 
 let unattributed =
   "Xynolog-Principal is required: the record attributes every resource to \
@@ -10,11 +13,13 @@ let unattributed =
 let not_multipart = "The body is not multipart/form-data"
 let unsupported_media = "Unsupported media type: {type}"
 
+(* The operations that record a new resource, whose file is in the working tree
+   already. *)
+let making_a_resource =
+  [ "yield:create"; "yield:clone-persist"; "yield:clone-create" ]
+
 (* The operations whose command names a file of the working tree. *)
-let naming_a_file =
-  [
-    "yield:create"; "yield:clone-persist"; "yield:update"; "yield:clone-create";
-  ]
+let naming_a_file = making_a_resource @ [ "yield:update" ]
 
 (* The refusal of a place no upload may name, for the file [whose] says. *)
 let place_invalid prefix route whose =
@@ -32,10 +37,9 @@ let place_invalid prefix route whose =
     error = "{refusal}";
   }
 
-(* The refusal of a place another file has, for a file added to a resource, by
-   the route that adds one and by the upload that brings one with a new
-   resource. *)
-let place_taken prefix route whose =
+(* The refusal of a place another file has, by the upload that makes a resource,
+   for any of its files, and by the route that adds one. *)
+let place_taken prefix route whose ~among =
   {
     name = prefix ^ "-place-taken";
     method_ = Post;
@@ -45,13 +49,58 @@ let place_taken prefix route whose =
     situation =
       whose
       ^ " `storageUri` where another file is, by whatever name of the place: \
-         the storage-uri index has an entry for it; the working tree has \
-         something there that is not a file of these bytes, or a file or a \
-         link to nothing where one of its directories would be; or another \
-         file of the same upload is to be there, inside it or around it. \
-         `{uri}` is the URI.";
+         the storage-uri index has an entry for it, or the working tree has \
+         something there that is neither a file of these bytes nor an empty \
+         one, or a file or a link to nothing where one of its directories \
+         would be." ^ among ^ " `{uri}` is the URI.";
     error = "Another file is at this storage URI: {uri}";
   }
+
+(* The same of an empty file, which whoever is refused may want to take away. *)
+let place_empty prefix route whose =
+  {
+    name = prefix ^ "-place-empty";
+    method_ = Post;
+    route;
+    status = 409;
+    code = None;
+    situation =
+      whose
+      ^ " `storageUri` where an empty file is that no resource holds, and the \
+         bytes sent are not empty. `{uri}` is the URI.";
+    error = "An empty file is at this storage URI: {uri}";
+  }
+
+(* What a read of a stream by position answers with instead, by the kind of
+   the stream and its route, whose parameter [id] says which one. *)
+let read_errors kind route ?id () =
+  [
+    {
+      name = kind ^ "-events-bad-request";
+      method_ = Get;
+      route;
+      status = 400;
+      code = None;
+      situation =
+        ("A `fromSequence` that is not an integer of at least 1 in decimal \
+          digits"
+        ^ match id with Some _ -> ", or an id that is not one." | None -> ".");
+      error =
+        (match id with
+        | Some id ->
+            id ^ " path segment and integer fromSequence >= 1 are required"
+        | None -> "integer fromSequence >= 1 is required");
+    };
+    {
+      name = kind ^ "-events-read-failed";
+      method_ = Get;
+      route;
+      status = 500;
+      code = None;
+      situation = "A read of the stream that failed.";
+      error = "event read failed";
+    };
+  ]
 
 let v =
   Author.table "archivist" "messages" ~stamp
@@ -86,6 +135,19 @@ let v =
               "The knowledge base commits no .xynolog/config.yaml, so declares \
                no site.domain: it is the identity this knowledge base acts \
                under, and the audience it accepts tokens for";
+          };
+          {
+            name = "misplaced-events";
+            situation =
+              "The tree holds an event file, one named as `eventFile` in \
+               definitions/tables/archivist/layout.ml says, somewhere under \
+               `.xynolog/` where no stream is (step 3): `{root}` is the \
+               document's `root`, and `{file}` the file's path from it, \
+               `/`-separated. Of several, any one is named.";
+            refusal =
+              "The knowledge base at {root} holds events where no log is kept, \
+               in {file}. Nothing was changed. Move that log to its place, or \
+               delete it, and start again.";
           };
           {
             name = "not-a-checkout";
@@ -139,7 +201,8 @@ let v =
             name = "not-sent";
             situation =
               "Any other reply that cannot be sent, once the transport gives \
-               up: `{why}` is why, which varies.";
+               up, but a `mark:commit-ok`, which is logged and not answered \
+               (ARCHIVIST.md § Commands): `{why}` is why, which varies.";
             message = "The answer could not be sent: {why}";
           };
         ];
@@ -264,6 +327,16 @@ let v =
                {uri}";
           };
           {
+            name = "storage-uri-taken";
+            operations = making_a_resource;
+            code = None;
+            situation =
+              "A new resource at a place a resource holds, by whatever name of \
+               the place, though that resource be archived or its file be \
+               gone: `{uri}` is the URI the command names.";
+            message = "Another resource is at this storage URI: {uri}";
+          };
+          {
             name = "checksum-mismatch";
             operations = naming_a_file;
             code = None;
@@ -297,10 +370,9 @@ let v =
               ];
             code = Some Not_found;
             situation =
-              "A resource with no events, and `__system__`, which names no \
-               resource; and, for `mark:create-request`, a target whose \
-               resource the Archivist holds no view of, or whose view holds no \
-               display, so names no media type to annotate.";
+              "A resource with no events; and, for `mark:create-request`, a \
+               target whose resource the Archivist holds no view of, or whose \
+               view holds no display, so names no media type to annotate.";
             message = "Resource not found";
           };
           {
@@ -382,6 +454,141 @@ let v =
             situation = "A token whose resource is no longer held.";
             message = "Source resource not found";
           };
+          {
+            name = "conversation-not-found";
+            operations =
+              [
+                "mark:name-conversation";
+                "conversation:start-run";
+                "conversation:call-tools";
+                "conversation:return-tool";
+                "conversation:end-run";
+              ];
+            code = Some Not_found;
+            situation =
+              "A conversation that has no turn: only a turn begins one.";
+            message = "Conversation not found";
+          };
+          {
+            name = "run-not-found";
+            operations =
+              [
+                "yield:add-turn";
+                "conversation:call-tools";
+                "conversation:return-tool";
+                "conversation:end-run";
+              ];
+            code = Some Not_found;
+            situation =
+              "A run the conversation does not have: `{runId}` is the run.";
+            message = "Run {runId} is not in the conversation";
+          };
+          {
+            name = "turn-not-found";
+            operations = [ "yield:add-turn"; "conversation:start-run" ];
+            code = Some Not_found;
+            situation =
+              "A turn to come after, to answer or to show from that the \
+               conversation does not have: `{turnId}` is the turn. A \
+               conversation that has no turn yet has none to come after.";
+            message = "Turn {turnId} is not in the conversation";
+          };
+          {
+            name = "message-not-found";
+            operations = [ "yield:add-turn" ];
+            code = Some Not_found;
+            situation = "A turn whose message is a resource with no view.";
+            message = "Resource not found";
+          };
+          {
+            name = "id-taken";
+            operations =
+              [
+                "yield:add-turn";
+                "conversation:start-run";
+                "conversation:call-tools";
+                "conversation:return-tool";
+              ];
+            code = None;
+            situation =
+              "An id the conversation has for something else, or for what \
+               another principal sent: `{kind}` is `turn`, `run` or `call`, \
+               and `{id}` the id. For `conversation:return-tool` it is a call \
+               that has another result. For `conversation:call-tools` it is \
+               the first call, in the command's order, whose id its run has, \
+               where the command is not the very one recorded; or whose id the \
+               command has twice.";
+            message = "Another {kind} is recorded under this id: {id}";
+          };
+          {
+            name = "run-over";
+            operations =
+              [
+                "yield:add-turn";
+                "conversation:call-tools";
+                "conversation:return-tool";
+                "conversation:end-run";
+              ];
+            code = None;
+            situation =
+              "A run that is over, by its turn or by its end, and whose ending \
+               is not this command: `{runId}` is the run.";
+            message = "Run {runId} is over";
+          };
+          {
+            name = "answer-elsewhere";
+            operations = [ "yield:add-turn" ];
+            code = None;
+            situation =
+              "A turn made by a run that does not come after the turn the run \
+               answers, next or further on: `{turnId}` is the turn the run \
+               answers, and `{runId}` the run.";
+            message =
+              "The turn does not come after turn {turnId}, which run {runId} \
+               answers";
+          };
+          {
+            name = "shown-elsewhere";
+            operations = [ "conversation:start-run" ];
+            code = None;
+            situation =
+              "A turn to show from that is not the turn the run answers, nor \
+               on the way back from it: `{turnId}` is the turn to show from, \
+               and `{answersTurnId}` the one the run answers.";
+            message =
+              "Turn {turnId} is not on the way back from turn {answersTurnId}";
+          };
+          {
+            name = "not-a-given-text";
+            operations = [ "conversation:start-run" ];
+            code = None;
+            situation =
+              "A text the model is given by a resource that is not there, or \
+               was made as neither instructions nor tool definitions: \
+               `{resourceId}` is the resource.";
+            message = "Resource {resourceId} holds no text given to a model";
+          };
+          {
+            name = "call-not-found";
+            operations = [ "conversation:return-tool" ];
+            code = Some Not_found;
+            situation =
+              "A result of a call the run did not make: `{callId}` is the \
+               call, and `{runId}` the run.";
+            message = "Run {runId} made no call {callId}";
+          };
+          {
+            name = "content-fixed";
+            operations = [ "yield:update" ];
+            code = None;
+            situation =
+              "New content for a resource made for a conversation: \
+               `{resourceId}` is the resource, and `{madeAs}` what it was made \
+               as.";
+            message =
+              "The content of resource {resourceId} does not change: it was \
+               made as {madeAs}";
+          };
         ];
       unauthorized =
         {
@@ -401,266 +608,426 @@ let v =
             situation = "A listing of the log's streams that failed.";
             error = "stream listing failed";
           };
-          {
-            name = "events-bad-request";
-            method_ = Get;
-            route = "/events/{resourceId}";
-            status = 400;
-            code = None;
-            situation =
-              "A `fromSequence` that is not an integer of at least 1 in \
-               decimal digits, or an id that is not one.";
-            error =
-              "resourceId path segment and integer fromSequence >= 1 are \
-               required";
-          };
-          {
-            name = "event-read-failed";
-            method_ = Get;
-            route = "/events/{resourceId}";
-            status = 500;
-            code = None;
-            situation = "A read of the stream that failed.";
-            error = "event read failed";
-          };
-          {
-            name = "content-read-failed";
-            method_ = Get;
-            route = "/resources/{id}/content";
-            status = 500;
-            code = None;
-            situation = "A file missing from the working tree.";
-            error = "content read failed";
-          };
-          {
-            name = "content-no-resource";
-            method_ = Get;
-            route = "/resources/{id}/content";
-            status = 404;
-            code = Some "resource";
-            situation = "No view of the resource: `{id}` is the path's id.";
-            error = "Resource not found: {id}";
-          };
-          {
-            name = "content-no-representation";
-            method_ = Get;
-            route = "/resources/{id}/content";
-            status = 404;
-            code = Some "representation";
-            situation =
-              "A view with no display, or one with no storage URI: `{id}` is \
-               the path's id.";
-            error = "Resource representation not found: no storageUri for {id}";
-          };
-          {
-            name = "content-no-checksum";
-            method_ = Get;
-            route = "/resources/{id}/content";
-            status = 404;
-            code = Some "representation";
-            situation =
-              "A `checksum` that none of the resource's representations has: \
-               `{id}` is the path's id, and `{checksum}` the checksum as it \
-               was asked.";
-            error =
-              "Resource representation not found: {id} holds none with \
-               checksum {checksum}";
-          };
-          {
-            name = "content-range-not-satisfiable";
-            method_ = Get;
-            route = "/resources/{id}/content";
-            status = 416;
-            code = None;
-            situation =
-              "A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § \
-               A range of a resource's bytes: `{length}` is how many bytes the \
-               representation holds.";
-            error =
-              "Range not satisfiable: the representation holds {length} bytes";
-          };
-          {
-            name = "jsonld-not-found";
-            method_ = Get;
-            route = "/resources/{id}/jsonld";
-            status = 404;
-            code = None;
-            situation =
-              "A resource with no events, and `__system__`, which names no \
-               resource.";
-            error = "Resource not found";
-          };
-          {
-            name = "annotations-not-found";
-            method_ = Get;
-            route = "/resources/{id}/annotations";
-            status = 404;
-            code = None;
-            situation = "No view of the resource, or an id that is not one.";
-            error = "Resource not found";
-          };
-          {
-            name = "anchored-text-read-failed";
-            method_ = Get;
-            route = "/resources/{id}/anchored-text";
-            status = 500;
-            code = None;
-            situation = "A read of the store that failed.";
-            error = "anchored-text read failed";
-          };
-          {
-            name = "anchored-text-not-a-write";
-            method_ = Put;
-            route = "/resources/{id}/anchored-text";
-            status = 400;
-            code = None;
-            situation =
-              "A body that is not an AnchoredTextWrite: `{why}` is why, which \
-               varies.";
-            error = "The body is no AnchoredTextWrite: {why}";
-          };
-          {
-            name = "anchored-text-write-not-found";
-            method_ = Put;
-            route = "/resources/{id}/anchored-text";
-            status = 404;
-            code = None;
-            situation = "No view of the resource, or an id that is not one.";
-            error = "Resource not found";
-          };
-          {
-            name = "anchored-text-stored-not-found";
-            method_ = Get;
-            route = "/resources/{id}/anchored-text/stored";
-            status = 404;
-            code = None;
-            situation = "No view of the resource, or an id that is not one.";
-            error = "Resource not found";
-          };
-          {
-            name = "anchored-text-no-entry";
-            method_ = Get;
-            route = "/resources/{id}/anchored-text/stored";
-            status = 404;
-            code = None;
-            situation =
-              "No entry stored for the resource's content under the stamp \
-               stated.";
-            error = "No entry is stored for this content";
-          };
-          {
-            name = "upload-unattributed";
-            method_ = Post;
-            route = "/resources";
-            status = 400;
-            code = None;
-            situation = "An upload without `Xynolog-Principal`.";
-            error = unattributed;
-          };
-          {
-            name = "upload-not-multipart";
-            method_ = Post;
-            route = "/resources";
-            status = 400;
-            code = None;
-            situation = "A body that is not `multipart/form-data`.";
-            error = not_multipart;
-          };
-          {
-            name = "upload-unsupported-media";
-            method_ = Post;
-            route = "/resources";
-            status = 400;
-            code = None;
-            situation =
-              "A `format`, the display's or a further file's, whose media type \
-               is not one Xynolog knows: `{type}` is the media type.";
-            error = unsupported_media;
-          };
-          {
-            name = "upload-key-reused";
-            method_ = Post;
-            route = "/resources";
-            status = 422;
-            code = None;
-            situation =
-              "An `Idempotency-Key` whose resource was recorded from other \
-               fields or other bytes of the display, a copy's key sent with no \
-               clone token, or a new resource's sent with one.";
-            error =
-              "This Idempotency-Key names a resource recorded from other \
-               fields or other bytes";
-          };
-          {
-            name = "upload-refused";
-            method_ = Post;
-            route = "/resources";
-            status = 500;
-            code = None;
-            situation =
-              "Bytes that could not be stored, the display's or a further \
-               file's, or a record that is refused: `{refusal}` says why. For \
-               a file that could not be stored it has the file's `storageUri`, \
-               and for a refused resource it is as `refusals` states it for \
-               `yield:create`, or `yield:clone-create` with a clone token.";
-            error = "{refusal}";
-          };
-          {
-            name = "representation-unattributed";
-            method_ = Post;
-            route = added;
-            status = 400;
-            code = None;
-            situation = "A file added without `Xynolog-Principal`.";
-            error = unattributed;
-          };
-          {
-            name = "representation-not-multipart";
-            method_ = Post;
-            route = added;
-            status = 400;
-            code = None;
-            situation = "A body that is not `multipart/form-data`.";
-            error = not_multipart;
-          };
-          {
-            name = "representation-unsupported-media";
-            method_ = Post;
-            route = added;
-            status = 400;
-            code = None;
-            situation =
-              "A `format` whose media type is not one Xynolog knows: `{type}` \
-               is the media type.";
-            error = unsupported_media;
-          };
-          {
-            name = "representation-no-resource";
-            method_ = Post;
-            route = added;
-            status = 404;
-            code = None;
-            situation = "No view of the resource, or an id that is not one.";
-            error = "Resource not found";
-          };
-          {
-            name = "representation-refused";
-            method_ = Post;
-            route = added;
-            status = 500;
-            code = None;
-            situation =
-              "Bytes that could not be stored, or a record that is refused: \
-               `{refusal}` says why, and has the `storageUri` of a file that \
-               could not be stored.";
-            error = "{refusal}";
-          };
-          place_invalid "upload" "/resources"
-            "The display's, or a `representation` part's,";
-          place_taken "upload" "/resources" "A `representation` part's";
-          place_invalid "representation" added "A";
-          place_taken "representation" added "A";
-        ];
+        ]
+        @ read_errors "resource" "/events/resources/{resourceId}"
+            ~id:"resourceId" ()
+        @ read_errors "vocabulary" "/events/vocabulary" ()
+        @ read_errors "principal" "/events/principals/{principalDid}"
+            ~id:"principalDid" ()
+        @ read_errors "conversation" "/events/conversations/{conversationId}"
+            ~id:"conversationId" ()
+        @ [
+            {
+              name = "content-read-failed";
+              method_ = Get;
+              route = "/resources/{id}/content";
+              status = 500;
+              code = None;
+              situation = "A file missing from the working tree.";
+              error = "content read failed";
+            };
+            {
+              name = "content-no-resource";
+              method_ = Get;
+              route = "/resources/{id}/content";
+              status = 404;
+              code = Some "resource";
+              situation = "No view of the resource: `{id}` is the path's id.";
+              error = "Resource not found: {id}";
+            };
+            {
+              name = "content-no-representation";
+              method_ = Get;
+              route = "/resources/{id}/content";
+              status = 404;
+              code = Some "representation";
+              situation =
+                "A view with no display, or one with no storage URI: `{id}` is \
+                 the path's id.";
+              error =
+                "Resource representation not found: no storageUri for {id}";
+            };
+            {
+              name = "content-no-checksum";
+              method_ = Get;
+              route = "/resources/{id}/content";
+              status = 404;
+              code = Some "representation";
+              situation =
+                "A `checksum` that none of the resource's representations has: \
+                 `{id}` is the path's id, and `{checksum}` the checksum as it \
+                 was asked.";
+              error =
+                "Resource representation not found: {id} holds none with \
+                 checksum {checksum}";
+            };
+            {
+              name = "content-range-not-satisfiable";
+              method_ = Get;
+              route = "/resources/{id}/content";
+              status = 416;
+              code = None;
+              situation =
+                "A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md \
+                 § A range of a resource's bytes: `{length}` is how many bytes \
+                 the representation holds.";
+              error =
+                "Range not satisfiable: the representation holds {length} bytes";
+            };
+            {
+              name = "jsonld-not-found";
+              method_ = Get;
+              route = "/resources/{id}/jsonld";
+              status = 404;
+              code = None;
+              situation = "A resource with no events.";
+              error = "Resource not found";
+            };
+            {
+              name = "annotations-not-found";
+              method_ = Get;
+              route = "/resources/{id}/annotations";
+              status = 404;
+              code = None;
+              situation = "No view of the resource, or an id that is not one.";
+              error = "Resource not found";
+            };
+            {
+              name = "anchored-text-read-failed";
+              method_ = Get;
+              route = "/resources/{id}/anchored-text";
+              status = 500;
+              code = None;
+              situation = "A read of the store that failed.";
+              error = "anchored-text read failed";
+            };
+            {
+              name = "anchored-text-not-a-write";
+              method_ = Put;
+              route = "/resources/{id}/anchored-text";
+              status = 400;
+              code = None;
+              situation =
+                "A body that is not an AnchoredTextWrite: `{why}` is why, \
+                 which varies.";
+              error = "The body is no AnchoredTextWrite: {why}";
+            };
+            {
+              name = "anchored-text-write-not-found";
+              method_ = Put;
+              route = "/resources/{id}/anchored-text";
+              status = 404;
+              code = None;
+              situation = "No view of the resource, or an id that is not one.";
+              error = "Resource not found";
+            };
+            {
+              name = "anchored-text-stored-not-found";
+              method_ = Get;
+              route = "/resources/{id}/anchored-text/stored";
+              status = 404;
+              code = None;
+              situation = "No view of the resource, or an id that is not one.";
+              error = "Resource not found";
+            };
+            {
+              name = "anchored-text-no-entry";
+              method_ = Get;
+              route = "/resources/{id}/anchored-text/stored";
+              status = 404;
+              code = None;
+              situation =
+                "No entry stored for the resource's content under the stamp \
+                 stated.";
+              error = "No entry is stored for this content";
+            };
+            {
+              name = "upload-unattributed";
+              method_ = Post;
+              route = "/resources";
+              status = 400;
+              code = None;
+              situation = "An upload without `Xynolog-Principal`.";
+              error = unattributed;
+            };
+            {
+              name = "upload-not-multipart";
+              method_ = Post;
+              route = "/resources";
+              status = 400;
+              code = None;
+              situation = "A body that is not `multipart/form-data`.";
+              error = not_multipart;
+            };
+            {
+              name = "upload-unsupported-media";
+              method_ = Post;
+              route = "/resources";
+              status = 400;
+              code = None;
+              situation =
+                "A `format`, the display's or a further file's, whose media \
+                 type is not one Xynolog knows: `{type}` is the media type.";
+              error = unsupported_media;
+            };
+            {
+              name = "upload-key-reused";
+              method_ = Post;
+              route = "/resources";
+              status = 422;
+              code = None;
+              situation =
+                "An `Idempotency-Key` whose resource was recorded from other \
+                 fields or other bytes of the display, a copy's key sent with \
+                 no clone token, or a new resource's sent with one.";
+              error =
+                "This Idempotency-Key names a resource recorded from other \
+                 fields or other bytes";
+            };
+            {
+              name = "upload-refused";
+              method_ = Post;
+              route = "/resources";
+              status = 500;
+              code = None;
+              situation =
+                "Bytes that could not be stored, the display's or a further \
+                 file's, or a record that is refused: `{refusal}` says why. \
+                 For a file that could not be stored it has the file's \
+                 `storageUri`, and for a refused resource it is as `refusals` \
+                 states it for `yield:create`, or `yield:clone-create` with a \
+                 clone token.";
+              error = "{refusal}";
+            };
+            {
+              name = "representation-unattributed";
+              method_ = Post;
+              route = added;
+              status = 400;
+              code = None;
+              situation = "A file added without `Xynolog-Principal`.";
+              error = unattributed;
+            };
+            {
+              name = "representation-not-multipart";
+              method_ = Post;
+              route = added;
+              status = 400;
+              code = None;
+              situation = "A body that is not `multipart/form-data`.";
+              error = not_multipart;
+            };
+            {
+              name = "representation-unsupported-media";
+              method_ = Post;
+              route = added;
+              status = 400;
+              code = None;
+              situation =
+                "A `format` whose media type is not one Xynolog knows: \
+                 `{type}` is the media type.";
+              error = unsupported_media;
+            };
+            {
+              name = "representation-no-resource";
+              method_ = Post;
+              route = added;
+              status = 404;
+              code = None;
+              situation = "No view of the resource, or an id that is not one.";
+              error = "Resource not found";
+            };
+            {
+              name = "representation-refused";
+              method_ = Post;
+              route = added;
+              status = 500;
+              code = None;
+              situation =
+                "Bytes that could not be stored, or a record that is refused: \
+                 `{refusal}` says why, and has the `storageUri` of a file that \
+                 could not be stored.";
+              error = "{refusal}";
+            };
+            {
+              name = "message-unattributed";
+              method_ = Put;
+              route = turn;
+              status = 400;
+              code = None;
+              situation = "A message without `Xynolog-Principal`.";
+              error = unattributed;
+            };
+            {
+              name = "message-not-an-id";
+              method_ = Put;
+              route = turn;
+              status = 400;
+              code = None;
+              situation =
+                "An id of the path that is not one: `{name}` is the path's \
+                 parameter, `conversationId` or `turnId`.";
+              error = "{name} is not an id";
+            };
+            {
+              name = "message-not-multipart";
+              method_ = Put;
+              route = turn;
+              status = 400;
+              code = None;
+              situation = "A body that is not `multipart/form-data`.";
+              error = not_multipart;
+            };
+            {
+              name = "message-unsupported-media";
+              method_ = Put;
+              route = turn;
+              status = 400;
+              code = None;
+              situation =
+                "A `format` whose media type is not one Xynolog knows: \
+                 `{type}` is the media type.";
+              error = unsupported_media;
+            };
+            {
+              name = "message-misplaced";
+              method_ = Put;
+              route = turn;
+              status = 409;
+              code = None;
+              situation =
+                "A turn the conversation cannot take: `{refusal}` is as \
+                 `refusals` states it for `yield:add-turn`, where that is \
+                 `turn-not-found`, `run-not-found`, `run-over` or \
+                 `answer-elsewhere`.";
+              error = "{refusal}";
+            };
+            {
+              name = "message-another";
+              method_ = Put;
+              route = turn;
+              status = 422;
+              code = None;
+              situation =
+                "A turn the conversation has, sent by another principal, with \
+                 other fields or with other bytes: `{turnId}` is the turn. \
+                 What was sent with the same two ids and recorded without its \
+                 turn is held to the same.";
+              error = "Another turn is recorded under this id: {turnId}";
+            };
+            {
+              name = "message-refused";
+              method_ = Put;
+              route = turn;
+              status = 500;
+              code = None;
+              situation =
+                "Bytes that could not be stored, or a record that is refused: \
+                 `{refusal}` says why.";
+              error = "{refusal}";
+            };
+            {
+              name = "given-unattributed";
+              method_ = Post;
+              route = given;
+              status = 400;
+              code = None;
+              situation = "A text without `Xynolog-Principal`.";
+              error = unattributed;
+            };
+            {
+              name = "given-not-multipart";
+              method_ = Post;
+              route = given;
+              status = 400;
+              code = None;
+              situation = "A body that is not `multipart/form-data`.";
+              error = not_multipart;
+            };
+            {
+              name = "given-no-text";
+              method_ = Post;
+              route = given;
+              status = 400;
+              code = None;
+              situation = "A text that is empty or not UTF-8.";
+              error = "The text is empty, or is not UTF-8";
+            };
+            {
+              name = "given-not-json";
+              method_ = Post;
+              route = given;
+              status = 400;
+              code = None;
+              situation = "Tool definitions that are not JSON.";
+              error = "The tool definitions are not JSON";
+            };
+            {
+              name = "given-made-otherwise";
+              method_ = Post;
+              route = given;
+              status = 422;
+              code = None;
+              situation =
+                "A text the record holds as the other kind: `{madeAs}` is what \
+                 it was made as.";
+              error = "This text is recorded as another kind: {madeAs}";
+            };
+            {
+              name = "given-refused";
+              method_ = Post;
+              route = given;
+              status = 500;
+              code = None;
+              situation =
+                "A text that could not be stored, or a record that is refused: \
+                 `{refusal}` says why.";
+              error = "{refusal}";
+            };
+            {
+              name = "conversation-read-not-found";
+              method_ = Get;
+              route = "/conversations/{conversationId}";
+              status = 404;
+              code = None;
+              situation =
+                "A conversation that has no turn, or an id that is not one.";
+              error = "Conversation not found";
+            };
+            {
+              name = "run-read-no-conversation";
+              method_ = Get;
+              route = run;
+              status = 404;
+              code = None;
+              situation =
+                "A conversation that has no turn, or an id that is not one.";
+              error = "Conversation not found";
+            };
+            {
+              name = "run-read-not-found";
+              method_ = Get;
+              route = run;
+              status = 404;
+              code = None;
+              situation =
+                "A run the conversation does not have, or an id that is not \
+                 one.";
+              error = "Run not found";
+            };
+            place_invalid "upload" "/resources"
+              "The display's, or a `representation` part's,";
+            place_taken "upload" "/resources"
+              "The display's, or a `representation` part's,"
+              ~among:
+                " Another file of the same upload that is to be there, inside \
+                 it or around it, is such a file too.";
+            place_empty "upload" "/resources"
+              "The display's, or a `representation` part's,";
+            place_invalid "representation" added "A";
+            place_taken "representation" added "A" ~among:"";
+            place_empty "representation" added "A";
+          ];
       logged =
         [
           {
@@ -681,6 +1048,20 @@ let v =
                it was generated for could not be recorded.";
             message = "A generated resource was not linked from its annotation";
             fields = [];
+          };
+          {
+            name = "directory-not-flushed";
+            level = Warn;
+            situation =
+              "The first directory in the life of the process that the storage \
+               under it cannot flush, as the system says with `EINVAL`: \
+               `{directory}` is its path. The Archivist flushes the root when \
+               it starts, so each start on such storage logs this.";
+            message =
+              "This storage cannot flush a directory: a power cut may take \
+               files made shortly before it, new resources and their history \
+               among them";
+            fields = [ ("directory", "{directory}") ];
           };
           {
             name = "completion-of-another-verb";

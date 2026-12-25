@@ -36,7 +36,9 @@ let v =
                 code = "bus.closed";
                 docs =
                   "The bus stopped before a reply came: its client was \
-                   disposed, or its transport closed.";
+                   disposed, or its transport closed. A held job's commit \
+                   fails so too, when the job is settled or its worker stops \
+                   before the record has answered.";
                 wire = None;
               };
               {

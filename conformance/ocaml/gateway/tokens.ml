@@ -299,7 +299,7 @@ let self_signed_is_no_bearer (w : World.t) =
 let media_refusals (w : World.t) =
   let id = "res-media-edges" in
   Hashtbl.replace w.archivist.resources id
-    { storage_uri = "file://" ^ id; media_type = "text/plain" };
+    (Archivist_standin.display ("file://" ^ id) "text/plain");
   Hashtbl.replace w.archivist.content ("file://" ^ id) "media bytes";
   let person = World.person w "viewer" in
   let media = minted w person id in

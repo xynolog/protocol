@@ -998,10 +998,21 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
           (fun (_, reference) -> target reference)
           archivist.components.schemas)
   in
+  let kinds_of_id =
+    List.map
+      (fun (kind : Tables.Identifiers_kinds.kinds_item) ->
+        Places.components ^ kind.schema ^ ".json")
+      tables.identifiers_kinds.kinds
+  in
+  (* A kind of id is nobody's own: links name things by it too. *)
   let archivists_alone =
     Hashtbl.fold
       (fun file () found ->
-        if Places.is_component file && not (Hashtbl.mem public file) then
+        if
+          Places.is_component file
+          && (not (Hashtbl.mem public file))
+          && not (List.mem file kinds_of_id)
+        then
           refusal file ""
             "is reached by Archivist's document alone, not by a gateway route \
              or the bus: it is Archivist's own, so its place is archivist/"
@@ -1016,19 +1027,13 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   in
   let leaves_discovery =
     let in_discovery = String.starts_with ~prefix:Places.discovery in
-    let kinds =
-      List.map
-        (fun (kind : Tables.Identifiers_kinds.kinds_item) ->
-          Places.components ^ kind.schema ^ ".json")
-        tables.identifiers_kinds.kinds
-    in
     List.filter_map
       (fun (reference : Decode.reference) ->
         let target = target reference in
         if
           in_discovery reference.file
           && (not (in_discovery target))
-          && not (List.mem target kinds)
+          && not (List.mem target kinds_of_id)
         then
           Some
             (refused_at reference
@@ -1068,6 +1073,10 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
     Followed_rules.refusals ~ids ~schema_at ~read_json tables.bus_registry
       tables.weaver_fold_cases
   in
+  let stream_rules =
+    Stream_rules.refusals ~read_json tables.bus_registry
+      tables.identifiers_link_cases tables.follower_follow_cases
+  in
   let jobs_rules = Jobs_rules.refusals ~ids ~read_json in
   let archivist_rules = Archivist_rules.refusals ~ids ~read_json in
   let smelter_rules = Smelter_rules.refusals ~read_json in
@@ -1100,6 +1109,9 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   let shape_rules = Shape_rules.refusals ~ids ~files ~schema_at ~read_json in
   let option_defaults = Option_defaults.refusals ~ids ~read_json ~schema_at in
   let timing_rules = Timing_rules.refusals ~read_json in
+  let fragments =
+    Media_fragment_rules.refusals tables.annotations_media_fragment_cases
+  in
   let codes_rules =
     Codes_rules.refusals ~read_json
       ~schema_files:
@@ -1220,15 +1232,16 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
       Places.services
   in
   unrefused
-    (orphan_schemas @ untaken @ path_item_names @ component_files
+    (orphan_schemas @ untaken @ path_item_names @ component_files @ fragments
    @ directory_names @ listed_names @ shared_responses @ empty_services
    @ validation @ public_api @ leaves_discovery @ client_surface @ mcp_rules
-   @ reply_bounds @ offset_units @ registry_rules @ followed_rules @ jobs_rules
-   @ archivist_rules @ smelter_rules @ identifiers_rules @ client_types_rules
-   @ protocol_rules @ control_rules @ retry_rules @ binary_rules @ worker_rules
-   @ librarian_rules @ graph_rules @ shape_rules @ codes_rules @ telemetry_rules
-   @ logged_rules @ boot_rules @ inference_rules @ option_defaults
-   @ timing_rules @ media_types_rules @ svg_size_rules)
+   @ reply_bounds @ offset_units @ registry_rules @ followed_rules
+   @ stream_rules @ jobs_rules @ archivist_rules @ smelter_rules
+   @ identifiers_rules @ client_types_rules @ protocol_rules @ control_rules
+   @ retry_rules @ binary_rules @ worker_rules @ librarian_rules @ graph_rules
+   @ shape_rules @ codes_rules @ telemetry_rules @ logged_rules @ boot_rules
+   @ inference_rules @ option_defaults @ timing_rules @ media_types_rules
+   @ svg_size_rules)
 
 (* [spec], each file walked as it holds it ([Author.visit]). *)
 let stamp visit (spec : t) =

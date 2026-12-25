@@ -1,6 +1,26 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Client_refresh
 
+(* Where in its event a row finds what it names. *)
+let way ?resource ?annotation ?conversation ?run () =
+  Some { resource; annotation; conversation; run }
+
+(* The row of an event of a conversation's log, which asks again for
+   [refetches]. *)
+let of_conversation ?run on refetches docs =
+  On
+    {
+      on;
+      when_ = None;
+      reach = None;
+      names = way ~conversation:"payload.conversationId" ?run ();
+      carries = None;
+      refetches = Some refetches;
+      writes = None;
+      removes = None;
+      docs;
+    }
+
 let v =
   Author.table "client" "refresh" ~stamp
     {
@@ -11,51 +31,54 @@ let v =
          stream, does to it. `queries` names the live queries: the operation \
          of the registry each one `asks`, or the GET of the gateway's API it \
          `reads` when its answer grows with a document, and what one is kept \
-         `per` (a resource, an annotation, a set of filters, or a resource and \
-         a set of filters; absent, the knowledge base has one). Each one's \
-         `value` is the schema of what its cache holds for a key: a component, \
-         or a member within one, named member by member (`#/properties/…`). \
-         What a query shows may be a view of its value: `annotations` shows \
-         its value's annotations, and `engines` each engine joined with the \
-         limits reported for it. A query marked `persisted` is one whose \
-         answers a client keeps across its lives, for the person signed in, \
-         under its name (definitions/tables/session/stored.ml, \
-         `cacheKeyPrefix`), each kept value its `value`; every other is held \
-         in memory alone. A persisted query's `value` is a component, or a \
-         member that is all the component holding it requires, so that a value \
-         kept by one client is held to the component when another reads it \
-         back. Every SDK's type for each query's value is generated from \
-         `value`, or held to it by a test. `refresh` has a row per trigger: \
-         `on`, a channel of definitions/tables/bus/registry.ml; or `stream`, \
-         what befalls the stream itself: `reopened`, the stream open again \
-         after a drop (never after a handoff, which misses nothing), or \
-         `unreadable`, an event on one of the table's channels that cannot be \
-         read. A row `refetches` queries (asks again, keeping the value shown \
-         meanwhile), `writes` those whose new value the event itself carries, \
-         and `removes` those whose entity the event says is gone, which then \
-         fail as `bus.not-found`. `reach` says which keys: `subject`, the \
-         resource the event names, with each set of filters the client holds \
-         it by, and, of that resource's annotations, the one it names, or each \
-         the client holds when it names none; or `held`, every key the client \
-         holds. `names` says where in the event (the frame's payload) a \
-         `subject` row finds them: the way to the `resource` (a ResourceId) \
-         and to the `annotation` (an AnnotationId), the names of the members \
-         it is within and its own joined by dots, as a frame's refusal names a \
-         member. `carries` is the way to the value the row `writes` (an \
-         Annotation). Written into `annotations`, an annotation its list holds \
-         replaces the one of its id where it is, and one its list lacks is \
-         added at the list's end and `total` grows by one, so that the count \
-         the gateway answered with stays the list's. A way names none where \
-         its member, or a member it passes through, is absent or null. A \
-         member it passes through that is present and is no object, the member \
-         it ends at present and not of its type, and a frame its channel's \
-         reading refuses each make the event `unreadable`, whose row applies \
-         in its place. `when` splits a channel whose events come two ways: \
-         `enriched`, when the member its `enriched` row `carries` is present \
-         and not null, and `unenriched` otherwise. the consumer-owned \
-         generator holds every way to the schema of its channel's events. A \
-         client acts only on keys it holds (B20). conformance/sdk builds a \
-         live case from every row.";
+         `per` (a resource, an annotation, a set of filters, a resource and a \
+         set of filters, a conversation, or a conversation's run; absent, the \
+         knowledge base has one). Each one's `value` is the schema of what its \
+         cache holds for a key: a component, or a member within one, named \
+         member by member (`#/properties/…`). What a query shows may be a view \
+         of its value: `annotations` shows its value's annotations, and \
+         `engines` each engine joined with the limits reported for it. A query \
+         marked `persisted` is one whose answers a client keeps across its \
+         lives, for the person signed in, under its name \
+         (definitions/tables/session/stored.ml, `cacheKeyPrefix`), each kept \
+         value its `value`; every other is held in memory alone. A persisted \
+         query's `value` is a component, or a member that is all the component \
+         holding it requires, so that a value kept by one client is held to \
+         the component when another reads it back. Every SDK's type for each \
+         query's value is generated from `value`, or held to it by a test. \
+         `refresh` has a row per trigger: `on`, a channel of \
+         definitions/tables/bus/registry.ml; or `stream`, what befalls the \
+         stream itself: `reopened`, the stream open again after a drop (never \
+         after a handoff, which misses nothing), or `unreadable`, an event on \
+         one of the table's channels that cannot be read. A row `refetches` \
+         queries (asks again, keeping the value shown meanwhile), `writes` \
+         those whose new value the event itself carries, and `removes` those \
+         whose entity the event says is gone, which then fail as \
+         `bus.not-found`. `reach` says which keys: `subject`, the resource the \
+         event names, with each set of filters the client holds it by, and, of \
+         that resource's annotations, the one it names, or each the client \
+         holds when it names none; likewise the conversation the event names \
+         and, of its runs, the one it names, or each the client holds when it \
+         names none; or `held`, every key the client holds. `names` says where \
+         in the event (the frame's payload) a `subject` row finds them: the \
+         way to the `resource` (a ResourceId), to the `annotation` (an \
+         AnnotationId), to the `conversation` (a ConversationId) and to the \
+         `run` (a RunId), the names of the members it is within and its own \
+         joined by dots, as a frame's refusal names a member. `carries` is the \
+         way to the value the row `writes` (an Annotation). Written into \
+         `annotations`, an annotation its list holds replaces the one of its \
+         id where it is, and one its list lacks is added at the list's end and \
+         `total` grows by one, so that the count the gateway answered with \
+         stays the list's. A way names none where its member, or a member it \
+         passes through, is absent or null. A member it passes through that is \
+         present and is no object, the member it ends at present and not of \
+         its type, and a frame its channel's reading refuses each make the \
+         event `unreadable`, whose row applies in its place. `when` splits a \
+         channel whose events come two ways: `enriched`, when the member its \
+         `enriched` row `carries` is present and not null, and `unenriched` \
+         otherwise. the consumer-owned generator holds every way to the schema \
+         of its channel's events. A client acts only on keys it holds (B20). \
+         conformance/sdk builds a live case from every row.";
       queries =
         [
           Asks
@@ -116,8 +139,50 @@ let v =
                     Author.ref Definitions_schemas.Get_referenced_by_response.v;
                 };
               docs =
-                "A page of the annotations elsewhere that refer to a resource, \
-                 one per resource and set of filters asked for.";
+                "A page of what elsewhere refers to a resource, annotations \
+                 and conversations, one per resource and set of filters asked \
+                 for.";
+            };
+          Asks
+            {
+              name = "conversations";
+              per = Some Filters;
+              asks = "browse:conversations-requested";
+              persisted = None;
+              value =
+                {
+                  ref =
+                    Author.ref Definitions_schemas.List_conversations_response.v;
+                };
+              docs =
+                "A list of the knowledge base's conversations, one per set of \
+                 filters asked for.";
+            };
+          Reads
+            {
+              name = "conversation";
+              per = Some Conversation;
+              reads = "GET /conversations/{conversationId}";
+              persisted = None;
+              value = { ref = Author.ref Definitions_schemas.Conversation.v };
+              docs =
+                "A conversation: its turns, and the runs over it with how each \
+                 stands.";
+            };
+          Reads
+            {
+              name = "conversationRun";
+              per = Some Conversation_run;
+              reads = "GET /conversations/{conversationId}/runs/{runId}";
+              persisted = None;
+              value =
+                {
+                  ref = Author.ref Definitions_schemas.Conversation_run_detail.v;
+                };
+              docs =
+                "A run of a model over a conversation, with each tool it \
+                 called. No event says that it called one: whoever is running \
+                 it knows, and the run is asked for again when it ends.";
             };
           Asks
             {
@@ -212,6 +277,9 @@ let v =
                     "resources";
                     "matchedResources";
                     "resource";
+                    "conversations";
+                    "conversation";
+                    "conversationRun";
                     "entityTypes";
                     "tagSchemas";
                     "engines";
@@ -236,6 +304,9 @@ let v =
                     "annotation";
                     "events";
                     "referencedBy";
+                    "conversations";
+                    "conversation";
+                    "conversationRun";
                     "resources";
                     "matchedResources";
                     "entityTypes";
@@ -253,7 +324,7 @@ let v =
               on = "bus:resume-gap";
               when_ = None;
               reach = None;
-              names = Some { resource = Some "scope"; annotation = None };
+              names = way ~resource:"scope" ();
               carries = None;
               refetches =
                 Some
@@ -276,7 +347,7 @@ let v =
               on = "mark:added";
               when_ = None;
               reach = None;
-              names = Some { resource = Some "resourceId"; annotation = None };
+              names = way ~resource:"resourceId" ();
               carries = None;
               refetches = Some [ "annotations"; "events" ];
               writes = None;
@@ -289,11 +360,7 @@ let v =
               when_ = None;
               reach = None;
               names =
-                Some
-                  {
-                    resource = Some "resourceId";
-                    annotation = Some "payload.annotationId";
-                  };
+                way ~resource:"resourceId" ~annotation:"payload.annotationId" ();
               carries = None;
               refetches = Some [ "annotations"; "events" ];
               writes = None;
@@ -305,9 +372,7 @@ let v =
               on = "mark:delete-ok";
               when_ = None;
               reach = None;
-              names =
-                Some
-                  { resource = None; annotation = Some "response.annotationId" };
+              names = way ~annotation:"response.annotationId" ();
               carries = None;
               refetches = None;
               writes = None;
@@ -322,12 +387,7 @@ let v =
               on = "mark:body-updated";
               when_ = Some Enriched;
               reach = None;
-              names =
-                Some
-                  {
-                    resource = Some "resourceId";
-                    annotation = Some "annotation.id";
-                  };
+              names = way ~resource:"resourceId" ~annotation:"annotation.id" ();
               carries = Some "annotation";
               refetches = Some [ "events" ];
               writes = Some [ "annotations"; "annotation" ];
@@ -342,11 +402,7 @@ let v =
               when_ = Some Unenriched;
               reach = None;
               names =
-                Some
-                  {
-                    resource = Some "resourceId";
-                    annotation = Some "payload.annotationId";
-                  };
+                way ~resource:"resourceId" ~annotation:"payload.annotationId" ();
               carries = None;
               refetches = Some [ "annotations"; "annotation"; "events" ];
               writes = None;
@@ -360,7 +416,7 @@ let v =
               on = "mark:entity-tag-added";
               when_ = None;
               reach = None;
-              names = Some { resource = Some "resourceId"; annotation = None };
+              names = way ~resource:"resourceId" ();
               carries = None;
               refetches = Some [ "annotations"; "resource"; "events" ];
               writes = None;
@@ -372,7 +428,7 @@ let v =
               on = "mark:entity-tag-removed";
               when_ = None;
               reach = None;
-              names = Some { resource = Some "resourceId"; annotation = None };
+              names = way ~resource:"resourceId" ();
               carries = None;
               refetches = Some [ "annotations"; "resource"; "events" ];
               writes = None;
@@ -384,7 +440,7 @@ let v =
               on = "mark:archived";
               when_ = None;
               reach = None;
-              names = Some { resource = Some "resourceId"; annotation = None };
+              names = way ~resource:"resourceId" ();
               carries = None;
               refetches = Some [ "resource"; "resources"; "matchedResources" ];
               writes = None;
@@ -398,7 +454,7 @@ let v =
               on = "mark:unarchived";
               when_ = None;
               reach = None;
-              names = Some { resource = Some "resourceId"; annotation = None };
+              names = way ~resource:"resourceId" ();
               carries = None;
               refetches = Some [ "resource"; "resources"; "matchedResources" ];
               writes = None;
@@ -410,7 +466,7 @@ let v =
               on = "yield:created";
               when_ = None;
               reach = None;
-              names = Some { resource = Some "resourceId"; annotation = None };
+              names = way ~resource:"resourceId" ();
               carries = None;
               refetches = Some [ "resource"; "resources"; "matchedResources" ];
               writes = None;
@@ -422,7 +478,7 @@ let v =
               on = "yield:updated";
               when_ = None;
               reach = None;
-              names = Some { resource = Some "resourceId"; annotation = None };
+              names = way ~resource:"resourceId" ();
               carries = None;
               refetches = Some [ "resource"; "resources"; "matchedResources" ];
               writes = None;
@@ -434,7 +490,7 @@ let v =
               on = "yield:cloned";
               when_ = None;
               reach = None;
-              names = Some { resource = Some "resourceId"; annotation = None };
+              names = way ~resource:"resourceId" ();
               carries = None;
               refetches = Some [ "resource"; "resources"; "matchedResources" ];
               writes = None;
@@ -446,7 +502,7 @@ let v =
               on = "yield:moved";
               when_ = None;
               reach = None;
-              names = Some { resource = Some "resourceId"; annotation = None };
+              names = way ~resource:"resourceId" ();
               carries = None;
               refetches = Some [ "resource"; "resources"; "matchedResources" ];
               writes = None;
@@ -458,7 +514,7 @@ let v =
               on = "yield:representation-added";
               when_ = None;
               reach = None;
-              names = Some { resource = Some "resourceId"; annotation = None };
+              names = way ~resource:"resourceId" ();
               carries = None;
               refetches = Some [ "resource"; "resources"; "matchedResources" ];
               writes = None;
@@ -472,13 +528,27 @@ let v =
               on = "yield:representation-removed";
               when_ = None;
               reach = None;
-              names = Some { resource = Some "resourceId"; annotation = None };
+              names = way ~resource:"resourceId" ();
               carries = None;
               refetches = Some [ "resource"; "resources"; "matchedResources" ];
               writes = None;
               removes = None;
               docs = "A representation was removed from the resource.";
             };
+          of_conversation "yield:turn-added" ~run:"payload.runId"
+            [ "conversations"; "conversation"; "conversationRun" ]
+            "A turn joined the conversation, which may be its first. It ends \
+             the run that made it, when one did.";
+          of_conversation "mark:conversation-named"
+            [ "conversations"; "conversation" ]
+            "The conversation was named.";
+          of_conversation "conversation:run-started" ~run:"payload.runId"
+            [ "conversation"; "conversationRun" ]
+            "A model is being given the conversation to answer. A list of \
+             conversations says nothing of runs.";
+          of_conversation "conversation:run-ended" ~run:"payload.runId"
+            [ "conversation"; "conversationRun" ]
+            "A run ended with no answer.";
           On
             {
               on = "frame:entity-type-added";

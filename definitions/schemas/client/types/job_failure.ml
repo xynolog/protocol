@@ -5,8 +5,7 @@ let v =
     (Author.schema ~title:"JobFailure"
        ~description:
          "What a held job's failure states beside its error (`job:fail`): what \
-          it had reached, and the failure's class when the worker knows it. \
-          What its commits observed is the held job's own to state."
+          it had reached, and the failure's class when the worker knows it."
        ~type_:[ Object ]
        ~properties:
          [

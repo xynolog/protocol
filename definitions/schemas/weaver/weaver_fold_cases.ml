@@ -59,14 +59,20 @@ let v =
                                       (Author.schema
                                          ~ref_:(Author.ref Annotation.v) ())
                                     () );
+                                ( "conversations",
+                                  Author.schema ~type_:[ Array ]
+                                    ~items:Graph_store_cases.conversation () );
                               ]
-                            ~required:[ "resources"; "annotations" ]
+                            ~required:
+                              [ "resources"; "annotations"; "conversations" ]
                             ~additional_properties:(Boolean_schema false) () );
                         ( "applied",
                           Author.schema
                             ~description:
                               "For each resource, the sequence of the last \
-                               event of its log the Weaver has taken."
+                               event of its log the Weaver has taken. A \
+                               conversation's log is taken as well, and \
+                               nothing is signalled of it."
                             ~type_:[ Object ]
                             ~additional_properties:
                               (Author.schema ~type_:[ Integer ] ~minimum:1.

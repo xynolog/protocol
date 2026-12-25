@@ -77,8 +77,6 @@ let v =
                   event, not the end, and a stream that terminated on it would \
                   report a recovering run as a failed one."
                ~type_:[ Boolean ] () );
-           ( "durability",
-             Author.schema ~ref_:(Author.ref Durability_evidence.v) () );
          ]
        ~required:[ "resourceId"; "jobId"; "jobType"; "error" ]
        ())

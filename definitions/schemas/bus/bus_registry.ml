@@ -248,8 +248,8 @@ let v =
                         Author.schema
                           ~description:
                             "A channel that carries a stored event of the \
-                             record, and the event's payload; its flags are \
-                             true or absent."
+                             record, the event's payload, and the stream it is \
+                             in; `enriched` is true or absent."
                           ~type_:[ Object ]
                           ~properties:
                             [
@@ -278,9 +278,43 @@ let v =
                               ( "enriched",
                                 Author.schema ~type_:[ Boolean ]
                                   ~enum:[ Bool_literal true ] () );
-                              ( "system",
-                                Author.schema ~type_:[ Boolean ]
-                                  ~enum:[ Bool_literal true ] () );
+                              ( "stream",
+                                Author.schema
+                                  ~description:
+                                    "The stream of the record the event is in."
+                                  ~type_:[ Object ]
+                                  ~properties:
+                                    [
+                                      ( "kind",
+                                        Author.schema
+                                          ~description:
+                                            "What the stream is of. `streams` \
+                                             in \
+                                             definitions/tables/archivist/layout.ml \
+                                             says what a stream of each kind \
+                                             is called and where it is kept."
+                                          ~type_:[ String ]
+                                          ~enum:
+                                            [
+                                              String_literal "resource";
+                                              String_literal "vocabulary";
+                                              String_literal "principal";
+                                              String_literal "conversation";
+                                            ]
+                                          () );
+                                      ( "namedBy",
+                                        Author.schema
+                                          ~description:
+                                            "The member of the stored event \
+                                             that says which one, as a JSON \
+                                             Pointer. Absent from a kind the \
+                                             record has one stream of."
+                                          ~type_:[ String ]
+                                          ~pattern:"^(/[A-Za-z]+)+$" () );
+                                    ]
+                                  ~required:[ "kind" ]
+                                  ~additional_properties:(Boolean_schema false)
+                                  () );
                               ( "validate",
                                 Author.schema
                                   ~description:
@@ -306,6 +340,7 @@ let v =
                               "shape";
                               "event";
                               "payload";
+                              "stream";
                               "validate";
                               "docs";
                               "schemaDocs";
@@ -840,3 +875,9 @@ let v =
            "stamps";
          ]
        ~additional_properties:(Boolean_schema false) ())
+
+(* What a stream of the record is of, as each table that names one refers to
+   it. *)
+let stream_kind =
+  Author.ref_at v
+    "/properties/channels/items/oneOf/2/properties/stream/properties/kind"

@@ -65,6 +65,8 @@ let v =
                   query = "resources";
                   resource = None;
                   annotation = None;
+                  conversation = None;
+                  run = None;
                   search = None;
                   filters = None;
                 };
@@ -77,6 +79,8 @@ let v =
                   query = "entityTypes";
                   resource = None;
                   annotation = None;
+                  conversation = None;
+                  run = None;
                   search = None;
                   filters = None;
                 };

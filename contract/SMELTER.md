@@ -103,13 +103,18 @@ Archivist.
 - **It follows the record as every follower of the record does**
   ([TRANSPORT-CONTRACT.md § What repairs a passing frame](./TRANSPORT-CONTRACT.md#what-repairs-a-passing-frame)):
   a cursor for each resource's log, moved only by one; a delivered event
-  taken as a hint, a gap read from the Archivist's `GET /events/{id}`; every
-  event of the record received; a sweep, from the Archivist's `GET /events`,
-  at its start and each time its stream opens after a drop; a refused event
-  taken as nothing and counted, and a failed one stopping its resource's log
-  until the next sweep. It follows the resources' logs, and not
-  `__system__`: the knowledge base's own events change nothing either store
-  is made of. Its cursors are kept in the file its document names.
+  taken as a hint, a gap read from the Archivist's
+  `GET /events/resources/{resourceId}`; every event of the record received; a
+  sweep, from the Archivist's `GET /events`, at its start and each time its
+  stream opens after a drop; a refused event taken as nothing and counted,
+  and a failed one stopping its resource's log until the next sweep. It
+  follows the resources' logs and no others (`follows` in
+  [`definitions/tables/smelter/applied.ml`](../definitions/tables/smelter/applied.ml)):
+  nothing in the vocabulary's log, a principal's or a conversation's changes
+  what either store is made of. A message of a conversation, and a text a
+  model was given, are resources, and are indexed as any other is, from their
+  own logs. Its cursors are kept in the file its document names,
+  each by its log's name.
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **The events of the record that do something are those
   [`definitions/tables/smelter/applied.ml`](../definitions/tables/smelter/applied.ml) lists**

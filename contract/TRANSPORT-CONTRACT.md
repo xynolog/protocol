@@ -168,7 +168,7 @@ language's SDK offers the same operations in its own idiom.
 
 `Bus` (`@xynolog/core`) is the typed bus over any transport, and a client hands its own out as `client.wire`. Its `request(operation, payload, timeoutMs?, signal?)` is a request and its reply.
 
-**`IContentTransport`**: `putBinary`, `putRepresentation`, `getBinary`, `getBinaryStream`, `getResourceGraph`, `getAnnotations`, `getAnchoredText` and `dispose`.
+**`IContentTransport`**: `putBinary`, `putRepresentation`, `putMessage`, `putGivenText`, `getBinary`, `getBinaryStream`, `getResourceGraph`, `getAnnotations`, `getAnchoredText`, `getConversation`, `getConversationRun` and `dispose`.
 
 **`IGatewayOperations`**: `getCurrentUser`, `getMediaToken`, `getProtectedResourceMetadata`, `healthCheck` and `getStatus`.
 
@@ -183,7 +183,9 @@ export const transport: Exactly<ITransport,
   | 'emit' | 'stream' | 'frames' | 'on' | 'isSubscribed'
   | 'baseUrl' | 'state$' | 'errors$' | 'subscribeToResource' | 'trackReply' | 'bridgeInto' | 'dispose'> = true;
 export const content: Exactly<IContentTransport,
-  'putBinary' | 'putRepresentation' | 'getBinary' | 'getBinaryStream' | 'getResourceGraph' | 'getAnnotations' | 'getAnchoredText' | 'dispose'> = true;
+  | 'putBinary' | 'putRepresentation' | 'putMessage' | 'putGivenText'
+  | 'getBinary' | 'getBinaryStream' | 'getResourceGraph' | 'getAnnotations' | 'getAnchoredText'
+  | 'getConversation' | 'getConversationRun' | 'dispose'> = true;
 export const gateway: Exactly<IGatewayOperations,
   'getCurrentUser' | 'getMediaToken' | 'getProtectedResourceMetadata' | 'healthCheck' | 'getStatus'> = true;
 ```
@@ -192,7 +194,8 @@ export const gateway: Exactly<IGatewayOperations,
 ride the bus; a resource's description as linked data; a resource's
 annotations, which grow without a bound; and a resource's anchored text,
 the text read out of its content with where each run of it is on a page,
-which is as large as the content it was read from.
+which is as large as the content it was read from; and a conversation and a
+run of one, which grow as they are added to.
 `IGatewayOperations` is what a gateway answers for itself; a transport with
 no gateway behind it does not implement it.
 
@@ -286,9 +289,12 @@ repairs a drop by asking:
   *Held by `definitions/tables/client/state_units.ml`.*
 - **A follower of the record**, a service that keeps a projection of the
   record (the Weaver's graph, the Smelter's vector index), reads the record
-  by position. The record is a set of logs, one for each resource and
-  `__system__`, each numbered from 1 with no holes
-  ([ARCHIVIST.md](./ARCHIVIST.md#the-event-log)). The follower keeps a
+  by position. The record is a set of logs, one for each resource, one for
+  each conversation, one for the vocabulary and one for each principal, each
+  with a name and numbered from 1 with no holes ([ARCHIVIST.md](./ARCHIVIST.md#the-event-log)). Which
+  log an event is in is its channel's `stream` in
+  [the registry](../definitions/tables/bus/registry.ml). A follower follows
+  every log of each kind it says it follows, and no other. It keeps a
   **cursor** for each log it follows: the last event of it taken.
   - A cursor moves by one, by taking the event right after it: applying it,
     or applying it as nothing where the projection has no use for its type.
@@ -398,7 +404,7 @@ So is every line the stream carried that names no reader (§ The transport).
   The Archivist answers the repeat as it answered the first: with the
   resource the first made, so that the upload resolves with its id, or with
   the representation the first added.
-  *Held by `sdk/wire/upload-unanswered`, `sdk/wire/upload-unsized-unanswered`, `sdk/wire/upload-answer-lost`, `definitions/tables/retry/cases.ml`.*
+  *Held by `sdk/wire/upload-unanswered`, `sdk/wire/upload-unsized-unanswered`, `sdk/wire/upload-answer-lost`, `sdk/wire/representation-answer-lost`, `definitions/tables/retry/cases.ml`.*
 - A gateway that cannot be reached fails an emit or a read as `unavailable`
   once its attempts are spent.
   *Held by `sdk/wire/unreachable`.*
@@ -629,7 +635,11 @@ Bytes do not ride the bus.
 - A file added to a resource is an upload as the others are, to the
   resource's own path, and resolves with the representation the gateway
   answers.
-  *Held by no case.*
+  *Held by `sdk/wire/content-add-representation`, `sdk/wire/representation-answer-lost`, `sdk/wire/representation-refused`.*
+- A message is an upload to its turn's own path, and a text given to a model
+  one to a path every such text has. Each resolves with the id of the
+  resource it is.
+  *Held by `sdk/wire/message-upload`, `sdk/wire/given-text-upload`.*
 - An upload's bytes are a source that gives the same bytes, from the first,
   each time the upload is sent
   ([`ByteSource`](../definitions/schemas/client/types/byte_source.ml)), so an upload
@@ -659,11 +669,18 @@ Bytes do not ride the bus.
   stack cannot read fails as the network does, since the client cannot tell
   the two apart: sent once more, then `unavailable`.
   *Held by `sdk/typescript/http-transport/src/transport/__tests__/http-content-transport.xhr.test.ts`.*
-- An upload carries an `Idempotency-Key` header of the client's making: a
-  new key for each upload, and the same on every sending of it, the one
-  sent again with a renewed credential too
+- An upload of a resource, or of a file added to one, carries an
+  `Idempotency-Key` header of the client's making: a new key for each upload,
+  and the same on every sending of it, the one sent again with a renewed
+  credential too
   ([`definitions/gateway/paths/upload_resource.ml`](../definitions/gateway/paths/upload_resource.ml)).
   *Held by `sdk/wire/upload-keyed`, `sdk/wire/upload-credential-renewed`.*
+- An upload of a message carries none: its path names the turn, and the same
+  message put there twice is one turn, so it is sent again as an upload with a
+  key is. One of a text given to a model carries none either, and is not sent
+  again by the client, whose rules see a POST with no key. Its caller may send
+  it again: the same text is one resource.
+  *Held by `sdk/wire/message-upload-answer-lost`, for a message.*
 - An upload of several files sends each file's bytes as its own source gives
   them, and reports them as one: how many of all their bytes have gone, and
   how many there are.
@@ -671,7 +688,7 @@ Bytes do not ride the bus.
 - What this section says of an upload's source holds of each file's, and the
   upload says how many bytes there are only when every source states its
   length.
-  *Held by no case.*
+  *Held by `sdk/typescript/http-transport/src/transport/__tests__/http-content-transport.upload.test.ts`, `sdk/python/sdk/tests/test_http_content.py`, `sdk/kotlin/sdk/src/test/kotlin/xynolog/http/HttpContentTransportTest.kt`, `sdk/swift/sdk/Tests/XynologTests/HTTPTests.swift`, `sdk/csharp/sdk/tests/Xynolog.Tests/RepresentationUploadTests.cs`, `sdk/rust/http-transport/tests/upload.rs`, `sdk/go/representations_test.go`, `sdk/haskell/sdk/test/HttpCases.hs`, `sdk/ocaml/sdk/test/upload_behavior.ml`.*
 - An upload reports its progress as it is sent: how many of its source's
   bytes have gone, never the body around them, and, when its source states
   its length, that length, never less than it last said, and all of it by
@@ -687,9 +704,12 @@ Bytes do not ride the bus.
   or as a stream; a resource's description is what the gateway answers, and
   so are its annotations; and one that is not there fails as `not-found`.
   *Held by `sdk/wire/content-read`.*
+- A conversation, and a run of one, are what the gateway answers, and one that
+  is not there fails as `not-found`.
+  *Held by `sdk/wire/conversation-read`.*
 - The bytes a read returns are the display's, or, given a `checksum`, those
   of the representation of the resource that has it.
-  *Held by `sdk/wire/content-read`, for the display's; for a `checksum`'s, by no case.*
+  *Held by `sdk/wire/content-read`, for the display's, and `sdk/wire/content-add-representation`, for a `checksum`'s.*
 - A resource's anchored text is what the gateway answers: the text with
   where each run of it is on a page, or why there is none. That there is
   none is an answer, never a failure. A read the gateway refuses fails with

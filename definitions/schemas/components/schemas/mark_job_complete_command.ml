@@ -34,8 +34,6 @@ let v =
                   1' is a fact the emitter always knows."
                ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991. () );
            ("result", Author.schema ~ref_:(Author.ref Mark_job_result.v) ());
-           ( "durability",
-             Author.schema ~ref_:(Author.ref Durability_evidence.v) () );
          ]
        ~required:[ "resourceId"; "jobId"; "jobType" ]
        ())

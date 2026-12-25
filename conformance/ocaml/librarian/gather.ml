@@ -832,6 +832,47 @@ let near_by_vectors (w : W.t) =
      asked for none. *)
   Check.that "nothing embedded" (Ollama_embed.since w.embedder embedded = [])
 
+let conversation_apart (w : W.t) =
+  (* A resource is gathered alike before and after a conversation refers to
+     it; and a message does not reach the one before it. *)
+  let resource = W.created w fox ~name:"A resource talked of" in
+  let linked = W.created w tide ~name:"A resource it links to" in
+  W.bound w resource (W.referenced w resource "fox") linked;
+  W.ready w [ resource; linked ];
+  let graph_of id =
+    Check.at (resource_gathered w id (options [])) [ "response"; "graph" ]
+  in
+  let before = graph_of resource in
+  let did = W.person_did w () in
+  let id = Fresh.uuid () in
+  ignore
+    (Archivist_world.ask (W.person w "ada") "yield:add-turn"
+       (Conversing.of_conversation id
+          (Conversing.ids [ ("turnId", "q"); ("resourceId", resource) ]))
+      : Yojson.Safe.t);
+  let answer =
+    Conversing.said w.kb ~did id "a"
+      (Conversing.message ~prior:"q" "An answer")
+      tide
+  in
+  W.ready w [ answer ];
+  Run.eventually "the graph to hold the conversation" 20.0 (fun () ->
+      match
+        Check.at
+          (W.answered w "gather:referenced-by-requested"
+             (`Assoc [ ("resourceId", `String answer) ]))
+          [ "response"; "total" ]
+      with
+      | `Int 1 -> Some ()
+      | _ -> None);
+  Check.equal "the graph around the resource" before (graph_of resource);
+  Check.equal "the resources around the answer"
+    (`List [ `String answer ])
+    (`List
+       (List.map
+          (fun node -> Check.at node [ "id" ])
+          (Check.list (graph_of answer) [ "nodes" ])))
+
 let depth (w : W.t) =
   (* A chain: the first resource links to the second, and the second to the
      third. *)
@@ -1239,6 +1280,10 @@ let tests implementations =
          the resource links to, at 2 what that links to as well, with an edge \
          between the two, and at 4 nothing"
         depth;
+      resource
+        "is the same whether or not a conversation refers to the resource, and \
+         of a message does not reach the one before it"
+        conversation_apart;
       resource
         "fails a gather for a resource the record does not hold, and names the \
          resource it was asked for"

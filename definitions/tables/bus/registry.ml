@@ -1,6 +1,15 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Bus_registry
 
+(* The streams of the record, each as an event in it names it. *)
+
+let resource = { kind = Resource; named_by = Some "/resourceId" }
+let vocabulary = { kind = Vocabulary; named_by = None }
+let principal = { kind = Principal; named_by = Some "/userId" }
+
+let conversation =
+  { kind = Conversation; named_by = Some "/payload/conversationId" }
+
 let v =
   Author.table "bus" "registry" ~stamp
     {
@@ -32,6 +41,7 @@ let v =
               "yield:moved";
               "yield:representation-added";
               "yield:representation-removed";
+              "yield:turn-added";
               "yield:create";
               "yield:clone-persist";
               "yield:update";
@@ -51,6 +61,9 @@ let v =
               "yield:clone-resource-failed";
               "yield:clone-created";
               "yield:clone-create-failed";
+              "yield:add-turn";
+              "yield:add-turn-ok";
+              "yield:add-turn-failed";
               "mark:added";
               "mark:removed";
               "mark:body-updated";
@@ -58,6 +71,7 @@ let v =
               "mark:entity-tag-removed";
               "mark:archived";
               "mark:unarchived";
+              "mark:conversation-named";
               "mark:create-request";
               "mark:delete";
               "mark:update-body";
@@ -77,6 +91,9 @@ let v =
               "mark:unarchive-failed";
               "mark:update-entity-types-ok";
               "mark:update-entity-types-failed";
+              "mark:name-conversation";
+              "mark:name-conversation-ok";
+              "mark:name-conversation-failed";
               "mark:body-update-failed";
               "mark:requested";
               "mark:submit";
@@ -155,6 +172,9 @@ let v =
               "browse:directory-requested";
               "browse:directory-result";
               "browse:directory-failed";
+              "browse:conversations-requested";
+              "browse:conversations-result";
+              "browse:conversations-failed";
               "browse:click";
               "browse:resource-open";
               "browse:resource-viewed";
@@ -204,6 +224,22 @@ let v =
               "job:claim-failed";
               "job:cancel-ok";
               "job:cancel-failed";
+              "conversation:run-started";
+              "conversation:tools-called";
+              "conversation:tool-returned";
+              "conversation:run-ended";
+              "conversation:start-run";
+              "conversation:start-run-ok";
+              "conversation:start-run-failed";
+              "conversation:call-tools";
+              "conversation:call-tools-ok";
+              "conversation:call-tools-failed";
+              "conversation:return-tool";
+              "conversation:return-tool-ok";
+              "conversation:return-tool-failed";
+              "conversation:end-run";
+              "conversation:end-run-ok";
+              "conversation:end-run-failed";
               "weave:applied";
               "smelt:settled";
               "weave:rebuild";
@@ -228,6 +264,7 @@ let v =
               "yield:moved";
               "yield:representation-added";
               "yield:representation-removed";
+              "yield:turn-added";
               "yield:create";
               "yield:clone-persist";
               "yield:update";
@@ -247,6 +284,9 @@ let v =
               "yield:clone-resource-failed";
               "yield:clone-created";
               "yield:clone-create-failed";
+              "yield:add-turn";
+              "yield:add-turn-ok";
+              "yield:add-turn-failed";
               "mark:added";
               "mark:removed";
               "mark:body-updated";
@@ -256,6 +296,7 @@ let v =
               "frame:tag-schema-added";
               "mark:archived";
               "mark:unarchived";
+              "mark:conversation-named";
               "mark:create-request";
               "mark:delete";
               "mark:update-body";
@@ -277,6 +318,9 @@ let v =
               "mark:unarchive-failed";
               "mark:update-entity-types-ok";
               "mark:update-entity-types-failed";
+              "mark:name-conversation";
+              "mark:name-conversation-ok";
+              "mark:name-conversation-failed";
               "mark:body-update-failed";
               "frame:entity-type-add-ok";
               "frame:entity-type-add-failed";
@@ -351,6 +395,9 @@ let v =
               "browse:directory-requested";
               "browse:directory-result";
               "browse:directory-failed";
+              "browse:conversations-requested";
+              "browse:conversations-result";
+              "browse:conversations-failed";
               "browse:click";
               "browse:resource-open";
               "browse:resource-viewed";
@@ -400,6 +447,22 @@ let v =
               "job:claim-failed";
               "job:cancel-ok";
               "job:cancel-failed";
+              "conversation:run-started";
+              "conversation:tools-called";
+              "conversation:tool-returned";
+              "conversation:run-ended";
+              "conversation:start-run";
+              "conversation:start-run-ok";
+              "conversation:start-run-failed";
+              "conversation:call-tools";
+              "conversation:call-tools-ok";
+              "conversation:call-tools-failed";
+              "conversation:return-tool";
+              "conversation:return-tool-ok";
+              "conversation:return-tool-failed";
+              "conversation:end-run";
+              "conversation:end-run-ok";
+              "conversation:end-run-failed";
               "settings:theme-changed";
               "settings:line-numbers-toggled";
               "settings:locale-changed";
@@ -425,7 +488,7 @@ let v =
               event = "yield:created";
               payload = "ResourceCreatedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs =
                 {
@@ -461,7 +524,7 @@ let v =
               event = "yield:cloned";
               payload = "ResourceClonedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -472,7 +535,7 @@ let v =
               event = "yield:updated";
               payload = "ResourceUpdatedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -483,7 +546,7 @@ let v =
               event = "yield:moved";
               payload = "ResourceMovedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -494,7 +557,7 @@ let v =
               event = "yield:representation-added";
               payload = "RepresentationAddedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -505,7 +568,18 @@ let v =
               event = "yield:representation-removed";
               payload = "RepresentationRemovedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Stored_event
+            {
+              channel = "yield:turn-added";
+              event = "yield:turn-added";
+              payload = "TurnAddedPayload";
+              enriched = None;
+              stream = conversation;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -695,13 +769,52 @@ let v =
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "CommandError" };
             };
+          Schema
+            {
+              channel = "yield:add-turn";
+              schema = "YieldAddTurnCommand";
+              validate = Some "YieldAddTurnCommand";
+              docs =
+                {
+                  lead =
+                    [
+                      Comment
+                        {
+                          comment =
+                            [
+                              String
+                                "A turn whose message is a resource already \
+                                 there. One whose message is not there yet is \
+                                 uploaded with it, over HTTP.";
+                            ];
+                        };
+                    ];
+                  trailing = "";
+                };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Empty
+            {
+              channel = "yield:add-turn-ok";
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "yield:add-turn-failed";
+              schema = "CommandError";
+              validate = Some "CommandError";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
           Stored_event
             {
               channel = "mark:added";
               event = "mark:added";
               payload = "AnnotationAddedPayload";
               enriched = Some ();
-              system = None;
+              stream = resource;
               validate = None;
               docs =
                 {
@@ -738,7 +851,7 @@ let v =
               event = "mark:removed";
               payload = "AnnotationRemovedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -749,7 +862,7 @@ let v =
               event = "mark:body-updated";
               payload = "AnnotationBodyUpdatedPayload";
               enriched = Some ();
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -760,7 +873,7 @@ let v =
               event = "mark:entity-tag-added";
               payload = "EntityTagChangedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -771,7 +884,7 @@ let v =
               event = "mark:entity-tag-removed";
               payload = "EntityTagChangedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -782,7 +895,7 @@ let v =
               event = "mark:archived";
               payload = "ResourceArchivedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -793,7 +906,18 @@ let v =
               event = "mark:unarchived";
               payload = "ResourceUnarchivedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Stored_event
+            {
+              channel = "mark:conversation-named";
+              event = "mark:conversation-named";
+              payload = "ConversationNamedPayload";
+              enriched = None;
+              stream = conversation;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -1033,6 +1157,29 @@ let v =
             };
           Schema
             {
+              channel = "mark:name-conversation";
+              schema = "MarkNameConversationCommand";
+              validate = Some "MarkNameConversationCommand";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Empty
+            {
+              channel = "mark:name-conversation-ok";
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "mark:name-conversation-failed";
+              schema = "CommandError";
+              validate = Some "CommandError";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
               channel = "mark:body-update-failed";
               schema = "CommandError";
               validate = Some "CommandError";
@@ -1177,7 +1324,7 @@ let v =
               event = "frame:entity-type-added";
               payload = "EntityTypeAddedPayload";
               enriched = None;
-              system = Some ();
+              stream = vocabulary;
               validate = None;
               docs =
                 {
@@ -1196,8 +1343,8 @@ let v =
                           comment =
                             [
                               String
-                                "Domain events (branded — system of record). \
-                                 System-level: no resourceId.";
+                                "Domain events (branded — system of record), \
+                                 in the vocabulary's stream: no resourceId.";
                             ];
                         };
                     ];
@@ -1211,7 +1358,7 @@ let v =
               event = "frame:tag-schema-added";
               payload = "TagSchemaAddedPayload";
               enriched = None;
-              system = Some ();
+              stream = vocabulary;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -1236,10 +1383,11 @@ let v =
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
-          Empty
+          Schema
             {
               channel = "frame:entity-type-add-ok";
-              validate = None;
+              schema = "FrameAddOk";
+              validate = Some "FrameAddOk";
               docs =
                 {
                   lead =
@@ -1250,13 +1398,9 @@ let v =
                           comment =
                             [
                               String
-                                "Command results — `*-add-ok` / `*-add-failed` \
-                                 are correlation-keyed replies for the SDK's \
-                                 confirmed `Bus.request` writes (both \
-                                 bridged). In-process callers \
-                                 (bootstrap/replay/import) instead race the \
-                                 `frame:*-added` domain event and don't await \
-                                 `*-add-ok`.";
+                                "Command results: each says whether the \
+                                 vocabulary changed. A `frame:*-added` event \
+                                 is recorded and published only when it did.";
                             ];
                         };
                     ];
@@ -1272,10 +1416,11 @@ let v =
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
-          Empty
+          Schema
             {
               channel = "frame:tag-schema-add-ok";
-              validate = None;
+              schema = "FrameAddOk";
+              validate = Some "FrameAddOk";
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
@@ -1293,7 +1438,7 @@ let v =
               event = "principal:profiled";
               payload = "PrincipalProfiledPayload";
               enriched = None;
-              system = Some ();
+              stream = principal;
               validate = None;
               docs =
                 {
@@ -1304,10 +1449,10 @@ let v =
                         {
                           section =
                             "PRINCIPAL FLOW — who a principal is. One line per \
-                             NAME it has had, system-level like the frame \
-                             vocabulary. Never read by provenance: every \
-                             artifact joins on the DID, and names are resolved \
-                             from the projection when a record is READ.";
+                             NAME it has had, in a stream of the principal's \
+                             own. Never read by provenance: every artifact \
+                             joins on the DID, and names are resolved from the \
+                             projection when a record is READ.";
                         };
                       String;
                       Comment
@@ -1315,8 +1460,8 @@ let v =
                           comment =
                             [
                               String
-                                "Domain event (branded — system of record). \
-                                 System-level: no resourceId.";
+                                "Domain event (branded — system of record), in \
+                                 the principal's stream: no resourceId.";
                             ];
                         };
                     ];
@@ -1933,6 +2078,30 @@ let v =
             };
           Schema
             {
+              channel = "browse:conversations-requested";
+              schema = "BrowseConversationsRequest";
+              validate = Some "BrowseConversationsRequest";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "browse:conversations-result";
+              schema = "BrowseConversationsResult";
+              validate = Some "BrowseConversationsResult";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "browse:conversations-failed";
+              schema = "CommandError";
+              validate = Some "CommandError";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
               channel = "browse:click";
               schema = "BrowseClickEvent";
               validate = Some "BrowseClickEvent";
@@ -2126,7 +2295,7 @@ let v =
               event = "job:started";
               payload = "JobStartedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs =
                 {
@@ -2161,7 +2330,7 @@ let v =
               event = "job:assigned";
               payload = "JobAssignedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -2172,7 +2341,7 @@ let v =
               event = "job:completed";
               payload = "JobCompletedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -2183,7 +2352,7 @@ let v =
               event = "job:failed";
               payload = "JobFailedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -2194,7 +2363,7 @@ let v =
               event = "job:cancelled";
               payload = "JobCancelledPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -2444,6 +2613,184 @@ let v =
           Schema
             {
               channel = "job:cancel-failed";
+              schema = "CommandError";
+              validate = Some "CommandError";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Stored_event
+            {
+              channel = "conversation:run-started";
+              event = "conversation:run-started";
+              payload = "RunStartedPayload";
+              enriched = None;
+              stream = conversation;
+              validate = None;
+              docs =
+                {
+                  lead =
+                    [
+                      String;
+                      Section
+                        {
+                          section =
+                            "CONVERSATIONS — running a model over one: what it \
+                             was given, the tools it called, and how the run \
+                             ended";
+                        };
+                      String;
+                      Comment
+                        {
+                          comment =
+                            [
+                              String
+                                "Domain events (branded — system of record)";
+                            ];
+                        };
+                    ];
+                  trailing = "";
+                };
+              schema_docs =
+                {
+                  lead = [ String; Section { section = "CONVERSATIONS" } ];
+                  trailing = "";
+                };
+            };
+          Stored_event
+            {
+              channel = "conversation:tools-called";
+              event = "conversation:tools-called";
+              payload = "ToolsCalledPayload";
+              enriched = None;
+              stream = conversation;
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Stored_event
+            {
+              channel = "conversation:tool-returned";
+              event = "conversation:tool-returned";
+              payload = "ToolReturnedPayload";
+              enriched = None;
+              stream = conversation;
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Stored_event
+            {
+              channel = "conversation:run-ended";
+              event = "conversation:run-ended";
+              payload = "RunEndedPayload";
+              enriched = None;
+              stream = conversation;
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "conversation:start-run";
+              schema = "ConversationStartRunCommand";
+              validate = Some "ConversationStartRunCommand";
+              docs =
+                {
+                  lead =
+                    [
+                      Comment
+                        {
+                          comment =
+                            [
+                              String
+                                "Commands, each answered once what it says is \
+                                 recorded";
+                            ];
+                        };
+                    ];
+                  trailing = "";
+                };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Empty
+            {
+              channel = "conversation:start-run-ok";
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "conversation:start-run-failed";
+              schema = "CommandError";
+              validate = Some "CommandError";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "conversation:call-tools";
+              schema = "ConversationCallToolsCommand";
+              validate = Some "ConversationCallToolsCommand";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Empty
+            {
+              channel = "conversation:call-tools-ok";
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "conversation:call-tools-failed";
+              schema = "CommandError";
+              validate = Some "CommandError";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "conversation:return-tool";
+              schema = "ConversationReturnToolCommand";
+              validate = Some "ConversationReturnToolCommand";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Empty
+            {
+              channel = "conversation:return-tool-ok";
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "conversation:return-tool-failed";
+              schema = "CommandError";
+              validate = Some "CommandError";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "conversation:end-run";
+              schema = "ConversationEndRunCommand";
+              validate = Some "ConversationEndRunCommand";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Empty
+            {
+              channel = "conversation:end-run-ok";
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "conversation:end-run-failed";
               schema = "CommandError";
               validate = Some "CommandError";
               docs = { lead = []; trailing = "" };
@@ -2809,6 +3156,13 @@ let v =
             docs = { lead = []; trailing = "" };
           };
           {
+            request = "browse:conversations-requested";
+            result = "browse:conversations-result";
+            failure = "browse:conversations-failed";
+            answered_by = Archivist;
+            docs = { lead = []; trailing = "" };
+          };
+          {
             request = "frame:add-entity-type";
             result = "frame:entity-type-add-ok";
             failure = "frame:entity-type-add-failed";
@@ -2940,6 +3294,38 @@ let v =
               };
           };
           {
+            request = "conversation:start-run";
+            result = "conversation:start-run-ok";
+            failure = "conversation:start-run-failed";
+            answered_by = Archivist;
+            docs =
+              {
+                lead = [ String; Section { section = "CONVERSATIONS" } ];
+                trailing = "";
+              };
+          };
+          {
+            request = "conversation:call-tools";
+            result = "conversation:call-tools-ok";
+            failure = "conversation:call-tools-failed";
+            answered_by = Archivist;
+            docs = { lead = []; trailing = "" };
+          };
+          {
+            request = "conversation:return-tool";
+            result = "conversation:return-tool-ok";
+            failure = "conversation:return-tool-failed";
+            answered_by = Archivist;
+            docs = { lead = []; trailing = "" };
+          };
+          {
+            request = "conversation:end-run";
+            result = "conversation:end-run-ok";
+            failure = "conversation:end-run-failed";
+            answered_by = Archivist;
+            docs = { lead = []; trailing = "" };
+          };
+          {
             request = "mark:create-request";
             result = "mark:create-ok";
             failure = "mark:create-failed";
@@ -2979,6 +3365,13 @@ let v =
             request = "mark:update-entity-types";
             result = "mark:update-entity-types-ok";
             failure = "mark:update-entity-types-failed";
+            answered_by = Archivist;
+            docs = { lead = []; trailing = "" };
+          };
+          {
+            request = "mark:name-conversation";
+            result = "mark:name-conversation-ok";
+            failure = "mark:name-conversation-failed";
             answered_by = Archivist;
             docs = { lead = []; trailing = "" };
           };
@@ -3135,6 +3528,13 @@ let v =
             request = "yield:clone-token-requested";
             result = "yield:clone-token-generated";
             failure = "yield:clone-token-failed";
+            answered_by = Archivist;
+            docs = { lead = []; trailing = "" };
+          };
+          {
+            request = "yield:add-turn";
+            result = "yield:add-turn-ok";
+            failure = "yield:add-turn-failed";
             answered_by = Archivist;
             docs = { lead = []; trailing = "" };
           };
@@ -3333,6 +3733,12 @@ let v =
               "job:cancelled";
               "mark:body-update-failed";
               "principal:profiled";
+              "yield:turn-added";
+              "mark:conversation-named";
+              "conversation:run-started";
+              "conversation:tools-called";
+              "conversation:tool-returned";
+              "conversation:run-ended";
             ];
         };
       audience =
@@ -3379,6 +3785,10 @@ let v =
               "session:joined";
               "session:left";
               "browse:click";
+              "yield:turn-added";
+              "mark:conversation-named";
+              "conversation:run-started";
+              "conversation:run-ended";
             ];
           scoped =
             [
@@ -3409,6 +3819,8 @@ let v =
               "mark:body-update-failed";
               "principal:profiled";
               "principal:profile";
+              "conversation:tools-called";
+              "conversation:tool-returned";
             ];
         };
       effect_ =
@@ -3442,6 +3854,10 @@ let v =
           writes =
             [
               "bind:update-body";
+              "conversation:call-tools";
+              "conversation:end-run";
+              "conversation:return-tool";
+              "conversation:start-run";
               "frame:add-entity-type";
               "frame:add-tag-schema";
               "job:assign";
@@ -3455,12 +3871,14 @@ let v =
               "mark:commit";
               "mark:create-request";
               "mark:delete";
+              "mark:name-conversation";
               "mark:unarchive";
               "mark:update-body";
               "mark:update-entity-types";
               "principal:profile";
               "smelt:rebuild-anchors";
               "weave:rebuild";
+              "yield:add-turn";
               "yield:clone-create";
               "yield:clone-persist";
               "yield:create";
@@ -3472,6 +3890,7 @@ let v =
               "browse:annotation-history-requested";
               "browse:annotation-requested";
               "browse:directory-requested";
+              "browse:conversations-requested";
               "browse:entity-types-requested";
               "browse:events-requested";
               "browse:kb-requested";
@@ -3529,12 +3948,14 @@ let v =
               "yield:clone-token-requested";
               "yield:clone-resource-requested";
               "yield:clone-create";
+              "yield:add-turn";
               "mark:create-request";
               "mark:delete";
               "mark:archive";
               "mark:unarchive";
               "mark:update-entity-types";
               "mark:commit";
+              "mark:name-conversation";
               "frame:add-entity-type";
               "frame:add-tag-schema";
               "bind:update-body";
@@ -3557,6 +3978,7 @@ let v =
               "browse:profiles-requested";
               "browse:kb-requested";
               "browse:directory-requested";
+              "browse:conversations-requested";
               "browse:click";
               "browse:resource-open";
               "browse:resource-viewed";
@@ -3568,6 +3990,10 @@ let v =
               "job:list-requested";
               "job:create";
               "job:claim";
+              "conversation:start-run";
+              "conversation:call-tools";
+              "conversation:return-tool";
+              "conversation:end-run";
               "weave:rebuild";
               "smelt:rebuild-anchors";
             ];
@@ -3614,6 +4040,12 @@ let v =
                     "job:completed";
                     "job:failed";
                     "job:cancelled";
+                    "yield:turn-added";
+                    "mark:conversation-named";
+                    "conversation:run-started";
+                    "conversation:tools-called";
+                    "conversation:tool-returned";
+                    "conversation:run-ended";
                     "job:assign";
                     "job:queued";
                     "job:conclude";
@@ -3654,13 +4086,18 @@ let v =
                  default.";
               String
                 "An upload is not on the bus, and states its instrument in its \
-                 form: ResourceUpload and RepresentationFields each have the \
-                 same field, as text.";
+                 form: ResourceUpload, RepresentationFields and MessageUpload \
+                 each have the same field, as text. A text given to a model \
+                 has none: it is one text, whoever sends it.";
             ];
           field = fst Definitions_schemas.Instrument.on_command;
           takes =
             [
               "bind:update-body";
+              "conversation:call-tools";
+              "conversation:end-run";
+              "conversation:return-tool";
+              "conversation:start-run";
               "frame:add-entity-type";
               "frame:add-tag-schema";
               "job:complete";
@@ -3670,8 +4107,10 @@ let v =
               "mark:commit";
               "mark:create-request";
               "mark:delete";
+              "mark:name-conversation";
               "mark:unarchive";
               "mark:update-entity-types";
+              "yield:add-turn";
               "yield:clone-create";
               "yield:clone-persist";
               "yield:create";

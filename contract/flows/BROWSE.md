@@ -1,6 +1,6 @@
 # Browse
 
-Browse reads the knowledge base's record: its resources, their annotations, their history, and the vocabulary they are expressed in. It is one of the three reading verbs, with [Match](MATCH.md) and [Gather](GATHER.md). Reading changes nothing and leaves nothing behind.
+Browse reads the knowledge base's record: its resources, their annotations, its conversations, their history, and the vocabulary they are expressed in. It is one of the three reading verbs, with [Match](MATCH.md) and [Gather](GATHER.md). Reading changes nothing and leaves nothing behind.
 
 ## Operations
 
@@ -9,10 +9,13 @@ A live query is asked for once and then kept current: when something it shows ch
 | SDK method | Kind | On the wire | Gives |
 |---|---|---|---|
 | `browse.resource` | live query | `browse:resource-requested` | One resource's description |
-| `browse.resources` | live query | `browse:resources-requested` | A page of the resources, filtered by entity type or by whether they are archived, with the total. A page is `limit` resources (50 when none is stated) after the first `offset` (none when none is stated): the client sends neither unless its caller states it, and the Archivist applies the request schema's `default`s |
+| `browse.resources` | live query | `browse:resources-requested` | A page of the resources, filtered by entity type, by whether they are archived, or by whether they were made for a [conversation](YIELD.md#conversations), with the total. A page is `limit` resources (50 when none is stated) after the first `offset` (none when none is stated): the client sends neither unless its caller states it, and the Archivist applies the request schema's `default`s |
 | `browse.annotations` | live query | `GET /resources/{id}/annotations`, over HTTP: the list grows with the document, and a bus message is bounded | Every annotation on a resource |
 | `browse.annotation` | live query | `browse:annotation-requested` | One annotation |
 | `browse.events` | live query | `browse:events-requested` | A resource's event history, each event with who did it |
+| `browse.conversations` | live query | `browse:conversations-requested` | A page of the conversations, the one with the latest turn first, or of those it names: what each is called, when it began and was last added to, and who has written in it, with the total |
+| `browse.conversation` | live query | `GET /conversations/{conversationId}`, over HTTP: a conversation grows without a bound | A conversation's turns, each with the turn it comes after and the resource its message is, and its runs with how each stands |
+| `browse.conversationRun` | live query | `GET /conversations/{conversationId}/runs/{runId}`, over HTTP | One run: what the model was given, each tool it called, and what each call came to |
 | `browse.entityTypes` | live query | `browse:entity-types-requested` | The entity-type vocabulary |
 | `browse.tagSchemas` | live query | `browse:tag-schemas-requested` | The registered tag schemas |
 | `browse.engines` | live query | `browse:engines-requested` | The knowledge base's engines: each engine (a provider and a model) its Inference document names, and the jobs the document has it used for. It also asks each service that runs a model for that model's limits, which for the librarian is `match:limits-requested` and `gather:limits-requested` ([Limits](../LIBRARIAN.md#limits)) |
@@ -24,7 +27,7 @@ A live query is asked for once and then kept current: when something it shows ch
 | `browse.resourceGraph` | one-shot | `GET` on the content path | A resource's linked-data description |
 | `browse.resourceAnchoredText` | one-shot | `GET` on the content path | A resource's text with the positions that index it, for a type whose text is derived, such as a PDF; or why there is none |
 
-Every bus read is answered by the archivist, on `browse:…-result` or `browse:…-failed`. A resource's bytes and its anchored text are read over HTTP, never the bus.
+Every bus read is answered by the archivist, on `browse:…-result` or `browse:…-failed`. A resource's bytes and its anchored text, a conversation and a run are read over HTTP, never the bus.
 
 ## Signals that cross to other participants
 
@@ -49,6 +52,12 @@ Driving another participant's viewer is [Beckon](BECKON.md): `beckon.openResourc
 **Browse answers from the record.** The event log, the views made from it and the working tree are all a `browse:` read draws on. A question that needs the graph, the vector index or an embedding is retrieval, and belongs to the other two reading verbs: searching resources by text is [Match](MATCH.md), and what refers to a resource is [Gather](GATHER.md).
 
 **A list of resources is the answer to a query, not a live collection.** It is refreshed when the client learns of a change it can see, which is not every change anywhere. See [what refreshes what](../CACHE-SEMANTICS.md#what-refreshes-what).
+
+**A message is in the list of resources, unless it is asked to be left out.** It is a resource, and `madeForConversation: false` leaves out every one made for a conversation: its messages, and the texts its models were given. Each such resource's description says which it was made as (`madeAs`).
+
+**A conversation is its turns, and not their words.** Each message is read as the resource it is. What a conversation answers says which content the message had when the turn was added.
+
+**A run's calls are not announced to clients.** `browse.conversationRun` is refreshed when the run starts and when it ends. Whoever is running the model knows its calls as they happen.
 
 **Drive and report are never one channel.** A channel that carried both would be a feedback loop: a driver listening for arrivals would hear its own commands, and one viewer's click would move another's page.
 

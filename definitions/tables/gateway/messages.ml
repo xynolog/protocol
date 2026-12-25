@@ -109,6 +109,17 @@ let v =
             hint = None;
           };
           {
+            name = "not-an-id";
+            status = 400;
+            code = None;
+            situation =
+              "An upload to a conversation or a turn whose id in the path is \
+               not one: `{name}` is the path's parameter, `conversationId` or \
+               `turnId`. The Archivist is not asked.";
+            error = "{name} is not an id";
+            hint = None;
+          };
+          {
             name = "unknown-channel";
             status = 400;
             code = None;
@@ -213,6 +224,28 @@ let v =
                no ResourceId, one the Archivist holds no view of, or one whose \
                bytes the Archivist answers it does not hold the resource of.";
             error = "Resource not found";
+            hint = None;
+          };
+          {
+            name = "conversation-not-found";
+            status = 404;
+            code = None;
+            situation =
+              "A conversation the knowledge base does not hold: a \
+               `{conversationId}` that is no ConversationId, or one the \
+               Archivist answers it does not hold.";
+            error = "Conversation not found";
+            hint = None;
+          };
+          {
+            name = "run-not-found";
+            status = 404;
+            code = None;
+            situation =
+              "A run a conversation the knowledge base holds does not have: a \
+               `{runId}` that is no RunId, or one the Archivist answers the \
+               conversation does not have.";
+            error = "Run not found";
             hint = None;
           };
           {

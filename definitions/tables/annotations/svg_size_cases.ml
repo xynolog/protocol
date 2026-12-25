@@ -21,39 +21,42 @@ let v =
          given no other, in CSS pixels: SVG 2 section 8.12 says what width, \
          height and ratio an SVG has of its own, and CSS Images 3 section 4.3 \
          what its size is where it lacks one of them, in the 300 by 150 pixels \
-         HTML gives an image by default. A browser works it out for itself, so \
-         this table is for a reader that is not one. `width`, `height` and \
-         `viewBox` are the attributes of the SVG's root element, each null \
-         where it has none. A width or a height that a style sheet or a \
-         `style` attribute states does not count, and neither does what the \
-         SVG draws. White space is the characters U+0020, U+0009, U+000A and \
-         U+000D. A number is a sign or not; then digits, with a point and \
-         digits after it or not, or else a point and digits; then, or not, an \
-         exponent, `e` or `E`, a sign or not, and digits. Digits are `0` to \
-         `9` alone. A `width` or a `height` is a length when all of it, but \
-         for white space at either end, is a number with a unit after it at \
-         once, or with none. The units are `px`, `in`, `cm`, `mm`, `Q`, `pt` \
-         and `pc`, in either case: a length without one is in pixels, and 96 \
-         pixels are 1in, 2.54cm, 25.4mm, 101.6Q, 72pt and 6pc. They are `em` \
-         and `rem` too, each the root's font size: 16 pixels where the SVG \
-         states none, as in every case here. A percentage, `auto` and what is \
-         no length state nothing, as an attribute that is not there does. A \
-         `viewBox` states a ratio, its width to its height, when it is four \
-         numbers with white space at either end or not, each after the first \
-         parted from the one before by white space, by a comma, or by both, or \
-         by nothing where it begins with a sign, and the third, its width, and \
-         the fourth, its height, are each above 0. Any other states none. An \
-         SVG that states both sides has those, whatever its `viewBox`. One \
-         that states one side has the other by the ratio, and without a ratio \
-         is 300 wide or 150 high. One that states neither has the largest size \
-         of its ratio that is no wider than 300 and no higher than 150, and \
-         without a ratio is 300 by 150. The size is not rounded. A browser \
-         gives it in whole numbers, one by rounding and another by dropping \
-         what follows the point, so a region drawn in one can be less than a \
-         pixel out. No case says what a length is that is below 0, that a \
-         function such as `calc()` gives, or whose unit is another of the \
-         font's or the window's, such as `ex`, nor what a ratio is under \
-         `preserveAspectRatio=\"none\"`: browsers differ on them.";
+         HTML gives an image by default. Chrome and Safari work it out for \
+         themselves, so this table is for a reader that is not a browser. \
+         Firefox differs: it makes an SVG that states a `viewBox` and neither \
+         side 300 wide. Where such an SVG is less than twice as wide as it is \
+         high, a region drawn in Firefox lies elsewhere in every other reader. \
+         `width`, `height` and `viewBox` are the attributes of the SVG's root \
+         element, each null where it has none. A width or a height that a \
+         style sheet or a `style` attribute states does not count, and neither \
+         does what the SVG draws. White space is the characters U+0020, \
+         U+0009, U+000A and U+000D. A number is a sign or not; then digits, \
+         with a point and digits after it or not, or else a point and digits; \
+         then, or not, an exponent, `e` or `E`, a sign or not, and digits. \
+         Digits are `0` to `9` alone. A `width` or a `height` is a length when \
+         all of it, but for white space at either end, is a number with a unit \
+         after it at once, or with none. The units are `px`, `in`, `cm`, `mm`, \
+         `Q`, `pt` and `pc`, in either case: a length without one is in \
+         pixels, and 96 pixels are 1in, 2.54cm, 25.4mm, 101.6Q, 72pt and 6pc. \
+         They are `em` and `rem` too, each the root's font size: 16 pixels \
+         where the SVG states none, as in every case here. A percentage, \
+         `auto` and what is no length state nothing, as an attribute that is \
+         not there does. A `viewBox` states a ratio, its width to its height, \
+         when it is four numbers with white space at either end or not, each \
+         after the first parted from the one before by white space, by a \
+         comma, or by both, or by nothing where it begins with a sign, and the \
+         third, its width, and the fourth, its height, are each above 0. Any \
+         other states none. An SVG that states both sides has those, whatever \
+         its `viewBox`. One that states one side has the other by the ratio, \
+         and without a ratio is 300 wide or 150 high. One that states neither \
+         has the largest size of its ratio that is no wider than 300 and no \
+         higher than 150, and without a ratio is 300 by 150. The size is not \
+         rounded. A browser gives it in whole numbers, one by rounding and \
+         another by dropping what follows the point, so a region drawn in one \
+         can be less than a pixel out. No case says what a length is that is \
+         below 0, that a function such as `calc()` gives, or whose unit is \
+         another of the font's or the window's, such as `ex`, nor what a ratio \
+         is under `preserveAspectRatio=\"none\"`: browsers differ on them.";
       cases =
         [
           case "both sides stated, in pixels" ~width:"300" ~height:"200"

@@ -62,6 +62,8 @@ let v =
                   query = "events";
                   resource = Some (`Assoc [ ("$var", `String "r1") ]);
                   annotation = None;
+                  conversation = None;
+                  run = None;
                   search = None;
                   filters = None;
                 };

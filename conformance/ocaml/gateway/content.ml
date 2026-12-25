@@ -52,9 +52,6 @@ let last_call (w : World.t) matches =
   | Some call -> call
   | None -> failwith "the gateway made no such call of the Archivist"
 
-let azp (call : Archivist_standin.call) =
-  Option.bind call.claims (fun jwt -> Jose.Jwt.get_string_claim jwt "azp")
-
 let checksum bytes = Digestif.SHA256.(to_hex (digest_string bytes))
 
 let last_upload (w : World.t) =
@@ -216,10 +213,7 @@ let addition_whole { world = w; _ } =
 let pipe_verbatim { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
   Hashtbl.replace w.archivist.resources id
-    {
-      storage_uri = "file://" ^ id;
-      media_type = "text/plain; charset=iso-8859-1";
-    };
+    (Archivist_standin.display ("file://" ^ id) "text/plain; charset=iso-8859-1");
   Hashtbl.replace w.archivist.content ("file://" ^ id) every_byte;
   let token = World.person w "reader" in
   let reply =
@@ -242,14 +236,6 @@ let pipe_verbatim { world = w; _ } =
             c.path = Printf.sprintf "/resources/%s/content" id))
     = Some World.gateway_client)
 
-let required_header name (reply : Call.reply) =
-  match Http.Header.get reply.headers name with
-  | Some value -> value
-  | None ->
-      failwith
-        (Printf.sprintf "the reply carries no %s: %d %s" name reply.status
-           (Call.shown reply.text))
-
 (* A GET of [template] with its id filled by [id], encoded. *)
 let get ?token (w : World.t) template id =
   Call.call ?token (World.origin w) "GET"
@@ -257,7 +243,7 @@ let get ?token (w : World.t) template id =
 
 let store ?(bytes = every_byte) (w : World.t) id media_type =
   Hashtbl.replace w.archivist.resources id
-    { storage_uri = "file://" ^ id; media_type };
+    (Archivist_standin.display ("file://" ^ id) media_type);
   Hashtbl.replace w.archivist.content ("file://" ^ id) bytes
 
 let media_token (w : World.t) token id =
@@ -292,8 +278,6 @@ let ways_to_read (w : World.t) id =
 let calls_since (w : World.t) asked =
   List.filteri (fun at _ -> at >= asked) (Dynarray.to_list w.archivist.calls)
 
-let error_of (reply : Call.reply) = text_member "error" reply
-
 (* Each way to read the bytes of [id], asked for with [headers] and [query],
    is a 404 that says [message]. *)
 let not_found_each_way what ?(headers = []) w id query message =
@@ -307,12 +291,6 @@ let not_found_each_way what ?(headers = []) w id query message =
         (`String (Protocol.message_text message))
         (`String (error_of reply)))
     (ways_to_read w id)
-
-(* Run [body] with the stand-in's mode changed by [set], and set back by
-   [reset] after, however it ends. *)
-let with_mode ~set ~reset body =
-  set ();
-  Fun.protect ~finally:reset body
 
 let small_upload ?(extra = []) () =
   form ~file:("x", "text/plain")
@@ -480,7 +458,15 @@ let pipe_by_checksum { world = w; _ } =
   store w id "image/png";
   let source = "the strokes of it" in
   Hashtbl.replace w.archivist.beside id
-    [ { storage_uri = "file://beside-" ^ id; media_type = "text/plain" } ];
+    [
+      {
+        storage_uri = "file://beside-" ^ id;
+        media_type = "text/plain";
+        rel = "source";
+        language = None;
+        instrument = None;
+      };
+    ];
   Hashtbl.replace w.archivist.content ("file://beside-" ^ id) source;
   let serves what bytes content_type =
     List.iter
@@ -529,7 +515,7 @@ let pipe_for_a_worker { world = w; _ } =
 let pipe_not_found { world = w; _ } =
   let without_bytes = "res-" ^ Fresh.uuid () in
   Hashtbl.replace w.archivist.resources without_bytes
-    { storage_uri = "file://" ^ without_bytes; media_type = "text/plain" };
+    (Archivist_standin.display ("file://" ^ without_bytes) "text/plain");
   not_found_each_way "no such resource" w
     ("res-" ^ Fresh.uuid ())
     [] "resource-not-found";
@@ -567,7 +553,7 @@ let not_an_id { world = w; _ } =
       Option.iter
         (fun id ->
           Hashtbl.replace w.archivist.resources id
-            { storage_uri = "file://" ^ segment; media_type = "text/plain" };
+            (Archivist_standin.display ("file://" ^ segment) "text/plain");
           Hashtbl.replace w.archivist.content ("file://" ^ segment) "bytes";
           Hashtbl.replace w.archivist.descriptions id
             (`Assoc
