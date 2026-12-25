@@ -176,7 +176,7 @@ let bus_log implementations () =
         (fun _ -> [ ("XYNOLOG_BUS_LOG", if on then Some "1" else None) ])
         (fun w _ ->
           Hashtbl.replace w.archivist.resources id
-            { storage_uri = "file://" ^ id; media_type = "text/plain" };
+            (Archivist_standin.display ("file://" ^ id) "text/plain");
           Hashtbl.replace w.archivist.content ("file://" ^ id) "bytes";
           emit w;
           List.iter

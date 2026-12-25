@@ -35,7 +35,8 @@ Each of these is appended to the event log and delivered to clients:
 
 - A resource holds the same bytes once. Adding bytes it holds records nothing, and answers with the representation that holds them.
 - One upload that brings a resource with its further files is refused whole or recorded: a refused file leaves no resource without it. When a crash, or a record that is refused, comes between the resource and one of its files, the same upload sent again adds the file, or is refused if another file has taken its place since.
-- An added file replaces none that is there already. A new resource's display replaces [one that is](../ARCHIVIST.md#known-defects).
+- No file of a new resource, its display or another, replaces one that is there already, and neither does an added one. A file of the very same bytes that no resource holds is taken in as it is.
+- A resource keeps the places of its files, though it be archived or a file be gone: nothing else is stored there. To give a resource new content is [another act](../ARCHIVIST.md#resources), `yield:update`.
 - A clone has the files its own upload brings. The source's other representations are not copied.
 
 **Bytes never ride the bus.** An upload is an HTTP request, and so is every read of content. The bus carries what happened to a resource, never the resource. See [what does not ride the bus](../EVENT-BUS.md#what-rides-the-bus-and-the-six-things-that-deliberately-do-not).
@@ -71,7 +72,8 @@ See [What it was done with](../ARCHIVIST.md#what-it-was-done-with).
 
 **The caller says where a file goes.** `yield.resource`, `yield.representation`, `yield.delegate` and `yield.createFromToken` each take its `storageUri`, and none has a default. It is sent as given: nothing makes a place from a title.
 
-- A client may propose a place, and proposes one where there is no file. A clone often keeps its source's title, and the file named from that title in the source's folder can be the source's own. A copy sent there [replaces it](../ARCHIVIST.md#known-defects).
+- A client may propose a place, and proposes one where there is no file. A clone often keeps its source's title, and the file named from that title in the source's folder can be the source's own. A copy sent there is refused, and its token stays good for another place.
+- A place that is taken refuses a generation too, once the model has written: the job fails, and what was written is not kept. Whoever asks for one looks at the place first.
 
 **A clone token is single-purpose.** It names one resource, expires after 15 minutes, and is spent by creating one copy. The copy's bytes are uploaded like any others.
 

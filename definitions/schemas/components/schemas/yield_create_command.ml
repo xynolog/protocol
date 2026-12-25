@@ -46,8 +46,10 @@ let v =
                   copy of the stored fact. The stored location lives on the \
                   resource's display (`Representation.storageUri`), which is \
                   its single home; this field is the message that puts it \
-                  there. Working-tree URI, only file:// is supported (e.g. \
-                  file://docs/overview.md)."
+                  there. It names a file that is there already and that no \
+                  resource holds, by whatever name of the place, though the \
+                  file be gone. Working-tree URI, only file:// is supported \
+                  (e.g. file://docs/overview.md)."
                ~type_:[ String ] () );
            ("contentChecksum", Author.schema ~type_:[ String ] ());
            ( "byteSize",

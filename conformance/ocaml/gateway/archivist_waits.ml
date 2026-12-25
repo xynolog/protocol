@@ -188,7 +188,7 @@ let stops_answering (w : World.t) =
   let token = World.person w "waiting" in
   let stored id =
     Hashtbl.replace w.archivist.resources id
-      { storage_uri = "file://" ^ id; media_type = "text/plain" };
+      (Archivist_standin.display ("file://" ^ id) "text/plain");
     Hashtbl.replace w.archivist.content ("file://" ^ id) bytes
   in
   let bytes_path id =

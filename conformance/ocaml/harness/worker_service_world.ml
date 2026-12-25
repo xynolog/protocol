@@ -327,7 +327,7 @@ let describe ?(name = "A resource") kb id media_type =
 let resource ?(media_type = "text/markdown") ?name kb id text =
   let archivist = kb.world.archivist in
   Hashtbl.replace archivist.resources id
-    { Archivist_standin.storage_uri = storage_uri id; media_type };
+    (Archivist_standin.display (storage_uri id) media_type);
   Hashtbl.replace archivist.content (storage_uri id) text;
   describe ?name kb id media_type
 
