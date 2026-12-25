@@ -196,6 +196,94 @@ let not_a_checkout (w : A.t) =
         [ ("root", root) ]
         (refused "not a checkout" (launch ~change:(in_tree root) w)))
 
+(* A tree of its own for a boot, its state volume beside it: what the state
+   volume holds once [run] is done with them. *)
+let with_state (w : A.t) run =
+  tree ~config:(A.project_file w.world.kb ~git_sync:false) ~git:false
+    (fun root ->
+      let state_home = Filename.concat (Filename.dirname root) "state" in
+      Sys.mkdir state_home 0o755;
+      run root (fun document ->
+          Edit.set_at [ "stateHome" ] (str state_home) (in_tree root document));
+      A.files_under state_home)
+
+(* The directories an event file is refused in, as paths of the tree: the one
+   a knowledge base of an earlier release keeps its own events in, and others
+   that are no stream's. *)
+let no_streams (w : A.t) =
+  let at stream = A.in_tree w (A.stream_dir w stream) in
+  let one = at (Resource (String.make 32 'a'))
+  and other = at (Resource (String.make 32 'b')) in
+  Check.that "the two resources are under two shards"
+    (Filename.dirname one <> Filename.dirname other);
+  [
+    ".xynolog/events/__system__";
+    Filename.dirname other // Filename.basename one;
+    at (Principal (World.person_did w.world "grace"));
+    at Vocabulary // "words";
+    ".xynolog/logs";
+    ".xynolog";
+  ]
+
+(* Neither the issuer nor the gateway is there to be asked. *)
+let misplaced_events (w : A.t) =
+  let nobody = str (Printf.sprintf "http://127.0.0.1:%d" (Net.free_port ())) in
+  let adas =
+    Yojson.Safe.to_string
+      (`Assoc
+         [
+           ("type", str "principal:profiled");
+           ("userId", str (World.person_did w.world "ada"));
+           ("version", `Int 1);
+           ("payload", `Assoc [ ("name", str "Ada") ]);
+           ("id", str (Fresh.uuid ()));
+           ("timestamp", str "2026-01-01T00:00:00.000Z");
+           ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
+         ])
+  in
+  let refuses ~skip_rebuild ~number dir =
+    let file = dir ^ "/" ^ A.event_file_name number in
+    let state =
+      with_state w (fun root change ->
+          A.write_file (root // file) (adas ^ "\n");
+          let left = A.files_under root in
+          let output =
+            refused file
+              (launch
+                 ~change:(fun document ->
+                   Edit.set_at [ "skipRebuild" ] (`Bool skip_rebuild)
+                     (Edit.set_at [ "gatewayUrl" ] nobody
+                        (Edit.set_at [ "identity"; "issuer" ] nobody
+                           (change document))))
+                 w)
+          in
+          holds_boot_refusal "misplaced-events"
+            [ ("root", root); ("file", file) ]
+            output;
+          Check.that
+            (file ^ ": the tree is as it was")
+            (A.files_under root = left))
+    in
+    Check.equal
+      (file ^ ": the state volume")
+      (strs [])
+      (strs (List.map fst state))
+  in
+  List.iter (refuses ~skip_rebuild:false ~number:1) (no_streams w);
+  let first = List.hd (no_streams w) in
+  refuses ~skip_rebuild:true ~number:1 first;
+  refuses ~skip_rebuild:false ~number:2 first
+
+let other_files (w : A.t) =
+  ignore
+    (with_state w (fun root change ->
+         List.iter
+           (fun file -> A.write_file (root // ".xynolog" // file) "kept\n")
+           [ "notes.jsonl"; "events/README.md"; "logs/events.jsonl" ];
+         let second = Archivist.start (launch ~change w) in
+         ignore (Archivist.stop second : int option))
+      : (string * string) list)
+
 let gateway_elsewhere (w : A.t) =
   let other =
     Protocol.kb_identity "plain scalars, and a version, which names nothing"
@@ -270,6 +358,12 @@ let tests implementations =
           no_project_file;
         case "refuses a knowledge base that syncs git and is not a checkout"
           not_a_checkout;
+        case
+          "refuses a tree that holds events where no stream is, naming the \
+           file, before it asks anything or writes anything"
+          misplaced_events;
+        case "starts on a tree that keeps other files under `.xynolog/`"
+          other_files;
         case
           "refuses a gateway that serves another knowledge base than its tree, \
            naming both, and touches nothing of the tree"

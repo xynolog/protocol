@@ -26,7 +26,7 @@ Reading the vocabularies is [Browse](BROWSE.md): `browse.entityTypes` and `brows
 | `frame:entity-type-added` | An entity type joined the vocabulary | everyone |
 | `frame:tag-schema-added` | A tag schema was registered, or replaced | everyone |
 
-Both belong to the knowledge base as a whole and to no resource. They are recorded on the log's system stream.
+Both belong to the knowledge base as a whole and to no resource. They are recorded in [the vocabulary's stream](../ARCHIVIST.md#the-event-log), whose link is the knowledge base's and then `/vocabulary`: `xyno:did:web:example.org:kb/vocabulary`.
 
 ## Rules
 

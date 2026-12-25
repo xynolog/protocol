@@ -1,6 +1,12 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Bus_registry
 
+(* The streams of the record, each as an event in it names it. *)
+
+let resource = { kind = Resource; named_by = Some "/resourceId" }
+let vocabulary = { kind = Vocabulary; named_by = None }
+let principal = { kind = Principal; named_by = Some "/userId" }
+
 let v =
   Author.table "bus" "registry" ~stamp
     {
@@ -425,7 +431,7 @@ let v =
               event = "yield:created";
               payload = "ResourceCreatedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs =
                 {
@@ -461,7 +467,7 @@ let v =
               event = "yield:cloned";
               payload = "ResourceClonedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -472,7 +478,7 @@ let v =
               event = "yield:updated";
               payload = "ResourceUpdatedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -483,7 +489,7 @@ let v =
               event = "yield:moved";
               payload = "ResourceMovedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -494,7 +500,7 @@ let v =
               event = "yield:representation-added";
               payload = "RepresentationAddedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -505,7 +511,7 @@ let v =
               event = "yield:representation-removed";
               payload = "RepresentationRemovedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -701,7 +707,7 @@ let v =
               event = "mark:added";
               payload = "AnnotationAddedPayload";
               enriched = Some ();
-              system = None;
+              stream = resource;
               validate = None;
               docs =
                 {
@@ -738,7 +744,7 @@ let v =
               event = "mark:removed";
               payload = "AnnotationRemovedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -749,7 +755,7 @@ let v =
               event = "mark:body-updated";
               payload = "AnnotationBodyUpdatedPayload";
               enriched = Some ();
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -760,7 +766,7 @@ let v =
               event = "mark:entity-tag-added";
               payload = "EntityTagChangedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -771,7 +777,7 @@ let v =
               event = "mark:entity-tag-removed";
               payload = "EntityTagChangedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -782,7 +788,7 @@ let v =
               event = "mark:archived";
               payload = "ResourceArchivedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -793,7 +799,7 @@ let v =
               event = "mark:unarchived";
               payload = "ResourceUnarchivedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -1177,7 +1183,7 @@ let v =
               event = "frame:entity-type-added";
               payload = "EntityTypeAddedPayload";
               enriched = None;
-              system = Some ();
+              stream = vocabulary;
               validate = None;
               docs =
                 {
@@ -1196,8 +1202,8 @@ let v =
                           comment =
                             [
                               String
-                                "Domain events (branded — system of record). \
-                                 System-level: no resourceId.";
+                                "Domain events (branded — system of record), \
+                                 in the vocabulary's stream: no resourceId.";
                             ];
                         };
                     ];
@@ -1211,7 +1217,7 @@ let v =
               event = "frame:tag-schema-added";
               payload = "TagSchemaAddedPayload";
               enriched = None;
-              system = Some ();
+              stream = vocabulary;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -1293,7 +1299,7 @@ let v =
               event = "principal:profiled";
               payload = "PrincipalProfiledPayload";
               enriched = None;
-              system = Some ();
+              stream = principal;
               validate = None;
               docs =
                 {
@@ -1304,10 +1310,10 @@ let v =
                         {
                           section =
                             "PRINCIPAL FLOW — who a principal is. One line per \
-                             NAME it has had, system-level like the frame \
-                             vocabulary. Never read by provenance: every \
-                             artifact joins on the DID, and names are resolved \
-                             from the projection when a record is READ.";
+                             NAME it has had, in a stream of the principal's \
+                             own. Never read by provenance: every artifact \
+                             joins on the DID, and names are resolved from the \
+                             projection when a record is READ.";
                         };
                       String;
                       Comment
@@ -1315,8 +1321,8 @@ let v =
                           comment =
                             [
                               String
-                                "Domain event (branded — system of record). \
-                                 System-level: no resourceId.";
+                                "Domain event (branded — system of record), in \
+                                 the principal's stream: no resourceId.";
                             ];
                         };
                     ];
@@ -2126,7 +2132,7 @@ let v =
               event = "job:started";
               payload = "JobStartedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs =
                 {
@@ -2161,7 +2167,7 @@ let v =
               event = "job:assigned";
               payload = "JobAssignedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -2172,7 +2178,7 @@ let v =
               event = "job:completed";
               payload = "JobCompletedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -2183,7 +2189,7 @@ let v =
               event = "job:failed";
               payload = "JobFailedPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
@@ -2194,7 +2200,7 @@ let v =
               event = "job:cancelled";
               payload = "JobCancelledPayload";
               enriched = None;
-              system = None;
+              stream = resource;
               validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };

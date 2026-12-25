@@ -51,7 +51,7 @@ let assembled w =
   Check.that
     (annotation_id ^ " is no 32 lowercase hex digits")
     (Check.matches_re "^[0-9a-f]{32}$" annotation_id);
-  let added = nth "the stream" (A.stored w id) 1 in
+  let added = nth "the stream" (A.stored w (Resource id)) 1 in
   Check.like "the added event"
     (`Assoc
        [
@@ -100,7 +100,8 @@ let assembled w =
        ])
     fact.payload;
   lacks "the stored line"
-    (Yojson.Safe.from_string (nth "the stream's lines" (A.stream_lines w id) 1))
+    (Yojson.Safe.from_string
+       (nth "the stream's lines" (A.stream_lines w (Resource id)) 1))
     [ "annotation" ]
 
 module Registry = Xynolog_protocol.Tables.Media_types_registry
@@ -138,7 +139,7 @@ let annotated w grace (row : Registry.media_types_item) =
            ])
     in
     ( (if answer.ok then `Null else Check.at answer.payload [ "message" ]),
-      types_of (A.stored w id) )
+      types_of (A.stored w (Resource id)) )
 
 (* A resource of a media type the registry has an anchoring for is annotated;
    one of any other is refused, by its type's name, and nothing is recorded.
@@ -252,7 +253,7 @@ let committed w =
          str "mark:added";
          str "mark:added";
        ])
-    (types_of (A.stored w id));
+    (types_of (A.stored w (Resource id)));
   let second = made_with "The second commit" in
   let again =
     A.ask importer "mark:commit"
@@ -261,7 +262,7 @@ let committed w =
   Check.equal "the second commit's persisted" (`Int 4)
     (Check.at again [ "persisted" ]);
   Check.equal "the stream's length" (`Int 5)
-    (`Int (List.length (A.stored w id)));
+    (`Int (List.length (A.stored w (Resource id))));
   let held = Check.list (view w id) [ "annotations"; "annotations" ] in
   Check.equal "the view's annotations"
     (`List
@@ -277,7 +278,9 @@ let committed w =
     | `Assoc members ->
         `Assoc (members @ attributed (person importer.did) (person importer.did))
     | other -> other)
-    (Check.at (nth "the stream" (A.stored w id) 1) [ "payload"; "annotation" ])
+    (Check.at
+       (nth "the stream" (A.stored w (Resource id)) 1)
+       [ "payload"; "annotation" ])
 
 (* The members of an annotation the knowledge base sets, each as somebody
    might send it, in the order it looks for them. *)
@@ -316,7 +319,7 @@ let forged w =
   in
   from members;
   Check.equal "the stream's length" (`Int 1)
-    (`Int (List.length (A.stored w id)))
+    (`Int (List.length (A.stored w (Resource id))))
 
 let removed w =
   let id = resource w "Removed" in
@@ -348,7 +351,7 @@ let removed w =
          ("payload", `Assoc [ ("annotationId", str annotation_id) ]);
          ("metadata", `Assoc [ ("sequenceNumber", `Int 3) ]);
        ])
-    (nth "the stream" (A.stored w id) 2);
+    (nth "the stream" (A.stored w (Resource id)) 2);
   Check.like "the view"
     (`Assoc
        [
@@ -405,7 +408,7 @@ let body_changed w =
   Check.equal "the body"
     (`List [ tag; link ])
     (Check.at (first_annotation w id) [ "body" ]);
-  let updated = nth "the stream" (A.stored w id) 2 in
+  let updated = nth "the stream" (A.stored w (Resource id)) 2 in
   Check.like "the update"
     (`Assoc
        [
@@ -516,7 +519,7 @@ let linked w (grace : A.client) id annotation_id generated =
                ("operations", `List [ op "add" [ ("item", link) ] ]);
              ] );
        ])
-    (last "the stream" (A.stored w id));
+    (last "the stream" (A.stored w (Resource id)));
   Check.equal "the body" (`List [ link ])
     (Check.at (first_annotation w id) [ "body" ])
 
@@ -540,7 +543,7 @@ let generated_on_upload w =
   (* The record is read as the answer arrives, with nothing waited for: the
      link is recorded before the answer is sent. *)
   linked w grace id annotation_id generated;
-  says "the link" (Some made) (last "the stream" (A.stored w id));
+  says "the link" (Some made) (last "the stream" (A.stored w (Resource id)));
   Check.like "the generated resource's record"
     (`Assoc
        [
@@ -549,7 +552,9 @@ let generated_on_upload w =
              [ ("resourceId", str id); ("annotationId", str annotation_id) ] );
          ("generationPrompt", str "Tell me about the fox");
        ])
-    (Check.at (nth "the stream" (A.stored w generated) 0) [ "payload" ]);
+    (Check.at
+       (nth "the stream" (A.stored w (Resource generated)) 0)
+       [ "payload" ]);
   Check.like "the generated resource"
     (`Assoc [ ("wasDerivedFrom", str id) ])
     (Check.at (view w generated) [ "resource" ]);

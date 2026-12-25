@@ -47,9 +47,9 @@ let uploaded w =
   (* One line, in the stream filed by the shard of the id. *)
   Check.equal "the stream's files"
     (strs [ A.first_event_file () ])
-    (strs (A.stream_files w id));
+    (strs (A.stream_files w (Resource id)));
   let line =
-    match A.stream_lines w id with
+    match A.stream_lines w (Resource id) with
     | [ line ] -> line
     | lines ->
         failwith
@@ -196,7 +196,7 @@ let not_as_it_says (w : A.t) =
     (fun id ->
       Check.matching "who is behind it"
         (attributed (person ada.did) (person ada.did))
-        (Check.at (List.hd (A.stored w id)) [ "payload" ]))
+        (Check.at (List.hd (A.stored w (Resource id))) [ "payload" ]))
     [ uploaded; created ]
 
 (* A resource whose uploader stated the address it came from. Each way of
@@ -219,7 +219,9 @@ let originated w =
     Check.equal
       ("the event's origin, " ^ learned)
       stated
-      (Check.at (List.hd (A.stored w id)) [ "payload"; "originatedFrom" ]);
+      (Check.at
+         (List.hd (A.stored w (Resource id)))
+         [ "payload"; "originatedFrom" ]);
     Check.equal
       ("the descriptor's origin, " ^ learned)
       stated
@@ -424,15 +426,17 @@ let refused_whole w =
     (A.content w ~headers id)
 
 let not_held w =
-  let id = "0123456789abcdef0123456789abcdef" in
-  let answered name fill route suffix =
-    holds_http_error route name fill
-      (A.http w ~route "GET" (A.resource_path id suffix))
-  in
-  answered "content-no-resource"
-    [ ("id", id) ]
-    "/resources/{id}/content" "/content";
-  answered "jsonld-not-found" [] "/resources/{id}/jsonld" "/jsonld"
+  List.iter
+    (fun id ->
+      let answered name fill route suffix =
+        let path = A.resource_path id suffix in
+        holds_http_error path name fill (A.http w ~route "GET" path)
+      in
+      answered "content-no-resource"
+        [ ("id", id) ]
+        "/resources/{id}/content" "/content";
+      answered "jsonld-not-found" [] "/resources/{id}/jsonld" "/jsonld")
+    unused_ids
 
 let described w =
   let reader = A.person w "reader" in
@@ -502,7 +506,15 @@ let guarded w =
         ])
     [
       ("GET", "/events", "/events");
-      ("GET", "/events/" ^ id ^ "?fromSequence=1", "/events/{resourceId}");
+      ( "GET",
+        "/events/resources/" ^ id ^ "?fromSequence=1",
+        "/events/resources/{resourceId}" );
+      ("GET", "/events/vocabulary?fromSequence=1", "/events/vocabulary");
+      ( "GET",
+        "/events/principals/"
+        ^ Protocol.uri_component (World.person_did w.world "ada")
+        ^ "?fromSequence=1",
+        "/events/principals/{principalDid}" );
       ("GET", A.resource_path id "/content", "/resources/{id}/content");
       ("GET", A.resource_path id "/jsonld", "/resources/{id}/jsonld");
       ("GET", A.resource_path id "/annotations", "/resources/{id}/annotations");
@@ -677,7 +689,7 @@ let media_type w =
       "plain\n"
   in
   Check.equal "the format recorded" (str format)
-    (Check.at (List.hd (A.stored w id)) [ "payload"; "format" ])
+    (Check.at (List.hd (A.stored w (Resource id))) [ "payload"; "format" ])
 
 let updated w =
   let editor = A.person w "editor" in
@@ -700,7 +712,7 @@ let updated w =
             ("byteSize", `Int (String.length next));
           ]));
   let update =
-    match A.stored w id with
+    match A.stored w (Resource id) with
     | [ _; update ] -> update
     | events ->
         failwith
@@ -767,7 +779,7 @@ let mismatched w =
                ("byteSize", `Int 1);
              ])));
   Check.equal "the stream's events" (`Int 1)
-    (`Int (List.length (A.stored w id)))
+    (`Int (List.length (A.stored w (Resource id))))
 
 (* The file is there, with the checksum the command states, so that only the
    resource is wanting. *)
@@ -788,7 +800,8 @@ let nobodys w =
                ("contentChecksum", str (A.sha256 content));
                ("byteSize", `Int (String.length content));
              ])));
-  Check.that "no stream is begun" (not (Sys.file_exists (A.stream_dir w id)));
+  Check.that "no stream is begun"
+    (not (Sys.file_exists (A.stream_dir w (Resource id))));
   Check.that "no view is kept" (A.view w id = None)
 
 let already_there w =
@@ -810,7 +823,7 @@ let already_there w =
             ]))
   in
   Check.that ("the id's form: " ^ id) (Check.matches_re minted id);
-  let created = List.hd (A.stored w id) in
+  let created = List.hd (A.stored w (Resource id)) in
   Check.like "the creation"
     (`Assoc
        [
@@ -842,7 +855,7 @@ let archived w =
   Check.equal "archived" (`Bool true) (is_archived ());
   Check.like "the archive"
     (`Assoc [ ("type", str "mark:archived"); ("payload", `Assoc []) ])
-    (List.nth (A.stored w id) 1);
+    (List.nth (A.stored w (Resource id)) 1);
   (* An archived resource is still found by its URI. *)
   Check.equal "the storage-uri entry" (uri_entry uri id)
     (Option.get (A.storage_uri_entry w uri));
@@ -851,7 +864,7 @@ let archived w =
   Check.equal "archived" (`Bool false) (is_archived ());
   Check.equal "the stream's events"
     (strs [ "yield:created"; "mark:archived"; "mark:unarchived" ])
-    (types_of (A.stored w id))
+    (types_of (A.stored w (Resource id)))
 
 (* Neither command's schema names a member for a file, and neither refuses
    one: what a command carries beside its resource reaches the Archivist as
@@ -864,7 +877,9 @@ let archived_naming_a_file w =
   in
   let id, own = made "archived-naming-a-file" in
   let other, beside = made "beside" in
-  let log = A.in_tree w (A.stream_dir w other // A.first_event_file ()) in
+  let log =
+    A.in_tree w (A.stream_dir w (Resource other) // A.first_event_file ())
+  in
   let places =
     [
       "file://" ^ log;
@@ -898,7 +913,7 @@ let archived_naming_a_file w =
        :: List.concat_map
             (fun _ -> [ "mark:archived"; "mark:unarchived" ])
             places))
-    (types_of (A.stored w id))
+    (types_of (A.stored w (Resource id)))
 
 let retyped w =
   let curator = A.person w "curator" in
@@ -933,7 +948,7 @@ let retyped w =
           (fun e ->
             `List
               [ Check.at e [ "type" ]; Check.at e [ "payload"; "entityType" ] ])
-          (List.tl (A.stored w id))));
+          (List.tl (A.stored w (Resource id)))));
   Check.equal "the view's entity types"
     (strs [ kind 1; kind 2; kind 3 ])
     (Check.at (view w id) [ "resource"; "entityTypes" ]);
@@ -956,7 +971,7 @@ let retyped w =
                ("updatedEntityTypes", strs (kind 1 :: unheard));
              ])));
   Check.equal "the stream's events" (`Int 4)
-    (`Int (List.length (A.stored w id)))
+    (`Int (List.length (A.stored w (Resource id))))
 
 let filed w =
   let uri = "file://docs/résumé 📚.md" in
@@ -967,7 +982,7 @@ let filed w =
       "filed\n"
   in
   Check.that "the stream is where the layout files it"
-    (A.stream_files w id <> []);
+    (A.stream_files w (Resource id) <> []);
   Check.that "the view is where the layout files it"
     (Sys.file_exists (A.view_path w id));
   Run.eventually "the index entry" 5.0 (fun () -> A.storage_uri_entry w uri)
@@ -1021,7 +1036,7 @@ let ordered w =
           (List.map sequence_of (List.filter of_it (A.facts follower)))));
   Check.equal "the stream's sequence numbers"
     (ints (1 :: List.init 20 (fun i -> i + 2)))
-    (ints (List.map sequence_of (A.stored w id)))
+    (ints (List.map sequence_of (A.stored w (Resource id))))
 
 let tests implementations =
   with_archivist implementations "a resource"

@@ -58,12 +58,12 @@ let recorded_on_each (w : A.t) =
       ([ ("name", str name); ("format", str "text/markdown") ]
       @ stored name text @ members)
   in
-  (* The streams a command writes in: the resource's, the knowledge base's
-     own, or that of the resource its answer names and one other. *)
-  let there _ = [ id ]
-  and in_system _ = [ A.system ]
+  (* The streams a command writes in: the resource's, the vocabulary's, or
+     that of the resource its answer names and one other. *)
+  let there _ = [ A.Resource id ]
+  and in_the_vocabulary _ = [ A.Vocabulary ]
   and in_the_new others answer =
-    A.string_member "resourceId" answer :: others
+    A.Resource (A.string_member "resourceId" answer) :: others
   in
   let commands =
     [
@@ -98,7 +98,7 @@ let recorded_on_each (w : A.t) =
         [ "mark:body-updated" ] );
       ( "yield:create",
         anew "made-from-it" [ ("generatedFrom", of_reference []) ],
-        in_the_new [ id ],
+        in_the_new [ Resource id ],
         [ "yield:created"; "mark:body-updated" ] );
       ("mark:delete", of_reference [], there, [ "mark:removed" ]);
       ( "mark:update-entity-types",
@@ -121,7 +121,7 @@ let recorded_on_each (w : A.t) =
       ("mark:unarchive", of_it [], there, [ "mark:unarchived" ]);
       ( "yield:clone-create",
         anew "copy" [ ("token", str token); ("archiveOriginal", `Bool true) ],
-        in_the_new [ copied ],
+        in_the_new [ Resource copied ],
         [ "yield:cloned"; "mark:archived" ] );
       ( "yield:clone-persist",
         anew "another-copy" [ ("parentResourceId", str id) ],
@@ -129,7 +129,7 @@ let recorded_on_each (w : A.t) =
         [ "yield:cloned" ] );
       ( "frame:add-entity-type",
         `Assoc [ ("tag", str "Acted") ],
-        in_system,
+        in_the_vocabulary,
         [ "frame:entity-type-added" ] );
       ( "frame:add-tag-schema",
         `Assoc
@@ -144,7 +144,7 @@ let recorded_on_each (w : A.t) =
                   ("tags", `List []);
                 ] );
           ],
-        in_system,
+        in_the_vocabulary,
         [ "frame:tag-schema-added" ] );
     ]
   (* What a worker says of its job, which nothing answers. *)
@@ -200,8 +200,8 @@ let recorded_on_each (w : A.t) =
     (fun (channel, members, type_) ->
       A.emit worker channel
         (said_with (made_with channel) (of_it (job @ members)));
-      recorded w id ("what " ^ channel ^ " appends") (of_type type_);
-      appended channel worker [ id ] [ type_ ])
+      recorded w (Resource id) ("what " ^ channel ^ " appends") (of_type type_);
+      appended channel worker [ Resource id ] [ type_ ])
     reports
 
 (* ── Shown ────────────────────────────────────────────────────────── *)
@@ -231,7 +231,7 @@ let shown_by_what_it_made (w : A.t) =
          (form_with by_hand :: fields "Drawn" uri)
          text)
   in
-  let events = A.stored w id in
+  let events = A.stored w (Resource id) in
   Check.equal "the events"
     (strs
        [
@@ -384,13 +384,14 @@ let shown_by_an_added_file (w : A.t) =
       says "the event" instrument event;
       said_once "the event" event)
     [ None; Some by_export; None ]
-    (A.stored w id);
+    (A.stored w (Resource id));
   made_with_each w id "added to" None [ None; Some by_export; None ];
   (* The file is held already, and is what it was. *)
   answered "the same file, said to be made otherwise"
     (form_with by_hand :: exported)
     "one" (Some by_export);
-  Check.equal "the events" (`Int 3) (`Int (List.length (A.stored w id)));
+  Check.equal "the events" (`Int 3)
+    (`Int (List.length (A.stored w (Resource id))));
   made_with_each w id "added to again" None [ None; Some by_export; None ]
 
 (* ── Refused ──────────────────────────────────────────────────────── *)
@@ -412,8 +413,8 @@ let refused_forms () =
 let refused (w : A.t) =
   let ada = World.person_did w.world "ada" in
   let id = A.created w ada (fields "Held" "file://refused/held.md") text in
-  let streams () = strs (sorted (List.map fst (A.streams w))) in
-  let before = streams () in
+  let recorded () = strs (A.recorded_resources w) in
+  let before = recorded () in
   let elsewhere = "file://refused/elsewhere.md"
   and beside = "file://refused/beside.txt" in
   let ways =
@@ -447,9 +448,9 @@ let refused (w : A.t) =
           Instruments.holds_refusal what refused error)
         (refused_forms ()))
     ways;
-  Check.equal "the streams" before (streams ());
+  Check.equal "the resources recorded" before (recorded ());
   Check.equal "the resource's events" (strs [ "yield:created" ])
-    (types_of (A.stored w id));
+    (types_of (A.stored w (Resource id)));
   List.iter
     (fun uri ->
       Check.that

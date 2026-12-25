@@ -9,7 +9,8 @@ open Case
 let content_of w uri = A.in_tree w (A.content_path w uri)
 
 (* The first file of a stream's log. *)
-let log_of w id = A.in_tree w (A.stream_dir w id // A.first_event_file ())
+let log_of w stream =
+  A.in_tree w (A.stream_dir w stream // A.first_event_file ())
 
 let new_resource (w : A.t) =
   let started = Run.now () in
@@ -17,7 +18,7 @@ let new_resource (w : A.t) =
   let id =
     A.created w (World.person_did w.world "ada") (fields "Staged" uri) "new\n"
   in
-  let content = content_of w uri and log = log_of w id in
+  let content = content_of w uri and log = log_of w (Resource id) in
   A.until_indexed w content;
   A.until_indexed w log;
   Check.that "staged within the bound"
@@ -26,11 +27,14 @@ let new_resource (w : A.t) =
     (fun path -> Check.that (path ^ " is staged") (List.mem path (A.staged w)))
     [ content; log ]
 
-let system_stream w = A.until_indexed w (log_of w A.system)
+let every_kind w =
+  A.until_indexed w (log_of w Vocabulary);
+  let namer = writes_called w ~called:"The Namer" "namer" "Staged" in
+  A.until_indexed w (log_of w (Principal namer))
 
 (* Wait until the index holds a stream's log as it is on disk. *)
-let until_log_indexed (w : A.t) id =
-  let log = log_of w id in
+let until_log_indexed (w : A.t) stream =
+  let log = log_of w stream in
   Run.eventually
     ("the index to hold " ^ log ^ " as it is on disk")
     (A.max_wait w +. 5.0)
@@ -50,14 +54,14 @@ let later_events (w : A.t) =
   in
   ignore (A.ask editor "mark:archive" (on id) : Yojson.Safe.t);
   ignore (A.ask editor "mark:unarchive" (on id) : Yojson.Safe.t);
-  until_log_indexed w id;
+  until_log_indexed w (Resource id);
   Check.equal "the events on disk" (`Int 3)
     (`Int
        (List.length
           (List.filter
              (fun l -> l <> "")
              (String.split_on_char '\n'
-                (A.read_file (w.dirs.root // log_of w id))))))
+                (A.read_file (w.dirs.root // log_of w (Resource id)))))))
 
 let updated w =
   let editor = A.person w "editor" in
@@ -89,7 +93,7 @@ let archived w =
   let other =
     A.created w owner.did (fields "Beside" "file://staged/beside.md") "beside\n"
   in
-  let paths = [ content_of w uri; log_of w other ] in
+  let paths = [ content_of w uri; log_of w (Resource other) ] in
   List.iter (A.until_indexed w) paths;
   List.iter
     (fun path ->
@@ -107,7 +111,7 @@ let archived w =
     paths;
   (* Once the last event is in the index, so is any change an archive made to
      it. *)
-  until_log_indexed w id;
+  until_log_indexed w (Resource id);
   let indexed = A.indexed w in
   List.iter
     (fun path ->
@@ -135,7 +139,7 @@ let degraded (w : A.t) =
       ignore (A.ask editor "mark:archive" (on id) : Yojson.Safe.t);
       Check.equal "the events recorded"
         (`List [ str "yield:created"; str "mark:archived" ])
-        (types_of (A.stored w id));
+        (types_of (A.stored w (Resource id)));
       Check.equal "its health's status" (`Int 200)
         (`Int (A.http w ~anonymous:true ~route:"/health" "GET" "/health").status));
   (* Held back by the lock, the changes are staged once it is gone. *)
@@ -168,7 +172,7 @@ let unsynced (w : A.t) =
     (Sys.file_exists (A.content_path w uri));
   Check.equal "the events recorded"
     (`List [ str "yield:created"; str "yield:updated"; str "mark:archived" ])
-    (types_of (A.stored w id));
+    (types_of (A.stored w (Resource id)));
   Run.sleep (A.max_wait w +. 0.5);
   Check.equal "the runs of git" (`List []) (strs (A.git_runs w));
   Check.that "the tree is no checkout"
@@ -181,8 +185,10 @@ let tests implementations =
     [
       case "stages the content and the log of a new resource, within the bound"
         new_resource;
-      case "stages the system stream, which the vocabulary seeded at boot wrote"
-        system_stream;
+      case
+        "stages the vocabulary's stream, which was begun at boot, and a \
+         principal's"
+        every_kind;
       case
         "stages each later event of a stream: the index holds the log as it is \
          on disk"

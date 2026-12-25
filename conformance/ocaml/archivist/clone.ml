@@ -15,7 +15,7 @@ let seconds_from_now moment =
 let by_who_made_it w clone (maker : A.client) =
   Check.matching "who is behind the copy"
     (attributed (person maker.did) (person maker.did))
-    (Check.at (List.hd (A.stored w clone)) [ "payload" ])
+    (Check.at (List.hd (A.stored w (Resource clone))) [ "payload" ])
 
 let made_with_a_token w =
   let owner = A.person w "owner" in
@@ -90,7 +90,7 @@ let made_with_a_token w =
              ] );
          ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
        ])
-    (List.hd (A.stored w clone));
+    (List.hd (A.stored w (Resource clone)));
   by_who_made_it w clone cloner;
   Check.like "the copy's view"
     (`Assoc
@@ -156,7 +156,7 @@ let made_by_an_upload w =
          ("instrument", pen);
          ("payload", `Assoc [ ("parentResourceId", str source) ]);
        ])
-    (List.hd (A.stored w clone));
+    (List.hd (A.stored w (Resource clone)));
   by_who_made_it w clone owner;
   Run.eventually "the source to be archived" 5.0 (fun () ->
       match Protocol.at (view w source) [ "resource"; "archived" ] with
@@ -171,7 +171,7 @@ let made_by_an_upload w =
          ("userId", str owner.did);
          ("instrument", pen);
        ])
-    (last "the source's stream" (A.stored w source));
+    (last "the source's stream" (A.stored w (Resource source)));
   (* Each shows what it was made with itself. *)
   made_with_each w clone "the copy" (Some pen) [ Some pen ];
   made_with_each w source "the source" (Some pencil) [ Some pencil ]
@@ -206,7 +206,7 @@ let recorded_as_it_is w =
          ("userId", str cloner.did);
          ("payload", `Assoc [ ("parentResourceId", str source) ]);
        ])
-    (List.hd (A.stored w clone));
+    (List.hd (A.stored w (Resource clone)));
   by_who_made_it w clone cloner
 
 (* The upload's own origin is not read: neither the event, which is
@@ -238,7 +238,7 @@ let without_an_origin w =
       "kept\n"
   in
   lacks "the copy's event"
-    (List.hd (A.stored w clone))
+    (List.hd (A.stored w (Resource clone)))
     [ "payload"; "originatedFrom" ];
   lacks "the copy's view" (view w clone) [ "resource"; "originatedFrom" ];
   Check.equal "the copy's source" (str source)

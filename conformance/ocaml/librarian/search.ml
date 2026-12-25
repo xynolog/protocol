@@ -992,7 +992,8 @@ let named_persons (w : W.t) =
   Check.equal "who the record says made it"
     (`List [ `Assoc [ ("@type", `String "Person"); ("@id", `String did) ] ])
     (Check.at
-       (member "payload" (List.hd (Archivist_world.stored w.kb resource)))
+       (member "payload"
+          (List.hd (Archivist_world.stored w.kb (Resource resource))))
        [ "wasAttributedTo" ]);
   let named =
     `List

@@ -85,9 +85,11 @@ Archivist's own surface.
   follows, moved by one; a delivered event taken as a hint; a sweep at its
   start and each time its stream opens after a drop
   ([TRANSPORT-CONTRACT.md § What repairs a passing frame](./TRANSPORT-CONTRACT.md#what-repairs-a-passing-frame)).
-  It follows every resource's log, and not `__system__`: nothing of the
-  knowledge base's own log is the graph's. Its stream names every event of the
-  record. *Held by `weaver/follow/tests/weaver.rs` and `weaver/record`.*
+  It follows every resource's log and no other (`follows` in
+  [`definitions/tables/weaver/folded.ml`](../definitions/tables/weaver/folded.ml)):
+  nothing in the vocabulary's log or a principal's is the graph's. Its stream
+  names every event of the record.
+  *Held by `weaver/follow/tests/weaver.rs` and `weaver/record`.*
 - **Frames it fell behind and lost are swept for.** A Weaver so far behind its
   stream that frames are let go of before it reads them sweeps the record, as
   after a drop, and takes the events among them from it. Its stream did not
@@ -97,7 +99,7 @@ Archivist's own surface.
   cursors at all takes the whole record, and ends with the graph the record
   says. *Held by `weaver/repair` and `weaver/follow/tests/properties.rs`.*
 - **It reads the record from the Archivist's surface, as its service
-  account:** the record by position (`GET /events`, `GET /events/{resourceId}`)
+  account:** the record by position (`GET /events`, `GET /events/resources/{resourceId}`)
   and a resource's annotations (`GET /resources/{id}/annotations`), whose
   answers follow a log's and a document's size and so are no bus reads; and the
   catalog over the bus (`browse:resources-requested`, a page at a time). It

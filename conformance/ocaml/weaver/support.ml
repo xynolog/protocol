@@ -141,14 +141,8 @@ let id_of annotation = Yojson.Safe.Util.to_string (Check.at annotation [ "id" ])
    which the gateway says when they write. *)
 let named (w : W.t) (who : Archivist_world.client) =
   Run.eventually ("a name recorded for " ^ who.did) 10.0 (fun () ->
-      if
-        List.exists
-          (fun event ->
-            Check.at event [ "type" ] = str "principal:profiled"
-            && Check.at event [ "userId" ] = str who.did)
-          (Archivist_world.stored w.kb Archivist_world.system)
-      then Some ()
-      else None)
+      if Archivist_world.stored w.kb (Principal who.did) = [] then None
+      else Some ())
 
 (* What a worker says it made its annotations with. *)
 let instrument =

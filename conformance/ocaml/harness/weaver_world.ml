@@ -204,7 +204,7 @@ let view t resource_id =
 let recorded t resource_id type_ =
   List.filter
     (fun event -> member "type" event = `String type_)
-    (Archivist_world.stored t.kb resource_id)
+    (Archivist_world.stored t.kb (Resource resource_id))
 
 (* ── What it says it has applied ────────────────────────────────────── *)
 
@@ -231,7 +231,7 @@ let applied_signals ?resource_id t =
    follows): it signals how far it took a resource's stream up to its last
    event, whatever that event's type. *)
 let last t resource_id =
-  match List.rev (Archivist_world.stored t.kb resource_id) with
+  match List.rev (Archivist_world.stored t.kb (Resource resource_id)) with
   | event :: _ ->
       Yojson.Safe.Util.to_int
         (member "sequenceNumber" (member "metadata" event))

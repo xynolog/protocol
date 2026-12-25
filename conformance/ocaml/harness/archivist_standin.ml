@@ -205,7 +205,7 @@ let start (issuer : Issuer.t) =
     }
   in
   let events_per_answer =
-    Protocol.limit Archivist "GET" "/events/{resourceId}" "maxEvents"
+    Protocol.limit Archivist "GET" "/events/resources/{resourceId}" "maxEvents"
   in
   let authorized (request : Serve.request) =
     match Http.Header.get request.headers "authorization" with
@@ -565,7 +565,7 @@ let start (issuer : Issuer.t) =
                             ~headers:
                               [ ("content-range", Byte_range.of_none ~length) ]
                             (Byte_range.refusal ~length))))
-          | "/events/{resourceId}" -> (
+          | "/events/resources/{resourceId}" -> (
               match
                 Option.bind (List.assoc_opt "fromSequence" request.query)
                   (function

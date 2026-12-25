@@ -13,6 +13,14 @@ let v =
              Author.schema
                ~ref_:(Author.ref_at Case_table.v "/properties/$comment")
                () );
+           ( "follows",
+             Author.schema
+               ~description:
+                 "The streams of the record a Weaver follows, by what they are \
+                  of: every stream of each kind named."
+               ~type_:[ Array ]
+               ~items:(Author.schema ~ref_:Bus_registry.stream_kind ())
+               ~min_items:1 ~unique_items:true () );
            ( "events",
              Author.schema ~description:"Each event the Weaver's fold applies."
                ~type_:[ Array ]
@@ -24,5 +32,5 @@ let v =
                     ~type_:[ String ] ~pattern:"^[a-z]+:[a-z]+(-[a-z]+)*$" ())
                ~min_items:1 ~unique_items:true () );
          ]
-       ~required:[ "$comment"; "events" ]
+       ~required:[ "$comment"; "follows"; "events" ]
        ~additional_properties:(Boolean_schema false) ())

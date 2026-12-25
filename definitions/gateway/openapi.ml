@@ -597,6 +597,7 @@ let v =
               ( "MediaTokenResponse",
                 Author.ref Definitions_schemas.Media_token_response.v );
               ("Motivation", Author.ref Definitions_schemas.Motivation.v);
+              ("PrincipalDid", Author.ref Definitions_schemas.Principal_did.v);
               ( "ProtectedResourceMetadata",
                 Author.ref Definitions_schemas.Protected_resource_metadata.v );
               ("Representation", Author.ref Definitions_schemas.Representation.v);

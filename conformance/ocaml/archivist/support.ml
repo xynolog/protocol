@@ -94,6 +94,9 @@ let scan (w : A.t) name storage_uri content =
 (* A command's payload naming the resource [id] alone. *)
 let on id = `Assoc [ ("resourceId", str id) ]
 
+(* Ids no resource has, `__system__` like any other. *)
+let unused_ids = [ "0123456789abcdef0123456789abcdef"; "__system__" ]
+
 (* The storage-uri index's entry for [uri], at which the resource [id] is. *)
 let uri_entry uri id = `Assoc [ ("uri", str uri); ("resourceId", str id) ]
 let of_type type_ event = Check.at event [ "type" ] = str type_
@@ -104,10 +107,11 @@ let sequence_of event =
   | `Int n -> n
   | other -> failwith (Check.shown other ^ " is no sequence number")
 
-(* Wait for the first event of [id]'s stream that [matches] accepts. *)
-let recorded w id what matches =
+(* Wait for the first event of [stream] that [matches] accepts. *)
+let recorded w stream what matches =
   ignore
-    (Run.eventually what 10.0 (fun () -> List.find_opt matches (A.stored w id))
+    (Run.eventually what 10.0 (fun () ->
+         List.find_opt matches (A.stored w stream))
       : Yojson.Safe.t)
 
 (* Events, each by its type and its sequence number. *)
@@ -124,18 +128,12 @@ let numbered_events events =
 let numbered_as pairs =
   `List (List.map (fun (type_, n) -> `List [ str type_; `Int n ]) pairs)
 
-let events_path stream from_sequence =
-  Printf.sprintf "/events/%s?fromSequence=%d"
-    (Protocol.uri_component stream)
-    from_sequence
+let from_sequence n = Printf.sprintf "?fromSequence=%d" n
 
-(* One answer of a stream's events from [from_sequence] on: its events, and
-   the sequence number of the stream's last. *)
-let stream_page w stream from_sequence =
-  let reply =
-    A.http w ~route:"/events/{resourceId}" "GET"
-      (events_path stream from_sequence)
-  in
+(* One answer of a stream's events from the sequence number [first] on: its
+   events, and the sequence number of the stream's last. *)
+let stream_page w stream first =
+  let reply = A.read_stream w stream (from_sequence first) in
   Check.equal (Call.shown reply.text) (`Int 200) (`Int reply.status);
   let answer = Option.get reply.json in
   ( Check.list answer [ "events" ],
@@ -270,6 +268,16 @@ let anchored_entry text =
       ("method", str "ocr");
     ]
 
+(* The agent [name] adds the entity type [tag], with a token by which its issuer
+   calls it [called]: the gateway then publishes that as what it is called. Its
+   DID. *)
+let writes_called w ~called name tag =
+  let agent = A.sidecar w ~called name in
+  ignore
+    (A.ask agent "frame:add-entity-type" (`Assoc [ ("tag", str tag) ])
+      : Yojson.Safe.t);
+  agent.did
+
 (* [template], each [{hole}] filled from [fill]. *)
 let filled template fill = Protocol.fill_template template fill
 let messages () = (Protocol.tables ()).archivist_messages
@@ -333,7 +341,10 @@ let places_and_record w =
     (List.map at (unnameable ())
     @ List.map
         (fun (id, last) -> (id, `Int last))
-        (List.remove_assoc A.system (sorted (A.streams w))))
+        (sorted
+           (List.filter_map
+              (function A.Resource id, last -> Some (id, last) | _ -> None)
+              (A.streams w))))
 
 (* [refuses] is given each place no caller may name, and the refusal of it.
    What is at those places, and every resource's stream, are then as they

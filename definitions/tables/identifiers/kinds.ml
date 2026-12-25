@@ -5,7 +5,7 @@ let v =
   Author.table "identifiers" "kinds" ~stamp
     {
       comment =
-        "The five kinds of id the protocol names, each a schema under \
+        "The kinds of id the protocol names, each a schema under \
          components/schemas with the rule it is held to as its `pattern`. \
          `properties` are the property names that always carry that kind, \
          wherever they appear in the spec; `accepts` and `refuses` are strings \
@@ -37,10 +37,8 @@ let v =
                   why = "as the knowledge base mints one";
                 };
                 {
-                  id = "__system__";
-                  why =
-                    "the scope events about the knowledge base itself are \
-                     logged under";
+                  id = "_res_one";
+                  why = "`_` is a letter like any other, at either end too";
                 };
                 {
                   id = "res-one";
@@ -279,6 +277,112 @@ let v =
                 {
                   id = " did:web:kb.example:users:alice";
                   why = "no whitespace, before it either";
+                };
+              ];
+          };
+          {
+            schema = "PrincipalDid";
+            properties = [];
+            accepts =
+              [
+                {
+                  id = "did:web:example.org:kb:users:ada";
+                  why = "a person's, as the gateway writes one";
+                };
+                {
+                  id = "did:web:example.org:kb:agents:xynolog-worker";
+                  why = "an agent's";
+                };
+                {
+                  id = "did:web:localhost%3A4000:users:ada%40example.org";
+                  why =
+                    "a domain with a port, and a subject, both percent-encoded";
+                };
+                {
+                  id = "did:web:example.org:users:a-b_c.d!e~f*g'h(i)j";
+                  why =
+                    "the punctuation encodeURIComponent leaves is written as \
+                     itself";
+                };
+                {
+                  id = "did:web:example.org:users:.";
+                  why = "a subject is the issuer's, whatever it is";
+                };
+                {
+                  id = "did:web:example.org:users:ada:agents:ada";
+                  why =
+                    "the last two parts say who, and a domain's part may be \
+                     either word";
+                };
+                {
+                  id =
+                    "did:web:example.org:users:"
+                    ^ String.concat "" (List.init 60 (fun _ -> "%E7%9F%A5"));
+                  why = "as many escapes as a name needs";
+                };
+              ];
+            refuses =
+              [
+                { id = ""; why = "an id names somebody" };
+                { id = "ada"; why = "a name is not an identity" };
+                {
+                  id = "did:web:example.org:kb";
+                  why = "a knowledge base's own names nobody it keeps a log of";
+                };
+                {
+                  id = "did:web:example.org:groups:ada";
+                  why = "a principal is a person or an agent";
+                };
+                { id = "did:web:users:ada"; why = "of a knowledge base" };
+                {
+                  id = "did:key:users:ada";
+                  why = "a principal's DID is of the method `web`";
+                };
+                {
+                  id = "did:web:example.org:users:";
+                  why = "a subject says who";
+                };
+                {
+                  id = "did:web:example.org:users:google-oauth2:104859221";
+                  why = "a `:` in a subject is escaped, so it splits nothing";
+                };
+                {
+                  id = "did:web:example.org:users:tenant/ada";
+                  why = "and so is a `/`";
+                };
+                {
+                  id = "did:web:example.org:users:ada@example.org";
+                  why = "and an `@`";
+                };
+                {
+                  id = "did:web:example.org:users:ada?name";
+                  why = "and what a URL reads as its own";
+                };
+                { id = "did:web:example.org:users:a b"; why = "and a space" };
+                {
+                  id = "did:web:example.org:users:josé";
+                  why = "and a character outside ASCII";
+                };
+                {
+                  id = "did:web:example.org:users:jos%c3%a9";
+                  why = "in upper case: one spelling";
+                };
+                {
+                  id = "did:web:example.org:users:a%7Eb";
+                  why = "and what is written as itself is never escaped";
+                };
+                {
+                  id = "did:web:example.org:users:100%";
+                  why = "a `%` begins an escape, or is one";
+                };
+                {
+                  id = "did:web:example.org:%6Bb:users:ada";
+                  why =
+                    "its domain is a knowledge base's, with its one spelling";
+                };
+                {
+                  id = "did:web:example.org:users:ada\n";
+                  why = "a line end is no part of one";
                 };
               ];
           };
