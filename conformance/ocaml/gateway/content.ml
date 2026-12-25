@@ -246,6 +246,53 @@ let store ?(bytes = every_byte) (w : World.t) id media_type =
     (Archivist_standin.display ("file://" ^ id) media_type);
   Hashtbl.replace w.archivist.content ("file://" ^ id) bytes
 
+(* An anchored text is added by the same path as any other file. What it is
+   refused for is the Archivist's to say, in the Archivist's own words. *)
+let anchored_text_added { world = w; _ } =
+  let id = "res-" ^ Fresh.uuid () in
+  let token = World.person w "adder" in
+  store w id "application/pdf";
+  let read words fields =
+    World.add w token id
+      (form
+         ~file:(Page_anchored_text.saying words, Page_anchored_text.media_type)
+         fields)
+  in
+  let stated ?replaces content =
+    Page_anchored_text.stated ?replaces (checksum content)
+  in
+  let first = read "a fox" (stated every_byte) in
+  status "an anchored text" 202 first;
+  conforms "POST" added first;
+  Check.like "the anchored text"
+    (`Assoc
+       [
+         ( "representation",
+           `Assoc
+             [
+               ("rel", `String Page_anchored_text.rel);
+               ("contentChecksum", `String (checksum every_byte));
+             ] );
+       ])
+    (Option.get first.json);
+  List.iter
+    (fun (what, reply, name, fill) ->
+      status what 409 reply;
+      conforms "POST" added reply;
+      Check.equal (what ^ ": the error")
+        (Check.at (Protocol.archivist_error_body name fill) [ "error" ])
+        (`String (error_of reply)))
+    [
+      ( "one read from other content",
+        read "a fax" (stated "another paper"),
+        "representation-text-of-other-content",
+        [] );
+      ( "one that names none in its place",
+        read "a fax" (stated every_byte),
+        "representation-text-replaced",
+        [ ("checksum", checksum (Page_anchored_text.saying "a fox")) ] );
+    ]
+
 let media_token (w : World.t) token id =
   text_member "token"
     (Call.call ~token
@@ -465,6 +512,8 @@ let pipe_by_checksum { world = w; _ } =
         rel = "source";
         language = None;
         instrument = None;
+        read_from = None;
+        by = None;
       };
     ];
   Hashtbl.replace w.archivist.content ("file://beside-" ^ id) source;
@@ -1055,6 +1104,10 @@ let tests implementations =
          refuses it, and one for what is no resource is a 404 it is not asked \
          about"
         addition_refused;
+      case
+        "an anchored text goes to the Archivist as any representation does, \
+         and one it does not take is refused in its words"
+        anchored_text_added;
       case
         "an upload carries its uploader's roles to the record, be it one, as a \
          worker's, or two, and a token carrying no name publishes no profile"

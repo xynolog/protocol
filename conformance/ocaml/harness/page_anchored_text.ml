@@ -5,6 +5,15 @@
 
 open Yojson.Safe.Util
 
+let media_type = "application/vnd.xynolog.anchored-text+json"
+let rel = "anchored-text"
+
+(* The URI of the schema an anchored text's bytes are. *)
+let shape () =
+  match Protocol.json_of "components/schemas/PageAnchoredText.json" with
+  | Some schema -> member "$id" schema
+  | None -> failwith "the protocol has no PageAnchoredText"
+
 let number : Yojson.Safe.t -> float = function
   | `Int n -> float_of_int n
   | `Intlit digits -> float_of_string digits
@@ -93,7 +102,7 @@ let taken resource :
   match Protocol.display resource with
   | Some display when is_derived (to_string (member "mediaType" display)) -> (
       let of_its_content representation =
-        member "rel" representation = `String "anchored-text"
+        member "rel" representation = `String rel
         && member "contentChecksum" representation <> `Null
         && member "contentChecksum" representation = member "checksum" display
       in
@@ -118,8 +127,6 @@ let taking_checked =
            ("definitions/tables/text/anchored_text_cases.ml: " ^ why)
            (taken resource = stated))
        (Protocol.tables ()).text_anchored_text_cases.cases)
-
-let media_type = "application/vnd.xynolog.anchored-text+json"
 
 (* The bytes of an anchored text that says [words], one word of a page: a
    transcription, unless [method_] says how else it was got. *)
@@ -161,9 +168,7 @@ let declining reason =
 let stated ?replaces ?language ?instrument content_checksum =
   let given name = Option.fold ~none:[] ~some:(fun v -> [ (name, v) ]) in
   [
-    ("format", media_type);
-    ("rel", "anchored-text");
-    ("contentChecksum", content_checksum);
+    ("format", media_type); ("rel", rel); ("contentChecksum", content_checksum);
   ]
   @ given "replaces" replaces @ given "language" language
   @ given "instrument" (Option.map Yojson.Safe.to_string instrument)

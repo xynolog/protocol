@@ -47,7 +47,7 @@ type addition = {
       (** What its form said that the route does not take. *)
   added_by : string;
   added_under : string;  (** The key the gateway forwarded. *)
-  added_anew : bool;  (** Whether [held] found no file of these bytes. *)
+  added_anew : bool;  (** Whether the resource did not have it already. *)
 }
 
 (* A message, or a text given to a model, as the gateway sent it on. *)
@@ -69,6 +69,9 @@ type stored = {
   rel : string;
   language : string option;
   instrument : Yojson.Safe.t option;
+  read_from : string option;
+      (** The checksum of the content an anchored text was read from. *)
+  by : string option;  (** Who added it, where an upload did. *)
 }
 
 (* The display of a resource, of which the stand-in keeps no more than this. *)
@@ -79,6 +82,22 @@ let display storage_uri media_type =
     rel = "display";
     language = None;
     instrument = None;
+    read_from = None;
+    by = None;
+  }
+
+(* An anchored text of the resource [id], read from content of [read_from]. It
+   is at a place of the stand-in's own: where one goes is the Archivist's to
+   choose, and nobody's to count on. *)
+let anchored_text ?language ?instrument ?by id read_from =
+  {
+    storage_uri = "file://anchored-text/" ^ id;
+    media_type = Page_anchored_text.media_type;
+    rel = Page_anchored_text.rel;
+    language;
+    instrument;
+    read_from = Some read_from;
+    by;
   }
 
 (* A file of a resource, as its record has it. *)
@@ -96,7 +115,43 @@ let representation stored bytes =
         [
           ("language", Option.map (fun said -> `String said) stored.language);
           ("instrument", stored.instrument);
+          ( "contentChecksum",
+            Option.map (fun checksum -> `String checksum) stored.read_from );
+          ( "conformsTo",
+            Option.map (fun _ -> Page_anchored_text.shape ()) stored.read_from
+          );
         ])
+
+(* What adding [file] as the anchored text of the resource [id] comes to, as
+   ARCHIVIST.md § The HTTP surface says: the one the resource has from then on,
+   and whether this upload put it there; or the refusal, by its name in
+   definitions/tables/archivist/messages.ml, with what fills it. [display] and
+   [held] are the resource's own display and anchored text, each with its
+   bytes. *)
+let text_added ~display ~held ~by id fields file =
+  let field name = List.assoc_opt name fields in
+  let of_held = Option.map (fun (_, bytes) -> sha256 bytes) held in
+  let added =
+    anchored_text ?language:(field "language")
+      ?instrument:(Option.map Yojson.Safe.from_string (field "instrument"))
+      ~by id
+      (List.assoc "contentChecksum" fields)
+  in
+  match (Page_anchored_text.unpacked file, display) with
+  | exception Failure why ->
+      Error ("representation-not-an-anchored-text", [ ("why", why) ])
+  | _, None -> Error ("representation-no-resource", [])
+  | _, Some ({ media_type; _ }, _)
+    when not (Page_anchored_text.is_derived media_type) ->
+      Error ("representation-text-not-derived", [ ("type", media_type) ])
+  | _, Some (_, content) when added.read_from <> Some (sha256 content) ->
+      Error ("representation-text-of-other-content", [])
+  | _ when held = Some (added, file) -> Ok (added, false)
+  | _ when field "replaces" <> of_held ->
+      Error
+        ( "representation-text-replaced",
+          [ ("checksum", Option.value ~default:"none" of_held) ] )
+  | _ -> Ok (added, true)
 
 (* Behaviour switches a case flips. *)
 type mode = {
@@ -256,6 +311,27 @@ let instrument_refusals fields =
             (fun refusal -> "instrument" ^ refusal)
             (Instruments.refusals value))
 
+(* How the form of an added file is not what its schema says. It is held first
+   to the fields its [rel] picks, whose refusal names the field: that of a
+   choice between two does not. *)
+let addition_refusals fields file =
+  let texts = List.map (fun (name, value) -> (name, `String value)) in
+  let against schema form =
+    Protocol.refusals (Protocol.component Archivist schema) (`Assoc form)
+  in
+  match
+    against
+      (if List.assoc_opt "rel" fields = Some Page_anchored_text.rel then
+         "AnchoredTextFields"
+       else "RepresentationFields")
+      (texts fields)
+  with
+  | [] ->
+      against "RepresentationUpload"
+        (texts
+           (fields @ Option.to_list (Option.map (fun b -> ("file", b)) file)))
+  | refusals -> refusals
+
 let start (issuer : Issuer.t) =
   let calls = Dynarray.create () in
   let violations = Dynarray.create () in
@@ -276,6 +352,36 @@ let start (issuer : Issuer.t) =
       (fun (_, bytes) -> sha256 bytes = checksum)
       (List.filter_map bytes_of
          (Option.to_list (Hashtbl.find_opt resources id) @ files_beside id))
+  in
+  (* The file of the resource [id] that is [file] once [by] has added it with
+     [fields], and whether this puts it there. *)
+  let added id by fields file =
+    let field name = List.assoc_opt name fields in
+    if field "rel" = Some Page_anchored_text.rel then
+      text_added ~by id fields file
+        ~display:(Option.bind (Hashtbl.find_opt resources id) bytes_of)
+        ~held:
+          (Option.bind
+             (List.find_opt
+                (fun stored -> stored.rel = Page_anchored_text.rel)
+                (files_beside id))
+             bytes_of)
+    else
+      match held id (sha256 file) with
+      | Some (stored, _) -> Ok (stored, false)
+      | None ->
+          Ok
+            ( {
+                storage_uri = List.assoc "storageUri" fields;
+                media_type = List.assoc "format" fields;
+                rel = List.assoc "rel" fields;
+                language = field "language";
+                instrument =
+                  Option.map Yojson.Safe.from_string (field "instrument");
+                read_from = None;
+                by = Some by;
+              },
+              true )
   in
   let events = Hashtbl.create 16 in
   let descriptions = Hashtbl.create 16 in
@@ -611,17 +717,8 @@ let start (issuer : Issuer.t) =
               | _, _, None -> error 400 "Missing Idempotency-Key"
               | Some parts, Some principal, Some key -> (
                   let fields, file, _, strays = form_of ~further:false parts in
-                  let text (name, value) = (name, `String value) in
                   match
-                    ( Protocol.refusals
-                        (Protocol.component Archivist "RepresentationUpload")
-                        (`Assoc
-                           (List.map text fields
-                           @
-                           match file with
-                           | Some bytes -> [ ("file", `String bytes) ]
-                           | None -> []))
-                      @ instrument_refusals fields,
+                    ( addition_refusals fields file @ instrument_refusals fields,
                       mode.refuse_additions,
                       file )
                   with
@@ -629,42 +726,34 @@ let start (issuer : Issuer.t) =
                       error 400 (String.concat "; " refusals)
                   | [], Some (status, reason), _ -> error status reason
                   | [], None, None -> failwith "an upload with no file passed"
-                  | [], None, Some file ->
-                      let already = held (id ()) (sha256 file) in
-                      Dynarray.add_last additions
-                        {
-                          added_to = id ();
-                          added_fields = fields;
-                          added_file = file;
-                          added_strays = strays;
-                          added_by = principal;
-                          added_under = key;
-                          added_anew = Option.is_none already;
-                        };
-                      let stored =
-                        match already with
-                        | Some (stored, _) -> stored
-                        | None ->
-                            let field name = List.assoc name fields in
-                            let stored =
-                              {
-                                storage_uri = field "storageUri";
-                                media_type = field "format";
-                                rel = field "rel";
-                                language = List.assoc_opt "language" fields;
-                                instrument =
-                                  Option.map Yojson.Safe.from_string
-                                    (List.assoc_opt "instrument" fields);
-                              }
-                            in
+                  | [], None, Some file -> (
+                      match added (id ()) principal fields file with
+                      | Error (name, fill) ->
+                          json (Protocol.archivist_error name).status
+                            (Protocol.archivist_error_body name fill)
+                      | Ok (stored, anew) ->
+                          Dynarray.add_last additions
+                            {
+                              added_to = id ();
+                              added_fields = fields;
+                              added_file = file;
+                              added_strays = strays;
+                              added_by = principal;
+                              added_under = key;
+                              added_anew = anew;
+                            };
+                          if anew then (
                             Hashtbl.replace content stored.storage_uri file;
                             Hashtbl.replace beside (id ())
-                              (files_beside (id ()) @ [ stored ]);
-                            stored
-                      in
-                      json 200
-                        (`Assoc
-                           [ ("representation", representation stored file) ])))
+                              (List.filter
+                                 (fun s -> s.storage_uri <> stored.storage_uri)
+                                 (files_beside (id ()))
+                              @ [ stored ]));
+                          json 200
+                            (`Assoc
+                               [
+                                 ("representation", representation stored file);
+                               ]))))
           | "/resources/{id}/jsonld" -> (
               match Hashtbl.find_opt descriptions (id ()) with
               | None -> error 404 "Resource not found"

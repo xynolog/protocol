@@ -22,12 +22,6 @@ let read_from ?replaces ?language ?instrument content =
     ?replaces:(Option.map A.sha256 replaces)
     ?language ?instrument (A.sha256 content)
 
-(* The URI of the schema an anchored text's bytes are. *)
-let shape () =
-  match Protocol.json_of "components/schemas/PageAnchoredText.json" with
-  | Some schema -> Check.at schema [ "$id" ]
-  | None -> failwith "the protocol has no PageAnchoredText"
-
 (* The representation of the resource [id] that is [text], read from [content]:
    as the event that adds it says it, and with [instrument] as the resource
    shows it. *)
@@ -41,7 +35,7 @@ let held ?language ?instrument w id content text =
        ("rel", str "anchored-text");
        ("contentChecksum", str (A.sha256 content));
        ("storageUri", str (A.anchored_text_place w id));
-       ("conformsTo", shape ());
+       ("conformsTo", Page_anchored_text.shape ());
      ]
     @ given "language" (Option.map str language)
     @ given "instrument" instrument)
