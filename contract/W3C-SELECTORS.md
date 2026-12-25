@@ -197,9 +197,50 @@ hold it, which every reader runs.
   and a type it does not list is read where it is a `text/` type. Any other
   is refused, as T5 says and by its media type, before its charset is read
   (T1) and whatever its bytes are: a PDF, whose text is derived from its
-  bytes ([PDF selectors](#pdf-selectors)), and an image, which has none. No
-  reader makes a text of bytes that were never one.
+  bytes ([The anchored text of a resource](#the-anchored-text-of-a-resource)),
+  and an image, which has none. No reader makes a text of bytes that were
+  never one.
   *Held by `definitions/tables/text/decode_cases.ml`.*
+
+### The anchored text of a resource
+
+Where the [media-type registry](../definitions/tables/media_types/registry.ml)
+says that a type's text is `derived`, a resource's text is its **anchored
+text**: the text read out of its display, with the place of each word. It is a
+representation of the resource, whose `rel` is `anchored-text`, and a resource
+has at most one ([ARCHIVIST.md § The HTTP surface](ARCHIVIST.md#the-http-surface)).
+Every reader takes the same one, and makes the same text of its bytes. In an
+SDK the reader is `browse.resourceAnchoredText`.
+
+- **A1. A reader takes the anchored text that was read from the display's
+  bytes:** the one whose `contentChecksum` is the display's `checksum`. One
+  read from other bytes is passed over, as if it were not there. Where there is
+  none to take, the answer says why: `not-yet`, where the display's text is
+  derived and nobody has added a text read from these bytes; or `no-map`, where
+  the display's text is not derived, or the resource has no display.
+  *Held by `definitions/tables/text/anchored_text_cases.ml`.*
+- **A2. The description that names it is the Archivist's,** read on the bus
+  (`browse:resource-requested`). What a search answers of a resource may list
+  the display alone, and would say of every PDF that it has no text yet.
+  *Held by `sdk/live/anchored-text-read`.*
+- **A3. Its bytes are read by its checksum, and are that checksum's.** A newer
+  text is written over the older one before the record says so, and an answer
+  is held to no checksum by the one who gives it, so the reader hashes what it
+  reads. Where the resource has no file of that checksum any more, or the bytes
+  are another's, the reader begins again from the description, once. A second
+  time the read fails: as `not-found`, or, for other bytes, as `error`. Nobody
+  is given one text under another's name.
+  *Held by `sdk/live/anchored-text-read`.*
+- **A4. Its bytes are unpacked as the table says,** each word an item with its
+  page, its place and its offsets, and what they say of how the text was read
+  carried as it is. Bytes that say why there is no text answer that,
+  `declined`: it is an answer, as `not-yet` and `no-map` are, and no failure.
+  Bytes that do not unpack fail as `error`, and are not read again.
+  *Held by `definitions/tables/text/unpack_cases.ml`, `sdk/live/anchored-text-read`.*
+- **A5. A read never waits.** A reader that wants to know when a resource's
+  text is there follows the resource's `yield:representation-added`, which
+  says that one was added.
+  *Held by `sdk/live/anchored-text-read`.*
 
 ## PDF selectors
 
@@ -256,7 +297,8 @@ The quote is the annotation's only human-readable identity away from the page:
 without it a panel entry is anonymous, search over annotation text misses it,
 and an export has nothing to print. It is omitted — rather than stored empty —
 when a rectangle covers no words, because an empty quote would assert the box
-was drawn around nothing.
+was drawn around nothing. Which words a rectangle covers is the same for every
+writer. *Held by `definitions/tables/annotations/text_under_cases.ml`.*
 
 **No `TextPositionSelector`.** See the opening of this section: offsets into a
 derived extraction are not durable.

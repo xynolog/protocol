@@ -504,19 +504,10 @@ let pipe_by_checksum { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
   store w id "image/png";
   let source = "the strokes of it" in
-  Hashtbl.replace w.archivist.beside id
-    [
-      {
-        storage_uri = "file://beside-" ^ id;
-        media_type = "text/plain";
-        rel = "source";
-        language = None;
-        instrument = None;
-        read_from = None;
-        by = None;
-      };
-    ];
-  Hashtbl.replace w.archivist.content ("file://beside-" ^ id) source;
+  Archivist_standin.hold_beside w.archivist id
+    (Archivist_standin.file_as ~rel:"source" ("file://beside-" ^ id)
+       "text/plain")
+    source;
   let serves what bytes content_type =
     List.iter
       (fun (template, read) ->

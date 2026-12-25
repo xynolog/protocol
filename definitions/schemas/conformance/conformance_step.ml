@@ -369,7 +369,7 @@ let v =
                          String_literal "content";
                          String_literal "description";
                          String_literal "annotations";
-                         String_literal "anchored-text";
+                         String_literal "representation";
                          String_literal "conversation";
                          String_literal "conversation-run";
                          String_literal "uploaded";

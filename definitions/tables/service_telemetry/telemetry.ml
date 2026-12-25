@@ -36,12 +36,10 @@ let v =
         [
           (Dispatcher, [ "bus" ]);
           (Archivist, [ "bus" ]);
-          ( Worker,
-            [ "bus"; "content.put"; "content.get"; "content.get_anchored_text" ]
-          );
+          (Worker, [ "bus"; "content.put"; "content.get" ]);
           (Weaver, [ "bus" ]);
           (Smelter, [ "bus" ]);
-          (Librarian, [ "bus"; "content.get_anchored_text" ]);
+          (Librarian, [ "bus"; "content.get" ]);
         ];
       resource =
         [

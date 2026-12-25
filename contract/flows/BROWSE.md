@@ -25,9 +25,9 @@ A live query is asked for once and then kept current: when something it shows ch
 | `browse.kb` | one-shot | `browse:kb-requested` | What the knowledge base says of itself: its name and its domain |
 | `browse.resourceContent`, `browse.resourceRepresentation`, `browse.resourceRepresentationStream` | one-shot | `GET` on the content path | A resource's bytes: its display's, or, for the last two given a `checksum`, those of another of its representations |
 | `browse.resourceGraph` | one-shot | `GET` on the content path | A resource's linked-data description |
-| `browse.resourceAnchoredText` | one-shot | `GET` on the content path | A resource's text with the positions that index it, for a type whose text is derived, such as a PDF; or why there is none |
+| `browse.resourceAnchoredText` | one-shot | `browse:resource-requested`, then `GET` on the content path | A resource's text with the positions that index it, for a type whose text is derived, such as a PDF; or why there is none. It is a representation of the resource, and which one, and how it is read, is [W3C Selectors](../W3C-SELECTORS.md#the-anchored-text-of-a-resource)' to say |
 
-Every bus read is answered by the archivist, on `browse:…-result` or `browse:…-failed`. A resource's bytes and its anchored text, a conversation and a run are read over HTTP, never the bus.
+Every bus read is answered by the archivist, on `browse:…-result` or `browse:…-failed`. A resource's bytes, a conversation and a run are read over HTTP, never the bus.
 
 ## Signals that cross to other participants
 

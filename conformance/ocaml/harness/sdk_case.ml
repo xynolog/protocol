@@ -170,6 +170,7 @@ type asked = {
   payload : Yojson.Safe.t option;
   params : Yojson.Safe.t option;
   correlation_id : Yojson.Safe.t option;
+  answered : int option;  (** An HTTP read's status. *)
 }
 
 let asked_json a =
@@ -181,6 +182,7 @@ let asked_json a =
           ("payload", a.payload);
           ("params", a.params);
           ("correlationId", a.correlation_id);
+          ("status", Option.map (fun status -> `Int status) a.answered);
         ])
 
 type reports = {
@@ -1066,11 +1068,19 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
       let annotations = object_ "annotations" in
       Hashtbl.replace archivist.annotations (text "resource") (fun () ->
           Some annotations)
-  | Anchored_text ->
-      allowed [ "resource"; "answer" ];
-      let answer = object_ "answer" in
-      Hashtbl.replace archivist.anchored_texts (text "resource") (fun () ->
-          answer)
+  | Representation ->
+      allowed [ "resource"; "mediaType"; "rel"; "bytes"; "written" ];
+      let bytes = Base64.decode_exn (text "bytes") in
+      let checksum = Archivist_standin.sha256 bytes in
+      let storage_uri =
+        Printf.sprintf "file://seeded/%s/%s" (text "resource") checksum
+      in
+      Archivist_standin.hold_beside archivist (text "resource")
+        (Archivist_standin.file_as ~recorded_as:checksum ~rel:(text "rel")
+           storage_uri (text "mediaType"))
+        (match List.assoc_opt "written" args with
+        | Some _ -> Base64.decode_exn (text "written")
+        | None -> bytes)
   | Conversation ->
       allowed [ "conversation"; "answer" ];
       Hashtbl.replace archivist.conversations (text "conversation")
@@ -1508,16 +1518,14 @@ let fetches run (steps : Conformance.conformance_step_fetches_item list) =
          (fun (r : Client_proxy.request) ->
            let seen = read run r in
            let status = Option.get r.status in
-           if seen.operation <> "POST /bus/emit" then (
-             if status <> 200 then
-               failf "the client's %s %s was answered %d" seen.operation
-                 (json seen.params) status;
+           if seen.operation <> "POST /bus/emit" then
              {
                fetch = seen.operation;
                payload = None;
                params = Some seen.params;
                correlation_id = None;
-             })
+               answered = Some status;
+             }
            else (
              if status <> 202 then
                failf "the gateway answered %s with %d" (Bindings.show seen.body)
@@ -1533,6 +1541,7 @@ let fetches run (steps : Conformance.conformance_step_fetches_item list) =
                    payload = member "payload" body;
                    params = None;
                    correlation_id = Some correlation_id;
+                   answered = None;
                  }
              | _ ->
                  failf
@@ -1543,12 +1552,16 @@ let fetches run (steps : Conformance.conformance_step_fetches_item list) =
   in
   List.iter
     (fun (step : Conformance.conformance_step_fetches_item) ->
-      let fetch, wanted, field, as_ =
+      let fetch, wanted, field, as_, status =
         match step with
         | Bus_fetch { fetch; payload; as_ } ->
-            (fetch, payload, (fun a -> a.payload), Some as_)
-        | Http_fetch { fetch; params } ->
-            (fetch, params, (fun a -> a.params), None)
+            (fetch, payload, (fun a -> a.payload), Some as_, None)
+        | Http_fetch { fetch; params; status } ->
+            ( fetch,
+              params,
+              (fun a -> a.params),
+              None,
+              Some (Option.value status ~default:200) )
       in
       let rec pick before = function
         | [] ->
@@ -1571,6 +1584,10 @@ let fetches run (steps : Conformance.conformance_step_fetches_item list) =
             else pick (a :: before) rest
       in
       let request = pick [] !made in
+      if request.answered <> status then
+        failf "the client's request was answered otherwise than with %s: %s"
+          (match status with Some s -> string_of_int s | None -> "a reply")
+          (json (asked_json request));
       Option.iter
         (fun name ->
           Bindings.bind run.bindings name

@@ -12,6 +12,7 @@ A message is a resource too. Yield brings one in with the turn of the [conversat
 |---|---|---|---|
 | `yield.resource` | an upload: its progress, then the new resource's id | `POST /resources`, a multipart upload | the archivist, through the gateway |
 | `yield.representation` | an upload: its progress, then the representation as the resource holds it | `POST /resources/{id}/representations`, a multipart upload | the archivist, through the gateway |
+| `yield.anchoredText` | an upload: its progress, then the representation as the resource holds it | `POST /resources/{id}/representations`, a multipart upload | the archivist, through the gateway |
 | `yield.delegate` | a delegation: the job's events, then its completion | `job:create`, with job type `yield` | the dispatcher admits it; a worker runs it |
 | `yield.cloneToken` | a short-lived token for one resource | `yield:clone-token-requested` | the archivist |
 | `yield.fromToken` | the resource a token names | `yield:clone-resource-requested` | the archivist |
@@ -76,7 +77,9 @@ See [What it was done with](../ARCHIVIST.md#what-it-was-done-with).
 
 **What to make, and how to organize it, are open words with known values.** A generation's `task` and `structure` are strings. The values a worker has words of its own for, each with the label to offer it by, are listed in [`definitions/tables/worker/generation_choices.ml`](../../definitions/tables/worker/generation_choices.ml): a client that offers a choice derives it from there. Any other string goes to the model as it is written.
 
-**The caller says where a file goes.** `yield.resource`, `yield.representation`, `yield.delegate` and `yield.createFromToken` each take its `storageUri`, and none has a default. It is sent as given: nothing makes a place from a title. What is made for a [conversation](#conversations) is the exception: `yield.message` and `yield.givenText` take none, and the knowledge base chooses.
+**An anchored text is added by whoever has one.** It is the text of a PDF, or of another file whose text is not its bytes, with the place of each word, and it is a representation of its resource. `yield.anchoredText` adds one. Its caller says the checksum of the bytes it was read from, which are to be the display's, and, where the resource has an anchored text, the checksum of the one this is in place of: a resource has at most one, and what was there is an earlier version of it. One that was read from other content, or that is in place of another than the resource has, is refused. See [`AnchoredTextFields`](../../definitions/schemas/components/schemas/anchored_text_fields.ml).
+
+**The caller says where a file goes.** `yield.resource`, `yield.representation`, `yield.delegate` and `yield.createFromToken` each take its `storageUri`, and none has a default. It is sent as given: nothing makes a place from a title. What is made for a [conversation](#conversations) is an exception, and so is an anchored text: `yield.message`, `yield.givenText` and `yield.anchoredText` take none, and the knowledge base chooses.
 
 - A client may propose a place, and proposes one where there is no file. A clone often keeps its source's title, and the file named from that title in the source's folder can be the source's own. A copy sent there is refused, and its token stays good for another place.
 - A place that is taken refuses a generation too, once the model has written: the job fails, and what was written is not kept. Whoever asks for one looks at the place first.

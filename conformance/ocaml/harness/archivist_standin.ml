@@ -72,19 +72,27 @@ type stored = {
   read_from : string option;
       (** The checksum of the content an anchored text was read from. *)
   by : string option;  (** Who added it, where an upload did. *)
+  recorded_as : string option;
+      (** The checksum its record has, where that is not to be its bytes' own:
+          those of a file written over since. *)
 }
 
-(* The display of a resource, of which the stand-in keeps no more than this. *)
-let display storage_uri media_type =
+(* A file a case gives a resource, as [rel]. *)
+let file_as ?recorded_as ~rel storage_uri media_type =
   {
     storage_uri;
     media_type;
-    rel = "display";
+    rel;
     language = None;
     instrument = None;
     read_from = None;
     by = None;
+    recorded_as;
   }
+
+(* The display of a resource, of which the stand-in keeps no more than this. *)
+let display storage_uri media_type =
+  file_as ~rel:"display" storage_uri media_type
 
 (* An anchored text of the resource [id], read from content of [read_from]. It
    is at a place of the stand-in's own: where one goes is the Archivist's to
@@ -98,6 +106,7 @@ let anchored_text ?language ?instrument ?by id read_from =
     instrument;
     read_from = Some read_from;
     by;
+    recorded_as = None;
   }
 
 (* A file of a resource, as its record has it. *)
@@ -155,6 +164,10 @@ let text_added ~display ~held ~by id fields file =
 
 (* Behaviour switches a case flips. *)
 type mode = {
+  mutable passes_on : (Serve.request -> Serve.reply option) option;
+      (** Where a world has a real Archivist: what that one answers a request of
+          the gateway's, or None while it is down. The stand-in then answers
+          nothing itself, and holds both to the spec. *)
   mutable refuses_gateway : bool;
       (** Every token is refused: the gateway's service account has lost the
           Archivist. *)
@@ -223,6 +236,18 @@ type t = {
           own. *)
   mode : mode;
 }
+
+(* The resource [id] has [stored] from now on, beside its display, in place of
+   any file that was where it is. *)
+let put_beside ~content ~beside id stored bytes =
+  Hashtbl.replace content stored.storage_uri bytes;
+  Hashtbl.replace beside id
+    (List.filter
+       (fun held -> held.storage_uri <> stored.storage_uri)
+       (Option.value ~default:[] (Hashtbl.find_opt beside id))
+    @ [ stored ])
+
+let hold_beside t = put_beside ~content:t.content ~beside:t.beside
 
 let request_problems (operation : Openapi.operation) (request : Serve.request) =
   let where = Printf.sprintf "the gateway's %s %s" request.meth request.path in
@@ -349,7 +374,8 @@ let start (issuer : Issuer.t) =
      beside the display are in that upload alone. *)
   let held id checksum =
     List.find_opt
-      (fun (_, bytes) -> sha256 bytes = checksum)
+      (fun (stored, bytes) ->
+        Option.value stored.recorded_as ~default:(sha256 bytes) = checksum)
       (List.filter_map bytes_of
          (Option.to_list (Hashtbl.find_opt resources id) @ files_beside id))
   in
@@ -380,6 +406,7 @@ let start (issuer : Issuer.t) =
                   Option.map Yojson.Safe.from_string (field "instrument");
                 read_from = None;
                 by = Some by;
+                recorded_as = None;
               },
               true )
   in
@@ -397,6 +424,7 @@ let start (issuer : Issuer.t) =
   let keyed = Hashtbl.create 16 in
   let mode =
     {
+      passes_on = None;
       refuses_gateway = false;
       replay_delay = 0.;
       replay_fails = false;
@@ -488,400 +516,429 @@ let start (issuer : Issuer.t) =
                | None -> []))
         in
         let never () = Serve.Held (fst (Eio.Promise.create ())) in
-        if mode.hangs_up > 0 then (
-          mode.hangs_up <- mode.hangs_up - 1;
-          Serve.Dropped)
-        else if operation.security <> [] && claims = None then
-          let presented =
-            match Http.Header.get request.headers "authorization" with
-            | Some h -> String.starts_with ~prefix:"Bearer " h
-            | None -> false
-          in
-          json 401
-            ~headers:
-              [
-                ( "www-authenticate",
-                  if presented then "Bearer error=\"invalid_token\""
-                  else "Bearer" );
-              ]
-            (`Assoc [ ("error", `String "unauthorized") ])
-        else
-          let id () = snd (List.hd values) in
-          let header name = Http.Header.get request.headers name in
-          let said_as component =
-            match
-              ( Option.bind (header "content-type") (fun kind ->
-                    Call.parts kind request.body),
-                header "xynolog-principal" )
-            with
-            | None, _ ->
-                Dynarray.add_last violations
-                  (Printf.sprintf
-                     "the gateway's %s %s is not multipart/form-data"
-                     request.meth request.path);
-                error 400 "Not multipart/form-data"
-            | _, None -> error 400 "Missing Xynolog-Principal"
-            | Some parts, Some principal -> (
-                let fields, file, _, strays = form_of ~further:false parts in
-                let text (name, value) = (name, `String value) in
+        match mode.passes_on with
+        | Some pass_on -> (
+            match pass_on request with
+            | Some reply -> answer reply
+            | None -> Serve.Dropped)
+        | None -> (
+            if mode.hangs_up > 0 then (
+              mode.hangs_up <- mode.hangs_up - 1;
+              Serve.Dropped)
+            else if operation.security <> [] && claims = None then
+              let presented =
+                match Http.Header.get request.headers "authorization" with
+                | Some h -> String.starts_with ~prefix:"Bearer " h
+                | None -> false
+              in
+              json 401
+                ~headers:
+                  [
+                    ( "www-authenticate",
+                      if presented then "Bearer error=\"invalid_token\""
+                      else "Bearer" );
+                  ]
+                (`Assoc [ ("error", `String "unauthorized") ])
+            else
+              let id () = snd (List.hd values) in
+              let header name = Http.Header.get request.headers name in
+              let said_as component =
                 match
-                  ( Protocol.refusals
-                      (Protocol.component Archivist component)
-                      (`Assoc
-                         (List.map text fields
-                         @
-                         match file with
-                         | Some bytes -> [ ("file", `String bytes) ]
-                         | None -> []))
-                    @ instrument_refusals fields,
-                    mode.refuse_uploads,
-                    file )
+                  ( Option.bind (header "content-type") (fun kind ->
+                        Call.parts kind request.body),
+                    header "xynolog-principal" )
                 with
-                | (_ :: _ as refusals), _, _ ->
-                    error 400 (String.concat "; " refusals)
-                | [], Some (status, reason), _ -> error status reason
-                | [], None, None -> failwith "an upload with no file passed"
-                | [], None, Some file ->
-                    (* One sent again is the resource it first made. *)
-                    let recorded =
-                      match
-                        Dynarray.find_opt
-                          (fun s ->
-                            s.said_at = request.path && s.said_fields = fields
-                            && s.said_file = file && s.said_by = principal)
-                          said
-                      with
-                      | Some recorded -> recorded
-                      | None ->
-                          let recorded =
-                            {
-                              said_at = request.path;
-                              said_fields = fields;
-                              said_file = file;
-                              said_strays = strays;
-                              said_by = principal;
-                              said_id = "res-" ^ Fresh.uuid ();
-                            }
-                          in
-                          Dynarray.add_last said recorded;
-                          recorded
+                | None, _ ->
+                    Dynarray.add_last violations
+                      (Printf.sprintf
+                         "the gateway's %s %s is not multipart/form-data"
+                         request.meth request.path);
+                    error 400 "Not multipart/form-data"
+                | _, None -> error 400 "Missing Xynolog-Principal"
+                | Some parts, Some principal -> (
+                    let fields, file, _, strays =
+                      form_of ~further:false parts
                     in
-                    json 200
-                      (`Assoc [ ("resourceId", `String recorded.said_id) ]))
-          in
-          match template with
-          | "/conversations/{conversationId}/turns/{turnId}" ->
-              said_as "MessageUpload"
-          | "/conversations/given" -> said_as "GivenTextUpload"
-          | "/conversations/{conversationId}" -> (
-              match Hashtbl.find_opt conversations (id ()) with
-              | Some held -> json 200 held
-              | None -> error 404 "Conversation not found")
-          | "/conversations/{conversationId}/runs/{runId}" -> (
-              let run = List.assoc "runId" values in
-              match Hashtbl.find_opt runs (id (), run) with
-              | Some held -> json 200 held
-              | None ->
-                  error 404
-                    (if Hashtbl.mem conversations (id ()) then "Run not found"
-                     else "Conversation not found"))
-          | "/resources" -> (
-              match
-                Option.bind (header "content-type") (fun kind ->
-                    Call.parts kind request.body)
-              with
-              | None ->
-                  Dynarray.add_last violations
-                    "the gateway's POST /resources is not multipart/form-data";
-                  error 400 "Not multipart/form-data"
-              | Some parts -> (
-                  let fields, file, further, strays =
-                    form_of ~further:true parts
-                  in
-                  let field name = List.assoc_opt name fields in
-                  match field "storageUri" with
-                  | Some uri when Hashtbl.mem mode.unanswered uri -> never ()
-                  | storage_uri -> (
-                      match
-                        (header "xynolog-principal", header "idempotency-key")
-                      with
-                      | None, _ -> error 400 "Missing Xynolog-Principal"
-                      | _, None -> error 400 "Missing Idempotency-Key"
-                      | Some principal, Some key -> (
-                          let missing =
-                            List.filter
-                              (fun name ->
-                                if name = "file" then file = None
+                    let text (name, value) = (name, `String value) in
+                    match
+                      ( Protocol.refusals
+                          (Protocol.component Archivist component)
+                          (`Assoc
+                             (List.map text fields
+                             @
+                             match file with
+                             | Some bytes -> [ ("file", `String bytes) ]
+                             | None -> []))
+                        @ instrument_refusals fields,
+                        mode.refuse_uploads,
+                        file )
+                    with
+                    | (_ :: _ as refusals), _, _ ->
+                        error 400 (String.concat "; " refusals)
+                    | [], Some (status, reason), _ -> error status reason
+                    | [], None, None -> failwith "an upload with no file passed"
+                    | [], None, Some file ->
+                        (* One sent again is the resource it first made. *)
+                        let recorded =
+                          match
+                            Dynarray.find_opt
+                              (fun s ->
+                                s.said_at = request.path
+                                && s.said_fields = fields && s.said_file = file
+                                && s.said_by = principal)
+                              said
+                          with
+                          | Some recorded -> recorded
+                          | None ->
+                              let recorded =
+                                {
+                                  said_at = request.path;
+                                  said_fields = fields;
+                                  said_file = file;
+                                  said_strays = strays;
+                                  said_by = principal;
+                                  said_id = "res-" ^ Fresh.uuid ();
+                                }
+                              in
+                              Dynarray.add_last said recorded;
+                              recorded
+                        in
+                        json 200
+                          (`Assoc [ ("resourceId", `String recorded.said_id) ]))
+              in
+              match template with
+              | "/conversations/{conversationId}/turns/{turnId}" ->
+                  said_as "MessageUpload"
+              | "/conversations/given" -> said_as "GivenTextUpload"
+              | "/conversations/{conversationId}" -> (
+                  match Hashtbl.find_opt conversations (id ()) with
+                  | Some held -> json 200 held
+                  | None -> error 404 "Conversation not found")
+              | "/conversations/{conversationId}/runs/{runId}" -> (
+                  let run = List.assoc "runId" values in
+                  match Hashtbl.find_opt runs (id (), run) with
+                  | Some held -> json 200 held
+                  | None ->
+                      error 404
+                        (if Hashtbl.mem conversations (id ()) then
+                           "Run not found"
+                         else "Conversation not found"))
+              | "/resources" -> (
+                  match
+                    Option.bind (header "content-type") (fun kind ->
+                        Call.parts kind request.body)
+                  with
+                  | None ->
+                      Dynarray.add_last violations
+                        "the gateway's POST /resources is not \
+                         multipart/form-data";
+                      error 400 "Not multipart/form-data"
+                  | Some parts -> (
+                      let fields, file, further, strays =
+                        form_of ~further:true parts
+                      in
+                      let field name = List.assoc_opt name fields in
+                      match field "storageUri" with
+                      | Some uri when Hashtbl.mem mode.unanswered uri ->
+                          never ()
+                      | storage_uri -> (
+                          match
+                            ( header "xynolog-principal",
+                              header "idempotency-key" )
+                          with
+                          | None, _ -> error 400 "Missing Xynolog-Principal"
+                          | _, None -> error 400 "Missing Idempotency-Key"
+                          | Some principal, Some key -> (
+                              let missing =
+                                List.filter
+                                  (fun name ->
+                                    if name = "file" then file = None
+                                    else
+                                      match field name with
+                                      | None | Some "" -> true
+                                      | Some _ -> false)
+                                  (upload_required ())
+                              in
+                              if missing <> [] then
+                                error 400
+                                  ("Missing required fields: "
+                                 ^ String.concat ", " missing)
+                              else
+                                let storage_uri = Option.get storage_uri
+                                and format = Option.get (field "format")
+                                and file = Option.get file in
+                                let base =
+                                  String.lowercase_ascii
+                                    (String.trim
+                                       (List.hd
+                                          (String.split_on_char ';' format)))
+                                in
+                                if
+                                  Protocol.against "SupportedMediaType"
+                                    (`String base)
+                                  <> []
+                                then
+                                  error 400 ("Unsupported media type: " ^ base)
                                 else
-                                  match field name with
-                                  | None | Some "" -> true
-                                  | Some _ -> false)
-                              (upload_required ())
-                          in
-                          if missing <> [] then
-                            error 400
-                              ("Missing required fields: "
-                             ^ String.concat ", " missing)
-                          else
-                            let storage_uri = Option.get storage_uri
-                            and format = Option.get (field "format")
-                            and file = Option.get file in
-                            let base =
-                              String.lowercase_ascii
-                                (String.trim
-                                   (List.hd (String.split_on_char ';' format)))
-                            in
-                            if
-                              Protocol.against "SupportedMediaType"
-                                (`String base)
-                              <> []
-                            then error 400 ("Unsupported media type: " ^ base)
-                            else
-                              match Hashtbl.find_opt keyed (principal, key) with
-                              | Some first ->
-                                  (* The key is held to the display: its
+                                  match
+                                    Hashtbl.find_opt keyed (principal, key)
+                                  with
+                                  | Some first ->
+                                      (* The key is held to the display: its
                                      fields and its bytes. *)
-                                  let of_display fields =
-                                    List.sort compare
-                                      (List.remove_assoc "representationFields"
-                                         fields)
-                                  in
-                                  if
-                                    of_display first.fields = of_display fields
-                                    && first.file = file
-                                  then
-                                    json 200
-                                      (`Assoc
-                                         [
-                                           ( "resourceId",
-                                             `String first.resource_id );
-                                         ])
-                                  else
-                                    error ~code:"unprocessable" 422
-                                      "This Idempotency-Key names a resource \
-                                       recorded from other fields or other \
-                                       bytes"
-                              | None -> (
-                                  match mode.refuse_uploads with
-                                  | Some (status, reason) -> error status reason
-                                  | None ->
-                                      let resource_id =
-                                        "res-" ^ Fresh.uuid ()
+                                      let of_display fields =
+                                        List.sort compare
+                                          (List.remove_assoc
+                                             "representationFields" fields)
                                       in
-                                      Hashtbl.replace content storage_uri file;
-                                      Hashtbl.replace resources resource_id
-                                        (display storage_uri format);
-                                      let recorded =
-                                        {
-                                          fields;
-                                          file;
-                                          further;
-                                          strays;
-                                          principal;
-                                          roles = header "xynolog-roles";
-                                          key;
-                                          resource_id;
-                                        }
-                                      in
-                                      Dynarray.add_last uploads recorded;
-                                      Hashtbl.replace keyed (principal, key)
-                                        recorded;
                                       if
-                                        Hashtbl.mem mode.records_unanswered
-                                          storage_uri
-                                      then (
-                                        Hashtbl.remove mode.records_unanswered
-                                          storage_uri;
-                                        never ())
-                                      else
+                                        of_display first.fields
+                                        = of_display fields
+                                        && first.file = file
+                                      then
                                         json 200
                                           (`Assoc
                                              [
                                                ( "resourceId",
-                                                 `String resource_id );
-                                             ]))))))
-          | _ when Hashtbl.mem mode.unanswered (id ()) -> never ()
-          | "/resources/{id}/representations" -> (
-              match
-                ( Option.bind (header "content-type") (fun kind ->
-                      Call.parts kind request.body),
-                  header "xynolog-principal",
-                  header "idempotency-key" )
-              with
-              | None, _, _ ->
-                  Dynarray.add_last violations
-                    "the gateway's addition of a representation is not \
-                     multipart/form-data";
-                  error 400 "Not multipart/form-data"
-              | _, None, _ -> error 400 "Missing Xynolog-Principal"
-              | _, _, None -> error 400 "Missing Idempotency-Key"
-              | Some parts, Some principal, Some key -> (
-                  let fields, file, _, strays = form_of ~further:false parts in
+                                                 `String first.resource_id );
+                                             ])
+                                      else
+                                        error ~code:"unprocessable" 422
+                                          "This Idempotency-Key names a \
+                                           resource recorded from other fields \
+                                           or other bytes"
+                                  | None -> (
+                                      match mode.refuse_uploads with
+                                      | Some (status, reason) ->
+                                          error status reason
+                                      | None ->
+                                          let resource_id =
+                                            "res-" ^ Fresh.uuid ()
+                                          in
+                                          Hashtbl.replace content storage_uri
+                                            file;
+                                          Hashtbl.replace resources resource_id
+                                            (display storage_uri format);
+                                          let recorded =
+                                            {
+                                              fields;
+                                              file;
+                                              further;
+                                              strays;
+                                              principal;
+                                              roles = header "xynolog-roles";
+                                              key;
+                                              resource_id;
+                                            }
+                                          in
+                                          Dynarray.add_last uploads recorded;
+                                          Hashtbl.replace keyed (principal, key)
+                                            recorded;
+                                          if
+                                            Hashtbl.mem mode.records_unanswered
+                                              storage_uri
+                                          then (
+                                            Hashtbl.remove
+                                              mode.records_unanswered
+                                              storage_uri;
+                                            never ())
+                                          else
+                                            json 200
+                                              (`Assoc
+                                                 [
+                                                   ( "resourceId",
+                                                     `String resource_id );
+                                                 ]))))))
+              | _ when Hashtbl.mem mode.unanswered (id ()) -> never ()
+              | "/resources/{id}/representations" -> (
                   match
-                    ( addition_refusals fields file @ instrument_refusals fields,
-                      mode.refuse_additions,
-                      file )
+                    ( Option.bind (header "content-type") (fun kind ->
+                          Call.parts kind request.body),
+                      header "xynolog-principal",
+                      header "idempotency-key" )
                   with
-                  | (_ :: _ as refusals), _, _ ->
-                      error 400 (String.concat "; " refusals)
-                  | [], Some (status, reason), _ -> error status reason
-                  | [], None, None -> failwith "an upload with no file passed"
-                  | [], None, Some file -> (
-                      match added (id ()) principal fields file with
-                      | Error (name, fill) ->
-                          json (Protocol.archivist_error name).status
-                            (Protocol.archivist_error_body name fill)
-                      | Ok (stored, anew) ->
-                          Dynarray.add_last additions
-                            {
-                              added_to = id ();
-                              added_fields = fields;
-                              added_file = file;
-                              added_strays = strays;
-                              added_by = principal;
-                              added_under = key;
-                              added_anew = anew;
-                            };
-                          if anew then (
-                            Hashtbl.replace content stored.storage_uri file;
-                            Hashtbl.replace beside (id ())
-                              (List.filter
-                                 (fun s -> s.storage_uri <> stored.storage_uri)
-                                 (files_beside (id ()))
-                              @ [ stored ]));
-                          json 200
-                            (`Assoc
-                               [
-                                 ("representation", representation stored file);
-                               ]))))
-          | "/resources/{id}/jsonld" -> (
-              match Hashtbl.find_opt descriptions (id ()) with
-              | None -> error 404 "Resource not found"
-              | Some description ->
-                  answer
-                    {
-                      status = 200;
-                      headers =
-                        [
-                          ("content-type", "application/ld+json; charset=utf-8");
-                        ];
-                      body = Yojson.Safe.to_string description;
-                    })
-          | "/resources/{id}/annotations" -> (
-              match
-                Option.bind
-                  (Hashtbl.find_opt annotations (id ()))
-                  (fun held -> held ())
-              with
-              | None -> error 404 "Resource not found"
-              | Some answered -> json 200 answered)
-          | "/resources/{id}/anchored-text" ->
-              if mode.anchored_text_fails then
-                error 500 "anchored-text read failed"
-              else
-                json 200
-                  (match Hashtbl.find_opt anchored_texts (id ()) with
-                  | Some held -> held ()
-                  | None -> `Assoc [ ("kind", `String "unknown") ])
-          | "/resources/{id}/content" -> (
-              match Hashtbl.find_opt resources (id ()) with
-              | None ->
-                  error ~code:"resource" 404 ("Resource not found: " ^ id ())
-              | Some display -> (
-                  match
-                    match List.assoc_opt "checksum" request.query with
-                    | None -> bytes_of display
-                    | Some values -> held (id ()) (String.concat "," values)
-                  with
-                  | None ->
-                      error ~code:"representation" 404
-                        ("Resource representation not found: " ^ id ())
-                  | Some (stored, bytes) -> (
-                      let length = String.length bytes in
-                      let served status headers body =
-                        let reply : Serve.reply =
-                          {
-                            status;
-                            headers =
-                              ("content-type", stored.media_type)
-                              :: ("accept-ranges", "bytes") :: headers;
-                            body;
-                          }
-                        in
-                        if Hashtbl.mem mode.answered_in_part (id ()) then
-                          Serve.Partly (reply, String.length body / 2)
-                        else
-                          match
-                            Hashtbl.find_opt mode.answered_slowly (id ())
-                          with
-                          | Some pause -> Slowly (reply, pause)
-                          | None -> answer reply
+                  | None, _, _ ->
+                      Dynarray.add_last violations
+                        "the gateway's addition of a representation is not \
+                         multipart/form-data";
+                      error 400 "Not multipart/form-data"
+                  | _, None, _ -> error 400 "Missing Xynolog-Principal"
+                  | _, _, None -> error 400 "Missing Idempotency-Key"
+                  | Some parts, Some principal, Some key -> (
+                      let fields, file, _, strays =
+                        form_of ~further:false parts
                       in
-                      match Byte_range.asked ~length request.headers with
-                      | Whole -> served 200 [] bytes
-                      | Part (first, last) ->
-                          served 206
+                      match
+                        ( addition_refusals fields file
+                          @ instrument_refusals fields,
+                          mode.refuse_additions,
+                          file )
+                      with
+                      | (_ :: _ as refusals), _, _ ->
+                          error 400 (String.concat "; " refusals)
+                      | [], Some (status, reason), _ -> error status reason
+                      | [], None, None ->
+                          failwith "an upload with no file passed"
+                      | [], None, Some file -> (
+                          match added (id ()) principal fields file with
+                          | Error (name, fill) ->
+                              json (Protocol.archivist_error name).status
+                                (Protocol.archivist_error_body name fill)
+                          | Ok (stored, anew) ->
+                              Dynarray.add_last additions
+                                {
+                                  added_to = id ();
+                                  added_fields = fields;
+                                  added_file = file;
+                                  added_strays = strays;
+                                  added_by = principal;
+                                  added_under = key;
+                                  added_anew = anew;
+                                };
+                              if anew then
+                                put_beside ~content ~beside (id ()) stored file;
+                              json 200
+                                (`Assoc
+                                   [
+                                     ( "representation",
+                                       representation stored file );
+                                   ]))))
+              | "/resources/{id}/jsonld" -> (
+                  match Hashtbl.find_opt descriptions (id ()) with
+                  | None -> error 404 "Resource not found"
+                  | Some description ->
+                      answer
+                        {
+                          status = 200;
+                          headers =
                             [
-                              ( "content-range",
-                                Byte_range.of_part ~length first last );
-                            ]
-                            (String.sub bytes first (last - first + 1))
-                      | Not_satisfiable ->
-                          json 416
-                            ~headers:
-                              [ ("content-range", Byte_range.of_none ~length) ]
-                            (Byte_range.refusal ~length))))
-          | "/events/resources/{resourceId}" -> (
-              match
-                Option.bind (List.assoc_opt "fromSequence" request.query)
-                  (function
-                  | v :: _ -> int_of_string_opt v
-                  | [] -> None)
-              with
-              | Some from when from >= 1 -> (
-                  if mode.replay_delay > 0. then Run.sleep mode.replay_delay;
-                  if mode.replay_fails then error 500 "event read failed"
+                              ( "content-type",
+                                "application/ld+json; charset=utf-8" );
+                            ];
+                          body = Yojson.Safe.to_string description;
+                        })
+              | "/resources/{id}/annotations" -> (
+                  match
+                    Option.bind
+                      (Hashtbl.find_opt annotations (id ()))
+                      (fun held -> held ())
+                  with
+                  | None -> error 404 "Resource not found"
+                  | Some answered -> json 200 answered)
+              | "/resources/{id}/anchored-text" ->
+                  if mode.anchored_text_fails then
+                    error 500 "anchored-text read failed"
                   else
-                    match mode.replay_answer with
-                    | Some body -> json 200 body
-                    | None ->
-                        let stream =
-                          Option.value ~default:[]
-                            (Hashtbl.find_opt events (id ()))
-                        in
-                        let sequence event =
-                          match
-                            Protocol.at event [ "metadata"; "sequenceNumber" ]
-                          with
-                          | Some (`Int n) -> n
-                          | _ ->
-                              failwith "a stored event with no sequenceNumber"
-                        in
-                        let page =
-                          List.filteri
-                            (fun at _ -> at < events_per_answer)
-                            (List.filter (fun e -> sequence e >= from) stream)
-                        in
-                        json 200
-                          (`Assoc
-                             [
-                               ("events", `List page);
-                               ( "lastSequence",
-                                 `Int
-                                   (List.fold_left
-                                      (fun last e -> max last (sequence e))
-                                      0 stream) );
-                             ]))
-              | _ -> error 400 "integer fromSequence >= 1 is required")
-          | _ ->
-              Dynarray.add_last violations
-                (Printf.sprintf
-                   "the stand-in Archivist serves no %s %s, which the gateway \
-                    called"
-                   request.meth template);
-              Serve.Reply
-                (Serve.json_reply 500
-                   (`Assoc [ ("error", `String "not served by the stand-in") ]))
+                    json 200
+                      (match Hashtbl.find_opt anchored_texts (id ()) with
+                      | Some held -> held ()
+                      | None -> `Assoc [ ("kind", `String "unknown") ])
+              | "/resources/{id}/content" -> (
+                  match Hashtbl.find_opt resources (id ()) with
+                  | None ->
+                      error ~code:"resource" 404 ("Resource not found: " ^ id ())
+                  | Some display -> (
+                      match
+                        match List.assoc_opt "checksum" request.query with
+                        | None -> bytes_of display
+                        | Some values -> held (id ()) (String.concat "," values)
+                      with
+                      | None ->
+                          error ~code:"representation" 404
+                            ("Resource representation not found: " ^ id ())
+                      | Some (stored, bytes) -> (
+                          let length = String.length bytes in
+                          let served status headers body =
+                            let reply : Serve.reply =
+                              {
+                                status;
+                                headers =
+                                  ("content-type", stored.media_type)
+                                  :: ("accept-ranges", "bytes") :: headers;
+                                body;
+                              }
+                            in
+                            if Hashtbl.mem mode.answered_in_part (id ()) then
+                              Serve.Partly (reply, String.length body / 2)
+                            else
+                              match
+                                Hashtbl.find_opt mode.answered_slowly (id ())
+                              with
+                              | Some pause -> Slowly (reply, pause)
+                              | None -> answer reply
+                          in
+                          match Byte_range.asked ~length request.headers with
+                          | Whole -> served 200 [] bytes
+                          | Part (first, last) ->
+                              served 206
+                                [
+                                  ( "content-range",
+                                    Byte_range.of_part ~length first last );
+                                ]
+                                (String.sub bytes first (last - first + 1))
+                          | Not_satisfiable ->
+                              json 416
+                                ~headers:
+                                  [
+                                    ("content-range", Byte_range.of_none ~length);
+                                  ]
+                                (Byte_range.refusal ~length))))
+              | "/events/resources/{resourceId}" -> (
+                  match
+                    Option.bind (List.assoc_opt "fromSequence" request.query)
+                      (function
+                      | v :: _ -> int_of_string_opt v
+                      | [] -> None)
+                  with
+                  | Some from when from >= 1 -> (
+                      if mode.replay_delay > 0. then Run.sleep mode.replay_delay;
+                      if mode.replay_fails then error 500 "event read failed"
+                      else
+                        match mode.replay_answer with
+                        | Some body -> json 200 body
+                        | None ->
+                            let stream =
+                              Option.value ~default:[]
+                                (Hashtbl.find_opt events (id ()))
+                            in
+                            let sequence event =
+                              match
+                                Protocol.at event
+                                  [ "metadata"; "sequenceNumber" ]
+                              with
+                              | Some (`Int n) -> n
+                              | _ ->
+                                  failwith
+                                    "a stored event with no sequenceNumber"
+                            in
+                            let page =
+                              List.filteri
+                                (fun at _ -> at < events_per_answer)
+                                (List.filter
+                                   (fun e -> sequence e >= from)
+                                   stream)
+                            in
+                            json 200
+                              (`Assoc
+                                 [
+                                   ("events", `List page);
+                                   ( "lastSequence",
+                                     `Int
+                                       (List.fold_left
+                                          (fun last e -> max last (sequence e))
+                                          0 stream) );
+                                 ]))
+                  | _ -> error 400 "integer fromSequence >= 1 is required")
+              | _ ->
+                  Dynarray.add_last violations
+                    (Printf.sprintf
+                       "the stand-in Archivist serves no %s %s, which the \
+                        gateway called"
+                       request.meth template);
+                  Serve.Reply
+                    (Serve.json_reply 500
+                       (`Assoc
+                          [ ("error", `String "not served by the stand-in") ])))
         )
   in
   let server = Serve.start handler in
