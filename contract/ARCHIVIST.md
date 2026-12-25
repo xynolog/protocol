@@ -161,6 +161,10 @@ flushed too. Until then no read and no view holds any of them, none is published
 not answered. An upload's events are appended one at a time, each so
 ([The HTTP surface](#the-http-surface)).
 
+**The Archivist does the same wherever it runs.** It makes the operating system's ordinary flush call,
+and it waits for that and for nothing else. How much a power cut can still take depends on the storage
+under it: some says that bytes are on the disk before they are.
+
 - **A flush that fails ends the process,** with status 1, and the command is not answered. The system
   may have let go of what it could not put there, and a second flush would say that all is well.
 - **A write that fails,** as when the disk fills, refuses the command, and what it wrote is taken back.
@@ -924,6 +928,10 @@ implementation need not reproduce any of it.
   reads it from the log.
 - After a flush that failed, the system may still have in its memory what the disk refused. An Archivist
   started again then reads those events as recorded, and a restart of the machine may lose them.
+- On a Mac, a power cut may take events that were answered. The knowledge base is a folder of the Mac's,
+  shared into the Archivist's container, and a flush there is answered sooner than the Mac's drive can
+  have written: in 0.04 ms, where making the drive write took 3 ms, on the one Mac and the one container
+  runtime measured, Apple's `container`.
 
 **Views and projections**
 
