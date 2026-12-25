@@ -163,10 +163,17 @@ not answered. An upload's events are appended one at a time, each so
 
 **The Archivist does the same wherever it runs.** It makes the operating system's ordinary flush call,
 and it waits for that and for nothing else. How much a power cut can still take depends on the storage
-under it: some says that bytes are on the disk before they are.
+under it: some says that bytes are on the disk before they are, or without putting them there at all,
+and its answer is the same as any other's.
 
-- **A flush that fails ends the process,** with status 1, and the command is not answered. The system
-  may have let go of what it could not put there, and a second flush would say that all is well.
+- **Storage that cannot flush a directory stops nothing.** The system says that it cannot with an error
+  of its own, `EINVAL`. The Archivist then goes on, having flushed the file but not its name. A power
+  cut there may take a file made shortly before, with all that is in it: an upload, or the events of a
+  new stream. The Archivist logs this, with the directory, the first time that it meets it, which is
+  at each start ([Boot and shutdown](#boot-and-shutdown)).
+- **Any other flush of the log that fails ends the process,** with status 1, and the command is not
+  answered. The system may have let go of what it could not put there, and a second flush would say
+  that all is well.
 - **A write that fails,** as when the disk fills, refuses the command, and what it wrote is taken back.
   When that fails too and an event of the command is left whole, the process ends as for a flush.
 - **Appended together is not all or nothing.** An Archivist that stops before it has answered may
@@ -318,7 +325,8 @@ A **checksum** is the SHA-256 of the content's bytes, in lowercase hex.
 **Content is on the disk before the event that names it.** A stored or registered file is
 [flushed](#the-event-log) before that event is appended, and so is its name, with those of the
 directories on the way to it. A flush of content that fails refuses the upload or the command, as a
-write that fails does: nothing has been recorded of it.
+write that fails does: nothing has been recorded of it. A directory that the storage cannot flush
+refuses nothing.
 
 ### Staging
 
@@ -859,16 +867,16 @@ The Archivist boots in this order, and a failure at any step ends the process wi
    taken. A tree beside another knowledge base's issuer, account and gateway would otherwise have
    that knowledge base's commands written into its log.
 6. Ask staging whether it can work ([Staging](#staging)).
-7. **Flush the log, and rebuild the views from it.** What is found of the log is flushed first, since
-   the process before this one may have ended between a write and its flush. The views are rebuilt
-   unless `skipRebuild` is set. They are never flushed, so after a machine has stopped without warning
-   the ones found may be behind the log, and only a rebuild puts that right. To rebuild, replay the
-   vocabulary's stream and every principal's into the three projections, each begun empty; then, with
-   the storage-uri index begun empty, for every resource's stream, build the view from its events and
-   write it, and give the index an entry for the path of each of the view's representations. A stream that
-   fails is logged and skipped, and the rest are rebuilt. A directory of the log that is not a stream
-   is noted and passed over: step 3 has seen that it holds no event file. Then **reap:** delete every
-   view whose resource has no stream.
+7. **Flush the log, and rebuild the views from it.** What is found of the log is flushed first, with
+   its directories and the root, since the process before this one may have ended between a write and
+   its flush. The views are rebuilt unless `skipRebuild` is set. They are never flushed, so after a
+   machine has stopped without warning the ones found may be behind the log, and only a rebuild puts
+   that right. To rebuild, replay the vocabulary's stream and every principal's into the three
+   projections, each begun empty; then, with the storage-uri index begun empty, for every resource's
+   stream, build the view from its events and write it, and give the index an entry for the path of
+   each of the view's representations. A stream that fails is logged and skipped, and the rest are
+   rebuilt. A directory of the log that is not a stream is noted and passed over: step 3 has seen that
+   it holds no event file. Then **reap:** delete every view whose resource has no stream.
 8. **Seed the vocabulary:** for each default entity type the vocabulary's stream has not recorded,
    in the order [`definitions/tables/archivist/default_entity_types.ml`](../definitions/tables/archivist/default_entity_types.ml)
    lists them, add it, as the knowledge base itself (`did:web:<domain>`).
