@@ -814,7 +814,6 @@ let assemble (implementations : Implementations.t) =
                    ("vectors", vectors);
                    ( "chunking",
                      `Assoc [ ("chunkSize", `Int 512); ("overlap", `Int 64) ] );
-                   ("pdfsAtOnce", `Int 1);
                    ("cursorsPath", cursors);
                    ("port", `Int Services.smelter_port);
                  ]

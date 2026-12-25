@@ -26,7 +26,6 @@ let required =
     ("the embedding provider's kind", [ "embedding"; "type" ]);
     ("the embedding provider's model", [ "embedding"; "model" ]);
     ("the embedding provider's address", [ "embedding"; "baseUrl" ]);
-    ("how many PDFs it works on at once", [ "pdfsAtOnce" ]);
   ]
 
 let health_of_itself (w : W.t) =

@@ -59,8 +59,8 @@ variable that holds its key, for a provider that takes one); the vector index
 ([`VectorsConfig`](../definitions/schemas/vectors/vectors_config.ml): its
 kind, and what that kind needs to be reached, with the name of the variable
 that holds the token the Smelter presents to it); the two numbers a text is cut
-by, a chunk's size and how far one chunk overlaps the next; how many PDFs it
-works on at once; the file it keeps its cursors in
+by, a chunk's size and how far one chunk overlaps the next; the file it keeps
+its cursors in
 ([`CursorsPath`](../definitions/schemas/components/schemas/cursors_path.ml): a file
 of its own disk, never of the knowledge base); the port its health answers
 on; and how it logs.
@@ -76,9 +76,8 @@ and anyone else to the same schema.
   there. *Held by `smelter/tests/boot.rs` and `images/packages/rust/core/tests/read.rs`.*
 - **Without the gateway's URL, the issuer, the Archivist's address, the
   vector database's host or the variable its token is in, the embedding
-  provider's kind, model or address, how many PDFs it works on at once, or
-  the file of its cursors, it refuses to start,** and names the member that
-  is missing. *Held by `images/packages/rust/core/tests/read.rs` and `smelter/boot`.*
+  provider's kind, model or address, or the file of its cursors, it refuses to
+  start,** and names the member that is missing. *Held by `images/packages/rust/core/tests/read.rs` and `smelter/boot`.*
 - **An index that lives in one process's memory is refused.** Nothing else
   could search it. *Held by `smelter/tests/boot.rs`.*
 - **Its service account is `XYNOLOG_OIDC_CLIENT_ID` and
@@ -299,20 +298,6 @@ anchored text, whatever other representations the resource holds.
   event changed. Taking out an annotation's point takes its turn among the
   events of the resource the point says the annotation is on.
   *Held by `smelter/follow/tests/properties.rs` and `smelter/follow/tests/smelter.rs`.*
-- **No more PDFs are worked on at once than its document states**
-  (`pdfsAtOnce`), whatever asks for them: an event or the work a start plans.
-  A PDF's turn lasts from reading its bytes to writing its points. One whose
-  anchored text is there already takes no turn, since its bytes are not read.
-  Deriving a scanned document's text holds a page's pixels and an OCR process,
-  so how many fit at once is a matter of the memory a Smelter is given: the
-  launcher writes the number its knowledge base's environment states, and
-  otherwise one for each 2 GB of the Smelter's container, and one however
-  little it has. A PDF that waits for its turn holds none of its bytes:
-  whether a resource is a PDF is asked of its description, and its bytes are
-  read when the turn comes. Bytes that turn out to be a PDF's where the
-  description said otherwise are let go of, and read again in a turn. Every
-  other resource is indexed beside them.
-  *Held by `smelter/follow/tests/smelter.rs`, and by `cli/internal/launcher/smelterdoc_test.go` for what the launcher writes.*
 
 ## What it decides
 
@@ -320,7 +305,7 @@ For each resource it is asked to index, a Smelter decides one of two things
 and says so.
 
 - **It signals every decision on `smelt:settled`:** the resource, the
-  checksum of the bytes it read, and `indexed` or `skipped`. A reader waits
+  checksum of the bytes it has, and `indexed` or `skipped`. A reader waits
   on that signal to know the Smelter has done with bytes it just saw
   recorded.
   *Held by `smelter/follow/tests/smelter.rs`, `smelter/follow/tests/properties.rs`, `smelter/index` and `smelter/pdf`.*
@@ -597,8 +582,7 @@ in prose.
   in no stated order.
   *Held by `smelter/follow/tests/reconcile_cases.rs` and `smelter/reconcile`.*
 - **The work is done at most eight items at a time,** each in its turn among
-  its resource's events ([Order](#order)), and no more PDFs among them than
-  its document states. *Held by `smelter/follow/tests/smelter.rs`.*
+  its resource's events ([Order](#order)). *Held by `smelter/follow/tests/smelter.rs`.*
 - **Work planned for a resource that an event has arrived for since the
   reconcile began to read is looked at again when its turn comes.** It asks
   the Archivist what the record holds then, and does what that wants. A

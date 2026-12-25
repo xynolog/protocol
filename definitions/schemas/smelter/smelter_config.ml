@@ -43,15 +43,6 @@ let v =
            ("embedding", Author.schema ~ref_:(Author.ref Embedding_config.v) ());
            ("vectors", Author.schema ~ref_:(Author.ref Vectors_config.v) ());
            ("chunking", Author.schema ~ref_:(Author.ref Smelter_chunking.v) ());
-           ( "pdfsAtOnce",
-             Author.schema
-               ~description:
-                 "How many PDFs the Smelter works on at once. Each one under \
-                  way holds its bytes, a page of a scan in pixels beside the \
-                  OCR process reading it, and its text and vectors, so whoever \
-                  starts a Smelter sizes this with the memory it gives it. \
-                  Every other resource is indexed beside them."
-               ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991. () );
            ("cursorsPath", Author.schema ~ref_:(Author.ref Cursors_path.v) ());
            ( "port",
              Author.schema
@@ -69,7 +60,6 @@ let v =
            "embedding";
            "vectors";
            "chunking";
-           "pdfsAtOnce";
            "cursorsPath";
            "port";
            "logLevel";

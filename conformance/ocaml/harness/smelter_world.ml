@@ -591,7 +591,6 @@ let create (implementations : Implementations.t) =
               ("baseUrl", `String provider.origin);
             ] );
         ("chunking", `Assoc [ ("chunkSize", `Int 512); ("overlap", `Int 64) ]);
-        ("pdfsAtOnce", `Int 1);
         ("port", `Int Services.smelter_port);
         ("logLevel", `String "info");
         ("logFormat", `String "simple");
