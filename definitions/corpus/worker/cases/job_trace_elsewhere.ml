@@ -166,8 +166,6 @@ let v =
                        ( "global",
                          `List
                            [
-                             `String "browse:annotation-failed";
-                             `String "browse:annotation-result";
                              `String "job:cancel-requested";
                              `String "job:claim-failed";
                              `String "job:claimed";
@@ -459,7 +457,6 @@ let v =
                              ( "result",
                                `Assoc
                                  [ ("found", `Int 2); ("persisted", `Int 2) ] );
-                             ("durability", `String "acknowledged");
                            ] );
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                      ]);

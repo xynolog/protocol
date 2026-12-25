@@ -1069,11 +1069,8 @@ let complete_created ?extra job motivation count =
        ~members:[ ("count", `Int count); ("motivation", str motivation) ]
        "complete-created")
 
-(* The completion of a mark job of [result] whose commits the record
-   acknowledged. *)
-let completed job result =
-  identified job
-    [ ("result", `Assoc result); ("durability", str "acknowledged") ]
+(* The completion of a mark job of [result]. *)
+let completed job result = identified job [ ("result", `Assoc result) ]
 
 (* What a linking job of the entity types [types] echoes of what it was
    asked with, on every report. *)
@@ -1233,7 +1230,6 @@ let generated ?(cited = 0) ?(dropped = 0) (job : W.job)
             ("citations", `Int cited);
             ("citationsDropped", `Int dropped);
           ] );
-      ("durability", str "acknowledged");
     ]
 
 (* ── What a worker says ─────────────────────────────────────────────── *)

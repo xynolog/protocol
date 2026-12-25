@@ -44,7 +44,6 @@ let completion_of ?(errors = []) n job ~found ~persisted =
       ( "result",
         `Assoc
           ([ ("found", `Int found); ("persisted", `Int persisted) ] @ errors) );
-      ("durability", str "acknowledged");
     ]
 
 let expect_start served n job =

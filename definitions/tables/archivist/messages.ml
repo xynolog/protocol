@@ -198,7 +198,8 @@ let v =
             name = "not-sent";
             situation =
               "Any other reply that cannot be sent, once the transport gives \
-               up: `{why}` is why, which varies.";
+               up, but a `mark:commit-ok`, which is logged and not answered \
+               (ARCHIVIST.md § Commands): `{why}` is why, which varies.";
             message = "The answer could not be sent: {why}";
           };
         ];

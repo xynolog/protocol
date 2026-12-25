@@ -169,11 +169,8 @@ let finds_nothing (w : W.t) =
     (`List [ checkpoint job ~found:0 ~emitted:0 ~errors:0 ])
     (`List (W.payloads served "job:checkpoint"));
   expect_progress served job (reports job ~count:0);
-  (* A job that committed nothing says nothing of how its commits were
-     established. *)
   Check.equal "its completion"
-    (identified job
-       [ ("result", `Assoc [ ("found", `Int 0); ("persisted", `Int 0) ]) ])
+    (completed job [ ("found", `Int 0); ("persisted", `Int 0) ])
     completion
 
 let instructed (w : W.t) =

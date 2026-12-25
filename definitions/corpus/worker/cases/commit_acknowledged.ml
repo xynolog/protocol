@@ -6,9 +6,9 @@ let v =
     {
       about =
         "a held job commits a batch, citing itself, and the commit is \
-         established when the record acknowledges it and not before; the job's \
-         completion says its commits were acknowledged; and what the worker \
-         says it used is sent with the start, the batch and the completion";
+         established when the record acknowledges it and not before; and what \
+         the worker says it used is sent with the start, the batch and the \
+         completion";
       source = "contract/WORKER-CONTRACT.md § Committing annotations";
       planes = None;
       tier = None;
@@ -173,8 +173,6 @@ let v =
                        ( "global",
                          `List
                            [
-                             `String "browse:annotation-failed";
-                             `String "browse:annotation-result";
                              `String "job:cancel-requested";
                              `String "job:claim-failed";
                              `String "job:claimed";
@@ -421,7 +419,6 @@ let v =
                              ( "result",
                                `Assoc
                                  [ ("found", `Int 2); ("persisted", `Int 2) ] );
-                             ("durability", `String "acknowledged");
                            ] );
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                      ]);

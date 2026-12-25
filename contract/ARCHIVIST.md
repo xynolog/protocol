@@ -397,7 +397,10 @@ gateway's [API](../definitions/gateway/paths/emit_on_bus.ml), is not sent: the o
 is answered at once, with `{message}`, `The answer could not be sent: it is <n> bytes, and a bus
 message may be <maxBodyBytes>`. Any other reply that cannot be sent, as one within that size whose
 frame is not, is answered there once the transport gives up, with `The answer could not be sent: `
-and why. A failure that cannot be sent is logged.
+and why. **A `mark:commit-ok` that the transport gives up on is not:** it is logged, and nothing is
+answered. The batch is recorded, and its failure channel would say that it was refused. Whoever is
+not answered sends the batch again ([WORKER-CONTRACT A5](WORKER-CONTRACT.md#committing-annotations)).
+A failure that cannot be sent is logged.
 
 | Command | Reply | On failure | Appends |
 |---|---|---|---|
@@ -535,6 +538,14 @@ skipped, so a batch sent twice records once. A sender holding the worker role mu
 `mark:commit refused: a worker-role emitter must cite the job it fulfils in \`jobId\``. The reply's
 `persisted` and `annotationIds` are the batch as sent, whether or not each was new.
 
+**What is deleted while a job runs stays deleted.** A commit that cites a job also skips an annotation
+that the resource held until it was removed, after the job was first assigned or, on a resource the job
+made, at any time. A removal of what the resource does not hold removes nothing. The job's worker may
+send a batch again ([WORKER-CONTRACT A5](WORKER-CONTRACT.md#committing-annotations)), and a retry,
+which is assigned again, may make the same annotations: neither brings back what somebody has deleted
+since. A job first assigned after the removal records the annotation, and so does a commit that cites
+no job.
+
 **`mark:delete`** and **`mark:update-body`** record the removal or the body operations as sent.
 
 **`bind:update-body`** is `mark:update-body` with a reply: `bind:body-updated` once the event is
@@ -561,9 +572,11 @@ among them, is dropped, as one with no `_userId` is.
 **`job:start`**, **`job:assign`**, **`job:complete`**, **`job:fail`** and **`job:conclude`** record
 the lifecycle of a job in the stream of the resource it runs on. Payloads: `job:started` `{jobId,
 jobType, annotationId?}`; `job:assigned` `{jobId, jobType, resourceId, holder, requester}`;
-`job:completed` `{jobId, jobType, annotationId?, result, attempt?, durability?}`; `job:failed`
-`{jobId, jobType, annotationId?, error, attempt?, failureClass?, willRetry?, durability?}`;
-`job:cancelled` `{jobId, jobType, requester, cancelledBy?}`.
+`job:completed` `{jobId, jobType, annotationId?, result, attempt?}`; `job:failed` `{jobId, jobType,
+annotationId?, error, attempt?, failureClass?, willRetry?}`; `job:cancelled` `{jobId, jobType,
+requester, cancelledBy?}`. A member the command's schema does not name is read past and not recorded,
+`durability` too, which workers of earlier releases send with `job:complete` and `job:fail`. An event
+that was recorded with it is served as it was recorded.
 
 **`job:conclude`** is the dispatcher's, for an end no worker's frame states
 ([JOBS.md](JOBS.md#jobconclude)). One whose `outcome` is `cancelled` is recorded as `job:cancelled`,

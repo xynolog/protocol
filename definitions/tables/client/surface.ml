@@ -8402,12 +8402,7 @@ let v =
                     member = "jobCommitChannels";
                     named = None;
                     names =
-                      Some
-                        {
-                          replies_of =
-                            [ "mark:commit"; "browse:annotation-requested" ];
-                          channels = [];
-                        };
+                      Some { replies_of = [ "mark:commit" ]; channels = [] };
                     value = None;
                   };
                 Function { member = "willRetryAfter"; named = None };

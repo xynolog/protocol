@@ -160,8 +160,9 @@ case does not wait out ten seconds or fifteen minutes. A worker case may name
 only the rows a worker reads: a row of the transport's record (`record`
 `transport`, such as `reconnectMs`, `lazyRemoveMs` and `lingerMs`) and a
 member of `ClaimOptions` (`jobClaimTimeoutMs`, `heldJobStallMs`,
-`heldJobStallCheckMs` and `markCommitTimeoutMs`). The compiler refuses a case
-that names another, and a driver applies every one a case names.
+`heldJobStallCheckMs`, `markCommitTimeoutMs` and `markCommitAgainMs`). The
+compiler refuses a case that names another, and a driver applies every one a
+case names.
 
 ## Steps a worker case adds
 
@@ -200,11 +201,13 @@ that is quiet has told the suite nothing the case has not read.
 | `vitals` | V1 |
 | `stall` | L2, V2 |
 | `stop-while-held` | L8, L9 |
-| `commit-acknowledged` | L9, A1, A4, A6 |
-| `commit-empty` | A4, A6 |
-| `commit-ack-lost` | A5, A6 |
-| `commit-probe-refused`, `commit-probe-any-refusal`, `commit-probe-unreachable`, `commit-probe-peer-unavailable` | A5, A6 |
-| `commit-refused` | A5, A6 |
+| `commit-stopped`, `commit-cancel-requested` | L10 |
+| `commit-acknowledged` | L9, A1, A4 |
+| `commit-empty` | A4 |
+| `commit-ack-lost`, `commit-ack-unreadable`, `commit-ack-unreadable-twice`, `commit-never-acknowledged` | A5 |
+| `commit-peer-unavailable` | A5, T1 |
+| `commit-gateway-unavailable`, `commit-given-up`, `commit-time-spent` | A5 |
+| `commit-refused`, `commit-refused-at-last`, `commit-forbidden` | A5 |
 | `job-trace`, `job-trace-traceless`, `job-trace-untraced`, `job-trace-dropped`, `job-trace-elsewhere` | T1 |
 
 Nothing holds the two to each other: that every case is named by a rule of
@@ -216,7 +219,9 @@ held by it, is kept by hand.
 | Rule | Why no case holds it |
 |---|---|
 | A2, A3, an annotation's `id` | The suite plays the record, so it cannot show what the record does with an `id`, or with none: that is held by the [Archivist suite](../ocaml/archivist/README.md). And no driver builds an annotation: a case hands it one already made. |
-| T1, for the question an unacknowledged commit asks | `browse:annotation-requested` names no job, so the suite cannot tell whose message it is, or hold the trace it is sent in to the job's. Each SDK's own tests hold it. |
+| L10, that the settle or the stop itself ends the commit | `close` closes the stream once the worker has stopped, and that ends a commit that waits, whatever the worker did, so the case shows only that the stop does not wait for it. An SDK may keep its caller from settling a job in the middle of a call of its own, as Rust's borrow of the held job does. Each SDK's own tests hold the rest. |
+| A5, that a commit is sent again after `rate-limited` | The emit makes its own attempts at a 429 first, over seconds, so the case would be slow. The [`follow` rule's cases](../../definitions/tables/retry/cases.ml) hold that the code is one of them. |
+| A5, that the batch is the one the commit was called with | A driver is handed a batch and changes nothing of it. Each SDK whose caller can change its list holds it in its own tests. |
 
 **For TypeScript, `handover` cannot fail by a fault in the worker.** Its
 transport reports no change of state when a stream hands over, so a worker is
