@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 414
+let classified_on_the_model = 421
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -345,6 +345,29 @@ let shape_case index change =
           {
             t.client_shape_cases with
             cases = nth index change t.client_shape_cases.cases;
+          };
+      })
+
+let read_fragment index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        annotations_media_fragment_cases =
+          {
+            t.annotations_media_fragment_cases with
+            read = nth index change t.annotations_media_fragment_cases.read;
+          };
+      })
+
+let written_fragment index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        annotations_media_fragment_cases =
+          {
+            t.annotations_media_fragment_cases with
+            written =
+              nth index change t.annotations_media_fragment_cases.written;
           };
       })
 
@@ -1897,6 +1920,42 @@ let () =
       | Shape_accepted c -> Shape_accepted { c with schema = "Nowhere" }
       | Shape_refused _ -> failwith "the first shape case is refused"))
     "/cases/0/schema: Nowhere names no schema file";
+  refuses ~why:"has a span of a recording end otherwise than its value"
+    "annotations/media-fragment-cases.json"
+    (read_fragment 0 (fun c ->
+         { c with found = Some { start = 10.; end_ = Some 21.; region = None } }))
+    "/read/0: is 10 to 20 by Media Fragments URI 1.0, where the case says 10 \
+     to 21";
+  refuses ~why:"has a moment of a recording found"
+    "annotations/media-fragment-cases.json"
+    (read_fragment 0 (fun c -> { c with fragment = "t=10,10" }))
+    "/read/0: is nothing by Media Fragments URI 1.0, where the case says 10 to \
+     20";
+  refuses ~why:"has the first of two spans of a recording count"
+    "annotations/media-fragment-cases.json"
+    (read_fragment 0 (fun c -> { c with fragment = "t=10,20&t=1,2" }))
+    "/read/0: is 1 to 2 by Media Fragments URI 1.0, where the case says 10 to \
+     20";
+  refuses ~why:"has a rectangle of a video's picture unread"
+    "annotations/media-fragment-cases.json"
+    (read_fragment 0 (fun c -> { c with fragment = "t=10,20&xywh=1,2,3,4" }))
+    "/read/0: is 10 to 20 in 1,2,3,4 pixels by Media Fragments URI 1.0, where \
+     the case says 10 to 20";
+  refuses ~why:"has a span written with a zero at a fraction's end"
+    "annotations/media-fragment-cases.json"
+    (written_fragment 2 (fun c -> { c with fragment = Some "t=12.50,17" }))
+    "/written/2: is t=12.5,17 by the table's comment, where the case says \
+     t=12.50,17";
+  refuses ~why:"has half a millisecond go down"
+    "annotations/media-fragment-cases.json"
+    (written_fragment 7 (fun c -> { c with fragment = Some "t=0.062,0.187" }))
+    "/written/7: is t=0.063,0.188 by the table's comment, where the case says \
+     t=0.062,0.187";
+  refuses ~why:"has a moment written as a span"
+    "annotations/media-fragment-cases.json"
+    (written_fragment 10 (fun c -> { c with fragment = Some "t=10,10" }))
+    "/written/10: is nothing by the table's comment, where the case says \
+     t=10,10";
   refuses ~why:"names a schema by its path"
     "components/schemas/JobCancelRequest.json"
     (schema "components/schemas/JobCancelRequest.json"
@@ -5406,11 +5465,11 @@ let () =
      provider, model, failure or log row nothing states, that says twice or \
      not at all what came of it, whose askings its waits do not part, that \
      states a date and not which, whose most wait is less than its least, or \
-     that is counted as no generation is, a shape case its schema disagrees \
-     with, a server URL its variables disagree with, a malformed or ambiguous \
-     path, a path parameter undeclared or unnamed, a parameter or an \
-     operationId twice, a response keyed by no status, an operation without \
-     the 2xx or the 4xx it owes, a timing overridden where nothing is or where \
-     another is, an integer with no maximum or one past 2^53 - 1, or a \
-     protocol fact left to the code; and it reads each value as the type its \
-     schema states"
+     that is counted as no generation is, a span of a recording read or \
+     written otherwise than its rule, a shape case its schema disagrees with, \
+     a server URL its variables disagree with, a malformed or ambiguous path, \
+     a path parameter undeclared or unnamed, a parameter or an operationId \
+     twice, a response keyed by no status, an operation without the 2xx or the \
+     4xx it owes, a timing overridden where nothing is or where another is, an \
+     integer with no maximum or one past 2^53 - 1, or a protocol fact left to \
+     the code; and it reads each value as the type its schema states"
