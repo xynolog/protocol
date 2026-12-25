@@ -795,10 +795,12 @@ The Archivist boots in this order, and a failure at any step ends the process wi
    file**: one [named as a stream's files are](#the-event-log), anywhere under `.xynolog/`, in a
    directory that is no stream's. A resource's stream is in the directory of its id, under the id's
    shard, and a principal's in that of the DID its first event has as its `userId`. Such events would
-   be in no view and in no read, and nothing else would say so. Nothing has been written, no one has
-   been asked anything, and `skipRebuild` changes none of it. Each refusal of the Archivist's own
-   here, and at steps 5 and 6, is written in the boot-refusals table's line, in the words
-   `definitions/tables/archivist/messages.ml` states under `boot`.
+   be in no view and in no read, and nothing else would say so. That holds of a kind of stream this
+   Archivist does not know, too. Outside `.xynolog/` a file may have any name: nothing is looked for
+   there. Nothing has been written, no one has been asked anything, and `skipRebuild` changes none of
+   it. Each refusal of the Archivist's own here, and at steps 5 and 6, is written in the
+   boot-refusals table's line, in the words `definitions/tables/archivist/messages.ml` states under
+   `boot`.
 4. Sign in: its own account's token at the issuer, which is its bearer on the bus; the gateway
    names it by that account, as an agent, and answers its DID at `GET /api/users/me`. The token is
    renewed before it expires. It signs in once, and gives up when the gateway does not answer,

@@ -274,12 +274,20 @@ let misplaced_events (w : A.t) =
   refuses ~skip_rebuild:true ~number:1 first;
   refuses ~skip_rebuild:false ~number:2 first
 
+(* Files that are no misplaced events: in `.xynolog/`, by their names, and
+   outside it, whatever their names. *)
 let other_files (w : A.t) =
   ignore
     (with_state w (fun root change ->
          List.iter
-           (fun file -> A.write_file (root // ".xynolog" // file) "kept\n")
-           [ "notes.jsonl"; "events/README.md"; "logs/events.jsonl" ];
+           (fun file -> A.write_file (root // file) "kept\n")
+           [
+             ".xynolog/notes.jsonl";
+             ".xynolog/events/README.md";
+             ".xynolog/logs/events.jsonl";
+             A.event_file_name 1;
+             "exports/" ^ A.event_file_name 1;
+           ];
          let second = Archivist.start (launch ~change w) in
          ignore (Archivist.stop second : int option))
       : (string * string) list)
@@ -362,7 +370,9 @@ let tests implementations =
           "refuses a tree that holds events where no stream is, naming the \
            file, before it asks anything or writes anything"
           misplaced_events;
-        case "starts on a tree that keeps other files under `.xynolog/`"
+        case
+          "starts on a tree that keeps other files under `.xynolog/`, and \
+           files named as the event log's are outside it"
           other_files;
         case
           "refuses a gateway that serves another knowledge base than its tree, \
