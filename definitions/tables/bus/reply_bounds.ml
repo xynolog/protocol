@@ -31,6 +31,8 @@ let v =
                        maximum";
                   } );
             ] );
+          ( "browse:conversations-requested",
+            [ ("response.conversations", By { by = "limit" }) ] );
           ( "browse:annotation-history-requested",
             [
               ( "response.events",

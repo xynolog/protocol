@@ -56,3 +56,24 @@ let text_member name (reply : Call.reply) =
   | _ ->
       failwith
         (Printf.sprintf "the reply holds no %s: %s" name (Call.shown reply.text))
+
+let required_header name (reply : Call.reply) =
+  match Http.Header.get reply.headers name with
+  | Some value -> value
+  | None ->
+      failwith
+        (Printf.sprintf "the reply carries no %s: %d %s" name reply.status
+           (Call.shown reply.text))
+
+(* A refusal's error. *)
+let error_of (reply : Call.reply) = text_member "error" reply
+
+(* Run [body] with the stand-in's mode changed by [set], and set back by
+   [reset] after, however it ends. *)
+let with_mode ~set ~reset body =
+  set ();
+  Fun.protect ~finally:reset body
+
+(* Who the gateway called the Archivist as. *)
+let azp (call : Archivist_standin.call) =
+  Option.bind call.claims (fun jwt -> Jose.Jwt.get_string_claim jwt "azp")

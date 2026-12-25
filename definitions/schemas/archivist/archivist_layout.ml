@@ -114,8 +114,97 @@ let v =
                          ]
                        ~required:[ "name"; "tree"; "path" ]
                        ~additional_properties:(Boolean_schema false) () );
+                   ( "conversation",
+                     Author.schema
+                       ~description:
+                         "A conversation's stream. Its directory also holds \
+                          the files of the conversation's messages, each named \
+                          by its resource's id, which is no event file's name."
+                       ~type_:[ Object ]
+                       ~properties:
+                         [
+                           ( "name",
+                             Author.schema
+                               ~description:
+                                 "The stream's name, as a resource's is."
+                               ~type_:[ String ]
+                               ~pattern:"^[^{}/]+/\\{conversationId\\}$" () );
+                           ( "tree",
+                             Author.schema
+                               ~ref_:
+                                 (Author.local
+                                    "/properties/streams/properties/resource/properties/tree")
+                               () );
+                           ( "path",
+                             Author.schema
+                               ~description:
+                                 "Its path in its tree, `/`-separated."
+                               ~type_:[ String ]
+                               ~pattern:
+                                 "^[^{}]*\\{shard\\}/\\{conversationId\\}$"
+                               () );
+                         ]
+                       ~required:[ "name"; "tree"; "path" ]
+                       ~additional_properties:(Boolean_schema false) () );
                  ]
-               ~required:[ "resource"; "vocabulary"; "principal" ]
+               ~required:
+                 [ "resource"; "vocabulary"; "principal"; "conversation" ]
+               ~additional_properties:(Boolean_schema false) () );
+           ( "chosenFiles",
+             Author.schema
+               ~description:
+                 "Where the file of a resource is, when the Archivist chooses \
+                  its place and no sender names one."
+               ~type_:[ Object ]
+               ~properties:
+                 [
+                   ( "message",
+                     Author.schema ~description:"A message of a conversation."
+                       ~type_:[ Object ]
+                       ~properties:
+                         [
+                           ( "tree",
+                             Author.schema
+                               ~ref_:
+                                 (Author.local
+                                    "/properties/streams/properties/resource/properties/tree")
+                               () );
+                           ( "path",
+                             Author.schema
+                               ~description:
+                                 "Its path in its tree, `/`-separated."
+                               ~type_:[ String ]
+                               ~pattern:
+                                 "^[^{}]*\\{shard\\}/\\{conversationId\\}/\\{resourceId\\}$"
+                               () );
+                         ]
+                       ~required:[ "tree"; "path" ]
+                       ~additional_properties:(Boolean_schema false) () );
+                   ( "givenText",
+                     Author.schema
+                       ~description:
+                         "A text given to a model: its instructions, or its \
+                          tool definitions."
+                       ~type_:[ Object ]
+                       ~properties:
+                         [
+                           ( "tree",
+                             Author.schema
+                               ~ref_:
+                                 (Author.local
+                                    "/properties/streams/properties/resource/properties/tree")
+                               () );
+                           ( "path",
+                             Author.schema
+                               ~description:
+                                 "Its path in its tree, `/`-separated."
+                               ~type_:[ String ]
+                               ~pattern:"^[^{}]*/\\{contentChecksum\\}$" () );
+                         ]
+                       ~required:[ "tree"; "path" ]
+                       ~additional_properties:(Boolean_schema false) () );
+                 ]
+               ~required:[ "message"; "givenText" ]
                ~additional_properties:(Boolean_schema false) () );
            ( "eventFile",
              Author.schema ~description:"The files of a stream."
@@ -300,6 +389,7 @@ let v =
          [
            "$comment";
            "streams";
+           "chosenFiles";
            "eventFile";
            "storedEvent";
            "view";

@@ -168,6 +168,14 @@ let v =
                ~description:
                  "Application-specific: Whether this resource is a draft"
                ~type_:[ Boolean ] () );
+           ( "madeAs",
+             Author.schema ~ref_:(Author.ref Made_as.v)
+               ~description:
+                 "What the resource was made as, when it was made for a \
+                  conversation, as its `yield:created` records it. Absent for \
+                  any other: a clone of a message is a document of its own, \
+                  and a document a turn points to stays one."
+               () );
            ( "sourceAnnotationId",
              Author.schema
                ~ref_:(Author.ref Annotation_id.v)

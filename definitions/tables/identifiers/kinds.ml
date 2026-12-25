@@ -29,6 +29,7 @@ let v =
                 "wasDerivedFrom";
                 "excludeResourceId";
                 "resourceIds";
+                "givenResourceIds";
               ];
             accepts =
               [
@@ -509,6 +510,172 @@ let v =
                   why = "`%` begins two hexadecimal digits";
                 };
                 { id = "did:web:a%2"; why = "two, and not one" };
+              ];
+          };
+          {
+            schema = "ConversationId";
+            properties = [ "conversationId"; "conversationIds" ];
+            accepts =
+              [
+                {
+                  id = "0b7c4a52-9d1e-4f63-8a57-2f1f0c6f7e3d";
+                  why = "a UUID is one";
+                };
+                {
+                  id = "_c-1";
+                  why = "whoever begins a conversation chooses its id";
+                };
+                {
+                  id =
+                    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+                  why = "128 characters";
+                };
+              ];
+            refuses =
+              [
+                { id = ""; why = "an id names something" };
+                {
+                  id = "..";
+                  why =
+                    "a conversation is a folder named by its id, and this \
+                     names the one above";
+                };
+                { id = "a.json"; why = "no `.` at all" };
+                { id = "a/b"; why = "an id is one segment of a path" };
+                { id = "a b"; why = "no whitespace" };
+                { id = "abc\n"; why = "a line end is whitespace too" };
+                { id = "a%2Fb"; why = "nothing already encoded" };
+                { id = "naïve"; why = "ASCII only: one spelling" };
+                {
+                  id =
+                    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+                  why = "129 characters";
+                };
+              ];
+          };
+          {
+            schema = "TurnId";
+            properties =
+              [
+                "turnId";
+                "priorTurnId";
+                "answersTurnId";
+                "shownFromTurnId";
+                "callsShownFromTurnId";
+              ];
+            accepts =
+              [
+                {
+                  id = "0b7c4a52-9d1e-4f63-8a57-2f1f0c6f7e3d";
+                  why = "a UUID is one";
+                };
+                {
+                  id = "1";
+                  why =
+                    "a turn's id is its own within its conversation, so a \
+                     number will do";
+                };
+                {
+                  id =
+                    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+                  why = "128 characters";
+                };
+              ];
+            refuses =
+              [
+                { id = ""; why = "an id names something" };
+                {
+                  id = "..";
+                  why =
+                    "an id is one segment of a path, and this one is a step up";
+                };
+                { id = "a.json"; why = "no `.` at all" };
+                { id = "a/b"; why = "an id is one segment of a path" };
+                { id = "a b"; why = "no whitespace" };
+                { id = "abc\n"; why = "a line end is whitespace too" };
+                { id = "a%2Fb"; why = "nothing already encoded" };
+                { id = "naïve"; why = "ASCII only: one spelling" };
+                {
+                  id =
+                    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+                  why = "129 characters";
+                };
+              ];
+          };
+          {
+            schema = "RunId";
+            properties = [ "runId" ];
+            accepts =
+              [
+                {
+                  id = "0b7c4a52-9d1e-4f63-8a57-2f1f0c6f7e3d";
+                  why = "a UUID is one";
+                };
+                {
+                  id = "run_1";
+                  why = "a run's id is its own within its conversation";
+                };
+                {
+                  id =
+                    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+                  why = "128 characters";
+                };
+              ];
+            refuses =
+              [
+                { id = ""; why = "an id names something" };
+                {
+                  id = "..";
+                  why =
+                    "an id is one segment of a path, and this one is a step up";
+                };
+                { id = "a.json"; why = "no `.` at all" };
+                { id = "a/b"; why = "an id is one segment of a path" };
+                { id = "a b"; why = "no whitespace" };
+                { id = "abc\n"; why = "a line end is whitespace too" };
+                { id = "a%2Fb"; why = "nothing already encoded" };
+                { id = "naïve"; why = "ASCII only: one spelling" };
+                {
+                  id =
+                    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+                  why = "129 characters";
+                };
+              ];
+          };
+          {
+            schema = "CallId";
+            properties = [ "callId" ];
+            accepts =
+              [
+                {
+                  id = "0b7c4a52-9d1e-4f63-8a57-2f1f0c6f7e3d";
+                  why = "a UUID is one";
+                };
+                {
+                  id = "toolu_01A09q90qw90lq917835lq9";
+                  why = "a model's own id for a call, where it is of this form";
+                };
+                {
+                  id =
+                    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+                  why = "128 characters";
+                };
+              ];
+            refuses =
+              [
+                { id = ""; why = "an id names something" };
+                { id = ".."; why = "no `.`, however many" };
+                { id = "a.json"; why = "no `.` at all" };
+                { id = "a/b"; why = "an id is one segment of a path" };
+                { id = "a b"; why = "no whitespace" };
+                { id = "abc\n"; why = "a line end is whitespace too" };
+                { id = "a%2Fb"; why = "nothing already encoded" };
+                { id = "naïve"; why = "ASCII only: one spelling" };
+                {
+                  id =
+                    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+                  why = "129 characters";
+                };
               ];
           };
         ];

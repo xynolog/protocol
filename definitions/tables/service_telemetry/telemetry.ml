@@ -201,6 +201,21 @@ let v =
               ];
           };
           {
+            name = "archivist.conversations.get";
+            services = [ Gateway ];
+            kind = Client;
+            when_ = Traffic;
+            meaning = "A conversation, or a run of one, asked of the Archivist.";
+            attributes =
+              [
+                {
+                  key = "peer.service";
+                  only = None;
+                  values = Some [ String "archivist" ];
+                };
+              ];
+          };
+          {
             name = "archivist.content.get";
             services = [ Gateway ];
             kind = Client;

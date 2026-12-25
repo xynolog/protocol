@@ -299,6 +299,7 @@ let v =
                                               String_literal "resource";
                                               String_literal "vocabulary";
                                               String_literal "principal";
+                                              String_literal "conversation";
                                             ]
                                           () );
                                       ( "namedBy",

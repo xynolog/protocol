@@ -52,9 +52,6 @@ let last_call (w : World.t) matches =
   | Some call -> call
   | None -> failwith "the gateway made no such call of the Archivist"
 
-let azp (call : Archivist_standin.call) =
-  Option.bind call.claims (fun jwt -> Jose.Jwt.get_string_claim jwt "azp")
-
 let checksum bytes = Digestif.SHA256.(to_hex (digest_string bytes))
 
 let last_upload (w : World.t) =
@@ -242,14 +239,6 @@ let pipe_verbatim { world = w; _ } =
             c.path = Printf.sprintf "/resources/%s/content" id))
     = Some World.gateway_client)
 
-let required_header name (reply : Call.reply) =
-  match Http.Header.get reply.headers name with
-  | Some value -> value
-  | None ->
-      failwith
-        (Printf.sprintf "the reply carries no %s: %d %s" name reply.status
-           (Call.shown reply.text))
-
 (* A GET of [template] with its id filled by [id], encoded. *)
 let get ?token (w : World.t) template id =
   Call.call ?token (World.origin w) "GET"
@@ -292,8 +281,6 @@ let ways_to_read (w : World.t) id =
 let calls_since (w : World.t) asked =
   List.filteri (fun at _ -> at >= asked) (Dynarray.to_list w.archivist.calls)
 
-let error_of (reply : Call.reply) = text_member "error" reply
-
 (* Each way to read the bytes of [id], asked for with [headers] and [query],
    is a 404 that says [message]. *)
 let not_found_each_way what ?(headers = []) w id query message =
@@ -307,12 +294,6 @@ let not_found_each_way what ?(headers = []) w id query message =
         (`String (Protocol.message_text message))
         (`String (error_of reply)))
     (ways_to_read w id)
-
-(* Run [body] with the stand-in's mode changed by [set], and set back by
-   [reset] after, however it ends. *)
-let with_mode ~set ~reset body =
-  set ();
-  Fun.protect ~finally:reset body
 
 let small_upload ?(extra = []) () =
   form ~file:("x", "text/plain")

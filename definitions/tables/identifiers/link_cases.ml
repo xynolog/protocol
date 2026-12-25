@@ -6,18 +6,21 @@ let v =
     {
       comment =
         "A link to a knowledge base, or to something in one: a resource, an \
-         annotation on a resource, the vocabulary, or a person or an agent as \
-         the knowledge base records them. It is a URI of the scheme `xyno`. It \
-         names what it links to, and never acts: it holds no verb, no query \
-         and no fragment, and says nothing of where a copy of the knowledge \
-         base runs. A knowledge base's is `xyno:` and its DID, whole and as it \
-         is spelled (definitions/schemas/components/schemas/kb_did.ml). A \
-         resource's is its knowledge base's, then `/resources/` and its id. An \
-         annotation's is its resource's, then `/annotations/` and its id. The \
-         vocabulary's is its knowledge base's, then `/vocabulary`. A \
-         principal's is its knowledge base's, then `/principals/` and the \
-         principal's own DID, whole and as the gateway writes it \
-         (definitions/tables/principals/cases.ml). The first `/` ends the \
+         annotation on a resource, the vocabulary, a person or an agent as the \
+         knowledge base records them, or a conversation. It is a URI of the \
+         scheme `xyno`. It names what it links to, and never acts: it holds no \
+         verb, no query and no fragment, and says nothing of where a copy of \
+         the knowledge base runs. A knowledge base's is `xyno:` and its DID, \
+         whole and as it is spelled \
+         (definitions/schemas/components/schemas/kb_did.ml). A resource's is \
+         its knowledge base's, then `/resources/` and its id. An annotation's \
+         is its resource's, then `/annotations/` and its id. The vocabulary's \
+         is its knowledge base's, then `/vocabulary`. A principal's is its \
+         knowledge base's, then `/principals/` and the principal's own DID, \
+         whole and as the gateway writes it \
+         (definitions/tables/principals/cases.ml). A conversation's is its \
+         knowledge base's, then `/conversations/` and its id. A message of one \
+         is a resource, and has a resource's link. The first `/` ends the \
          knowledge base's DID, which holds none, so no DID is taken for what \
          follows one, whatever its parts say. Nothing is encoded, and nothing \
          decoded: an escape is a DID's, in the one spelling a DID has, and an \
@@ -432,6 +435,37 @@ let v =
                     "did:web:example.org:users:principals:users:users";
                 };
           };
+          {
+            why =
+              "a conversation's: its knowledge base's, then `/conversations/` \
+               and its id";
+            link =
+              "xyno:did:web:example.org:kb/conversations/0b7c4a52-9d1e-4f63-8a57-2f1f0c6f7e3d";
+            knowledge_base = "did:web:example.org:kb";
+            names =
+              Conversation
+                { conversation_id = "0b7c4a52-9d1e-4f63-8a57-2f1f0c6f7e3d" };
+          };
+          {
+            why =
+              "of a domain that ends in the word, with an id that is the word";
+            link =
+              "xyno:did:web:example.org:conversations/conversations/conversations";
+            knowledge_base = "did:web:example.org:conversations";
+            names = Conversation { conversation_id = "conversations" };
+          };
+          {
+            why = "whose id is 128 characters";
+            link =
+              "xyno:did:web:example.org/conversations/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+            knowledge_base = "did:web:example.org";
+            names =
+              Conversation
+                {
+                  conversation_id =
+                    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+                };
+          };
         ];
       spellings =
         [
@@ -473,6 +507,12 @@ let v =
             knowledge_base = "did:web:example.org:kb";
             names =
               Principal { principal_did = "did:web:example.org:kb:users:ada" };
+          };
+          {
+            why = "a conversation's";
+            spelling = "XYNO:did:web:example.org:kb/conversations/C_1";
+            knowledge_base = "did:web:example.org:kb";
+            names = Conversation { conversation_id = "C_1" };
           };
         ];
       refused =
@@ -902,6 +942,51 @@ let v =
             why = "nor a query";
             link =
               "xyno:did:web:example.org:kb/principals/did:web:example.org:kb:users:ada?name";
+          };
+          {
+            why = "a conversation's id names something";
+            link = "xyno:did:web:example.org/conversations/";
+          };
+          {
+            why = "conversations are named one by one, and not together";
+            link = "xyno:did:web:example.org/conversations";
+          };
+          {
+            why = "the word is in lower case";
+            link = "xyno:did:web:example.org/Conversations/c1";
+          };
+          {
+            why = "a conversation's id holds no escape";
+            link = "xyno:did:web:example.org/conversations/c%2D1";
+          };
+          {
+            why = "nor a `.`";
+            link = "xyno:did:web:example.org/conversations/c.1";
+          };
+          {
+            why = "and is at most 128 characters";
+            link =
+              "xyno:did:web:example.org/conversations/ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+          };
+          {
+            why = "nothing follows it: a turn has no link of its own";
+            link = "xyno:did:web:example.org/conversations/c1/turns/t1";
+          };
+          {
+            why = "and a message's is its resource's";
+            link = "xyno:did:web:example.org/conversations/c1/resources/r1";
+          };
+          {
+            why = "nor does a `/` follow it";
+            link = "xyno:did:web:example.org/conversations/c1/";
+          };
+          {
+            why = "nor a query";
+            link = "xyno:did:web:example.org/conversations/c1?run=r1";
+          };
+          {
+            why = "nor a fragment";
+            link = "xyno:did:web:example.org/conversations/c1#t1";
           };
         ];
     }

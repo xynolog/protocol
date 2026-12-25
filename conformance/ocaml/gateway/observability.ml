@@ -235,6 +235,18 @@ let content_spans { world = w; otlp } =
     (traced_span "archivist.resources.annotations" listed);
   Hashtbl.replace w.archivist.anchored_texts id (fun () ->
       `Assoc [ ("kind", `String "no-map") ]);
+  let conversation = "/conversations/{conversationId}" in
+  Hashtbl.replace w.archivist.conversations "c-1"
+    (fst (Conversations.held (World.person_did w "speaker")));
+  let read = traceparent () in
+  status "the conversation" 200
+    (Call.call ~token
+       ~headers:[ ("traceparent", read.header) ]
+       (World.origin w) "GET"
+       (Protocol.path_of Gateway "GET" conversation
+          [ ("conversationId", "c-1") ]));
+  kind "archivist.conversations.get" client
+    (traced_span "archivist.conversations.get" read);
   let anchored = traceparent () in
   status "the anchored text" 200
     (get ~path:"/resources/{id}/anchored-text" anchored);

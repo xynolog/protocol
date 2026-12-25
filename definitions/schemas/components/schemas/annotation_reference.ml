@@ -1,10 +1,16 @@
 open Xynolog_protocol_schema
 
 let v =
-  Author.component "GetReferencedByResponseReferencedByItem"
-    (Author.schema ~type_:[ Object ]
+  Author.component "AnnotationReference"
+    (Author.schema
+       ~description:"An annotation elsewhere that refers to a resource."
+       ~type_:[ Object ]
        ~properties:
          [
+           ( "kind",
+             Author.schema ~type_:[ String ]
+               ~enum:[ String_literal "annotation" ]
+               () );
            ( "id",
              Author.schema
                ~ref_:(Author.ref Annotation_id.v)
@@ -39,4 +45,4 @@ let v =
                  ]
                ~required:[ "source"; "selector" ] () );
          ]
-       ~required:[ "id"; "target" ] ())
+       ~required:[ "kind"; "id"; "target" ] ())

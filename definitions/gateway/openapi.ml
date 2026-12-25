@@ -65,6 +65,12 @@ let v =
             Author.file_ref Get_resource_anchored_text.v );
           ( "/api/resources/{id}",
             Author.file_ref Get_resource_representation_with_media_token.v );
+          ("/conversations/{conversationId}", Author.file_ref Get_conversation.v);
+          ( "/conversations/{conversationId}/turns/{turnId}",
+            Author.file_ref Upload_message.v );
+          ( "/conversations/{conversationId}/runs/{runId}",
+            Author.file_ref Get_conversation_run.v );
+          ("/conversations/given", Author.file_ref Upload_given_text.v);
         ];
       components =
         {
@@ -421,11 +427,6 @@ let v =
                 Author.ref Definitions_schemas.Get_events_response.v );
               ( "GetReferencedByResponse",
                 Author.ref Definitions_schemas.Get_referenced_by_response.v );
-              ( "GetReferencedByResponseReferencedByItem",
-                Author.ref
-                  Definitions_schemas
-                  .Get_referenced_by_response_referenced_by_item
-                  .v );
               ( "GetResourceByTokenResponse",
                 Author.ref Definitions_schemas.Get_resource_by_token_response.v
               );
@@ -802,6 +803,78 @@ let v =
                 Author.ref Definitions_schemas.Job_cancel_result.v );
               ("WeaveApplied", Author.ref Definitions_schemas.Weave_applied.v);
               ("SmeltSettled", Author.ref Definitions_schemas.Smelt_settled.v);
+              ( "AnnotationReference",
+                Author.ref Definitions_schemas.Annotation_reference.v );
+              ( "BrowseConversationsRequest",
+                Author.ref Definitions_schemas.Browse_conversations_request.v );
+              ( "BrowseConversationsResult",
+                Author.ref Definitions_schemas.Browse_conversations_result.v );
+              ("CallId", Author.ref Definitions_schemas.Call_id.v);
+              ("Conversation", Author.ref Definitions_schemas.Conversation.v);
+              ( "ConversationCallToolsCommand",
+                Author.ref Definitions_schemas.Conversation_call_tools_command.v
+              );
+              ( "ConversationEndRunCommand",
+                Author.ref Definitions_schemas.Conversation_end_run_command.v );
+              ( "ConversationId",
+                Author.ref Definitions_schemas.Conversation_id.v );
+              ( "ConversationNamedPayload",
+                Author.ref Definitions_schemas.Conversation_named_payload.v );
+              ( "ConversationReference",
+                Author.ref Definitions_schemas.Conversation_reference.v );
+              ( "ConversationReturnToolCommand",
+                Author.ref
+                  Definitions_schemas.Conversation_return_tool_command.v );
+              ( "ConversationRun",
+                Author.ref Definitions_schemas.Conversation_run.v );
+              ( "ConversationRunDetail",
+                Author.ref Definitions_schemas.Conversation_run_detail.v );
+              ( "ConversationRunState",
+                Author.ref Definitions_schemas.Conversation_run_state.v );
+              ( "ConversationStartRunCommand",
+                Author.ref Definitions_schemas.Conversation_start_run_command.v
+              );
+              ( "ConversationSummary",
+                Author.ref Definitions_schemas.Conversation_summary.v );
+              ( "ConversationTurn",
+                Author.ref Definitions_schemas.Conversation_turn.v );
+              ( "GivenTextUpload",
+                Author.ref Definitions_schemas.Given_text_upload.v );
+              ( "IncomingReference",
+                Author.ref Definitions_schemas.Incoming_reference.v );
+              ( "ListConversationsResponse",
+                Author.ref Definitions_schemas.List_conversations_response.v );
+              ("MadeAs", Author.ref Definitions_schemas.Made_as.v);
+              ( "MarkNameConversationCommand",
+                Author.ref Definitions_schemas.Mark_name_conversation_command.v
+              );
+              ("MessageUpload", Author.ref Definitions_schemas.Message_upload.v);
+              ( "ResourceAtChecksum",
+                Author.ref Definitions_schemas.Resource_at_checksum.v );
+              ("RunEnd", Author.ref Definitions_schemas.Run_end.v);
+              ( "RunEndedPayload",
+                Author.ref Definitions_schemas.Run_ended_payload.v );
+              ("RunId", Author.ref Definitions_schemas.Run_id.v);
+              ( "RunStartedPayload",
+                Author.ref Definitions_schemas.Run_started_payload.v );
+              ("ToolArgument", Author.ref Definitions_schemas.Tool_argument.v);
+              ("ToolArguments", Author.ref Definitions_schemas.Tool_arguments.v);
+              ("ToolCall", Author.ref Definitions_schemas.Tool_call.v);
+              ("ToolCallMade", Author.ref Definitions_schemas.Tool_call_made.v);
+              ( "ToolCallOutcome",
+                Author.ref Definitions_schemas.Tool_call_outcome.v );
+              ( "ToolCallResult",
+                Author.ref Definitions_schemas.Tool_call_result.v );
+              ("ToolCallsMade", Author.ref Definitions_schemas.Tool_calls_made.v);
+              ( "ToolReturnedPayload",
+                Author.ref Definitions_schemas.Tool_returned_payload.v );
+              ( "ToolsCalledPayload",
+                Author.ref Definitions_schemas.Tools_called_payload.v );
+              ( "TurnAddedPayload",
+                Author.ref Definitions_schemas.Turn_added_payload.v );
+              ("TurnId", Author.ref Definitions_schemas.Turn_id.v);
+              ( "YieldAddTurnCommand",
+                Author.ref Definitions_schemas.Yield_add_turn_command.v );
             ];
         };
     }

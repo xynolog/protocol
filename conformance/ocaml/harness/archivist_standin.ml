@@ -3,8 +3,8 @@
    the recording upload, which answers a repeat by its Idempotency-Key, the
    addition of a representation to a resource, byte reads by resource, by
    checksum and by range, the linked-data description, a resource's
-   annotations, its anchored text, and the sequence-ranged event read that
-   backs replay.
+   annotations, its anchored text, a conversation's messages, texts, turns and
+   runs, and the sequence-ranged event read that backs replay.
    It checks the caller's token as the real one does (an issuer token
    carrying the service role) and records every call, so a case can see what
    the gateway sent it.
@@ -44,6 +44,15 @@ type addition = {
   added_file : string;
   added_by : string;
   added_under : string;  (** The key the gateway forwarded. *)
+}
+
+(* A message, or a text given to a model, as the gateway sent it on. *)
+type said = {
+  said_at : string;  (** The path it was sent to. *)
+  said_fields : (string * string) list;
+  said_file : string;
+  said_by : string;
+  said_id : string;  (** The resource it was answered with. *)
 }
 
 type stored = { storage_uri : string; media_type : string }
@@ -109,6 +118,13 @@ type t = {
           Archivist answers a resource it does not hold. *)
   uploads : upload Dynarray.t;
   additions : addition Dynarray.t;
+  said : said Dynarray.t;
+  conversations : (string, Yojson.Safe.t) Hashtbl.t;
+      (** What a read of a conversation is answered, by its id. None is answered
+          404. *)
+  runs : (string * string, Yojson.Safe.t) Hashtbl.t;
+      (** What a read of a run is answered, by its conversation's id and its
+          own. *)
   mode : mode;
 }
 
@@ -185,6 +201,9 @@ let start (issuer : Issuer.t) =
   let anchored_texts = Hashtbl.create 16 in
   let uploads = Dynarray.create () in
   let additions = Dynarray.create () in
+  let said = Dynarray.create () in
+  let conversations = Hashtbl.create 16 in
+  let runs = Hashtbl.create 16 in
   (* Each upload recorded, by its principal and its key: what a repeat is
      answered from. *)
   let keyed = Hashtbl.create 16 in
@@ -301,7 +320,66 @@ let start (issuer : Issuer.t) =
         else
           let id () = snd (List.hd values) in
           let header name = Http.Header.get request.headers name in
+          let said_as component =
+            match
+              ( Option.bind (header "content-type") (fun kind ->
+                    Call.parts kind request.body),
+                header "xynolog-principal" )
+            with
+            | None, _ ->
+                Dynarray.add_last violations
+                  (Printf.sprintf
+                     "the gateway's %s %s is not multipart/form-data"
+                     request.meth request.path);
+                error 400 "Not multipart/form-data"
+            | _, None -> error 400 "Missing Xynolog-Principal"
+            | Some parts, Some principal -> (
+                let fields, file, _ = form_of parts in
+                let text (name, value) = (name, `String value) in
+                match
+                  ( Protocol.refusals
+                      (Protocol.component Archivist component)
+                      (`Assoc
+                         (List.map text fields
+                         @
+                         match file with
+                         | Some bytes -> [ ("file", `String bytes) ]
+                         | None -> [])),
+                    mode.refuse_uploads,
+                    file )
+                with
+                | (_ :: _ as refusals), _, _ ->
+                    error 400 (String.concat "; " refusals)
+                | [], Some (status, reason), _ -> error status reason
+                | [], None, None -> failwith "an upload with no file passed"
+                | [], None, Some file ->
+                    let resource_id = "res-" ^ Fresh.uuid () in
+                    Dynarray.add_last said
+                      {
+                        said_at = request.path;
+                        said_fields = fields;
+                        said_file = file;
+                        said_by = principal;
+                        said_id = resource_id;
+                      };
+                    json 200 (`Assoc [ ("resourceId", `String resource_id) ]))
+          in
           match template with
+          | "/conversations/{conversationId}/turns/{turnId}" ->
+              said_as "MessageUpload"
+          | "/conversations/given" -> said_as "GivenTextUpload"
+          | "/conversations/{conversationId}" -> (
+              match Hashtbl.find_opt conversations (id ()) with
+              | Some held -> json 200 held
+              | None -> error 404 "Conversation not found")
+          | "/conversations/{conversationId}/runs/{runId}" -> (
+              let run = List.assoc "runId" values in
+              match Hashtbl.find_opt runs (id (), run) with
+              | Some held -> json 200 held
+              | None ->
+                  error 404
+                    (if Hashtbl.mem conversations (id ()) then "Run not found"
+                     else "Conversation not found"))
           | "/resources" -> (
               match
                 Option.bind (header "content-type") (fun kind ->
@@ -634,6 +712,9 @@ let start (issuer : Issuer.t) =
     anchored_texts;
     uploads;
     additions;
+    said;
+    conversations;
+    runs;
     mode;
   }
 

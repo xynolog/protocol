@@ -136,8 +136,12 @@ let placed t (tree : Layout.tree) path ?key fill =
     (String.split_on_char '/' filled)
 
 (* A stream of the event log, by what it is of: a resource by its id, the
-   vocabulary, or a principal by their DID. *)
-type stream = Resource of string | Vocabulary | Principal of string
+   vocabulary, a principal by their DID, or a conversation by its id. *)
+type stream =
+  | Resource of string
+  | Vocabulary
+  | Principal of string
+  | Conversation of string
 
 (* The template of a stream's name, and what fills it. *)
 let naming stream =
@@ -146,6 +150,7 @@ let naming stream =
   | Resource id -> (streams.resource.name, [ ("resourceId", id) ])
   | Vocabulary -> (streams.vocabulary.name, [])
   | Principal did -> (streams.principal.name, [ ("principalDid", did) ])
+  | Conversation id -> (streams.conversation.name, [ ("conversationId", id) ])
 
 let stream_name stream =
   let template, fill = naming stream in
@@ -160,11 +165,16 @@ let stream_named name =
         Some (String.sub name at (String.length name - at))
     | _ -> None
   in
-  match (id_in streams.resource.name, id_in streams.principal.name) with
-  | Some id, _ -> Resource id
-  | _, Some did -> Principal did
-  | None, None when name = streams.vocabulary.name -> Vocabulary
-  | None, None -> failwith (name ^ " is no stream's name")
+  match
+    ( id_in streams.resource.name,
+      id_in streams.principal.name,
+      id_in streams.conversation.name )
+  with
+  | Some id, _, _ -> Resource id
+  | _, Some did, _ -> Principal did
+  | _, _, Some id -> Conversation id
+  | None, None, None when name = streams.vocabulary.name -> Vocabulary
+  | None, None, None -> failwith (name ^ " is no stream's name")
 
 (* The stream definitions/tables/bus/registry.ml says a stored event is in. *)
 let stream_of event =
@@ -188,6 +198,7 @@ let stream_of event =
   | Some ({ kind = Resource; _ } as stream) -> Resource (id stream)
   | Some { kind = Vocabulary; _ } -> Vocabulary
   | Some ({ kind = Principal; _ } as stream) -> Principal (id stream)
+  | Some ({ kind = Conversation; _ } as stream) -> Conversation (id stream)
   | None -> failwith (type_ ^ " is no event the log holds")
 
 (* A stream's directory. *)
@@ -201,6 +212,9 @@ let stream_dir t stream =
   | Principal did ->
       placed t streams.principal.tree streams.principal.path ~key:did
         [ ("{didHash}", sha256 did) ]
+  | Conversation id ->
+      placed t streams.conversation.tree streams.conversation.path ~key:id
+        [ ("{conversationId}", id) ]
 
 (* The name of a stream's event file [number]. *)
 let event_file_name number =
@@ -214,12 +228,22 @@ let event_file_name number =
 let first_event_file () = event_file_name (layout ()).event_file.first
 
 (* A stream's files, in order: the layout's, numbered from the first with
-   none missing. *)
+   none missing. A conversation's directory holds its messages' files too,
+   each named by its resource's id: any other name there is one the layout
+   does not give, as any name but an event file's is in another stream's. *)
 let stream_files t stream =
   let dir = stream_dir t stream in
   if not (Sys.file_exists dir) then []
   else
-    let files = List.sort compare (Array.to_list (Sys.readdir dir)) in
+    let resource_id = Protocol.component Archivist "ResourceId" in
+    let files =
+      List.filter
+        (fun name ->
+          match stream with
+          | Conversation _ -> Protocol.refusals resource_id (`String name) <> []
+          | Resource _ | Vocabulary | Principal _ -> true)
+        (List.sort compare (Array.to_list (Sys.readdir dir)))
+    in
     let expected =
       List.mapi
         (fun at _ -> event_file_name ((layout ()).event_file.first + at))
@@ -764,6 +788,56 @@ let add_and_leave t principal id fields content =
   left t principal
     (addition_parts fields content)
     (resource_path id "/representations")
+
+(* An upload of [parts] that carries no Idempotency-Key, as [principal]'s. *)
+let sent_by_name t ~route ?principal meth path parts =
+  let kind, body = Call.multipart parts in
+  http t ~route ~body
+    ~headers:
+      (("content-type", kind)
+      ::
+      (match principal with
+      | Some did -> [ ("Xynolog-Principal", did) ]
+      | None -> []))
+    meth path
+
+let conversation_path id = "/conversations/" ^ Protocol.uri_component id
+
+(* Send [content] as the message of the turn [turn] of the conversation [id],
+   with [fields]: PUT /conversations/{conversationId}/turns/{turnId}. *)
+let say t ?principal id turn fields content =
+  sent_by_name t ?principal
+    ~route:"/conversations/{conversationId}/turns/{turnId}" "PUT"
+    (conversation_path id ^ "/turns/" ^ Protocol.uri_component turn)
+    (text_parts fields @ [ file_part "file" content ])
+
+(* Send [text] as one a model is given: POST /conversations/given. *)
+let give t ?principal made_as text =
+  sent_by_name t ?principal ~route:"/conversations/given" "POST"
+    "/conversations/given"
+    (text_parts [ ("madeAs", made_as) ] @ [ file_part "file" text ])
+
+(* A conversation, and a run of one, as the Archivist answers them. *)
+let conversation t id =
+  http t ~route:"/conversations/{conversationId}" "GET" (conversation_path id)
+
+let run t id run =
+  http t ~route:"/conversations/{conversationId}/runs/{runId}" "GET"
+    (conversation_path id ^ "/runs/" ^ Protocol.uri_component run)
+
+(* The places the Archivist chooses, as storage URIs: a message's, and a
+   text's given to a model. *)
+let message_place t ~conversation resource_id =
+  let file = (layout ()).chosen_files.message in
+  "file://"
+  ^ in_tree t
+      (placed t file.tree file.path ~key:conversation
+         [ ("{conversationId}", conversation); ("{resourceId}", resource_id) ])
+
+let given_place t checksum =
+  let file = (layout ()).chosen_files.given_text in
+  "file://"
+  ^ in_tree t (placed t file.tree file.path [ ("{contentChecksum}", checksum) ])
 
 (* A resource's bytes: its display's, or those of the representation
    [checksum] names, asked for with [headers]. *)
