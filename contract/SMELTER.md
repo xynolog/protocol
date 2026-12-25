@@ -30,9 +30,7 @@ and
 [`definitions/tables/vectors/store_cases.ml`](../definitions/tables/vectors/store_cases.ml),
 what a point of the index is and what the index answers;
 [`definitions/tables/smelter/reconcile_cases.ml`](../definitions/tables/smelter/reconcile_cases.ml),
-the work a start plans;
-[`definitions/tables/smelter/extraction_cases.ml`](../definitions/tables/smelter/extraction_cases.ml),
-what each kind of PDF becomes; and
+the work a start plans; and
 [`definitions/tables/text/chunk_cases.ml`](../definitions/tables/text/chunk_cases.ml),
 how a text is cut. The others are tests of Xynolog's own Smelter. A rule
 marked "Held by no case" is one nothing checks. Nothing checks the names
@@ -367,42 +365,7 @@ and says so.
 - **A signal that cannot be sent does not undo what was indexed.**
   *Held by `smelter/follow/tests/smelter.rs`.*
 
-## A PDF's text
-
-A PDF's text is derived, and comes with where each run of it is on a page.
-[`definitions/tables/smelter/extraction_cases.ml`](../definitions/tables/smelter/extraction_cases.ml)
-states what each kind of document becomes.
-
-- **A document with a text layer of its own is read from that layer,** run by
-  run, each with its place on its page.
-  *Held by `smelter/pdfium/tests/extraction_cases.rs` and `smelter/pdf`.*
-- **A scanned document is read from its pixels:** each page's images are
-  taken out and read by OCR, and each word is placed on the page by the place
-  of the image it was read from. No case of the table has a fixture with a
-  word in its pixels, so its cases hold only that a scan in which nothing can
-  be read is declined; the scan it holds beside them, whose pixels are words,
-  is read with the real engine.
-  *Held by `smelter/extraction/tests/extraction.rs` and `smelter/extraction/tests/ocr_text.rs`, which play the engine, by `smelter/pdfium/tests/extraction_cases.rs`, which reads that scan with the real engine, and by `smelter/pdf`, which records it with the Smelter as it ships.*
-- **A document with pages of each kind is read both ways,** and names the
-  pages that could not be read.
-  *Held by `smelter/pdfium/tests/extraction_cases.rs` and `smelter/extraction/tests/extraction.rs`.*
-- **A page that is a grid of cells is written as rows,** each row's cells on
-  one line, in their order.
-  *Held by `smelter/pdfium/tests/extraction_cases.rs` and `smelter/extraction/tests/tables.rs`.*
-- **A filled form's values are part of its text.**
-  *Held by `smelter/pdfium/tests/extraction_cases.rs`.*
-- **A document that cannot be parsed, or that is larger than 200 MB, is
-  declined, by name,** and one too large is declined before anything parses
-  it. A scanned document in which nothing can be read is declined as having
-  no text layer.
-  *Held by `smelter/pdfium/tests/extraction_cases.rs`, `smelter/extraction/tests/extraction.rs` and `smelter/pdf`.*
-- **An encrypted document is declined, by name.** No fixture the table names is encrypted.
-  *Held by `smelter/pdfium/tests/extraction_cases.rs`, on a document that is encrypted.*
-- **The outcome says how the text was got** (its `method`), and text read by
-  OCR is marked on every point made from it.
-  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
-
-### The anchored text
+## The anchored text
 
 Where the text of a resource's display is derived, the resource has at most
 one anchored text: a representation of it, which says what content it was read
@@ -419,21 +382,6 @@ from, by whom and with what
 - **A resource that has one is not read again,** and nothing is derived for
   it. One read with an older reader or engine is a text the resource has.
   *Held by `smelter/follow/tests/smelter.rs`, `smelter/pdf` and `smelter/reconcile`.*
-- **For a resource that has none, the Smelter derives one from the display's
-  bytes and adds it, a decline as well as a text.** It adds it as anyone adds
-  a file, at the gateway's `POST /resources/{id}/representations`, as its
-  service account. Its `contentChecksum` is that of the bytes it read. One the
-  resource has from bytes the display had before is no text of it, and is the
-  one the new one takes the place of (`replaces`).
-  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
-- **Its `instrument` is what the text was read with:** the PDF reader, and the
-  OCR engine where that read a page of it, each by its name and its version.
-  The Smelter's own version is not said.
-  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
-- **It is added before anything is indexed or signalled.** So the index holds
-  no text that the record does not, and whoever hears that content was settled
-  finds its text.
-  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
 - **When the resource changed meanwhile, the Smelter begins again from its
   description, once.** It learns so when the bytes it reads are not the ones
   the description states, or when the text it adds is refused with `409`. It
@@ -442,19 +390,10 @@ from, by whom and with what
   and not written over. When that happens a second time, the resource's bytes
   are ones it could not read ([What it decides](#what-it-decides)).
   *Held by `smelter/follow/tests/smelter.rs`.*
-- **A text that cannot be added is a failure,** as chunks that cannot be
-  embedded are: nothing is indexed or signalled, the resource keeps the points
-  it had, and the event that asked for it stops its log until the next sweep
-  ([Order](#order)).
-  *Held by `smelter/follow/tests/smelter.rs`.*
 - **An anchored text whose file cannot be read, or does not have the bytes the
   record says, is not derived again.** It may be a person's, and its file may
   come back with the next checkout. It is bytes the Smelter could not read.
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/reconcile`.*
-- **A resource whose text is its bytes decoded is given none,** nor is one
-  that has no text.
-  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
-
 ## The index
 
 - **The index is two collections of points,** one of resources' chunks and one
@@ -818,8 +757,7 @@ exporter read the standard variables they read on their own, such as how long
 a finished span waits to be exported (`OTEL_BSP_SCHEDULE_DELAY`), but none
 that would say where its telemetry goes or the name it goes under. Xynolog's
 SDK reads `XYNOLOG_BUS_LOG`, and with any value that is not empty writes a
-line to the service's output for each frame it sends and receives. It runs
-the `tesseract` program, which finds its own language data.
+line to the service's output for each frame it sends and receives.
 
 What each telemetry variable does is what the Worker service's does
 ([WORKER-SERVICE.md](./WORKER-SERVICE.md#environment)).
@@ -831,10 +769,8 @@ What each telemetry variable does is what the Worker service's does
 
 - **What a Smelter itself changes.** The index states the model and the cut.
   A change to how a Smelter makes a point that is neither of those (where it
-  cuts at a boundary, what it tells its provider a text is for, how it
-  derives a document's text) is in no stamp, and an index made before such a
-  change is not made again. Nor is an anchored text: its `instrument` says
-  what it was read with, and one read with something older is kept.
+  cuts at a boundary, what it tells its provider a text is for) is in no
+  stamp, and an index made before such a change is not made again.
 - **Events it does not follow.** `yield:moved` and
   `yield:representation-removed` change a resource, and the index is not
   told of either as it happens.

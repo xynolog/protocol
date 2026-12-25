@@ -21,9 +21,6 @@ start it with an environment variable that
 [`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
 does not list for it.
 
-Xynolog's Smelter reads a scanned page with the `tesseract` program, which
-must be on `PATH`, with its English data.
-
 The index is read and changed by the suite's own calls to Qdrant's REST
 interface ([harness/qdrant.ml](../harness/qdrant.ml)), and never through the
 store a Smelter writes with. What a point holds is stated by

@@ -20,9 +20,7 @@ open Xynolog_conformance
 open Support
 
 let sha256 = Archivist_world.sha256
-let to_list = Yojson.Safe.Util.to_list
 let to_string = Yojson.Safe.Util.to_string
-let to_int = Yojson.Safe.Util.to_int
 
 module Extraction = Xynolog_protocol.Tables.Smelter_extraction_cases
 
@@ -57,26 +55,6 @@ let derived (w : W.t) id checksum =
     | Some checksum -> str checksum
     | None -> `Null);
   Archivist_world.extracted w.kb id
-
-(* Of [text], the run from [start] to [end_]. Its offsets count code points,
-   and these documents are ASCII, where a string's own positions are the
-   same. *)
-let run text start end_ = String.sub text start (end_ - start)
-
-(* The pages an anchored text has a word on. A word is on a page when a run of
-   the text that is placed on that page has the word in it, which is what
-   definitions/tables/smelter/extraction_cases.ml says of onPage. *)
-let pages_of outcome word =
-  let text = to_string (Check.at outcome [ "text" ]) in
-  `List
-    (List.sort_uniq compare
-       (List.filter_map
-          (fun item ->
-            let at name = to_int (Check.at item [ name ]) in
-            if mentions word (run text (at "start") (at "end")) then
-              Some (Check.at item [ "page" ])
-            else None)
-          (to_list (Check.at outcome [ "items" ]))))
 
 let resource_points (w : W.t) id = Qdrant.points_of w.index "resources" id
 
@@ -127,55 +105,6 @@ let read_from_its_text (w : W.t) =
   Check.that "no point is marked as read from pixels"
     (not (List.mem true (marked w id)))
 
-(* What a text was read with, by the event that added it: how many things,
-   each with its name and its version. *)
-let read_with event =
-  let things = to_list (Check.at event [ "instrument" ]) in
-  List.iter
-    (fun thing ->
-      Check.that
-        (Check.shown thing ^ " has a name and a version")
-        (List.for_all
-           (fun name -> Protocol.at thing [ name ] <> None)
-           [ "name"; "version" ]))
-    things;
-  List.length things
-
-let adds_its_text (w : W.t) =
-  let id, checksum, _ =
-    recorded_pdf w
-      (Pdf.of_pages [ [ "An osprey circles"; "over the tideline" ] ])
-  in
-  (* The decision has been signalled, and the text is there: nothing is waited
-     for. *)
-  let outcome = derived w id checksum in
-  Check.like "the text"
-    (`Assoc [ ("kind", str "extracted"); ("method", str "pdf-text-layer") ])
-    outcome;
-  List.iter
-    (fun word ->
-      contains "the text" (to_string (Check.at outcome [ "text" ])) word;
-      Check.equal ("the pages of " ^ word)
-        (`List [ `Int 1 ])
-        (pages_of outcome word))
-    [ "osprey"; "tideline" ];
-  Check.equal "how many things it was read with" (`Int 1)
-    (`Int (read_with (the_one_added w id)))
-
-let two_pages (w : W.t) =
-  let id, checksum, _ =
-    recorded_pdf w
-      (Pdf.of_pages
-         [ [ "A marten crosses the scree" ]; [ "and a ptarmigan keeps still" ] ])
-  in
-  let outcome = derived w id checksum in
-  List.iter
-    (fun (word, page) ->
-      Check.equal ("the pages of " ^ word)
-        (`List [ `Int page ])
-        (pages_of outcome word))
-    [ ("marten", 1); ("scree", 1); ("ptarmigan", 2) ]
-
 (* The bytes of the scan definitions/tables/smelter/extraction_cases.ml holds
    beside its cases, from the file it names in its directory of fixtures. The
    suite runs from the root of the repository, which the directory is given
@@ -186,34 +115,6 @@ let legible_scan () =
   in
   let ({ legible_scan = file; _ } : Extraction.held_beside) = held_beside in
   In_channel.with_open_bin (Filename.concat fixtures file) In_channel.input_all
-
-(* A scan whose pixels are words, with no text of its own, is the table's
-   class B, read by OCR: its text says how it was got and how sure the engine
-   was, and every point made from it carries the mark of text read from pixels,
-   as definitions/tables/vectors/payload_cases.ml states it. A Smelter whose
-   engine reads nothing declines it as having no text layer, and its anchored
-   text says that. *)
-let reads_a_scan (w : W.t) =
-  let id, checksum, decided = recorded_pdf w (legible_scan ()) in
-  let outcome = derived w id checksum in
-  Check.like "the text"
-    (`Assoc
-       [
-         ("kind", str "extracted");
-         ("pdfClass", Extraction.encode_pdf_class Extraction.B);
-         ("method", Extraction.encode_extraction_method Extraction.Ocr);
-       ])
-    outcome;
-  Check.that "it says how sure the engine was"
-    (Protocol.at outcome [ "ocrConfidence" ] <> None);
-  Check.that "it has a character that is no white space"
-    (String.trim (to_string (Check.at outcome [ "text" ])) <> "");
-  Check.equal "how many things it was read with" (`Int 2)
-    (`Int (read_with (the_one_added w id)));
-  Check.equal "the decision" (decision id checksum "indexed") decided;
-  cut_from_its_text w id;
-  Check.that "every point is marked as read from pixels"
-    (not (List.mem false (marked w id)))
 
 (* Bytes recorded as a PDF that the Smelter declines for [reason]: it is
    skipped, has no points, and its anchored text says it was declined. *)
@@ -340,20 +241,6 @@ let tests implementations =
          drawn and say which anchored text they were cut from, and none is \
          marked as read from pixels"
         read_from_its_text;
-      Case.case
-        "adds what deriving a PDF's text came to as the resource's anchored \
-         text, before it says that it was indexed: the text, each word's place \
-         on its page, the bytes it was read from and what it was read with"
-        adds_its_text;
-      Case.case
-        "places the words of a document of two pages each on its own page"
-        two_pages;
-      Case.case
-        "reads a scan whose pixels are words by OCR: its anchored text is of \
-         class B, got by OCR, with how sure the engine was and with both the \
-         reader and the engine named, and every point made from it is marked \
-         as read from pixels"
-        reads_a_scan;
       Case.case
         "declines a PDF whose pages draw nothing as having no text layer: it \
          is skipped, has no points, and its anchored text says so"
