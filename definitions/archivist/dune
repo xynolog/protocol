@@ -1,7 +1,8 @@
 ; Archivist's OpenAPI document, written with Author, and its path items,
 ; parameters and responses: a module of each, named by its file's stem
 ; (Places.module_of), in its directory of specs/src/archivist, in snake case.
-; Its path items name the gateway's responses too.
+; Its path items name the gateway's responses too, and read a resource's
+; bytes as the gateway's route does (Get_resource_representation).
 (include_subdirs unqualified)
 
 (library

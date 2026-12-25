@@ -504,6 +504,19 @@ let v =
                checksum {checksum}";
           };
           {
+            name = "content-range-not-satisfiable";
+            method_ = Get;
+            route = "/resources/{id}/content";
+            status = 416;
+            code = None;
+            situation =
+              "A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § \
+               A range of a resource's bytes: `{length}` is how many bytes the \
+               representation holds.";
+            error =
+              "Range not satisfiable: the representation holds {length} bytes";
+          };
+          {
             name = "jsonld-not-found";
             method_ = Get;
             route = "/resources/{id}/jsonld";

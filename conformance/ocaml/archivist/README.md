@@ -68,10 +68,13 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   is filed; the descriptor `browse:resource` answers, with the sequence
   number of the resource's last event; the content and the description over
   HTTP, and who is admitted to them, to the event log and to the anchored
-  text; every upload refused, one without an `Idempotency-Key` among them;
-  every upload, and every `yield` command that names a file, refused a place
-  that is hidden, outside the working tree or named with no `file://`, with
-  what is there left as it was;
+  text; each range of the content
+  ([`byte_range.ml`](../harness/byte_range.ml)), of a file somebody has since
+  changed, and of one of 1 TiB, from which only the range is read; every
+  upload refused, one without an `Idempotency-Key` among them; every upload,
+  and every `yield` command that names a file, refused a place that is hidden,
+  outside the working tree or named with no `file://`, with what is there left
+  as it was;
   new content, and none for a resource not held; archive and unarchive, entity
   types; every file left as it is by an archive or an unarchive that names one;
   the address a resource came from, which new content leaves; and the order
@@ -89,7 +92,8 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   once; every file refused, for its role, its media type or its place among
   them, by whatever URI the place is named, one that cannot be stored, and one
   whose place somebody's file takes while it is stored; each file read by its
-  checksum; the display told by its role and not by where it is in the list,
+  checksum, and none by that of content it no longer has; the display told by
+  its role and not by where it is in the list,
   and nothing read in place of one that is not there; new content that is the
   display's alone; an upload that brings a resource with its further files,
   recorded whole, completed when sent again, and refused whole, for two files
