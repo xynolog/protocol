@@ -2,8 +2,8 @@
 
 A black-box suite for the Smelter: the process a smelter image runs. It starts
 the Smelter from a command and meets it only where the rest of Xynolog does: in
-the vector index and the anchored-text store it writes, on the bus, at its
-embedding provider and at its health port. It checks what the Smelter does
+the vector index it writes, in the record, where it adds a document's text, on
+the bus, at its embedding provider and at its health port. It checks what the Smelter does
 against [contract/SMELTER.md](../../../contract/SMELTER.md).
 
 The suite imports nothing from a Smelter, and nothing a Smelter is built on.
@@ -70,11 +70,6 @@ Each file runs its cases in a world of its own
   it is sent, and a case can have it answer 404, as for a model not fetched
   yet, answer any other failing status, or hold a request until the case
   releases it;
-- the anchored-text store, which the Archivist keeps: the Smelter states its
-  stamp and stores its entries on the Archivist's surface and mounts none of
-  it, and the suite reads the Archivist's files where
-  [`definitions/tables/archivist/layout.ml`](../../../definitions/tables/archivist/layout.ml) files
-  them;
 - the Smelter, started with its settings and its environment, which holds
   its service account and its token for the index, its cursors kept in a
   file of its home, and waited for until its start has swept the record.
@@ -141,12 +136,13 @@ case about what happens while the reconcile runs starts the Smelter to
 - **Given a PDF** ([`pdf.ml`](pdf.ml)): that a PDF with text of its own is
   indexed from it; that a scan whose pixels are words is read by OCR, and every
   point made from it marked as read from pixels; that what deriving came to is
-  stored under the checksum of the bytes, a decline too, and is what the
-  Archivist then serves; and that a resource is indexed though its entry cannot
-  be written.
+  added to the resource as its anchored text before anything is signalled, a
+  decline too, with what it was read from and with what; that a text somebody
+  else adds is indexed in its place, and none derived beside it; and that new
+  bytes have their text derived again.
 - **Starting after things changed** ([`reconcile.ml`](reconcile.ml)): an
-  index and an anchored-text store that were cleared, points taken out,
-  bytes and entity types changed, an entry lost, a resource archived,
+  index that was cleared, points taken out, bytes and entity types changed, a
+  PDF recorded, an anchored text added, its file gone, a resource archived,
   annotations added and removed, and an annotation's body given a tag, each
   while the Smelter was stopped; what its reconcile then mends, what it asks
   of its provider, and what it reports. A text it remembers skipping is not

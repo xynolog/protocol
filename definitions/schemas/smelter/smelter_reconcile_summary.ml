@@ -38,12 +38,6 @@ let v =
                ~description:
                  "How many resources it planned to rewrite the entity types of."
                ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
-           ( "resourcesReanchored",
-             Author.schema
-               ~description:
-                 "How many resources it planned to derive the anchored text of \
-                  again."
-               ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
            ( "resourceVectorsDeleted",
              Author.schema
                ~description:
@@ -80,7 +74,6 @@ let v =
            "resourcesUnavailable";
            "resourcesFailed";
            "resourcesRestamped";
-           "resourcesReanchored";
            "resourceVectorsDeleted";
            "annotationsEmbedded";
            "annotationsRestamped";

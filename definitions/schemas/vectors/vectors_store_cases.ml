@@ -102,6 +102,13 @@ let v =
                                                     Vectors_payload_cases.v
                                                     "/properties/cases/items/oneOf/0/properties/resourceStored/properties/contentChecksum")
                                                () );
+                                           ( "anchoredTextChecksum",
+                                             Author.schema
+                                               ~ref_:
+                                                 (Author.ref_at
+                                                    Vectors_payload_cases.v
+                                                    "/properties/cases/items/oneOf/0/properties/resourceStored/properties/anchoredTextChecksum")
+                                               () );
                                            ( "mediaType",
                                              Author.schema
                                                ~ref_:
@@ -362,6 +369,12 @@ let v =
                                                ~ref_:
                                                  (Author.local
                                                     "/properties/cases/items/properties/writes/items/oneOf/0/properties/contentChecksum")
+                                               () );
+                                           ( "anchoredTextChecksum",
+                                             Author.schema
+                                               ~ref_:
+                                                 (Author.local
+                                                    "/properties/cases/items/properties/writes/items/oneOf/0/properties/anchoredTextChecksum")
                                                () );
                                            ( "mediaType",
                                              Author.schema
@@ -836,6 +849,12 @@ let v =
                                                               (Author.local
                                                                  "/properties/cases/items/properties/writes/items/oneOf/0/properties/contentChecksum")
                                                             () );
+                                                        ( "anchoredTextChecksum",
+                                                          Author.schema
+                                                            ~ref_:
+                                                              (Author.local
+                                                                 "/properties/cases/items/properties/writes/items/oneOf/0/properties/anchoredTextChecksum")
+                                                            () );
                                                         ( "mediaType",
                                                           Author.schema
                                                             ~ref_:
@@ -970,6 +989,12 @@ let v =
                                                             ~ref_:
                                                               (Author.local
                                                                  "/properties/cases/items/properties/writes/items/oneOf/0/properties/contentChecksum")
+                                                            () );
+                                                        ( "anchoredTextChecksum",
+                                                          Author.schema
+                                                            ~ref_:
+                                                              (Author.local
+                                                                 "/properties/cases/items/properties/writes/items/oneOf/0/properties/anchoredTextChecksum")
                                                             () );
                                                         ( "mediaType",
                                                           Author.schema

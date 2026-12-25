@@ -1,7 +1,7 @@
 (* A resource's anchored text, as a reader takes it: which one, as
    definitions/tables/text/anchored_text_cases.ml says, and its file, held to
    PageAnchoredText and unpacked as definitions/tables/text/unpack_cases.ml
-   says. *)
+   says. And one a suite writes, and what an upload states of it. *)
 
 open Yojson.Safe.Util
 
@@ -118,3 +118,52 @@ let taking_checked =
            ("definitions/tables/text/anchored_text_cases.ml: " ^ why)
            (taken resource = stated))
        (Protocol.tables ()).text_anchored_text_cases.cases)
+
+let media_type = "application/vnd.xynolog.anchored-text+json"
+
+(* The bytes of an anchored text that says [words], one word of a page: a
+   transcription, unless [method_] says how else it was got. *)
+let saying ?(method_ = "transcribed") words =
+  Yojson.Safe.to_string
+    (`Assoc
+       [
+         ("text", `String words);
+         ( "lines",
+           `List
+             [
+               `Assoc
+                 [
+                   ("p", `Int 1);
+                   ("y", `Int 700);
+                   ("h", `Int 12);
+                   ( "words",
+                     `List
+                       [
+                         `List
+                           [
+                             `Int 72;
+                             `Int 30;
+                             `Int 0;
+                             `Int (List.length (Anthropic.code_points words));
+                           ];
+                       ] );
+                 ];
+             ] );
+         ("method", `String method_);
+       ])
+
+(* The bytes of one that says its document was declined for [reason]. *)
+let declining reason =
+  Yojson.Safe.to_string (`Assoc [ ("declined", `String reason) ])
+
+(* What an upload states of an anchored text read from content of
+   [content_checksum], in place of the one of [replaces]. *)
+let stated ?replaces ?language ?instrument content_checksum =
+  let given name = Option.fold ~none:[] ~some:(fun v -> [ (name, v) ]) in
+  [
+    ("format", media_type);
+    ("rel", "anchored-text");
+    ("contentChecksum", content_checksum);
+  ]
+  @ given "replaces" replaces @ given "language" language
+  @ given "instrument" (Option.map Yojson.Safe.to_string instrument)

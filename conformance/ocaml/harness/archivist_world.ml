@@ -855,6 +855,66 @@ let content t ?checksum ?headers ?at_most id =
   http t ?headers ?at_most ~route:"/resources/{id}/content" "GET"
     (resource_path id ("/content" ^ query))
 
+(* The descriptor of the resource [id], as the record has it now. *)
+let descriptor t id =
+  match view t id with
+  | Some view -> Check.at view [ "resource" ]
+  | None -> failwith ("the record holds no resource " ^ id)
+
+(* The anchored text a reader of the resource [id] takes: what its bytes, read
+   by its checksum, unpack to, or why there is none. *)
+let extraction t id =
+  Result.map
+    (fun checksum ->
+      let reply = content t ~checksum id in
+      if reply.status <> 200 then
+        failwith
+          (Printf.sprintf "the anchored text of %s was not answered: %d %s" id
+             reply.status reply.text);
+      if sha256 reply.text <> checksum then
+        failwith ("the anchored text of " ^ id ^ " has other bytes than it says");
+      Page_anchored_text.unpacked reply.text)
+    (Page_anchored_text.taken (descriptor t id))
+
+(* The same, of a resource that has one. *)
+let extracted t id =
+  match extraction t id with
+  | Ok outcome -> outcome
+  | Error _ -> failwith ("the resource " ^ id ^ " has no anchored text")
+
+(* The checksum of the anchored text the resource [id] has, whatever bytes it
+   was read from. *)
+let anchored_text_checksum t id =
+  List.find_map
+    (fun representation ->
+      if string_member "rel" representation = "anchored-text" then
+        Some (string_member "checksum" representation)
+      else None)
+    (Yojson.Safe.Util.to_list
+       (Check.at (descriptor t id) [ "representations" ]))
+
+(* Give the resource [id] the anchored text [text], as [principal], read from
+   the content it has and in place of the one it has: its checksum, once the
+   record holds it. *)
+let read_as t ?instrument principal id text =
+  let content_checksum =
+    match Protocol.display (descriptor t id) with
+    | Some display -> string_member "checksum" display
+    | None -> failwith (id ^ " has no display to have been read")
+  in
+  let reply =
+    add t principal id
+      (Page_anchored_text.stated
+         ?replaces:(anchored_text_checksum t id)
+         ?instrument content_checksum)
+      text
+  in
+  if reply.status <> 200 then
+    failwith
+      (Printf.sprintf "the anchored text was not added: %d %s" reply.status
+         reply.text);
+  sha256 text
+
 (* Every stream the log holds, as the Archivist lists them, each with the
    sequence number of its last event. *)
 let streams t =

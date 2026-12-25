@@ -8,28 +8,8 @@ open Case
 
 let ada w = World.person_did w.A.world "ada"
 let bea w = World.person_did w.A.world "bea"
-let anchored = "application/vnd.xynolog.anchored-text+json"
-
-(* The bytes of an anchored text that says [words], one word of a page. *)
-let saying words =
-  Yojson.Safe.to_string
-    (`Assoc
-       [
-         ("text", str words);
-         ( "lines",
-           `List
-             [
-               `Assoc
-                 [
-                   ("p", `Int 1);
-                   ("y", `Int 700);
-                   ("h", `Int 12);
-                   ("words", `List [ ints [ 72; 30; 0; String.length words ] ]);
-                 ];
-             ] );
-         ("method", str "transcribed");
-       ])
-
+let anchored = Page_anchored_text.media_type
+let saying words = Page_anchored_text.saying words
 let place name = Printf.sprintf "file://papers/%s.pdf" name
 
 (* A resource whose display is [content], of the media type [format]: its id. *)
@@ -38,15 +18,9 @@ let shown ?(format = "application/pdf") w name content =
 
 (* What an upload states of an anchored text read from [content]. *)
 let read_from ?replaces ?language ?instrument content =
-  let given name = Option.fold ~none:[] ~some:(fun v -> [ (name, v) ]) in
-  [
-    ("format", anchored);
-    ("rel", "anchored-text");
-    ("contentChecksum", A.sha256 content);
-  ]
-  @ given "replaces" (Option.map A.sha256 replaces)
-  @ given "language" language
-  @ given "instrument" (Option.map Yojson.Safe.to_string instrument)
+  Page_anchored_text.stated
+    ?replaces:(Option.map A.sha256 replaces)
+    ?language ?instrument (A.sha256 content)
 
 (* The URI of the schema an anchored text's bytes are. *)
 let shape () =

@@ -3,16 +3,14 @@
    answers, a gateway, the trusted issuer), the Smelter's own service account
    at that issuer, a real Qdrant, cleared when the world is made and when it
    is closed, to which the Smelter presents a token minted from the Qdrant's
-   key, and a stand-in for its embedding provider. The anchored-text store
-   is the Archivist's: the Smelter mounts none of it, and keeps it on the
-   Archivist's surface.
+   key, and a stand-in for its embedding provider.
 
    Cases meet the Smelter where the rest of Xynolog does: in the index it
-   writes and in the anchored-text store, each read here by the suite's own
-   hand; on the bus, where it signals what it has decided; at its health port; at its provider; and in what it writes to its
-   output. Nothing is recorded but through the Archivist, as people record:
-   the Smelter is given the events the record gives it, and reads the bytes
-   the Archivist serves. *)
+   writes, read here by the suite's own hand; in the record, where it adds the
+   text of a document; on the bus, where it signals what it has decided; at its
+   health port; at its provider; and in what it writes to its output. Nothing is
+   recorded but through the Archivist, as people record: the Smelter is given
+   the events the record gives it, and reads the bytes the Archivist serves. *)
 
 let smelter_client = "xynolog-smelter"
 
@@ -473,51 +471,38 @@ let clear_index t =
        start it again afterwards";
   Qdrant.clear t.index
 
-(* ── The anchored-text store ────────────────────────────────────────── *)
+(* ── The anchored text of a resource ────────────────────────────────── *)
 
-let store t = t.kb.dirs.anchored_text_dir
+(* The Smelter's own name in the record: its service account's. *)
+let smelter_did t =
+  Protocol.agent_did t.kb.world.kb.domain (Issuer.subject_of smelter_client)
 
-(* Every file of the anchored-text store, by its path from the store's
-   directory, sorted. *)
-let anchored_files t = List.map fst (Archivist_world.files_under (store t))
+(* The anchored texts the log says were added to a resource, first to last,
+   each as its event. *)
+let anchored_texts_added t resource_id =
+  List.filter
+    (fun event ->
+      Protocol.at event [ "type" ] = Some (`String "yield:representation-added")
+      && Protocol.at event [ "payload"; "representation"; "rel" ]
+         = Some (`String "anchored-text"))
+    (Archivist_world.stored t.kb (Resource resource_id))
 
-(* The stamp the store's writer states, in the file
-   definitions/tables/archivist/layout.ml names for it; None when it states
-   none. *)
-let anchored_stamp t =
-  let stamp = (Archivist_world.layout ()).anchored_text_stamp in
-  let path = Archivist_world.placed t.kb stamp.tree stamp.path [] in
-  if Sys.file_exists path then
-    Some (String.trim (Archivist_world.read_file path))
-  else None
+(* Give a resource [text] as its anchored text, in place of the one it has, as
+   a person: its checksum, once the record holds it. *)
+let read_by_hand t ?(by = person_sub) resource_id text =
+  Archivist_world.read_as t.kb (World.person_did t.kb.world by) resource_id text
 
-(* The store's entry for bytes of [checksum], held to the schema the layout
-   names; None when it has none. *)
-let anchored_entry t checksum =
-  Archivist_world.document_at
-    (Archivist_world.anchored_text_entry_path t.kb checksum)
-    (Archivist_world.layout ()).anchored_text_entry.schema
-    "an anchored-text entry"
+(* The file of the working tree that holds a resource's anchored text. *)
+let anchored_text_file t resource_id =
+  Archivist_world.content_path t.kb
+    (Archivist_world.anchored_text_place t.kb resource_id)
 
-(* Take the entry for bytes of [checksum] out of the store, behind a
-   Smelter's back. *)
-let lose_anchored_entry t checksum =
-  let path = Archivist_world.anchored_text_entry_path t.kb checksum in
-  if not (Sys.file_exists path) then
-    failwith
-      ("the anchored-text store has no entry for " ^ checksum ^ " to lose");
-  Sys.remove path
-
-(* Empty the anchored-text store, its stamp included, as a wiped volume
-   leaves it. Only while no Smelter runs: a writer states its stamp once. *)
-let clear_anchored_text t =
-  if t.smelter <> None then
-    failwith
-      "the anchored-text store is cleared only while no Smelter runs: stop it \
-       first, and start it again afterwards";
-  Array.iter
-    (fun name -> Gateway.remove (store t // name))
-    (Sys.readdir (store t))
+(* Do [f] while the file at [path] is gone, and put it back whatever comes of
+   [f]. *)
+let without_file path f =
+  let bytes = Archivist_world.read_file path in
+  Sys.remove path;
+  Fun.protect ~finally:(fun () -> Archivist_world.write_file path bytes) f
 
 (* ── The world ──────────────────────────────────────────────────────── *)
 

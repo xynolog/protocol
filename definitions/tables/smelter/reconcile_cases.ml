@@ -1,79 +1,143 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Smelter_reconcile_cases
 
+(* The bytes res-1 has, where it is a PDF. *)
+let bytes = "sha256:res-1"
+
+(* res-1 is a PDF of those bytes, and has [text], an anchored text: its
+   checksum, and that of the bytes it was read from. The index holds [points]
+   of it, or remembers having [declined] it: the checksum of the bytes it read,
+   and that of the anchored text it made of them. *)
+let pdf why ?points ?declined ?(entity_types = []) ?text work : cases_item =
+  {
+    why;
+    index =
+      {
+        resources =
+          (match points with
+          | None -> []
+          | Some (checksum, anchored_text_checksum) ->
+              [
+                {
+                  id = "res-1";
+                  checksum = Some checksum;
+                  media_type = Some "application/pdf";
+                  anchored_text_checksum;
+                  entity_types = [];
+                };
+              ]);
+        declined =
+          (match declined with
+          | None -> []
+          | Some (checksum, anchored_text_checksum) ->
+              [
+                {
+                  id = "res-1";
+                  checksum;
+                  media_type = "application/pdf";
+                  anchored_text_checksum;
+                };
+              ]);
+        annotations = [];
+      };
+    catalog =
+      [
+        {
+          id = "res-1";
+          media_type = Some "application/pdf";
+          checksum = Some bytes;
+          anchored_text =
+            (match text with
+            | None -> None
+            | Some (checksum, content_checksum) ->
+                Some { checksum; content_checksum });
+          entity_types;
+          annotations = [];
+        };
+      ];
+    work;
+  }
+
 let v =
   Author.table "smelter" "reconcile-cases" ~stamp
     {
       comment =
         "The work a Smelter plans when it starts, as every implementation of \
-         the Smelter must plan it. A Smelter that starts reads three things \
-         and compares them: what its vector index holds, what the catalog says \
-         the knowledge base holds, and which bytes its anchored-text store has \
-         an entry for. Where they differ it plans work, and then does it. This \
-         table is the plan and nothing after it: not how the work is done, and \
-         not what the Smelter counts and reports when it is done. Every \
-         Smelter runs every case and fails on a difference, in whatever \
-         language it is written. WHAT A CASE STATES. `index` is what the \
-         vector index holds. Its `resources` are the resources it holds points \
-         for, each with what those points carry: the `checksum` of the bytes \
-         they were made from and the `mediaType` those bytes were read as, \
-         each absent when the points carry none, and their `entityTypes`. Its \
-         `declined` are the resources it remembers declining, whose bytes gave \
-         no text: each with the `checksum` of those bytes and the `mediaType` \
-         they were read as. A resource is in one of the two or in neither. Its \
-         `annotations` are the annotations it holds a point for, each with its \
-         id and the `entityTypes` its point carries: the plan is told nothing \
-         else of such a point, and not which resource its annotation is on. \
-         `anchored` is the keys of the anchored-text store, each the checksum \
-         of the bytes an entry was derived from. `catalog` is the resources of \
-         the knowledge base that are not archived, each with the `mediaType` \
-         and the `checksum` of its display, its `entityTypes`, and its \
-         `annotations`, each with its id, its `quote` and the `entityTypes` \
-         its body states. The `quote` is the text its target quotes, which is \
-         the empty string when it quotes none. The `checksum` is absent when \
-         the catalog states none, and both it and the `mediaType` are absent \
-         for a resource that has no display. A list of entity types states \
-         each type once. An archived resource is not in the catalog at all, \
-         and neither are its annotations: a Smelter asks the catalog for the \
-         resources that are not archived, so to the plan a resource that was \
-         archived and one that is gone are the same. `work` is what is \
-         planned: each item has a `kind` and says what it is about. WHAT A \
-         MEDIA TYPE MEANS is not this table's to say. Whether a type has text \
-         a Smelter reads, and whether reading it gives places on a page, is \
+         the Smelter must plan it. A Smelter that starts reads two things and \
+         compares them: what its vector index holds, and what the catalog says \
+         the knowledge base holds. Where they differ it plans work, and then \
+         does it. This table is the plan and nothing after it: not how the \
+         work is done, and not what the Smelter counts and reports when it is \
+         done. Every Smelter runs every case and fails on a difference, in \
+         whatever language it is written. WHAT A CASE STATES. `index` is what \
+         the vector index holds. Its `resources` are the resources it holds \
+         points for, each with what those points carry: the `checksum` of the \
+         bytes they were made from, the `mediaType` those bytes were read as \
+         and the `anchoredTextChecksum` of the anchored text they were cut \
+         from, each absent when the points carry none, and their \
+         `entityTypes`. Its `declined` are the resources it remembers \
+         declining, whose bytes gave no text: each with the `checksum` of \
+         those bytes, the `mediaType` they were read as and the \
+         `anchoredTextChecksum` of the anchored text that says so, or that has \
+         no text in it, where there was one. A resource is in one of the two \
+         or in neither. Its `annotations` are the annotations it holds a point \
+         for, each with its id and the `entityTypes` its point carries: the \
+         plan is told nothing else of such a point, and not which resource its \
+         annotation is on. `catalog` is the resources of the knowledge base \
+         that are not archived, each with the `mediaType` and the `checksum` \
+         of its display, its `anchoredText` where it has one, with its own \
+         `checksum` and the `contentChecksum` of the bytes it was read from, \
+         its `entityTypes`, and its `annotations`, each with its id, its \
+         `quote` and the `entityTypes` its body states. The `quote` is the \
+         text its target quotes, which is the empty string when it quotes \
+         none. The `checksum` is absent when the catalog states none, and both \
+         it and the `mediaType` are absent for a resource that has no display. \
+         A list of entity types states each type once. An archived resource is \
+         not in the catalog at all, and neither are its annotations: a Smelter \
+         asks the catalog for the resources that are not archived, so to the \
+         plan a resource that was archived and one that is gone are the same. \
+         `work` is what is planned: each item has a `kind` and says what it is \
+         about. WHAT A MEDIA TYPE MEANS is not this table's to say. Whether a \
+         type has text a Smelter reads, and whether that text is derived, is \
          read from definitions/tables/media_types/registry.ml: a type whose \
-         `textSource` is `none` has no text, and one whose `textSource` is \
-         `derived` has text with places on a page. A type the registry does \
-         not list is decoded when it is a `text/` type, and has no text \
+         `textSource` is `none` has no text, and the text of one whose \
+         `textSource` is `derived` is its anchored text. A type the registry \
+         does not list is decoded when it is a `text/` type, and has no text \
          otherwise. A type is looked up without its parameters. A resource \
          that has no display has no media type, and so no text. A case here \
-         states a media type and the work that follows from it. THE RULE, OF \
+         states a media type and the work that follows from it. THE TEXT A \
+         RESOURCE HAS, where its text is derived, is its `anchoredText` where \
+         that was read from the bytes the resource has: its `contentChecksum` \
+         is the `checksum` the catalog states of the display. An anchored text \
+         read from other bytes is none, as no reader takes it \
+         (definitions/tables/text/anchored_text_cases.ml). THE RULE, OF \
          RESOURCES. `purge` a `resource`, which takes out its points and what \
          is remembered of its decline: the index holds either of it, and it is \
          not a resource of the catalog whose media type has text. A resource \
          of the catalog whose media type has text is planned at most one of \
          `embed` and `restamp`. `embed` it, which indexes its text in place of \
          whatever points it has: it has no points, and the index remembers no \
-         decline of the checksum and the media type the catalog states of it; \
-         or the catalog states its checksum and its points do not carry that \
-         checksum, carrying another or none; or its points carry another media \
-         type than the catalog states, or none. A media type is compared as it \
-         is written, with whatever parameters it states: the same bytes read \
-         as another type are another text. A catalog that states no checksum \
-         does not say which bytes a resource has, so a remembered decline \
-         keeps no such resource from being embedded. Otherwise `restamp` it, \
-         which rewrites the entity types its points carry and embeds nothing: \
-         its points carry other entity types than the catalog's, compared in \
-         no order. Beside a `restamp` or alone, `reanchor` it, which derives \
-         its anchored text again and embeds nothing: the catalog states its \
-         checksum; its points carry that checksum and the catalog's media \
-         type, or it has no points and the index remembers a decline of that \
-         checksum and that media type; reading its media type gives places on \
-         a page; and `anchored` has no entry under that checksum. A catalog \
-         that states no checksum for a resource does not say whether its bytes \
-         changed: such a resource is embedded only when it has no points, and \
-         is never re-anchored. THE RULE, OF ANNOTATIONS. An annotation quotes \
-         text when its quote has a character that is not white space. White \
-         space is the characters Unicode gives the White_Space property, as \
+         decline of the checksum and the media type the catalog states of it \
+         and, where its text is derived, of the text it has; or the catalog \
+         states its checksum and its points do not carry that checksum, \
+         carrying another or none; or its points carry another media type than \
+         the catalog states, or none; or its text is derived, the catalog \
+         states its checksum, and the points were not cut from the text it \
+         has, which is so whenever it has none. One that has none has its text \
+         derived and added as it is indexed, and one that has one is indexed \
+         from that: the plan is the same. A media type is compared as it is \
+         written, with whatever parameters it states: the same bytes read as \
+         another type are another text. A catalog that states no checksum does \
+         not say which bytes a resource has, so a remembered decline keeps no \
+         such resource from being embedded. Otherwise `restamp` it, which \
+         rewrites the entity types its points carry and embeds nothing: its \
+         points carry other entity types than the catalog's, compared in no \
+         order. A catalog that states no checksum for a resource does not say \
+         whether its bytes changed, nor whether an anchored text was read from \
+         them: such a resource is embedded only when it has no points. THE \
+         RULE, OF ANNOTATIONS. An annotation quotes text when its quote has a \
+         character that is not white space. White space is the characters \
+         Unicode gives the White_Space property, as \
          definitions/tables/text/chunk_cases.ml counts it, and no language's \
          own trimming: the next line (U+0085) is white space, and the byte \
          order mark (U+FEFF) and the four separators U+001C to U+001F are not. \
@@ -101,11 +165,11 @@ let v =
         [
           {
             why =
-              "nothing is planned where the three agree: each resource with \
-               text has points that carry the catalog's checksum and entity \
-               types, the PDF's bytes have their anchored text, each \
-               annotation that quotes text has its point, and an image, with \
-               an annotation that quotes nothing, has no points";
+              "nothing is planned where the two agree: each resource with text \
+               has points that carry the catalog's checksum and entity types, \
+               the PDF's name the anchored text it has, each annotation that \
+               quotes text has its point, and an image, with an annotation \
+               that quotes nothing, has no points";
             index =
               {
                 resources =
@@ -114,12 +178,14 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [ "Person" ];
                     };
                     {
                       id = "res-2";
                       checksum = Some "sha256:res-2";
                       media_type = Some "application/pdf";
+                      anchored_text_checksum = Some "sha256:text-2";
                       entity_types = [];
                     };
                   ];
@@ -130,13 +196,13 @@ let v =
                     { id = "ann-2"; entity_types = [] };
                   ];
               };
-            anchored = [ "sha256:res-2" ];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [ "Person" ];
                   annotations =
                     [
@@ -147,6 +213,12 @@ let v =
                   id = "res-2";
                   media_type = Some "application/pdf";
                   checksum = Some "sha256:res-2";
+                  anchored_text =
+                    Some
+                      {
+                        checksum = "sha256:text-2";
+                        content_checksum = "sha256:res-2";
+                      };
                   entity_types = [];
                   annotations =
                     [
@@ -161,6 +233,7 @@ let v =
                   id = "res-3";
                   media_type = Some "image/png";
                   checksum = Some "sha256:res-3";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [ { id = "ann-3"; quote = ""; entity_types = [] } ];
@@ -173,13 +246,13 @@ let v =
               "a resource of the catalog whose media type has text, and which \
                has no points, is indexed";
             index = { resources = []; declined = []; annotations = [] };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -198,19 +271,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1-before";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -230,19 +304,20 @@ let v =
                       id = "res-1";
                       checksum = None;
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -262,19 +337,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1-before";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [ "Place" ];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [ "Person" ];
                   annotations = [];
                 };
@@ -286,13 +362,13 @@ let v =
               "a resource for which the catalog states no checksum, and which \
                has no points, is indexed";
             index = { resources = []; declined = []; annotations = [] };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = None;
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -312,25 +388,27 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                     {
                       id = "res-2";
                       checksum = None;
                       media_type = Some "text/plain";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = None;
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -338,6 +416,7 @@ let v =
                   id = "res-2";
                   media_type = Some "text/plain";
                   checksum = None;
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -356,57 +435,25 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [ "Place" ];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = None;
+                  anchored_text = None;
                   entity_types = [ "Person" ];
                   annotations = [];
                 };
               ];
             work = [ Restamp { resource = "res-1" } ];
-          };
-          {
-            why =
-              "a PDF for which the catalog states no checksum is not \
-               re-anchored, though the anchored-text store has no entry for \
-               it: the catalog does not say that its points are of the bytes \
-               it has now";
-            index =
-              {
-                resources =
-                  [
-                    {
-                      id = "res-1";
-                      checksum = Some "sha256:res-1";
-                      media_type = Some "application/pdf";
-                      entity_types = [];
-                    };
-                  ];
-                declined = [];
-                annotations = [];
-              };
-            anchored = [];
-            catalog =
-              [
-                {
-                  id = "res-1";
-                  media_type = Some "application/pdf";
-                  checksum = None;
-                  entity_types = [];
-                  annotations = [];
-                };
-              ];
-            work = [];
           };
           {
             why =
@@ -421,19 +468,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [ "Place" ];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [ "Person" ];
                   annotations = [];
                 };
@@ -453,25 +501,27 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                     {
                       id = "res-2";
                       checksum = Some "sha256:res-2";
                       media_type = Some "text/plain";
+                      anchored_text_checksum = None;
                       entity_types = [ "Question" ];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [ "Question" ];
                   annotations = [];
                 };
@@ -479,6 +529,7 @@ let v =
                   id = "res-2";
                   media_type = Some "text/plain";
                   checksum = Some "sha256:res-2";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -498,30 +549,120 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [ "Person"; "Place" ];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [ "Place"; "Person" ];
                   annotations = [];
                 };
               ];
             work = [];
           };
+          pdf
+            "a PDF whose points were cut from the anchored text it has is left \
+             alone"
+            ~points:(bytes, Some "sha256:text-1")
+            ~text:("sha256:text-1", bytes) [];
+          pdf
+            "a PDF whose points were cut from another anchored text than it \
+             has is indexed again, from the one it has: somebody added one \
+             while the Smelter was not running"
+            ~points:(bytes, Some "sha256:text-0")
+            ~text:("sha256:text-1", bytes)
+            [ Embed { resource = "res-1" } ];
+          pdf
+            "a PDF whose points do not say which anchored text they were cut \
+             from is indexed again, from the one it has"
+            ~points:(bytes, None) ~text:("sha256:text-1", bytes)
+            [ Embed { resource = "res-1" } ];
+          pdf
+            "a PDF that has no anchored text is indexed, and its text derived \
+             and added as it is: its points say which text they were cut from, \
+             and the record has none"
+            ~points:(bytes, Some "sha256:text-1")
+            [ Embed { resource = "res-1" } ];
+          pdf
+            "a PDF that has no anchored text, and whose points name none, is \
+             indexed so too"
+            ~points:(bytes, None)
+            [ Embed { resource = "res-1" } ];
+          pdf
+            "an anchored text read from other bytes than the PDF has is none, \
+             though its points were cut from it: the PDF is indexed, and its \
+             text derived from the bytes it has"
+            ~points:(bytes, Some "sha256:text-1")
+            ~text:("sha256:text-1", "sha256:res-1-before")
+            [ Embed { resource = "res-1" } ];
+          pdf
+            "a PDF whose bytes changed is indexed again: the anchored text it \
+             has was read from the bytes it had, as its points were"
+            ~points:("sha256:res-1-before", Some "sha256:text-1")
+            ~text:("sha256:text-1", "sha256:res-1-before")
+            [ Embed { resource = "res-1" } ];
+          pdf
+            "a PDF whose bytes changed, and whose anchored text was read from \
+             the bytes it has now, is indexed again from that text"
+            ~points:("sha256:res-1-before", Some "sha256:text-0")
+            ~text:("sha256:text-1", bytes)
+            [ Embed { resource = "res-1" } ];
+          pdf
+            "a PDF whose points were cut from the text it has, and carry other \
+             entity types, has them rewritten: it is not indexed again"
+            ~points:(bytes, Some "sha256:text-1")
+            ~entity_types:[ "Person" ] ~text:("sha256:text-1", bytes)
+            [ Restamp { resource = "res-1" } ];
+          pdf
+            "a PDF whose points were cut from another text, and carry other \
+             entity types, is indexed again and nothing more: indexing it \
+             gives its new points its entity types as they now are"
+            ~points:(bytes, Some "sha256:text-0")
+            ~entity_types:[ "Person" ] ~text:("sha256:text-1", bytes)
+            [ Embed { resource = "res-1" } ];
+          pdf "a PDF that has an anchored text and no points is indexed from it"
+            ~text:("sha256:text-1", bytes)
+            [ Embed { resource = "res-1" } ];
+          pdf "a PDF that has neither is indexed, and its text derived"
+            [ Embed { resource = "res-1" } ];
+          pdf
+            "a PDF whose decline the index remembers by the anchored text that \
+             says it is left alone"
+            ~declined:(bytes, Some "sha256:text-1")
+            ~text:("sha256:text-1", bytes) [];
+          pdf
+            "a PDF that was declined, and has another anchored text now, is \
+             indexed from it: somebody wrote its text out"
+            ~declined:(bytes, Some "sha256:text-0")
+            ~text:("sha256:text-1", bytes)
+            [ Embed { resource = "res-1" } ];
+          pdf
+            "a remembered decline that names no anchored text says nothing of \
+             the one the PDF has: it is indexed"
+            ~declined:(bytes, None) ~text:("sha256:text-1", bytes)
+            [ Embed { resource = "res-1" } ];
+          pdf
+            "a PDF that was declined and has no anchored text is indexed, so \
+             that what it is declined by is derived and added"
+            ~declined:(bytes, Some "sha256:text-1")
+            [ Embed { resource = "res-1" } ];
+          pdf "one whose remembered decline names none is indexed so too"
+            ~declined:(bytes, None)
+            [ Embed { resource = "res-1" } ];
           {
             why =
-              "a PDF whose points carry the catalog's checksum, and whose \
-               bytes the anchored-text store has no entry for, has its \
-               anchored text derived again: it is not indexed again";
+              "a PDF for which the catalog states no checksum is not indexed \
+               again for its anchored text, whatever that was read from: the \
+               catalog does not say which bytes it has now";
             index =
               {
                 resources =
@@ -530,50 +671,40 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "application/pdf";
+                      anchored_text_checksum = Some "sha256:text-0";
+                      entity_types = [];
+                    };
+                    {
+                      id = "res-2";
+                      checksum = Some "sha256:res-2";
+                      media_type = Some "application/pdf";
+                      anchored_text_checksum = Some "sha256:text-2";
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "application/pdf";
-                  checksum = Some "sha256:res-1";
+                  checksum = None;
+                  anchored_text =
+                    Some
+                      {
+                        checksum = "sha256:text-1";
+                        content_checksum = "sha256:res-1";
+                      };
                   entity_types = [];
                   annotations = [];
                 };
-              ];
-            work = [ Reanchor { resource = "res-1" } ];
-          };
-          {
-            why =
-              "a PDF whose points carry the catalog's checksum, and whose \
-               bytes the anchored-text store has an entry for, is left alone";
-            index =
-              {
-                resources =
-                  [
-                    {
-                      id = "res-1";
-                      checksum = Some "sha256:res-1";
-                      media_type = Some "application/pdf";
-                      entity_types = [];
-                    };
-                  ];
-                declined = [];
-                annotations = [];
-              };
-            anchored = [ "sha256:res-1" ];
-            catalog =
-              [
                 {
-                  id = "res-1";
+                  id = "res-2";
                   media_type = Some "application/pdf";
-                  checksum = Some "sha256:res-1";
+                  checksum = None;
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -582,129 +713,9 @@ let v =
           };
           {
             why =
-              "the anchored-text store is asked by the checksum the catalog \
-               states, and not by resource: an entry for the bytes a PDF had \
-               before is no entry for the bytes it has now";
-            index =
-              {
-                resources =
-                  [
-                    {
-                      id = "res-1";
-                      checksum = Some "sha256:res-1";
-                      media_type = Some "application/pdf";
-                      entity_types = [];
-                    };
-                  ];
-                declined = [];
-                annotations = [];
-              };
-            anchored = [ "sha256:res-1-before" ];
-            catalog =
-              [
-                {
-                  id = "res-1";
-                  media_type = Some "application/pdf";
-                  checksum = Some "sha256:res-1";
-                  entity_types = [];
-                  annotations = [];
-                };
-              ];
-            work = [ Reanchor { resource = "res-1" } ];
-          };
-          {
-            why =
-              "a PDF whose points carry the catalog's checksum and other \
-               entity types, and whose bytes the anchored-text store has no \
-               entry for, is planned both: its entity types rewritten, and its \
-               anchored text derived again";
-            index =
-              {
-                resources =
-                  [
-                    {
-                      id = "res-1";
-                      checksum = Some "sha256:res-1";
-                      media_type = Some "application/pdf";
-                      entity_types = [];
-                    };
-                  ];
-                declined = [];
-                annotations = [];
-              };
-            anchored = [];
-            catalog =
-              [
-                {
-                  id = "res-1";
-                  media_type = Some "application/pdf";
-                  checksum = Some "sha256:res-1";
-                  entity_types = [ "Person" ];
-                  annotations = [];
-                };
-              ];
-            work =
-              [
-                Restamp { resource = "res-1" }; Reanchor { resource = "res-1" };
-              ];
-          };
-          {
-            why =
-              "a PDF whose bytes changed is indexed again and nothing more, \
-               though the anchored-text store has no entry for the bytes it \
-               has now: indexing it reads them, and reading them files their \
-               anchored text";
-            index =
-              {
-                resources =
-                  [
-                    {
-                      id = "res-1";
-                      checksum = Some "sha256:res-1-before";
-                      media_type = Some "application/pdf";
-                      entity_types = [];
-                    };
-                  ];
-                declined = [];
-                annotations = [];
-              };
-            anchored = [];
-            catalog =
-              [
-                {
-                  id = "res-1";
-                  media_type = Some "application/pdf";
-                  checksum = Some "sha256:res-1";
-                  entity_types = [];
-                  annotations = [];
-                };
-              ];
-            work = [ Embed { resource = "res-1" } ];
-          };
-          {
-            why =
-              "a PDF that has no points is indexed and nothing more, though \
-               the anchored-text store has no entry for its bytes";
-            index = { resources = []; declined = []; annotations = [] };
-            anchored = [];
-            catalog =
-              [
-                {
-                  id = "res-1";
-                  media_type = Some "application/pdf";
-                  checksum = Some "sha256:res-1";
-                  entity_types = [];
-                  annotations = [];
-                };
-              ];
-            work = [ Embed { resource = "res-1" } ];
-          };
-          {
-            why =
-              "a resource whose text is decoded has no places on a page, and \
-               so no anchored text to lose: with points that carry the \
-               catalog's checksum and entity types it is left alone, though \
-               the anchored-text store has no entry for its bytes";
+              "a resource whose text is decoded has no anchored text, and is \
+               wanted to have none: with points that carry the catalog's \
+               checksum and entity types it is left alone";
             index =
               {
                 resources =
@@ -713,19 +724,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/plain";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/plain";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -744,25 +756,27 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                     {
                       id = "res-2";
                       checksum = Some "sha256:res-2";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -781,19 +795,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "image/png";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -814,19 +829,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = None;
                   checksum = None;
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -845,13 +861,13 @@ let v =
               "a `text/` media type the registry does not list is decoded: a \
                resource of such a type, with no points, is indexed";
             index = { resources = []; declined = []; annotations = [] };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/x-unheard-of";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -871,19 +887,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "application/x-unheard-of";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -896,13 +913,13 @@ let v =
                stated as JSON in UTF-8, with no points, is indexed as any JSON \
                is";
             index = { resources = []; declined = []; annotations = [] };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "application/json; charset=utf-8";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -919,19 +936,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -954,19 +972,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -989,6 +1008,7 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
@@ -999,13 +1019,13 @@ let v =
                     { id = "ann-2"; entity_types = [] };
                   ];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -1034,19 +1054,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [ { id = "ann-1"; entity_types = [] } ];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -1071,19 +1092,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [ { id = "ann-2"; entity_types = [] } ];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -1107,13 +1129,13 @@ let v =
                 declined = [];
                 annotations = [ { id = "ann-2"; entity_types = [] } ];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "image/png";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -1137,6 +1159,7 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
@@ -1147,13 +1170,13 @@ let v =
                     { id = "ann-2"; entity_types = [] };
                   ];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -1176,12 +1199,14 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                     {
                       id = "res-2";
                       checksum = Some "sha256:res-2";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
@@ -1192,13 +1217,13 @@ let v =
                     { id = "ann-2"; entity_types = [] };
                   ];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -1219,13 +1244,13 @@ let v =
                quotes text; each resource, the PDF as the other, is planned \
                before the annotation on it";
             index = { resources = []; declined = []; annotations = [] };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [ "Person" ];
                   annotations =
                     [
@@ -1237,6 +1262,7 @@ let v =
                   id = "res-2";
                   media_type = Some "application/pdf";
                   checksum = Some "sha256:res-2";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -1251,6 +1277,7 @@ let v =
                   id = "res-3";
                   media_type = Some "image/png";
                   checksum = Some "sha256:res-3";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [ { id = "ann-4"; quote = ""; entity_types = [] } ];
@@ -1277,19 +1304,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [ { id = "ann-1"; entity_types = [ "Person" ] } ];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -1318,19 +1346,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [ { id = "ann-1"; entity_types = [ "Person" ] } ];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -1356,6 +1385,7 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
@@ -1363,13 +1393,13 @@ let v =
                 annotations =
                   [ { id = "ann-1"; entity_types = [ "Leader"; "Person" ] } ];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -1396,19 +1426,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -1436,19 +1467,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [ { id = "ann-1"; entity_types = [ "Person" ] } ];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations =
                     [
@@ -1471,13 +1503,13 @@ let v =
                 declined = [];
                 annotations = [ { id = "ann-1"; entity_types = [ "Person" ] } ];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "image/png";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [ "Person" ];
                   annotations =
                     [
@@ -1507,19 +1539,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/plain";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "application/pdf";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -1539,19 +1572,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = None;
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -1572,19 +1606,20 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/plain; charset=utf-8";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
                 declined = [];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/plain";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -1606,17 +1641,18 @@ let v =
                       id = "res-1";
                       checksum = "sha256:res-1";
                       media_type = "text/markdown";
+                      anchored_text_checksum = None;
                     };
                   ];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -1636,17 +1672,18 @@ let v =
                       id = "res-1";
                       checksum = "sha256:res-1-before";
                       media_type = "text/markdown";
+                      anchored_text_checksum = None;
                     };
                   ];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -1667,17 +1704,18 @@ let v =
                       id = "res-1";
                       checksum = "sha256:res-1";
                       media_type = "text/plain";
+                      anchored_text_checksum = None;
                     };
                   ];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -1698,17 +1736,18 @@ let v =
                       id = "res-1";
                       checksum = "sha256:res-1";
                       media_type = "text/markdown";
+                      anchored_text_checksum = None;
                     };
                   ];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = None;
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
@@ -1728,11 +1767,11 @@ let v =
                       id = "res-1";
                       checksum = "sha256:res-1";
                       media_type = "text/markdown";
+                      anchored_text_checksum = None;
                     };
                   ];
                 annotations = [];
               };
-            anchored = [];
             catalog = [];
             work = [ Purge { resource = "res-1" } ];
           };
@@ -1750,84 +1789,23 @@ let v =
                       id = "res-1";
                       checksum = "sha256:res-1";
                       media_type = "text/markdown";
+                      anchored_text_checksum = None;
                     };
                   ];
                 annotations = [];
               };
-            anchored = [];
             catalog =
               [
                 {
                   id = "res-1";
                   media_type = Some "image/png";
                   checksum = Some "sha256:res-1";
+                  anchored_text = None;
                   entity_types = [];
                   annotations = [];
                 };
               ];
             work = [ Purge { resource = "res-1" } ];
-          };
-          {
-            why =
-              "a declined PDF whose bytes the anchored-text store has no entry \
-               for has what it was declined by derived again, and is not \
-               indexed: the store was cleared, and the index remembers the \
-               decline";
-            index =
-              {
-                resources = [];
-                declined =
-                  [
-                    {
-                      id = "res-1";
-                      checksum = "sha256:res-1";
-                      media_type = "application/pdf";
-                    };
-                  ];
-                annotations = [];
-              };
-            anchored = [];
-            catalog =
-              [
-                {
-                  id = "res-1";
-                  media_type = Some "application/pdf";
-                  checksum = Some "sha256:res-1";
-                  entity_types = [];
-                  annotations = [];
-                };
-              ];
-            work = [ Reanchor { resource = "res-1" } ];
-          };
-          {
-            why =
-              "a declined PDF whose bytes the anchored-text store has an entry \
-               for is left alone";
-            index =
-              {
-                resources = [];
-                declined =
-                  [
-                    {
-                      id = "res-1";
-                      checksum = "sha256:res-1";
-                      media_type = "application/pdf";
-                    };
-                  ];
-                annotations = [];
-              };
-            anchored = [ "sha256:res-1" ];
-            catalog =
-              [
-                {
-                  id = "res-1";
-                  media_type = Some "application/pdf";
-                  checksum = Some "sha256:res-1";
-                  entity_types = [];
-                  annotations = [];
-                };
-              ];
-            work = [];
           };
           {
             why =
@@ -1841,12 +1819,14 @@ let v =
                       id = "res-1";
                       checksum = Some "sha256:res-1";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [ "Person" ];
                     };
                     {
                       id = "res-2";
                       checksum = Some "sha256:res-2";
                       media_type = Some "text/markdown";
+                      anchored_text_checksum = None;
                       entity_types = [];
                     };
                   ];
@@ -1857,7 +1837,6 @@ let v =
                     { id = "ann-2"; entity_types = [] };
                   ];
               };
-            anchored = [];
             catalog = [];
             work =
               [
