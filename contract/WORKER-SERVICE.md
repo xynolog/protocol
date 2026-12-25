@@ -153,10 +153,11 @@ Two knowledge bases that name one engine share its provider's client.
   engine of that knowledge base claims and runs its jobs over it. It names
   what a worker's stream names
   ([WORKER-CONTRACT S1](./WORKER-CONTRACT.md#the-stream)): the reply channels
-  of `job:claim`, of `mark:commit` and `browse:annotation-requested`, and of
-  `browse:resource-requested`; and the broadcasts `job:queued` and
-  `job:cancel-requested`. It also names `job:limits-requested`
-  ([Limits](#limits)). It names no scope.
+  of `job:claim` and of `mark:commit`; and the broadcasts `job:queued` and
+  `job:cancel-requested`. It also names the reply channels of what the service
+  asks itself, `browse:resource-requested` ([J1](#what-a-job-reads)) and
+  `browse:annotation-requested` ([Y7](#generation)), and
+  `job:limits-requested` ([Limits](#limits)). It names no scope.
   *Held by `worker-service/started`.*
 - **G3.** Each engine's claims name its entry's `jobs` as their `accepts`, as
   given, and no other filter.
@@ -656,8 +657,8 @@ job is one unit for each of its `categories`.
 ### Committing, and where a job stands
 
 - **D13.** The annotations of each piece are committed as one batch, through
-  the held job ([WORKER-CONTRACT A1, A4 to
-  A6](./WORKER-CONTRACT.md#committing-annotations)), in the order the model
+  the held job ([WORKER-CONTRACT A1, A4 and
+  A5](./WORKER-CONTRACT.md#committing-annotations)), in the order the model
   proposed them. Once the batch is established the service emits
   `job:checkpoint`, with the cursor of every unit the job has begun, finished
   or not: each as the job was claimed with it
@@ -687,9 +688,7 @@ job is one unit for each of its `categories`.
   tagging job adds `byCategory`, the annotations committed for each category
   that has any. The counts are the whole job's, over every attempt: a unit an
   earlier attempt finished, or left partway, is counted by its cursor
-  ([U1 and U2](#resuming)). The completion states how the job's commits were
-  established
-  ([WORKER-CONTRACT A6](./WORKER-CONTRACT.md#committing-annotations)).
+  ([U1 and U2](#resuming)).
   *Held by `worker-service/highlighting`, `worker-service/tagging`, `worker-service/linking`, `worker-service/resume`.*
 
 ### Progress
@@ -942,8 +941,11 @@ deterministic, so that no attempt is spent on them again.
   *Held by `worker-service/failures`.*
 - **F8.** A commit the record refuses fails the job with the record's reason,
   with no class, and the unit's cursor is not said
-  ([WORKER-CONTRACT A5](./WORKER-CONTRACT.md#committing-annotations)).
-  *Held by `worker-service/failures`.*
+  ([WORKER-CONTRACT A5](./WORKER-CONTRACT.md#committing-annotations)). So does
+  a commit that ends with no answer of the record's, with the failure it ended
+  with, in the class its status gives when it has one: the batch may be on the
+  record all the same, and an attempt that comes after makes the piece again.
+  *Held by `worker-service/failures`, for a commit the record refuses.*
 - **F9.** A generation is given `inferenceTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)).
   One not answered by then is ended, which the service logs,
@@ -1047,6 +1049,14 @@ deterministic, so that no attempt is spent on them again.
   event of the type `error`: the code is its `error.type`, and the words are
   its `error.message`. The request is not made again within the attempt.
   *Held by `worker-service/on_anthropic`, for a stream, and by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), which each implementation's own tests run.*
+- **F16.** While a commit of a job's annotations waits for the record
+  ([WORKER-CONTRACT A5](./WORKER-CONTRACT.md#committing-annotations)), the job
+  says its last report again every `inferenceHeartbeatMs`
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)),
+  as a detection does while it awaits a generation ([F9](#failures)). A commit
+  can wait for as long as whoever follows the job waits for word of it, and a
+  `yield` job's last report comes before its upload and all its commits.
+  *Held by `worker-service/yield`, for a `yield` job.*
 
 ## Resuming
 

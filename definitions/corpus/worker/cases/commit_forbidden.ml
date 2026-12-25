@@ -2,12 +2,11 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case Places.Worker "commit-probe-peer-unavailable"
+  Author.case Places.Worker "commit-forbidden"
     {
       about =
-        "an unacknowledged commit whose question the gateway answers with \
-         `peer-unavailable`, no service being there to answer it, observes \
-         what one whose question gets no reply does: nobody answered";
+        "a commit the gateway refuses, for a reason that sending again cannot \
+         mend, fails with it and is not sent again";
       source = "contract/WORKER-CONTRACT.md § Committing annotations";
       planes = None;
       tier = None;
@@ -138,7 +137,7 @@ let v =
                         [
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
-                          ("markCommitTimeoutMs", `Int 300);
+                          ("markCommitAgainMs", `Int 100);
                         ] );
                   ];
               returns = None;
@@ -159,8 +158,6 @@ let v =
                        ( "global",
                          `List
                            [
-                             `String "browse:annotation-failed";
-                             `String "browse:annotation-result";
                              `String "job:cancel-requested";
                              `String "job:claim-failed";
                              `String "job:claimed";
@@ -286,6 +283,21 @@ let v =
               follows = None;
               waited = None;
             };
+          Backend
+            {
+              backend = Refuse;
+              with_ =
+                Some
+                  [
+                    ("wire", `String "POST /bus/emit");
+                    ("status", `Int 403);
+                    ( "body",
+                      `Assoc
+                        [ ("error", `String "Not this principal's to send") ] );
+                    ("times", `Int 1);
+                  ];
+              turned_away = None;
+            };
           Driver
             {
               driver = "commit";
@@ -308,7 +320,7 @@ let v =
             {
               wire = "POST /bus/emit";
               at = None;
-              status = Some 202;
+              status = Some 403;
               params = None;
               body =
                 Some
@@ -331,51 +343,34 @@ let v =
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                      ]);
               token = None;
-              headers = None;
+              headers =
+                Some
+                  [ ("Idempotency-Key", `Assoc [ ("$var", `String "key1") ]) ];
               answer = None;
               as_ = None;
               follows = None;
               waited = None;
             };
-          Wire
+          Error
             {
-              wire = "POST /bus/emit";
-              at = None;
-              status = Some 202;
-              params = None;
-              body =
-                Some
-                  (`Assoc
-                     [
-                       ("channel", `String "browse:annotation-requested");
-                       ( "payload",
-                         `Assoc
-                           [
-                             ("resourceId", `Assoc [ ("$var", `String "r1") ]);
-                             ("annotationId", `String "ann-2");
-                           ] );
-                       ("correlationId", `Assoc [ ("$var", `String "p1") ]);
-                       ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                     ]);
-              token = None;
-              headers = None;
-              answer = Some (`Assoc [ ("subscribers", `Int 0) ]);
-              as_ = None;
-              follows = None;
-              waited = None;
+              error =
+                `Assoc [ ("code", `String "forbidden"); ("status", `Int 403) ];
             };
           Settles
             {
               settles = "commit";
               returns = None;
-              fails = Some (`Assoc [ ("code", `String "bus.timeout") ]);
+              fails =
+                Some
+                  (`Assoc
+                     [ ("code", `String "forbidden"); ("status", `Int 403) ]);
               abandoned = None;
             };
+          Quiet { quiet = 400 };
           Driver
             {
               driver = "fail";
-              with_ =
-                Some [ ("error", `String "the commit was not established") ];
+              with_ = Some [ ("error", `String "the batch was not saved") ];
               returns = None;
               fails = None;
               as_ = None;
@@ -398,8 +393,7 @@ let v =
                              ("jobId", `String "job-1");
                              ("jobType", `String "mark");
                              ("attempt", `Int 1);
-                             ("error", `String "the commit was not established");
-                             ("durability", `String "probe-unreachable");
+                             ("error", `String "the batch was not saved");
                              ("willRetry", `Bool true);
                            ] );
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);

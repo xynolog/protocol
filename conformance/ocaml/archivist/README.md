@@ -168,7 +168,7 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   and not what its source was, carrying no address it came from, and refused.
 - **Jobs** ([`jobs.ml`](jobs.ml)): the lifecycle recorded in a resource's
   stream, no completion recorded of another verb than the stream records
-  for its job, a worker's writes attributed to whoever the job was assigned
+  for its job, a member no schema names left out of what is recorded, a worker's writes attributed to whoever the job was assigned
   for, with the worker as who made them, whatever it says of itself in an
   upload, and every refusal of a write that cites no job or the wrong one, or
   whose annotation names who made it.

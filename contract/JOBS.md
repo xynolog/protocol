@@ -175,7 +175,9 @@ What holds for all ten:
   `a <channel> that is not a <payload schema>: <what did not decode>`, before the queue is
   consulted. A one-way command is dropped: nothing is answered, and the dispatcher logs
   `A command that does not decode` with the channel and the reason. An id that is absent is not this
-  case: the sections below say what each channel does without one.
+  case: the sections below say what each channel does without one. Nor is a member the schema does not
+  name, which is read past: workers of earlier releases send `durability` with `job:complete` and
+  `job:fail`.
 - **All ten are emitted globally,** never resource-scoped. `job:complete`, `job:fail` and
   `job:report-progress` reach every client (`audience: everyone`): the dispatcher applies them to the
   queue by `jobId`, a caller that created the job filters by `jobId`, and a resource's viewers filter
@@ -336,8 +338,8 @@ resource's stream holds the job's `job:assigned` or `job:started`
 **What is stored is any verb's.** The job moves to `complete`, and its record holds the result as a
 [`JobResult`](../definitions/schemas/components/schemas/job_result.ml): one of the three, with no field
 that says which. The record's `metadata.type` says which job it answers, and the three share no
-member. `result` absent is stored as `{}`. `resourceId`, `attempt`, `annotationId`, `instrument`,
-`durability` and `_userId` are not read. No reply: the end is announced
+member. `result` absent is stored as `{}`. `resourceId`, `attempt`, `annotationId`, `instrument`
+and `_userId` are not read. No reply: the end is announced
 ([`job:announce`](#jobannounce)).
 
 ### `job:fail`
@@ -347,7 +349,7 @@ Concludes an attempt that failed. Reads `jobId`, `error`, `completedUnits`, `uni
 checkpoint in the payload is merged into the record ([Checkpoints](#checkpoints)), then the job is
 retried or failed ([Retries](#retries)). The payload's `willRetry` is not read; the dispatcher
 decides for itself, with the predicate the worker used to compute it. `attempt`, `resourceId`,
-`jobType`, `annotationId`, `instrument`, `durability` and `_userId` are not read. No reply: that the job
+`jobType`, `annotationId`, `instrument` and `_userId` are not read. No reply: that the job
 is `pending` again, or has failed, is announced ([`job:announce`](#jobannounce)).
 
 ### `job:report-progress`

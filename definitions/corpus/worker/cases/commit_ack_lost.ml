@@ -5,10 +5,9 @@ let v =
   Author.case Places.Worker "commit-ack-lost"
     {
       about =
-        "when no acknowledgement arrives, the worker asks whether the batch's \
-         last annotation is on the resource; answered with it, the commit is \
-         established, and the job's completion says it was established by \
-         asking";
+        "when no acknowledgement arrives, the worker sends the same batch \
+         again, as a request of its own, and asks nothing; acknowledged, the \
+         commit is established";
       source = "contract/WORKER-CONTRACT.md § Committing annotations";
       planes = None;
       tier = None;
@@ -123,12 +122,7 @@ let v =
                 Some
                   [
                     ( "channels",
-                      `List
-                        [
-                          `String "job:claim";
-                          `String "mark:commit";
-                          `String "browse:annotation-requested";
-                        ] );
+                      `List [ `String "job:claim"; `String "mark:commit" ] );
                   ];
               turned_away = None;
             };
@@ -144,7 +138,7 @@ let v =
                         [
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
-                          ("markCommitTimeoutMs", `Int 300);
+                          ("markCommitTimeoutMs", `Int 1500);
                         ] );
                   ];
               returns = None;
@@ -165,8 +159,6 @@ let v =
                        ( "global",
                          `List
                            [
-                             `String "browse:annotation-failed";
-                             `String "browse:annotation-result";
                              `String "job:cancel-requested";
                              `String "job:claim-failed";
                              `String "job:claimed";
@@ -337,7 +329,9 @@ let v =
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                      ]);
               token = None;
-              headers = None;
+              headers =
+                Some
+                  [ ("Idempotency-Key", `Assoc [ ("$var", `String "key1") ]) ];
               answer = None;
               as_ = None;
               follows = None;
@@ -353,18 +347,26 @@ let v =
                 Some
                   (`Assoc
                      [
-                       ("channel", `String "browse:annotation-requested");
+                       ("channel", `String "mark:commit");
                        ( "payload",
                          `Assoc
                            [
                              ("resourceId", `Assoc [ ("$var", `String "r1") ]);
-                             ("annotationId", `String "ann-2");
+                             ( "annotations",
+                               `List
+                                 [
+                                   `Assoc [ ("$var", `String "first") ];
+                                   `Assoc [ ("$var", `String "last") ];
+                                 ] );
+                             ("jobId", `String "job-1");
                            ] );
-                       ("correlationId", `Assoc [ ("$var", `String "p1") ]);
+                       ("correlationId", `Assoc [ ("$fresh", `String "m2") ]);
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                      ]);
               token = None;
-              headers = None;
+              headers =
+                Some
+                  [ ("Idempotency-Key", `Assoc [ ("$fresh", `String "key2") ]) ];
               answer = None;
               as_ = None;
               follows = None;
@@ -376,18 +378,17 @@ let v =
               with_ =
                 Some
                   [
-                    ("channel", `String "browse:annotation-result");
-                    ("correlationId", `Assoc [ ("$var", `String "p1") ]);
+                    ("channel", `String "mark:commit-ok");
+                    ("correlationId", `Assoc [ ("$var", `String "m2") ]);
                     ( "payload",
                       `Assoc
                         [
                           ( "response",
                             `Assoc
                               [
-                                ( "annotation",
-                                  `Assoc [ ("$var", `String "last") ] );
-                                ("resource", `Null);
-                                ("resolvedResource", `Null);
+                                ("persisted", `Int 2);
+                                ( "annotationIds",
+                                  `List [ `String "ann-1"; `String "ann-2" ] );
                               ] );
                         ] );
                   ];
@@ -434,7 +435,6 @@ let v =
                              ( "result",
                                `Assoc
                                  [ ("found", `Int 2); ("persisted", `Int 2) ] );
-                             ("durability", `String "probe-confirmed");
                            ] );
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                      ]);

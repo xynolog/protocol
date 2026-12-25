@@ -33,6 +33,17 @@ let completes w =
     (moment r.job [ "startedAt" ]);
   lacks "the status" status [ "progress" ]
 
+(* What a worker of an earlier release says beside: how its commits were
+   established. *)
+let completes_for_an_older_worker w =
+  let r = D.running w in
+  D.emit r.worker "job:complete"
+    (`Assoc
+       (D.ref_members r.ref
+       @ [ ("result", highlights); ("durability", str "acknowledged") ]));
+  Check.equal "the job's result" highlights
+    (Check.at (completed "the job to complete" r) [ "result" ])
+
 (* Offered at the door with [result], the completion is refused, and the
    job stays running. *)
 let completion_refused ?job result w =
@@ -328,6 +339,8 @@ let tests implementations =
        case
          "completes a running job with its result, keeping the time it started"
          completes;
+       case "completes a job whatever its schema does not name beside"
+         completes_for_an_older_worker;
      ]
     @ List.map
         (fun (what, result) ->

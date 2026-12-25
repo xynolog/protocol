@@ -54,6 +54,11 @@ let job_frame id job_id job_type members =
 let attributed (requester : A.client) (worker : A.client) =
   attributed (person requester.did) (software worker.did)
 
+(* The first event of a type in a resource's stream, once it is there. *)
+let recorded_event w id what kind =
+  recorded w (Resource id) what (of_type kind);
+  List.find (of_type kind) (A.stored w (Resource id))
+
 let marks_added w id =
   List.filter (of_type "mark:added") (A.stored w (Resource id))
 
@@ -265,6 +270,32 @@ let other_verb (verb, own, other_verb, others) w =
   Run.eventually "the Archivist to say so" 10.0 (fun () ->
       if said () <> [] then Some () else None);
   Check.equal "the lines saying so" (`Int 1) (`Int (List.length (said ())))
+
+(* What workers of earlier releases say, beside what the schemas name, of how
+   their commits were established. *)
+let old_evidence w =
+  let worker = A.worker w "older" in
+  let requester = A.person w "requester" in
+  let id, job_id = assigned w worker requester in
+  let durability = ("durability", str "probe-confirmed") in
+  A.emit worker "job:fail"
+    (job_frame id job_id "mark"
+       [ ("error", str "the model was unavailable"); durability ]);
+  let failed = recorded_event w id "the failure" "job:failed" in
+  A.emit worker "job:complete"
+    (job_frame id job_id "mark" [ ("result", counts); durability ]);
+  let completed = recorded_event w id "the completion" "job:completed" in
+  Check.equal "the failure"
+    (`Assoc
+       [
+         ("jobId", str job_id);
+         ("jobType", str "mark");
+         ("error", str "the model was unavailable");
+       ])
+    (Check.at failed [ "payload" ]);
+  Check.equal "the completion"
+    (completion job_id "mark" counts)
+    (Check.at completed [ "payload" ])
 
 let unassigned_start w =
   let worker = A.worker w "unassigned" in
@@ -538,6 +569,10 @@ let tests implementations =
          "has the ends the dispatcher concludes itself recorded as the facts \
           they are: a cancellation as job:cancelled, the sweep's as job:failed"
          conclusions;
+       case
+         "is recorded as failed or completed when its worker states a member \
+          no schema names, and that member is not"
+         old_evidence;
      ]
     @ List.map
         (fun (what, verb, own, other, others) ->

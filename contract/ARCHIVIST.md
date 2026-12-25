@@ -352,7 +352,10 @@ gateway's [API](../definitions/gateway/paths/emit_on_bus.ml), is not sent: the o
 is answered at once, with `{message}`, `The answer could not be sent: it is <n> bytes, and a bus
 message may be <maxBodyBytes>`. Any other reply that cannot be sent, as one within that size whose
 frame is not, is answered there once the transport gives up, with `The answer could not be sent: `
-and why. A failure that cannot be sent is logged.
+and why. **A `mark:commit-ok` that the transport gives up on is not:** it is logged, and nothing is
+answered. The batch is recorded, and its failure channel would say that it was refused. Whoever is
+not answered sends the batch again ([WORKER-CONTRACT A5](WORKER-CONTRACT.md#committing-annotations)).
+A failure that cannot be sent is logged.
 
 | Command | Reply | On failure | Appends |
 |---|---|---|---|
@@ -512,9 +515,11 @@ among them, is dropped, as one with no `_userId` is.
 **`job:start`**, **`job:assign`**, **`job:complete`**, **`job:fail`** and **`job:conclude`** record
 the lifecycle of a job in the stream of the resource it runs on. Payloads: `job:started` `{jobId,
 jobType, annotationId?}`; `job:assigned` `{jobId, jobType, resourceId, holder, requester}`;
-`job:completed` `{jobId, jobType, annotationId?, result, attempt?, durability?}`; `job:failed`
-`{jobId, jobType, annotationId?, error, attempt?, failureClass?, willRetry?, durability?}`;
-`job:cancelled` `{jobId, jobType, requester, cancelledBy?}`.
+`job:completed` `{jobId, jobType, annotationId?, result, attempt?}`; `job:failed` `{jobId, jobType,
+annotationId?, error, attempt?, failureClass?, willRetry?}`; `job:cancelled` `{jobId, jobType,
+requester, cancelledBy?}`. A member the command's schema does not name is read past and not recorded,
+`durability` too, which workers of earlier releases send with `job:complete` and `job:fail`. An event
+that was recorded with it is served as it was recorded.
 
 **`job:conclude`** is the dispatcher's, for an end no worker's frame states
 ([JOBS.md](JOBS.md#jobconclude)). One whose `outcome` is `cancelled` is recorded as `job:cancelled`,

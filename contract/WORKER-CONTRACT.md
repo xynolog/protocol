@@ -207,6 +207,18 @@ matches one of them, or with `none-pending`.
   an SDK sends of itself ([R3](#the-claimed-record), [L8](#the-lifecycle))
   carries none. No other lifecycle message takes one.
   *Held by `worker/lifecycle`, `worker/commit-acknowledged`, `worker/fail-will-retry`, `worker/malformed-params`, `worker/stop-while-held`, and, for the upload, by `sdk/wire/content-upload` and `worker-service/yield`.*
+- **L10.** A worker that settles a job, or stops while it holds one, while a
+  commit of that job waits for the record
+  ([A5](#committing-annotations)) does not wait with it. The commit ends: its
+  request is abandoned
+  ([TRANSPORT-CONTRACT § Requests](./TRANSPORT-CONTRACT.md#requests)), the
+  batch is not sent again, and the commit fails as `bus.closed`, for a settle
+  as for a stop. What was sent stays sent, so the record may yet hold the
+  batch. A caller can abandon its commit as it can a request, in a wait
+  between two sendings too: nothing more is sent, and nothing more is
+  reported. A cancellation asked of the job ends no commit
+  ([X1](#cancellation)).
+  *Held by `worker/commit-stopped`, that a stop does not wait, by `worker/commit-cancel-requested`, for a cancellation, and by each SDK's own tests, for the rest.*
 
 ## Committing annotations
 
@@ -229,33 +241,39 @@ has the call, and what follows is what that call does.
   *Held by no case.*
 - **A4.** A commit is established when the record acknowledges it
   (`mark:commit-ok`), and not before: the gateway taking the message says
-  nothing of the record. A worker waits for the acknowledgement, for
-  `markCommitTimeoutMs`, and counts nothing of the batch as done until it is
-  established. A batch of no annotations is no commit: nothing is sent.
+  nothing of the record. A worker waits for the acknowledgement, as
+  [A5](#committing-annotations) says, and counts nothing of the batch as done
+  until it is established. A batch of no annotations is no commit: nothing is
+  sent.
   *Held by `worker/commit-acknowledged`, `worker/commit-empty`.*
-- **A5.** When no acknowledgement arrives in that time, the worker asks
-  whether the batch's last annotation is on the resource
-  (`browse:annotation-requested`), and waits as long again for the answer.
-  The record appends a batch in order and stops at the first annotation it
-  cannot append, so the last being there says all of it is. Answered with the
-  annotation, the commit is established. Refused, or not answered, it is not,
-  and the worker's commit fails with the failure of its unanswered
-  `mark:commit`. A commit the record refuses (`mark:commit-failed`) fails
-  with the record's reason, and nothing is asked.
-  *Held by `worker/commit-ack-lost`, `worker/commit-probe-refused`, `worker/commit-probe-any-refusal`, `worker/commit-probe-unreachable`, `worker/commit-probe-peer-unavailable`, `worker/commit-refused`.*
-- **A6.** A held job says how its commits were established, in `durability`,
-  when it settles, and it says what it observed, never a conclusion. Each
-  commit observes one value of
-  [`DurabilityEvidence`](../definitions/schemas/components/schemas/durability_evidence.ml),
-  whose description says when each is observed, and is the only place that
-  does. The job remembers the weakest it observed. From the strongest, they
-  are `acknowledged`, `probe-confirmed`, and then `probe-refused` and
-  `probe-unreachable`, which are equally weak: of those two, the first seen
-  is kept. `job:complete` states it. `job:fail` states it when it is one of
-  the last two, which is when a commit was not established. A job that
-  committed nothing, or whose only failed commit the record refused, states
-  none.
-  *Held by `worker/commit-acknowledged`, `worker/commit-ack-lost`, `worker/commit-probe-refused`, `worker/commit-probe-any-refusal`, `worker/commit-probe-unreachable`, `worker/commit-probe-peer-unavailable`, `worker/commit-refused`, `worker/commit-empty`.*
+- **A5.** Only the record answers a commit. `mark:commit-ok` establishes it, and
+  `mark:commit-failed` fails it at once, with the record's reason, unless its
+  `code` is `peer-unavailable`: that is the gateway's word, that nobody who
+  records annotations is connected. While the record has not answered, the
+  worker sends the same batch again, each time as a request of its own, and
+  asks nothing. It may: an annotation is recorded once, by its `id`
+  ([A2](#committing-annotations)). The batch is the one the commit was called
+  with, whatever its caller has done with its list since.
+  - **What is sent again.** A sending that failed with one of the codes the
+    `follow` rule names
+    ([`definitions/tables/retry/rules.ml`](../definitions/tables/retry/rules.ml)),
+    each time; and one that failed as `error`, as a reply that cannot be read
+    fails a request, once in a commit. A second `error`, or any other code,
+    fails the commit.
+  - **When.** At once after a `bus.timeout`, and `markCommitAgainMs` after any
+    other failure, counted from it.
+  - **For how long.** A commit has twice `markCommitTimeoutMs`, from its call.
+    Its first sending is always made. Each waits `markCommitTimeoutMs`, or
+    what is left of the commit's time when that is less. The commit is over
+    at its second `bus.timeout`, at the `bus.timeout` of a sending that was
+    given less than `markCommitTimeoutMs`, and when the next sending would
+    begin at the end of the commit's time or later. It then fails at once, as
+    its last sending did.
+
+  The batch of a commit that failed may be on the record all the same. An
+  answer to one sending is no answer to another: one that comes after its own
+  sending's time counts for nothing.
+  *Held by `worker/commit-ack-lost`, `worker/commit-ack-unreadable`, `worker/commit-ack-unreadable-twice`, `worker/commit-never-acknowledged`, `worker/commit-peer-unavailable`, `worker/commit-given-up`, `worker/commit-refused`, `worker/commit-refused-at-last`, `worker/commit-forbidden`, `worker/commit-gateway-unavailable`, `worker/commit-time-spent`, and, for which codes the `follow` rule names, by `definitions/tables/retry/cases.ml`. That the batch is the one the commit was called with is held by each SDK's own tests.*
 
 ## Cancellation
 
@@ -325,4 +343,4 @@ A dispatcher that exports answers a claim in the trace of the claim
   with no parent, so the operator's sampler sets its sampled flag. Where no
   tracer is installed the SDK writes it unsampled, with trace-flags `00`: W3C trace context's sampled flag says the
   caller may have recorded trace data, and with no tracer nothing records it.
-  *Held by `worker/job-trace`, `worker/job-trace-traceless`, `worker/job-trace-untraced`, `worker/job-trace-dropped`, `worker/job-trace-elsewhere`.*
+  *Held by `worker/job-trace`, `worker/job-trace-traceless`, `worker/job-trace-untraced`, `worker/job-trace-dropped`, `worker/job-trace-elsewhere`, `worker/commit-peer-unavailable`.*
