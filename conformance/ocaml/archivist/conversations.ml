@@ -966,6 +966,13 @@ let nothing_there w =
     "conversation-read-not-found" [] (A.conversation w gone);
   holds_http_error "what is no conversation's id" "conversation-read-not-found"
     [] (A.conversation w "a.b");
+  (* Where the file system ignores case, its folder is the conversation's. *)
+  let capitals = String.uppercase_ascii c in
+  holds_http_error "the conversation's id in capitals"
+    "conversation-read-not-found" []
+    (A.conversation w capitals);
+  holds_http_error "a run of it" "run-read-no-conversation" []
+    (A.run w capitals "r");
   holds_http_error "a run of a conversation that is not there"
     "run-read-no-conversation" [] (A.run w gone "r");
   holds_http_error "a run that is not there" "run-read-not-found" []

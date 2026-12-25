@@ -353,7 +353,8 @@ place, by whatever name: not when the resource is archived, and not when the fil
 could not be written is the exception ([Known defects](#known-defects)). Only a `yield:moved` or a
 `yield:representation-removed` gives a place up, and no command records either yet. Files are taken into
 the record at one place one at a time, however they come: when two are sent to it at once, or one for
-two resources, only one is recorded, and the other is refused.
+two resources, only one is recorded, and the other is refused. The same message, or the same text given to
+a model, sent twice at once is one resource, and both uploads are answered with it.
 
 A **checksum** is the SHA-256 of the content's bytes, in lowercase hex.
 
@@ -382,9 +383,9 @@ directories on the way to it. A flush of content that fails refuses the upload o
 write that fails does: nothing has been recorded of it. A directory that the storage cannot flush
 refuses nothing.
 
-A message or a given text that is sent again is named by an event already, and no other is appended. Its
-file and its name are flushed before the upload is answered, whether the file was put right or found
-right. When that fails, the upload is refused, and the record stays as it was.
+The file of a message or a given text that is sent again is named by an event already. It is flushed all
+the same, with its name, before the upload is answered or records anything more, whether it was put right
+or found right. When that flush fails, the upload is refused, and the record stays as it was.
 
 ### Staging
 
