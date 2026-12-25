@@ -808,7 +808,10 @@ let v =
           {
             name = "frame_entity_types";
             title = "Add entity types";
-            description = "Add entity types to the knowledge base's vocabulary.";
+            description =
+              "Add entity types to the knowledge base's vocabulary. The answer \
+               says which were new (`added`), and which the vocabulary had \
+               already (`alreadyThere`).";
             calls = [ "frame.addEntityTypes" ];
             read_only = None;
             destructive = None;
@@ -823,14 +826,45 @@ let v =
                         { from = "FrameAddEntityTypeCommand"; member = "tag" };
                   };
               ];
-            result = None;
+            result =
+              Some
+                (Members
+                   {
+                     members =
+                       [
+                         ( "added",
+                           Result_component_list
+                             {
+                               required = true;
+                               list_of =
+                                 Object
+                                   {
+                                     from = "FrameAddEntityTypeCommand";
+                                     member = "tag";
+                                   };
+                             } );
+                         ( "alreadyThere",
+                           Result_component_list
+                             {
+                               required = true;
+                               list_of =
+                                 Object
+                                   {
+                                     from = "FrameAddEntityTypeCommand";
+                                     member = "tag";
+                                   };
+                             } );
+                       ];
+                   });
           };
           {
             name = "frame_tag_schema";
             title = "Add a tag schema";
             description =
               "Add a tag schema, its categories with it, to the knowledge \
-               base's vocabulary.";
+               base's vocabulary, in place of the one with its id. The \
+               answer's `changed` is false when the vocabulary had an equal \
+               one already.";
             calls = [ "frame.addTagSchema" ];
             read_only = None;
             destructive = None;
@@ -843,7 +877,7 @@ let v =
                     optional = None;
                   };
               ];
-            result = None;
+            result = Some (Whole { component = "FrameAddOkResponse" });
           };
           {
             name = "job_status";

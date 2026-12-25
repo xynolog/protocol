@@ -545,7 +545,7 @@ let woven t resource_ids =
   List.iter
     (fun resource_id ->
       let last =
-        match List.rev (Archivist_world.stored t.kb resource_id) with
+        match List.rev (Archivist_world.stored t.kb (Resource resource_id)) with
         | last :: _ ->
             Yojson.Safe.Util.to_int
               (member "sequenceNumber" (member "metadata" last))

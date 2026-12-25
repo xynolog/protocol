@@ -5,9 +5,9 @@ let v =
     (Author.schema
        ~description:
          "The knowledge base's entity-type vocabulary: the file \
-          `projections/__system__/entitytypes.json` under the state directory, \
-          the sum of the `frame:entity-type-added` events. Written as JSON \
-          indented by two spaces."
+          `projections/entitytypes.json` under the state directory, the sum of \
+          the `frame:entity-type-added` events. Written as JSON indented by \
+          two spaces."
        ~type_:[ Object ]
        ~properties:
          [

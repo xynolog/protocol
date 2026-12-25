@@ -31,7 +31,8 @@ let v =
            ( "resourceId",
              Author.schema ~ref_:(Author.ref Resource_id.v)
                ~description:
-                 "Resource this event affects (absent for system events)"
+                 "The resource whose stream the event is in. Absent from an \
+                  event of any other stream."
                () );
            ( "version",
              Author.schema ~description:"Event schema version"

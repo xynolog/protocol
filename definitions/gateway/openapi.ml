@@ -377,6 +377,9 @@ let v =
               ( "FrameAddEntityTypeCommand",
                 Author.ref Definitions_schemas.Frame_add_entity_type_command.v
               );
+              ("FrameAddOk", Author.ref Definitions_schemas.Frame_add_ok.v);
+              ( "FrameAddOkResponse",
+                Author.ref Definitions_schemas.Frame_add_ok_response.v );
               ( "FrameAddTagSchemaCommand",
                 Author.ref Definitions_schemas.Frame_add_tag_schema_command.v );
               ( "GatherAnnotationComplete",
@@ -597,6 +600,7 @@ let v =
               ( "MediaTokenResponse",
                 Author.ref Definitions_schemas.Media_token_response.v );
               ("Motivation", Author.ref Definitions_schemas.Motivation.v);
+              ("PrincipalDid", Author.ref Definitions_schemas.Principal_did.v);
               ( "ProtectedResourceMetadata",
                 Author.ref Definitions_schemas.Protected_resource_metadata.v );
               ("Representation", Author.ref Definitions_schemas.Representation.v);

@@ -1,5 +1,8 @@
 open Xynolog_protocol_schema
 
+(* A log's name, where one is a property's. *)
+let named = Author.schema ~ref_:(Author.ref Archivist_stream_name.v) ()
+
 let v =
   Author.table_schema "follower" "follow-cases"
     (Author.schema
@@ -25,10 +28,10 @@ let v =
                         ( "record",
                           Author.schema
                             ~description:
-                              "Each log of the record, by the resource it is \
-                               of or `__system__`, and the type of each of its \
-                               events, in order: the first is its event 1."
-                            ~type_:[ Object ]
+                              "Each log of the record, by its name, and the \
+                               type of each of its events, in order: the first \
+                               is its event 1."
+                            ~type_:[ Object ] ~property_names:named
                             ~additional_properties:
                               (Author.schema ~type_:[ Array ]
                                  ~items:
@@ -71,8 +74,9 @@ let v =
                                              ( "log",
                                                Author.schema
                                                  ~ref_:
-                                                   (Author.ref Resource_id.v) ()
-                                             );
+                                                   (Author.ref
+                                                      Archivist_stream_name.v)
+                                                 () );
                                              ( "sequence",
                                                Author.schema
                                                  ~description:
@@ -99,8 +103,9 @@ let v =
                                              ( "log",
                                                Author.schema
                                                  ~ref_:
-                                                   (Author.ref Resource_id.v) ()
-                                             );
+                                                   (Author.ref
+                                                      Archivist_stream_name.v)
+                                                 () );
                                              ( "sequence",
                                                Author.schema
                                                  ~ref_:
@@ -127,22 +132,16 @@ let v =
                         ( "follows",
                           Author.schema
                             ~description:
-                              "The logs followed: every resource's, and the \
-                               system's where it is named."
+                              "The logs followed, by what they are of: every \
+                               log of each kind named."
                             ~type_:[ Array ]
                             ~items:
-                              (Author.schema ~type_:[ String ]
-                                 ~enum:
-                                   [
-                                     String_literal "resources";
-                                     String_literal "__system__";
-                                   ]
-                                 ())
+                              (Author.schema ~ref_:Bus_registry.stream_kind ())
                             ~unique_items:true () );
                         ( "cursors",
                           Author.schema
                             ~description:"Each log's cursor at the start."
-                            ~type_:[ Object ]
+                            ~type_:[ Object ] ~property_names:named
                             ~additional_properties:
                               (Author.schema
                                  ~description:
@@ -203,7 +202,9 @@ let v =
                                                      Author.schema
                                                        ~ref_:
                                                          (Author.ref
-                                                            Resource_id.v) () );
+                                                            Archivist_stream_name
+                                                            .v)
+                                                       () );
                                                    ( "type",
                                                      Author.schema
                                                        ~ref_:
@@ -267,7 +268,7 @@ let v =
                             ~description:
                               "For each log something was taken of, every \
                                event taken, in order."
-                            ~type_:[ Object ]
+                            ~type_:[ Object ] ~property_names:named
                             ~additional_properties:
                               (Author.schema ~type_:[ Array ]
                                  ~items:
@@ -298,7 +299,7 @@ let v =
                         ( "cursorsAfter",
                           Author.schema
                             ~description:"Each log's cursor at the end."
-                            ~type_:[ Object ]
+                            ~type_:[ Object ] ~property_names:named
                             ~additional_properties:
                               (Author.schema
                                  ~ref_:
@@ -311,7 +312,9 @@ let v =
                             ~description:"The logs a failed taking has stopped."
                             ~type_:[ Array ]
                             ~items:
-                              (Author.schema ~ref_:(Author.ref Resource_id.v) ())
+                              (Author.schema
+                                 ~ref_:(Author.ref Archivist_stream_name.v)
+                                 ())
                             () );
                         ( "startedOwnWay",
                           Author.schema
@@ -319,7 +322,9 @@ let v =
                               "The logs started the projector's own way."
                             ~type_:[ Array ]
                             ~items:
-                              (Author.schema ~ref_:(Author.ref Resource_id.v) ())
+                              (Author.schema
+                                 ~ref_:(Author.ref Archivist_stream_name.v)
+                                 ())
                             () );
                       ]
                     ~required:

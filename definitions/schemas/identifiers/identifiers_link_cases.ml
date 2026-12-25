@@ -7,19 +7,42 @@ let why =
         (Author.ref_at Case_table.v "/properties/cases/items/properties/why")
       () )
 
-let nullable_id description id =
-  Author.schema ~description
-    ~any_of:
-      [
-        Author.schema ~ref_:(Author.ref id) (); Author.schema ~type_:[ Null ] ();
-      ]
-    ()
-
 let knowledge_base description =
   ("knowledgeBase", Author.schema ~description ~ref_:(Author.ref Kb_did.v) ())
 
-(* What a link names, in a case whose link is its member [link]. *)
-let named link description =
+(* One of the things a link may name, [kind], and the ids that say which. *)
+let thing kind description ids =
+  Author.schema ~description ~type_:[ Object ]
+    ~properties:
+      (("kind", Author.schema ~type_:[ String ] ~enum:[ String_literal kind ] ())
+      :: List.map
+           (fun (name, id) -> (name, Author.schema ~ref_:(Author.ref id) ()))
+           ids)
+    ~required:("kind" :: List.map fst ids)
+    ~additional_properties:(Boolean_schema false) ()
+
+let names =
+  Author.schema
+    ~description:
+      "What the link names. A `kind` that is one of `streams` in \
+       definitions/tables/archivist/layout.ml is what a stream of that kind is \
+       of."
+    ~one_of:
+      [
+        thing "knowledge-base" "The knowledge base itself." [];
+        thing "resource" "A resource of it." [ ("resourceId", Resource_id.v) ];
+        thing "annotation" "An annotation on a resource of it."
+          [ ("resourceId", Resource_id.v); ("annotationId", Annotation_id.v) ];
+        thing "vocabulary" "Its vocabulary." [];
+        thing "principal"
+          "A person or an agent, as the knowledge base records them."
+          [ ("principalDid", Principal_did.v) ];
+      ]
+    ()
+
+(* What a link names, in a case whose link is its member [link], [names] the
+   schema of it. *)
+let named link description names =
   Author.schema ~type_:[ Array ]
     ~items:
       (Author.schema ~type_:[ Object ]
@@ -28,21 +51,10 @@ let named link description =
              why;
              (link, Author.schema ~description ~type_:[ String ] ());
              knowledge_base
-               "The knowledge base the link names, or whose resource or \
-                annotation it names.";
-             ( "resourceId",
-               nullable_id
-                 "The resource the link names, or whose annotation it names; \
-                  null in a knowledge base's own."
-                 Resource_id.v );
-             ( "annotationId",
-               nullable_id
-                 "The annotation the link names; null in a link that names \
-                  none."
-                 Annotation_id.v );
+               "The knowledge base the link names, or that has what it names.";
+             ("names", names);
            ]
-         ~required:
-           [ "why"; link; "knowledgeBase"; "resourceId"; "annotationId" ]
+         ~required:[ "why"; link; "knowledgeBase"; "names" ]
          ~additional_properties:(Boolean_schema false) ())
     ~min_items:1 ()
 
@@ -51,18 +63,21 @@ let v =
     (Author.schema
        ~description:
          "definitions/tables/identifiers/link_cases.ml: how a link to a \
-          knowledge base, to a resource of one or to an annotation is written \
-          and read."
+          knowledge base, or to something in one, is written and read."
        ~type_:[ Object ]
        ~properties:
          [
            ("$comment", Boolean_schema true);
            ( "links",
-             named "link" "The link, as it is written and as it is read." );
+             named "link" "The link, as it is written and as it is read." names
+           );
            ( "spellings",
              named "spelling"
                "A link that is read, and is not how what it names is written."
-           );
+               (Author.schema
+                  ~ref_:
+                    (Author.local "/properties/links/items/properties/names")
+                  ()) );
            ( "refused",
              Author.schema ~type_:[ Array ]
                ~items:

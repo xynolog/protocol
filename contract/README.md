@@ -51,7 +51,7 @@ Keep four questions separate when designing a protocol feature.
 
 | Question | Responsibility |
 | --- | --- |
-| Which object? | A URI identifies a knowledge base, resource or annotation. See the [proposed `xyno:` scheme](../drafts/xyno-uri.md). |
+| Which object? | A URI identifies a knowledge base, or a resource, an annotation, the vocabulary or a principal in one. See the [proposed `xyno:` scheme](../drafts/xyno-uri.md). |
 | What interaction? | The Event Transport carries requests, replies and notifications for protocol operations. |
 | Which representation? | The Content Transport transfers representations such as resource bytes or an annotation collection. |
 | What should happen here? | The receiving application decides how to use the identity, including whether to initiate an interaction or retrieve content. |
@@ -70,7 +70,7 @@ Keep commands out of identifiers. Define interactions and representation transfe
 
 **Coordination is first-class.** `beckon:focus`, `beckon:sparkle`, `browse:click` and `browse:resource-open` reach every connected participant as protocol events, not as one viewer's local state. An agent can direct a person's attention to what it found, and a person can direct an agent's.
 
-**A link names what it links to, and never acts.** `xyno:did:web:example.org:my-kb` is the knowledge base `did:web:example.org:my-kb`, `…/resources/<id>` after it one of its resources, and `…/annotations/<id>` after that one of the resource's annotations. It names a knowledge base by its permanent identity, so it means the same on every machine, and it says nothing of where a copy of one runs. **[`definitions/tables/identifiers/link_cases.ml`](../definitions/tables/identifiers/link_cases.ml)** states how every link is written and read.
+**A link names what it links to, and never acts.** `xyno:did:web:example.org:my-kb` is the knowledge base `did:web:example.org:my-kb`, `…/resources/<id>` after it one of its resources, `…/annotations/<id>` after that one of the resource's annotations, `…/vocabulary` after it its vocabulary, and `…/principals/<DID>` a person or an agent as it records them. It names a knowledge base by its permanent identity, so it means the same on every machine, and it says nothing of where a copy of one runs. **[`definitions/tables/identifiers/link_cases.ml`](../definitions/tables/identifiers/link_cases.ml)** states how every link is written and read.
 
 ## Media independence
 

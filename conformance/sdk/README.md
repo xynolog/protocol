@@ -16,7 +16,7 @@ how each of the SDK's drivers is started.
 | Layer | Holds an SDK to | Cases |
 |---|---|---|
 | wire | the transport: the stream, emits, requests, content, the gateway's own operations | [definitions/corpus/sdk/wire/](../../definitions/corpus/sdk/wire/) |
-| live | the client's live queries and their cache: what an observer is given, and what each observation costs on the wire ([CACHE-SEMANTICS](../../contract/CACHE-SEMANTICS.md)) | [definitions/corpus/sdk/live/](../../definitions/corpus/sdk/live/) |
+| live | the client's live queries and their cache: what an observer is given, and what each observation costs on the wire ([CACHE-SEMANTICS](../../contract/CACHE-SEMANTICS.md)); the jobs it follows; and what adding to the vocabulary gives its caller ([FRAME](../../contract/flows/FRAME.md)) | [definitions/corpus/sdk/live/](../../definitions/corpus/sdk/live/) |
 
 The suite runs on the OCaml harness: [ocaml/sdk](../ocaml/sdk/sdk_suite.ml)
 puts every SDK through both layers.
@@ -185,6 +185,9 @@ closed client for something. Its operations:
 | `fresh` | `query`: a one-shot read | `{"value": ...}` |
 | `invalidate` | `query`: the caller says the key is out of date | `null` |
 | `delete` | `resource`, `annotation`: the client deletes the annotation | `null` |
+| `addEntityType` | `type`: the client adds the entity type | `{"value": ...}`: whether it was new |
+| `addEntityTypes` | `types`: the client adds the entity types | `{"value": ...}`: those that were new |
+| `addTagSchema` | `schema`: the client adds the tag schema | `{"value": ...}`: whether the vocabulary changed |
 | `markDelegate` | `observer`, `resource`, `params` (what a `mark` job is created with, its motivation among them): the client creates the job and the observer follows it to its end | `null` |
 | `yieldDelegate` | `observer`, `params` (what a `yield` job is created with, its context among them), `stallDeadlineMs`: the client creates the job and the observer follows it, giving up on it after that long with nothing heard | `null` |
 | `sync` | | `null`, after everything the client reported before it |

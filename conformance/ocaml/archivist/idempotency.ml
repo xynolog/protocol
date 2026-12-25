@@ -20,13 +20,14 @@ let recorded_once w =
   let uri = "file://keyed/sent-twice.md" in
   let sent = fields "Sent twice" uri in
   let id = A.recorded_id (A.upload w ~key ada sent content) in
-  let before = streams w in
+  let before = A.recorded_resources w in
   let again = A.upload w ~key ada sent content in
   answered_with "the upload sent again" id again;
-  Check.equal "the streams" (strs before) (strs (streams w));
+  Check.equal "the resources recorded" (strs before)
+    (strs (A.recorded_resources w));
   Check.equal "the resource's events"
     (`List [ str "yield:created" ])
-    (types_of (A.stored w id));
+    (types_of (A.stored w (Resource id)));
   Check.equal "the bytes in the working tree" (str content)
     (str (A.read_file (A.content_path w uri)));
   Check.equal "the storage-uri entry" (uri_entry uri id)
@@ -54,14 +55,14 @@ let spelled_otherwise w =
        {|[ {"settings": {"stream": false, "temperature": 0.0}, "name": "gemma2:27b"} ]|});
   Check.equal "the resource's events"
     (`List [ str "yield:created" ])
-    (types_of (A.stored w id))
+    (types_of (A.stored w (Resource id)))
 
 let at_once w =
   let ada = World.person_did w.A.world "ada" in
   let key = Fresh.uuid () in
   let sent = fields "Sent at once" "file://keyed/sent-at-once.md" in
   let content = "two at once, one resource\n" in
-  let before = streams w in
+  let before = A.recorded_resources w in
   let one, two =
     Eio.Fiber.pair
       (fun () -> A.upload w ~key ada sent content)
@@ -69,12 +70,12 @@ let at_once w =
   in
   let id = A.recorded_id one in
   answered_with "the second upload" id two;
-  Check.equal "the streams"
+  Check.equal "the resources recorded"
     (strs (List.sort compare (id :: before)))
-    (strs (streams w));
+    (strs (A.recorded_resources w));
   Check.equal "the resource's events"
     (`List [ str "yield:created" ])
-    (types_of (A.stored w id))
+    (types_of (A.stored w (Resource id)))
 
 let other_fields_refused w =
   let ada = World.person_did w.A.world "ada" in
@@ -85,7 +86,7 @@ let other_fields_refused w =
   let first = form_with said :: fields "First of its key" uri in
   let elsewhere = "file://keyed/elsewhere.md" in
   let id = A.recorded_id (A.upload w ~key ada first content) in
-  let before = streams w in
+  let before = A.recorded_resources w in
   let status = http_status "upload-key-reused" in
   List.iter
     (fun (why, sent, content) ->
@@ -110,10 +111,11 @@ let other_fields_refused w =
           ],
         content );
     ];
-  Check.equal "the streams" (strs before) (strs (streams w));
+  Check.equal "the resources recorded" (strs before)
+    (strs (A.recorded_resources w));
   Check.equal "the resource's events"
     (`List [ str "yield:created" ])
-    (types_of (A.stored w id));
+    (types_of (A.stored w (Resource id)));
   Check.equal "the bytes in the working tree" (str content)
     (str (A.read_file (A.content_path w uri)));
   Check.that "nothing is stored elsewhere"
@@ -136,7 +138,7 @@ let an_instrument_said_since w =
          .status);
   Check.equal "the resource's events"
     (`List [ str "yield:created" ])
-    (types_of (A.stored w id));
+    (types_of (A.stored w (Resource id)));
   made_with_each w id "the resource" None [ None ]
 
 (* Who sends it is judged before what it holds is compared. *)
@@ -147,7 +149,7 @@ let refused_by_the_record w =
   let uri = "file://keyed/a-persons-first.md" in
   let first = fields "A person's first" uri in
   let id = A.recorded_id (A.upload w ~key ada first content) in
-  let before = streams w in
+  let before = A.recorded_resources w in
   List.iter
     (fun (what, sent) ->
       holds_http_error what "upload-refused"
@@ -157,10 +159,11 @@ let refused_by_the_record w =
       ("the upload sent again as a worker's that cites no job", first);
       ("and with another name", fields "Another name" uri);
     ];
-  Check.equal "the streams" (strs before) (strs (streams w));
+  Check.equal "the resources recorded" (strs before)
+    (strs (A.recorded_resources w));
   Check.equal "the resource's events"
     (`List [ str "yield:created" ])
-    (types_of (A.stored w id))
+    (types_of (A.stored w (Resource id)))
 
 let another_principal w =
   let ada = World.person_did w.A.world "ada" in
@@ -178,10 +181,10 @@ let another_principal w =
   Check.that "the two principals' resources are two" (beas <> adas);
   Check.like "Ada's resource's events"
     (`List [ `Assoc [ ("type", str "yield:created"); ("userId", str ada) ] ])
-    (`List (A.stored w adas));
+    (`List (A.stored w (Resource adas)));
   Check.like "Bea's resource's events"
     (`List [ `Assoc [ ("type", str "yield:created"); ("userId", str bea) ] ])
-    (`List (A.stored w beas))
+    (`List (A.stored w (Resource beas)))
 
 let with_a_clone_token w =
   let owner = A.person w "owner" in
@@ -202,7 +205,7 @@ let with_a_clone_token w =
   let sent = form_with (made_with "A pen") :: stated in
   let content = "the clone\n" in
   let clone = A.recorded_id (A.upload w ~key owner.did sent content) in
-  let before = streams w in
+  let before = A.recorded_resources w in
   let again = A.upload w ~key owner.did sent content in
   answered_with "the upload sent again" clone again;
   Check.equal "the upload sent again, said to be made otherwise"
@@ -212,7 +215,8 @@ let with_a_clone_token w =
           (form_with (made_with "A pencil") :: stated)
           content)
          .status);
-  Check.equal "the streams" (strs before) (strs (streams w));
+  Check.equal "the resources recorded" (strs before)
+    (strs (A.recorded_resources w));
   Check.like "the clone's events"
     (`List
        [
@@ -223,7 +227,7 @@ let with_a_clone_token w =
              ("payload", `Assoc [ ("parentResourceId", str source) ]);
            ];
        ])
-    (`List (A.stored w clone))
+    (`List (A.stored w (Resource clone)))
 
 let across_a_restart w =
   let ada = World.person_did w.A.world "ada" in
@@ -232,13 +236,14 @@ let across_a_restart w =
   let content = "sent before a restart and after it\n" in
   let id = A.recorded_id (A.upload w ~key ada sent content) in
   A.restart w;
-  let before = streams w in
+  let before = A.recorded_resources w in
   let again = A.upload w ~key ada sent content in
   answered_with "the upload sent again" id again;
-  Check.equal "the streams" (strs before) (strs (streams w));
+  Check.equal "the resources recorded" (strs before)
+    (strs (A.recorded_resources w));
   Check.equal "the resource's events"
     (`List [ str "yield:created" ])
-    (types_of (A.stored w id))
+    (types_of (A.stored w (Resource id)))
 
 let tests implementations =
   with_archivist implementations "an upload sent again with its key"

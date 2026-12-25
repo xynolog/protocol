@@ -13,9 +13,9 @@ Neither is fixed by Xynolog. The participants in a knowledge base grow them.
 
 | SDK method | Returns | On the wire | Answered by |
 |---|---|---|---|
-| `frame.addEntityType` | nothing | `frame:add-entity-type` | the archivist |
-| `frame.addEntityTypes` | nothing | one `frame:add-entity-type` per type | the archivist |
-| `frame.addTagSchema` | nothing | `frame:add-tag-schema` | the archivist |
+| `frame.addEntityType` | whether the type was new | `frame:add-entity-type` | the archivist |
+| `frame.addEntityTypes` | the types that were new, in the order given | one `frame:add-entity-type` per type | the archivist |
+| `frame.addTagSchema` | whether the vocabulary changed | `frame:add-tag-schema` | the archivist |
 
 Reading the vocabularies is [Browse](BROWSE.md): `browse.entityTypes` and `browse.tagSchemas`.
 
@@ -26,17 +26,17 @@ Reading the vocabularies is [Browse](BROWSE.md): `browse.entityTypes` and `brows
 | `frame:entity-type-added` | An entity type joined the vocabulary | everyone |
 | `frame:tag-schema-added` | A tag schema was registered, or replaced | everyone |
 
-Both belong to the knowledge base as a whole and to no resource. They are recorded on the log's system stream.
+Both belong to the knowledge base as a whole and to no resource. They are recorded in [the vocabulary's stream](../ARCHIVIST.md#the-event-log), whose link is the knowledge base's and then `/vocabulary`: `xyno:did:web:example.org:kb/vocabulary`.
 
 ## Rules
 
 **The vocabulary only grows.** There is no operation that removes an entity type or a tag schema.
 
-**Adding an entity type twice is a no-op.** Concurrent adds need no coordination.
+**Adding what is there changes nothing, and the answer says so.** An entity type the vocabulary has, or a tag schema equal to the one with its id, is not recorded again: no event is written or published. So a skill or a script can add its vocabulary each time it starts, with nothing to check first. Concurrent adds need no coordination: of several callers who add the same thing at once, one is told that it was new. [ARCHIVIST.md](../ARCHIVIST.md#vocabulary-profiles-and-jobs) says when two are equal.
 
-**A tag schema is replaced whole, by id.** Registering a schema whose id already exists replaces it. Registering identical content changes nothing.
+**A tag schema is replaced whole, by id.** Registering a schema that differs from the one with its id replaces it.
 
-**There is no batch add on the wire.** `frame.addEntityTypes` sends one request per type. If one is refused, the ones before it have been recorded, and sending the list again is safe.
+**There is no batch add on the wire.** `frame.addEntityTypes` sends one request per type. If one is refused, the ones before it have been recorded, and sending the list again is safe: it returns those that are new then.
 
 **A tag schema must be registered before it is used.** A [`mark.delegate`](MARK.md#delegation) for `tagging` names a schema by id. The dispatcher resolves the id when it admits the job, and refuses a job that names a schema the knowledge base does not have.
 
@@ -68,8 +68,8 @@ await xynolog.frame.addTagSchema(LEGAL_IRAC_SCHEMA);
 ## Example
 
 ```typescript
-await xynolog.frame.addEntityType('Person');
-await xynolog.frame.addEntityTypes(['Location', 'Organization', 'Event']);
+const isNew = await xynolog.frame.addEntityType('Person');
+const added = await xynolog.frame.addEntityTypes(['Location', 'Organization', 'Event']);
 ```
 
 From the launcher: `xynolog frame --entity-type Person --entity-type Organization`, and `xynolog browse --entity-types` to read them back.

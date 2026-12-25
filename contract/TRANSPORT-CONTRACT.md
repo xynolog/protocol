@@ -286,9 +286,12 @@ repairs a drop by asking:
   *Held by `definitions/tables/client/state_units.ml`.*
 - **A follower of the record**, a service that keeps a projection of the
   record (the Weaver's graph, the Smelter's vector index), reads the record
-  by position. The record is a set of logs, one for each resource and
-  `__system__`, each numbered from 1 with no holes
-  ([ARCHIVIST.md](./ARCHIVIST.md#the-event-log)). The follower keeps a
+  by position. The record is a set of logs, one for each resource, one for
+  the vocabulary and one for each principal, each with a name and numbered
+  from 1 with no holes ([ARCHIVIST.md](./ARCHIVIST.md#the-event-log)). Which
+  log an event is in is its channel's `stream` in
+  [the registry](../definitions/tables/bus/registry.ml). A follower follows
+  every log of each kind it says it follows, and no other. It keeps a
   **cursor** for each log it follows: the last event of it taken.
   - A cursor moves by one, by taking the event right after it: applying it,
     or applying it as nothing where the projection has no use for its type.

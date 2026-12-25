@@ -41,6 +41,9 @@ let first_ping stream =
 let set_events (w : World.t) scope events =
   Hashtbl.replace w.archivist.events scope events
 
+(* Where the gateway reads the log of the resource [scope]. *)
+let log_of scope = "/events/resources/" ^ scope
+
 let mark_of (f : Bus_stream.frame) =
   match Protocol.at f.payload [ "annotationId" ] with
   | Some (`String m) -> Some m
@@ -281,11 +284,12 @@ let scopes_resume_alone { world = w; _ } =
   let reads () =
     List.filter_map
       (fun (c : Archivist_standin.call) ->
-        if String.starts_with ~prefix:"/events/" c.path then
+        if String.starts_with ~prefix:(log_of "") c.path then
           let path = List.hd (String.split_on_char '?' c.path) in
+          let at = String.length (log_of "") in
           Some
             (`String
-               (Uri.pct_decode (String.sub path 8 (String.length path - 8))))
+               (Uri.pct_decode (String.sub path at (String.length path - at))))
         else None)
       (Dynarray.to_list w.archivist.calls)
   in
@@ -623,7 +627,7 @@ let off_spec_answer { world = w; _ } =
   Check.that
     ("the off-spec answer is named: " ^ List.hd off_spec)
     (Check.matches_re
-       {|GET /events/res-gap-5: 200 body does not match the declared schema|}
+       {|GET /events/resources/res-gap-5: 200 body does not match the declared schema|}
        (List.hd off_spec))
 
 let live_after_replay { world = w; _ } =
@@ -753,7 +757,7 @@ let retention (w : World.t) =
 let replayed_an_answer_at_a_time { world = w; _ } =
   let scope = "res-" ^ Fresh.uuid () in
   let longest =
-    Protocol.limit Archivist "GET" "/events/{resourceId}" "maxEvents"
+    Protocol.limit Archivist "GET" "/events/resources/{resourceId}" "maxEvents"
   in
   let last = longest + 3 in
   set_events w scope
@@ -762,9 +766,8 @@ let replayed_an_answer_at_a_time { world = w; _ } =
   let reads () =
     List.filter_map
       (fun (c : Archivist_standin.call) ->
-        if
-          String.starts_with ~prefix:(Printf.sprintf "/events/%s?" scope) c.path
-        then Some (`String c.path)
+        if String.starts_with ~prefix:(log_of scope ^ "?") c.path then
+          Some (`String c.path)
         else None)
       (Dynarray.to_list w.archivist.calls)
   in
@@ -796,9 +799,9 @@ let replayed_an_answer_at_a_time { world = w; _ } =
   Check.equal "the reads of the Archivist"
     (`List
        [
-         `String (Printf.sprintf "/events/%s?fromSequence=2" scope);
+         `String (log_of scope ^ "?fromSequence=2");
          `String
-           (Printf.sprintf "/events/%s?fromSequence=%d" scope (longest + 2));
+           (Printf.sprintf "%s?fromSequence=%d" (log_of scope) (longest + 2));
        ])
     (`List (reads ()))
 

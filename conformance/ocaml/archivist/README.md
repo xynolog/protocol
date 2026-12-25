@@ -60,9 +60,10 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   start, in the table's words and its line: the document unnamed,
   unreadable, not JSON, or refused by its schema; no service account; no
   project file, so no `site.domain`; a knowledge base that syncs git and is
-  not a checkout; a gateway that serves another knowledge base than the
-  tree, refused naming both, with nothing of the tree touched. And a clean
-  stop.
+  not a checkout; an event file where no stream is, refused before anything
+  is asked or written, as other files under `.xynolog/` are not; a gateway
+  that serves another knowledge base than the tree, refused naming both, with
+  nothing of the tree touched. And a clean stop.
 - **Resources** ([`resources.ml`](resources.ml)): an upload stored, recorded
   and published; the line in the log, the view, the index entry, where each
   is filed; the descriptor `browse:resource` answers, with the sequence
@@ -108,8 +109,13 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   waits for, and which takes out the files it stored when a later one cannot
   be; uploads stored and recorded though their caller goes away, and though the
   Archivist is told to stop then; and what `yield:moved`,
-  `yield:representation-added` and `yield:representation-removed` written into a
-  log by hand change in the view and the storage-uri index.
+  `yield:representation-added` and `yield:representation-removed` written into
+  a log by hand change in the view and the storage-uri index.
+- **The vocabulary's commands** ([`vocabulary.ml`](vocabulary.ml)): an entity
+  type and a tag schema recorded when they change the vocabulary, and neither
+  recorded nor published when it has them already, whoever sends them, one
+  schema with its members in another order among them; the answer that says
+  which; and what two send at once, recorded once.
 - **What an act was done with** ([`instrument.ml`](instrument.ml)): what a
   sender says they did it with, recorded on each event the act appends, for
   every command
@@ -169,15 +175,17 @@ and the vocabulary a knowledge base is seeded with, in its order, from
 - **The record read by position** ([`events.ml`](events.ml)): a stream's
   events from a sequence number on, a page at a time, across the files it is
   kept in, each answer with the sequence number of the stream's last event;
-  `__system__` read as a resource's stream is; and every stream listed with
-  its last sequence number.
-- **The record across restarts** ([`record.ml`](record.ml)): sequence
-  numbers after a stop and after a crash, every view and projection rebuilt
+  the vocabulary's and a principal's read by their names as a resource's is;
+  a name of no kind there is; and every stream that has an event listed by
+  its name, with its last sequence number.
+- **The record across restarts** ([`record.ml`](record.ml)): the sequence
+  numbers of each kind of stream after a stop and after a crash, every view
+  and projection rebuilt
   from the log, a wrong view corrected and an orphan reaped, the rebuild
   skipped when the document says so, a log read as it is found, a file it
   holds in a hidden place read and cloned but given no new content there,
   and clone tokens forgotten. And a line cut short, between two letters or
-  inside one, in a resource's stream or in `__system__`: ended before the
+  inside one, in a resource's stream or in the vocabulary's: ended before the
   next event, by the process whose write failed and by one started since,
   skipped as no event, and every other event kept. Each of these runs in a
   world of its own, and a write is made to fail with a directory in the log
@@ -202,9 +210,10 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   `resource`: exported under exactly the keys it lists for the Archivist,
   with `xynolog.kb` the DID of the `site.domain` its tree commits.
 - **Staging** ([`staging.ml`](staging.ml)): what reaches the git index and
-  within what bound, a file whose name git could take for a pattern staged
-  alone, that an archive unstages nothing, the branch, a batch that cannot be
-  staged, and a knowledge base that does not sync git, which runs none.
+  within what bound, each kind of stream among it, a file whose name git could
+  take for a pattern staged alone, that an archive unstages nothing, the
+  branch, a batch that cannot be staged, and a knowledge base that does not
+  sync git, which runs none.
 
 Behaviour ARCHIVIST.md lists as a known defect is not pinned by any case. A
 case the Archivist this suite is held to is known to fail says why, and fails the run once it

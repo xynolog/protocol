@@ -6,6 +6,9 @@ module R = Tables.Bus_registry
 let docs : R.docs = { lead = []; trailing = "" }
 let prose : R.event_name_item list = [ String "Words." ]
 
+let of_a_resource : R.stream =
+  { kind = Resource; named_by = Some "/resourceId" }
+
 let carrying channel schema : R.channels_item =
   Schema { channel; schema; validate = Some schema; docs; schema_docs = docs }
 
@@ -438,7 +441,7 @@ let payloads =
                 event = "demo:extra";
                 payload = "DemoPayload";
                 enriched = Some ();
-                system = Some ();
+                stream = { kind = Vocabulary; named_by = None };
                 validate = None;
                 docs;
                 schema_docs = docs;
@@ -478,7 +481,7 @@ let payloads =
                  event = "demo:other";
                  payload = "DemoPayload";
                  enriched = None;
-                 system = None;
+                 stream = of_a_resource;
                  validate = None;
                  docs;
                  schema_docs = docs;
@@ -512,7 +515,7 @@ let payloads =
                    event = "demo:scoped";
                    payload = "DemoScopedPayload";
                    enriched = None;
-                   system = None;
+                   stream = of_a_resource;
                    validate = None;
                    docs;
                    schema_docs = docs;
@@ -530,6 +533,23 @@ let payloads =
                  }))
            "/channels/5: \"demo:scoped\" has audience scoped and is no stored \
             event: a resource's scope carries the events of its record"
+           ();
+         refuses
+           (scoped
+              (Stored_event
+                 {
+                   channel = "demo:scoped";
+                   event = "demo:scoped";
+                   payload = "DemoScopedPayload";
+                   enriched = None;
+                   stream = { kind = Vocabulary; named_by = None };
+                   validate = None;
+                   docs;
+                   schema_docs = docs;
+                 }))
+           "/channels/5: \"demo:scoped\" has audience scoped and is in no \
+            resource's stream: a resource's scope carries the events of its \
+            record"
            ());
   ]
 

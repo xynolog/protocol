@@ -108,6 +108,8 @@ let sketches w =
   strs
     (sorted (Array.to_list (Sys.readdir (A.content_path w "file://sketches"))))
 
+let recorded_resources w = strs (A.recorded_resources w)
+
 (* Make a directory of [name]'s own and, beside it, more names of it: links to
    it, and [name] in capitals, which is a link too where the disk does not take
    the two for one already. Answers what each name is, and the first part of its
@@ -199,9 +201,9 @@ let until_viewed w id last =
 let made_since w before =
   Run.eventually "a resource of an upload whose caller went away" 10.0
     (fun () ->
-      List.find_map
-        (fun (id, _) -> if List.mem id before then None else Some id)
-        (A.streams w))
+      List.find_opt
+        (fun id -> not (List.mem id before))
+        (A.recorded_resources w))
 
 (* Their directory's listing names the resource [id] for each of [uris]. *)
 let listed_as reader id uris =
@@ -237,7 +239,7 @@ let added w =
   Check.equal "the resource's representations"
     (`List [ display uri; held source strokes ])
     (representations w id);
-  let event = last "the stream" (A.stored w id) in
+  let event = last "the stream" (A.stored w (Resource id)) in
   Check.like "the event"
     (`Assoc
        [
@@ -363,7 +365,7 @@ let already_held w =
   absent w elsewhere;
   Check.equal "the resource's events"
     (strs [ "yield:created"; "yield:representation-added" ])
-    (types_of (A.stored w id))
+    (types_of (A.stored w (Resource id)))
 
 (* What an addition stopped between storing its file and recording it leaves
    is taken into the record when it is sent again. *)
@@ -427,7 +429,7 @@ let at_once w =
   answered "the second" source strokes two;
   Check.equal "the resource's events"
     (strs [ "yield:created"; "yield:representation-added" ])
-    (types_of (A.stored w id))
+    (types_of (A.stored w (Resource id)))
 
 let one_place_at_once w =
   (* An Archivist that stores both at once adds both, when their bytes are the
@@ -463,7 +465,9 @@ let one_place_at_once w =
            (List.length
               (List.filter
                  (of_type "yield:representation-added")
-                 (List.concat_map (A.stored w) [ one; other ])))))
+                 (List.concat_map
+                    (fun id -> A.stored w (Resource id))
+                    [ one; other ])))))
     (let _, beside = places "one-place" in
      ("one-place", (beside, strokes), (beside, "other strokes"))
      :: List.concat_map
@@ -551,7 +555,7 @@ let named_alike w =
         strokes
         (A.add w (ada w) one (stated (at first)) strokes);
       let again = A.add w (ada w) other (stated (at second)) strokes in
-      let before = streams w in
+      let before = recorded_resources w in
       let whole =
         A.upload w
           ~further:(List.map (fun (uri, bytes) -> (stated uri, bytes)) brought)
@@ -569,7 +573,7 @@ let named_alike w =
           "upload-place-taken"
           [ ("uri", at ("both" ^ second)) ]
           whole;
-        Check.equal "the streams" (strs before) (strs (streams w)))
+        Check.equal "the resources recorded" before (recorded_resources w))
       else (
         answered ("the second, " ^ pair) (stated (at second)) strokes again;
         at_its_place w one (at first) strokes;
@@ -712,7 +716,7 @@ let refused w =
   List.iter
     (fun id ->
       Check.equal "the resource's events" (strs [ "yield:created" ])
-        (types_of (A.stored w id)))
+        (types_of (A.stored w (Resource id))))
     [ id; other ]
 
 (* Its caller goes away once all of the upload is sent: one there to be read
@@ -905,7 +909,7 @@ let created_whole w =
               "yield:representation-added";
               "yield:representation-added";
             ]))
-      (`List (A.stored w id))
+      (`List (A.stored w (Resource id)))
   in
   whole ();
   List.iter
@@ -963,7 +967,7 @@ let seen_to_its_end w =
       let preview = Printf.sprintf "file://sketches/%s-small.png" name in
       let source = stated beside
       and smaller = stated ~format:png ~rel:"preview" preview in
-      let before = List.map fst (A.streams w) in
+      let before = A.recorded_resources w in
       A.upload_and_leave w
         ~further:[ (source, drawn); (smaller, small) ]
         (ada w)
@@ -990,7 +994,7 @@ let stopped_in_hand (w : A.t) =
         ( stated (at (Printf.sprintf "%d.drawing" index)),
           large (Char.chr (Char.code 'a' + index)) ))
   in
-  let before = List.map fst (A.streams w) in
+  let before = A.recorded_resources w in
   A.upload_and_leave w ~further (ada w)
     (("format", png) :: fields "Stopped in hand" uri)
     picture;
@@ -1020,7 +1024,7 @@ let crashed_partway (w : A.t) =
       (A.upload w ~key ~further:[ (source, strokes) ] (ada w) sent picture)
   in
   let id = upload () in
-  let file = A.stream_dir w id // A.first_event_file () in
+  let file = A.stream_dir w (Resource id) // A.first_event_file () in
   let created =
     match String.split_on_char '\n' (A.read_file file) with
     | [ created; _; "" ] -> created
@@ -1092,7 +1096,7 @@ let bytes_sent_twice w =
     (representations w id);
   Check.equal "the resource's events"
     (strs [ "yield:created"; "yield:representation-added" ])
-    (types_of (A.stored w id))
+    (types_of (A.stored w (Resource id)))
 
 let refused_whole w =
   let _, taken, _ = sketch w "a-place-taken" in
@@ -1109,7 +1113,7 @@ let refused_whole w =
   let uri = around ^ "/picture.png" in
   let apart = "file://refused-apart/strokes.drawing" in
   let sent = ("format", png) :: fields "Refused whole" uri in
-  let before = streams w and there = sketches w in
+  let before = recorded_resources w and there = sketches w in
   let good = (stated beside, strokes) in
   let upload ?(shown = uri) further =
     A.upload w ~further (ada w)
@@ -1245,7 +1249,7 @@ let refused_whole w =
             ],
             [ strokes ] ))
         never_added);
-  Check.equal "the streams" (strs before) (strs (streams w));
+  Check.equal "the resources recorded" before (recorded_resources w);
   Check.equal "what is in the directory" there (sketches w);
   List.iter
     (fun (uri, bytes) ->
@@ -1261,7 +1265,7 @@ let refused_whole w =
 (* Nothing is stored for it, so there is no directory made for it either. *)
 let refused_by_another_name w =
   let directory, others = by_other_names w "one-place-for-two" in
-  let before = streams w in
+  let before = recorded_resources w in
   let upload display further =
     A.upload w
       ~further:(List.map (fun (uri, bytes) -> (stated uri, bytes)) further)
@@ -1296,7 +1300,7 @@ let refused_by_another_name w =
             ])
         [ (directory, other); (other, directory) ])
     others;
-  Check.equal "the streams" (strs before) (strs (streams w));
+  Check.equal "the resources recorded" before (recorded_resources w);
   Check.equal "what is in the directory" (strs [])
     (strs (Array.to_list (Sys.readdir (A.content_path w (directory ^ ".")))));
   absent w "file://one-place-for-two.png"
@@ -1347,7 +1351,7 @@ let taken_meanwhile w =
   let further = (first, strokes) :: many_beside first in
   let last = fst (List.nth further (List.length further - 1)) in
   let uri = "file://sketches/taken-meanwhile.png" in
-  let before = streams w in
+  let before = recorded_resources w in
   let theirs = "somebody's own drawing" in
   let reply, is_theirs =
     once_it_made (A.content_path w first)
@@ -1364,7 +1368,7 @@ let taken_meanwhile w =
     holds_http_error "the upload" "upload-place-taken" [ ("uri", last) ] reply;
     Check.equal "the bytes of the file put there" (str theirs)
       (str (A.read_file (A.content_path w last)));
-    Check.equal "the streams" (strs before) (strs (streams w));
+    Check.equal "the resources recorded" before (recorded_resources w);
     List.iter
       (fun (place, _) -> if place <> last then absent w place)
       ((uri, picture) :: further))
@@ -1427,11 +1431,11 @@ let already_at uri =
 let refused_before_a_command w =
   let editor = A.person w "editor" in
   let first, again = by_two_names w "taken-out" in
-  let before = streams w in
+  let before = recorded_resources w in
   while_refused w first (fun () ->
       ignore
         (A.refused editor "yield:create" (`Assoc (already_at again)) : string));
-  Check.equal "the streams" (strs before) (strs (streams w));
+  Check.equal "the resources recorded" before (recorded_resources w);
   List.iter (absent w) [ first; again ]
 
 (* What is storing a file when such an upload arrives has recorded it by the
@@ -1576,7 +1580,7 @@ let refused_when_sent_again w =
     "the upload sent again" unstorable reply;
   List.iter (fun (uri, _) -> absent w uri) further;
   Check.equal "the resource's events" (strs [ "yield:created" ])
-    (types_of (A.stored w id))
+    (types_of (A.stored w (Resource id)))
 
 let cloned w =
   let source, _, beside = sketch w "cloned" in
@@ -1598,7 +1602,7 @@ let cloned w =
   in
   Check.equal "the clone's events"
     (strs [ "yield:cloned"; "yield:representation-added" ])
-    (types_of (A.stored w clone));
+    (types_of (A.stored w (Resource clone)));
   Check.equal "the clone's representations"
     (`List [ display uri; held traced "<svg/>" ])
     (representations w clone)
@@ -1608,8 +1612,8 @@ let cloned w =
 (* Write events of [id], each its type and its payload, at the end of its
    stream while the Archivist is stopped, and start it again. *)
 let recorded_by_hand (w : A.t) id events =
-  let next = List.length (A.stored w id) + 1 in
-  let file = A.stream_dir w id // A.first_event_file () in
+  let next = List.length (A.stored w (Resource id)) + 1 in
+  let file = A.stream_dir w (Resource id) // A.first_event_file () in
   ignore (Archivist.stop w.archivist : int option);
   Out_channel.with_open_gen [ Open_append; Open_binary ] 0o644 file (fun out ->
       List.iteri

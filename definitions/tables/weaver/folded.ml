@@ -8,11 +8,13 @@ let v =
         "The events of the record a Weaver's fold applies (WEAVER.md § The \
          fold). Applying an event is changing the graph as WEAVER.md § The \
          fold says that event changes it, and as \
-         definitions/tables/weaver/fold_cases.ml states it. `events` is each \
-         event the fold applies, a recorded event of \
-         definitions/tables/bus/registry.ml (a `storedEvent` channel). Every \
-         other event of a resource's log is taken as nothing: it changes \
-         nothing in the graph, and its cursor passes it.";
+         definitions/tables/weaver/fold_cases.ml states it. `follows` is the \
+         logs it follows, by what they are of, and `events` each event the \
+         fold applies, a recorded event of definitions/tables/bus/registry.ml \
+         (a `storedEvent` channel) in a log of a kind it follows. Every other \
+         event of a log it follows is taken as nothing: it changes nothing in \
+         the graph, and its cursor passes it.";
+      follows = [ Resource ];
       events =
         [
           "yield:created";

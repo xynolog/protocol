@@ -4,9 +4,9 @@ let v =
   Author.schema_file "archivist" "ArchivistStreamsResponse"
     (Author.schema
        ~description:
-         "Every stream of the event log, `__system__` among them, each with \
-          the sequence number of its last event, in no order: the Archivist's \
-          answer to `GET /events`."
+         "Every stream of the event log that holds an event, of whatever kind, \
+          each by its name with the sequence number of its last event, in no \
+          order: the Archivist's answer to `GET /events`."
        ~type_:[ Object ]
        ~properties:
          [

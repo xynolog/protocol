@@ -26,9 +26,9 @@ It is the only process that mounts the knowledge base's working tree, and the on
 log, the content and the views. It dials one thing, the gateway, for the bus. It holds no graph, no
 vector store and no model: finding things is the Librarian's.
 
-The Librarian reads the view files and the profiles projection. The Smelter keeps the anchored-text
-store through the Archivist's HTTP surface, and mounts none of it. Those formats are schemas in the
-spec, named where each file is described below.
+The Librarian reads the view files. The Smelter keeps the anchored-text store through the
+Archivist's HTTP surface, and mounts none of it. Those formats are schemas in the spec, named where
+each file is described below.
 
 ## Configuration
 
@@ -76,11 +76,11 @@ Three trees:
 
 | Tree | Where | Holds |
 |---|---|---|
-| The working tree | `root` | The content, and under `.xynolog/events/` the event log. Committed by people |
+| The working tree | `root` | The content, and under `.xynolog/` the event log. Committed by people |
 | The state directory | `stateHome` | The views and projections, at its top: an Archivist serves one knowledge base, so the volume is that knowledge base's alone. Rebuilt from the log; never committed |
 | The anchored-text store | `anchoredTextDir` | Text extracted from content, with where each word is. Written by the Archivist, from what the Smelter stores over HTTP |
 
-[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml) states where the event log, the views, the `__system__` projections, the storage-uri index, the anchored-text entries and the store's `STAMP` are, as this section says, for a reader of the Archivist's files.
+[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml) states what each stream of the event log is called and where it is, and where the views, the projections, the storage-uri index, the anchored-text entries and the store's `STAMP` are, as this section says, for a reader of the Archivist's files.
 
 ### Identifiers and shards
 
@@ -100,15 +100,33 @@ every implementation runs.
 | File | Key |
 |---|---|
 | A resource's event stream | the resource id |
+| A principal's event stream | the principal's DID |
 | A resource's view | the resource id |
 | A storage-uri index entry | the entry's `uri` |
 | An anchored-text entry | the content checksum |
 
 ### The event log
 
-Each resource has a stream, a directory `<root>/.xynolog/events/<ab>/<cd>/<resourceId>/`. Events
-about the knowledge base itself, which name no resource, are in the stream
-`<root>/.xynolog/events/__system__/`, which is not sharded.
+The event log is a set of **streams**, each the events of one thing, in the order they were
+appended. A stream has a name and a directory, by what it is of:
+
+| The stream of | Its name | Its directory, under `<root>/.xynolog/` | Its events |
+|---|---|---|---|
+| A resource | `resources/<resourceId>` | `events/<ab>/<cd>/<resourceId>/` | Those with its `resourceId` |
+| The vocabulary | `vocabulary` | `vocabulary/` | `frame:entity-type-added` and `frame:tag-schema-added` |
+| A principal: a person or an agent | `principals/<DID>` | `principals/<ab>/<cd>/<h>/`, where `<h>` is the SHA-256 of the DID's UTF-8 bytes in lowercase hex | `principal:profiled`, by the DID that is its `userId` |
+
+The knowledge base has one vocabulary, so that stream is not sharded.
+[The registry](../definitions/tables/bus/registry.ml) says of each recorded event which stream it is
+in: its `stream` is what the stream is of, and the member of the event that says which one.
+
+**A stream's name is the end of a link** ([`xyno-uri.md`](../drafts/xyno-uri.md)): after `xyno:`, the
+knowledge base's DID and a `/`, it is the link to what the stream is of. The Archivist
+[lists and reads](#the-http-surface) each stream by it, and a service that follows the record keeps
+its place in each by it. The DID in a principal's is a
+[`PrincipalDid`](../definitions/schemas/components/schemas/principal_did.ml), as it is spelled. Not
+every file system can keep a DID as a directory's name, so a principal's directory is a hash of it,
+and the events in it say whose it is.
 
 A stream is a sequence of files named `events-NNNNNN.jsonl`, numbered from `000001` in six decimal
 digits. A file holds at most 10,000 events; the next event opens the next file. The first file is
@@ -124,7 +142,7 @@ event as the Archivist built it, then `id`, `timestamp` and `metadata`:
 | Key | Value |
 |---|---|
 | `type` | The event type |
-| `resourceId` | The resource, for a resource's event. Absent from a `__system__` event |
+| `resourceId` | The resource whose stream the event is in. Absent from an event of any other |
 | `userId` | The DID of whoever sent the command |
 | `instrument` | What they did it with, by their own account ([What it was done with](#what-it-was-done-with)). Absent when they gave none |
 | `version` | `1` |
@@ -164,14 +182,14 @@ two spaces, to a temporary file beside it that is then renamed onto the path, so
 whole document or none. A view file that is not JSON is logged and read as missing; it is left in
 place for the next write to replace.
 
-**Three projections hold what the `__system__` stream adds up to,** in
-`projections/__system__/` in the state directory, each JSON indented by two spaces:
+**Three projections hold what the vocabulary's stream and the principals' add up to,** in
+`projections/` in the state directory, each JSON indented by two spaces:
 
 | File | Schema | Holds |
 |---|---|---|
 | `entitytypes.json` | [`EntityTypesProjection`](../definitions/schemas/components/schemas/entity_types_projection.ml) | Every entity type added, each once, in dictionary order |
 | `tagschemas.json` | [`TagSchemasProjection`](../definitions/schemas/components/schemas/tag_schemas_projection.ml) | Every tag schema added, in dictionary order of `id` |
-| `profiles.json` | [`ProfilesProjection`](../definitions/schemas/components/schemas/profiles_projection.ml) | Each principal's current name and since when, by DID |
+| `profiles.json` | [`ProfilesProjection`](../definitions/schemas/components/schemas/profiles_projection.ml) | Each principal's current name and since when, by DID, in the order of the DIDs' bytes |
 
 A projection file that is absent reads as empty. Each is written as a view is: to a temporary file,
 renamed onto the path.
@@ -349,8 +367,8 @@ and why. A failure that cannot be sent is logged.
 | `mark:archive` | `mark:archive-ok` | `mark:archive-failed` | `mark:archived` |
 | `mark:unarchive` | `mark:unarchive-ok` | `mark:unarchive-failed` | `mark:unarchived` |
 | `mark:update-entity-types` | `mark:update-entity-types-ok` | `mark:update-entity-types-failed` | `mark:entity-tag-added` per type added, then `mark:entity-tag-removed` per type removed |
-| `frame:add-entity-type` | `frame:entity-type-add-ok` | `frame:entity-type-add-failed` | `frame:entity-type-added` |
-| `frame:add-tag-schema` | `frame:tag-schema-add-ok` | `frame:tag-schema-add-failed` | `frame:tag-schema-added` |
+| `frame:add-entity-type` | `frame:entity-type-add-ok` `{changed}` | `frame:entity-type-add-failed` | `frame:entity-type-added`, when the type is new |
+| `frame:add-tag-schema` | `frame:tag-schema-add-ok` `{changed}` | `frame:tag-schema-add-failed` | `frame:tag-schema-added`, when the vocabulary holds no equal schema under its id |
 | `principal:profile` | none | none | `principal:profiled`, when the name is new |
 | `job:start` | none | none | `job:started` |
 | `job:assign` | none | none | `job:assigned` |
@@ -476,11 +494,20 @@ recorded.
 ### Vocabulary, profiles and jobs
 
 **`frame:add-entity-type`** and **`frame:add-tag-schema`** record the type or the schema in the
-`__system__` stream.
+vocabulary's stream when that changes the vocabulary, and the reply's `changed` says whether it did.
+An entity type the vocabulary holds, or a tag schema equal to the one it holds under the same id,
+changes nothing: no event is appended, and so none is published, whoever sent the command and
+whatever they did it with. A schema that differs from the one under its id replaces it. Entity types
+are compared as text, character for character. Tag schemas are compared as JSON values: the order an
+object's members are written in makes no difference, and the order of a list's items does. The
+comparison and the append are one step, so when several send the same thing at once, one event is
+appended, and one of them is answered that the vocabulary changed.
 
-**`principal:profile`** records what a principal is called in the `__system__` stream, unless it is the
-name the stream last recorded for them. The gateway publishes it, with the name in the principal's token,
-and with the principal's DID, not its own, as its `_userId`.
+**`principal:profile`** records what a principal is called in the principal's own stream, unless it is
+the name last recorded there. The gateway publishes it, with the name in the principal's token, and with
+the principal's DID, not its own, as its `_userId`. One whose `_userId` is no
+[`PrincipalDid`](../definitions/schemas/components/schemas/principal_did.ml), the knowledge base's own DID
+among them, is dropped, as one with no `_userId` is.
 
 **`job:start`**, **`job:assign`**, **`job:complete`**, **`job:fail`** and **`job:conclude`** record
 the lifecycle of a job in the stream of the resource it runs on. Payloads: `job:started` `{jobId,
@@ -520,12 +547,6 @@ The Archivist answers these reads. Each replies on the channel's `-result`, or o
 concurrently, in no particular order. A resource's annotations are no bus read: their number
 follows the document's, and they are read over HTTP (§ The HTTP surface).
 
-**`__system__` names no resource,** though its stream has events
-([`ResourceId`](../definitions/schemas/components/schemas/resource_id.ml)). No view is built of it:
-the reads that answer a resource's descriptor, and `browse:events-requested`, answer for it as for a
-resource with no events. Its stream is read at `GET /events/__system__`
-([The HTTP surface](#the-http-surface)).
-
 **Names.** A reply that mentions principals names them from `profiles.json`: every object of type
 `Person` or `Software`, a person or an agent, whose DID has a profile carries that profile's name, as
 [`definitions/tables/principals/naming_cases.ml`](../definitions/tables/principals/naming_cases.ml) states. If the projection cannot
@@ -535,11 +556,11 @@ log holds it.
 
 | Request | Answers |
 |---|---|
-| `browse:resource-requested` `{resourceId}` | `{resource, lastSequence}` from the view, built from the log if there is none: the descriptor, and the sequence number of the resource's last event. A resource with no events, or `__system__`, fails with `code` `not-found` and message `Resource not found` |
+| `browse:resource-requested` `{resourceId}` | `{resource, lastSequence}` from the view, built from the log if there is none: the descriptor, and the sequence number of the resource's last event. A resource with no events fails with `code` `not-found` and message `Resource not found` |
 | `browse:resources-requested` `{archived?, entityType?, offset?, limit?}` | `{resources, total, offset, limit}`: the descriptors that match, newest `dateCreated` first and by id among equals, from `offset` (0 when absent) for `limit` (50 when absent). `total` counts every match |
 | `browse:annotation-requested` `{annotationId, resourceId}` | `{annotation, resource, resolvedResource}`: the annotation, its resource's descriptor, and the descriptor of the resource its body links to, if any. An annotation not in the view fails with `code` `not-found` and message `Annotation not found`, and one asked for on a resource with no view with `code` `not-found` and message `Resource <id> not found in view storage` |
 | `browse:annotation-history-requested` `{annotationId, resourceId}` | `{events, total, annotationId, resourceId}`: the resource's events about that annotation, in sequence order. It fails as `browse:annotation-requested` does, for an annotation not in the view and for a resource with no view |
-| `browse:events-requested` `{resourceId, type?, userId?, limit?}` | `{events, total, resourceId}`: the resource's events in log order, filtered, then the first `limit`. Each event carries `agent`, its sender as an agent. A resource with no events, or `__system__`, fails with `code` `not-found` and message `Resource not found`; one whose events the filters leave out is answered with none |
+| `browse:events-requested` `{resourceId, type?, userId?, limit?}` | `{events, total, resourceId}`: the resource's events in log order, filtered, then the first `limit`. Each event carries `agent`, its sender as an agent. A resource with no events fails with `code` `not-found` and message `Resource not found`; one whose events the filters leave out is answered with none |
 | `browse:entity-types-requested` | `{entityTypes}` from `entitytypes.json` |
 | `browse:tag-schemas-requested` | `{tagSchemas}` from `tagschemas.json` |
 | `browse:engines-requested` | `{engines}`: the knowledge base's engines; see below |
@@ -568,15 +589,16 @@ not hold is published without one. The line in the log is never enriched.
 ## Facts
 
 **Every appended event is published on the bus,** on the channel named by its type, to the gateway.
-A resource's event is published twice: once with no scope, and once scoped to its resource. A
-`__system__` event is published once, with no scope. Facts carry no correlation id.
+A resource's event is published twice: once with no scope, and once scoped to its resource. An
+event of any other stream is published once, with no scope. Facts carry no correlation id.
 
 Events are published one at a time, in the order they were appended; the two publishes of one event
 go together. A command is answered, and an upload too, once its events are appended and their facts
 queued: the answer may arrive before the facts are published, and a subscriber who joins a
 resource's scope after the answer may still receive them. A publish that fails, after the
 transport's own retries, is logged and not tried again: the services that follow the record read
-what they missed from the log, by position (`GET /events/{resourceId}`). The number of events waiting to be published is reported as a gauge.
+what they missed from the log, by position ([The HTTP surface](#the-http-surface)). The number of
+events waiting to be published is reported as a gauge.
 
 ## The HTTP surface
 
@@ -590,10 +612,10 @@ token was presented, `Bearer` when none was.
 | Route | Answers |
 |---|---|
 | `GET` `/health` | `200` an [`ArchivistHealth`](../definitions/schemas/archivist/archivist_health.ml), `{"status":"ok","actors":["stower","browser","cloneTokenManager"]}`, its actors in the order the schema lists them. It answers once the Archivist has booted |
-| `GET` `/events` | `200` `{"streams":[{"resourceId":…,"lastSequence":n},…]}`: every stream of the log, `__system__` among them, each with the sequence number of its last event (0 for a stream with none), in no order. A failed read: `500` `{"error":"stream listing failed"}` |
-| `GET` `/events/{resourceId}`, with `?fromSequence=N` | `200` `{"events":[…],"lastSequence":n}`: the stream's stored events from sequence `N` on, in log order, at most the operation's `x-xynolog-limits.maxEvents` of them, and the sequence number of the stream's last event (0 for a stream with none). A reader that wants more asks again from the sequence after the last event it was given, until it has the last. The id `__system__` reads the knowledge base's own stream. A stream that is not there has no events. Only the files that hold events from `N` on are read. `N` must be an integer of at least 1, in decimal digits, and the id an id: `400` `{"error":"resourceId path segment and integer fromSequence >= 1 are required"}`. A failed read: `500` `{"error":"event read failed"}` |
+| `GET` `/events` | `200` `{"streams":[{"name":…,"lastSequence":n},…]}`: every stream of the log that has an event, of whatever kind, by [its name](#the-event-log), with the sequence number of its last event, in no order. A failed read: `500` `{"error":"stream listing failed"}` |
+| `GET` `/events/resources/{resourceId}`, `GET` `/events/vocabulary` and `GET` `/events/principals/{principalDid}`, with `?fromSequence=N` | One stream, at `/events/` and its name. `200` `{"events":[…],"lastSequence":n}`: the stream's stored events from sequence `N` on, in log order, at most the operation's `x-xynolog-limits.maxEvents` of them, and the sequence number of the stream's last event (0 for a stream with none). A reader that wants more asks again from the sequence after the last event it was given, until it has the last. A stream that is not there has no events. Only the files that hold events from `N` on are read. A DID is one segment, percent-encoded once, so the `%` of its own escapes is sent as `%25`. `N` must be an integer of at least 1, in decimal digits, and the id one of its kind: `400` `{"error":"<id> path segment and integer fromSequence >= 1 are required"}`, where `<id>` is `resourceId` or `principalDid`, or for the vocabulary `{"error":"integer fromSequence >= 1 is required"}`. A failed read: `500` `{"error":"event read failed"}` |
 | `GET` `/resources/{id}/content`, with `?checksum=` | `200` with the display's bytes streamed, or those of the representation `checksum` names (the display, where another has the same one): the file's, as it is when it is opened, whatever checksum and size are recorded. `Content-Type` is the media type recorded for it, and `Content-Length` how many bytes the answer carries. With a `Range`, `206` with that range of them, `416` `{"error":"Range not satisfiable: the representation holds <length> bytes"}`, or the whole, as [TRANSPORT-HTTP.md § A range of a resource's bytes](./TRANSPORT-HTTP.md#a-range-of-a-resources-bytes) says; only the range is read from the file. A file missing from the tree: `500` `{"error":"content read failed"}`. No view: `404` `{"error":"Resource not found: <id>","code":"resource"}`. A view with no display, or one with no storage URI: `404` `{"error":"Resource representation not found: no storageUri for <id>","code":"representation"}`. A `checksum` no representation of the resource has, one that is no checksum or is empty among them: `404` `{"error":"Resource representation not found: <id> holds none with checksum <checksum>","code":"representation"}` |
-| `GET` `/resources/{id}/jsonld` | `200`, `Content-Type: application/ld+json; charset=utf-8`: `{resource, annotations}` from the view, built from the log if there is none, principals named. A resource with no events, or `__system__`: `404` `{"error":"Resource not found"}` |
+| `GET` `/resources/{id}/jsonld` | `200`, `Content-Type: application/ld+json; charset=utf-8`: `{resource, annotations}` from the view, built from the log if there is none, principals named. A resource with no events: `404` `{"error":"Resource not found"}` |
 | `GET` `/resources/{id}/annotations` | `200`, `Content-Type: application/json`: `{annotations, total}` in the view's order, principals named. No view, or an id that is not one: `404` `{"error":"Resource not found"}` |
 | `GET` `/resources/{id}/anchored-text` | `200`, `Content-Type: application/json`: the resource's anchored text, or why there is none; see below. A failed read: `500` `{"error":"anchored-text read failed"}` |
 | `PUT` `/resources/{id}/anchored-text` | Stores an entry for the resource's content; see below. The Smelter's |
@@ -788,8 +810,15 @@ The Archivist boots in this order, and a failure at any step ends the process wi
 
 1. Read and validate the configuration document.
 2. Read the project file ([Configuration](#configuration)).
-3. Refuse to start without a `site.domain`. Each refusal of the Archivist's own here, and at steps 5
-   and 6, is written in the boot-refusals table's line, in the words `definitions/tables/archivist/messages.ml` states under
+3. Refuse to start without a `site.domain`, and refuse to start on a tree with a **misplaced event
+   file**: one [named as a stream's files are](#the-event-log), anywhere under `.xynolog/`, in a
+   directory that is no stream's. A resource's stream is in the directory of its id, under the id's
+   shard, and a principal's in that of the DID its first event has as its `userId`. Such events would
+   be in no view and in no read, and nothing else would say so. That holds of a kind of stream this
+   Archivist does not know, too. Outside `.xynolog/` a file may have any name: nothing is looked for
+   there. Nothing has been written, no one has been asked anything, and `skipRebuild` changes none of
+   it. Each refusal of the Archivist's own here, and at steps 5 and 6, is written in the
+   boot-refusals table's line, in the words `definitions/tables/archivist/messages.ml` states under
    `boot`.
 4. Sign in: its own account's token at the issuer, which is its bearer on the bus; the gateway
    names it by that account, as an agent, and answers its DID at `GET /api/users/me`. The token is
@@ -803,13 +832,14 @@ The Archivist boots in this order, and a failure at any step ends the process wi
    taken. A tree beside another knowledge base's issuer, account and gateway would otherwise have
    that knowledge base's commands written into its log.
 6. Ask staging whether it can work ([Staging](#staging)).
-7. **Rebuild the views from the log,** unless `skipRebuild` is set: replay the `__system__` stream
-   into its three projections, each begun empty; then, with the storage-uri index begun empty, for
-   every resource's stream, build the view from its events and write it, and give the index an entry
-   for the path of each of the view's representations. A stream that fails is logged and skipped, and
-   the rest are rebuilt. A directory of the log that is not a stream is noted and passed over. Then
-   **reap:** delete every view whose resource has no stream.
-8. **Seed the vocabulary:** for each default entity type the `__system__` stream has not recorded,
+7. **Rebuild the views from the log,** unless `skipRebuild` is set: replay the vocabulary's stream
+   and every principal's into the three projections, each begun empty; then, with the storage-uri
+   index begun empty, for every resource's stream, build the view from its events and write it, and
+   give the index an entry for the path of each of the view's representations. A stream that
+   fails is logged and skipped, and the rest are rebuilt. A directory of the log that is not a stream
+   is noted and passed over: step 3 has seen that it holds no event file. Then **reap:** delete every
+   view whose resource has no stream.
+8. **Seed the vocabulary:** for each default entity type the vocabulary's stream has not recorded,
    in the order [`definitions/tables/archivist/default_entity_types.ml`](../definitions/tables/archivist/default_entity_types.ml)
    lists them, add it, as the knowledge base itself (`did:web:<domain>`).
 9. Subscribe to its channels on the bus, publish its facts, the seeded vocabulary's first, and
@@ -855,9 +885,8 @@ implementation need not reproduce any of it.
   not done: the resource a copy was made of is not archived nor its clone token spent, and an
   annotation is not linked to the resource made for it.
 - Of the commands that record an event on a resource they name, only `mark:create-request` and
-  `yield:update` check that the resource exists. Any other that names an unknown id begins a stream for it, and one that names
-  `__system__` is recorded in the knowledge base's own.
-  `mark:delete` does not check that the annotation exists.
+  `yield:update` check that the resource exists. Any other that names an unknown id begins a stream
+  for it. `mark:delete` does not check that the annotation exists.
 - `yield:create` and `yield:clone-persist` record the size the command states, not the size of the
   file. `yield:update` records the command's checksum and size after checking the checksum, and an
   update with no size removes the size recorded.
