@@ -6,9 +6,10 @@ let bytes = "sha256:res-1"
 
 (* res-1 is a PDF of those bytes, and has [text], an anchored text: its
    checksum, and that of the bytes it was read from. The index holds [points]
-   of it, or remembers having [declined] it: the checksum of the bytes it read,
-   and that of the anchored text it made of them. *)
-let pdf why ?points ?declined ?(entity_types = []) ?text work : cases_item =
+   of it, made from bytes read as [points_of], or remembers having [declined] it:
+   the checksum of the bytes, and that of the anchored text of them. *)
+let pdf why ?points ?(points_of = "application/pdf") ?declined
+    ?(entity_types = []) ?text work : cases_item =
   {
     why;
     index =
@@ -21,7 +22,7 @@ let pdf why ?points ?declined ?(entity_types = []) ?text work : cases_item =
                 {
                   id = "res-1";
                   checksum = Some checksum;
-                  media_type = Some "application/pdf";
+                  media_type = Some points_of;
                   anchored_text_checksum;
                   entity_types = [];
                 };
@@ -115,29 +116,32 @@ let v =
          is remembered of its decline: the index holds either of it, and it is \
          not a resource of the catalog whose media type has text. A resource \
          of the catalog whose media type has text is planned at most one of \
-         `embed` and `restamp`. `embed` it, which indexes its text in place of \
-         whatever points it has: it has no points, and the index remembers no \
-         decline of the checksum and the media type the catalog states of it \
-         and, where its text is derived, of the text it has; or the catalog \
-         states its checksum and its points do not carry that checksum, \
-         carrying another or none; or its points carry another media type than \
-         the catalog states, or none; or its text is derived, the catalog \
-         states its checksum, and the points were not cut from the text it \
-         has, which is so whenever it has none. One that has none has its text \
-         derived and added as it is indexed, and one that has one is indexed \
-         from that: the plan is the same. A media type is compared as it is \
-         written, with whatever parameters it states: the same bytes read as \
-         another type are another text. A catalog that states no checksum does \
-         not say which bytes a resource has, so a remembered decline keeps no \
-         such resource from being embedded. Otherwise `restamp` it, which \
-         rewrites the entity types its points carry and embeds nothing: its \
-         points carry other entity types than the catalog's, compared in no \
-         order. A catalog that states no checksum for a resource does not say \
-         whether its bytes changed, nor whether an anchored text was read from \
-         them: such a resource is embedded only when it has no points. THE \
-         RULE, OF ANNOTATIONS. An annotation quotes text when its quote has a \
-         character that is not white space. White space is the characters \
-         Unicode gives the White_Space property, as \
+         `embed` and `restamp`. One whose text is derived, and that has none, \
+         is never embedded: there is nothing to index until somebody adds a \
+         text, so the points it has stay, whatever bytes and whatever text \
+         they were made from, and so does what is remembered of its decline. \
+         `embed` any other, which indexes its text in place of whatever points \
+         it has: it has no points, and the index remembers no decline of the \
+         checksum and the media type the catalog states of it and, where its \
+         text is derived, of the text it has; or the catalog states its \
+         checksum and its points do not carry that checksum, carrying another \
+         or none; or its points carry another media type than the catalog \
+         states, or none; or its text is derived, and the points were not cut \
+         from the text it has. A media type is compared as it is written, with \
+         whatever parameters it states: the same bytes read as another type \
+         are another text. A catalog that states no checksum does not say \
+         which bytes a resource has, so a remembered decline keeps no such \
+         resource from being embedded where its text is decoded, and where it \
+         is derived it has none. Otherwise `restamp` it, which rewrites the \
+         entity types its points carry and embeds nothing: its points carry \
+         other entity types than the catalog's, compared in no order, and it \
+         may be one whose text is derived and that has none. A catalog that \
+         states no checksum for a resource does not say whether its bytes \
+         changed, nor whether an anchored text was read from them: such a \
+         resource is embedded only when its text is decoded and it has no \
+         points. THE RULE, OF ANNOTATIONS. An annotation quotes text when its \
+         quote has a character that is not white space. White space is the \
+         characters Unicode gives the White_Space property, as \
          definitions/tables/text/chunk_cases.ml counts it, and no language's \
          own trimming: the next line (U+0085) is white space, and the byte \
          order mark (U+FEFF) and the four separators U+001C to U+001F are not. \
@@ -587,29 +591,41 @@ let v =
             ~points:(bytes, None) ~text:("sha256:text-1", bytes)
             [ Embed { resource = "res-1" } ];
           pdf
-            "a PDF that has no anchored text is indexed, and its text derived \
-             and added as it is: its points say which text they were cut from, \
-             and the record has none"
+            "a PDF that has no anchored text is left alone, and keeps its \
+             points: the text they were cut from is not in the record any \
+             more, and there is no other to index"
             ~points:(bytes, Some "sha256:text-1")
-            [ Embed { resource = "res-1" } ];
+            [];
           pdf
-            "a PDF that has no anchored text, and whose points name none, is \
-             indexed so too"
-            ~points:(bytes, None)
-            [ Embed { resource = "res-1" } ];
+            "so is one whose points name no anchored text: they are found \
+             until somebody adds one"
+            ~points:(bytes, None) [];
           pdf
             "an anchored text read from other bytes than the PDF has is none, \
-             though its points were cut from it: the PDF is indexed, and its \
-             text derived from the bytes it has"
+             though its points were cut from it: the PDF is left alone"
             ~points:(bytes, Some "sha256:text-1")
             ~text:("sha256:text-1", "sha256:res-1-before")
-            [ Embed { resource = "res-1" } ];
+            [];
           pdf
-            "a PDF whose bytes changed is indexed again: the anchored text it \
-             has was read from the bytes it had, as its points were"
+            "a PDF whose bytes changed, and which has no text read from the \
+             bytes it has now, keeps the points of those it had: it is found \
+             by its old passages until the new text is there"
             ~points:("sha256:res-1-before", Some "sha256:text-1")
             ~text:("sha256:text-1", "sha256:res-1-before")
-            [ Embed { resource = "res-1" } ];
+            [];
+          pdf
+            "a resource whose bytes were plain text and are a PDF's now keeps \
+             its points so too, though they carry another media type"
+            ~points:("sha256:res-1-before", None)
+            ~points_of:"text/plain" [];
+          pdf
+            "a PDF that has no text yet, and whose points carry other entity \
+             types, has them rewritten, whatever bytes the points were made \
+             from"
+            ~points:("sha256:res-1-before", Some "sha256:text-1")
+            ~entity_types:[ "Person" ]
+            ~text:("sha256:text-1", "sha256:res-1-before")
+            [ Restamp { resource = "res-1" } ];
           pdf
             "a PDF whose bytes changed, and whose anchored text was read from \
              the bytes it has now, is indexed again from that text"
@@ -632,8 +648,8 @@ let v =
           pdf "a PDF that has an anchored text and no points is indexed from it"
             ~text:("sha256:text-1", bytes)
             [ Embed { resource = "res-1" } ];
-          pdf "a PDF that has neither is indexed, and its text derived"
-            [ Embed { resource = "res-1" } ];
+          pdf "a PDF that has neither is not indexed: there is no text to index"
+            [];
           pdf
             "a PDF whose decline the index remembers by the anchored text that \
              says it is left alone"
@@ -651,18 +667,18 @@ let v =
             ~declined:(bytes, None) ~text:("sha256:text-1", bytes)
             [ Embed { resource = "res-1" } ];
           pdf
-            "a PDF that was declined and has no anchored text is indexed, so \
-             that what it is declined by is derived and added"
+            "a PDF that was declined, and has no anchored text now, is left \
+             alone, with what is remembered of its decline"
             ~declined:(bytes, Some "sha256:text-1")
-            [ Embed { resource = "res-1" } ];
-          pdf "one whose remembered decline names none is indexed so too"
-            ~declined:(bytes, None)
-            [ Embed { resource = "res-1" } ];
+            [];
+          pdf "so is one whose remembered decline names none"
+            ~declined:(bytes, None) [];
           {
             why =
               "a PDF for which the catalog states no checksum is not indexed \
-               again for its anchored text, whatever that was read from: the \
-               catalog does not say which bytes it has now";
+               for its anchored text, whatever that was read from, and whether \
+               or not it has points: the catalog does not say which bytes it \
+               has now";
             index =
               {
                 resources =
@@ -705,6 +721,19 @@ let v =
                   media_type = Some "application/pdf";
                   checksum = None;
                   anchored_text = None;
+                  entity_types = [];
+                  annotations = [];
+                };
+                {
+                  id = "res-3";
+                  media_type = Some "application/pdf";
+                  checksum = None;
+                  anchored_text =
+                    Some
+                      {
+                        checksum = "sha256:text-3";
+                        content_checksum = "sha256:res-3";
+                      };
                   entity_types = [];
                   annotations = [];
                 };
@@ -1240,9 +1269,9 @@ let v =
           {
             why =
               "an index that holds nothing is filled whole: every resource \
-               whose media type has text is indexed, and every annotation that \
-               quotes text; each resource, the PDF as the other, is planned \
-               before the annotation on it";
+               that has text is indexed, and every annotation that quotes \
+               text; each resource, the PDF as the other, is planned before \
+               the annotation on it";
             index = { resources = []; declined = []; annotations = [] };
             catalog =
               [
@@ -1262,7 +1291,12 @@ let v =
                   id = "res-2";
                   media_type = Some "application/pdf";
                   checksum = Some "sha256:res-2";
-                  anchored_text = None;
+                  anchored_text =
+                    Some
+                      {
+                        checksum = "sha256:text-2";
+                        content_checksum = "sha256:res-2";
+                      };
                   entity_types = [];
                   annotations =
                     [
@@ -1552,7 +1586,12 @@ let v =
                   id = "res-1";
                   media_type = Some "application/pdf";
                   checksum = Some "sha256:res-1";
-                  anchored_text = None;
+                  anchored_text =
+                    Some
+                      {
+                        checksum = "sha256:text-1";
+                        content_checksum = "sha256:res-1";
+                      };
                   entity_types = [];
                   annotations = [];
                 };

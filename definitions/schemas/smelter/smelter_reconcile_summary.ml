@@ -60,7 +60,9 @@ let v =
                ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
            ( "resourcesEligible",
              Author.schema
-               ~description:"How many resources of the catalog have text."
+               ~description:
+                 "How many resources of the catalog are of a media type that \
+                  has text."
                ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
            ( "resourcesIndexed",
              Author.schema

@@ -294,8 +294,7 @@ let v =
                                          "Index the resource's text in place \
                                           of whatever points it has: where it \
                                           is derived, from the anchored text \
-                                          it has, or from one derived and \
-                                          added first."
+                                          it has."
                                        ~type_:[ Object ]
                                        ~properties:
                                          [

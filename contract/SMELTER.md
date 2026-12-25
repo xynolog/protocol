@@ -246,7 +246,8 @@ anchored text, whatever other representations the resource holds.
   display's in the resource's description where they are not read, as it is
   written, with whatever parameters it states.
   *Held by `images/packages/rust/vectors/tests/payload_cases.rs`, `smelter/follow/tests/smelter.rs` and `smelter/index`.*
-- **Only a resource that has text has points.**
+- **Only a resource that has text has points,** or one that had it and waits
+  for the text of its new bytes ([What it decides](#what-it-decides)).
   *Held by `smelter/follow/tests/properties.rs`, `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 
 ### Indexing an annotation
@@ -301,14 +302,23 @@ anchored text, whatever other representations the resource holds.
 
 ## What it decides
 
-For each resource it is asked to index, a Smelter decides one of two things
-and says so.
+For each resource it is asked to index, and that has a text or never will, a
+Smelter decides one of two things and says so.
 
 - **It signals every decision on `smelt:settled`:** the resource, the
   checksum of the bytes it has, and `indexed` or `skipped`. A reader waits
   on that signal to know the Smelter has done with bytes it just saw
   recorded.
   *Held by `smelter/follow/tests/smelter.rs`, `smelter/follow/tests/properties.rs`, `smelter/index` and `smelter/pdf`.*
+- **The Smelter decides and signals nothing of a resource whose text is derived
+  until it has an anchored text of its present bytes, and the points it has
+  stay.** So a PDF that was given new bytes is found by its old passages until
+  somebody adds the text of the new ones, and one that never had a text is not
+  found by its words. What is remembered of a skip stays too. The points are
+  the resource's as before: their entity types are rewritten when its own
+  change, and they are taken out when it is archived. Whoever waits is left to
+  the end of its own wait.
+  *Held by `smelter/follow/tests/smelter.rs`, `smelter/follow/tests/reconcile_cases.rs`, `smelter/pdf` and `smelter/reconcile`.*
 - **`indexed` is signalled once the points are written.**
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **`skipped` is signalled once the index says so:** the resource's points
@@ -334,8 +344,8 @@ and says so.
   *Held by `images/packages/rust/vectors-drivers/tests/store_contract/mod.rs`, `smelter/follow/tests/smelter.rs` and `smelter/follow/tests/properties.rs`.*
 - **Every skip is logged as a warning, with the resource, the reason, the
   media type and the checksum,** in the words of `not-indexed` in
-  [`definitions/tables/smelter/messages.ml`](../definitions/tables/smelter/messages.ml). A resource is never left out of the index
-  without a line that says so.
+  [`definitions/tables/smelter/messages.ml`](../definitions/tables/smelter/messages.ml).
+  No resource is skipped without a line that says so.
   *Held by `smelter/follow/tests/messages.rs`, for its words, and `smelter/index`.*
 - **Bytes it could not read are not a decision,** the resource's own or its
   anchored text's. Nothing is signalled, the resource's points are not
@@ -378,6 +388,7 @@ from, by whom and with what
   record says, is bytes the Smelter could not read.** The resource keeps the
   points it had. The file may come back with the next checkout.
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/reconcile`.*
+
 ## The index
 
 - **The index is two collections of points,** one of resources' chunks and one
@@ -546,8 +557,9 @@ in prose.
   points, is indexed,** unless the index remembers skipping it, by the
   checksum and the media type the catalog states of it, and by the anchored
   text it has where its text is derived: its bytes gave no text, and they are
-  the bytes it has. A catalog that states no checksum does
-  not say so, and such a resource is indexed.
+  the bytes it has. A catalog that states no checksum does not say so, and such
+  a resource is indexed where its text is decoded. Where it is derived, nothing
+  says which text is of the bytes it has, and it has none.
   *Held by `smelter/follow/tests/reconcile_cases.rs`, `smelter/follow/tests/smelter.rs` and `smelter/reconcile`.*
 - **One whose points carry another checksum than the catalog states is
   indexed again.**
@@ -563,6 +575,12 @@ in prose.
   text it has, is indexed again, from that text.** So is one the index
   remembers skipping by another. A text somebody added while the Smelter was
   not running is found so.
+  *Held by `smelter/follow/tests/reconcile_cases.rs` and `smelter/reconcile`.*
+- **One whose text is derived, and which has no anchored text of the bytes it
+  has, is not indexed, whatever the index holds of it.** Its points stay, those
+  of bytes it had before too, and so does what is remembered of its skip
+  ([What it decides](#what-it-decides)). Points that carry other entity types
+  than its own have them rewritten.
   *Held by `smelter/follow/tests/reconcile_cases.rs` and `smelter/reconcile`.*
 - **Points of a resource that is none of the catalog's resources with text
   are taken out, and so is what is remembered of its skip:** one that is
@@ -603,9 +621,9 @@ in prose.
   (`resourcesRestamped`) and to take out (`resourceVectorsDeleted`); how many
   annotations it planned to index (`annotationsEmbedded`), to rewrite
   the entity types of (`annotationsRestamped`) and to take out
-  (`annotationVectorsDeleted`); and how many resources of the catalog have
-  text (`resourcesEligible`) and how many have points when it ends
-  (`resourcesIndexed`). The first four add up to how many resources it set
+  (`annotationVectorsDeleted`); and how many resources of the catalog are of a
+  media type that has text (`resourcesEligible`) and how many have points when
+  it ends (`resourcesIndexed`). The first four add up to how many resources it set
   out to index, less any whose indexing was no longer wanted when its turn
   came.
   *Held by `smelter/follow/tests/smelter.rs`, `smelter/follow/tests/reconcile_cases.rs`, `smelter/boot` and `smelter/reconcile`.*

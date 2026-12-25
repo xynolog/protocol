@@ -2,7 +2,8 @@
    (SMELTER.md § The anchored text): it indexes the anchored text the resource
    has, whoever added it, each time the resource is given another; it says what
    it decided of one with words in it, and of one that says the document was
-   declined (§ What it decides); each point says which text it was cut from, and
+   declined (§ What it decides); it decides nothing, and leaves the points there
+   are, while there is no text; each point says which text it was cut from, and
    has the payload table's mark where that text was read from pixels; and it adds
    no text itself.
 
@@ -47,6 +48,21 @@ let skips (w : W.t) id checksum reason =
   Check.equal "the decision" (decision ~reason id checksum "skipped") decided;
   Check.equal "its points" (`List []) (`List (resource_points w id))
 
+(* Hold the Smelter, once it has applied [count] events, to have signalled no
+   more than [decided] decisions of a resource. *)
+let nothing_more (w : W.t) ~count ~decided id =
+  ignore (W.applied w count : Yojson.Safe.t);
+  W.unsettled w ~nth:(decided + 1) ~within:1.0 id
+
+let no_text_yet (w : W.t) =
+  let before = W.events_processed (W.health w) in
+  let id, checksum = recorded_pdf w in
+  nothing_more w ~count:(before + 1) ~decided:0 id;
+  Check.equal "its points" (`List []) (`List (resource_points w id));
+  Check.equal "how many anchored texts it was given" (`Int 0)
+    (`Int (List.length (W.anchored_texts_added w id)));
+  indexes w id checksum "What somebody read on the page a while later."
+
 let its_text (w : W.t) =
   let id, checksum = recorded_pdf w in
   indexes w id checksum "What a person read on the page, and typed out.";
@@ -83,18 +99,29 @@ let another_declines (w : W.t) =
   indexes w id checksum "A text that somebody then says is none.";
   skips w id checksum "no-text-layer"
 
-let text_of_new_bytes (w : W.t) =
+let new_bytes (w : W.t) =
+  let before = W.events_processed (W.health w) in
   let id, checksum = recorded_pdf w in
   indexes w id checksum "What was read from the bytes it had.";
+  let points = resource_points w id in
   let changed =
     W.updated w id (Pdf.of_pages [ [ "What another page draws" ] ])
   in
+  (* The PDF, its text, and its new bytes. *)
+  nothing_more w ~count:(before + 3) ~decided:1 id;
+  Check.equal "its points, before there is a text of the new bytes"
+    (`List points)
+    (`List (resource_points w id));
   indexes w id changed "What was read from the bytes it has now."
 
 let tests implementations =
   in_world implementations "pdf"
     ~category:[ "a Smelter, and a resource whose text is derived" ]
     [
+      Case.case
+        "decides nothing of a PDF that has no anchored text, and adds none: it \
+         signals nothing and makes no point until somebody gives it one"
+        no_text_yet;
       Case.case
         "indexes a PDF from the anchored text somebody gave it: it is settled \
          as indexed under the checksum of its bytes, its point has the text's \
@@ -118,6 +145,9 @@ let tests implementations =
         "takes a PDF's points out when it is given an anchored text that says \
          it was declined"
         another_declines;
-      Case.case "indexes a PDF given new bytes from the text read from them"
-        text_of_new_bytes;
+      Case.case
+        "keeps the points of a PDF that is given new bytes, and signals \
+         nothing, until somebody gives it a text read from them, which it then \
+         indexes in their place"
+        new_bytes;
     ]

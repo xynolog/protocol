@@ -134,12 +134,13 @@ case about what happens while the reconcile runs starts the Smelter to
   indexed from the anchored text it is given, and from each one that takes its
   place, and that the Smelter adds none; that every point made from a text read
   by OCR is marked so; that one whose text says it was declined is skipped, for
-  each reason there is, and is indexed when it is given another; and that new
-  bytes are indexed from the text read from them. The suite gives every text, as
-  a person does.
+  each reason there is, and is indexed when it is given another; and that while
+  a PDF has no text of its bytes nothing is signalled and its points stay, those
+  of the bytes it had before too. The suite gives every text, as a person does.
 - **Starting after things changed** ([`reconcile.ml`](reconcile.ml)): an
   index that was cleared, points taken out, bytes and entity types changed, a
-  PDF's anchored text added, that text's file gone, a resource archived,
+  PDF's anchored text added, that text's file gone, a PDF recorded and one given
+  new bytes with no text of them, a resource archived,
   annotations added and removed, and an annotation's body given a tag, each
   while the Smelter was stopped; what its reconcile then mends, what it asks
   of its provider, and what it reports. A text it remembers skipping is not

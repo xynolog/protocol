@@ -254,6 +254,39 @@ let read_from_its_text_alone (w : W.t) =
   Check.equal "how many anchored texts it was given" (`Int 1)
     (`Int (List.length (W.anchored_texts_added w id)))
 
+let without_a_text (w : W.t) =
+  let id =
+    indexed_pdf w "Given new bytes while stopped"
+      "What was read from the bytes it had before the Smelter stopped."
+  in
+  let held_before = held w id in
+  ignore (W.stop w : int option);
+  let changed =
+    W.updated w id (Pdf.of_pages [ [ "What another page draws" ] ])
+  in
+  let recorded = Pdf.of_pages [ [ "What the page itself draws" ] ] in
+  let never_read = W.created w ~name:"Recorded while stopped" recorded pdf in
+  let before = Ollama_embed.mark w.provider in
+  W.start w;
+  expect_only (summary_of w) [];
+  nothing_asked w before;
+  same "its points" (held w id) held_before;
+  same "the points of one that never had a text" (held w never_read) [];
+  W.unsettled w ~nth:2 ~within:1.0 id;
+  W.unsettled w ~within:1.0 never_read;
+  (* Each is given one: a later case has every PDF of the knowledge base
+     indexed or skipped. *)
+  let indexed_once_given id checksum words =
+    let text, decided = given_text w id (Page_anchored_text.saying words) in
+    Check.equal "the decision" (decision id checksum "indexed") decided;
+    Check.equal "its points' text, and what each was cut from"
+      (`List [ `List [ str words; str text ] ])
+      (cut_from w id)
+  in
+  indexed_once_given id changed "What was read from the bytes it was given.";
+  indexed_once_given never_read (W.sha256 recorded)
+    "What was read from the one recorded meanwhile."
+
 let text_unread (w : W.t) =
   let id =
     indexed_pdf w "Its text is out of the tree"
@@ -520,6 +553,11 @@ let tests implementations =
         "indexes a PDF whose points were taken out from the anchored text it \
          has, though the PDF's own file is gone: it is not read"
         read_from_its_text_alone;
+      Case.case
+        "leaves alone a PDF given new bytes while it was stopped, and one \
+         recorded then, while neither has a text of its bytes, and indexes \
+         each once it is given one"
+        without_a_text;
       Case.case
         "leaves a PDF as it was while the file of its anchored text is gone, \
          and indexes it once the file is back"
