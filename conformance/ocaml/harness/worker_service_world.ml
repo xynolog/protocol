@@ -2,8 +2,8 @@
    meets. That is each knowledge base it serves, as the suite stands in for
    one: the trusted issuer, which holds the public half of the worker's key
    on a client of its own; a real gateway, with the harness's stand-in
-   Archivist behind it for bytes, for uploads and for the text the Smelter
-   read out of a PDF; and the suite itself on the gateway's bus, playing the
+   Archivist behind it for bytes, for uploads and for the anchored text a
+   case gives a PDF; and the suite itself on the gateway's bus, playing the
    two parties a worker asks things of there. As the dispatcher it answers
    job:claim from the jobs a case queued. As the record it answers
    browse:kb-requested, browse:resource-requested, mark:commit and

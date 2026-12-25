@@ -3,7 +3,7 @@
    uploads; and the citations it commits on it, each where its claim is on
    the page. The compiler is the service's own, the [typst] its image
    carries. The PDF's anchored text is this file's to give it, once the PDF is
-   made: what a Smelter read out of the PDF that [typst] 0.15.1 makes of
+   made: what was once read out of the PDF that [typst] 0.15.1 makes of
    [written], each word and its rectangle measured once and written here to a
    hundredth of a point. *)
 
