@@ -25,12 +25,13 @@ type call = {
 }
 
 (* An upload the stand-in stored and recorded: the multipart fields, the
-   file, the resource's further files in order, who the gateway named, and the
-   key it forwarded. *)
+   file, the resource's further files in order, what its form said that the
+   route does not take, who the gateway named, and the key it forwarded. *)
 type upload = {
   fields : (string * string) list;
   file : string;
   further : string list;
+  strays : string list;
   principal : string;
   roles : string option;
   key : string;
@@ -42,9 +43,11 @@ type addition = {
   added_to : string;
   added_fields : (string * string) list;
   added_file : string;
+  added_strays : string list;
+      (** What its form said that the route does not take. *)
   added_by : string;
   added_under : string;  (** The key the gateway forwarded. *)
-  added_anew : bool;  (** Whether the resource had no file of these bytes. *)
+  added_anew : bool;  (** Whether [held] found no file of these bytes. *)
 }
 
 let sha256 bytes = Digestif.SHA256.(to_hex (digest_string bytes))
@@ -132,7 +135,7 @@ type t = {
   content : (string, string) Hashtbl.t;  (** Bytes by storageUri. *)
   resources : (string, stored) Hashtbl.t;  (** Each resource's display. *)
   beside : (string, stored list) Hashtbl.t;
-      (** Each resource's representations beside its display. *)
+      (** Each resource's representations added since it was made. *)
   events : (string, Yojson.Safe.t list) Hashtbl.t;
       (** The record's events, per resource, as StoredEventResponse. *)
   descriptions : (string, Yojson.Safe.t) Hashtbl.t;
@@ -193,19 +196,34 @@ let upload_required () =
   | Schema { required = Some required; _ } -> required
   | _ -> failwith "the Archivist's ResourceUpload requires nothing"
 
-(* A multipart form's fields, its [file], and its [representation] files in
-   order. *)
-let form_of parts =
-  let files name =
+(* A multipart form's fields, its [file], its [representation] files in order,
+   and the names of what its route does not take: a field or a [file] said
+   again, and a file of any other name, which [representation] is too unless
+   the route takes [further] files. *)
+let form_of ~further parts =
+  let files =
     List.filter_map
-      (function n, Some _, bytes when n = name -> Some bytes | _ -> None)
+      (function name, Some _, bytes -> Some (name, bytes) | _ -> None)
       parts
   in
-  ( List.filter_map
+  let fields =
+    List.filter_map
       (function name, None, value -> Some (name, value) | _ -> None)
-      parts,
-    List.nth_opt (files "file") 0,
-    files "representation" )
+      parts
+  in
+  let repeatable (name, _) = further && name = "representation" in
+  let representations, others = List.partition repeatable files in
+  let rec strays seen = function
+    | [] -> []
+    | name :: rest when List.mem name seen -> name :: strays seen rest
+    | name :: rest -> strays (name :: seen) rest
+  in
+  ( fields,
+    List.assoc_opt "file" others,
+    List.map snd representations,
+    strays [] (List.map fst fields)
+    @ strays [] (List.filter (String.equal "file") (List.map fst others))
+    @ List.filter (( <> ) "file") (List.map fst others) )
 
 (* How an upload's form states no instrument in its field for one: each
    refusal, and empty when it does or has no such field. *)
@@ -232,7 +250,9 @@ let start (issuer : Issuer.t) =
       (fun bytes -> (stored, bytes))
       (Hashtbl.find_opt content stored.storage_uri)
   in
-  (* The file of the resource [id] that has this checksum, and its bytes. *)
+  (* The file of the resource [id] that has this checksum, and its bytes: its
+     display, or one added since it was made. Those its own upload brought
+     beside the display are in that upload alone. *)
   let held id checksum =
     List.find_opt
       (fun (_, bytes) -> sha256 bytes = checksum)
@@ -372,7 +392,9 @@ let start (issuer : Issuer.t) =
                     "the gateway's POST /resources is not multipart/form-data";
                   error 400 "Not multipart/form-data"
               | Some parts -> (
-                  let fields, file, further = form_of parts in
+                  let fields, file, further, strays =
+                    form_of ~further:true parts
+                  in
                   let field name = List.assoc_opt name fields in
                   match field "storageUri" with
                   | Some uri when Hashtbl.mem mode.unanswered uri -> never ()
@@ -451,6 +473,7 @@ let start (issuer : Issuer.t) =
                                           fields;
                                           file;
                                           further;
+                                          strays;
                                           principal;
                                           roles = header "xynolog-roles";
                                           key;
@@ -490,7 +513,7 @@ let start (issuer : Issuer.t) =
               | _, None, _ -> error 400 "Missing Xynolog-Principal"
               | _, _, None -> error 400 "Missing Idempotency-Key"
               | Some parts, Some principal, Some key -> (
-                  let fields, file, _ = form_of parts in
+                  let fields, file, _, strays = form_of ~further:false parts in
                   let text (name, value) = (name, `String value) in
                   match
                     ( Protocol.refusals
@@ -516,6 +539,7 @@ let start (issuer : Issuer.t) =
                           added_to = id ();
                           added_fields = fields;
                           added_file = file;
+                          added_strays = strays;
                           added_by = principal;
                           added_under = key;
                           added_anew = Option.is_none already;

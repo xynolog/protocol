@@ -37,7 +37,8 @@ that:
   operation does not accept, or without a header the operation requires, or
   with one its schema does not accept, or with a query that says something the
   operation does not declare, says a thing twice, or says a value its schema
-  does not accept;
+  does not accept. A live case does not read the requests that open the
+  client's stream for this;
 - sends anything the case does not account for: the requests on the wire are
   a transcript, read in order, and a request with no step of its own is a
   failure;
@@ -384,8 +385,8 @@ no other.
 | `description` | `resource`, `graph` | the Archivist holds this description of the resource |
 | `annotations` | `resource`, `annotations` | the Archivist holds these annotations of the resource |
 | `anchored-text` | `resource`, `answer` | the Archivist answers this for the resource's anchored text |
-| `uploaded` | `resource`, `fields`, `bytes`, `representations` | the Archivist recorded this upload, for the case's principal. `fields` is a value the step expects: each field's text, by its name. `representations` is the bytes of each of the resource's further files, in order; without it, the upload brought none |
-| `added` | `resource`, `fields`, `bytes` | the Archivist added this file to the resource, and no other, for the case's principal, and was sent it with these fields and bytes each time. `fields` is as for `uploaded` |
+| `uploaded` | `resource`, `fields`, `bytes`, `representations` | the Archivist recorded this upload, for the case's principal. `fields` is a value the step expects: each field's text, by its name. `representations` is the bytes of each of the resource's further files, in order; without it, the upload brought none. A field said twice, or a file the route does not take, fails the step |
+| `added` | `resource`, `fields`, `bytes` | the Archivist added this file to the resource, and no other, for the case's principal, and was sent it with these fields and bytes each time. `fields` is as for `uploaded`, and so is what fails the step |
 | `refuse` | `wire`, `status`, `retryAfter`, `headers` (any other header the refusal declares, such as a 401's `WWW-Authenticate`), `body`, `times` | the proxy answers the next `times` such requests itself, as the spec lets a gateway answer |
 | `unanswered` | `wire`, `times` | the proxy reads the next `times` such requests whole and closes each one's connection with nothing written |
 | `answer-lost` | `wire`, `times` | the proxy passes the next `times` such requests on, records the gateway's answer to each, and closes each one's connection with none of it written |

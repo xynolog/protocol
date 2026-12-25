@@ -163,8 +163,8 @@ type seen = {
 }
 
 (* A request the client made of a service, as a fetch step reads it: a bus
-   request's payload and correlation id, or the values an HTTP read's path and query
-   carried. *)
+   request's payload and correlation id, or the values an HTTP read's path and
+   query carried. *)
 type asked = {
   fetch : string;
   payload : Yojson.Safe.t option;
@@ -888,6 +888,14 @@ let fields_difference bindings args fields =
     (Option.value ~default:`Null (List.assoc_opt "fields" args))
     (Some (`Assoc (List.map (fun (k, v) -> (k, `String v)) fields)))
 
+(* That the form of an upload held nothing its route does not take. *)
+let nothing_stray what = function
+  | [] -> ()
+  | strays ->
+      failf "%s's form says what its route does not take, or says it again: %s"
+        what
+        (String.concat ", " strays)
+
 let backend run directive (args : (string * Yojson.Safe.t) list) =
   let word = Conformance.conformance_step_backend_value directive in
   let text name =
@@ -1076,6 +1084,7 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
           (match fields_difference run.bindings args upload.fields with
           | Some difference -> failf "the upload's fields differ: %s" difference
           | None -> ());
+          nothing_stray "the upload" upload.strays;
           if upload.file <> Base64.decode_exn (text "bytes") then
             failf "the upload's bytes differ: the Archivist stored %d bytes"
               (String.length upload.file);
@@ -1125,6 +1134,7 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
           | Some difference ->
               failf "the added file's fields differ: %s" difference
           | None -> ());
+          nothing_stray "the addition" addition.added_strays;
           if addition.added_file <> Base64.decode_exn (text "bytes") then
             failf "the added file's bytes differ: the Archivist was sent %d"
               (String.length addition.added_file);
