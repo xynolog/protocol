@@ -283,7 +283,7 @@ theirs.
 | `yield:cloned` | As `yield:created` for `name`, `entityTypes`, `dateCreated`, `wasAttributedTo`, `generator`, `instrument` and the representation; `sourceResourceId` is the payload's `parentResourceId`. A storage-uri entry is written |
 | `yield:updated` | The display's `checksum` and `byteSize` become the payload's, and its `instrument` the event's, or none; `dateModified` becomes the event's timestamp |
 | `yield:moved` | The `storageUri` of the representation that is at `fromUri`, the display or another, becomes `toUri`; `dateModified` becomes the event's timestamp. The storage-uri entry for `fromUri` is removed when it names this resource, and one for `toUri` written |
-| `yield:representation-added` | The payload's representation is added, with the event's `instrument`, and a storage-uri entry written for its `storageUri`, unless one with its `checksum` is held: then neither is done |
+| `yield:representation-added` | The payload's representation is added, with the event's `instrument`, its timestamp as `created` and its sender, as an [agent](#attribution), as `generator`, and a storage-uri entry written for its `storageUri`, unless one with its `checksum` is held: then neither is done. One whose `rel` is `anchored-text` is added whatever is held, and takes the place of the `anchored-text` one there, so a resource has at most one |
 | `yield:representation-removed` | Every representation with the payload's `checksum` is removed, and with each the storage-uri entry for its `storageUri` when that entry names this resource |
 | `mark:added` | The payload's annotation is added to the annotations, with the event's `instrument`, unless one with its `id` is held: the first recorded stands |
 | `mark:removed` | The annotation with the payload's `annotationId` is removed |
@@ -321,13 +321,15 @@ file and git's own files are in such places. Characters that print nothing, thos
 systems pass over them in a name. The rule is for what is sent: a file the record already holds in a
 hidden place is still served, and its resource can be cloned.
 
-**The Archivist chooses the place of a file it makes a resource of for a conversation.** The place of
-each kind is in `chosenFiles` in [`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml):
+**The Archivist chooses the place of an anchored text, and of a file it makes a resource of for a
+conversation.** The place of each kind is in `chosenFiles` in
+[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml):
 
 | The file | Its place, under `<root>/.xynolog/` | May a new event write over it |
 |---|---|---|
 | A message | `conversations/<ab>/<cd>/<conversationId>/<resourceId>`, in its conversation's directory | No |
 | A text given to a model | `conversations/given/<checksum>` | No |
+| An anchored text | `anchored-text/<ab>/<cd>/<resourceId>.json`, named by the resource whose text it is | Yes: a resource has one, and earlier ones are its versions |
 
 - The Archivist fills the place in and records it as the file's `storageUri`. No sender names one.
 - The bytes are stored before they are recorded. So a file at the place whose bytes are not the ones
@@ -366,11 +368,11 @@ A **checksum** is the SHA-256 of the content's bytes, in lowercase hex.
   What somebody saves there in that moment may be ([Known defects](#known-defects)). No hard link is
   made: some file systems have none. A file of the same bytes that is there is left as it is, and
   flushed. Directories above the place are created.
-- **Storing a message or a text given to a model** replaces a file of other bytes, or an empty one, that
-  is at its place, whether the upload is the first of it or is sent again. No sender names such a place, so
-  nobody keeps a file of their own there. No empty file is made: the temporary file is flushed and renamed
-  onto the place, so whoever reads there finds the bytes that were there or the new ones, whole. The rest
-  is as for other content.
+- **Storing a file whose place the Archivist chooses** replaces a file of other bytes, or an empty one,
+  that is at its place, whether the upload is the first of it or is sent again. No sender names such a
+  place, so nobody keeps a file of their own there. No empty file is made: the temporary file is flushed
+  and renamed onto the place, so whoever reads there finds the bytes that were there or the new ones,
+  whole. The rest is as for other content.
 - **Registering** content reads the file already at a URI, hashes it, and refuses it if it is not
   the checksum expected: `Checksum mismatch for <uri>: expected <8 characters>... but got <8
   characters>...`, followed by a second line saying the file differs from the recorded checksum. It
@@ -383,9 +385,10 @@ directories on the way to it. A flush of content that fails refuses the upload o
 write that fails does: nothing has been recorded of it. A directory that the storage cannot flush
 refuses nothing.
 
-The file of a message or a given text that is sent again is named by an event already. It is flushed all
-the same, with its name, before the upload is answered or records anything more, whether it was put right
-or found right. When that flush fails, the upload is refused, and the record stays as it was.
+The file of a message, a given text or an anchored text that is sent again is named by an event already.
+It is flushed all the same, with its name, before the upload is answered or records anything more, whether
+it was put right or found right. When that flush fails, the upload is refused, and the record stays as it
+was.
 
 ### Staging
 
@@ -398,9 +401,10 @@ syncs git, that is the git index; when it does not, nothing is staged and no git
 - **A stage is queued,** and its caller has already succeeded. Pending paths are staged together,
   each once, by one `git add`, after `staging.flushMs` with no new change and never more than
   `staging.maxWaitMs` after the oldest pending change. Staged: a registered content file, a file
-  added to a resource, a message's file and a text's given to a model, a new stream's directory, and the
-  log file after each append. Of a new conversation it is the first event file, and not the directory,
-  which may hold the temporary file of a message that is being stored. A content file is given to git by
+  added to a resource, an anchored text among them, a message's file and a text's given to a model, a
+  new stream's directory, and the log file after each append. Of a new conversation it is the first
+  event file, and not the directory, which may hold the temporary file of a message that is being
+  stored. A content file is given to git by
   its path with no link on the way to it: git refuses a path that goes through one, and its whole batch
   with it. Each path is given as a name and not as a pattern, so that a file with a `*`,
   a `?` or a `[` in its name brings in no other that the name would match.
@@ -975,7 +979,9 @@ takes `multipart/form-data` with a `file` part and the fields of a
 3. A body that is not multipart, fields the schema refuses, an `instrument` that is not what it must
    be, and a `format` whose media type is not one Xynolog knows: `400`, each as for
    `POST /resources`. The schema refuses a `rel` of `display`: a
-   resource has one, which it was created with. It refuses `anchored-text` too, which no upload adds.
+   resource has one, which it was created with. A `rel` of `anchored-text` has fields of its own, and
+   goes on as is said of one below. The `format` of an anchored text with any other `rel`: `400`
+   `{"error":"This media type is an anchored text's: <type>"}`.
    A `storageUri` that [The working tree](#the-working-tree) refuses: `400`
    `{"error":"<the refusal>"}`.
 4. **A resource holds the same bytes once.** One of the resource's representations, the display among
@@ -1007,6 +1013,39 @@ takes `multipart/form-data` with a `file` part and the fields of a
 
 Files are added to one resource one at a time, in the order they arrive, so two uploads of the same
 bytes at once record one representation.
+
+**An anchored text** is added by the same route, with the fields of an
+[`AnchoredTextFields`](../definitions/schemas/components/schemas/anchored_text_fields.ml). It is the
+text of the resource's display, with the place of each word, or a decline saying why there is none. A
+resource has at most one, and only where its display's text is derived. A display whose bytes are its
+text, as Markdown's are, has none. Whoever may add a file may add one. After steps 1 to 3 above, whose
+schema refuses a `storageUri`:
+
+1. Bytes that do not unpack: `400` `{"error":"The file is not an anchored text: <why>"}`. What unpacks, and
+   to what, is in
+   [`definitions/tables/text/unpack_cases.ml`](../definitions/tables/text/unpack_cases.ml).
+2. The media type of the resource's display is not one whose text is derived, or the resource has no
+   display: `400` `{"error":"This resource's text is not derived: <the display's media type, or no display>"}`.
+3. `contentChecksum` is not the display's checksum: `409`
+   `{"error":"This text was read from other content than the resource has"}`.
+4. **It is the one the resource has:** the same bytes, `contentChecksum` and `language`, from the same
+   principal with [the same `instrument`](#what-it-was-done-with). Its file is put right if it is not those
+   bytes, nothing is recorded, and the answer, once the file is [on the disk](#the-working-tree), is `200`
+   with that representation. `replaces` is not read, so an upload may be sent again.
+5. **It takes the place of the one it names.** `replaces` is not the checksum of the anchored text the
+   resource has, or is there where it has none, or is not there where it has one: `409`
+   `{"error":"The resource has another anchored text: <its checksum, or none>"}`. So a text that took long
+   to read does not write over one that was added meanwhile. Nothing is stored.
+6. The file is stored at [its place](#the-working-tree) and staged, and `yield:representation-added` is
+   recorded, with the principal as its sender and the upload's `instrument`. Its `representation` is
+   `mediaType` (the `format`), `checksum`, `byteSize`, `rel`, `contentChecksum`, `language` when given,
+   `storageUri`, and `conformsTo`, the `$id` of the schema the bytes are. That is so for the bytes the
+   resource has already too, where anything else step 4 compares is not the same.
+7. `200` and `500` as above.
+
+The one that was there is a version: the log says what it was, and git has its file where it was
+committed. New content for the display leaves the anchored text as it is, and its `contentChecksum` then
+says that it was read from other content.
 
 **`PUT /conversations/{conversationId}/turns/{turnId}`** makes a message and adds it to the conversation as
 a turn. It takes `multipart/form-data` with a `file` part and the fields of a
@@ -1189,6 +1228,10 @@ implementation need not reproduce any of it.
   resource is recorded. The same upload sent again records them, unless a place is taken by then, or it
   makes a copy, whose token is forgotten when the Archivist starts again ([Clone
   tokens](#clone-tokens)). Other bytes are refused at such a place until somebody takes the file away.
+- An anchored text is written over before the event that says so. When the Archivist ends between the
+  two, or the event is refused, the file has the new text and the record names the old one, until the next
+  anchored text is added. A read by the old checksum is answered with the new bytes meanwhile, as is one
+  that comes in that moment of any such upload. A reader that must be sure hashes what it reads.
 - A further file whose record is refused once the resource is recorded, as when the disk fills, is
   answered `500`, and the resource stays without it and those after it, which stay in the working
   tree. The same upload sent again under its key adds them, unless the place of one is taken by then.

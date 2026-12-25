@@ -34,7 +34,10 @@ let v =
                the representation is recorded. A file whose bytes the resource \
                holds is not stored or recorded again, and the answer is the \
                representation that holds them: so an upload sent again is \
-               answered as the first was, whatever its key. The Archivist adds \
+               answered as the first was, whatever its key. An anchored text \
+               names no `storageUri`: the Archivist chooses its place, writes \
+               it over the one the resource has, and records its \
+               `contentChecksum` and its `conformsTo` too. The Archivist adds \
                to one resource one file at a time.";
             tags = None;
             security = [ [ ("serviceAccount", []) ] ];
@@ -112,8 +115,10 @@ let v =
                      body is not multipart/form-data, or not a \
                      RepresentationUpload (`rel` `display` among them); \
                      `instrument` is not what it must be; the base media type \
-                     is not supported; or `storageUri` names no place a file \
-                     may be added at. The message names what is wrong." );
+                     is not supported; `storageUri` names no place a file may \
+                     be added at; or an anchored text does not unpack, names a \
+                     `storageUri`, or is for a display whose text is not \
+                     derived. The message names what is wrong." );
                 ("401", Ref (Author.file_ref Archivist_unauthorized.v));
                 ( "404",
                   refuses
@@ -124,7 +129,9 @@ let v =
                     "Another file is at `storageUri`, one of the working \
                      tree's that the record does not hold among them, or a \
                      resource, this one or another, holds one there that is \
-                     gone. Nothing is stored or recorded." );
+                     gone. Or an anchored text was read from other bytes than \
+                     the display's, or the resource has another than the one \
+                     it `replaces`. Nothing is stored or recorded." );
                 ( "500",
                   refuses
                     "The bytes could not be stored, or the representation \

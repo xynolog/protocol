@@ -18,8 +18,9 @@ let ada w = World.person_did w.A.world "ada"
 let stated ?(format = drawing) ?(rel = "source") uri =
   [ ("storageUri", uri); ("format", format); ("rel", rel) ]
 
-(* What each upload that is refused for its role would add, and the role. *)
-let never_added =
+(* What each further file of an upload that is refused for its role would be, and
+   the role. *)
+let never_further =
   [ ("a second display", "display"); ("an anchored text", "anchored-text") ]
 
 (* The representation a resource holds of [content], as [fields] states
@@ -51,14 +52,10 @@ let sketch ?(spelled = Fun.id) w name =
   in
   (id, uri, beside)
 
-let representations w id =
-  Check.at (view w id) [ "resource"; "representations" ]
-
 let answered what fields content (reply : Call.reply) =
   Check.equal (what ^ ": its status") (`Int 200) (`Int reply.status);
-  Check.equal what
-    (`Assoc [ ("representation", held fields content) ])
-    (json_of what reply)
+  Check.equal what (held fields content)
+    (as_added (Check.at (json_of what reply) [ "representation" ]))
 
 (* Fail unless [reply] is an error of [status] that says [named]. *)
 let naming ?(status = 400) what named (reply : Call.reply) =
@@ -762,12 +759,9 @@ let refused w =
       naming ("without " ^ missing) missing
         (A.add w by id (List.remove_assoc missing source) strokes))
     [ "format"; "rel"; "storageUri" ];
-  (* A resource has the display it was created with, and no other; and no
-     upload adds an anchored text. *)
-  List.iter
-    (fun (what, rel) ->
-      naming what "rel" (A.add w by id (stated ~rel beside) strokes))
-    never_added;
+  (* A resource has the display it was created with, and no other. *)
+  naming "a second display" "rel"
+    (A.add w by id (stated ~rel:"display" beside) strokes);
   let unknown = "application/x-not-a-thing" in
   holds_http_error "an unknown media type" "representation-unsupported-media"
     [ ("type", unknown) ]
@@ -1662,7 +1656,7 @@ let refused_whole w =
                      ]) );
             ],
             [ strokes ] ))
-        never_added);
+        never_further);
   Check.equal "the resources recorded" before (recorded_resources w);
   Check.equal "what is in the directory" there (sketches w);
   List.iter

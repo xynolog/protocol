@@ -56,6 +56,22 @@ let place_taken prefix route whose ~among =
     error = "Another file is at this storage URI: {uri}";
   }
 
+(* The refusal of an anchored text that does not say it is one, for the file
+   [whose] says. *)
+let anchored_text_type prefix route whose =
+  {
+    name = prefix ^ "-anchored-text-type";
+    method_ = Post;
+    route;
+    status = 400;
+    code = None;
+    situation =
+      whose
+      ^ " file whose `format` is the media type of an anchored text, and whose \
+         `rel` is not `anchored-text`: `{type}` is the media type.";
+    error = "This media type is an anchored text's: {type}";
+  }
+
 (* The same of an empty file, which whoever is refused may want to take away. *)
 let place_empty prefix route whose =
   {
@@ -829,6 +845,54 @@ let v =
               error = unsupported_media;
             };
             {
+              name = "representation-not-an-anchored-text";
+              method_ = Post;
+              route = added;
+              status = 400;
+              code = None;
+              situation =
+                "An anchored text whose bytes do not unpack, as \
+                 definitions/tables/text/unpack_cases.ml says: `{why}` is why, \
+                 which varies.";
+              error = "The file is not an anchored text: {why}";
+            };
+            {
+              name = "representation-text-not-derived";
+              method_ = Post;
+              route = added;
+              status = 400;
+              code = None;
+              situation =
+                "An anchored text for a resource whose display has none: \
+                 `{type}` is the display's media type, or `no display`.";
+              error = "This resource's text is not derived: {type}";
+            };
+            {
+              name = "representation-text-of-other-content";
+              method_ = Post;
+              route = added;
+              status = 409;
+              code = None;
+              situation =
+                "An anchored text whose `contentChecksum` is not that of the \
+                 resource's display.";
+              error =
+                "This text was read from other content than the resource has";
+            };
+            {
+              name = "representation-text-replaced";
+              method_ = Post;
+              route = added;
+              status = 409;
+              code = None;
+              situation =
+                "An anchored text whose `replaces` is not the checksum of the \
+                 one the resource has, or that has none where the resource has \
+                 one: `{checksum}` is the checksum of the one it has, or \
+                 `none`.";
+              error = "The resource has another anchored text: {checksum}";
+            };
+            {
               name = "representation-no-resource";
               method_ = Post;
               route = added;
@@ -1015,6 +1079,7 @@ let v =
                  one.";
               error = "Run not found";
             };
+            anchored_text_type "upload" "/resources" "A further";
             place_invalid "upload" "/resources"
               "The display's, or a `representation` part's,";
             place_taken "upload" "/resources"
@@ -1024,6 +1089,7 @@ let v =
                  it or around it, is such a file too.";
             place_empty "upload" "/resources"
               "The display's, or a `representation` part's,";
+            anchored_text_type "representation" added "A";
             place_invalid "representation" added "A";
             place_taken "representation" added "A" ~among:"";
             place_empty "representation" added "A";

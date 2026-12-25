@@ -1,5 +1,7 @@
 open Xynolog_protocol_schema
 
+let media_type = "application/vnd.xynolog.anchored-text+json"
+
 let v =
   Author.component "PageAnchoredText"
     (Author.schema

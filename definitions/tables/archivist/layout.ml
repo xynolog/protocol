@@ -28,8 +28,9 @@ let v =
          conversation's directory also holds its messages' files, and no other \
          stream's holds anything else. `chosenFiles` is where the file of a \
          resource is when the Archivist chooses its place: a `message`'s, \
-         filed by its conversation's id, and a `givenText`'s, which is not \
-         sharded. A resource's view is JSON indented by two spaces, as \
+         filed by its conversation's id, a `givenText`'s, which is not \
+         sharded, and an `anchoredText`'s, filed by the id of the resource it \
+         is of. A resource's view is JSON indented by two spaces, as \
          `view.schema` names it, and so is each of `projections`, what the \
          vocabulary's stream and the principals' add up to, as its `schema` \
          names it, and each entry of the storage-uri index, as \
@@ -73,6 +74,11 @@ let v =
             {
               tree = Root;
               path = ".xynolog/conversations/given/{contentChecksum}";
+            };
+          anchored_text =
+            {
+              tree = Root;
+              path = ".xynolog/anchored-text/{shard}/{resourceId}.json";
             };
         };
       event_file =

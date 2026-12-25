@@ -825,8 +825,8 @@ let run t id run =
   http t ~route:"/conversations/{conversationId}/runs/{runId}" "GET"
     (conversation_path id ^ "/runs/" ^ Protocol.uri_component run)
 
-(* The places the Archivist chooses, as storage URIs: a message's, and a
-   text's given to a model. *)
+(* The places the Archivist chooses, as storage URIs: a message's, a text's given
+   to a model, and the anchored text's of a resource. *)
 let message_place t ~conversation resource_id =
   let file = (layout ()).chosen_files.message in
   "file://"
@@ -838,6 +838,11 @@ let given_place t checksum =
   let file = (layout ()).chosen_files.given_text in
   "file://"
   ^ in_tree t (placed t file.tree file.path [ ("{contentChecksum}", checksum) ])
+
+let anchored_text_place t id =
+  let file = (layout ()).chosen_files.anchored_text in
+  "file://"
+  ^ in_tree t (placed t file.tree file.path ~key:id [ ("{resourceId}", id) ])
 
 (* A resource's bytes: its display's, or those of the representation
    [checksum] names, asked for with [headers]. *)

@@ -617,6 +617,8 @@ let v =
                 Author.ref Definitions_schemas.Added_representation_role.v );
               ( "RepresentationFields",
                 Author.ref Definitions_schemas.Representation_fields.v );
+              ( "AnchoredTextFields",
+                Author.ref Definitions_schemas.Anchored_text_fields.v );
               ( "RepresentationUpload",
                 Author.ref Definitions_schemas.Representation_upload.v );
               ( "RepresentationAddedPayload",

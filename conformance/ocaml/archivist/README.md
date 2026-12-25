@@ -156,6 +156,15 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   taken on each media type
   [`definitions/tables/media_types/registry.ml`](../../../definitions/tables/media_types/registry.ml)
   has an anchoring for, and refused on every other.
+- **A resource's anchored text** ([`anchored_text_added.ml`](anchored_text_added.ml)):
+  one is added as a representation, at the place the Archivist chooses, and
+  says what it was read from, who added it and with what; each file of
+  `text/unpack-cases` is taken or refused as its case says; a newer one is
+  written over the one it names, and both are in the log; one sent again
+  records nothing and puts its file right; the same bytes are recorded again
+  when anything else of them is new; and one is refused when the resource has
+  another than the one it names, for other content, for a display with none,
+  and at a place its sender names.
 - **The anchored-text store** ([`anchored_text.ml`](anchored_text.ml)): an
   entry stored for a resource's content and read by every resource with that
   content, and replaced by the next; an entry read back by its checksum at

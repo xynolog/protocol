@@ -203,8 +203,33 @@ let v =
                          ]
                        ~required:[ "tree"; "path" ]
                        ~additional_properties:(Boolean_schema false) () );
+                   ( "anchoredText",
+                     Author.schema
+                       ~description:
+                         "A resource's anchored text. It is named by its \
+                          resource, which has at most one."
+                       ~type_:[ Object ]
+                       ~properties:
+                         [
+                           ( "tree",
+                             Author.schema
+                               ~ref_:
+                                 (Author.local
+                                    "/properties/streams/properties/resource/properties/tree")
+                               () );
+                           ( "path",
+                             Author.schema
+                               ~description:
+                                 "Its path in its tree, `/`-separated."
+                               ~type_:[ String ]
+                               ~pattern:
+                                 "^[^{}]*\\{shard\\}/\\{resourceId\\}\\.json$"
+                               () );
+                         ]
+                       ~required:[ "tree"; "path" ]
+                       ~additional_properties:(Boolean_schema false) () );
                  ]
-               ~required:[ "message"; "givenText" ]
+               ~required:[ "message"; "givenText"; "anchoredText" ]
                ~additional_properties:(Boolean_schema false) () );
            ( "eventFile",
              Author.schema ~description:"The files of a stream."

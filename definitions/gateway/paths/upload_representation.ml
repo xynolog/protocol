@@ -35,12 +35,20 @@ let v =
                from it settles afterwards, announced by \
                `yield:representation-added` on the bus.\n\n\
                A resource's display is the file it was created with, so an \
-               added file's `rel` is never `display`. It is never \
-               `anchored-text` either: no upload adds one.\n\n\
+               added file's `rel` is never `display`.\n\n\
+               **An anchored text** (`rel` `anchored-text`) is the display's \
+               text with the place of each word, where the display's media \
+               type is one whose text is derived. Its upload states \
+               AnchoredTextFields. It names no place, since the Archivist \
+               chooses it, and says what bytes it was read from. A resource \
+               has at most one: a newer one takes the place of the one its \
+               `replaces` names.\n\n\
                **A repeat.** A resource holds the same bytes once. An upload \
                of bytes the resource holds stores and records nothing, and is \
                answered with the representation that holds them, so an upload \
-               may be sent again without being recorded twice.\n\n\
+               may be sent again without being recorded twice. An anchored \
+               text is a repeat where the resource's own has the same bytes \
+               and was stated the same, by the same caller.\n\n\
                Bytes travel on this HTTP request, never on the bus.";
             tags = Some [ "Resources" ];
             security = [ [ ("bearerAuth", []) ] ];
@@ -108,8 +116,10 @@ let v =
                      one is not what it must be, `rel` `display` among them); \
                      `instrument` is not what it must be; the format's base \
                      media type is not a SupportedMediaType; `storageUri` \
-                     names no place a file may be added at; or the upload \
-                     carries no `Idempotency-Key`, or one that is not 1 to 255 \
+                     names no place a file may be added at; an anchored text \
+                     does not unpack, names a `storageUri`, or is for a \
+                     display whose text is not derived; or the upload carries \
+                     no `Idempotency-Key`, or one that is not 1 to 255 \
                      characters. The message names what is wrong." );
                 ("401", Ref (Author.file_ref Unauthorized.v));
                 ( "404",
@@ -121,8 +131,10 @@ let v =
                   refuses
                     "Another file is at `storageUri`, of this resource, of \
                      another or of none, or a resource holds one there that is \
-                     gone. An addition replaces no file. Nothing is stored or \
-                     recorded. Final." );
+                     gone. An addition replaces no file. Or an anchored text \
+                     was read from other bytes than the display's, or the \
+                     resource has another than the one it `replaces`. Nothing \
+                     is stored or recorded. Final." );
                 ("429", Ref (Author.file_ref Too_many_requests.v));
                 ( "500",
                   refuses

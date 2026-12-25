@@ -188,6 +188,51 @@ let agent type_ did = `Assoc [ ("@type", str type_); ("@id", str did) ]
 let person = agent "Person"
 let software = agent "Software"
 
+(* The agent the principal [did] is recorded as. *)
+let agent_of did =
+  let agents = Re.compile (Re.str ":agents:") in
+  if Re.execp agents did then software did else person did
+
+(* [representation] without what the Archivist says of its adding. *)
+let as_added = function
+  | `Assoc members ->
+      `Assoc
+        (List.filter
+           (fun (name, _) -> not (List.mem name [ "created"; "generator" ]))
+           members)
+  | other -> failwith (Check.shown other ^ " is no representation")
+
+(* The representations the resource [id] holds, each as it was added. Each but
+   the display says when it was added and by whom, as an event that added its
+   bytes has it. *)
+let representations w id =
+  let added =
+    List.filter
+      (of_type "yield:representation-added")
+      (A.stored w (Resource id))
+  in
+  let checksum_of representation = Protocol.at representation [ "checksum" ] in
+  `List
+    (List.map
+       (fun held ->
+         let adding event =
+           checksum_of (Check.at event [ "payload"; "representation" ])
+           = checksum_of held
+         in
+         let says event =
+           Protocol.at held [ "created" ] = Protocol.at event [ "timestamp" ]
+           && Option.map Check.canonical (Protocol.at held [ "generator" ])
+              = Some
+                  (Check.canonical (agent_of (A.string_member "userId" event)))
+         in
+         if Protocol.at held [ "rel" ] <> Some (str "display") then
+           Check.that
+             (Printf.sprintf "%s says when it was added, and by whom"
+                (Check.shown held))
+             (List.exists (fun event -> adding event && says event) added);
+         as_added held)
+       (Check.list (Check.at (view w id) [ "resource" ]) [ "representations" ]))
+
 (* Who the record says is behind a thing that [requester] asked for and
    [executor] made, each an agent. *)
 let attributed requester executor =
