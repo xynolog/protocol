@@ -489,8 +489,7 @@ let unflushed (w : A.t) =
   Check.equal "the event, asked for again"
     (numbered_as [ ("mark:archived", 3) ])
     (numbered_events
-       (List.map Yojson.Safe.from_string
-          (List.drop (List.length lines) now)))
+       (List.map Yojson.Safe.from_string (List.drop (List.length lines) now)))
 
 (* No caller names a hidden place, and the record may hold a file in one all the
    same, from before that was so. *)

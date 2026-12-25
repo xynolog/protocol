@@ -173,7 +173,8 @@ and its answer is the same as any other's.
   at each start ([Boot and shutdown](#boot-and-shutdown)).
 - **Any other flush of the log that fails ends the process,** with status 1, and the command is not
   answered. The system may have let go of what it could not put there, and a second flush would say
-  that all is well.
+  that all is well. So what was written is taken back before the process ends, and the command, sent
+  again, writes it anew.
 - **A write that fails,** as when the disk fills, refuses the command, and what it wrote is taken back.
   When that fails too and an event of the command is left whole, the process ends as for a flush.
 - **Appended together is not all or nothing.** An Archivist that stops before it has answered may
@@ -934,8 +935,9 @@ implementation need not reproduce any of it.
   may be neither recorded nor answered.
 - An event recorded just before the Archivist exits may never be published. Who follows the record
   reads it from the log.
-- After a flush that failed, the system may still have in its memory what the disk refused. An Archivist
-  started again then reads those events as recorded, and a restart of the machine may lose them.
+- When a flush has failed and what was written cannot be taken back either, the system may still have it
+  in its memory. An Archivist started again then reads those events as recorded, and may answer the
+  command so when it is sent again, but a restart of the machine may lose them.
 - On a Mac, a power cut may take events that were answered. The knowledge base is a folder of the Mac's,
   shared into the Archivist's container, and a flush there is answered sooner than the Mac's drive can
   have written: in 0.04 ms, where making the drive write took 3 ms, on the one Mac and the one container
@@ -948,6 +950,10 @@ implementation need not reproduce any of it.
 
 **The working tree and staging**
 
+- When the flush of a file that was in the working tree already fails, as of one that a `yield:create`
+  names, the upload or the command is refused. Sent again, it may be recorded though the disk does not
+  have the file: the system may say of the second flush that all is well, and the Archivist does not
+  write anew a file that it did not store.
 - An upload's display replaces a file already at its URI before the record is made, and the new bytes
   stay when the record is refused.
 - A further file whose record is refused once the resource is recorded, as when the disk fills, is
