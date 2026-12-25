@@ -23,7 +23,9 @@ let v =
                   AUTHORITATIVE: the worker writes exactly here and never \
                   derives a location from the title. Not empty, and there is \
                   no fallback: the gateway refuses a `job:create` whose \
-                  storageUri is."
+                  storageUri is. No part of its path begins with a `.`, unless \
+                  it is `.` alone. The Archivist refuses the content \
+                  otherwise, once it is made."
                ~type_:[ String ] ~min_length:1 () );
            ( "prompt",
              Author.schema

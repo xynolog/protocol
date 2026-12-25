@@ -569,14 +569,7 @@ let create (implementations : Implementations.t) =
   let kb =
     Archivist_world.create ~git_sync:false ~gateway:implementations.gateway
       ~command:implementations.archivist
-      ~accounts:
-        [
-          ( smelter_client,
-            {
-              Issuer.proof = Secret secret;
-              roles = [ Protocol.service_role () ];
-            } );
-        ]
+      ~accounts:[ (smelter_client, Issuer.service_account secret) ]
       ()
   in
   let provider = Ollama_embed.start () in

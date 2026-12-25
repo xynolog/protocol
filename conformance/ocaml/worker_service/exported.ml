@@ -300,8 +300,8 @@ let names_its_knowledge_base otlp (w : W.t) =
   and there = List.nth W.ollama_engines 1 in
   let jobs =
     [
-      (w.own, highlighting_job w.own "telemetry-here");
-      (second, highlighting_job second "telemetry-there");
+      (w.own, here, highlighting_job w.own "telemetry-here");
+      (second, there, highlighting_job second "telemetry-there");
     ]
   in
   (* The two knowledge bases' engines work at once, so the provider answers
@@ -314,8 +314,8 @@ let names_its_knowledge_base otlp (w : W.t) =
       ~env:(exporting otlp) w
   in
   List.iter
-    (fun ((kb : W.kb), job) ->
-      ignore (settled (W.at served kb) job : Yojson.Safe.t);
+    (fun ((kb : W.kb), engine, job) ->
+      ignore (settled ~engine (W.at served kb) job : Yojson.Safe.t);
       let span =
         span_of otlp (Protocol.span_name job_span [ ("jobType", "mark") ]) job
       in

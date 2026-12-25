@@ -103,8 +103,10 @@ let rebuilt (w : A.t) =
                 ] );
           ])
       : Yojson.Safe.t);
-  let indexer = A.sidecar w "indexer" in
-  A.emit indexer "principal:profile" (`Assoc [ ("name", str "The Indexer") ]);
+  let indexer = A.sidecar w ~called:"The Indexer" "indexer" in
+  ignore
+    (A.ask indexer "frame:add-entity-type" (`Assoc [ ("tag", str "Indexed") ])
+      : Yojson.Safe.t);
   ignore
     (A.fact indexer "principal:profiled" ~matches:(fun e ->
          Protocol.at e [ "payload"; "name" ] = Some (str "The Indexer"))
@@ -271,6 +273,70 @@ let as_found (w : A.t) =
     (numbered_events
        [ Yojson.Safe.from_string (last "the stream's lines" lines) ])
 
+(* No caller names a hidden place, and the record may hold a file in one all the
+   same, from before that was so. *)
+let held_in_a_hidden_place (w : A.t) =
+  let id, _ = annotated w "shown" in
+  let place = "file://survives/shown.md"
+  and hidden = "file://survives/.shown.md" in
+  let file = A.stream_dir w id // A.first_event_file () in
+  let lines = A.stream_lines w id in
+  ignore (Archivist.stop w.archivist : int option);
+  Sys.rename (A.content_path w place) (A.content_path w hidden);
+  A.write_file file
+    (String.concat ""
+       (List.map
+          (fun line ->
+            let event = Yojson.Safe.from_string line in
+            let event =
+              if of_type "yield:created" event then
+                Edit.set_at [ "payload"; "storageUri" ] (str hidden) event
+              else event
+            in
+            Yojson.Safe.to_string event ^ "\n")
+          lines));
+  A.restart w;
+  Check.equal "the storage-uri entry" (uri_entry hidden id)
+    (present "the storage-uri entry" (A.storage_uri_entry w hidden));
+  let reply = A.content w id in
+  Check.equal "the content's status" (`Int 200) (`Int reply.status);
+  Check.equal "the content" (str text) (str reply.text);
+  let owner = A.person w "owner" in
+  let token =
+    A.string_member "token" (A.ask owner "yield:clone-token-requested" (on id))
+  in
+  let copy =
+    A.created w owner.did
+      [
+        ("name", "Shown again");
+        ("storageUri", "file://survives/shown-again.md");
+        ("cloneToken", token);
+      ]
+      text
+  in
+  Check.like "the copy's event"
+    (`Assoc
+       [
+         ("type", str "yield:cloned");
+         ("payload", `Assoc [ ("parentResourceId", str id) ]);
+       ])
+    (List.hd (A.stored w copy));
+  let held = A.stream_lines w id in
+  Check.equal "new content for it"
+    (str (refusal "storage-uri-hidden" [ ("uri", hidden) ]))
+    (str
+       (A.refused owner "yield:update"
+          (`Assoc
+             [
+               ("resourceId", str id);
+               ("storageUri", str hidden);
+               ("contentChecksum", str (A.sha256 text));
+               ("byteSize", `Int (String.length text));
+             ])));
+  Check.equal "the resource's stream"
+    (`List (List.map str held))
+    (`List (List.map str (A.stream_lines w id)))
+
 let tokened w =
   let id, _ = annotated w "tokened" in
   let cloner = A.person w "cloner" in
@@ -313,5 +379,9 @@ let tests implementations =
         "reads a log as it finds it: blank lines skipped, and a line that is \
          not an event logged and skipped"
         as_found;
+      case
+        "reads and clones a file the record holds in a hidden place, and takes \
+         no new content for it there"
+        held_in_a_hidden_place;
       case "keeps a clone token only as long as the process" tokened;
     ]

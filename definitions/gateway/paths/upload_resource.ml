@@ -111,13 +111,15 @@ let v =
                         "The upload is not multipart/form-data, or not a \
                          ResourceUpload (a field it requires is missing, or \
                          one is not what it must be); the format's base media \
-                         type is not a SupportedMediaType; `entityTypes`, \
-                         `generator` or `originatedFrom` is not what it must \
-                         be; `representationFields` is not, does not describe \
-                         each `representation` part, or gives one a place no \
-                         file may be added at; or the upload carries no \
-                         `Idempotency-Key`, or one that is not 1 to 255 \
-                         characters. The message names what is wrong.";
+                         type is not a SupportedMediaType; `storageUri` names \
+                         no place an upload may; `entityTypes`, `instrument` \
+                         or `originatedFrom` is not what it must be; \
+                         `representationFields` is not, does not describe each \
+                         `representation` part, or gives one a bad \
+                         `instrument` or a place no file may be added at; or \
+                         the upload carries no `Idempotency-Key`, or one that \
+                         is not 1 to 255 characters. The message names what is \
+                         wrong.";
                       headers = None;
                       content =
                         Some

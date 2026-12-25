@@ -20,59 +20,42 @@ let v =
          it `token` (`yield:clone-resource-requested` and \
          `yield:clone-create`, which a client sends, and the `response` of \
          `yield:clone-token-generated`, which it receives). But some payloads \
-         take any member (an agent's `parameters`, a job's `params` and its \
-         `result`, a graph's `metadata`, what a description of a resource or \
-         of a representation adds), and a credential put in one is withheld \
-         under the name it has elsewhere: `cloneToken`, an upload's name for \
-         the token a resource is cloned by; `accessToken` and `refreshToken`, \
-         a sign-in's two tokens, and `access_token` and `refresh_token`, as an \
-         issuer names them; `apiKey`, an inference provider's key as a \
-         knowledge base's configuration names it, and `api_key`, as a Python \
-         program does; `clientSecret` and `client_secret`, a service's secret \
-         at its issuer, as a program and as the grant that spends it name it; \
-         `secret` and `password`; and the header a credential is sent under, \
-         which is `authorization` and `Authorization` (two spellings of one \
-         header) and, for a provider's key, `x-api-key` and `x-goog-api-key`. \
-         A name that only contains one of them is another name, and is shown: \
-         a count of a model's tokens (`maxTokens`), a plural (`tokens`), \
-         another case (`Token`), the member that names the environment \
-         variable a credential is read from (`apiKeyEnv`, `passwordEnv`), an \
-         endpoint (`tokenEndpoint`). Everything else is shown as it is: every \
-         other member, an array's items in their order, a value that happens \
-         to be one of the names. A frame's payload is an object, and so is \
-         every case's. A log that can be given a payload that is not one reads \
-         an array by the same rule and shows anything else as it is, and holds \
-         that in its own tests. A case is a `payload` and what is `shown` of \
-         it. How a log writes what it shows (as JSON, as a console's rendering \
-         of an object) is its own, so a runner compares values and never text. \
-         Every name has a case of its own, and no case withholds under a name \
-         that is not listed. A case that is a channel's own payload names the \
-         `channel`, and its `payload` is one the registry's schema for that \
-         channel admits. Every bus log runs it, in whatever language it is \
-         written. A runner that has the registry's payload types holds each \
-         case that names a channel to that channel's payload type, the cases \
-         to `names`, and `names` to the members the registry's payloads \
-         declare. Add a name and its case here before changing an \
-         implementation.";
-      names =
-        [
-          "token";
-          "cloneToken";
-          "accessToken";
-          "access_token";
-          "refreshToken";
-          "refresh_token";
-          "apiKey";
-          "api_key";
-          "clientSecret";
-          "client_secret";
-          "secret";
-          "password";
-          "authorization";
-          "Authorization";
-          "x-api-key";
-          "x-goog-api-key";
-        ];
+         take any member (a job's `params` and its `result`, a graph's \
+         `metadata`, what a description of a resource or of a representation \
+         adds), and a client logs what it sends before the gateway refuses it \
+         (an instrument's setting under one of these names), and a credential \
+         put in one is withheld under the name it has elsewhere: `cloneToken`, \
+         an upload's name for the token a resource is cloned by; `accessToken` \
+         and `refreshToken`, a sign-in's two tokens, and `access_token` and \
+         `refresh_token`, as an issuer names them; `apiKey`, an inference \
+         provider's key as a knowledge base's configuration names it, and \
+         `api_key`, as a Python program does; `clientSecret` and \
+         `client_secret`, a service's secret at its issuer, as a program and \
+         as the grant that spends it name it; `secret` and `password`; and the \
+         header a credential is sent under, which is `authorization` and \
+         `Authorization` (two spellings of one header) and, for a provider's \
+         key, `x-api-key` and `x-goog-api-key`. A name that only contains one \
+         of them is another name, and is shown: a count of a model's tokens \
+         (`maxTokens`), a plural (`tokens`), another case (`Token`), the \
+         member that names the environment variable a credential is read from \
+         (`apiKeyEnv`, `passwordEnv`), an endpoint (`tokenEndpoint`). \
+         Everything else is shown as it is: every other member, an array's \
+         items in their order, a value that happens to be one of the names. A \
+         frame's payload is an object, and so is every case's. A log that can \
+         be given a payload that is not one reads an array by the same rule \
+         and shows anything else as it is, and holds that in its own tests. A \
+         case is a `payload` and what is `shown` of it. How a log writes what \
+         it shows (as JSON, as a console's rendering of an object) is its own, \
+         so a runner compares values and never text. Every name has a case of \
+         its own, and no case withholds under a name that is not listed. A \
+         case that is a channel's own payload names the `channel`, and its \
+         `payload` is one the registry's schema for that channel admits. Every \
+         bus log runs it, in whatever language it is written. A runner that \
+         has the registry's payload types holds each case that names a channel \
+         to that channel's payload type, the cases to `names`, and `names` to \
+         the members the registry's payloads declare. Add a name and its case \
+         here before changing an implementation.";
+      names = Definitions_schemas.Instrument.credential_names;
       cases =
         [
           {
@@ -568,36 +551,43 @@ let v =
           {
             why =
               "apiKey, an inference provider's key as a knowledge base's \
-               configuration names it, among an agent's parameters";
+               configuration names it, among an instrument's settings: the \
+               gateway refuses the command, and its sender has logged it by \
+               then";
             channel = None;
             payload =
               [
-                ( "generator",
-                  `Assoc
+                ( "instrument",
+                  `List
                     [
-                      ("@type", `String "Software");
-                      ("name", `String "A model");
-                      ( "parameters",
-                        `Assoc
-                          [
-                            ("temperature", `Float 0.2);
-                            ("apiKey", `String "provider-key-in-a-configuration");
-                          ] );
+                      `Assoc
+                        [
+                          ("name", `String "a-model");
+                          ( "settings",
+                            `Assoc
+                              [
+                                ("temperature", `Float 0.2);
+                                ( "apiKey",
+                                  `String "provider-key-in-a-configuration" );
+                              ] );
+                        ];
                     ] );
               ];
             shown =
               [
-                ( "generator",
-                  `Assoc
+                ( "instrument",
+                  `List
                     [
-                      ("@type", `String "Software");
-                      ("name", `String "A model");
-                      ( "parameters",
-                        `Assoc
-                          [
-                            ("temperature", `Float 0.2);
-                            ("apiKey", `String "[withheld]");
-                          ] );
+                      `Assoc
+                        [
+                          ("name", `String "a-model");
+                          ( "settings",
+                            `Assoc
+                              [
+                                ("temperature", `Float 0.2);
+                                ("apiKey", `String "[withheld]");
+                              ] );
+                        ];
                     ] );
               ];
           };

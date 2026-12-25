@@ -1328,7 +1328,7 @@ let v =
             {
               channel = "principal:profile";
               schema = "PrincipalProfileCommand";
-              validate = Some "PrincipalProfileCommand";
+              validate = None;
               docs =
                 {
                   lead =
@@ -1339,10 +1339,10 @@ let v =
                           comment =
                             [
                               String
-                                "Command — what a principal is called: emitted \
-                                 by the gateway from a token's name, or by a \
-                                 principal of itself. The gateway stamps the \
-                                 sender's DID.";
+                                "Command — what a principal is called: \
+                                 published by the gateway, from the name the \
+                                 principal's token carries, when it writes. \
+                                 `_userId` is the principal's DID.";
                             ];
                         };
                     ];
@@ -2705,7 +2705,7 @@ let v =
             {
               channel = "session:joined";
               schema = "SessionJoinedEvent";
-              validate = Some "SessionJoinedEvent";
+              validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
@@ -2713,7 +2713,7 @@ let v =
             {
               channel = "session:left";
               schema = "SessionLeftEvent";
-              validate = Some "SessionLeftEvent";
+              validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
@@ -3202,8 +3202,9 @@ let v =
                       "`<SchemaName>`: payload validates against \
                        `components['schemas'][SchemaName]`.";
                       "`null`: no single-schema validation. Used for branded \
-                       `StoredEvent` wrappers, `void` UI signals, and inline \
-                       wrapper types (e.g. `{ response: T }`). These are not \
+                       `StoredEvent` wrappers, `void` UI signals, inline \
+                       wrapper types (e.g. `{ response: T }`), and the \
+                       channels `mayEmit.nobody` lists. These are not \
                        validated by `/bus/emit`.";
                     ];
                 };
@@ -3511,11 +3512,14 @@ let v =
                  request is granted is the answering service's.";
               String
                 "Two classes are derived, not listed: an operation's result \
-                 and failure need the role `replies` names, since only a \
-                 service answers a request, and an inProcess channel is \
-                 emitted by nobody, since it never crosses. Every other \
-                 channel names exactly one member, and the compiler refuses \
-                 one that names none — there is no default.";
+                 and failure need the role `replies` names, since a service \
+                 answers a request, and an inProcess channel is emitted by \
+                 nobody, since it never crosses. The one exception is an \
+                 operation a worker answers, `job:limits-requested`: a worker \
+                 holds no service's role, so `xynolog-worker` lists both its \
+                 replies. Every other channel names exactly one member, and \
+                 the compiler refuses one that names none — there is no \
+                 default.";
             ];
           anyone =
             [
@@ -3579,6 +3583,8 @@ let v =
                     "job:fail";
                     "job:checkpoint";
                     "job:cancel";
+                    "job:limits-result";
+                    "job:limits-failed";
                   ];
               };
               {
@@ -3603,7 +3609,6 @@ let v =
                     "frame:entity-type-added";
                     "frame:tag-schema-added";
                     "principal:profiled";
-                    "principal:profile";
                     "job:started";
                     "job:assigned";
                     "job:completed";
@@ -3618,8 +3623,99 @@ let v =
                   ];
               };
             ];
-          nobody = [ "bus:resume-gap"; "session:joined"; "session:left" ];
+          nobody =
+            [
+              "bus:resume-gap";
+              "session:joined";
+              "session:left";
+              "principal:profile";
+            ];
           replies = "xynolog-service";
+        };
+      instrument =
+        {
+          doc =
+            [
+              String
+                "May the emitter of this channel say what they did it with? \
+                 `field` is the member of the payload that says it: a list of \
+                 Instrument, a model or an application or a pen, each by its \
+                 name. It is the emitter's own word. Who they are is not: the \
+                 gateway writes that in `stamps.emitter`.";
+              String
+                "The domain is each channel that writes (`effect.writes`) and \
+                 each other whose payload names its emitter \
+                 (`stamps.emitter`), but for those nobody may emit \
+                 (`mayEmit.nobody`): the channels that can be somebody's act. \
+                 Each is in `takes`, or in `takesNone` under the reason it \
+                 takes none. The compiler refuses one that is in neither, a \
+                 payload that lacks the field where its channel takes one, and \
+                 one that has it where its channel takes none — there is no \
+                 default.";
+              String
+                "An upload is not on the bus, and states its instrument in its \
+                 form: ResourceUpload and RepresentationFields each have the \
+                 same field, as text.";
+            ];
+          field = fst Definitions_schemas.Instrument.on_command;
+          takes =
+            [
+              "bind:update-body";
+              "frame:add-entity-type";
+              "frame:add-tag-schema";
+              "job:complete";
+              "job:fail";
+              "job:start";
+              "mark:archive";
+              "mark:commit";
+              "mark:create-request";
+              "mark:delete";
+              "mark:unarchive";
+              "mark:update-entity-types";
+              "yield:clone-create";
+              "yield:clone-persist";
+              "yield:create";
+              "yield:update";
+            ];
+          takes_none =
+            [
+              {
+                why =
+                  "It moves a job in the dispatcher's queue, and no event \
+                   records it. What the log holds of a job, it holds by the \
+                   worker's `job:start`, `job:complete` and `job:fail`, which \
+                   each take one, and by the dispatcher's `job:assign` and \
+                   `job:conclude`.";
+                channels =
+                  [
+                    "job:cancel";
+                    "job:cancel-requested";
+                    "job:checkpoint";
+                    "job:claim";
+                    "job:create";
+                    "job:report-progress";
+                  ];
+              };
+              {
+                why =
+                  "It is the dispatcher's account of what became of a job. The \
+                   dispatcher does none of the job's work, and who asked for \
+                   it, held it or cancelled it is in the payload.";
+                channels = [ "job:announce"; "job:assign"; "job:conclude" ];
+              };
+              {
+                why =
+                  "It asks a service to make again what the service derives \
+                   from the record, and no event records it.";
+                channels = [ "smelt:rebuild-anchors"; "weave:rebuild" ];
+              };
+              {
+                why =
+                  "An annotation's body is changed by `bind:update-body`, \
+                   which takes one. Nobody sends this.";
+                channels = [ "mark:update-body" ];
+              };
+            ];
         };
       trace =
         {

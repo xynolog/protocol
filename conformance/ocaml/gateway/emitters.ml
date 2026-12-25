@@ -12,19 +12,28 @@ module May_emit = Xynolog_protocol.May_emit
 module R = Xynolog_protocol.Tables.Bus_registry
 
 (* One channel of each way the registry decides who may emit it: the first
-   of each list mayEmit states, the first reply, and the first in-process
+   of each list mayEmit states, the first reply the role mayEmit.replies names
+   may emit, the first that is another role's, and the first in-process
    channel. *)
 let decided () =
   let registry = (Protocol.tables ()).bus_registry in
   let first what = function [] -> [] | channel :: _ -> [ (what, channel) ] in
+  let of_a_service, of_another =
+    List.partition
+      (fun reply ->
+        Protocol.may_emit reply = May_emit.Role registry.may_emit.replies)
+      (List.concat_map
+         (fun (o : R.operations_item) -> [ o.result; o.failure ])
+         registry.operations)
+  in
   first "a channel any principal may emit" registry.may_emit.anyone
   @ List.concat_map
       (fun (r : R.roles_item) ->
         first ("a channel only " ^ r.role ^ " may emit") r.channels)
       registry.may_emit.roles
   @ first "a channel nobody may emit" registry.may_emit.nobody
-  @ first "a reply"
-      (List.map (fun (o : R.operations_item) -> o.result) registry.operations)
+  @ first "a reply" of_a_service
+  @ first "a reply another role sends" of_another
   @ first "an in-process channel" registry.in_process.channels
 
 let roles () =
@@ -104,6 +113,30 @@ let decides (w : World.t) =
             channel (emit w every channel))
     (decided ())
 
+(* Every channel, emitted by a service's account and by a worker's, neither of
+   which holds the other's role. Each is admitted where any principal is and
+   where its own role is, and refused everywhere else: a worker, an event of
+   the record, a service's reply and what only the dispatcher says; a service,
+   what becomes of a job and what a worker answers. *)
+let by_each_account (w : World.t) =
+  List.iter
+    (fun (whose, roles) ->
+      let token, _ = World.agent w ~roles ("only-a-" ^ whose) in
+      List.iter
+        (fun channel ->
+          let what = Printf.sprintf "%s, by a %s" channel whose in
+          let reply = emit w token channel in
+          match Protocol.may_emit channel with
+          | May_emit.Role role when not (List.mem role roles) ->
+              forbidden what channel role reply
+          | Anyone | Role _ -> admitted what channel reply
+          | Nobody -> not_emitted what channel reply)
+        (Protocol.tables ()).bus_registry.channel_order.event_map)
+    [
+      ("service", [ Protocol.service_role () ]);
+      ("worker", Protocol.worker_roles ());
+    ]
+
 let not_held (w : World.t) =
   let role, channel =
     match (Protocol.tables ()).bus_registry.may_emit.roles with
@@ -131,6 +164,11 @@ let tests implementations =
          principal the channel admits is not refused for who it is \
          (definitions/tables/bus/registry.ml's mayEmit)"
         decides;
+      case
+        "a worker is no service, and a service is no worker: of every channel, \
+         an account of either may emit those any principal may and those of \
+         its own role, and no other"
+        by_each_account;
       case
         "a 403 holds no Idempotency-Key: once its principal holds the role, \
          the same emit under the same key is answered afresh, not refused \

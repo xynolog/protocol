@@ -19,6 +19,7 @@ let suite : Xynolog_conformance.Suite.t =
             Events.tests;
             Fixture.tests;
             Idempotency.tests;
+            Instrument.tests;
             Jobs.tests;
             Observability.tests;
             Record.tests;

@@ -41,21 +41,19 @@ let refused_by_archivist name =
        ^ " with a code")
 
 (* The client the world's own knowledge base's issuer holds the worker's key
-   on: the worker's account there. *)
+   on: the worker's account there; and what that issuer calls it. *)
 let worker_client = "xynolog-worker"
+let worker_called = "The Upstairs Worker"
 
-(* The client the second knowledge base's issuer holds the worker's key on:
-   another than the first's, so that what the worker says it is called at
-   each is told apart. *)
+(* The worker's account at the second knowledge base's issuer, and what that
+   one calls it: others than the first's, so that who the worker is at each is
+   told apart. *)
 let second_worker_client = "xynolog-worker-second"
+let second_worker_called = "The Upstairs Worker, visiting"
 
 (* The case of definitions/tables/kb_identity/cases.ml the second knowledge
    base is. *)
 let second_kb = "plain scalars, and a version, which names nothing"
-
-(* The roles the worker's account holds at each issuer, in the order its
-   token carries them. *)
-let worker_roles () = [ Protocol.service_role (); Protocol.worker_role () ]
 
 (* The variable an Anthropic engine's entry names for its key (apiKeyEnv).
    It is not one the provider's own library reads, so a worker that reaches
@@ -73,7 +71,7 @@ let anthropic_model : Anthropic.facts =
 
 (* An engine a case's worker runs: a provider and a model. An engine is no
    principal: the gateway names a worker by its account, and what a worker
-   states of an engine is its provider and model, and no name. *)
+   says of an engine is what it did a job with, never who did it. *)
 type engine = { provider : string; model : string }
 
 (* The engines the suite's workers run, two of each provider, so that a case
@@ -117,6 +115,7 @@ type commit = {
   committed_to : string;  (** The resource. *)
   committed_job : Yojson.Safe.t;
   annotations : Yojson.Safe.t list;
+  committed_with : Yojson.Safe.t;  (** The instrument the worker states. *)
   committed_by : Yojson.Safe.t;  (** The DID the gateway stamped it with. *)
 }
 
@@ -166,10 +165,14 @@ let no_hooks =
 type kb = {
   world : World.t;
   client : string;  (** The worker's account here. *)
+  called : string;  (** What the issuer calls that account. *)
   queue : job Dynarray.t;
       (** Jobs waiting to be claimed, in order. A claim is answered with the
           first its filters take. *)
   claims : claim Dynarray.t;
+  profiles : Yojson.Safe.t Dynarray.t;
+      (** What the record was told principals are called: each
+          principal:profile, in order. *)
   descriptors : (string, Yojson.Safe.t) Hashtbl.t;
       (** What the record answers browse:resource-requested with. *)
   descriptor_reads : string Dynarray.t;
@@ -183,9 +186,11 @@ type kb = {
   mutable peer : World.responder option;
 }
 
-(* The channels the suite answers on a knowledge base's bus. *)
-let answered_channels =
+(* The channels the suite hears on a knowledge base's bus, as its dispatcher
+   and its record. *)
+let heard_channels =
   [
+    "principal:profile";
     "job:claim";
     "browse:kb-requested";
     "browse:resource-requested";
@@ -198,14 +203,83 @@ let domain kb = kb.world.kb.domain
 (* The DID the gateway names the worker by here: its account's. *)
 let did kb = Protocol.agent_did (domain kb) (Issuer.subject_of kb.client)
 
-(* The generator the worker states on what [engine] makes here. *)
-let generator ?(engine = List.hd ollama_engines) kb =
-  `Assoc
+(* What the record has been told the worker is called here, each name once,
+   once it has been told of any. *)
+let names_told kb =
+  Run.eventually
+    ("the record of " ^ domain kb ^ " to be told what the worker is called")
+    15.0
+    (fun () ->
+      match
+        List.filter_map
+          (fun profile ->
+            if member "_userId" profile = str (did kb) then
+              Some (member "name" profile)
+            else None)
+          (Dynarray.to_list kb.profiles)
+      with
+      | [] -> None
+      | names -> Some (`List (List.sort_uniq compare names)))
+
+(* The temperature of a generation whose job states none: what every case of
+   definitions/tables/worker/prompt_cases.ml with such a job asks an Ollama
+   for. *)
+let default_temperature () =
+  let open Xynolog_protocol.Tables.Worker_prompt_cases in
+  let asked =
+    List.concat_map
+      (function
+        | Yield { params; requests; _ } when member "temperature" params = `Null
+          ->
+            List.filter_map
+              (function
+                | Ollama { options; _ } -> Some options.temperature
+                | Anthropic _ -> None)
+              requests
+        | _ -> [])
+      (Protocol.tables ()).worker_prompt_cases.cases
+  in
+  match List.sort_uniq compare asked with
+  | [ temperature ] -> temperature
+  | _ ->
+      failwith
+        "definitions/tables/worker/prompt_cases.ml states no one temperature \
+         for a generation whose job states none"
+
+(* What [job] is done with on [engine], as the worker states it
+   (WORKER-SERVICE.md G6): the engine's model, by its provider, at the
+   temperature it is asked at, which Anthropic is asked none, and, for a yield
+   job, at its length. *)
+let instrument ?(engine = List.hd ollama_engines) job =
+  let stated name otherwise =
+    match member name (member "params" job.running) with
+    | `Null -> otherwise
+    | value -> value
+  in
+  let detects = job.job_type = "mark" in
+  let settings =
+    (if engine.provider = "anthropic" then []
+     else
+       [
+         ( "temperature",
+           if detects then `Int 0
+           else stated "temperature" (`Float (default_temperature ())) );
+       ])
+    @
+    if detects then []
+    else
+      [
+        ( "maxTokens",
+          stated "maxTokens"
+            (`Int (Protocol.client_timing "generationStallAssumedTokensCount"))
+        );
+      ]
+  in
+  `List
     [
-      ("@type", str "Software");
-      ("@id", str (did kb));
-      ("provider", str engine.provider);
-      ("model", str engine.model);
+      `Assoc
+        ([ ("name", str engine.model); ("provider", str engine.provider) ]
+        @ if settings = [] then [] else [ ("settings", `Assoc settings) ]);
     ]
 
 (* What a worker's document says of this knowledge base: its domain, its
@@ -398,6 +472,9 @@ let answer kb (frame : Bus_stream.frame) =
       @ [ ("message", str message) ])
   in
   match frame.channel with
+  | "principal:profile" ->
+      Dynarray.add_last kb.profiles payload;
+      None
   | "job:claim" -> (
       let accepts =
         match member "accepts" payload with `List filters -> filters | _ -> []
@@ -472,6 +549,7 @@ let answer kb (frame : Bus_stream.frame) =
           committed_to = resource_id;
           committed_job = member "jobId" payload;
           annotations;
+          committed_with = member "instrument" payload;
           committed_by = member "_userId" payload;
         }
       in
@@ -528,20 +606,30 @@ let answer kb (frame : Bus_stream.frame) =
       None
 
 (* Stand in for the knowledge base [identity] is, whose issuer holds the
-   public half of the worker's key on [client]. *)
-let stand_in ~gateway identity client public_key =
+   public half of the worker's key on [client], and calls that account
+   [called]. *)
+let stand_in ~gateway identity ~client ~called public_key =
   let world =
     World.create ~command:gateway ~kb:identity
       ~accounts:
-        [ (client, { Issuer.proof = Key public_key; roles = worker_roles () }) ]
+        [
+          ( client,
+            {
+              Issuer.proof = Key public_key;
+              roles = Protocol.worker_roles ();
+              called = Some called;
+            } );
+        ]
       In_process
   in
   let kb =
     {
       world;
       client;
+      called;
       queue = Dynarray.create ();
       claims = Dynarray.create ();
+      profiles = Dynarray.create ();
       descriptors = Hashtbl.create 8;
       descriptor_reads = Dynarray.create ();
       commits = Dynarray.create ();
@@ -551,7 +639,7 @@ let stand_in ~gateway identity client public_key =
       peer = None;
     }
   in
-  kb.peer <- Some (World.responder world answered_channels (answer kb));
+  kb.peer <- Some (World.responder world heard_channels (answer kb));
   kb
 
 (* What a failing case shows of this knowledge base: what its record was
@@ -565,6 +653,7 @@ let kb_account kb =
            ("resourceId", str c.committed_to);
            ("jobId", c.committed_job);
            ("annotations", `List c.annotations);
+           ("instrument", c.committed_with);
            ("by", c.committed_by);
          ])
   in
@@ -617,6 +706,7 @@ let forget kb =
   in
   Dynarray.clear kb.queue;
   Dynarray.clear kb.claims;
+  Dynarray.clear kb.profiles;
   Hashtbl.reset kb.descriptors;
   Dynarray.clear kb.descriptor_reads;
   Dynarray.clear kb.commits;
@@ -780,16 +870,12 @@ let emitted ?(matches = fun _ -> true) ?(count = 1) ?(timeout = 20.0) served
            (emits ~channel served))
         (count - 1))
 
-(* What a worker says on a knowledge base's bus as it starts there: which
-   knowledge base this is, and what the agent is called. *)
-let starting = [ "browse:kb-requested"; "principal:profile" ]
-
 (* What the worker asked of the gateway, in order, by name: emit <channel>,
    GET <path>, POST <path>. Progress reports are left out: a worker does not
    wait for the gateway to take one before it goes on, so where they fall
-   among the rest is not fixed. Sign-ins, streams, the question of which
-   knowledge base this is and the agent's saying what it is called are left
-   out too: what a worker says as it starts. *)
+   among the rest is not fixed. Sign-ins, streams and the question of which
+   knowledge base this is are left out too: what a worker does as it
+   starts. *)
 let sequence served =
   List.filter_map
     (fun (r : Client_proxy.request) ->
@@ -797,7 +883,9 @@ let sequence served =
       else
         match emit_of served r with
         | Some e ->
-            if List.mem e.channel starting || e.channel = "job:report-progress"
+            if
+              e.channel = "browse:kb-requested"
+              || e.channel = "job:report-progress"
             then None
             else Some ("emit " ^ e.channel)
         | None -> Some (r.meth ^ " " ^ r.path))
@@ -905,7 +993,7 @@ let create (implementations : Implementations.t) =
   let own =
     stand_in ~gateway:implementations.gateway
       (Protocol.kb_identity Protocol.suite_kb)
-      worker_client public_key
+      ~client:worker_client ~called:worker_called public_key
   in
   let ollama = Ollama.start () in
   let anthropic =
@@ -941,7 +1029,7 @@ let second t =
       let kb =
         stand_in ~gateway:t.gateway
           (Protocol.kb_identity second_kb)
-          second_worker_client t.public_key
+          ~client:second_worker_client ~called:second_worker_called t.public_key
       in
       t.second <- Some kb;
       kb

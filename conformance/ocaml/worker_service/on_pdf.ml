@@ -125,7 +125,6 @@ let anchored (w : W.t) =
         ("type", str "Annotation");
         ("id", str id);
         ("motivation", str "highlighting");
-        ("generator", W.generator w.own);
         ( "target",
           `Assoc
             [

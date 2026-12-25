@@ -15,6 +15,8 @@ let says_what_the_record_says (w : W.t) =
   let id = uploaded w "Annotated" in
   let grace = W.person w "grace" in
   let worker = Archivist_world.worker w.kb "model" in
+  Archivist_world.emit worker "principal:profile"
+    (`Assoc [ ("name", str "A named worker") ]);
   (* A person's highlight; a reference she then binds to another resource
      and tags; and work she asked a worker for, which the worker sends and
      the record says she asked for. *)
@@ -23,6 +25,7 @@ let says_what_the_record_says (w : W.t) =
   bound grace id reference [ tag "Animal"; link linked_to ];
   let worked = whole id "lazy dog" in
   delegated w grace worker id worked;
+  List.iter (named w) [ grace; worker ];
   W.caught_up w [ id; linked_to ];
 
   (* Every annotation in the graph is what the graph is to hold of the one
@@ -36,19 +39,33 @@ let says_what_the_record_says (w : W.t) =
     (`List (by_id (List.map Graph_codec.intended viewed)))
     (`List (by_id (G.annotations_on w.graph id)));
 
-  (* By the one who asked, not the one who sent it; with the software that
-     made it. *)
+  (* By the one who asked, not the one who sent it; made by the worker, with
+     what the worker says; and neither of them by a name, though a read of
+     the record names both. *)
   let delegated_in_graph =
     match G.annotation w.graph (id_of worked) with
     | Some annotation -> annotation
     | None -> failwith "the graph holds no delegated annotation"
   in
-  Check.matching "who the delegated annotation is by"
-    [ ("@type", str "Person"); ("@id", str grace.did) ]
-    (Check.at delegated_in_graph [ "creator" ]);
-  Check.matching "the software that made it"
-    [ ("@type", str "Software"); ("@id", str worker.did) ]
-    (Check.at delegated_in_graph [ "generator" ]);
+  let agent type_ did = `Assoc [ ("@type", str type_); ("@id", str did) ] in
+  Check.matching "the delegated annotation"
+    [
+      ("creator", agent "Person" grace.did);
+      ("generator", agent "Software" worker.did);
+      ("instrument", instrument);
+    ]
+    delegated_in_graph;
+  let read =
+    List.find
+      (fun annotation -> id_of annotation = id_of worked)
+      (Check.list
+         (Option.get (Archivist_world.annotations w.kb id))
+         [ "annotations" ])
+  in
+  Check.equal "what a read calls the worker" (str "A named worker")
+    (Check.at read [ "generator"; "name" ]);
+  Check.that "a read names who asked"
+    (Protocol.at read [ "creator"; "name" ] <> None);
   Check.equal "who the record says sent it" (str worker.did)
     (Check.at
        (List.find

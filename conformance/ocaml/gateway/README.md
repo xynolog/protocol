@@ -90,26 +90,34 @@ lean on a variable the spec does not state.
     cooldown when a fetch fails ([`issuer.ml`](issuer.ml));
   - how long the Archivist is waited for
     ([`archivist_waits.ml`](archivist_waits.ml)): a read's answer from its
-    first send, each next part of an answer, and an upload's answer from its
-    last byte. An upload the Archivist recorded and never answered is
-    answered, when it is sent again under its key, with the resource it made;
+    first send, each next part of an answer, however long the whole takes,
+    and an upload's answer from its last byte. An upload the Archivist
+    recorded and never answered is answered, when it is sent again under its
+    key, with the resource it made;
   - an emit or an upload sent again under its `Idempotency-Key`
     ([`keys.ml`](keys.ml)). It is answered as the first was and carried out
     once. It is refused 422 with another body, and waited for while the
     first is in hand. A key is its principal's. One is refused 400 without a
     key or with one out of bounds;
   - content and uploads ([`content.ml`](content.ml)):
+    - a range of a resource's bytes, asked of the Archivist as it came and
+      answered as it answers, by each route and by a media token; and a read
+      its reader leaves part way, which the gateway leaves then;
     - the JSON-LD description;
     - a resource's anchored text, whole when it is larger than the largest
       bus message;
     - a path that names what is not a resource's id;
     - a read the Archivist closes its connection on without answering,
-      which is sent once more and not again, as an upload never is;
-  - emitting: stamping, claims, profiles, unanswerable requests, and the
-    ids a payload and a scope may carry ([`emit.ml`](emit.ml));
+      which is sent once more, range and all, and not again, as an upload
+      never is;
+  - emitting: stamping, claims, profiles, unanswerable requests, what an
+    act may say it was done with, what a refusal says is wrong with a payload
+    that may have several shapes, and the ids a payload and a scope may carry
+    ([`emit.ml`](emit.ml));
   - who may emit each channel, as the bus registry's `mayEmit` says: 403
-    without the channel's role, 400 on a channel nobody may emit, and no
-    key held by a 403 ([`emitters.ml`](emitters.ml));
+    without the channel's role, 400 on a channel nobody may emit, no key
+    held by a 403, and, of all the channels, which a service and which a
+    worker may emit ([`emitters.ml`](emitters.ml));
   - the stream: delivery, reply routing, replay and every gap reason,
     recovery, presence and the heartbeat ([`stream.ml`](stream.ml));
   - the bounds:

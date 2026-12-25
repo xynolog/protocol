@@ -5,7 +5,7 @@ let v =
     (Author.schema
        ~description:
          "What an assessing job takes: passages of the resource are marked, \
-          each with an assessment the model writes."
+          each with an assessment of it."
        ~type_:[ Object ]
        ~properties:
          [

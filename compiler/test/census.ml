@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 383
+let classified_on_the_model = 392
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -79,6 +79,23 @@ let properties change (layer : Schema.schema) =
 
 let property name change = properties (named name (keywords change))
 let tables change (spec : Spec.t) = { spec with tables = change spec.tables }
+
+(* The first event the first of the fold's cases gives a Weaver, changed. *)
+let given_to_a_weaver change =
+  tables (fun (t : Tables.t) ->
+      let fold = t.weaver_fold_cases in
+      {
+        t with
+        weaver_fold_cases =
+          {
+            fold with
+            cases =
+              nth 0
+                (fun (case : Tables.Weaver_fold_cases.cases_item) ->
+                  { case with history = nth 0 (members change) case.history })
+                fold.cases;
+          };
+      })
 
 module Surface = Tables.Client_surface
 
@@ -705,6 +722,70 @@ let () =
          }))
     "/namespaces/1/methods/0/returns/$ref: names \
      https://xynolog.org/protocol/Nowhere.json, an $id no JSON Schema states";
+  refuses ~why:"has a method lack the instrument its request may state"
+    "client/surface.json"
+    (method_ 2 2 (fun (m : Surface.methods_item) ->
+         { m with parameters = [ List.hd m.parameters ] }))
+    "/namespaces/2/methods/2/parameters: lack instrument: mark:archive, which \
+     mark.archive sends, takes an instrument, and its caller is to be able to \
+     state one";
+  refuses ~why:"has a method send a command with no way to state its instrument"
+    "client/surface.json"
+    (method_ 2 2 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           via = Emit { emit = "mark:archive" };
+           parameters = [ List.hd m.parameters ];
+         }))
+    "/namespaces/2/methods/2/parameters: lack instrument: mark:archive, which \
+     mark.archive sends, takes an instrument, and its caller is to be able to \
+     state one";
+  refuses ~why:"has a method take an instrument before something else"
+    "client/surface.json"
+    (method_ 2 2 (fun (m : Surface.methods_item) ->
+         { m with parameters = List.rev m.parameters }))
+    "/namespaces/2/methods/2/parameters/0: is the instrument, and not the last \
+     thing mark.archive takes";
+  refuses ~why:"has a caller unable to leave an instrument out"
+    "client/surface.json"
+    (method_ 2 2 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           parameters =
+             nth 1
+               (fun (parameter : Surface.parameters_item) :
+                    Surface.parameters_item ->
+                 match parameter with
+                 | Value v -> Value { v with required = true }
+                 | Callback _ -> failwith "a callback")
+               m.parameters;
+         }))
+    "/namespaces/2/methods/2/parameters/1: is the instrument, and not as \
+     mark:archive has it: \
+     https://xynolog.org/protocol/MarkArchiveCommand.json#/properties/instrument, \
+     which a caller may leave out";
+  refuses ~why:"has a method take the instrument of another's request"
+    "client/surface.json"
+    (method_ 2 2 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           parameters =
+             nth 1
+               (parameter_schema
+                  (refer
+                     (id "MarkUnarchiveCommand.json#/properties/instrument")))
+               m.parameters;
+         }))
+    "/namespaces/2/methods/2/parameters/1: is the instrument, and not as \
+     mark:archive has it: \
+     https://xynolog.org/protocol/MarkArchiveCommand.json#/properties/instrument, \
+     which a caller may leave out";
+  refuses ~why:"has a method take an instrument its request takes none of"
+    "client/surface.json"
+    (method_ 2 2 (fun (m : Surface.methods_item) ->
+         { m with via = Request { request = "browse:resource-requested" } }))
+    "/namespaces/2/methods/2/parameters/1: is the instrument, and \
+     browse:resource-requested, which mark.archive sends, takes none";
   refuses ~why:"has a method return a service's schema" "client/surface.json"
     (method_ 1 0 (fun (m : Surface.methods_item) ->
          {
@@ -1335,6 +1416,23 @@ let () =
          }))
     "/tools/1/arguments/0/member: MatchResourcesRequest states no property \
      nowhere";
+  refuses ~why:"has an MCP tool ask its caller for an instrument"
+    "mcp/tools.json"
+    (mcp_tool 1 (fun t ->
+         {
+           t with
+           arguments =
+             [
+               Argument_member
+                 {
+                   from = "ResourceUpload";
+                   member = "instrument";
+                   optional = None;
+                 };
+             ];
+         }))
+    "/tools/1/arguments/0: is the instrument, which is the application that \
+     calls the tool: the server reads it, and asks its caller for none";
   refuses ~why:"has an MCP tool's own schema refer to a schema" "mcp/tools.json"
     (mcp (fun t ->
          {
@@ -3426,6 +3524,15 @@ let () =
          }))
     "/events/0: weave:applied is no recorded event: bus/registry.json's \
      channel carries no stored event";
+  refuses ~why:"gives a Weaver an event whose payload is not its channel's"
+    "weaver/fold-cases.json"
+    (given_to_a_weaver (named "payload" (members (without "generator"))))
+    "/cases/0/history/0/payload: is not as ResourceCreatedPayload has it: \
+     lacks generator";
+  refuses ~why:"gives a Weaver an event no record holds"
+    "weaver/fold-cases.json"
+    (given_to_a_weaver (named "type" (fun _ -> `String "weave:applied")))
+    "/cases/0/history/0/type: names no recorded event";
   refuses ~why:"has the Librarian follow a recorded event"
     "librarian/followed.json"
     (tables (fun (t : Tables.t) ->
@@ -5022,25 +5129,27 @@ let () =
      component that refers into a service's area, a discovery schema that \
      refers outside discovery/, Archivist's own schema among the components, a \
      client surface case whose arguments are not its method's parameters, a \
-     reply's list neither bounded nor named, an offset whose unit is unsaid, a \
-     job protocol that disagrees with itself, an Archivist stated short, a \
-     graph schema that names what neither it nor the codec holds, an id \
-     nothing checks, a client type that disagrees with what restates it, a \
-     control schema named by other than its $id, a retry row its rule's sets \
-     disagree with, a base64 case RFC 4648 disagrees with, a media type worded \
-     in no vocabulary or annotated in no viewer, an SVG sized otherwise than \
-     CSS sizes it, a channel a service follows or applies that the registry \
-     lacks or records otherwise than its table says, a service's own row of a \
-     message every service logs, a fact logged by a name the logger writes \
-     itself, an inference provider whose key is unsaid, two inference \
-     providers called one name, a driver case whose provider, model, failure \
-     or log row nothing states, that says twice or not at all what came of it, \
-     whose askings its waits do not part, that states a date and not which, \
-     whose most wait is less than its least, or that is counted as no \
-     generation is, a shape case its schema disagrees with, a server URL its \
-     variables disagree with, a malformed or ambiguous path, a path parameter \
-     undeclared or unnamed, a parameter or an operationId twice, a response \
-     keyed by no status, an operation without the 2xx or the 4xx it owes, a \
-     timing overridden where nothing is or where another is, an integer with \
-     no maximum or one past 2^53 - 1, or a protocol fact left to the code; and \
-     it reads each value as the type its schema states"
+     method that cannot say what its request may, a reply's list neither \
+     bounded nor named, an offset whose unit is unsaid, a job protocol that \
+     disagrees with itself, an Archivist stated short, a graph schema that \
+     names what neither it nor the codec holds, an id nothing checks, a client \
+     type that disagrees with what restates it, a control schema named by \
+     other than its $id, a retry row its rule's sets disagree with, a base64 \
+     case RFC 4648 disagrees with, a media type worded in no vocabulary or \
+     annotated in no viewer, an SVG sized otherwise than CSS sizes it, a \
+     channel a service follows or applies that the registry lacks or records \
+     otherwise than its table says, an event given a Weaver that no record \
+     holds, a service's own row of a message every service logs, a fact logged \
+     by a name the logger writes itself, an inference provider whose key is \
+     unsaid, two inference providers called one name, a driver case whose \
+     provider, model, failure or log row nothing states, that says twice or \
+     not at all what came of it, whose askings its waits do not part, that \
+     states a date and not which, whose most wait is less than its least, or \
+     that is counted as no generation is, a shape case its schema disagrees \
+     with, a server URL its variables disagree with, a malformed or ambiguous \
+     path, a path parameter undeclared or unnamed, a parameter or an \
+     operationId twice, a response keyed by no status, an operation without \
+     the 2xx or the 4xx it owes, a timing overridden where nothing is or where \
+     another is, an integer with no maximum or one past 2^53 - 1, or a \
+     protocol fact left to the code; and it reads each value as the type its \
+     schema states"

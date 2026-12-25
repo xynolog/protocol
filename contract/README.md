@@ -150,7 +150,7 @@ For product framing and getting a knowledge base running, see the **[docs README
 | [TRANSPORT-HTTP.md](TRANSPORT-HTTP.md) | The HTTP transport: `/bus/emit`, the `/bus/subscribe` stream, content, limits |
 | [LAUNCHER-CONTROL.md](LAUNCHER-CONTROL.md) | `xynolog control`, the launcher's API for a program that drives it: framing, versions, params, errors, progress, turns, cancellation, shutdown, secrets, and how each command's options map to it |
 | [CACHE-SEMANTICS.md](CACHE-SEMANTICS.md) | The numbered behaviors every SDK's live queries are held to |
-| [RBAC.md](RBAC.md) | Roles: the one authorization decision, and the two roles that mark services |
+| [RBAC.md](RBAC.md) | Roles: the one authorization decision, and the two roles, a service's and a worker's |
 | [W3C-WEB-ANNOTATION.md](W3C-WEB-ANNOTATION.md), [W3C-SELECTORS.md](W3C-SELECTORS.md) | The annotation model, and which selectors apply to which media |
 
 The machine-readable half is [`definitions/`](../definitions/): OCaml values that hold the OpenAPI documents' paths and schemas, the bus registry, the SDK surface, and the shared case tables every implementation runs. `make generate` prints them as JSON under `specs/` and `conformance/`.

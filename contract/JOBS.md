@@ -336,8 +336,9 @@ resource's stream holds the job's `job:assigned` or `job:started`
 **What is stored is any verb's.** The job moves to `complete`, and its record holds the result as a
 [`JobResult`](../definitions/schemas/components/schemas/job_result.ml): one of the three, with no field
 that says which. The record's `metadata.type` says which job it answers, and the three share no
-member. `result` absent is stored as `{}`. `resourceId`, `attempt`, `annotationId`, `durability` and
-`_userId` are not read. No reply: the end is announced ([`job:announce`](#jobannounce)).
+member. `result` absent is stored as `{}`. `resourceId`, `attempt`, `annotationId`, `instrument`,
+`durability` and `_userId` are not read. No reply: the end is announced
+([`job:announce`](#jobannounce)).
 
 ### `job:fail`
 
@@ -346,8 +347,8 @@ Concludes an attempt that failed. Reads `jobId`, `error`, `completedUnits`, `uni
 checkpoint in the payload is merged into the record ([Checkpoints](#checkpoints)), then the job is
 retried or failed ([Retries](#retries)). The payload's `willRetry` is not read; the dispatcher
 decides for itself, with the predicate the worker used to compute it. `attempt`, `resourceId`,
-`jobType`, `annotationId`, `durability` and `_userId` are not read. No reply: that the job is
-`pending` again, or has failed, is announced ([`job:announce`](#jobannounce)).
+`jobType`, `annotationId`, `instrument`, `durability` and `_userId` are not read. No reply: that the job
+is `pending` again, or has failed, is announced ([`job:announce`](#jobannounce)).
 
 ### `job:report-progress`
 

@@ -38,6 +38,10 @@ let security_headers (w : World.t) =
     { storage_uri = "file://" ^ id; media_type = "text/plain" };
   Hashtbl.replace w.archivist.content ("file://" ^ id) "bytes";
   let origin = World.origin w in
+  let read headers =
+    Call.call ~token ~headers origin "GET"
+      (Protocol.path_of Gateway "GET" "/resources/{id}" [ ("id", id) ])
+  in
   let replies =
     [
       ( "health",
@@ -45,9 +49,9 @@ let security_headers (w : World.t) =
       ( "a 401",
         Call.call origin "GET" (Protocol.path Gateway "GET" "/api/users/me") );
       ("a 404", Call.call origin "GET" "/no/such/path");
-      ( "content bytes",
-        Call.call ~token origin "GET"
-          (Protocol.path_of Gateway "GET" "/resources/{id}" [ ("id", id) ]) );
+      ("content bytes", read []);
+      ("a range of them", read [ ("range", "bytes=0-1") ]);
+      ("a range past them", read [ ("range", "bytes=5-") ]);
       ("a 400", World.emit w token (`Assoc []));
     ]
   in

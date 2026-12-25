@@ -1,8 +1,8 @@
 (* A worker that has started at the one knowledge base it
    serves (WORKER-SERVICE.md § The agent, § Health): the one sign-in it makes
    as its account there, the stream it asks which knowledge base it is on and
-   the one stream of its own it opens, what it says it is called once the
-   knowledge base is confirmed, the filters each engine claims with, the
+   the one stream of its own it opens, the name its issuer gives it, the
+   filters each engine claims with once the knowledge base is confirmed, the
    engine a job is run on and who it is attributed to, and what GET /health
    answers. *)
 
@@ -154,7 +154,7 @@ let claims_with_its_filters (w : W.t) =
   List.iter
     (fun (c : W.claim) ->
       Check.equal "the roles its claim carried"
-        (strs (W.worker_roles ()))
+        (strs (Protocol.worker_roles ()))
         c.roles)
     claims;
   (* On the wire a claim is its filters and nothing else, said to no
@@ -185,28 +185,22 @@ let claims_with_its_filters (w : W.t) =
                  ])
              (W.emits ~channel:"job:claim" served))))
 
-let says_its_name (w : W.t) =
+let named_by_its_issuer (w : W.t) =
   let served = two_engines w in
-  Check.equal "what it said it is called"
-    (`List
-       [
-         `Assoc
-           [
-             ("by", str (W.did w.own));
-             ("payload", `Assoc [ ("name", str W.worker_client) ]);
-             ("scope", `Null);
-             ("status", `Int 202);
-           ];
-       ])
-    (`List (List.map said_on (W.emits ~channel:"principal:profile" served)));
+  Check.equal "what the record is told it is called" (strs [ w.own.called ])
+    (W.names_told w.own);
+  Check.equal "what it says of that itself" (`List [])
+    (`List (List.map said_on (W.emits ~channel:"principal:profile" served)))
+
+let claims_once_confirmed (w : W.t) =
+  let served = two_engines w in
   (* It asked which knowledge base this is, had the answer on its stream,
-     and only then said what it is called, and then claimed. *)
+     and only then claimed. *)
   match
     ( W.emits ~channel:"browse:kb-requested" served,
-      W.emits ~channel:"principal:profile" served,
       W.emits ~channel:"job:claim" served )
   with
-  | asked :: _, profile :: _, claim :: _ ->
+  | asked :: _, claim :: _ ->
       let answer = answer_to served asked in
       Check.equal "the knowledge base it was told it is on"
         (`Assoc
@@ -215,17 +209,13 @@ let says_its_name (w : W.t) =
            ])
         (Check.at answer.frame [ "payload"; "response" ]);
       Check.equal "the order of what it did"
-        (`List [ `Bool true; `Bool true; `Bool true ])
+        (`List [ `Bool true; `Bool true ])
         (`List
            [
              `Bool (asked.arrived < answer.carried_at);
-             `Bool (answer.carried_at < profile.arrived);
-             `Bool (profile.arrived < claim.arrived);
+             `Bool (answer.carried_at < claim.arrived);
            ])
-  | _ ->
-      failwith
-        "it did not ask which knowledge base this is, say what it is called \
-         and claim"
+  | _ -> failwith "it did not ask which knowledge base this is and claim"
 
 let answers_health (w : W.t) =
   let served = two_engines w in
@@ -385,8 +375,8 @@ let runs_on_its_engine (w : W.t) =
         ]
       w
   in
-  ignore (settled served highlights : Yojson.Safe.t);
-  ignore (settled served comments : Yojson.Safe.t);
+  ignore (settled ~engine:first served highlights : Yojson.Safe.t);
+  ignore (settled ~engine:second served comments : Yojson.Safe.t);
   (* Each claim was answered with the job its filters take, and every claim
      was the one agent's. *)
   Check.equal "the claims answered"
@@ -445,8 +435,8 @@ let runs_on_its_engine (w : W.t) =
        (List.map
           (fun (body, _) -> member "model" body)
           (Dynarray.to_list (asked second.model))));
-  (* Everything said of a job was said by the agent, and what it made names
-     the agent and the engine that made it. *)
+  (* Everything said of a job was said by the agent, and says it was done with
+     the engine it was handed to. *)
   let commits_of (job : W.job) =
     List.filter
       (fun (c : W.commit) -> c.committed_job = str job.id)
@@ -466,7 +456,7 @@ let runs_on_its_engine (w : W.t) =
            (List.sort_uniq compare
               (List.map (fun (e : W.emitted) -> by_of e.emitted_by) said)));
       Check.equal ("the start of " ^ job.id)
-        (`List [ identity job ])
+        (`List [ identified job [ done_with ~engine job ] ])
         (`List
            (List.filter
               (fun p -> member "jobId" p = str job.id)
@@ -476,25 +466,17 @@ let runs_on_its_engine (w : W.t) =
         ("who committed for " ^ job.id)
         (`List [ did ])
         (`List (List.map (fun (c : W.commit) -> c.committed_by) commits));
-      let made =
-        Yojson.Safe.Util.to_list
-          (without_created
-             (`List
-                (first_of ("it committed nothing for " ^ job.id) commits)
-                  .annotations))
-      in
       Check.equal
-        ("the generators of what it made for " ^ job.id)
-        (`List [ W.generator ~engine w.own ])
-        (`List (List.map (member "generator") made)))
+        ("what it says it committed for " ^ job.id ^ " with")
+        (`List [ W.instrument ~engine job ])
+        (`List (List.map (fun (c : W.commit) -> c.committed_with) commits)))
     [ (highlights, first); (comments, second) ];
   Check.equal "what it made for its highlights"
     (`List
        [
-         text_annotation
-           (W.generator ~engine:first w.own)
-           highlights.resource_id "highlighting" "6Sa0pcDOQxgkzQu8ZFUzD"
-           ~start:23 ~stop:40 ~prefix:"Ada Lovelace published "
+         text_annotation highlights.resource_id "highlighting"
+           "6Sa0pcDOQxgkzQu8ZFUzD" ~start:23 ~stop:40
+           ~prefix:"Ada Lovelace published "
            ~suffix:
              " in 1843 \u{2014} a method for computing Bernoulli numbers on \
               the Analytical"
@@ -528,10 +510,12 @@ let tests implementations =
         "claims for each engine with its own filters and no others, as a \
          worker, all as the one agent"
         claims_with_its_filters;
+      case "claims once the knowledge base is confirmed, and not before"
+        claims_once_confirmed;
       case
-        "says it is called by the client its document names, once, as itself, \
-         once the knowledge base is confirmed and before it claims"
-        says_its_name;
+        "is called what its issuer calls it, as the gateway tells the record, \
+         and says no name itself"
+        named_by_its_issuer;
       case
         "answers GET /health, without a token, with its knowledge base, \
          working there, who it is there, its engines and what each can say of \
@@ -546,7 +530,7 @@ let tests implementations =
          holds, and the jobs it has completed"
         says_in_health;
       case
-        "runs each job on the engine whose claim took it, and attributes what \
-         it makes to the agent and that engine"
+        "runs each job on the engine whose claim took it, commits what it \
+         makes as the agent, and says it made it with that engine"
         runs_on_its_engine;
     ]

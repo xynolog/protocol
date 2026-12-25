@@ -42,7 +42,8 @@ let v =
                         Some
                           "The DID of the caller the gateway verified. The \
                            record attributes the resource to it. Believed \
-                           because only a service account can call this route.";
+                           because only one of the knowledge base's own \
+                           services can call this route.";
                       schema = Author.schema ~type_:[ String ] ~min_length:1 ();
                     };
                   Inline
@@ -121,12 +122,13 @@ let v =
                         "`Xynolog-Principal` or `Idempotency-Key` is missing; \
                          the body is not multipart/form-data, or not a \
                          ResourceUpload; the base media type is not supported; \
-                         `entityTypes`, `generator` or `originatedFrom` is not \
-                         what it must be; or `representationFields` is not, \
-                         does not describe each `representation` part, or \
-                         gives one a place no file may be added at. The \
-                         message names what is wrong. Nothing is stored or \
-                         recorded.";
+                         `storageUri` names no place an upload may; \
+                         `entityTypes`, `instrument` or `originatedFrom` is \
+                         not what it must be; or `representationFields` is \
+                         not, does not describe each `representation` part, or \
+                         gives one a bad `instrument` or a place no file may \
+                         be added at. The message names what is wrong. Nothing \
+                         is stored or recorded.";
                       headers = None;
                       content =
                         Some

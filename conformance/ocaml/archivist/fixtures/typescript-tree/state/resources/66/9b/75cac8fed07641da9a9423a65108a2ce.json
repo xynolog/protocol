@@ -25,6 +25,10 @@
       }
     ],
     "isDraft": false,
+    "generator": {
+      "@type": "Person",
+      "@id": "did:web:example.org:test-kb:users:ada"
+    },
     "dateModified": "2026-10-06T00:22:25.736Z"
   },
   "annotations": {
@@ -52,6 +56,10 @@
         "created": "2026-10-06T00:22:25.698Z",
         "modified": "2026-10-06T00:22:25.705Z",
         "creator": {
+          "@type": "Person",
+          "@id": "did:web:example.org:test-kb:users:ada"
+        },
+        "generator": {
           "@type": "Person",
           "@id": "did:web:example.org:test-kb:users:ada"
         },

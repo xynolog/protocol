@@ -84,10 +84,13 @@ let rebuilds_what_was_lost (w : W.t) =
 
 let rebuilds_a_cleaned_graph (w : W.t) =
   let linked_to = uploaded w "Cleaned, linked to" in
-  let id = uploaded w "Cleaned" in
+  let id = uploaded w ~by:"grace" "Cleaned" in
   let grace = W.person w "grace" in
   let reference = referenced grace id "fox" in
   bound grace id reference [ link linked_to ];
+  (* Every read of the record names her from here on, and the graph that is
+     built again from it does not. *)
+  named w grace;
   W.caught_up w [ id; linked_to ];
   ignore (W.stop w : int option);
   W.clean w;

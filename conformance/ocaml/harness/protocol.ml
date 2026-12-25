@@ -39,6 +39,11 @@ let display resource =
     | Some one -> [ one ]
     | None -> [])
 
+(* The members of an annotation that no write states, in the order a
+   knowledge base looks for one that did. *)
+let set_by_the_knowledge_base =
+  Definitions_schemas.Annotation.set_by_the_knowledge_base
+
 let tables () = (spec ()).tables
 
 (* The members of a trace as the wire carries it: client/types/TraceCarrier's
@@ -753,6 +758,10 @@ let service_role () = declared "xynolog-service"
    (definitions/tables/bus/registry.ml's mayEmit). *)
 let may_emit channel = May_emit.of_channel (tables ()).bus_registry channel
 let worker_role () = declared "xynolog-worker"
+
+(* The roles a worker's account holds: the worker's, and no service's
+   (contract/RBAC.md § A worker is no service). *)
+let worker_roles () = [ worker_role () ]
 let kind_claim () = declared "kind"
 let agent_kind () = declared "agent"
 
@@ -812,6 +821,29 @@ let message_code name =
   | None ->
       failwith
         ("definitions/tables/gateway/messages.ml's " ^ name ^ " states no code")
+
+(* The error [name] a route of the Archivist answers. *)
+let archivist_error name : Tables.Archivist_messages.http_item =
+  match
+    List.find_opt
+      (fun (row : Tables.Archivist_messages.http_item) -> row.name = name)
+      (tables ()).archivist_messages.http
+  with
+  | Some row -> row
+  | None ->
+      failwith
+        ("definitions/tables/archivist/messages.ml states no route error "
+       ^ name)
+
+(* The body it is answered with: its error, filled, and its code. *)
+let archivist_error_body name fill =
+  let row = archivist_error name in
+  `Assoc
+    (("error", `String (fill_template row.error fill))
+    ::
+    (match row.code with
+    | Some code -> [ ("code", `String code) ]
+    | None -> []))
 
 (* A failure the gateway answers on the bus, by its name. *)
 let failure name : Tables.Gateway_messages.failures_item =

@@ -161,11 +161,7 @@ let agent_named (c : Tables.Principals_cases.people_item) (w : World.t) =
   Check.equal "the agent's DID" (`String c.did) (`String (did_of me))
 
 let names_an_agent (w : World.t) =
-  let token, did =
-    World.agent w
-      ~roles:[ Protocol.service_role (); Protocol.worker_role () ]
-      "named-agent"
-  in
+  let token, did = World.agent w "named-agent" in
   Check.equal "the token's kind"
     (`String (Protocol.agent_kind ()))
     (Check.at (snd (decode token)) [ Protocol.kind_claim () ]);

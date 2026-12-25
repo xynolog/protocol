@@ -114,9 +114,12 @@ let v =
                          `did:web:<domain>:users:<subject>` otherwise. `email` \
                          is optional; when present, `email_verified: false` is \
                          refused. `name` and `picture` are displayed when \
-                         present. Capabilities ride a flat `roles` array: \
-                         `xynolog-service` marks a service's account, and \
-                         `xynolog-worker` grants the right to claim jobs. \
+                         present, and `name` is what the record calls the \
+                         holder, a person or an agent: one whose token has \
+                         never carried a name has none there. Capabilities \
+                         ride a flat `roles` array: `xynolog-service` marks a \
+                         service's account, and `xynolog-worker` grants the \
+                         right to claim jobs. \
                          definitions/tables/principals/roles.ml states the \
                          claims and the roles. A token whose claims do not \
                          make a `UserId` names no principal and is refused. \
@@ -169,8 +172,9 @@ let v =
                        Accepted only by `GET /api/resources/{id}` of that \
                        knowledge base's gateway, and only for the resource it \
                        names: a gateway sharing the ring but serving another \
-                       knowledge base refuses it — for `<img>`, PDF.js and \
-                       download links, which cannot send a header.";
+                       knowledge base refuses it — for `<img>`, media players, \
+                       PDF.js and download links, which are given an address \
+                       and nothing else.";
                   } );
             ];
           parameters =
@@ -186,6 +190,7 @@ let v =
                 ("InternalError", Author.file_ref Internal_error.v);
                 ("ServiceUnavailable", Author.file_ref Service_unavailable.v);
                 ("PayloadTooLarge", Author.file_ref Payload_too_large.v);
+                ("RangeNotSatisfiable", Author.file_ref Range_not_satisfiable.v);
                 ("TooManyRequests", Author.file_ref Too_many_requests.v);
                 ("AtCapacity", Author.file_ref At_capacity.v);
               ];
@@ -194,12 +199,11 @@ let v =
               ( "AddRepresentationResponse",
                 Author.ref Definitions_schemas.Add_representation_response.v );
               ("Agent", Author.ref Definitions_schemas.Agent.v);
-              ( "AgentOrganization",
-                Author.ref Definitions_schemas.Agent_organization.v );
               ("AgentPerson", Author.ref Definitions_schemas.Agent_person.v);
               ("AgentSoftware", Author.ref Definitions_schemas.Agent_software.v);
               ( "OneOrMoreAgents",
                 Author.ref Definitions_schemas.One_or_more_agents.v );
+              ("Instrument", Author.ref Definitions_schemas.Instrument.v);
               ("Annotation", Author.ref Definitions_schemas.Annotation.v);
               ( "AnnotationAddedPayload",
                 Author.ref Definitions_schemas.Annotation_added_payload.v );

@@ -34,6 +34,10 @@ let refused ?(headers = []) status kind words =
    stand-in describes as it does unless told otherwise. *)
 let highlighting () = message claude.model "highlighting"
 
+(* Every job of these cases is done on that engine. *)
+let done_with job = done_with ~engine:claude job
+let settled ?channel served job = settled ~engine:claude ?channel served job
+
 (* A yield job focused on [case_source], queued, asking as the case [asked]
    of definitions/tables/worker/prompt_cases.ml does. *)
 let yield_job kb name asked =
@@ -41,8 +45,8 @@ let yield_job kb name asked =
 
 (* The highlight of "the first program" in the short text, on
    [resource_id]. *)
-let first_program generator resource_id =
-  text_annotation generator resource_id "highlighting"
+let first_program resource_id =
+  text_annotation resource_id "highlighting"
     (annotation_id_of resource_id "highlighting"
        (str "23:40:the first program"))
     ~start:23 ~stop:40 ~prefix:"Ada Lovelace published "
@@ -131,9 +135,8 @@ let asks_once_then_each (w : W.t) =
        (Re.execp
           (Re.compile (Re.str w.anthropic.api_key))
           (String.concat "\n" (Worker_service.output served.worker))));
-  (* What it made of the answer: the two spans that are in the text, by the
+  (* What it made of the answer: the two spans that are in the text, with the
      engine that asked. *)
-  let generator = W.generator ~engine:claude w.own in
   Check.equal "what it committed"
     (`List
        [
@@ -141,11 +144,12 @@ let asks_once_then_each (w : W.t) =
            [
              ("resourceId", str resource_id);
              ("jobId", str first.id);
+             done_with first;
              ( "annotations",
                `List
                  [
-                   first_program generator resource_id;
-                   text_annotation generator resource_id "highlighting"
+                   first_program resource_id;
+                   text_annotation resource_id "highlighting"
                      (annotation_id_of resource_id "highlighting"
                         (str "354:360:London"))
                      ~start:354 ~stop:360
@@ -464,9 +468,7 @@ let linking_four_at_once (w : W.t) =
     (sorted (List.map extraction types @ List.map count types))
     (sorted (asked ()));
   let reference kind ~start ~stop ~prefix ~suffix exact =
-    text_annotation
-      (W.generator ~engine:claude w.own)
-      resource_id "linking"
+    text_annotation resource_id "linking"
       (annotation_id_of ~body:(entity kind) resource_id "linking"
          (str (Printf.sprintf "%d:%d:%s" start stop exact)))
       ~start ~stop ~prefix ~suffix ~body:(entity kind) exact
@@ -724,11 +726,9 @@ let yield_own_length (w : W.t) =
   Check.equal "what it uploaded"
     (strs [ written; partly ])
     (strs [ first.file; second.file ]);
-  Check.equal "the generator of what it uploaded"
-    (W.generator ~engine:claude w.own)
-    (match List.assoc_opt "generator" first.fields with
-    | Some generator -> Yojson.Safe.from_string generator
-    | None -> `Null);
+  Check.equal "what its upload says it was made with"
+    (`List [ W.instrument ~engine:claude whole ])
+    (`List (snd (fields_of first [ "instrument" ])));
   Check.equal "its completion"
     (generated whole first ~truncated:false)
     completion;
@@ -1069,10 +1069,7 @@ let cancelled (w : W.t) =
   (* The piece it was on is committed, and the job is settled as
      cancelled. *)
   Check.equal "what it committed"
-    (`List
-       [
-         `List [ first_program (W.generator ~engine:claude w.own) resource_id ];
-       ])
+    (`List [ `List [ first_program resource_id ] ])
     (batches served);
   Check.equal "its cancel" (cancel_of ~completed:[ "highlighting" ] job) cancel;
   said_nothing served [ "job:complete" ]

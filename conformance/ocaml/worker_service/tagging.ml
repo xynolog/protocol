@@ -40,11 +40,12 @@ let each_category (w : W.t) =
            [
              ("resourceId", str resource_id);
              ("jobId", str job.id);
+             done_with job;
              ( "annotations",
                `List
                  [
-                   text_annotation (W.generator w.own) resource_id "tagging"
-                     "htF9JvtYLflP_yBTSknGT" ~start:373 ~stop:390
+                   text_annotation resource_id "tagging" "htF9JvtYLflP_yBTSknGT"
+                     ~start:373 ~stop:390
                      ~prefix:
                        "The program was na\u{00ef}ve by later standards, and \
                         London ignored it. "

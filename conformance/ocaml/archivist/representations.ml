@@ -555,25 +555,6 @@ let named_alike w =
         "\u{42d}\u{421}\u{41a}\u{418}\u{417}" );
     ]
 
-(* The places a file may not be added at, each with the refusal of it that
-   the route of [prefix] answers. *)
-let refused_places prefix =
-  let of_working_tree name uri =
-    ( prefix ^ "-place-invalid",
-      uri,
-      [ ("refusal", refusal name [ ("uri", uri) ]) ] )
-  and hidden uri = (prefix ^ "-place-hidden", uri, [ ("uri", uri) ]) in
-  [
-    of_working_tree "storage-uri-scheme" "sketches/no-scheme.drawing";
-    of_working_tree "storage-uri-outside" "file://../outside.drawing";
-    of_working_tree "storage-uri-outside" "file://sketches/../inside.drawing";
-    of_working_tree "storage-uri-outside" "file://";
-    hidden "file://.xynolog/config.yaml";
-    hidden "file://.git/config";
-    hidden "file://sketches/.hidden/strokes.drawing";
-    hidden "file://sketches/.strokes.drawing";
-  ]
-
 let refused w =
   let id, uri, beside = sketch w "refused" in
   let other, others, _ = sketch w "anothers" in
@@ -622,10 +603,10 @@ let refused w =
   holds_http_error "an unknown media type" "representation-unsupported-media"
     [ ("type", unknown) ]
     (A.add w by id (stated ~format:unknown beside) strokes);
-  List.iter
-    (fun (name, uri, fill) ->
-      holds_http_error uri name fill (A.add w by id (stated uri) strokes))
-    (refused_places "representation");
+  holds_unnameable w (fun uri refusal ->
+      holds_http_error uri "representation-place-invalid"
+        [ ("refusal", refusal) ]
+        (A.add w by id (stated uri) strokes));
   (* An addition replaces no file: not one the record holds, by whatever URI
      its place is named, nor one of the working tree's that it does not. *)
   let untracked = "file://sketches/refused-untracked.drawing" in
@@ -779,6 +760,11 @@ let served w =
   answers "with no checksum" png picture;
   answers "the display's checksum" ~checksum:(A.sha256 picture) png picture;
   answers "the source's checksum" ~checksum:(A.sha256 strokes) drawing strokes;
+  Byte_range.holds "a range of the source" ~media_type:drawing ~bytes:strokes
+    (Part (1, 3))
+    (A.content w ~checksum:(A.sha256 strokes)
+       ~headers:[ ("range", "bytes=1-3") ]
+       id);
   List.iter
     (fun (what, checksum) ->
       holds_http_error what "content-no-checksum"
@@ -831,6 +817,25 @@ let updated w =
          held (stated ~format:png ~rel:"display" uri) next; held source strokes;
        ])
     (representations w id)
+
+(* Who joins ranges names them by a checksum, so as to join no others. *)
+let range_of_one_content w =
+  let id, uri, _ = sketch w "range-of-one-content" in
+  let range_of bytes =
+    A.content w ~checksum:(A.sha256 bytes)
+      ~headers:[ ("range", "bytes=1-3") ]
+      id
+  in
+  let served what bytes =
+    Byte_range.holds what ~media_type:png ~bytes (Part (1, 3)) (range_of bytes)
+  in
+  served "a range of its content" picture;
+  let next = picture ^ ", drawn again" in
+  drawn_again w (A.person w "editor") id uri next;
+  holds_http_error "a range of the content it had" "content-no-checksum"
+    [ ("id", id); ("checksum", A.sha256 picture) ]
+    (range_of picture);
+  served "a range of its new content" next
 
 let updated_by_another_spelling w =
   let id, uri, _ = sketch w "updated-by-another-spelling" in
@@ -1098,10 +1103,16 @@ let refused_whole w =
       (("format", png) :: fields "Refused whole" shown)
       picture
   in
-  List.iter
-    (fun (name, uri, fill) ->
-      holds_http_error uri name fill (upload [ good; (stated uri, strokes) ]))
-    (refused_places "upload");
+  holds_unnameable w (fun uri refusal ->
+      let refuses what =
+        holds_http_error
+          (what ^ " at " ^ uri)
+          "upload-place-invalid"
+          [ ("refusal", refusal) ]
+      in
+      refuses "a further file" (upload [ good; (stated uri, strokes) ]);
+      (* Before a further file is, for its place. *)
+      refuses "a display" (upload ~shown:uri [ good; (stated taken, "others") ]));
   List.iter
     (fun uri ->
       naming
@@ -1109,21 +1120,6 @@ let refused_whole w =
         "a file that cannot be stored" uri
         (upload ~shown:not_replaced [ good; (stated uri, "others") ]))
     unstorable;
-  List.iter
-    (fun (rule, uri) ->
-      holds_http_error "a display with no place" "upload-refused"
-        [ ("refusal", refusal rule [ ("uri", uri) ]) ]
-        (A.upload w
-           ~further:[ good; (stated taken, "others") ]
-           (ada w)
-           (("format", png) :: fields "Nowhere" uri)
-           picture))
-    [
-      ("storage-uri-scheme", "sketches/no-scheme.png");
-      ("storage-uri-outside", "file://../outside.png");
-      ("storage-uri-outside", "file://sketches/../inside.png");
-      ("storage-uri-outside", "file://");
-    ];
   (* The display's place is a directory, which no file replaces: found only
      once the good file is stored. *)
   naming
@@ -1138,7 +1134,7 @@ let refused_whole w =
      files are taken out again, and not the one that was there before. *)
   holds_http_error "a resource that is refused" "upload-refused"
     [ ("refusal", refusal ~channel:"yield:create" "uncited-worker" []) ]
-    (A.upload w ~roles:(A.worker_roles ())
+    (A.upload w ~roles:(Protocol.worker_roles ())
        ~further:[ good; (stated untracked, "somebody's own file") ]
        (ada w)
        (("format", png)
@@ -1301,7 +1297,7 @@ let by_two_names w name =
 (* An upload whose resource the record refuses, once every file is stored. *)
 let refused_by_the_record w further =
   let directory = Filename.dirname (fst (List.hd further)) in
-  A.upload w ~roles:(A.worker_roles ())
+  A.upload w ~roles:(Protocol.worker_roles ())
     ~further:(List.map (fun (uri, bytes) -> (stated uri, bytes)) further)
     (ada w)
     (("format", png)
@@ -1789,6 +1785,10 @@ let tests implementations =
         "keeps its bytes when the display is given new content, and is no new \
          content of the resource's"
         updated;
+      case
+        "that is the display, once given new content, is no longer named by \
+         the checksum of the old, for a range either"
+        range_of_one_content;
       case
         "that is the display is given new content at its place, however the \
          command's URI spells it"

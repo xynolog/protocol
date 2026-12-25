@@ -5,15 +5,31 @@ let v =
   Author.case Places.Worker "fail-will-retry"
     {
       about =
-        "a failure carries its error, its class and its checkpoint, and says \
-         it will be retried while the record's budget has room and the failure \
-         is not deterministic";
+        "a failure carries its error, its class, its checkpoint and what the \
+         worker says it used, and says it will be retried while the record's \
+         budget has room and the failure is not deterministic";
       source = "contract/WORKER-CONTRACT.md § The lifecycle";
       planes = None;
       tier = None;
       telemetry = None;
       steps =
         [
+          Let
+            {
+              let_ =
+                [
+                  ( "used",
+                    `List
+                      [
+                        `Assoc
+                          [
+                            ("name", `String "gemma3:27b");
+                            ("provider", `String "ollama");
+                            ("settings", `Assoc [ ("temperature", `Int 0) ]);
+                          ];
+                      ] );
+                ];
+            };
           Let
             {
               let_ =
@@ -189,6 +205,7 @@ let v =
               with_ =
                 Some
                   [
+                    ("instrument", `Assoc [ ("$var", `String "used") ]);
                     ("error", `String "the model timed out");
                     ("failureClass", `String "transient");
                     ("completedUnits", `List [ `String "Person" ]);
@@ -211,6 +228,7 @@ let v =
                        ( "payload",
                          `Assoc
                            [
+                             ("instrument", `Assoc [ ("$var", `String "used") ]);
                              ("resourceId", `Assoc [ ("$var", `String "r1") ]);
                              ("jobId", `String "job-1");
                              ("jobType", `String "mark");

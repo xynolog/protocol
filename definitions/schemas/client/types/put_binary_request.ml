@@ -61,10 +61,10 @@ let v =
                () );
            ( "originatedFrom",
              Author.schema ~ref_:(Author.ref Resource_origin.v) () );
-           ( "generator",
+           ( "instrument",
              Author.schema
                ~ref_:
-                 (Author.ref_at Yield_create_command.v "/properties/generator")
+                 (Author.ref_at Yield_create_command.v "/properties/instrument")
                () );
            ("jobId", Author.schema ~ref_:(Author.ref Job_id.v) ());
            ( "isDraft",

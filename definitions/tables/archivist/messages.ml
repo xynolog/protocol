@@ -10,54 +10,48 @@ let unattributed =
 let not_multipart = "The body is not multipart/form-data"
 let unsupported_media = "Unsupported media type: {type}"
 
-(* The refusals of a place for a file added to a resource, by the route that
-   adds one and by the upload that brings one with a new resource. *)
-let place_refusals prefix route of_ =
+(* The operations whose command names a file of the working tree. *)
+let naming_a_file =
   [
-    {
-      name = prefix ^ "-place-invalid";
-      method_ = Post;
-      route;
-      status = 400;
-      code = None;
-      situation =
-        of_
-        ^ " `storageUri` that names no place in the working tree: `{refusal}` \
-           is the refusal's message, as `refusals` states it for \
-           `storage-uri-scheme` or `storage-uri-outside`.";
-      error = "{refusal}";
-    };
-    {
-      name = prefix ^ "-place-hidden";
-      method_ = Post;
-      route;
-      status = 400;
-      code = None;
-      situation =
-        of_
-        ^ " `storageUri` with a part that begins `.` and is neither `.` nor \
-           `..`, as the event log's and git's own files have: `{uri}` is the \
-           URI.";
-      error =
-        "Invalid storage URI (must not name a hidden file or directory): {uri}";
-    };
-    {
-      name = prefix ^ "-place-taken";
-      method_ = Post;
-      route;
-      status = 409;
-      code = None;
-      situation =
-        of_
-        ^ " `storageUri` where another file is, by whatever name of the place: \
-           the storage-uri index has an entry for it; the working tree has \
-           something there that is not a file of these bytes, or a file or a \
-           link to nothing where one of its directories would be; or another \
-           file of the same upload is to be there, inside it or around it. \
-           `{uri}` is the URI.";
-      error = "Another file is at this storage URI: {uri}";
-    };
+    "yield:create"; "yield:clone-persist"; "yield:update"; "yield:clone-create";
   ]
+
+(* The refusal of a place no upload may name, for the file [whose] says. *)
+let place_invalid prefix route whose =
+  {
+    name = prefix ^ "-place-invalid";
+    method_ = Post;
+    route;
+    status = 400;
+    code = None;
+    situation =
+      whose
+      ^ " `storageUri` that names no place an upload may: `{refusal}` is the \
+         refusal's message, as `refusals` states it for `storage-uri-scheme`, \
+         `storage-uri-outside` or `storage-uri-hidden`.";
+    error = "{refusal}";
+  }
+
+(* The refusal of a place another file has, for a file added to a resource, by
+   the route that adds one and by the upload that brings one with a new
+   resource. *)
+let place_taken prefix route whose =
+  {
+    name = prefix ^ "-place-taken";
+    method_ = Post;
+    route;
+    status = 409;
+    code = None;
+    situation =
+      whose
+      ^ " `storageUri` where another file is, by whatever name of the place: \
+         the storage-uri index has an entry for it; the working tree has \
+         something there that is not a file of these bytes, or a file or a \
+         link to nothing where one of its directories would be; or another \
+         file of the same upload is to be there, inside it or around it. \
+         `{uri}` is the URI.";
+    error = "Another file is at this storage URI: {uri}";
+  }
 
 let v =
   Author.table "archivist" "messages" ~stamp
@@ -201,59 +195,22 @@ let v =
                (generatedFrom.resourceId)";
           };
           {
-            name = "multi-agent-create";
-            operations = [ "yield:create" ];
-            code = None;
-            situation = "A `yield:create` whose `generator` is a list.";
-            message =
-              "yield:create refused: a multi-agent generator is not supported; \
-               derivation binds one generator to the executor";
-          };
-          {
-            name = "generator-not-executor";
-            operations = [ "yield:create"; "mark:commit" ];
-            code = None;
-            situation =
-              "A supplied generator that is not the command's sender: \
-               `{generator}` is the generator's `@id`, and `{executor}` the \
-               sender.";
-            message =
-              "{channel} refused: generator {generator} is not the executor \
-               {executor}";
-          };
-          {
-            name = "executor-not-software";
-            operations = [ "yield:create"; "mark:commit" ];
-            code = None;
-            situation =
-              "A supplied generator from a sender that is not software: \
-               `{executor}` is the sender.";
-            message =
-              "{channel} refused: a generator was supplied, but the executor \
-               {executor} is not software";
-          };
-          {
-            name = "annotation-with-creator";
+            name = "annotation-with-provenance";
             operations = [ "mark:commit" ];
             code = None;
             situation =
-              "An annotation that arrives with a `creator`: `{annotationId}` \
-               is its `id`.";
+              "An annotation that arrives with a member the knowledge base \
+               sets: `{member}` is the first it has of "
+              ^ String.concat ", "
+                  (List.map
+                     (fun member -> "`" ^ member ^ "`")
+                     Definitions_schemas.Annotation.set_by_the_knowledge_base)
+              ^ ", in that order, and `{annotationId}` is its `id`. What it \
+                 was made with is said beside it, in the command's own \
+                 `instrument`.";
             message =
-              "{channel} refused: `creator` on annotation {annotationId} is \
-               derived by the knowledge base, never sent";
-          };
-          {
-            name = "multi-agent-annotation";
-            operations = [ "mark:commit" ];
-            code = None;
-            situation =
-              "An annotation whose `generator` is a list: `{annotationId}` is \
-               its `id`.";
-            message =
-              "{channel} refused: annotation {annotationId} carries a \
-               multi-agent generator; derivation binds one generator to the \
-               executor";
+              "{channel} refused: `{member}` on annotation {annotationId} is \
+               set by the knowledge base, never sent on an annotation";
           };
           {
             name = "not-annotatable";
@@ -275,13 +232,7 @@ let v =
           };
           {
             name = "storage-uri-scheme";
-            operations =
-              [
-                "yield:create";
-                "yield:clone-persist";
-                "yield:update";
-                "yield:clone-create";
-              ];
+            operations = naming_a_file;
             code = None;
             situation =
               "A storage URI that does not begin `file://`: `{uri}` is the URI.";
@@ -289,30 +240,32 @@ let v =
           };
           {
             name = "storage-uri-outside";
-            operations =
-              [
-                "yield:create";
-                "yield:clone-persist";
-                "yield:update";
-                "yield:clone-create";
-              ];
+            operations = naming_a_file;
             code = None;
             situation =
-              "A storage URI that names the working tree's root, or has a `..` \
-               part: `{uri}` is the URI.";
+              "A storage URI that begins `file://` and either names the \
+               working tree's root or has a `..` part: `{uri}` is the URI.";
             message =
               "Invalid storage URI (must name a file inside the working tree): \
                {uri}";
           };
           {
+            name = "storage-uri-hidden";
+            operations = naming_a_file;
+            code = None;
+            situation =
+              "A storage URI that is neither `storage-uri-scheme`'s nor \
+               `storage-uri-outside`'s and has a part that begins `.`, what \
+               prints nothing passed over, and is not `.` alone: the event \
+               log, the project file and git's own files are in such places. \
+               `{uri}` is the URI.";
+            message =
+              "Invalid storage URI (must not name a hidden file or directory): \
+               {uri}";
+          };
+          {
             name = "checksum-mismatch";
-            operations =
-              [
-                "yield:create";
-                "yield:clone-persist";
-                "yield:update";
-                "yield:clone-create";
-              ];
+            operations = naming_a_file;
             code = None;
             situation =
               "Content registered whose file is not the checksum expected: \
@@ -514,6 +467,19 @@ let v =
                checksum {checksum}";
           };
           {
+            name = "content-range-not-satisfiable";
+            method_ = Get;
+            route = "/resources/{id}/content";
+            status = 416;
+            code = None;
+            situation =
+              "A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § \
+               A range of a resource's bytes: `{length}` is how many bytes the \
+               representation holds.";
+            error =
+              "Range not satisfiable: the representation holds {length} bytes";
+          };
+          {
             name = "jsonld-not-found";
             method_ = Get;
             route = "/resources/{id}/jsonld";
@@ -632,13 +598,11 @@ let v =
             status = 500;
             code = None;
             situation =
-              "A display whose `storageUri` names no place in the working \
-               tree, bytes that could not be stored, the display's or a \
-               further file's, or a record that is refused: `{refusal}` says \
-               why. For a file that could not be stored it has the file's \
-               `storageUri`, and for a refused resource it is as `refusals` \
-               states it for `yield:create`, or `yield:clone-create` with a \
-               clone token.";
+              "Bytes that could not be stored, the display's or a further \
+               file's, or a record that is refused: `{refusal}` says why. For \
+               a file that could not be stored it has the file's `storageUri`, \
+               and for a refused resource it is as `refusals` states it for \
+               `yield:create`, or `yield:clone-create` with a clone token.";
             error = "{refusal}";
           };
           {
@@ -691,9 +655,12 @@ let v =
                could not be stored.";
             error = "{refusal}";
           };
-        ]
-        @ place_refusals "upload" "/resources" "A `representation` part's"
-        @ place_refusals "representation" added "A";
+          place_invalid "upload" "/resources"
+            "The display's, or a `representation` part's,";
+          place_taken "upload" "/resources" "A `representation` part's";
+          place_invalid "representation" added "A";
+          place_taken "representation" added "A";
+        ];
       logged =
         [
           {

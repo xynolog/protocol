@@ -7,13 +7,30 @@ let v =
       about =
         "a held job commits a batch, citing itself, and the commit is \
          established when the record acknowledges it and not before; the job's \
-         completion says its commits were acknowledged";
+         completion says its commits were acknowledged; and what the worker \
+         says it used is sent with the start, the batch and the completion";
       source = "contract/WORKER-CONTRACT.md § Committing annotations";
       planes = None;
       tier = None;
       telemetry = None;
       steps =
         [
+          Let
+            {
+              let_ =
+                [
+                  ( "used",
+                    `List
+                      [
+                        `Assoc
+                          [
+                            ("name", `String "gemma3:27b");
+                            ("provider", `String "ollama");
+                            ("settings", `Assoc [ ("temperature", `Int 0) ]);
+                          ];
+                      ] );
+                ];
+            };
           Let
             {
               let_ =
@@ -250,7 +267,8 @@ let v =
           Driver
             {
               driver = "start";
-              with_ = None;
+              with_ =
+                Some [ ("instrument", `Assoc [ ("$var", `String "used") ]) ];
               returns = None;
               fails = None;
               as_ = None;
@@ -269,6 +287,7 @@ let v =
                        ( "payload",
                          `Assoc
                            [
+                             ("instrument", `Assoc [ ("$var", `String "used") ]);
                              ("resourceId", `Assoc [ ("$var", `String "r1") ]);
                              ("jobId", `String "job-1");
                              ("jobType", `String "mark");
@@ -289,6 +308,7 @@ let v =
               with_ =
                 Some
                   [
+                    ("instrument", `Assoc [ ("$var", `String "used") ]);
                     ("resourceId", `Assoc [ ("$var", `String "r1") ]);
                     ( "annotations",
                       `List
@@ -315,6 +335,7 @@ let v =
                        ( "payload",
                          `Assoc
                            [
+                             ("instrument", `Assoc [ ("$var", `String "used") ]);
                              ("resourceId", `Assoc [ ("$var", `String "r1") ]);
                              ( "annotations",
                                `List
@@ -370,6 +391,7 @@ let v =
               with_ =
                 Some
                   [
+                    ("instrument", `Assoc [ ("$var", `String "used") ]);
                     ( "result",
                       `Assoc [ ("found", `Int 2); ("persisted", `Int 2) ] );
                   ];
@@ -391,6 +413,7 @@ let v =
                        ( "payload",
                          `Assoc
                            [
+                             ("instrument", `Assoc [ ("$var", `String "used") ]);
                              ("resourceId", `Assoc [ ("$var", `String "r1") ]);
                              ("jobId", `String "job-1");
                              ("jobType", `String "mark");

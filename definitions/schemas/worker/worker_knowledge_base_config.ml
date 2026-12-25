@@ -44,8 +44,8 @@ let v =
                        ~description:
                          "The client the issuer holds the public half of the \
                           worker's key on: the worker's account at this \
-                          knowledge base. It is also what the worker says it \
-                          is called there (`principal:profile`)."
+                          knowledge base. What the worker is called there is \
+                          the `name` the issuer puts in that account's token."
                        ~type_:[ String ] ~min_length:1 () );
                  ]
                ~required:[ "issuer"; "clientId" ]

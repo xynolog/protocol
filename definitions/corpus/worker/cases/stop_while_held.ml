@@ -6,14 +6,30 @@ let v =
     {
       about =
         "a worker that stops while it holds a job fails the job first, stating \
-         no class, and says whether it will be retried from the record's \
-         budget";
+         no class and nothing it was done with, whatever the start said, and \
+         says whether it will be retried from the record's budget";
       source = "contract/WORKER-CONTRACT.md § The lifecycle";
       planes = None;
       tier = None;
       telemetry = None;
       steps =
         [
+          Let
+            {
+              let_ =
+                [
+                  ( "used",
+                    `List
+                      [
+                        `Assoc
+                          [
+                            ("name", `String "gemma3:27b");
+                            ("provider", `String "ollama");
+                            ("settings", `Assoc [ ("temperature", `Int 0) ]);
+                          ];
+                      ] );
+                ];
+            };
           Let
             {
               let_ =
@@ -186,7 +202,8 @@ let v =
           Driver
             {
               driver = "start";
-              with_ = None;
+              with_ =
+                Some [ ("instrument", `Assoc [ ("$var", `String "used") ]) ];
               returns = None;
               fails = None;
               as_ = None;
@@ -209,6 +226,7 @@ let v =
                              ("jobId", `String "job-1");
                              ("jobType", `String "mark");
                              ("attempt", `Int 1);
+                             ("instrument", `Assoc [ ("$var", `String "used") ]);
                            ] );
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                      ]);

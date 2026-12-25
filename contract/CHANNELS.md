@@ -19,7 +19,7 @@ Three more facts are declared beside the class:
 
 - **Recorded.** Whether the channel is an event of the record, appended to the event log.
 - **Effect.** For a request or a command: whether emitting it **writes** to the knowledge base or only **reads** from it.
-- **May emit.** Who may emit the channel through `POST /bus/emit`: any principal, a principal holding one role, or nobody. An operation's reply needs the role the registry names for replies, and an in-process channel is emitted by nobody. See [RBAC.md](RBAC.md#who-may-emit-a-channel).
+- **May emit.** Who may emit the channel through `POST /bus/emit`: any principal, a principal holding one role, or nobody. An operation's reply needs the role the registry names for replies, unless another role answers the operation, and an in-process channel is emitted by nobody. See [RBAC.md](RBAC.md#who-may-emit-a-channel).
 
 ## Events of the record
 
@@ -56,7 +56,7 @@ These are appended to the event log. Everything else on this page is transient.
 
 ## Commands
 
-Directives with no reply, each owned by one handler: `job:start`, `job:assign`, `job:checkpoint`, `job:cancel`, `mark:update-body` and `principal:profile`.
+Directives with no reply, each owned by one handler: `job:start`, `job:assign`, `job:checkpoint`, `job:cancel`, `mark:update-body` and `principal:profile`. The gateway publishes `principal:profile` itself, from the name in a writer's token, and nobody else may emit it.
 
 ## Operations
 

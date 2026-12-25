@@ -146,10 +146,7 @@ let role_holders (w : World.t) prefix =
         ~claims:[ ("roles", `List [ `String (Protocol.service_role ()) ]) ]
         (unique (prefix ^ "-service-")) );
     ( "an agent holding the worker role",
-      fst
-        (World.agent w
-           ~roles:[ Protocol.service_role (); Protocol.worker_role () ]
-           (unique (prefix ^ "-worker-"))) );
+      fst (World.worker w (unique (prefix ^ "-worker-"))) );
   ]
 
 let unlimited_streams (w : World.t) =
