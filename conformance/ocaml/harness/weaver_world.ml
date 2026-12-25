@@ -275,12 +275,19 @@ let clean t =
     failwith "the graph is cleaned only while no Weaver runs: stop it first";
   Graph_reader.clean t.graph
 
-(* Take one annotation out of the graph, as one lost behind a Weaver's back
-   is. Only while no Weaver runs. *)
-let lose t annotation_id =
+(* Take one annotation, or one conversation, out of the graph, as one lost
+   behind a Weaver's back is. Only while no Weaver runs. *)
+let losing t =
   if t.weaver <> None then
-    failwith "an annotation is lost only while no Weaver runs: stop it first";
+    failwith "the graph loses nothing while a Weaver runs: stop it first"
+
+let lose t annotation_id =
+  losing t;
   Graph_reader.lose t.graph annotation_id
+
+let lose_conversation t id =
+  losing t;
+  Graph_reader.lose_conversation t.graph id
 
 (* ── The world ──────────────────────────────────────────────────────── *)
 

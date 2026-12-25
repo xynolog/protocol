@@ -374,6 +374,46 @@ let blank (w : W.t) =
     (W.settled w ~nth:2 had);
   none "the points once emptied" (resources w had)
 
+let said_in_a_conversation (w : W.t) =
+  let ada = W.person w "ada" in
+  let id = Fresh.uuid () in
+  let say ?prior turn text =
+    once_applied w (fun () ->
+        Conversing.said w.kb ~did:ada.did id turn
+          (Conversing.message ?prior ~format:plain ("Turn " ^ turn))
+          text)
+  in
+  let indexed_as resource text =
+    Check.equal "the decision"
+      (decision resource (W.sha256 text) "indexed")
+      (W.settled w resource);
+    ignore (only_point "the points" w resource text [] : Yojson.Safe.t list)
+  in
+  let question = "Which channel runs dry at low water?" in
+  let asked = say "q" question in
+  indexed_as asked question;
+  let before = W.events_processed (W.health w) in
+  (* A run's events, and a name, are recorded and are nothing to the index:
+     the next message is the one event more that is applied. *)
+  Conversing.started ada ~answers:"q" id "r";
+  ignore
+    (W.ask w "mark:name-conversation"
+       [ ("conversationId", str id); ("name", str "Of channels") ]
+      : Yojson.Safe.t);
+  let answer = "The eastern one, for an hour either side." in
+  let answered = say ~prior:"q" "a" answer in
+  indexed_as answered answer;
+  let health = W.health w in
+  Check.equal "how many events were applied"
+    (count (before + 1))
+    (count (W.events_processed health));
+  Check.matching "how it follows the record"
+    [ ("stopped", count 0); ("refused", count 0) ]
+    (Check.at health [ "following" ]);
+  ignore
+    (only_point "the first message's points" w asked question []
+      : Yojson.Safe.t list)
+
 let skips_logged (w : W.t) =
   let image = "No picture, though it is recorded as one." in
   let blank = "\t\n \n" in
@@ -542,6 +582,10 @@ let tests implementations =
         "skips a text of nothing but white space, for `empty`; and a resource \
          that had points loses them when it is updated to such a text"
         blank;
+      Case.case
+        "indexes a message of a conversation as it does any resource, and \
+         takes nothing from the conversation's own stream"
+        said_in_a_conversation;
       Case.case
         "logs every skip as a warning, with the resource, the reason, the \
          media type and the checksum"

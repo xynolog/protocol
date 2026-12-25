@@ -3,6 +3,7 @@ open Xynolog_protocol.Tables.Follower_follow_cases
 
 (* A principal's log, whose name has a DID in it. *)
 let ada = "principals/did:web:example.org:users:ada%40example.org"
+let conversation = "conversations/c-1"
 
 let v =
   Author.table "follower" "follow-cases" ~stamp
@@ -407,6 +408,7 @@ let v =
                 ("resources/res-1", [ "yield:created" ]);
                 ("vocabulary", [ "frame:entity-type-added" ]);
                 (ada, [ "principal:profiled" ]);
+                (conversation, [ "yield:turn-added" ]);
               ];
             fold =
               {
@@ -417,6 +419,7 @@ let v =
                     "mark:removed";
                     "frame:entity-type-added";
                     "principal:profiled";
+                    "yield:turn-added";
                   ];
                 refuses = [];
                 fails = [];
@@ -435,6 +438,11 @@ let v =
                 Deliver { deliver = { log = "vocabulary"; sequence = 2 } };
                 Record { record = { log = ada; type_ = "principal:profiled" } };
                 Deliver { deliver = { log = ada; sequence = 2 } };
+                Record
+                  {
+                    record = { log = conversation; type_ = "yield:turn-added" };
+                  };
+                Deliver { deliver = { log = conversation; sequence = 2 } };
               ];
             taken = [];
             cursors_after = [ ("resources/res-1", 1) ];
@@ -450,6 +458,7 @@ let v =
                 ("resources/res-1", [ "yield:created" ]);
                 ("vocabulary", [ "frame:entity-type-added" ]);
                 (ada, [ "principal:profiled" ]);
+                (conversation, [ "yield:turn-added" ]);
               ];
             fold =
               {
@@ -460,12 +469,19 @@ let v =
                     "mark:removed";
                     "frame:entity-type-added";
                     "principal:profiled";
+                    "yield:turn-added";
                   ];
                 refuses = [];
                 fails = [];
               };
-            follows = [ Resource; Vocabulary; Principal ];
-            cursors = [ ("resources/res-1", 1); ("vocabulary", 1); (ada, 1) ];
+            follows = [ Resource; Vocabulary; Principal; Conversation ];
+            cursors =
+              [
+                ("resources/res-1", 1);
+                ("vocabulary", 1);
+                (ada, 1);
+                (conversation, 1);
+              ];
             with_no_cursor = From_the_first;
             steps =
               [
@@ -484,6 +500,19 @@ let v =
                 Record { record = { log = ada; type_ = "principal:profiled" } };
                 Record { record = { log = ada; type_ = "principal:profiled" } };
                 Deliver { deliver = { log = ada; sequence = 3 } };
+                Record
+                  {
+                    record =
+                      {
+                        log = conversation;
+                        type_ = "conversation:tools-called";
+                      };
+                  };
+                Record
+                  {
+                    record = { log = conversation; type_ = "yield:turn-added" };
+                  };
+                Deliver { deliver = { log = conversation; sequence = 3 } };
               ];
             taken =
               [
@@ -497,9 +526,19 @@ let v =
                     { sequence = 2; how = Applied };
                     { sequence = 3; how = Applied };
                   ] );
+                ( conversation,
+                  [
+                    { sequence = 2; how = Nothing };
+                    { sequence = 3; how = Applied };
+                  ] );
               ];
             cursors_after =
-              [ ("resources/res-1", 1); ("vocabulary", 3); (ada, 3) ];
+              [
+                ("resources/res-1", 1);
+                ("vocabulary", 3);
+                (ada, 3);
+                (conversation, 3);
+              ];
             stopped = [];
             started_own_way = [];
           };

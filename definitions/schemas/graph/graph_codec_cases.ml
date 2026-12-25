@@ -449,6 +449,10 @@ let v =
                                               ( "storageUri",
                                                 Author.schema ~type_:[ String ]
                                                   ~min_length:1 () );
+                                              ( "madeAs",
+                                                Author.schema
+                                                  ~ref_:(Author.ref Made_as.v)
+                                                  () );
                                             ]
                                           ~required:
                                             [
@@ -579,6 +583,12 @@ let v =
                                                     (Author.local
                                                        "/properties/cases/items/properties/resourceStored/oneOf/0/properties/properties/properties/storageUri")
                                                   () );
+                                              ( "madeAs",
+                                                Author.schema
+                                                  ~ref_:
+                                                    (Author.local
+                                                       "/properties/cases/items/properties/resourceStored/oneOf/0/properties/properties/properties/madeAs")
+                                                  () );
                                               ( "creator",
                                                 Author.schema
                                                   ~description:
@@ -621,6 +631,92 @@ let v =
                                   ();
                               ]
                             () );
+                        ( "conversationStored",
+                          Author.schema
+                            ~description:
+                              "A conversation as its first turn begins it, and \
+                               the properties of its row."
+                            ~type_:[ Object ]
+                            ~properties:
+                              [
+                                ( "conversationId",
+                                  Author.schema
+                                    ~ref_:(Author.ref Conversation_id.v)
+                                    () );
+                                ( "began",
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref_at Conversation_summary.v
+                                         "/properties/began")
+                                    () );
+                                ( "properties",
+                                  Author.schema ~type_:[ Object ]
+                                    ~properties:
+                                      [
+                                        ( "id",
+                                          Author.schema
+                                            ~ref_:(Author.ref Conversation_id.v)
+                                            () );
+                                        ( "created",
+                                          Author.schema
+                                            ~ref_:
+                                              (Author.ref_at
+                                                 Conversation_summary.v
+                                                 "/properties/began")
+                                            () );
+                                      ]
+                                    ~required:[ "id"; "created" ]
+                                    ~additional_properties:
+                                      (Boolean_schema false) () );
+                              ]
+                            ~required:
+                              [ "conversationId"; "began"; "properties" ]
+                            ~additional_properties:(Boolean_schema false) () );
+                        ( "turnStored",
+                          Author.schema
+                            ~description:
+                              "A turn of a conversation, and the properties of \
+                               its row."
+                            ~type_:[ Object ]
+                            ~properties:
+                              [
+                                ( "conversationId",
+                                  Author.schema
+                                    ~ref_:(Author.ref Conversation_id.v)
+                                    () );
+                                ( "turnId",
+                                  Author.schema ~ref_:(Author.ref Turn_id.v) ()
+                                );
+                                ( "properties",
+                                  Author.schema ~type_:[ Object ]
+                                    ~properties:
+                                      [
+                                        ( "id",
+                                          Author.schema
+                                            ~description:
+                                              "The conversation's id and the \
+                                               turn's, joined by `/`, which \
+                                               neither can hold: a turn's id \
+                                               is its own in its conversation \
+                                               alone."
+                                            ~type_:[ String ] ~min_length:3 ()
+                                        );
+                                        ( "conversationId",
+                                          Author.schema
+                                            ~ref_:(Author.ref Conversation_id.v)
+                                            () );
+                                        ( "turnId",
+                                          Author.schema
+                                            ~ref_:(Author.ref Turn_id.v) () );
+                                      ]
+                                    ~required:
+                                      [ "id"; "conversationId"; "turnId" ]
+                                    ~additional_properties:
+                                      (Boolean_schema false) () );
+                              ]
+                            ~required:
+                              [ "conversationId"; "turnId"; "properties" ]
+                            ~additional_properties:(Boolean_schema false) () );
                       ]
                     ~required:[ "why" ]
                     ~additional_properties:(Boolean_schema false)

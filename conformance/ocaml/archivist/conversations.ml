@@ -8,41 +8,15 @@
 open Xynolog_conformance
 open Support
 open Case
+open Conversing
 module Cases = Xynolog_protocol.Tables.Archivist_conversation_file_cases
 
 (* A new conversation's id. *)
 let fresh () = Fresh.uuid ()
 let ada w = World.person_did w.A.world "ada"
-let optional name = Option.fold ~none:[] ~some:(fun value -> [ (name, value) ])
-
-(* The fields of a message named [name]. *)
-let message ?prior ?run ?instrument ?(format = "text/markdown") name =
-  [ ("name", name); ("format", format) ]
-  @ optional "priorTurnId" prior
-  @ optional "runId" run
-  @ match instrument with Some said -> [ form_with said ] | None -> []
-
-(* A message sent as [did]'s that must be recorded: its resource's id. *)
-let said w ?(did = ada w) id turn fields content =
-  A.recorded_id (A.say w ~principal:did id turn fields content)
-
-let given w ?(did = ada w) made_as text =
-  A.recorded_id (A.give w ~principal:did made_as text)
-
+let said w ?(did = ada w) = Conversing.said w ~did
+let given w ?(did = ada w) = Conversing.given w ~did
 let instructions = "Answer from the knowledge base alone.\n"
-
-(* A command's payload about the conversation [id]. *)
-let of_conversation id members = `Assoc (("conversationId", str id) :: members)
-let ids members = List.map (fun (name, id) -> (name, str id)) members
-
-let start ?(given = []) ?(from = "q") ?calls_from ?(answers = "q") id run =
-  of_conversation id
-    (ids
-       ([
-          ("runId", run); ("answersTurnId", answers); ("shownFromTurnId", from);
-        ]
-       @ optional "callsShownFromTurnId" calls_from)
-    @ [ ("givenResourceIds", strs given) ])
 
 let call ?(tool = "browse_resource") ?(arguments = []) id =
   `Assoc

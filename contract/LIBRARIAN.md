@@ -164,7 +164,8 @@ views say of a resource, and the people a reply names, from the Archivist on
 the bus, each read bounded by what it asks (`browse:resource-requested` for a
 resource's description and the sequence number of its last event,
 `browse:annotation-requested` for one annotation, `browse:profiles-requested`
-for the people a reply names); a resource's bytes from the Archivist's own
+for the people a reply names, `browse:conversations-requested` for what the
+conversations a reply names are called); a resource's bytes from the Archivist's own
 `GET /resources/{id}/content`, as its service account; and a resource's
 anchored text from the gateway's `GET /resources/{id}/anchored-text`.
 
@@ -203,9 +204,9 @@ anchored text from the gateway's `GET /resources/{id}/anchored-text`.
   (`signal-malformed`).
   *Held by `librarian/answers/tests/answers/librarian.rs` and `librarian/answers/tests/answers/messages.rs`.*
 - **Its stream names the requests it answers, the signals it follows and
-  the replies of the three reads it asks the Archivist, and no other.** It
-  asks the bus only `browse:resource-requested`, `browse:annotation-requested`
-  and `browse:profiles-requested`; what else it needs of another service it
+  the replies of the four reads it asks the Archivist, and no other.** It
+  asks the bus only `browse:resource-requested`, `browse:annotation-requested`,
+  `browse:profiles-requested` and `browse:conversations-requested`; what else it needs of another service it
   reads over HTTP, or from a store.
   *Held by `librarian/answers/tests/answers/librarian.rs`.*
 - **It records nothing, and puts no node and no edge in the graph, no point
@@ -466,7 +467,10 @@ search as what each store answers and the page that follows, and is the rule.
   *Held by `librarian/answers/tests/answers/search_cases.rs`, `librarian/answers/tests/answers/text_search.rs` and `librarian/answers/tests/answers/resource_text.rs`, by `librarian/answers/tests/answers/messages.rs`, for the line, and by `librarian/search`, for a text shorter than 200 code points and for a PDF.*
 - **The reply carries the page's resources, `total`, the `offset` and the
   `limit` the search was made with, and `matchKind`,** and its principals
-  are named ([Names](#names)).
+  are named ([Names](#names)). A resource made for a conversation is found as
+  any other is, and its description says what it was made as (`madeAs`), from
+  the graph and from its view alike, so that a reader tells a message from a
+  document.
   *Held by `librarian/answers/tests/answers/text_search.rs` and `librarian/search`.*
 
 ## The knowledge graph
@@ -498,6 +502,10 @@ failure, and is the rule.
   ([WEAVER.md](WEAVER.md#what-the-graph-holds)), with its motivation as its
   label and the entity types its tagging bodies state.
   *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`.*
+- **What cites a resource is the annotations elsewhere that link to it, and no
+  conversation.** A gather of a resource is the same whether or not a
+  conversation refers to it, and one of a message does not reach the message
+  before it. *Held by `librarian/gather`.*
 - **A thing is a node once,** and keeps the name it was first given. Each
   connection has its edge all the same.
   *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`.*
@@ -855,16 +863,19 @@ any other word, the empty text among them.
 - **The resource's view is read first, and a resource with no view fails
   the request.** A resource nobody made is no resource nothing refers to.
   *Held by `librarian/answers/tests/answers/referenced_by.rs` and `librarian/search`.*
-- **The graph database is asked for the annotations that refer to the
-  resource,** of that motivation where one is named, and all of them where
-  none is named. What is asked for is logged, for whoever reads the log
+- **The graph database is asked for what refers to the resource from
+  elsewhere:** the annotations of that motivation where one is named, and,
+  where none is, every annotation that links to it and every conversation it
+  is a message of or a text given in. A conversation has no motivation, so a
+  request that names one is answered with annotations alone. What is asked for is logged, for whoever reads the log
   closely (`citations-sought`). A graph that fails fails the request.
-  *Held by `librarian/answers/tests/answers/referenced_by.rs`, by `librarian/answers/tests/answers/messages.rs`, for the line, and by `librarian/search`, for the annotations and the motivation, and `gateway/emit`, for a word that is no motivation.*
+  *Held by `librarian/answers/tests/answers/referenced_by.rs`, by `librarian/answers/tests/answers/messages.rs`, for the line, and by `librarian/search`, for the annotations, the conversations and the motivation, and `gateway/emit`, for a word that is no motivation.*
 - **The page is the `limit` of them, 50 where none is given, that follow the
-  first `offset`, 0 where none is given, in the graph's order:** newest
-  first, and by id where two were made at one moment
+  first `offset`, 0 where none is given, in the graph's order:** both kinds
+  in one, newest first, an annotation by when it was made and a conversation
+  by when it began, and by id where two are of one moment
   ([`definitions/tables/graph/store_cases.ml`](../definitions/tables/graph/store_cases.ml)),
-  so that pages neither repeat nor drop an annotation while none is added or
+  so that pages neither repeat nor drop an entry while none is added or
   taken away.
   *Held by `librarian/answers/tests/answers/referenced_by.rs` and `librarian/search`.*
 - **Each resource the page's annotations are on is read once, from the
@@ -873,11 +884,20 @@ any other word, the empty text among them.
   its view is logged (`citing-from-view`), and so, as a warning, is one nobody
   holds (`citing-undescribed`).
   *Held by `librarian/answers/tests/answers/referenced_by.rs`, `librarian/answers/tests/answers/grace.rs` and `librarian/answers/tests/answers/messages.rs`.*
+- **What the page's conversations are called is asked of the Archivist, once
+  for the page** (`browse:conversations-requested`, naming them), and nothing
+  is asked where it has none. One the Archivist does not answer has an entry
+  that states no `title`, and so has each where the read fails, which is
+  logged as a warning (`conversations-untitled`).
+  *Held by `librarian/answers/tests/answers/referenced_by.rs`, by `librarian/answers/tests/answers/messages.rs`, for the line, and by `librarian/search`, for a title.*
 - **The reply carries the page as `referencedBy`; `total`, how many
-  annotations the graph answered in all; and the `offset` and the `limit` the
+  annotations and conversations the graph answered in all; and the `offset` and the `limit` the
   page was made with.**
   *Held by `librarian/answers/tests/answers/referenced_by.rs` and `librarian/search`.*
-- **The page has one entry for each annotation, in the graph's order:** its
+- **The page has one entry for each annotation and each conversation, in the
+  graph's order, and `kind` says which it is.** A conversation's states its
+  `conversationId` and its `title`; it is one entry, however many of its turns
+  and runs refer to the resource. An annotation's states its
   `id`; `resourceName`, the name of the resource it is on; and `target`, with
   that resource as `source` and, as `selector.exact`, the words its quote
   selector states, or the empty string where it has none. An entry states no
@@ -1006,6 +1026,7 @@ This one states them together.
 | what refers to a resource | the resource's view, the graph's list | the request fails |
 | | a citing resource's description: the graph | read from its view; logged |
 | | a citing resource's description: its view | its entry states no name; logged |
+| | what its conversations are called | no conversation's entry states a title; logged |
 | limits | the provider | left out of the list |
 
 In every row, a vector index with no such collection fails the request.

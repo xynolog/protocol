@@ -287,8 +287,8 @@ repairs a drop by asking:
 - **A follower of the record**, a service that keeps a projection of the
   record (the Weaver's graph, the Smelter's vector index), reads the record
   by position. The record is a set of logs, one for each resource, one for
-  the vocabulary and one for each principal, each with a name and numbered
-  from 1 with no holes ([ARCHIVIST.md](./ARCHIVIST.md#the-event-log)). Which
+  each conversation, one for the vocabulary and one for each principal, each
+  with a name and numbered from 1 with no holes ([ARCHIVIST.md](./ARCHIVIST.md#the-event-log)). Which
   log an event is in is its channel's `stream` in
   [the registry](../definitions/tables/bus/registry.ml). A follower follows
   every log of each kind it says it follows, and no other. It keeps a

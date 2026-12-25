@@ -14,13 +14,13 @@ let v =
          `properties` and `json` of definitions/tables/graph/codec_cases.ml's \
          part that `row` names; a node without a row holds its key alone. How \
          a store spells a node, a list or a property is its own dialect, as \
-         definitions/tables/graph/codec_cases.ml says of a row. A link's \
-         target the graph has not been given yet is a stub: a node holding its \
-         key and the marker, `true`, and nothing else. It is not a resource \
-         the graph holds: no read answers it, lists it, counts it or follows \
-         it. Storing the resource fills it in, and the marker goes. A store \
-         makes what else it likes of its own, such as a second label or an \
-         index; no reader reads it.";
+         definitions/tables/graph/codec_cases.ml says of a row. What a link, a \
+         turn or a conversation goes to and the graph has not been given yet \
+         is a stub: a node holding its key and the marker, `true`, and nothing \
+         else. It is not a resource the graph holds: no read answers it, lists \
+         it, counts it or follows it. Storing the resource fills it in, and \
+         the marker goes. A store makes what else it likes of its own, such as \
+         a second label or an index; no reader reads it.";
       nodes =
         {
           resource =
@@ -39,6 +39,20 @@ let v =
             };
           entity_type =
             { label = "EntityType"; row = None; key = "name"; lookups = [] };
+          conversation =
+            {
+              label = "Conversation";
+              row = Some "conversationStored";
+              key = "id";
+              lookups = [];
+            };
+          turn =
+            {
+              label = "Turn";
+              row = Some "turnStored";
+              key = "id";
+              lookups = [ "conversationId" ];
+            };
         };
       relationships =
         {
@@ -69,6 +83,44 @@ let v =
               says =
                 "One of the annotation's entity tags, the entity type of that \
                  name. An annotation has one to each of its tags.";
+            };
+          part_of =
+            {
+              type_ = "PART_OF";
+              from = "turn";
+              to_ = "conversation";
+              says =
+                "The conversation the turn is in, the one its row's \
+                 `conversationId` names. A turn has one.";
+            };
+          comes_after =
+            {
+              type_ = "COMES_AFTER";
+              from = "turn";
+              to_ = "turn";
+              says =
+                "The turn, of the same conversation, that the turn comes \
+                 after. A turn has one, or none where it begins its \
+                 conversation. Two turns that come after one are two branches.";
+            };
+          has_message =
+            {
+              type_ = "HAS_MESSAGE";
+              from = "turn";
+              to_ = "resource";
+              says =
+                "The resource that is the turn's message, held or a stub. A \
+                 turn has one.";
+            };
+          was_given =
+            {
+              type_ = "WAS_GIVEN";
+              from = "conversation";
+              to_ = "resource";
+              says =
+                "A text a model was given in the conversation, held or a stub. \
+                 A conversation has one to each text, however many of its runs \
+                 were given it.";
             };
         };
       stub = { node = "resource"; marker = "stub" };

@@ -16,6 +16,21 @@ let divergent reason ~that =
     carries = [];
   }
 
+(* The row of a divergence of a conversation: one the knowledge base lists
+   [that]. *)
+let conversation_divergent reason ~that =
+  {
+    name = "divergent-" ^ reason;
+    level = Warn;
+    situation =
+      "A conversation of the knowledge base " ^ that
+      ^ " (WEAVER.md § Reconcile), before it is healed: `{conversationId}` is \
+         the conversation.";
+    message = "Reconcile divergence: healing from the record";
+    fields = [ ("conversationId", "{conversationId}"); ("reason", reason) ];
+    carries = [];
+  }
+
 let v =
   Author.table "weaver" "messages" ~stamp
     {
@@ -34,8 +49,9 @@ let v =
          `{name}` is filled as the row's `situation` says, and nothing else in \
          it varies. A message other services log too, such as `confirmed`, is \
          definitions/tables/service_telemetry/messages.ml's. Reconcile's \
-         divergence has a row for each `reason` it gives, and a resource that \
-         differs in several ways is logged once, with one of them.";
+         divergence has a row for each `reason` it gives, and a resource or a \
+         conversation that differs in several ways is logged once, with one of \
+         them.";
       boot =
         [
           Shared_boot_refusal
@@ -111,6 +127,16 @@ let v =
             ~that:
               "with an annotation in the graph that is not what the graph is \
                to hold of the record's";
+          conversation_divergent "missing-conversation"
+            ~that:"that the graph does not have";
+          conversation_divergent "conversation-turns-mismatch"
+            ~that:
+              "of which the graph and the record do not hold the same turns, \
+               each after the same one and with the same message";
+          conversation_divergent "conversation-given-mismatch"
+            ~that:
+              "in which the graph and the record do not say a model was given \
+               the same texts";
           {
             name = "rebuild-malformed";
             level = Error;

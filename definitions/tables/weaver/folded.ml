@@ -14,7 +14,7 @@ let v =
          (a `storedEvent` channel) in a log of a kind it follows. Every other \
          event of a log it follows is taken as nothing: it changes nothing in \
          the graph, and its cursor passes it.";
-      follows = [ Resource ];
+      follows = [ Resource; Conversation ];
       events =
         [
           "yield:created";
@@ -25,5 +25,7 @@ let v =
           "mark:body-updated";
           "mark:entity-tag-added";
           "mark:entity-tag-removed";
+          "yield:turn-added";
+          "conversation:run-started";
         ];
     }
