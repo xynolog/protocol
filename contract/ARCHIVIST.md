@@ -154,13 +154,41 @@ event as the Archivist built it, then `id`, `timestamp` and `metadata`:
 A payload key whose value is absent is not written. A command's correlation id is never written: the
 log stores facts, not routing.
 
+**An event is recorded once it is on the disk.** The events of one command that go in one stream are
+appended together: written, and then **flushed**, which is to ask the system to put them on the disk
+and to wait until it says that they are there. The name of each directory and file made for them is
+flushed too. Until then no read and no view holds any of them, none is published, and the command is
+not answered. An upload's events are appended one at a time, each so
+([The HTTP surface](#the-http-surface)).
+
+**The Archivist does the same wherever it runs.** It makes the operating system's ordinary flush call,
+and it waits for that and for nothing else. How much a power cut can still take depends on the storage
+under it: some says that bytes are on the disk before they are, or without putting them there at all,
+and its answer is the same as any other's.
+
+- **Storage that cannot flush a directory stops nothing.** The system says that it cannot with an error
+  of its own, `EINVAL`. The Archivist then goes on, having flushed the file but not its name. A power
+  cut there may take a file made shortly before, with all that is in it: an upload, or the events of a
+  new stream. The Archivist logs this, with the directory, the first time that it meets it, which is
+  at each start ([Boot and shutdown](#boot-and-shutdown)).
+- **Any other flush of the log that fails ends the process,** with status 1, and the command is not
+  answered. The system may have let go of what it could not put there, and a second flush would say
+  that all is well. So what was written is taken back before the process ends, and the command, sent
+  again, writes it anew.
+- **A write that fails,** as when the disk fills, refuses the command, and what it wrote is taken back.
+  When that fails too and an event of the command is left whole, the process ends as for a flush.
+- **Appended together is not all or nothing.** An Archivist that stops before it has answered may
+  leave some of a command's events, all or none. One that starts flushes the log it finds before
+  anything is served from it, and an event it finds there is recorded like any other. The command may
+  be sent again.
+
 **Sequence numbers** count from 1 within a stream, one per event, in the order appended. After a
 restart a stream's next number follows its last event. A write that fails, as when the disk fills,
-or that a crash interrupts, may leave a last line that was cut short, with no newline. That line is
-ended with one before the next event is appended, by the process whose write failed as by one started
-since. It is then read as any other line is. Where what is left is no event, the next event takes the
-number the cut one would have had, and what was refused may be sent again. A line that lacks its
-newline alone is an event.
+or that a crash interrupts, may leave a last line that was cut short, or that is zeros, with no
+newline. That line is ended with one before the next event is appended, by the process whose write
+failed as by one started since. It is then read as any other line is. Where what is left is no event,
+the next event takes the number the cut one would have had, and what was refused may be sent again. A
+line that lacks its newline alone is an event.
 
 **Reading.** A stream is read file by file in file-number order. Blank lines are skipped. A line is
 an event when it is a JSON object with a string `type` at its top level. A line that is anything
@@ -293,18 +321,24 @@ two resources, only one is recorded, and the other is refused.
 A **checksum** is the SHA-256 of the content's bytes, in lowercase hex.
 
 - **Storing** content streams it to a temporary file beside its place, hashing and counting as it goes,
-  and gives it the place's name only where nothing has that name. First an empty file is made there,
-  which cannot be done where anything is. Then, once that very file is seen to be there still, and
-  empty, the temporary file is renamed onto it. So whoever reads there may find it empty for that
-  moment, but never finds a part of the content, and nothing that was there before is replaced. What
-  somebody saves there in that moment may be ([Known defects](#known-defects)). No hard link is made:
-  some file systems have none. A file of the same bytes that is there is left as it is. Directories
-  above the place are created.
+  flushes it, and gives it the place's name only where nothing has that name. First an empty file is
+  made there, which cannot be done where anything is. Then, once that very file is seen to be there
+  still, and empty, the temporary file is renamed onto it. So whoever reads there may find it empty for
+  that moment, but never finds a part of the content, and nothing that was there before is replaced.
+  What somebody saves there in that moment may be ([Known defects](#known-defects)). No hard link is
+  made: some file systems have none. A file of the same bytes that is there is left as it is, and
+  flushed. Directories above the place are created.
 - **Registering** content reads the file already at a URI, hashes it, and refuses it if it is not
   the checksum expected: `Checksum mismatch for <uri>: expected <8 characters>... but got <8
   characters>...`, followed by a second line saying the file differs from the recorded checksum. It
-  then stages the file.
+  then flushes the file and stages it.
 - **Moving** renames the file, creating directories above the destination.
+
+**Content is on the disk before the event that names it.** A stored or registered file is
+[flushed](#the-event-log) before that event is appended, and so is its name, with those of the
+directories on the way to it. A flush of content that fails refuses the upload or the command, as a
+write that fails does: nothing has been recorded of it. A directory that the storage cannot flush
+refuses nothing.
 
 ### Staging
 
@@ -389,8 +423,9 @@ and why. A failure that cannot be sent is logged.
 
 A failure reply is `{message}`, the reason in words. [`definitions/tables/archivist/messages.ml`](../definitions/tables/archivist/messages.ml) states the words of each refusal this document quotes, of each error its HTTP surface answers with, and of each message it logs that a reader relies on; `<channel>` in a refusal is the command's channel. Commands on one channel are handled one at a
 time, in the order they arrive; commands on different channels are not ordered against each other.
-Appends never interleave: one event is written, its views changed and its fact queued before the
-next is begun, whichever channels they came on. A command that carries no `_userId` is refused, or
+Appends never interleave: the events of a command that go in one stream are
+[on the disk](#the-event-log), their views changed and their facts queued before the next append is
+begun, whichever channels they came on. A command that carries no `_userId` is refused, or
 dropped when its channel has no reply.
 
 ### Attribution
@@ -609,12 +644,13 @@ A resource's event is published twice: once with no scope, and once scoped to it
 event of any other stream is published once, with no scope. Facts carry no correlation id.
 
 Events are published one at a time, in the order they were appended; the two publishes of one event
-go together. A command is answered, and an upload too, once its events are appended and their facts
-queued: the answer may arrive before the facts are published, and a subscriber who joins a
-resource's scope after the answer may still receive them. A publish that fails, after the
-transport's own retries, is logged and not tried again: the services that follow the record read
-what they missed from the log, by position ([The HTTP surface](#the-http-surface)). The number of
-events waiting to be published is reported as a gauge.
+go together. A command is answered, and an upload too, once its events are
+[on the disk](#the-event-log) and their facts queued: the answer may arrive before the facts are
+published, and a subscriber who joins a resource's scope after the answer may still receive them. A
+publish that fails, after the transport's own retries, is logged and not tried again: the services
+that follow the record read what they missed from the log, by position
+([The HTTP surface](#the-http-surface)). The number of events waiting to be published is reported as
+a gauge.
 
 ## The HTTP surface
 
@@ -856,13 +892,16 @@ The Archivist boots in this order, and a failure at any step ends the process wi
    taken. A tree beside another knowledge base's issuer, account and gateway would otherwise have
    that knowledge base's commands written into its log.
 6. Ask staging whether it can work ([Staging](#staging)).
-7. **Rebuild the views from the log,** unless `skipRebuild` is set: replay the vocabulary's stream
-   and every principal's into the three projections, each begun empty; then, with the storage-uri
-   index begun empty, for every resource's stream, build the view from its events and write it, and
-   give the index an entry for the path of each of the view's representations. A stream that
-   fails is logged and skipped, and the rest are rebuilt. A directory of the log that is not a stream
-   is noted and passed over: step 3 has seen that it holds no event file. Then **reap:** delete every
-   view whose resource has no stream.
+7. **Flush the log, and rebuild the views from it.** What is found of the log is flushed first, with
+   its directories and the root, since the process before this one may have ended between a write and
+   its flush. The views are rebuilt unless `skipRebuild` is set. They are never flushed, so after a
+   machine has stopped without warning the ones found may be behind the log, and only a rebuild puts
+   that right. To rebuild, replay the vocabulary's stream and every principal's into the three
+   projections, each begun empty; then, with the storage-uri index begun empty, for every resource's
+   stream, build the view from its events and write it, and give the index an entry for the path of
+   each of the view's representations. A stream that fails is logged and skipped, and the rest are
+   rebuilt. A directory of the log that is not a stream is noted and passed over: step 3 has seen that
+   it holds no event file. Then **reap:** delete every view whose resource has no stream.
 8. **Seed the vocabulary:** for each default entity type the vocabulary's stream has not recorded,
    in the order [`definitions/tables/archivist/default_entity_types.ml`](../definitions/tables/archivist/default_entity_types.ml)
    lists them, add it, as the knowledge base itself (`did:web:<domain>`).
@@ -920,9 +959,13 @@ implementation need not reproduce any of it.
   may be neither recorded nor answered.
 - An event recorded just before the Archivist exits may never be published. Who follows the record
   reads it from the log.
-- An event is answered as recorded once the system has taken its line, not once the disk has it. A
-  power cut may take the last ones, whose numbers are then given again, and a disk on the network that
-  refuses the bytes only when the file is closed loses one in silence.
+- When a flush has failed and what was written cannot be taken back either, the system may still have it
+  in its memory. An Archivist started again then reads those events as recorded, and may answer the
+  command so when it is sent again, but a restart of the machine may lose them.
+- On a Mac, a power cut may take events that were answered. The knowledge base is a folder of the Mac's,
+  shared into the Archivist's container, and a flush there is answered sooner than the Mac's drive can
+  have written: in 0.04 ms, where making the drive write took 3 ms, on the one Mac and the one container
+  runtime measured, Apple's `container`.
 
 **Views and projections**
 
@@ -931,6 +974,10 @@ implementation need not reproduce any of it.
 
 **The working tree and staging**
 
+- When the flush of a file that was in the working tree already fails, as of one that a `yield:create`
+  names, the upload or the command is refused. Sent again, it may be recorded though the disk does not
+  have the file: the system may say of the second flush that all is well, and the Archivist does not
+  write anew a file that it did not store.
 - A file that is sent alone, as a new resource's display or added with `POST
   /resources/{id}/representations`, stays in the working tree when it is stored and its record then
   fails, as when the disk fills. So do all the files of an upload that a crash cuts short before its
