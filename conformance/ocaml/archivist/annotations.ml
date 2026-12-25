@@ -276,7 +276,9 @@ let of_a_span w =
     Check.equal (what ^ "'s target") target (Check.at annotation [ "target" ])
   in
   holds "the recorded annotation"
-    (Check.at (nth "the stream" (A.stored w id) 1) [ "payload"; "annotation" ]);
+    (Check.at
+       (nth "the stream" (A.stored w (Resource id)) 1)
+       [ "payload"; "annotation" ]);
   holds "the listed annotation"
     (nth "the annotations" (Check.list (listed w id) [ "annotations" ]) 0)
 
