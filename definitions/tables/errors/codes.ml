@@ -441,6 +441,24 @@ let v =
                 retryable = false;
               };
               {
+                code = "control.unknown-worker";
+                docs =
+                  "The request names a worker there is none of: on this \
+                   machine, or, for identity.workers.revoke, among those the \
+                   knowledge base lets in. Nothing was done.";
+                rpc = -32000;
+                retryable = false;
+              };
+              {
+                code = "control.worker-name-taken";
+                docs =
+                  "The request would call a worker by a name another has: on \
+                   this machine, in a knowledge base's documents, or at the \
+                   knowledge base's issuer. Nothing was done.";
+                rpc = -32000;
+                retryable = false;
+              };
+              {
                 code = "control.target-required";
                 docs =
                   "Several stacks could be meant and the request names none of \

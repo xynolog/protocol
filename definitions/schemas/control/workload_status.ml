@@ -6,8 +6,8 @@ let v =
        ~description:
          "A knowledge base's operational readings from Collector metrics. \
           Request-tracking occupancy and queue depth are current gauges; \
-          completed and failed are worker counters since that worker process \
-          started. Missing readings are unknown, never zero."
+          completed and failed are the workers' counters, each since its own \
+          process started. Missing readings are unknown, never zero."
        ~type_:[ Object ]
        ~properties:
          [
@@ -42,9 +42,10 @@ let v =
            ( "queue",
              Author.schema
                ~description:
-                 "Current Dispatcher depth and, when the worker has emitted \
-                  counters, completed and failed work since worker start. \
-                  These are different measurements and time windows."
+                 "Current Dispatcher depth and, when a worker has emitted \
+                  counters, the work completed and failed, summed over the \
+                  workers of this machine. These are different measurements \
+                  and time windows."
                ~type_:[ Object ]
                ~properties:
                  [
@@ -60,12 +61,14 @@ let v =
                        () );
                    ( "completed",
                      Author.schema
-                       ~description:"Jobs completed since worker start."
+                       ~description:
+                         "Jobs completed, by each worker since it started."
                        ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991.
                        () );
                    ( "failed",
                      Author.schema
-                       ~description:"Jobs finally failed since worker start."
+                       ~description:
+                         "Jobs finally failed, by each worker since it started."
                        ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991.
                        () );
                  ]

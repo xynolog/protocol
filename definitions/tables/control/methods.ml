@@ -157,6 +157,105 @@ let v =
                Keycloak realm. Passwords and tokens are never returned.";
           };
           {
+            name = "identity.workers.list";
+            params =
+              "https://xynolog.org/protocol/IdentityWorkersListParams.json";
+            result =
+              "https://xynolog.org/protocol/IdentityWorkersListResult.json";
+            exclusive = true;
+            sends = [ "notifications/progress" ];
+            docs =
+              "List the workers other people run that one local knowledge \
+               base's launcher-managed Keycloak realm lets in: xynolog \
+               identity workers. A worker is not listed as a person, and no \
+               key is returned.";
+          };
+          {
+            name = "identity.workers.grant";
+            params =
+              "https://xynolog.org/protocol/IdentityWorkersGrantParams.json";
+            result =
+              "https://xynolog.org/protocol/IdentityWorkersGrantResult.json";
+            exclusive = true;
+            sends = [ "notifications/progress" ];
+            docs =
+              "Let in a worker somebody else runs, by the public half of its \
+               key: xynolog identity grant. Granting a name again gives its \
+               account the key stated.";
+          };
+          {
+            name = "identity.workers.revoke";
+            params =
+              "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json";
+            result =
+              "https://xynolog.org/protocol/IdentityWorkersListResult.json";
+            exclusive = true;
+            sends = [ "notifications/progress" ];
+            docs =
+              "Take a worker somebody else runs out of the realm, account and \
+               all, and answer those that remain: xynolog identity revoke.";
+          };
+          {
+            name = "workers.list";
+            params = "https://xynolog.org/protocol/WorkersListParams.json";
+            result = "https://xynolog.org/protocol/WorkersListResult.json";
+            exclusive = true;
+            sends = [ "notifications/progress" ];
+            docs =
+              "The workers this machine can run, whoever defines each, with \
+               the knowledge bases each is switched on for: xynolog worker \
+               list.";
+          };
+          {
+            name = "workers.add";
+            params = "https://xynolog.org/protocol/WorkersAddParams.json";
+            result = "https://xynolog.org/protocol/MachineWorker.json";
+            exclusive = true;
+            sends = [ "notifications/progress" ];
+            docs =
+              "Add a worker this machine provides, with a key of its own and \
+               the models it is given: xynolog worker add. It does not run \
+               yet, and is off at every knowledge base that has started \
+               before: xynolog worker kb add switches it on.";
+          };
+          {
+            name = "workers.remove";
+            params = "https://xynolog.org/protocol/WorkersRemoveParams.json";
+            result = "https://xynolog.org/protocol/WorkersListResult.json";
+            exclusive = true;
+            sends = [ "notifications/progress" ];
+            docs =
+              "Remove a worker this machine provides, and answer those that \
+               remain: xynolog worker remove. It is stopped, its accounts here \
+               are locked, and its key is destroyed. What it did stays in each \
+               record under its name.";
+          };
+          {
+            name = "workers.give";
+            params = "https://xynolog.org/protocol/WorkersGiveParams.json";
+            result = "https://xynolog.org/protocol/MachineWorker.json";
+            exclusive = true;
+            sends = [ "notifications/progress" ];
+            docs =
+              "Switch a worker on for one local knowledge base: xynolog worker \
+               kb add. Where that stack runs, the worker has its account and \
+               works there when this is answered; where it does not, from its \
+               next start.";
+          };
+          {
+            name = "workers.withdraw";
+            params = "https://xynolog.org/protocol/WorkersWithdrawParams.json";
+            result = "https://xynolog.org/protocol/MachineWorker.json";
+            exclusive = true;
+            sends = [ "notifications/progress" ];
+            docs =
+              "Switch a worker off for one local knowledge base: xynolog \
+               worker kb remove. It stops working there and its account there \
+               is locked, at once where that stack runs, and otherwise before \
+               its next start lets anybody in. Switched on again, it is the \
+               same worker in the record.";
+          };
+          {
             name = "logs.follow";
             params = "https://xynolog.org/protocol/LogsFollowParams.json";
             result = "https://xynolog.org/protocol/LogsFollowResult.json";

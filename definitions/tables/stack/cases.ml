@@ -9,7 +9,7 @@ let v =
          stack's kinds (KnowledgeBase, KnowledgeIndex, Inference) and the \
          project file `.xynolog/config.yaml` (ProjectConfig, in \
          ../kb-identity); and the shared ones, the Browser's (Browser), the \
-         worker's (WorkerPool), the issuer's (Issuer) and the vector store's \
+         workers' (WorkerPool), the issuer's (Issuer) and the vector store's \
          (VectorStore), which belong to no knowledge base. Each case names the \
          schema it is read against and gives the document: `document`, YAML \
          text, where YAML's own reading is the point or no fixture holds the \
@@ -1309,7 +1309,7 @@ let v =
             };
           Document_accepted
             {
-              why = "the worker's document, as the launcher writes it";
+              why = "the workers' document, as the launcher writes it";
               schema = Worker_pool;
               document =
                 "apiVersion: xynolog.org/v1alpha1\n\
@@ -1327,8 +1327,8 @@ let v =
           Document_refused
             {
               why =
-                "a worker that names a knowledge base: the worker is shared, \
-                 not one knowledge base's";
+                "a document that names a knowledge base: the workers are the \
+                 machine's, not one knowledge base's";
               schema = Worker_pool;
               document =
                 "apiVersion: xynolog.org/v1alpha1\n\
@@ -1344,6 +1344,180 @@ let v =
                 \      limits:\n\
                 \        memory: 2G\n";
               at = "/spec/knowledgeBase";
+              reason = Unknown_field;
+            };
+          Document_accepted
+            {
+              why = "workers this machine provides, each with models of its own";
+              schema = Worker_pool;
+              document =
+                "apiVersion: xynolog.org/v1alpha1\n\
+                 kind: WorkerPool\n\
+                 metadata:\n\
+                \  name: workers\n\
+                 spec:\n\
+                \  logLevel: info\n\
+                \  worker:\n\
+                \    image: ghcr.io/xynolog/xynolog-worker:latest\n\
+                \    resources:\n\
+                \      limits:\n\
+                \        memory: 2G\n\
+                \  workers:\n\
+                \    - name: cloud\n\
+                \      providers:\n\
+                \        anthropic: { apiKey: { fromEnv: ANTHROPIC_API_KEY } }\n\
+                \      jobs:\n\
+                \        mark: { highlighting: { provider: anthropic, model: \
+                 claude-sonnet-5-6 } }\n\
+                \        yield: { provider: anthropic, model: \
+                 claude-sonnet-5-6 }\n\
+                \    - name: tags-only\n\
+                \      providers:\n\
+                \        ollama: {}\n\
+                \      jobs:\n\
+                \        mark: { tagging: { provider: ollama, model: \
+                 \"gemma3:4b\" } }\n";
+            };
+          Document_refused
+            {
+              why = "a worker with no name";
+              schema = Worker_pool;
+              document =
+                "apiVersion: xynolog.org/v1alpha1\n\
+                 kind: WorkerPool\n\
+                 metadata:\n\
+                \  name: workers\n\
+                 spec:\n\
+                \  logLevel: info\n\
+                \  worker:\n\
+                \    image: ghcr.io/xynolog/xynolog-worker:latest\n\
+                \    resources:\n\
+                \      limits:\n\
+                \        memory: 2G\n\
+                \  workers:\n\
+                \    - providers:\n\
+                \        ollama: {}\n\
+                \      jobs: {}\n";
+              at = "/spec/workers/0/name";
+              reason = Missing_required;
+            };
+          Document_refused
+            {
+              why =
+                "local is each knowledge base's own worker, never one a \
+                 machine provides";
+              schema = Worker_pool;
+              document =
+                "apiVersion: xynolog.org/v1alpha1\n\
+                 kind: WorkerPool\n\
+                 metadata:\n\
+                \  name: workers\n\
+                 spec:\n\
+                \  logLevel: info\n\
+                \  worker:\n\
+                \    image: ghcr.io/xynolog/xynolog-worker:latest\n\
+                \    resources:\n\
+                \      limits:\n\
+                \        memory: 2G\n\
+                \  workers:\n\
+                \    - name: local\n\
+                \      providers:\n\
+                \        anthropic: { apiKey: { fromEnv: ANTHROPIC_API_KEY } }\n\
+                \      jobs:\n\
+                \        mark: { highlighting: { provider: anthropic, model: \
+                 claude-sonnet-5-6 } }\n\
+                \        yield: { provider: anthropic, model: \
+                 claude-sonnet-5-6 }\n";
+              at = "/spec/workers/0/name";
+              reason = Not_allowed;
+            };
+          Document_refused
+            {
+              why = "a name no account could have";
+              schema = Worker_pool;
+              document =
+                "apiVersion: xynolog.org/v1alpha1\n\
+                 kind: WorkerPool\n\
+                 metadata:\n\
+                \  name: workers\n\
+                 spec:\n\
+                \  logLevel: info\n\
+                \  worker:\n\
+                \    image: ghcr.io/xynolog/xynolog-worker:latest\n\
+                \    resources:\n\
+                \      limits:\n\
+                \        memory: 2G\n\
+                \  workers:\n\
+                \    - name: My Cloud\n\
+                \      providers:\n\
+                \        anthropic: { apiKey: { fromEnv: ANTHROPIC_API_KEY } }\n\
+                \      jobs:\n\
+                \        mark: { highlighting: { provider: anthropic, model: \
+                 claude-sonnet-5-6 } }\n\
+                \        yield: { provider: anthropic, model: \
+                 claude-sonnet-5-6 }\n";
+              at = "/spec/workers/0/name";
+              reason = Not_allowed;
+            };
+          Document_refused
+            {
+              why =
+                "a worker asks no model for the Librarian: it does jobs alone";
+              schema = Worker_pool;
+              document =
+                "apiVersion: xynolog.org/v1alpha1\n\
+                 kind: WorkerPool\n\
+                 metadata:\n\
+                \  name: workers\n\
+                 spec:\n\
+                \  logLevel: info\n\
+                \  worker:\n\
+                \    image: ghcr.io/xynolog/xynolog-worker:latest\n\
+                \    resources:\n\
+                \      limits:\n\
+                \        memory: 2G\n\
+                \  workers:\n\
+                \    - name: cloud\n\
+                \      providers:\n\
+                \        anthropic: { apiKey: { fromEnv: ANTHROPIC_API_KEY } }\n\
+                \      jobs:\n\
+                \        mark: { highlighting: { provider: anthropic, model: \
+                 claude-sonnet-5-6 } }\n\
+                \        yield: { provider: anthropic, model: \
+                 claude-sonnet-5-6 }\n\
+                \      actors: {}\n";
+              at = "/spec/workers/0/actors";
+              reason = Unknown_field;
+            };
+          Document_refused
+            {
+              why =
+                "a worker does not name its image: every worker of the machine \
+                 runs one";
+              schema = Worker_pool;
+              document =
+                "apiVersion: xynolog.org/v1alpha1\n\
+                 kind: WorkerPool\n\
+                 metadata:\n\
+                \  name: workers\n\
+                 spec:\n\
+                \  logLevel: info\n\
+                \  worker:\n\
+                \    image: ghcr.io/xynolog/xynolog-worker:latest\n\
+                \    resources:\n\
+                \      limits:\n\
+                \        memory: 2G\n\
+                \  workers:\n\
+                \    - name: cloud\n\
+                \      providers:\n\
+                \        anthropic: { apiKey: { fromEnv: ANTHROPIC_API_KEY } }\n\
+                \      jobs:\n\
+                \        mark: { highlighting: { provider: anthropic, model: \
+                 claude-sonnet-5-6 } }\n\
+                \        yield: { provider: anthropic, model: \
+                 claude-sonnet-5-6 }\n\
+                \      image: ghcr.io/xynolog/xynolog-worker:latest\n";
+              at = "/spec/workers/0/image";
               reason = Unknown_field;
             };
         ];

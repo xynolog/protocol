@@ -116,6 +116,38 @@ checks that a path named here exists.
   compiler holds to `definitions/tables/service_telemetry/telemetry.ml`'s).
   *Held by `definitions/tables/control/request_cases.ml`.*
 
+- **P6.** A machine runs any number of workers, and each is named
+  ([`definitions/schemas/stack/worker_name.ml`](../definitions/schemas/stack/worker_name.ml)).
+  `workers.list` answers those of this machine's document and those the
+  knowledge bases registered here define; `workers.add` and `workers.remove`
+  change the first alone. `workers.give` and `workers.withdraw` name one local
+  root explicitly, as identity's methods do, and switch one worker on or off
+  there. A worker somebody adds is off at each knowledge base that has started
+  before. A worker that is off has its account there locked, not deleted, so it
+  is the same worker in the record when it is switched on again. No answer
+  holds a worker's key or a provider's.
+  *Held by `definitions/tables/control/request_cases.ml` for the params; for
+  what is done, by no case.*
+
+- **P7.** `worker`, in the params of `stack.start`, `stack.stop` and
+  `logs.follow`, is that one worker. The service `worker` is every worker of
+  the machine, and the two together contradict each other, which is refused
+  with `control.invalid-request`. A service row of a snapshot and a line of a
+  log whose role is `worker` state which worker theirs is.
+  *Held by `definitions/tables/control/request_cases.ml` for the params; for
+  what is done, by no case.*
+
+- **P8.** `identity.workers.list`, `identity.workers.grant` and
+  `identity.workers.revoke` are for the workers other people run. Each names
+  one local root explicitly, and refuses codespace targets and external
+  identity providers, as `identity.useradd` does. A grant takes the public
+  half of the worker's key; a private key is refused, and appears in no
+  progress, diagnostic or launcher state. This machine's own workers are not
+  among those listed, and a grant or a revocation that names one is refused.
+  `identity.users.list` lists people alone, and no worker.
+  *Held by `definitions/tables/control/request_cases.ml` for the params; for
+  what is done, by no case.*
+
 ## Answers and errors
 
 - **E1.** Every request gets exactly one answer: a result that holds to its
