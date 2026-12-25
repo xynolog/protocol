@@ -36,6 +36,30 @@ let recorded_once w =
   Check.equal "the storage-uri entry" (uri_entry uri id)
     (Option.get (A.storage_uri_entry w uri))
 
+(* What it says it was made with is held as a value: a setting may be in
+   another place among them, and a number written otherwise. *)
+let spelled_otherwise w =
+  let ada = World.person_did w.A.world "ada" in
+  let key = Fresh.uuid () in
+  let content = "one upload, spelled twice\n" in
+  let sent said =
+    A.upload w ~key ada
+      (("instrument", said)
+      :: fields "Spelled twice" "file://keyed/spelled-twice.md")
+      content
+  in
+  let id =
+    A.recorded_id
+      (sent
+         {|[{"name":"gemma2:27b","settings":{"temperature":0,"stream":false}}]|})
+  in
+  answered_with "the upload sent again" id
+    (sent
+       {|[ {"settings": {"stream": false, "temperature": 0.0}, "name": "gemma2:27b"} ]|});
+  Check.equal "the resource's events"
+    (`List [ str "yield:created" ])
+    (types_of (A.stored w id))
+
 let at_once w =
   let ada = World.person_did w.A.world "ada" in
   let key = Fresh.uuid () in
@@ -61,7 +85,8 @@ let other_fields_refused w =
   let key = Fresh.uuid () in
   let content = "the bytes the key was first sent with\n" in
   let uri = "file://keyed/first-of-its-key.md" in
-  let first = fields "First of its key" uri in
+  let said = made_with "A pencil" in
+  let first = form_with said :: fields "First of its key" uri in
   let elsewhere = "file://keyed/elsewhere.md" in
   let id = A.recorded_id (A.upload w ~key ada first content) in
   let before = streams w in
@@ -72,8 +97,14 @@ let other_fields_refused w =
         (`Int (A.upload w ~key ada sent content).status))
     [
       ("other bytes", first, "other bytes under the same key\n");
-      ("another name", fields "Another name" uri, content);
-      ("another storage URI", fields "First of its key" elsewhere, content);
+      ("another name", form_with said :: fields "Another name" uri, content);
+      ( "another storage URI",
+        form_with said :: fields "First of its key" elsewhere,
+        content );
+      ( "another instrument",
+        form_with (made_with "A pen") :: fields "First of its key" uri,
+        content );
+      ("no instrument", fields "First of its key" uri, content);
       ( "an address the first did not state",
         first
         @ [
@@ -93,6 +124,24 @@ let other_fields_refused w =
     (not (Sys.file_exists (A.content_path w elsewhere)));
   Check.that "nothing is indexed elsewhere"
     (A.storage_uri_entry w elsewhere = None)
+
+(* What was recorded without an instrument is not what a repeat with one
+   says. *)
+let an_instrument_said_since w =
+  let ada = World.person_did w.A.world "ada" in
+  let key = Fresh.uuid () in
+  let first = fields "Said nothing of" "file://keyed/said-nothing-of.md" in
+  let content = "made with something, and not said to be\n" in
+  let id = A.recorded_id (A.upload w ~key ada first content) in
+  Check.equal "an instrument the first did not state"
+    (`Int (http_status "upload-key-reused"))
+    (`Int
+       (A.upload w ~key ada (form_with (made_with "A pen") :: first) content)
+         .status);
+  Check.equal "the resource's events"
+    (`List [ str "yield:created" ])
+    (types_of (A.stored w id));
+  made_with_each w id "the resource" None [ None ]
 
 let another_principal w =
   let ada = World.person_did w.A.world "ada" in
@@ -128,15 +177,23 @@ let with_a_clone_token w =
          (`Assoc [ ("resourceId", str source) ]))
   in
   let key = Fresh.uuid () in
-  let sent =
+  let stated =
     fields "The one clone" "file://keyed/the-one-clone.md"
     @ [ ("cloneToken", token) ]
   in
+  let sent = form_with (made_with "A pen") :: stated in
   let content = "the clone\n" in
   let clone = A.recorded_id (A.upload w ~key owner.did sent content) in
   let before = streams w in
   let again = A.upload w ~key owner.did sent content in
   answered_with "the upload sent again" clone again;
+  Check.equal "the upload sent again, said to be made otherwise"
+    (`Int (http_status "upload-key-reused"))
+    (`Int
+       (A.upload w ~key owner.did
+          (form_with (made_with "A pencil") :: stated)
+          content)
+         .status);
   Check.equal "the streams" (strs before) (strs (streams w));
   Check.like "the clone's events"
     (`List
@@ -172,12 +229,16 @@ let tests implementations =
         "is answered with the resource the first made, and nothing more is \
          stored or recorded"
         recorded_once;
+      case "is the same upload when it spells what it was made with another way"
+        spelled_otherwise;
       case "twice at once makes one resource, and both are answered with it"
         at_once;
       case
         "is refused 422 with other bytes or other fields, and nothing is \
          stored or recorded"
         other_fields_refused;
+      case "is refused when it says what it was made with and the first did not"
+        an_instrument_said_since;
       case "from another principal is another key, and makes another resource"
         another_principal;
       case

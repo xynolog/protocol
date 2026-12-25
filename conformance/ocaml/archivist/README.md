@@ -77,7 +77,8 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   as it was;
   new content, and none for a resource not held; archive and unarchive, entity
   types; every file left as it is by an archive or an unarchive that names one;
-  the address a resource came from, which new content leaves; and the order
+  the address a resource came from, which new content leaves; a resource
+  attributed to whoever sent it, whoever they say it is by; and the order
   facts are published in, to a resource's scope and to none.
 - **Representations** ([`representations.ml`](representations.ml)): a file
   added to a resource beside its display, stored, recorded, indexed and
@@ -107,15 +108,27 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   Archivist is told to stop then; and what `yield:moved`,
   `yield:representation-added` and `yield:representation-removed` written into
   a log by hand change in the view and the storage-uri index.
+- **What an act was done with** ([`instrument.ml`](instrument.ml)): what a
+  sender says they did it with, recorded on each event the act appends, for
+  every command
+  [`definitions/tables/bus/registry.ml`](../../../definitions/tables/bus/registry.ml)
+  lets say it, and for an upload, its further files and a file added; shown
+  by the resource, the representation and the annotation the act made,
+  whatever is done to them after, by a view built again from the log, and by
+  each event of the history a reply gives; and refused of an upload, naming
+  the setting refused and never its value, a credential's name among them.
 - **An upload sent again** ([`idempotency.ml`](idempotency.ml)): one
   carrying an `Idempotency-Key` its principal has used makes no new resource.
   With the same fields and bytes of the display it is answered with the resource the key
   made, sent again, sent twice at once, carrying a clone token already
-  spent, and after a restart; with other bytes or other fields it is
-  refused 422, and nothing is stored or recorded. Another principal's key of
-  the same text is another key.
+  spent, saying what it was made with in another spelling, and after a
+  restart; with other bytes or other fields, or said to be made with
+  something else, or with something where nothing was said, it is refused 422,
+  and nothing is stored or recorded.
+  Another principal's key of the same text is another key.
 - **Annotations** ([`annotations.ml`](annotations.ml)): an annotation
-  assembled, a batch committed once however often it is sent, bodies changed,
+  assembled, a batch committed once however often it is sent, an annotation
+  refused that says who made it or what with, bodies changed,
   a reference bound again holding the later link alone and none once it is
   removed, an annotation removed, what each reads back as, a resource's
   annotations over HTTP, the annotation a published fact carries, and a
@@ -142,13 +155,14 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   settled the content, `not-yet` for a PDF it settled and stored no entry
   of, and an answer larger than the largest bus message, whole.
 - **Clone tokens** ([`clone.ml`](clone.ml)): issued, looked up, spent on a
-  copy over the bus and by an upload, carrying no address it came from, and
-  refused.
+  copy over the bus and by an upload, the copy showing what it was made with
+  and not what its source was, carrying no address it came from, and refused.
 - **Jobs** ([`jobs.ml`](jobs.ml)): the lifecycle recorded in a resource's
   stream, no completion recorded of another verb than the stream records
   for its job, a worker's writes attributed to whoever the job was assigned
-  for, and every refusal of a write that cites no job, the wrong job, or the
-  wrong generator.
+  for, with the worker as who made them, whatever it says of itself in an
+  upload, and every refusal of a write that cites no job or the wrong one, or
+  whose annotation names who made it.
 - **The record read by position** ([`events.ml`](events.ml)): a stream's
   events from a sequence number on, a page at a time, across the files it is
   kept in, each answer with the sequence number of the stream's last event;
@@ -162,9 +176,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   and clone tokens forgotten.
 - **A tree written before** ([`fixture.ml`](fixture.ml)): the knowledge base
   in `fixtures/typescript-tree`, written by the Archivist's first
-  implementation and kept as it was left, but for what `fixture.ml` says is
-  under its present name, is rebuilt from its log into the very views it was
-  left with, byte for byte, served as recorded, and gone on from.
+  implementation and kept as it was left, but for what `fixture.ml` says was
+  changed, is rebuilt from its log into the very views it was left with, byte
+  for byte, served as recorded, and gone on from.
 - **Environment** ([`environment.ml`](environment.ml)): what each variable
   `definitions/tables/service_environment/variables.ml` lists for the
   Archivist changes, and that a reply continues its request's trace.

@@ -7,7 +7,10 @@ let v =
          "The multipart upload that creates a resource. A client sends it to \
           the gateway's `POST /resources`; the gateway forwards it untouched \
           to the Archivist's `POST /resources`, which stores the bytes and \
-          records the resource. One body, two hops."
+          records the resource. One body, two hops. Who made the resource and \
+          who asked for it are never sent: the knowledge base derives \
+          `generator`, `creator` and `wasAttributedTo` from the verified \
+          uploader and the cited job."
        ~type_:[ Object ]
        ~properties:
          [
@@ -60,21 +63,22 @@ let v =
              Author.schema
                ~ref_:(Author.ref Annotation_id.v)
                ~description:
-                 "For AI-generated resources: the annotation that triggered \
-                  generation. Nested into generatedFrom.annotationId on the \
+                 "The annotation the content was made for, when it was made \
+                  for one. Nested into generatedFrom.annotationId on the \
                   persisted event."
                () );
            ( "sourceResourceId",
              Author.schema ~ref_:(Author.ref Resource_id.v)
                ~description:
-                 "For AI-generated resources: the source resource the \
-                  generating annotation lives on. Nested into \
-                  generatedFrom.resourceId on the persisted event."
+                 "The resource the content was made from, which that \
+                  annotation is on. Nested into generatedFrom.resourceId on \
+                  the persisted event."
                () );
            ( "generationPrompt",
              Author.schema
                ~description:
-                 "For AI-generated resources: the prompt that drove generation"
+                 "What whoever made the content was asked for, in the words \
+                  they were asked in."
                ~type_:[ String ] () );
            ( "originatedFrom",
              Author.schema
@@ -83,15 +87,14 @@ let v =
                   JSON-stringified ResourceOrigin. Absent when the uploader \
                   knows none."
                ~type_:[ String ] () );
-           ( "generator",
+           ( "instrument",
              Author.schema
                ~description:
-                 "For AI-generated resources: JSON-stringified Agent naming \
-                  the model/worker that produced the content. Its identity \
-                  must be the uploading agent's own — the knowledge base \
-                  refuses a generator naming anyone else. `creator` and \
-                  `wasAttributedTo` are never sent; the knowledge base derives \
-                  them from the cited job."
+                 "What the content was made with, when the uploader says: a \
+                  JSON-stringified array of Instrument, never empty. The \
+                  knowledge base records it on the event that creates the \
+                  resource, as the uploader's own word. Each file of \
+                  `representation` states its own in `representationFields`."
                ~type_:[ String ] () );
            ( "jobId",
              Author.schema ~ref_:(Author.ref Job_id.v)
@@ -113,8 +116,9 @@ let v =
                  "A clone token from `yield:clone-token-requested`. With it, \
                   the resource is created as a clone of the token's source, \
                   inheriting its entity types; `language`, `entityTypes`, \
-                  `originatedFrom` and the generation fields are then not \
-                  read."
+                  `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` \
+                  and `generationPrompt` are then not read. `instrument` is: \
+                  it says what the clone was made with."
                ~type_:[ String ] () );
            ( "archiveOriginal",
              Author.schema

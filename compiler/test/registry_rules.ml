@@ -69,6 +69,13 @@ let base : R.t =
         nobody = [];
         replies = "demo-service";
       };
+    instrument =
+      {
+        doc = prose;
+        field = "tools";
+        takes = [ "demo:limits-requested" ];
+        takes_none = [ { why = "Words."; channels = [ "demo:happened" ] } ];
+      };
     trace =
       {
         meaning = "Where a relayed frame carries its trace.";
@@ -92,6 +99,7 @@ let kind f (r : R.t) = { r with kind = f r.kind }
 let audience f (r : R.t) = { r with audience = f r.audience }
 let effect_ f (r : R.t) = { r with effect_ = f r.effect_ }
 let may_emit f (r : R.t) = { r with may_emit = f r.may_emit }
+let instrument f (r : R.t) = { r with instrument = f r.instrument }
 
 (* [items] with the one at [index] changed. *)
 let nth index f items =
@@ -105,14 +113,38 @@ let channel_docs f : R.channels_item -> R.channels_item = function
   | Void c -> Void { c with docs = f c.docs }
   | Empty c -> Empty { c with docs = f c.docs }
 
-(* The components a registry here names: one that composes CommandError with
-   allOf, and one that does not. *)
-let read_json file =
-  let command_error =
+let component name =
+  `Assoc
+    [ ("$ref", `String ("https://xynolog.org/protocol/" ^ name ^ ".json")) ]
+
+let emitter = ("_emitter", `Assoc [ ("type", `String "string") ])
+
+(* The member that says what an act was done with. *)
+let tools =
+  ( "tools",
     `Assoc
-      [ ("$ref", `String "https://xynolog.org/protocol/CommandError.json") ]
-  in
+      [
+        ("type", `String "array");
+        ("items", component "Instrument");
+        ("minItems", `Int 1);
+      ] )
+
+(* A payload's schema, by the members it has. *)
+let payload members =
+  `Assoc [ ("type", `String "object"); ("properties", `Assoc members) ]
+
+(* A payload that is each of [parts] together. *)
+let together parts = `Assoc [ ("allOf", `List parts) ]
+
+(* The components a registry here names: the request's payload, which names its
+   emitter and what they used; the event's, which names its emitter alone; a
+   failure that composes CommandError with allOf; and any other, which has no
+   member. *)
+let read_json file =
+  let command_error = component "CommandError" in
   match file with
+  | "components/schemas/DemoRequest.json" -> Some (payload [ emitter; tools ])
+  | "components/schemas/DemoEvent.json" -> Some (payload [ emitter ])
   | "components/schemas/DemoFailed.json" ->
       Some
         (`Assoc
@@ -124,19 +156,27 @@ let read_json file =
                    `Assoc [ ("type", `String "object"); ("required", `List []) ];
                  ] );
            ])
-  | "components/schemas/DemoResult.json" ->
-      Some (`Assoc [ ("type", `String "object") ])
-  | _ -> None
+  | _ -> Some (`Assoc [ ("type", `String "object") ])
 
 (* The roles principals/roles.json declares, here. *)
 let roles = [ "demo-service"; "demo-worker" ]
 
-let refusals registry =
-  List.map Decode.error_to_string
-    (Registry_rules.refusals ~read_json ~roles registry)
+(* [read_json], with some components another schema. *)
+let reading changed file =
+  match
+    List.find_opt
+      (fun (name, _) -> "components/schemas/" ^ name ^ ".json" = file)
+      changed
+  with
+  | Some (_, schema) -> Some schema
+  | None -> read_json file
 
-let refuses registry expected () =
-  let found = refusals registry in
+let refusals ?(schemas = []) registry =
+  List.map Decode.error_to_string
+    (Registry_rules.refusals ~read_json:(reading schemas) ~roles registry)
+
+let refuses ?schemas registry expected () =
+  let found = refusals ?schemas registry in
   if not (List.mem ("bus/registry.json: " ^ expected) found) then
     Alcotest.failf "expected the refusal\n  %s\nfound\n  %s" expected
       (String.concat "\n  " found)
@@ -145,6 +185,23 @@ let accepts registry () =
   Alcotest.(check (list string)) "refusals" [] (refusals registry)
 
 let case name test = Alcotest.test_case name `Quick test
+
+(* [demo:happened] held to the schema [validate] names. *)
+let validated validate =
+  channels
+    (nth 3 (function R.Schema c -> R.Schema { c with validate } | c -> c))
+
+(* The base with [demo:happened] nobody's to emit, and so no one's act. *)
+let emitted_by_nobody =
+  base
+  |> may_emit (fun m ->
+      {
+        m with
+        roles = [ { role = "demo-service"; channels = [] } ];
+        nobody = [ "demo:happened" ];
+      })
+  |> validated None
+  |> instrument (fun i -> { i with takes_none = [] })
 
 let axes =
   [
@@ -732,28 +789,9 @@ let emitters =
           operation's reply, so who may emit it is derived from \
           mayEmit.replies: remove it from mayEmit.roles.demo-service");
     case "a channel nobody may emit" (fun () ->
-        let emitted_by_nobody validate =
-          base
-          |> may_emit (fun m ->
-              {
-                m with
-                roles = [ { role = "demo-service"; channels = [] } ];
-                nobody = [ "demo:happened" ];
-              })
-          |> channels
-               (nth 3 (fun _ : R.channels_item ->
-                    Schema
-                      {
-                        channel = "demo:happened";
-                        schema = "DemoEvent";
-                        validate;
-                        docs;
-                        schema_docs = docs;
-                      }))
-        in
-        accepts (emitted_by_nobody None) ();
+        accepts emitted_by_nobody ();
         refuses
-          (emitted_by_nobody (Some "DemoEvent"))
+          (validated (Some "DemoEvent") emitted_by_nobody)
           "/mayEmit/nobody/0: \"demo:happened\" validates against DemoEvent, \
            and nobody may emit it: /bus/emit holds no payload of it to a \
            schema"
@@ -806,11 +844,265 @@ let emitters =
           than once");
   ]
 
+(* What an act was done with: each channel that writes, and each whose payload
+   names its emitter, takes an instrument or is given a reason it takes none,
+   and its schema says the same. *)
+let instruments =
+  let not_a_list =
+    "/instrument/takes/0: \"demo:limits-requested\" takes an instrument, and \
+     the member \"tools\" of DemoRequest is no list of Instrument that is \
+     never empty"
+  in
+  [
+    case "a request that writes and says nothing of an instrument"
+      (refuses
+         (instrument (fun i -> { i with takes = [] }) base)
+         "/instrument: \"demo:limits-requested\" says nothing of an \
+          instrument: add it to instrument.takes, or to the channels of a \
+          reason in instrument.takesNone. There is no default.");
+    case "a payload that names its emitter and says nothing of an instrument"
+      (refuses
+         (instrument (fun i -> { i with takes_none = [] }) base)
+         "/instrument: \"demo:happened\" says nothing of an instrument: add it \
+          to instrument.takes, or to the channels of a reason in \
+          instrument.takesNone. There is no default.");
+    case "an emitter named where nothing holds the payload to its schema"
+      (refuses
+         (instrument
+            (fun i -> { i with takes_none = [] })
+            (validated None base))
+         "/instrument: \"demo:happened\" says nothing of an instrument: add it \
+          to instrument.takes, or to the channels of a reason in \
+          instrument.takesNone. There is no default.");
+    case "a channel that takes one and takes none"
+      (refuses
+         (instrument
+            (fun i -> { i with takes = i.takes @ [ "demo:happened" ] })
+            base)
+         "/instrument/takesNone/0/channels/0: \"demo:happened\" is declared \
+          both instrument.takes and instrument.takesNone: a channel takes an \
+          instrument or it takes none");
+    case "a channel that takes one twice"
+      (refuses
+         (instrument (fun i -> { i with takes = i.takes @ i.takes }) base)
+         "/instrument/takes/1: instrument.takes lists \
+          \"demo:limits-requested\" more than once");
+    case "a channel with two reasons to take none"
+      (refuses
+         (instrument
+            (fun i -> { i with takes_none = i.takes_none @ i.takes_none })
+            base)
+         "/instrument/takesNone/1/channels/0: instrument.takesNone lists \
+          \"demo:happened\" more than once");
+    case "an undeclared channel that takes one"
+      (refuses
+         (instrument
+            (fun i -> { i with takes = i.takes @ [ "demo:typo" ] })
+            base)
+         "/instrument/takes/1: names \"demo:typo\", which is not declared in \
+          channels[]");
+    case "a channel that writes nothing and names no emitter"
+      (refuses
+         (instrument
+            (fun i -> { i with takes = i.takes @ [ "demo:limits-result" ] })
+            base)
+         "/instrument/takes/1: instrument.takes names \"demo:limits-result\", \
+          and it neither writes nor names its emitter: it is no one's act");
+    case "a channel nobody may emit, given a reason all the same"
+      (refuses
+         (instrument
+            (fun i -> { i with takes_none = base.instrument.takes_none })
+            emitted_by_nobody)
+         "/instrument/takesNone/0/channels/0: instrument.takesNone names \
+          \"demo:happened\", and nobody may emit it: it is no one's act");
+    case "a schema without what its channel takes"
+      (refuses
+         ~schemas:[ ("DemoRequest", payload [ emitter ]) ]
+         base
+         "/instrument/takes/0: \"demo:limits-requested\" takes an instrument, \
+          and DemoRequest has no member \"tools\"");
+    case "a schema with what its channel does not take"
+      (refuses
+         ~schemas:[ ("DemoEvent", payload [ emitter; tools ]) ]
+         base
+         "/instrument/takesNone/0/channels/0: \"demo:happened\" takes no \
+          instrument, and DemoEvent has a member \"tools\"");
+    case "a schema with what no channel of its kind may take"
+      (refuses
+         ~schemas:[ ("DemoResult", payload [ tools ]) ]
+         base
+         "/channels/1/schema: \"demo:limits-result\" carries DemoResult, which \
+          has a member \"tools\", and it neither writes nor names its emitter: \
+          nothing would record what it was done with");
+    case "a schema with what nobody can say, for nobody may emit its channel"
+      (refuses
+         ~schemas:[ ("DemoEvent", payload [ emitter; tools ]) ]
+         emitted_by_nobody
+         "/channels/3/schema: \"demo:happened\" carries DemoEvent, which has a \
+          member \"tools\", and nobody may emit it: nothing would record what \
+          it was done with");
+    case "a member that is no list"
+      (refuses
+         ~schemas:
+           [
+             ( "DemoRequest",
+               payload [ emitter; ("tools", component "Instrument") ] );
+           ]
+         base not_a_list);
+    case "a member that may be an empty list"
+      (refuses
+         ~schemas:
+           [
+             ( "DemoRequest",
+               payload
+                 [
+                   emitter;
+                   ( "tools",
+                     `Assoc
+                       [
+                         ("type", `String "array");
+                         ("items", component "Instrument");
+                       ] );
+                 ] );
+           ]
+         base not_a_list);
+    case "a member that is a list of something else"
+      (refuses
+         ~schemas:
+           [
+             ( "DemoRequest",
+               payload
+                 [
+                   emitter;
+                   ( "tools",
+                     `Assoc
+                       [
+                         ("type", `String "array");
+                         ("items", component "Agent");
+                         ("minItems", `Int 1);
+                       ] );
+                 ] );
+           ]
+         base not_a_list);
+    case "a channel that takes one, and whose payload nothing holds to it"
+      (refuses
+         (channels
+            (nth 0 (function
+              | R.Schema c -> R.Schema { c with validate = None }
+              | c -> c))
+            base)
+         "/instrument/takes/0: instrument.takes names \
+          \"demo:limits-requested\", which has no validate schema: nothing \
+          holds its payload to that");
+    case "a channel that takes none, and whose payload nothing holds to it"
+      (refuses (validated None base)
+         "/instrument/takesNone/0/channels/0: instrument.takesNone names \
+          \"demo:happened\", which has no validate schema: nothing holds its \
+          payload to that");
+    case "an emitter named by a part alone"
+      (refuses
+         ~schemas:
+           [
+             ("DemoEvent", together [ component "DemoSent"; payload [] ]);
+             ("DemoSent", payload [ emitter ]);
+           ]
+         (instrument (fun i -> { i with takes_none = [] }) base)
+         "/instrument: \"demo:happened\" says nothing of an instrument: add it \
+          to instrument.takes, or to the channels of a reason in \
+          instrument.takesNone. There is no default.");
+    case "a part with what its channel does not take"
+      (refuses
+         ~schemas:
+           [
+             ("DemoEvent", together [ component "DemoSent"; payload [ tools ] ]);
+             ("DemoSent", payload [ emitter ]);
+           ]
+         base
+         "/instrument/takesNone/0/channels/0: \"demo:happened\" takes no \
+          instrument, and DemoEvent has a member \"tools\"");
+    case "a payload whose members can't be told"
+      (refuses
+         ~schemas:
+           [
+             ("DemoEvent", together [ component "DemoSent"; payload [] ]);
+             ( "DemoSent",
+               `Assoc [ ("anyOf", `List [ payload [ emitter ]; payload [] ]) ]
+             );
+           ]
+         base
+         "/channels/3/schema: \"demo:happened\" carries DemoEvent, and whether \
+          that names an emitter or an instrument can't be told: DemoSent is \
+          neither an object stated by its members alone, nor an allOf or a \
+          oneOf of such");
+    case "a payload with alternatives beside its members"
+      (refuses
+         ~schemas:
+           [
+             ( "DemoEvent",
+               `Assoc
+                 [
+                   ("type", `String "object");
+                   ("properties", `Assoc [ emitter ]);
+                   ("anyOf", `List [ payload [ tools ]; payload [] ]);
+                 ] );
+           ]
+         base
+         "/channels/3/schema: \"demo:happened\" carries DemoEvent, and whether \
+          that names an emitter or an instrument can't be told: DemoEvent is \
+          neither an object stated by its members alone, nor an allOf or a \
+          oneOf of such");
+    case "an alternative without what its channel takes"
+      (refuses
+         ~schemas:
+           [
+             ( "DemoRequest",
+               `Assoc
+                 [
+                   ( "oneOf",
+                     `List [ component "DemoWith"; component "DemoWithout" ] );
+                 ] );
+             ("DemoWith", payload [ emitter; tools ]);
+             ("DemoWithout", payload [ emitter ]);
+           ]
+         base
+         "/instrument/takes/0: \"demo:limits-requested\" takes an instrument, \
+          and DemoWithout has no member \"tools\"");
+    case "an emitter named by an alternative alone"
+      (refuses
+         ~schemas:
+           [
+             ("DemoEvent", `Assoc [ ("oneOf", `List [ component "DemoSent" ]) ]);
+             ("DemoSent", payload [ emitter ]);
+           ]
+         (instrument (fun i -> { i with takes_none = [] }) base)
+         "/instrument: \"demo:happened\" says nothing of an instrument: add it \
+          to instrument.takes, or to the channels of a reason in \
+          instrument.takesNone. There is no default.");
+    case "a doc that breaks a line"
+      (refuses
+         (instrument (fun i -> { i with doc = [ String "One.\nTwo." ] }) base)
+         "/instrument/doc/0: breaks a line or holds a tab; a writer lays the \
+          text out");
+    case "a reason that breaks a line"
+      (refuses
+         (instrument
+            (fun i ->
+              {
+                i with
+                takes_none =
+                  [ { why = "Two\nlines."; channels = [ "demo:happened" ] } ];
+              })
+            base)
+         "/instrument/takesNone/0/why: breaks a line or holds a tab; a writer \
+          lays the text out");
+  ]
+
 let () =
   Alcotest.run "registry_rules"
     [
       ("axes", axes);
       ("emitters", emitters);
+      ("instruments", instruments);
       ("payloads", payloads);
       ("trace", trace);
       ("text", text);

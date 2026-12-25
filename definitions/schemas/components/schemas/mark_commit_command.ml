@@ -31,6 +31,7 @@ let v =
                ~type_:[ Array ]
                ~items:(Author.schema ~type_:[ String ] ())
                () );
+           Instrument.on_command;
            ( "jobId",
              Author.schema ~ref_:(Author.ref Job_id.v)
                ~description:

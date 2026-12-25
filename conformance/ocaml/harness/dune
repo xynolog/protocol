@@ -7,6 +7,7 @@
  (libraries
   xynolog-protocol
   xynolog-protocol.definitions
+  xynolog-protocol.definitions.schemas
   xynolog-protocol.schema
   eio
   eio.unix

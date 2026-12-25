@@ -2,7 +2,7 @@ open Xynolog_protocol_schema
 
 let v =
   Author.component "JobProgressGeneratingResource"
-    (Author.schema ~description:"The model is generating the resource."
+    (Author.schema ~description:"The resource is being generated."
        ~type_:[ Object ]
        ~properties:
          [

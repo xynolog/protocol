@@ -104,6 +104,12 @@ let sequence_of event =
   | `Int n -> n
   | other -> failwith (Check.shown other ^ " is no sequence number")
 
+(* Wait for the first event of [id]'s stream that [matches] accepts. *)
+let recorded w id what matches =
+  ignore
+    (Run.eventually what 10.0 (fun () -> List.find_opt matches (A.stored w id))
+      : Yojson.Safe.t)
+
 (* Events, each by its type and its sequence number. *)
 let numbered_events events =
   `List
@@ -137,8 +143,41 @@ let persisted_id frame =
   | Persisted id -> id
   | Reply _ | Ephemeral -> failwith "a scoped fact's id is no persisted id"
 
-(* An agent, named by its DID alone. *)
-let named did = `Assoc [ ("@id", str did) ]
+(* An agent as the record holds one: who it is by its DID, what it is, and
+   nothing else. *)
+let agent type_ did = `Assoc [ ("@type", str type_); ("@id", str did) ]
+let person = agent "Person"
+let software = agent "Software"
+
+(* Who the record says is behind a thing that [requester] asked for and
+   [executor] made, each an agent. *)
+let attributed requester executor =
+  [
+    ("creator", requester);
+    ("generator", executor);
+    ( "wasAttributedTo",
+      `List
+        (if requester = executor then [ executor ] else [ requester; executor ])
+    );
+  ]
+
+(* What a sender says they did a thing with: one thing, called [name] and set
+   by [settings]. *)
+let made_with ?(settings = []) name =
+  `List
+    [
+      `Assoc
+        (("name", str name)
+        :: (if settings = [] then [] else [ ("settings", `Assoc settings) ]));
+    ]
+
+(* A command's [payload], whose sender says they send it with [instrument]. *)
+let said_with instrument = function
+  | `Assoc members -> `Assoc (members @ [ ("instrument", instrument) ])
+  | other -> failwith (Check.shown other ^ " is no command's payload")
+
+(* The field of an upload's form that says it was made with [instrument]. *)
+let form_with instrument = ("instrument", Yojson.Safe.to_string instrument)
 
 (* A text annotation's parts, as mark:create-request takes them. *)
 let highlight resource_id exact start =
@@ -382,6 +421,29 @@ let lacks what json path =
     (Printf.sprintf "%s: %s holds %s" what (Check.shown json)
        (String.concat "." path))
     (Protocol.at json path = None)
+
+(* Fail unless [thing] says it was made with [instrument], or with nothing. *)
+let says what instrument thing =
+  match instrument with
+  | Some instrument -> Check.matching what [ ("instrument", instrument) ] thing
+  | None -> lacks what thing [ "instrument" ]
+
+(* What the resource [id], and each of its representations, says it was made
+   with. *)
+let made_with_each w id what resource representations =
+  let held = Check.at (view w id) [ "resource" ] in
+  says (what ^ ": the resource") resource held;
+  let shown = Check.list held [ "representations" ] in
+  Check.equal
+    (what ^ ": its representations")
+    (`Int (List.length representations))
+    (`Int (List.length shown));
+  List.iteri
+    (fun at (instrument, representation) ->
+      says
+        (Printf.sprintf "%s: its representation %d" what at)
+        instrument representation)
+    (List.combine representations shown)
 
 (* The one value definitions/schemas/components/schemas/annotation.ml allows
    its [member]. *)

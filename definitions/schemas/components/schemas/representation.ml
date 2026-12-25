@@ -97,5 +97,12 @@ let v =
                   `other`: none of these. Where a rendition came from is not \
                   said here."
                ~type_:[ String ] ~enum:(roles_enum roles) () );
+           Instrument.member
+             "What this rendition was made with, each thing by its name, as \
+              the upload or command that gave its bytes states: their own \
+              word, which nothing checks. New bytes for a resource's display \
+              are a new rendition, so the display carries what they were made \
+              with, or nothing where nothing was stated. A rendition read from \
+              the graph, as a search's may be, does not carry it.";
          ]
        ~required:[ "mediaType" ] ~additional_properties:(Boolean_schema true) ())

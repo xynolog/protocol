@@ -27,6 +27,7 @@ let v =
                  "Injected by the gateway from the authenticated principal; \
                   never supplied by a wire caller."
                () );
+           Instrument.on_command;
            ("name", Author.schema ~type_:[ String ] ());
            ( "storageUri",
              Author.schema

@@ -47,24 +47,16 @@ let halves (w : W.t) =
        @ List.init 8 (fun i -> Printf.sprintf "halved-rest-%d" (i + 1))));
   (* The halves are one piece to the job: one batch, and one cursor, which
      states the size the piece was first cut at. *)
-  let generator = W.generator w.own in
   Check.equal "what it committed"
     (`List
        [
          `List
            [
-             marker_highlight generator resource_id "W30xEEdxJok2bPhyoZdHL" 103
-               211;
-             marker_highlight generator resource_id "fWhWTeophhJTzKBl4xDgP" 205
-               852;
-             marker_highlight generator resource_id "S4STm5zK0eVKRpM67nFmp" 304
-               1253;
+             marker_highlight resource_id "W30xEEdxJok2bPhyoZdHL" 103 211;
+             marker_highlight resource_id "fWhWTeophhJTzKBl4xDgP" 205 852;
+             marker_highlight resource_id "S4STm5zK0eVKRpM67nFmp" 304 1253;
            ];
-         `List
-           [
-             marker_highlight generator resource_id "7cbv9AChTFxaDsfio0sPh" 404
-               1734;
-           ];
+         `List [ marker_highlight resource_id "7cbv9AChTFxaDsfio0sPh" 404 1734 ];
        ])
     (batches served);
   let at next ~size ~found ~emitted =

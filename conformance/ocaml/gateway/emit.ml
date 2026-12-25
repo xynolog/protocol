@@ -18,6 +18,17 @@ let broadcast = "beckon:focus"
 (* A channel the registry says writes. *)
 let write = "frame:add-entity-type"
 
+(* A channel whose payloads have two shapes, a completion of each verb. *)
+let completion = "job:complete"
+
+let completed ?(job = "job-1") verb members =
+  [
+    ("resourceId", `String "res-1");
+    ("jobId", `String job);
+    ("jobType", `String verb);
+  ]
+  @ members
+
 (* Unvalidated, so its payload can be any size. *)
 let unvalidated = "mark:added"
 
@@ -261,6 +272,326 @@ let out_of_bound (w : World.t) =
         "gather:referenced-by-requested",
         `Assoc [ ("resourceId", `String "res-1"); ("offset", `Int (-1)) ] );
     ]
+
+(* What the emitter says they did a thing with is theirs to say, and relayed
+   as it came. What no Instrument says is refused, a credential under its own
+   name among it, and nothing of it is relayed. *)
+let done_with (w : World.t) =
+  let token = World.person w "emitter" in
+  let worker, _ =
+    World.agent w ~roles:[ Protocol.worker_role () ] "does-with"
+  in
+  let watcher = watch w [ write; completion ] in
+  let mark = Fresh.uuid () in
+  let emit instrument =
+    World.emit w token
+      (body write
+         ~payload:(`Assoc [ ("tag", `String mark); ("instrument", instrument) ]))
+  and complete verb instrument =
+    World.emit w worker
+      (body completion
+         ~payload:
+           (`Assoc (completed ~job:mark verb [ ("instrument", instrument) ])))
+  in
+  List.iter
+    (fun (way, send) ->
+      List.iter
+        (fun (refused : Instruments.refused) ->
+          let what = Printf.sprintf "%s with %s" way refused.why in
+          let reply = send refused.said in
+          refused_400 what reply;
+          Instruments.holds_refusal what refused reply.text)
+        (Instruments.refused ()))
+    [
+      ("a write", emit);
+      ("a mark job's completion", complete "mark");
+      ("a yield job's completion", complete "yield");
+    ];
+  List.iter
+    (fun (channel, named, send) ->
+      status
+        ("what an Instrument may say, on " ^ channel)
+        202 (send Instruments.allowed);
+      let first =
+        Bus_stream.frame watcher channel ~matches:(marked named mark)
+      in
+      Check.equal
+        ("the first relayed on " ^ channel)
+        Instruments.allowed
+        (Check.at first.payload [ "instrument" ]))
+    [ (write, "tag", emit); (completion, "jobId", complete "mark") ]
+
+(* A payload with one mistake in it, in a part that is one of several shapes
+   and says which: by a member, or by being a list or not. *)
+type mistaken = {
+  why : string;
+  channel : string;
+  payload : Yojson.Safe.t -> Yojson.Safe.t;  (** Of the part. *)
+  at : string;  (** The part's pointer in the payload. *)
+  part : Yojson.Safe.t;
+  shape : string;  (** The component the part says it is. *)
+  fault : string;  (** The mistake's pointer in the part. *)
+  names : string option;  (** A member the reason names, by its whole name. *)
+}
+
+(* A comment asked for on a passage, with [body]. *)
+let commented
+    ?(selector = fields [ ("type", "TextQuoteSelector"); ("exact", "a") ]) body
+    =
+  `Assoc
+    [
+      ("resourceId", `String "res-1");
+      ( "request",
+        `Assoc
+          [
+            ("motivation", `String "commenting");
+            ( "target",
+              `Assoc [ ("source", `String "res-1"); ("selector", selector) ] );
+            ("body", body);
+          ] );
+    ]
+
+let words = fields [ ("type", "TextualBody"); ("value", "Words.") ]
+
+(* A completion that reports [result]. *)
+let reporting result = `Assoc (completed "mark" [ ("result", result) ])
+
+(* A resource to be made from an annotation, which its context holds whole. *)
+let made_from annotation =
+  let source = "res-1" in
+  `Assoc
+    [
+      ("jobType", `String "yield");
+      ( "params",
+        Dispatcher_world.generation source
+          ~extra:
+            [
+              ( "context",
+                Dispatcher_world.context_of
+                  (`Assoc
+                     [
+                       ("kind", `String "annotation");
+                       ("annotation", annotation);
+                       ("sourceResource", Dispatcher_world.descriptor_of source);
+                     ]) );
+            ] );
+    ]
+
+let mistaken =
+  [
+    {
+      why = "a mark job's completion after no attempt";
+      channel = completion;
+      payload = Fun.id;
+      at = "";
+      part = `Assoc (completed "mark" [ ("attempt", `Int 0) ]);
+      shape = "MarkJobCompleteCommand";
+      fault = "/attempt";
+      names = None;
+    };
+    {
+      why = "a yield job's completion for what is no annotation's id";
+      channel = completion;
+      payload = Fun.id;
+      at = "";
+      part = `Assoc (completed "yield" [ ("annotationId", `String "") ]);
+      shape = "YieldJobCompleteCommand";
+      fault = "/annotationId";
+      names = None;
+    };
+    {
+      why = "a linking job asked for with no entity type";
+      channel = "job:create";
+      payload =
+        (fun params ->
+          `Assoc
+            [
+              ("jobType", `String "mark");
+              ("resourceId", `String "res-1");
+              ("params", params);
+            ]);
+      at = "/params";
+      part =
+        `Assoc [ ("motivation", `String "linking"); ("entityTypes", `List []) ];
+      shape = "LinkingJobParams";
+      fault = "/entityTypes";
+      names = None;
+    };
+    {
+      why = "a comment on a quotation that is a number";
+      channel = "mark:create-request";
+      payload = (fun selector -> commented ~selector words);
+      at = "/request/target/selector";
+      part = `Assoc [ ("type", `String "TextQuoteSelector"); ("exact", `Int 5) ];
+      shape = "TextQuoteSelector";
+      fault = "/exact";
+      names = None;
+    };
+    {
+      why = "a comment whose second body links to nothing";
+      channel = "mark:create-request";
+      payload = (fun second -> commented (`List [ words; second ]));
+      at = "/request/body/1";
+      part = fields [ ("type", "SpecificResource") ];
+      shape = "SpecificResource";
+      fault = "";
+      names = Some "source";
+    };
+    {
+      why = "a completion that found less than nothing";
+      channel = completion;
+      payload = reporting;
+      at = "/result";
+      part = `Assoc [ ("found", `Int (-1)); ("persisted", `Int 0) ];
+      shape = "MarkJobDone";
+      fault = "/found";
+      names = None;
+    };
+    {
+      why = "a resource asked for from an annotation whose maker names a model";
+      channel = "job:create";
+      payload = made_from;
+      at = "/params/context/focus/annotation";
+      part =
+        `Assoc
+          [
+            ("@context", `String "http://www.w3.org/ns/anno.jsonld");
+            ("type", `String "Annotation");
+            ("id", `String "ann-1");
+            ("motivation", `String "highlighting");
+            ("target", fields [ ("source", "res-1") ]);
+            ("created", `String "2026-01-01T00:00:00.000Z");
+            ( "generator",
+              fields
+                [
+                  ("@type", "Software");
+                  ("@id", "did:web:example.org:agents:a-worker");
+                  ("model", "a-model");
+                ] );
+          ];
+      shape = "Annotation";
+      fault = "/generator";
+      names = Some "model";
+    };
+  ]
+
+(* Payloads that say they are none of the shapes their channel's have, or two
+   of them at once: where the reason says the fault is, and the member it
+   names. *)
+let shapeless =
+  [
+    ( "a completion of no verb there is",
+      completion,
+      completed "translate" [],
+      "/jobType",
+      "jobType" );
+    ( "a completion that says no verb",
+      completion,
+      List.remove_assoc "jobType" (completed "mark" []),
+      "root",
+      "jobType" );
+    ( "a mark job asked for with a motivation no job has",
+      "job:create",
+      [
+        ("jobType", `String "mark");
+        ("resourceId", `String "res-1");
+        ("params", fields [ ("motivation", "bookmarking") ]);
+      ],
+      "/params/motivation",
+      "motivation" );
+    ( "a completion that is counts and a decline at once",
+      completion,
+      completed "mark"
+        [
+          ( "result",
+            `Assoc
+              [
+                ("found", `Int (-1));
+                ("persisted", `Int 0);
+                ("declined", `Bool true);
+                ("reason", `String "no reason there is");
+              ] );
+        ],
+      "/result",
+      "result" );
+  ]
+
+(* The faults the gateway's [error] gives of a payload of [channel], each from
+   its place on. What follows a [; ] and begins with no place is more of the
+   one before it. *)
+let faults channel error =
+  let before =
+    Protocol.message_text "invalid-payload"
+      ~fill:[ ("channel", channel); ("problems", "") ]
+  in
+  Check.that
+    (Printf.sprintf "the reason begins %S: %s" before error)
+    (String.starts_with ~prefix:before error);
+  let from = String.length before in
+  String.sub error from (String.length error - from)
+  |> Re.split_delim (Re.compile (Re.str "; "))
+  |> List.filteri (fun at said ->
+      at = 0
+      || List.exists
+           (fun prefix -> String.starts_with ~prefix said)
+           [ "/"; "root: " ])
+
+let told_of_the_shape_it_says_it_is (w : World.t) =
+  let worker, _ =
+    World.agent w ~roles:[ Protocol.worker_role () ] "tells-its-shape"
+  in
+  (* Fail unless [payload] is refused for a fault at each of [places] and for
+     none elsewhere, and the reason names [names]. *)
+  let refused why channel payload places names =
+    let reply = World.emit w worker (body channel ~payload) in
+    refused_400 why reply;
+    let error = text_member "error" reply in
+    let given = faults channel error in
+    let at place = String.starts_with ~prefix:(place ^ ": ") in
+    Check.that
+      (Printf.sprintf
+         "%s: a fault is given at each of %s, and none elsewhere: %s" why
+         (String.concat " and " places)
+         error)
+      (List.for_all (fun place -> List.exists (at place) given) places
+      && List.for_all
+           (fun fault -> List.exists (fun place -> at place fault) places)
+           given);
+    Option.iter
+      (fun named ->
+        Check.that
+          (Printf.sprintf "%s: the reason names %S: %s" why named error)
+          (Check.matches_re ({|\b|} ^ named ^ {|\b|}) error))
+      names
+  in
+  List.iter
+    (fun { why; channel; payload; at; part; shape; fault; names } ->
+      (* The one mistake, by the spec's own schema of the shape. *)
+      let refusals = Protocol.against shape part in
+      let alone = (if fault = "" then "/" else fault) ^ " " in
+      Check.that
+        (Printf.sprintf "%s is refused at %s alone, by %s: %s" why alone shape
+           (String.concat "; " refusals))
+        (refusals <> []
+        && List.for_all (String.starts_with ~prefix:alone) refusals);
+      refused why channel (payload part)
+        [ (match at ^ fault with "" -> "root" | place -> place) ]
+        names)
+    mistaken;
+  List.iter
+    (fun (why, channel, members, place, names) ->
+      refused why channel (`Assoc members) [ place ] (Some names))
+    shapeless;
+  refused "a completion with two mistakes" completion
+    (`Assoc
+       [
+         ("resourceId", `String "");
+         ("jobId", `String "job-1");
+         ("jobType", `String "mark");
+         ("attempt", `Int 0);
+       ])
+    [ "/attempt"; "/resourceId" ]
+    None
 
 let taken_and_refused (w : World.t) kind emit_with =
   let token = World.person w "emitter" in
@@ -702,6 +1033,16 @@ let tests implementations =
          "a request of the Librarian that is out of a bound its schema states \
           is refused with 400, and never reaches a Librarian"
          out_of_bound;
+       case
+         "what an act was done with is relayed as its emitter says it; what no \
+          Instrument says is refused with 400, naming the setting it is \
+          refused for and never what that held, and is not relayed"
+         done_with;
+       case
+         "a payload that says which of several shapes it has is refused with \
+          everything wrong with that one, and one that says none of them, or \
+          two at once, with the member that says it"
+         told_of_the_shape_it_says_it_is;
      ]
     @ List.map
         (fun ((kind, _, _) as carried) ->

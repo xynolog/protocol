@@ -45,7 +45,6 @@ let end_to_end (w : W.t) =
       "emit job:claim";
     ];
   expect_generations w.ollama [ generation model "commenting" ];
-  let generator = W.generator w.own in
   Check.equal "what it committed"
     (`List
        [
@@ -53,12 +52,13 @@ let end_to_end (w : W.t) =
            [
              ("resourceId", str resource_id);
              ("jobId", str job.id);
+             done_with job;
              ( "annotations",
                `List
                  [
                    (* At the very start of the text there is nothing before
                       it, and its selector states no prefix. *)
-                   text_annotation generator resource_id "commenting"
+                   text_annotation resource_id "commenting"
                      "xF0gdAhKtOfhw1sOLoMFJ" ~start:0 ~stop:12
                      ~suffix:
                        " published the first program in 1843 \u{2014} a method \
@@ -67,7 +67,7 @@ let end_to_end (w : W.t) =
                        (comment ~language:"fr"
                           "Math\u{00e9}maticienne anglaise (1815\u{2013}1852).")
                      "Ada Lovelace";
-                   text_annotation generator resource_id "commenting"
+                   text_annotation resource_id "commenting"
                      "k-1xPhvsdrjKL9y6bdx2f" ~start:119 ~stop:134
                      ~prefix:
                        "method for computing Bernoulli numbers on the \

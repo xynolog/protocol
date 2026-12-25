@@ -5,8 +5,8 @@ let v =
     (Author.schema ~title:"CreateFromTokenOptions"
        ~description:
          "What creating a resource from a clone token is told: the token, the \
-          clone's name and text, and whether the source is archived once the \
-          clone exists."
+          clone's name and text, what it was made with, and whether the source \
+          is archived once the clone exists."
        ~type_:[ Object ]
        ~properties:
          [
@@ -24,6 +24,12 @@ let v =
              Author.schema
                ~description:"The clone's text, uploaded as its content."
                ~type_:[ String ] () );
+           ( "instrument",
+             Author.schema
+               ~ref_:
+                 (Author.ref_at Yield_clone_create_command.v
+                    "/properties/instrument")
+               () );
            ( "archiveOriginal",
              Author.schema
                ~ref_:

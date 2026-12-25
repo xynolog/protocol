@@ -112,8 +112,12 @@ let v =
                                             () );
                                         ( "generator",
                                           Author.schema
+                                            ~ref_:(Author.ref Agent.v) () );
+                                        ( "instrument",
+                                          Author.schema
                                             ~ref_:
-                                              (Author.ref One_or_more_agents.v)
+                                              (Author.ref_at Annotation.v
+                                                 "/properties/instrument")
                                             () );
                                       ]
                                     ~required:[ "creator" ]
@@ -200,6 +204,12 @@ let v =
                                                     (Author.local
                                                        "/properties/cases/items/properties/annotationStored/properties/properties/properties/created")
                                                   () );
+                                              ( "modified",
+                                                Author.schema
+                                                  ~ref_:
+                                                    (Author.local
+                                                       "/properties/cases/items/properties/annotationStored/properties/properties/properties/modified")
+                                                  () );
                                               ( "source",
                                                 Author.schema
                                                   ~ref_:
@@ -225,6 +235,19 @@ let v =
                                                     "Who the annotation is by, \
                                                      as the JSON string a \
                                                      store holds."
+                                                  ~type_:[ String ] () );
+                                              ( "generator",
+                                                Author.schema
+                                                  ~description:
+                                                    "Who made it, as the JSON \
+                                                     string a store holds."
+                                                  ~type_:[ String ] () );
+                                              ( "instrument",
+                                                Author.schema
+                                                  ~description:
+                                                    "What they say they made \
+                                                     it with, as the JSON \
+                                                     string a store holds."
                                                   ~type_:[ String ] () );
                                             ]
                                           ~required:[ "type" ]

@@ -59,7 +59,7 @@ A principal with the worker role acts on someone else's behalf, so its writes mu
 
 - A worker's `mark:commit` or resource creation must cite the job it is for.
 - The job must be one that worker holds.
-- The knowledge base then attributes the result to whoever asked for the job, with the worker's model as the generator.
+- The knowledge base then records whoever asked for the job as the result's `creator`, and the worker as its `generator`.
 
 A write from a worker that cites no job, or a job it does not hold, is refused.
 

@@ -62,7 +62,6 @@ let assembled w =
        ])
     added;
   let annotation = Check.at added [ "payload"; "annotation" ] in
-  let person = `Assoc [ ("@type", str "Person"); ("@id", str grace.did) ] in
   Check.like "the annotation"
     (`Assoc
        [
@@ -71,11 +70,11 @@ let assembled w =
          ("id", str annotation_id);
          ("motivation", str "highlighting");
          ("target", `Assoc [ ("source", str id) ]);
-         ("creator", person);
-         ("wasAttributedTo", `List [ person ]);
        ])
     annotation;
-  lacks "the annotation" annotation [ "generator" ];
+  Check.matching "who is behind the annotation"
+    (attributed (person grace.did) (person grace.did))
+    annotation;
   Check.equal "its created and modified"
     (Check.at annotation [ "created" ])
     (Check.at annotation [ "modified" ]);
@@ -241,9 +240,10 @@ let committed w =
   let id = resource w "Committed" in
   let importer = A.person w "importer" in
   let batch = [ whole id "quick"; whole id "brown"; whole id "lazy" ] in
+  let first = made_with "The first commit" in
   Check.equal "the first commit"
     (`Assoc [ ("persisted", `Int 3); ("annotationIds", ids batch) ])
-    (A.ask importer "mark:commit" (commit id batch));
+    (A.ask importer "mark:commit" (said_with first (commit id batch)));
   Check.equal "the stream"
     (`List
        [
@@ -253,53 +253,68 @@ let committed w =
          str "mark:added";
        ])
     (types_of (A.stored w id));
+  let second = made_with "The second commit" in
   let again =
-    A.ask importer "mark:commit" (commit id (batch @ [ whole id "dog" ]))
+    A.ask importer "mark:commit"
+      (said_with second (commit id (batch @ [ whole id "dog" ])))
   in
   Check.equal "the second commit's persisted" (`Int 4)
     (Check.at again [ "persisted" ]);
   Check.equal "the stream's length" (`Int 5)
     (`Int (List.length (A.stored w id)));
+  let held = Check.list (view w id) [ "annotations"; "annotations" ] in
   Check.equal "the view's annotations"
     (`List
        (List.map (fun a -> str (id_of a)) batch
        @ [ nth "the annotation ids" (Check.list again [ "annotationIds" ]) 3 ]))
-    (ids (Check.list (view w id) [ "annotations"; "annotations" ]));
-  let recorded =
-    Check.at (nth "the stream" (A.stored w id) 1) [ "payload"; "annotation" ]
-  in
-  Check.like "the recorded annotation"
+    (ids held);
+  (* What the first commit recorded stands: the second says nothing of it. *)
+  Check.equal "what each was made with"
+    (`List [ first; first; first; second ])
+    (`List (List.map (fun a -> Check.at a [ "instrument" ]) held));
+  Check.equal "the recorded annotation"
     (match List.hd batch with
     | `Assoc members ->
-        `Assoc
-          (members
-          @ [
-              ("creator", named importer.did);
-              ("wasAttributedTo", `List [ named importer.did ]);
-            ])
+        `Assoc (members @ attributed (person importer.did) (person importer.did))
     | other -> other)
-    recorded
+    (Check.at (nth "the stream" (A.stored w id) 1) [ "payload"; "annotation" ])
+
+(* The members of an annotation the knowledge base sets, each as somebody
+   might send it, in the order it looks for them. *)
+let forged_members w =
+  let other = person (World.person_did w.A.world "someone-else") in
+  let sent = attributed other other @ [ ("instrument", made_with "A pen") ] in
+  List.map
+    (fun member ->
+      match List.assoc_opt member sent with
+      | Some value -> (member, value)
+      | None -> failwith ("nothing here sends an annotation's " ^ member))
+    Protocol.set_by_the_knowledge_base
 
 let forged w =
   let id = resource w "Refused" in
   let importer = A.person w "importer" in
-  let forged =
-    whole id "quick"
-      ~extra:
-        [
-          ( "creator",
-            `Assoc
-              [
-                ("@type", str "Person");
-                ("@id", str (World.person_did w.A.world "someone-else"));
-              ] );
-        ]
+  let refused_for member extra =
+    let forged = whole id "quick" ~extra in
+    Check.equal
+      ("the refusal of an annotation that says its " ^ member)
+      (str
+         (refusal ~channel:"mark:commit" "annotation-with-provenance"
+            [ ("member", member); ("annotationId", id_of forged) ]))
+      (str (A.refused importer "mark:commit" (commit id [ forged ])))
   in
-  Check.equal "the refusal"
-    (str
-       (refusal ~channel:"mark:commit" "annotation-with-creator"
-          [ ("annotationId", id_of forged) ]))
-    (str (A.refused importer "mark:commit" (commit id [ forged ])));
+  let members = forged_members w in
+  List.iter
+    (fun (member, value) -> refused_for member [ (member, value) ])
+    members;
+  (* One with several is refused for the first of them, wherever each is. *)
+  let rec from = function
+    | (member, _) :: (_ :: _ as rest) as held ->
+        refused_for member (List.rev held);
+        from rest
+    | _ -> ()
+  in
+  from members;
   Check.equal "the stream's length" (`Int 1)
     (`Int (List.length (A.stored w id)))
 
@@ -506,6 +521,7 @@ let linked w (grace : A.client) id annotation_id generated =
     (Check.at (first_annotation w id) [ "body" ])
 
 let generated_on_upload w =
+  let made = made_with "A pen" in
   let id = resource w "Source" in
   let grace = A.person ~scopes:[ id ] w "grace" in
   let annotation_id = marked grace id (linking (highlight id "fox" 16)) in
@@ -517,12 +533,14 @@ let generated_on_upload w =
         ("sourceResourceId", id);
         ("sourceAnnotationId", annotation_id);
         ("generationPrompt", "Tell me about the fox");
+        form_with made;
       ]
       "Foxes.\n"
   in
   (* The record is read as the answer arrives, with nothing waited for: the
      link is recorded before the answer is sent. *)
   linked w grace id annotation_id generated;
+  says "the link" (Some made) (last "the stream" (A.stored w id));
   Check.like "the generated resource's record"
     (`Assoc
        [
@@ -586,7 +604,10 @@ let tests implementations =
          does not hold"
         over_http;
       case "records a batch once, however often it is sent" committed;
-      case "refuses an annotation that says who made it" forged;
+      case
+        "refuses an annotation that says who made it, or what with: the \
+         knowledge base sets that"
+        forged;
       case "is removed, and its history stays in the log" removed;
       case "has its body changed by add, replace and remove, in order"
         body_changed;

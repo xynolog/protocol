@@ -3619,6 +3619,91 @@ let v =
             ];
           replies = "xynolog-service";
         };
+      instrument =
+        {
+          doc =
+            [
+              String
+                "May the emitter of this channel say what they did it with? \
+                 `field` is the member of the payload that says it: a list of \
+                 Instrument, a model or an application or a pen, each by its \
+                 name. It is the emitter's own word. Who they are is not: the \
+                 gateway writes that in `stamps.emitter`.";
+              String
+                "The domain is each channel that writes (`effect.writes`) and \
+                 each other whose payload names its emitter \
+                 (`stamps.emitter`), but for those nobody may emit \
+                 (`mayEmit.nobody`): the channels that can be somebody's act. \
+                 Each is in `takes`, or in `takesNone` under the reason it \
+                 takes none. The compiler refuses one that is in neither, a \
+                 payload that lacks the field where its channel takes one, and \
+                 one that has it where its channel takes none — there is no \
+                 default.";
+              String
+                "An upload is not on the bus, and states its instrument in its \
+                 form: ResourceUpload and RepresentationFields each have the \
+                 same field, as text.";
+            ];
+          field = fst Definitions_schemas.Instrument.on_command;
+          takes =
+            [
+              "bind:update-body";
+              "frame:add-entity-type";
+              "frame:add-tag-schema";
+              "job:complete";
+              "job:fail";
+              "job:start";
+              "mark:archive";
+              "mark:commit";
+              "mark:create-request";
+              "mark:delete";
+              "mark:unarchive";
+              "mark:update-entity-types";
+              "yield:clone-create";
+              "yield:clone-persist";
+              "yield:create";
+              "yield:update";
+            ];
+          takes_none =
+            [
+              {
+                why =
+                  "It moves a job in the dispatcher's queue, and no event \
+                   records it. What the log holds of a job, it holds by the \
+                   worker's `job:start`, `job:complete` and `job:fail`, which \
+                   each take one, and by the dispatcher's `job:assign` and \
+                   `job:conclude`.";
+                channels =
+                  [
+                    "job:cancel";
+                    "job:cancel-requested";
+                    "job:checkpoint";
+                    "job:claim";
+                    "job:create";
+                    "job:report-progress";
+                  ];
+              };
+              {
+                why =
+                  "It is the dispatcher's account of what became of a job. The \
+                   dispatcher does none of the job's work, and who asked for \
+                   it, held it or cancelled it is in the payload.";
+                channels = [ "job:assign"; "job:conclude" ];
+              };
+              {
+                why =
+                  "It asks a service to make again what the service derives \
+                   from the record, and no event records it.";
+                channels = [ "smelt:rebuild-anchors"; "weave:rebuild" ];
+              };
+              {
+                why =
+                  "An annotation's body is changed by `bind:update-body`, \
+                   which takes one. Nobody sends this.";
+                channels = [ "mark:update-body" ];
+              };
+            ];
+        };
       trace =
         {
           meaning =

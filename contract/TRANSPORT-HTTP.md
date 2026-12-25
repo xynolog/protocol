@@ -246,6 +246,27 @@ status 1 before it serves.
   channel with a named schema must match it, or 400; a channel the
   registry gives no schema is not validated; a channel not in the registry
   is a 400.
+- **A refusal says what is wrong.** The `400` for a payload that does not
+  match gives each fault by its place in the payload
+  (`invalid-payload` in
+  [definitions/tables/gateway/messages.ml](../definitions/tables/gateway/messages.ml)).
+  A member that is missing, or that its object may not have, is a fault of the
+  object, given at the object's place, and it names the member.
+- **A payload that may have several shapes is told what is wrong with the one
+  it says it has,** and not that it has none of them. Where the schema's
+  `discriminator` names a member, an object says which by that member: a
+  `job:complete` is a `mark` job's or a `yield` job's by its `jobType`, and a
+  `mark` job's `params` are told apart in turn by their `motivation`. If the
+  member is missing, that is the one fault, as a missing member's is given; if
+  it says none of the shapes, the one fault is at the member. Any other value
+  says which by what it is and holds. Its JSON type rules out a shape of
+  another type; a member it has rules out a shape without that member, where
+  another shape has it; and what a member holds rules out a shape that refuses
+  it, where another shape takes it. So an annotation's `body` is one body or a
+  list of them, a `result` with `found` is no decline, and a gathered
+  context's `focus` whose `kind` is `resource` is no annotation's. The value
+  has the one shape that is left. Where none is left, or several, the one
+  fault is that it has none of them, at its own place.
 - **Ids.** The spec names five kinds of id, each a schema whose pattern is
   the rule a value of that kind is held to
   ([definitions/tables/identifiers/kinds.ml](../definitions/tables/identifiers/kinds.ml)).

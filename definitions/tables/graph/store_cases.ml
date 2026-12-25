@@ -35,6 +35,18 @@ let resource ?at ?(archived = false) id ~name ~types ~created =
       ("wasAttributedTo", ada);
     ]
 
+(* What an annotation was made with. *)
+let used =
+  `List
+    [
+      `Assoc
+        [
+          ("name", `String "gemma3:27b");
+          ("provider", `String "ollama");
+          ("settings", `Assoc [ ("temperature", `Int 0) ]);
+        ];
+    ]
+
 let tag value =
   `Assoc
     [
@@ -723,9 +735,9 @@ let v =
           {
             why =
               "an annotation reads back as the codec says the graph holds it: \
-               its entity tags sorted and then its link, the person it is by \
-               without a name, when it was changed and the software that made \
-               it, and nothing of its attribution";
+               its entity tags sorted and then its link, who it is by and who \
+               made it without a name, when it was changed, what it was made \
+               with, and nothing of its attribution";
             writes =
               [
                 stored res_on;
@@ -764,8 +776,9 @@ let v =
                              ( "@id",
                                `String
                                  "did:web:example.org:agents:xynolog-worker" );
-                             ("name", `String "model");
+                             ("name", `String "Xynolog Worker");
                            ] );
+                       ("instrument", used);
                        ( "wasAttributedTo",
                          `List
                            [
@@ -798,8 +811,8 @@ let v =
                                     `String
                                       "did:web:example.org:agents:xynolog-worker"
                                   );
-                                  ("name", `String "model");
-                                ]));
+                                ])
+                        |> also "instrument" used);
                   };
               ];
           };

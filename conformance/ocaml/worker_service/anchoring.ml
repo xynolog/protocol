@@ -40,14 +40,13 @@ let loosely (w : W.t) =
     (str (code_point_slice text 95 116));
   Check.equal "the text from 119 to 134" (str "Charles Babbage")
     (str (code_point_slice text 119 134));
-  let generator = W.generator w.own in
   Check.equal "what it committed"
     (`List
        [
          `List
            [
-             text_annotation generator resource_id "highlighting"
-               "pNILL5ANCREjMJG0MZlFy" ~start:95 ~stop:116
+             text_annotation resource_id "highlighting" "pNILL5ANCREjMJG0MZlFy"
+               ~start:95 ~stop:116
                ~prefix:
                  "first program in 1843 \u{2014} a method for computing \
                   Bernoulli numbers on "
@@ -56,8 +55,8 @@ let loosely (w : W.t) =
                   Charles Babbage designed the engine in London, but it was \
                   never"
                "the Analytical Engine";
-             text_annotation generator resource_id "highlighting"
-               "ft_LL8CCi7gl7eQg5lnrA" ~start:119 ~stop:134
+             text_annotation resource_id "highlighting" "ft_LL8CCi7gl7eQg5lnrA"
+               ~start:119 ~stop:134
                ~prefix:
                  "method for computing Bernoulli numbers on the Analytical \
                   Engine.\n\n"

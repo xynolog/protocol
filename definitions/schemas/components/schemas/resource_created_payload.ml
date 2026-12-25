@@ -64,16 +64,19 @@ let v =
                   the same. Absent when the create stated none."
                () );
            ( "generator",
-             Author.schema ~ref_:(Author.ref One_or_more_agents.v) () );
+             Author.schema ~ref_:(Author.ref Agent.v)
+               ~description:
+                 "Who made this resource: the verified emitter of the create, \
+                  a person or software alike. Set by the knowledge base at \
+                  write time, never sent by the emitter."
+               () );
            ( "creator",
              Author.schema ~ref_:(Author.ref Agent.v)
                ~description:
                  "Who requested this resource — derived by the knowledge base \
                   at write time, never sent by the emitter. For a resource \
                   created in fulfilment of a job, the requester recorded on \
-                  that job's job:assigned; otherwise the emitter itself. \
-                  Absent on events written before derivation existed, whose \
-                  emitter was their only party."
+                  that job's job:assigned; otherwise the emitter itself."
                () );
            ( "wasAttributedTo",
              Author.schema
@@ -85,5 +88,13 @@ let v =
                   readers do not re-derive it."
                () );
          ]
-       ~required:[ "name"; "format"; "contentChecksum" ]
+       ~required:
+         [
+           "name";
+           "format";
+           "contentChecksum";
+           "generator";
+           "creator";
+           "wasAttributedTo";
+         ]
        ())
