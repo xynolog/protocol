@@ -83,7 +83,7 @@ let v =
             Author.file_ref Store_message.v );
           ( "/conversations/{conversationId}/runs/{runId}",
             Author.file_ref Get_conversation_run.v );
-          ("/conversations/given", Author.file_ref Store_given_text.v);
+          ("/given-texts", Author.file_ref Store_given_text.v);
           ( "/anchored-text/entries",
             Author.file_ref List_anchored_text_entries.v );
           ( "/resources/{id}/anchored-text/stored",

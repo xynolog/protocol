@@ -4,7 +4,7 @@ open Xynolog_protocol.Tables.Archivist_messages
 let added = "/resources/{id}/representations"
 let turn = "/conversations/{conversationId}/turns/{turnId}"
 let run = "/conversations/{conversationId}/runs/{runId}"
-let given = "/conversations/given"
+let given = "/given-texts"
 
 let unattributed =
   "Xynolog-Principal is required: the record attributes every resource to \

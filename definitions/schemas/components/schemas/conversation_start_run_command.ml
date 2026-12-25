@@ -18,8 +18,7 @@ let v =
                ~description:
                  "Each text the model is given beside the conversation, by the \
                   resource that holds it, in the order it is given them: one \
-                  that `POST /conversations/given` made. Empty when it is \
-                  given none."
+                  that `POST /given-texts` made. Empty when it is given none."
                ~type_:[ Array ]
                ~items:(Author.schema ~ref_:(Author.ref Resource_id.v) ())
                ~unique_items:true () );

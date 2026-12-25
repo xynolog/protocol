@@ -229,7 +229,7 @@ let say t token conversation turn parts =
 (* Send [parts] as a text a model is given. *)
 let give t token parts =
   sent_by_name t token "POST" parts
-    (Protocol.path Gateway "POST" "/conversations/given")
+    (Protocol.path Gateway "POST" "/given-texts")
 
 type responder = {
   stream : Bus_stream.t;

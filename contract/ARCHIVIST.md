@@ -632,7 +632,7 @@ a person or an agent, may add to any conversation, and no role is asked for.
 - **A message,** made with its turn by [`PUT /conversations/{conversationId}/turns/{turnId}`](#the-http-surface).
   Its id is the first 32 hex digits of the SHA-256 of the compact JSON array `[conversationId, turnId]`.
 - **A text given to a model,** its instructions or its tool definitions, made by
-  [`POST /conversations/given`](#the-http-surface). Its id is the first 32 hex digits of its checksum, so the
+  [`POST /given-texts`](#the-http-surface). Its id is the first 32 hex digits of its checksum, so the
   same text is one resource, whoever sent it and in however many conversations it was given.
 
 [`definitions/tables/archivist/conversation_file_cases.ml`](../definitions/tables/archivist/conversation_file_cases.ml)
@@ -831,7 +831,7 @@ token was presented, `Bearer` when none was.
 | `GET` `/conversations/{conversationId}` | `200` a [`Conversation`](../definitions/schemas/components/schemas/conversation.ml): its title, its turns, and its runs with how each stands, principals named. No words of a message and no tool call. One that has no turn, or an id that is not one: `404` `{"error":"Conversation not found"}` |
 | `GET` `/conversations/{conversationId}/runs/{runId}` | `200` a [`ConversationRunDetail`](../definitions/schemas/components/schemas/conversation_run_detail.ml): the run, with what it called and what each call came to, principals named. No such conversation: `404` `{"error":"Conversation not found"}`. No such run: `404` `{"error":"Run not found"}` |
 | `PUT` `/conversations/{conversationId}/turns/{turnId}` | Stores a message and adds its turn; see below |
-| `POST` `/conversations/given` | Stores a text given to a model; see below |
+| `POST` `/given-texts` | Stores a text given to a model; see below |
 
 A body larger than its operation's `x-xynolog-limits.maxBodyBytes` in the
 [API](../definitions/archivist/openapi.ml) is `413`: refused unread when its `Content-Length`
@@ -1036,7 +1036,7 @@ the two ids are the upload's name.
 A message recorded without its turn is in no conversation until it is sent again. It says that it is a
 message all the same.
 
-**`POST /conversations/given`** keeps a text a model is given. It takes `multipart/form-data` with a `file`
+**`POST /given-texts`** keeps a text a model is given. It takes `multipart/form-data` with a `file`
 part and the fields of a [`GivenTextUpload`](../definitions/schemas/components/schemas/given_text_upload.ml),
 and no `Idempotency-Key`: the text is the upload's name.
 
