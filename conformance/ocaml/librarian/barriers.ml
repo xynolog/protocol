@@ -267,14 +267,16 @@ let text_of gathered =
   Protocol.at gathered [ "response"; "focus"; "content"; "main" ]
 
 let waits_for_text (w : W.t) =
-  let pdf words name =
-    W.created w (Pdf.of_pages [ [ words ] ]) ~name ~format:"application/pdf"
+  let pdf name =
+    W.created w
+      (Pdf.of_pages [ [ "What the page itself draws" ] ])
+      ~name ~format:"application/pdf"
   in
   Eio.Switch.run (fun sw ->
       let made, asking =
         without_smelter w (fun () ->
-            let made = pdf "A chandler dips tallow candles" "Candles" in
-            let archived = pdf "A fletcher trims goose quills" "Arrows" in
+            let made = pdf "Candles" in
+            let archived = pdf "Arrows" in
             W.archived w archived;
             W.woven w [ made; archived ];
             let asking =
@@ -289,6 +291,7 @@ let waits_for_text (w : W.t) =
             done;
             Check.that "the gather is not answered while the PDF has no text"
               (Eio.Promise.peek asking = None);
+            W.read_by_hand w made "A chandler dips tallow candles.";
             (made, asking))
       in
       (* The Smelter is running again. *)

@@ -390,6 +390,13 @@ let created t ?(name = "A resource") ?(format = "text/plain") ?(by = person_sub)
   Hashtbl.replace t.contents resource_id content;
   resource_id
 
+(* Give a resource, as a person, the anchored text that says [words]. *)
+let read_by_hand t resource_id words =
+  ignore
+    (Archivist_world.read_as t.kb (person_did t ()) resource_id
+       (Page_anchored_text.saying words)
+      : string)
+
 (* How many code points [text] holds: a selector counts in them. *)
 let code_points text =
   String.fold_left

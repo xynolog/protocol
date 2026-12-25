@@ -1,16 +1,18 @@
 # Smelter
 
-What the Smelter does: the process a smelter image runs. It keeps a vector
-index, which the Librarian searches, in step with the record. And where a
-resource's text has to be derived, as a PDF's has, it derives it and adds it
-to the resource as its anchored text. It follows the record, and does
-something with the events that change what the index holds. For a resource it
-gets the text, cuts it into chunks, has each chunk embedded and puts them in
-the index, and says what it decided. For an annotation it embeds the text the
-annotation quotes. A resource it has no cursor for when it starts it starts by
-a reconcile, which repairs what the index lost. What the record is, and what
-the Archivist answers, is [ARCHIVIST.md](./ARCHIVIST.md); what the bus
-carries is [EVENT-BUS.md](./EVENT-BUS.md).
+What the Smelter does: the process a smelter image runs. It alone fills the
+vector index, which the Librarian searches, and it keeps the index in step
+with the record. What goes in is a resource's text: its display's bytes
+decoded, or its anchored text where the display's text has to be derived, as a
+PDF's has. The Smelter cuts that text into chunks, has each chunk embedded,
+puts them in the index, and says what it decided. It makes no text: it reads
+no PDF and adds nothing to a resource. For an annotation it embeds the text
+the annotation quotes. It follows the record, and does something with the
+events that change what the index holds. A resource it has no cursor for when
+it starts it starts by a reconcile, which repairs what the index lost. What
+the record is, and what the Archivist answers, is
+[ARCHIVIST.md](./ARCHIVIST.md); what the bus carries is
+[EVENT-BUS.md](./EVENT-BUS.md).
 
 A Smelter written in another language does what is written here. If the code
 deviates from it, the code is wrong, or this document is wrong and is
@@ -40,9 +42,7 @@ suite is named by a rule.
 **The index is a projection, and not a copy.** The record is the system of
 record: every point of the index can be made again from the record and the
 files it names. The index can be cleared, and a Smelter that starts
-afterwards fills it again. An anchored text the Smelter added is no part of
-the index: it is in the record and committed with the knowledge base, as
-whatever anybody adds is.
+afterwards fills it again.
 
 ## Settings
 
@@ -146,11 +146,9 @@ Archivist.
 - **It answers no command, and emits one signal,** `smelt:settled`
   ([What it decides](#what-it-decides)).
   *Held by `smelter/follow/tests/smelter.rs`.*
-- **It writes the vector index and its cursors' file, adds anchored texts to
-  resources, and writes nothing else.** The only events that are its are the
-  `yield:representation-added` of the texts it added
-  ([The anchored text](#the-anchored-text)).
-  *Held by `smelter/follow/tests/smelter.rs`, for what it emits, and `smelter/pdf`, for whose the event is; that it writes nothing else is held by no case.*
+- **It writes the vector index and its cursors' file, and nothing else.** No
+  event of the record is its, and no file of a resource.
+  *Held by `smelter/follow/tests/smelter.rs`, for what it emits, and `smelter/pdf`, for the anchored text it does not add; that it writes nothing else is held by no case.*
 
 ## What each event does
 
@@ -171,13 +169,11 @@ anchored text, whatever other representations the resource holds.
   text of the resource's, and nothing is read for it. An anchored text is its
   text, whoever added it, so what search finds is what a reader reads. A
   resource the index already says was made from that text, as points or as a
-  skip, is left as it is, and nothing is signalled. So the event of a text the
-  Smelter added itself, which it indexed as it added it, changes nothing.
-  *Held by `smelter/follow/tests/smelter.rs`, by `smelter/index` for a file added beside the display, and by `smelter/pdf` for an anchored text, another's and the Smelter's own.*
+  skip, is left as it is, and nothing is signalled.
+  *Held by `smelter/follow/tests/smelter.rs`, by `smelter/index` for a file added beside the display, and by `smelter/pdf` for an anchored text.*
 - **An archived resource is not indexed, whichever event names it.** One
   given new content while it is archived has no point until it is
-  unarchived, which is what a start leaves too, and no text is derived for it
-  until then.
+  unarchived, which is what a start leaves too.
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **`yield:cloned` indexes the copy,** as `yield:created` indexes a resource
   that was made: a copy is a resource of its own, with bytes of its own, and
@@ -219,14 +215,14 @@ anchored text, whatever other representations the resource holds.
 
 - **The resource's media type says where its text comes from**
   ([`definitions/tables/media_types/registry.ml`](../definitions/tables/media_types/registry.ml)):
-  decoded from the bytes, derived ([The anchored text](#the-anchored-text)),
-  or nowhere. A `text/` type the registry does not list is decoded.
+  decoded from the bytes, derived, and then it is the resource's anchored text
+  ([The anchored text](#the-anchored-text)), or nowhere. A `text/` type the
+  registry does not list is decoded.
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
 - **It knows the checksum of the bytes before it decides anything,** so that
-  whatever it decides is said of those bytes. Where the text is decoded, or
-  has to be derived, it reads the bytes and takes their checksum. Where the
-  resource has an anchored text of them, their checksum is the one that text
-  says it was read from, and they are not read.
+  whatever it decides is said of those bytes. Where the text is decoded, it
+  reads the bytes and takes their checksum. Where it is an anchored text, their
+  checksum is the one that text says it was read from, and they are not read.
   *Held by `smelter/follow/tests/smelter.rs`, `smelter/index` and `smelter/pdf`.*
 - **Decoded text is the text the protocol says those bytes are**
   ([W3C-SELECTORS.md](./W3C-SELECTORS.md#the-text-of-a-resource)), in every
@@ -337,8 +333,8 @@ and says so.
   *Held by `smelter/follow/tests/smelter.rs`.*
 - **`skipped` carries its reason,** one of six: `no-extractor`, the media type
   has no text; `empty`, the text is nothing but white space; `no-text-layer`,
-  `encrypted`, `corrupt` and `too-large`, the ways a PDF is declined ([A PDF's
-  text](#a-pdfs-text)), as its anchored text says it was.
+  `encrypted`, `corrupt` and `too-large`, the ways a document is declined, as
+  its anchored text says it was.
   *Held by `smelter/follow/tests/smelter.rs`, `smelter/index` and `smelter/pdf`.*
 - **A skipped resource has no points.** Points made from bytes it had before
   are taken out. The points of its annotations are kept.
@@ -379,20 +375,23 @@ from, by whom and with what
   [`definitions/tables/text/unpack_cases.ml`](../definitions/tables/text/unpack_cases.ml)
   states.
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
-- **A resource that has one is not read again,** and nothing is derived for
-  it. One read with an older reader or engine is a text the resource has.
-  *Held by `smelter/follow/tests/smelter.rs`, `smelter/pdf` and `smelter/reconcile`.*
-- **When the resource changed meanwhile, the Smelter begins again from its
-  description, once.** It learns so when the bytes it reads are not the ones
-  the description states, or when the text it adds is refused with `409`. It
-  then indexes the text the resource has by now, or derives one from the bytes
-  it has by now: a text somebody added while a scan was being read is taken,
-  and not written over. When that happens a second time, the resource's bytes
-  are ones it could not read ([What it decides](#what-it-decides)).
+- **The Smelter adds none, and opens no document to find its text.** Who does,
+  and with what, is not its to know: a text a person wrote out and one an
+  engine read are indexed alike.
+  *Held by `smelter/pdf` and `smelter/reconcile`.*
+- **A text read by OCR is marked on every point made from it,** by the
+  `method` it states. One that states another method leaves no mark.
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
+- **When the resource changed while it was read, the Smelter begins again from
+  its description, once.** It learns so when the bytes it reads are not the
+  ones the description states, or are not there any more. It then indexes the
+  text the resource has by now. When that happens a second time, the
+  resource's bytes are ones it could not read
+  ([What it decides](#what-it-decides)).
   *Held by `smelter/follow/tests/smelter.rs`.*
 - **An anchored text whose file cannot be read, or does not have the bytes the
-  record says, is not derived again.** It may be a person's, and its file may
-  come back with the next checkout. It is bytes the Smelter could not read.
+  record says, is bytes the Smelter could not read.** The resource keeps the
+  points it had. The file may come back with the next checkout.
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/reconcile`.*
 ## The index
 
@@ -580,11 +579,6 @@ in prose.
   remembers skipping by another. A text somebody added while the Smelter was
   not running is found so.
   *Held by `smelter/follow/tests/reconcile_cases.rs` and `smelter/reconcile`.*
-- **One whose text is derived, and which has no anchored text of the bytes it
-  has, is indexed whatever the index holds of it.** Its text is derived and
-  added as it is, a decline too. So a knowledge base whose files came without
-  their anchored texts is given them at a start.
-  *Held by `smelter/follow/tests/reconcile_cases.rs`, `smelter/follow/tests/smelter.rs` and `smelter/reconcile`.*
 - **Points of a resource that is none of the catalog's resources with text
   are taken out, and so is what is remembered of its skip:** one that is
   archived, one that is gone, one whose media type has no text.
@@ -616,8 +610,7 @@ in prose.
   event has arrived for is done as it was planned.
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/follow/tests/properties.rs`; the line of the log is held by no case.*
 - **An index that was cleared is filled again whole** by this pass, when the
-  Smelter next starts. The anchored texts are in the record, so no document is
-  read again for it.
+  Smelter next starts.
   *Held by `smelter/follow/tests/smelter.rs`, `smelter/follow/tests/properties.rs` and `smelter/reconcile`.*
 - **It reports** what the resources it set out to index came to: how many
   were indexed (`resourcesEmbedded`), skipped, by reason

@@ -2,9 +2,9 @@
 
 A black-box suite for the Smelter: the process a smelter image runs. It starts
 the Smelter from a command and meets it only where the rest of Xynolog does: in
-the vector index it writes, in the record, where it adds a document's text, on
-the bus, at its embedding provider and at its health port. It checks what the Smelter does
-against [contract/SMELTER.md](../../../contract/SMELTER.md).
+the vector index it writes, on the bus, at its embedding provider and at its
+health port. It checks what the Smelter does against
+[contract/SMELTER.md](../../../contract/SMELTER.md).
 
 The suite imports nothing from a Smelter, and nothing a Smelter is built on.
 What names one is the one entry of `smelterServices` in the run's
@@ -130,16 +130,16 @@ case about what happens while the reconcile runs starts the Smelter to
   nothing embedded; an image and a
   blank text skipped, by reason, and logged; and that bytes it cannot read,
   or text it cannot get vectors for, change nothing and stop nothing.
-- **Given a PDF** ([`pdf.ml`](pdf.ml)): that a PDF with text of its own is
-  indexed from it; that a scan whose pixels are words is read by OCR, and every
-  point made from it marked as read from pixels; that what deriving came to is
-  added to the resource as its anchored text before anything is signalled, a
-  decline too, with what it was read from and with what; that a text somebody
-  else adds is indexed in its place, and none derived beside it; and that new
-  bytes have their text derived again.
+- **Of a resource whose text is derived** ([`pdf.ml`](pdf.ml)): that a PDF is
+  indexed from the anchored text it is given, and from each one that takes its
+  place, and that the Smelter adds none; that every point made from a text read
+  by OCR is marked so; that one whose text says it was declined is skipped, for
+  each reason there is, and is indexed when it is given another; and that new
+  bytes are indexed from the text read from them. The suite gives every text, as
+  a person does.
 - **Starting after things changed** ([`reconcile.ml`](reconcile.ml)): an
   index that was cleared, points taken out, bytes and entity types changed, a
-  PDF recorded, an anchored text added, its file gone, a resource archived,
+  PDF's anchored text added, that text's file gone, a resource archived,
   annotations added and removed, and an annotation's body given a tag, each
   while the Smelter was stopped; what its reconcile then mends, what it asks
   of its provider, and what it reports. A text it remembers skipping is not

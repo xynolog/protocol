@@ -1,274 +1,123 @@
-(* What a Smelter does with a PDF (SMELTER.md § A PDF's text,
-   § The anchored text): the text it derives, with where each word is on a
-   page, which it adds to the resource before it says anything of it; that it
-   indexes the text the resource has, whoever added it, and derives none beside
-   one; and what it signals of a PDF it has decided on, one it indexed and one
-   it declined (§ What it decides). And that it reads a scan by OCR: the one
-   document here that is a file, the scan the extraction table holds beside its
-   cases (heldBeside.legibleScan), of which a case holds what the table's rule
-   says of a scan, and looks for no word, and that every point made from it
-   carries the payload table's mark of text read from pixels.
+(* What a Smelter does with a resource whose text is derived, as a PDF's is
+   (SMELTER.md § The anchored text): it indexes the anchored text the resource
+   has, whoever added it, each time the resource is given another; it says what
+   it decided of one with words in it, and of one that says the document was
+   declined (§ What it decides); each point says which text it was cut from, and
+   has the payload table's mark where that text was read from pixels; and it adds
+   no text itself.
 
-   What each kind of PDF becomes is
-   definitions/tables/smelter/extraction_cases.ml, which every implementation
-   runs through its own reader. The documents here are a few lines of ASCII
-   (harness/pdf.ml), and a case looks for whole words of them: never for a
-   page's text as a whole, nor for where a space falls between two words, in
-   which readers differ. *)
+   No Smelter makes a PDF's text, so each one here is given by the case, as a
+   person gives one. No text says what the page of its PDF draws, so a point
+   that has a word of the page is one a Smelter made by reading the PDF. *)
 
 open Xynolog_conformance
 open Support
 
-let sha256 = Archivist_world.sha256
-let to_string = Yojson.Safe.Util.to_string
+(* A PDF of one page, which draws a line that no text of a case has: its
+   resource, and the checksum of its bytes. *)
+let recorded_pdf (w : W.t) =
+  let bytes = Pdf.of_pages [ [ "What the page itself draws" ] ] in
+  (W.created w bytes pdf, Archivist_world.sha256 bytes)
 
-module Extraction = Xynolog_protocol.Tables.Smelter_extraction_cases
-
-(* Record bytes as a PDF, and wait for what the Smelter decides of them: its
-   id, the checksum of its bytes, and the decision. *)
-let recorded_pdf (w : W.t) bytes =
-  let id = W.created w bytes pdf in
-  (id, sha256 bytes, W.settled w id)
-
-(* The one anchored text the Smelter has added to a resource, as its event. *)
-let the_one_added (w : W.t) id =
-  match W.anchored_texts_added w id with
-  | [ event ] ->
-      Check.equal "who added it"
-        (str (W.smelter_did w))
-        (Check.at event [ "userId" ]);
-      event
-  | events ->
-      failwith
-        (Printf.sprintf "%d anchored texts were added to %s, and not one"
-           (List.length events) id)
-
-(* What the anchored text the Smelter added to a resource, read from bytes of
-   [checksum], unpacks to: the one it has, as any reader reads it. *)
-let derived (w : W.t) id checksum =
-  let added = Check.at (the_one_added w id) [ "payload"; "representation" ] in
-  Check.equal "what it says it was read from" (str checksum)
-    (Check.at added [ "contentChecksum" ]);
-  Check.equal "the one the resource has"
-    (Check.at added [ "checksum" ])
-    (match Archivist_world.anchored_text_checksum w.kb id with
-    | Some checksum -> str checksum
-    | None -> `Null);
-  Archivist_world.extracted w.kb id
-
-let resource_points (w : W.t) id = Qdrant.points_of w.index "resources" id
-
-(* The text of a resource's points, one chunk after another. *)
-let indexed_text (w : W.t) id =
-  String.concat "\n" (List.map payload_text (resource_points w id))
-
-let contains what text word =
-  Check.that (Printf.sprintf "%s holds %s" what word) (mentions word text)
-
-(* Hold every point of a resource to say that it was cut from the anchored text
-   the resource has, and there to be one. *)
-let cut_from_its_text (w : W.t) id =
-  let named = Qdrant.optional_member "resources" "anchoredTextChecksum" in
-  let points = resource_points w id in
-  Check.that "it has points" (points <> []);
-  List.iter
-    (fun point ->
-      Check.equal
-        ("the anchored text the point says it was cut from: "
-       ^ Check.shown point)
-        (match Archivist_world.anchored_text_checksum w.kb id with
-        | Some checksum -> str checksum
-        | None -> `Null)
-        (Check.at (payload point) [ named ]))
-    points
-
-(* Whether each point of a resource is marked as text read from pixels. *)
-let marked (w : W.t) id =
-  let machine_read, mark = Qdrant.payload_mark "resources" "machineRead" in
-  List.map
-    (fun point -> Protocol.at (payload point) [ machine_read ] = Some mark)
-    (resource_points w id)
-
-let read_from_its_text (w : W.t) =
-  let id, checksum, decided =
-    recorded_pdf w
-      (Pdf.of_pages
-         [ [ "A heron waits in the reedbed"; "while a kingfisher dives" ] ])
+(* Give a resource whose bytes have [checksum] the anchored text that says
+   [words], and hold the Smelter to index it: it is settled as indexed under that
+   checksum, and its one point is of those words, says that it was cut from that
+   text, and is marked as read from pixels where the text was read by OCR. *)
+let indexes ?method_ (w : W.t) id checksum words =
+  let text, decided =
+    given_text w id (Page_anchored_text.saying ?method_ words)
   in
   Check.equal "the decision" (decision id checksum "indexed") decided;
-  (* indexed is signalled once the points are written. *)
-  let text = indexed_text w id in
-  List.iter
-    (contains "its points' text" text)
-    [ "heron"; "reedbed"; "kingfisher" ];
-  cut_from_its_text w id;
-  Check.that "no point is marked as read from pixels"
-    (not (List.mem true (marked w id)))
-
-(* The bytes of the scan definitions/tables/smelter/extraction_cases.ml holds
-   beside its cases, from the file it names in its directory of fixtures. The
-   suite runs from the root of the repository, which the directory is given
-   from. *)
-let legible_scan () =
-  let ({ fixtures; held_beside; _ } : Extraction.t) =
-    (Protocol.tables ()).smelter_extraction_cases
-  in
-  let ({ legible_scan = file; _ } : Extraction.held_beside) = held_beside in
-  In_channel.with_open_bin (Filename.concat fixtures file) In_channel.input_all
-
-(* Bytes recorded as a PDF that the Smelter declines for [reason]: it is
-   skipped, has no points, and its anchored text says it was declined. *)
-let declined_as reason bytes (w : W.t) =
-  let id, checksum, decided = recorded_pdf w bytes in
-  Check.equal "the decision" (decision ~reason id checksum "skipped") decided;
-  Check.equal "its points" (`List []) (`List (resource_points w id));
-  Check.equal "its anchored text"
-    (`Assoc [ ("kind", str "declined"); ("declined", str reason) ])
-    (derived w id checksum)
-
-(* Give a resource the anchored text that says [words], as a person, and wait
-   until the Smelter has decided on it, its [nth] decision of the resource:
-   the points are then of those words alone. *)
-let corrected (w : W.t) ~nth id checksum words =
-  ignore (W.read_by_hand w id (Page_anchored_text.saying words) : string);
-  Check.equal "the decision on the text somebody added"
-    (decision id checksum "indexed")
-    (W.settled w ~nth id);
-  Check.equal "its points' text" (str words) (str (indexed_text w id));
-  cut_from_its_text w id;
-  Check.that "no point is marked as read from pixels"
-    (not (List.mem true (marked w id)))
-
-(* The Smelter's own text of a resource is the first the resource had, and it
-   has added none since. *)
-let derived_once (w : W.t) id =
-  Check.equal "how many the Smelter added" (`Int 1)
-    (`Int
-       (List.length
-          (List.filter
-             (fun event ->
-               Protocol.at event [ "userId" ] = Some (str (W.smelter_did w)))
-             (W.anchored_texts_added w id))))
-
-let anothers_text (w : W.t) =
-  let id, checksum, _ = recorded_pdf w (legible_scan ()) in
-  Check.that "every point is marked as read from pixels"
-    (not (List.mem false (marked w id)));
-  corrected w ~nth:2 id checksum
-    "What a person read on the page, and typed out.";
-  corrected w ~nth:3 id checksum "What they typed out, put right once more.";
-  derived_once w id
-
-let text_of_a_declined (w : W.t) =
-  let id, checksum, decided = recorded_pdf w (Pdf.of_pages [ [] ]) in
-  Check.like "the decision" (`Assoc [ ("outcome", str "skipped") ]) decided;
-  corrected w ~nth:2 id checksum
-    "What a person saw on a page no engine could read.";
-  derived_once w id
-
-let another_declines (w : W.t) =
-  let id, checksum, _ =
-    recorded_pdf w (Pdf.of_pages [ [ "A plover feigns a broken wing" ] ])
-  in
-  ignore
-    (W.read_by_hand w id (Page_anchored_text.declining "no-text-layer")
-      : string);
-  Check.equal "the decision"
-    (decision ~reason:"no-text-layer" id checksum "skipped")
-    (W.settled w ~nth:2 id);
-  Check.equal "its points" (`List []) (`List (resource_points w id))
-
-let its_own_event (w : W.t) =
-  let before = W.events_processed (W.health w) in
-  let id, _, _ =
-    recorded_pdf w (Pdf.of_pages [ [ "A dipper walks under the weir" ] ])
-  in
-  (* The resource, and the text that was added to it: once both are applied,
-     the text's event has had whatever work it asks for. *)
-  ignore (W.applied w (before + 2) : Yojson.Safe.t);
-  W.unsettled w ~nth:2 ~within:1.0 id;
-  derived_once w id
-
-let bytes_changed (w : W.t) =
-  let id, _, _ =
-    recorded_pdf w (Pdf.of_pages [ [ "A siskin feeds in the alder" ] ])
-  in
-  let first = Archivist_world.anchored_text_checksum w.kb id in
-  let checksum =
-    W.updated w id (Pdf.of_pages [ [ "A redpoll feeds in the birch" ] ])
-  in
-  Check.equal "the decision on the new bytes"
-    (decision id checksum "indexed")
-    (W.settled w ~nth:2 id);
-  (* One anchored text, and not the first: it was read from the new bytes, and
-     took the first one's place. *)
-  Check.that "it has another anchored text"
-    (Archivist_world.anchored_text_checksum w.kb id <> first);
-  let outcome = Archivist_world.extracted w.kb id in
-  contains "the text" (to_string (Check.at outcome [ "text" ])) "redpoll";
-  Check.equal "what each it added was read from"
-    (strs
-       [ sha256 (Pdf.of_pages [ [ "A siskin feeds in the alder" ] ]); checksum ])
+  Check.equal "its points' text, and what each was cut from"
+    (`List [ `List [ str words; str text ] ])
+    (cut_from w id);
+  let machine_read, mark = Qdrant.payload_mark "resources" "machineRead" in
+  Check.equal "whether each point is marked as read from pixels"
+    (`List [ `Bool (method_ = Some "ocr") ])
     (`List
        (List.map
-          (fun event ->
-            Check.at event [ "payload"; "representation"; "contentChecksum" ])
-          (W.anchored_texts_added w id)));
-  Check.that "no point is of the old text"
-    (not (mentions "siskin" (indexed_text w id)));
-  cut_from_its_text w id
+          (fun point ->
+            `Bool (Protocol.at (payload point) [ machine_read ] = Some mark))
+          (resource_points w id)))
 
-let none_for_a_text (w : W.t) =
-  let id = W.created w "A curlew calls over the moor, in plain text.\n" plain in
-  Check.like "the decision"
-    (`Assoc [ ("outcome", str "indexed") ])
-    (W.settled w id);
-  let image = W.created w png "image/png" in
-  Check.like "the picture's decision"
-    (`Assoc [ ("outcome", str "skipped") ])
-    (W.settled w image);
-  Check.equal "how many anchored texts were added to either" (`Int 0)
-    (`Int
-       (List.length (List.concat_map (W.anchored_texts_added w) [ id; image ])))
+(* Give a resource the anchored text that says its document was declined for
+   [reason], and hold the Smelter to skip it for that, with no point left. *)
+let skips (w : W.t) id checksum reason =
+  let _, decided = given_text w id (Page_anchored_text.declining reason) in
+  Check.equal "the decision" (decision ~reason id checksum "skipped") decided;
+  Check.equal "its points" (`List []) (`List (resource_points w id))
+
+let its_text (w : W.t) =
+  let id, checksum = recorded_pdf w in
+  indexes w id checksum "What a person read on the page, and typed out.";
+  Check.equal "how many anchored texts it was given" (`Int 1)
+    (`Int (List.length (W.anchored_texts_added w id)))
+
+let read_from_pixels (w : W.t) =
+  let id, checksum = recorded_pdf w in
+  indexes ~method_:"ocr" w id checksum "What an engine read in the pixels."
+
+(* Each reason a document is declined for, as the protocol names them. *)
+let every_decline (w : W.t) =
+  List.iter
+    (fun reason ->
+      let id, checksum = recorded_pdf w in
+      skips w id checksum (Yojson.Safe.Util.to_string reason))
+    (Check.list
+       (Protocol.component_json Gateway "ExtractionDeclinedReason")
+       [ "enum" ])
+
+let another_text (w : W.t) =
+  let id, checksum = recorded_pdf w in
+  indexes ~method_:"ocr" w id checksum "What an engine made out of the page.";
+  indexes w id checksum "What a person made out of the page.";
+  indexes w id checksum "What they made out of the page, put right once more."
+
+let text_of_a_declined (w : W.t) =
+  let id, checksum = recorded_pdf w in
+  skips w id checksum "no-text-layer";
+  indexes w id checksum "What a person saw on a page no engine could read."
+
+let another_declines (w : W.t) =
+  let id, checksum = recorded_pdf w in
+  indexes w id checksum "A text that somebody then says is none.";
+  skips w id checksum "no-text-layer"
+
+let text_of_new_bytes (w : W.t) =
+  let id, checksum = recorded_pdf w in
+  indexes w id checksum "What was read from the bytes it had.";
+  let changed =
+    W.updated w id (Pdf.of_pages [ [ "What another page draws" ] ])
+  in
+  indexes w id changed "What was read from the bytes it has now."
 
 let tests implementations =
   in_world implementations "pdf"
-    ~category:[ "a Smelter, given a PDF" ]
+    ~category:[ "a Smelter, and a resource whose text is derived" ]
     [
       Case.case
-        "reads a PDF with text of its own from that text: it is settled as \
-         indexed under the checksum of its bytes, its points have the words \
-         drawn and say which anchored text they were cut from, and none is \
-         marked as read from pixels"
-        read_from_its_text;
+        "indexes a PDF from the anchored text somebody gave it: it is settled \
+         as indexed under the checksum of its bytes, its point has the text's \
+         words and says which text it was cut from, and it has no other text"
+        its_text;
+      Case.case "marks what it makes of a text that was read by OCR"
+        read_from_pixels;
       Case.case
-        "declines a PDF whose pages draw nothing as having no text layer: it \
-         is skipped, has no points, and its anchored text says so"
-        (declined_as "no-text-layer" (Pdf.of_pages [ []; [] ]));
+        "skips a PDF whose anchored text says it was declined, for the reason \
+         that text states, whichever it is"
+        every_decline;
       Case.case
-        "declines bytes that are no PDF, recorded as one, as corrupt: it is \
-         skipped, has no points, and its anchored text says so"
-        (declined_as "corrupt" not_a_pdf);
+        "indexes the anchored text a PDF is given in place of the one it had, \
+         each time it is given one"
+        another_text;
       Case.case
-        "indexes the anchored text somebody adds to a PDF in place of the one \
-         it derived, each time they add one, and derives none again"
-        anothers_text;
-      Case.case
-        "indexes a PDF it had declined from the text somebody writes out for it"
+        "indexes a PDF that was declined from the text somebody writes out for \
+         it"
         text_of_a_declined;
       Case.case
-        "takes a PDF's points out when somebody's anchored text says that it \
-         was declined"
+        "takes a PDF's points out when it is given an anchored text that says \
+         it was declined"
         another_declines;
-      Case.case
-        "decides nothing again when the event of a text it added itself arrives"
-        its_own_event;
-      Case.case
-        "derives a PDF's text again from new bytes, and adds it in place of \
-         the one read from the bytes it had"
-        bytes_changed;
-      Case.case
-        "adds no anchored text to a resource whose text is its bytes, or that \
-         has none"
-        none_for_a_text;
+      Case.case "indexes a PDF given new bytes from the text read from them"
+        text_of_new_bytes;
     ]

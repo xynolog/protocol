@@ -473,10 +473,6 @@ let clear_index t =
 
 (* ── The anchored text of a resource ────────────────────────────────── *)
 
-(* The Smelter's own name in the record: its service account's. *)
-let smelter_did t =
-  Protocol.agent_did t.kb.world.kb.domain (Issuer.subject_of smelter_client)
-
 (* The anchored texts the log says were added to a resource, first to last,
    each as its event. *)
 let anchored_texts_added t resource_id =

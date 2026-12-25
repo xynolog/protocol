@@ -23,11 +23,14 @@ let indexed_text (w : W.t) name text =
   indexed "the decision" (W.settled w id);
   id
 
-(* Record a PDF of one page that draws [lines], and wait until the Smelter
-   has indexed it: its id. *)
-let indexed_pdf (w : W.t) name lines =
-  let id = W.created w (Pdf.of_pages [ lines ]) pdf ~name in
-  indexed "the decision" (W.settled w id);
+(* Record a PDF, give it the anchored text that says [words], and wait until the
+   Smelter has indexed it: its id. *)
+let indexed_pdf (w : W.t) name words =
+  let id =
+    W.created w (Pdf.of_pages [ [ "What the page itself draws" ] ]) pdf ~name
+  in
+  let _, decided = given_text w id (Page_anchored_text.saying words) in
+  indexed "the decision" decided;
   id
 
 (* Record an annotation that quotes [exact], and wait until the index holds
@@ -219,20 +222,10 @@ let given_entity_type (w : W.t) =
   same "its points" (held w id)
     (List.map (with_entity_types [ "Treaty" ]) held_before)
 
-(* The texts of a resource's points, and the anchored text each says it was cut
-   from. *)
-let cut_from (w : W.t) id =
-  let named = Qdrant.optional_member "resources" "anchoredTextChecksum" in
-  `List
-    (List.map
-       (fun point ->
-         `List [ str (payload_text point); Check.at (payload point) [ named ] ])
-       (held w id))
-
 let text_added_while_stopped (w : W.t) =
   let id =
     indexed_pdf w "Read by a person while stopped"
-      [ "A page whose text the Smelter reads as it draws it." ]
+      "What an engine read on the page before the Smelter stopped."
   in
   let words = "What a person read on the page while the Smelter was stopped." in
   ignore (W.stop w : int option);
@@ -244,14 +237,13 @@ let text_added_while_stopped (w : W.t) =
   Check.equal "its points' text, and what each was cut from"
     (`List [ `List [ str words; str checksum ] ])
     (cut_from w id);
-  (* The person's text is the one it has still: none was derived over it. *)
   Check.equal "how many anchored texts it was given" (`Int 2)
     (`Int (List.length (W.anchored_texts_added w id)))
 
 let read_from_its_text_alone (w : W.t) =
   let id =
     indexed_pdf w "Indexed again without being read"
-      [ "A page that is not read a second time, since its text is there." ]
+      "What was read on a page whose own file is then taken away."
   in
   let held_before = held w id in
   ignore (W.stop w : int option);
@@ -262,32 +254,10 @@ let read_from_its_text_alone (w : W.t) =
   Check.equal "how many anchored texts it was given" (`Int 1)
     (`Int (List.length (W.anchored_texts_added w id)))
 
-let given_its_text (w : W.t) =
-  ignore (W.stop w : int option);
-  let id =
-    W.created w ~name:"Recorded while stopped"
-      (Pdf.of_pages [ [ "A page recorded while no Smelter ran." ] ])
-      pdf
-  in
-  Check.that "nothing has read it"
-    (Archivist_world.anchored_text_checksum w.kb id = None);
-  W.start w;
-  expect_only (summary_of w) [ ("resourcesEmbedded", count 1) ];
-  match (Archivist_world.anchored_text_checksum w.kb id, held w id) with
-  | Some checksum, _ :: _ ->
-      List.iter
-        (fun point ->
-          Check.equal "what a point was cut from" (str checksum)
-            (Check.at (payload point)
-               [ Qdrant.optional_member "resources" "anchoredTextChecksum" ]))
-        (held w id)
-  | None, _ -> failwith "it was given no anchored text"
-  | _, [] -> failwith "it has no points"
-
 let text_unread (w : W.t) =
   let id =
     indexed_pdf w "Its text is out of the tree"
-      [ "A page whose anchored text is written out by a person." ]
+      "What was read on the page before a person wrote it out."
   in
   let held_before = held w id in
   let words = "What a person wrote out, whose file is then taken away." in
@@ -296,8 +266,6 @@ let text_unread (w : W.t) =
   W.without_file (W.anchored_text_file w id) (fun () ->
       W.start w;
       expect_only (summary_of w) [ ("resourcesUnavailable", count 1) ];
-      (* It may be a person's, as this one is: none is derived in its place, and
-         the points are as they were. *)
       same "its points" (held w id) held_before;
       Check.equal "the anchored text it has" (str checksum)
         (match Archivist_world.anchored_text_checksum w.kb id with
@@ -546,19 +514,15 @@ let tests implementations =
         given_entity_type;
       Case.case
         "indexes the anchored text somebody added to a PDF while it was \
-         stopped, and derives none in its place"
+         stopped, and adds none"
         text_added_while_stopped;
       Case.case
         "indexes a PDF whose points were taken out from the anchored text it \
-         has, though the PDF's own file is gone: it is not read again"
+         has, though the PDF's own file is gone: it is not read"
         read_from_its_text_alone;
       Case.case
-        "derives the text of a PDF recorded while it was stopped, and adds it \
-         to the resource"
-        given_its_text;
-      Case.case
         "leaves a PDF as it was while the file of its anchored text is gone, \
-         derives none in its place, and indexes it once the file is back"
+         and indexes it once the file is back"
         text_unread;
       Case.case
         "takes out the points of a resource that was archived while it was \

@@ -293,9 +293,7 @@ let v =
                    ( "smelter",
                      Author.schema
                        ~description:
-                         "The Smelter: it writes the vectors, and adds its \
-                          anchored text to a resource that needs one and has \
-                          none."
+                         "The Smelter: it writes the vectors."
                        ~type_:[ Object ]
                        ~properties:
                          [
