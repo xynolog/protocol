@@ -231,12 +231,15 @@ has the call, and what follows is what that call does.
   *Held by `worker/commit-acknowledged`, `archivist/jobs`.*
 - **A2.** A worker supplies the `id` of every annotation it commits. An
   annotation is recorded once, by its `id`: one whose `id` the resource
-  already holds is not recorded again. So a worker derives each `id` from
-  what the annotation is (its resource, its motivation, where it is
-  anchored, its body) and from nothing about the attempt, and a job that is
-  retried or resumed commits the same annotations under the same ids. An
-  `id` made afresh on each attempt records every annotation again.
-  *Held by `archivist/annotations`, `sdk/typescript/core/src/__tests__/annotation-of-span.test.ts`.*
+  already holds is not recorded again, and neither is one that somebody
+  removed from it since the job was first assigned
+  ([ARCHIVIST.md § Annotations](./ARCHIVIST.md#annotations)). So a worker
+  derives each `id` from what the annotation is (its resource, its
+  motivation, where it is anchored, its body) and from nothing about the
+  attempt, and a job that is retried or resumed commits the same annotations
+  under the same ids. An `id` made afresh on each attempt records every
+  annotation again.
+  *Held by `archivist/annotations`, `archivist/jobs`, `sdk/typescript/core/src/__tests__/annotation-of-span.test.ts`.*
 - **A3.** An annotation committed with no `id` is not recorded.
   *Held by no case.*
 - **A4.** A commit is established when the record acknowledges it

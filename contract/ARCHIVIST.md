@@ -489,6 +489,14 @@ skipped, so a batch sent twice records once. A sender holding the worker role mu
 `mark:commit refused: a worker-role emitter must cite the job it fulfils in \`jobId\``. The reply's
 `persisted` and `annotationIds` are the batch as sent, whether or not each was new.
 
+**What is deleted while a job runs stays deleted.** A commit that cites a job also skips an annotation
+that the resource held until it was removed, after the job was first assigned or, on a resource the job
+made, at any time. A removal of what the resource does not hold removes nothing. The job's worker may
+send a batch again ([WORKER-CONTRACT A5](WORKER-CONTRACT.md#committing-annotations)), and a retry,
+which is assigned again, may make the same annotations: neither brings back what somebody has deleted
+since. A job first assigned after the removal records the annotation, and so does a commit that cites
+no job.
+
 **`mark:delete`** and **`mark:update-body`** record the removal or the body operations as sent.
 
 **`bind:update-body`** is `mark:update-body` with a reply: `bind:body-updated` once the event is
