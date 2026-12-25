@@ -838,6 +838,7 @@ let v =
                 Author.ref Definitions_schemas.Conversation_summary.v );
               ( "ConversationTurn",
                 Author.ref Definitions_schemas.Conversation_turn.v );
+              ("GivenTextKind", Author.ref Definitions_schemas.Given_text_kind.v);
               ( "GivenTextUpload",
                 Author.ref Definitions_schemas.Given_text_upload.v );
               ( "IncomingReference",

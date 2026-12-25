@@ -249,7 +249,7 @@ let as_the_table_says w =
     table.messages;
   List.iter
     (fun (c : Cases.given_item) ->
-      let made_as = Cases.made_as_value c.made_as in
+      let made_as = Cases.given_text_kind_value c.made_as in
       let id = given w made_as c.sent in
       Check.equal c.why (str c.resource_id) (str id);
       Check.equal (c.why ^ ": what is kept") (str c.kept)

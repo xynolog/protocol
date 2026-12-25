@@ -10,10 +10,7 @@ let v =
        ~type_:[ Object ]
        ~properties:
          [
-           ( "madeAs",
-             Author.schema
-               ~ref_:(Author.ref_at Given_text_upload.v "/properties/madeAs")
-               () );
+           ("madeAs", Author.schema ~ref_:(Author.ref Given_text_kind.v) ());
            ( "file",
              Author.schema ~ref_:(Author.ref Byte_source.v)
                ~description:

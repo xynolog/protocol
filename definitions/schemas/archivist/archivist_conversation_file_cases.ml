@@ -43,8 +43,7 @@ let v =
              rows "A text given to a model, and the resource that keeps it."
                [
                  ( "madeAs",
-                   Author.schema ~ref_:(Author.ref Made_as.v)
-                     ~description:"Which of the two it is." () );
+                   Author.schema ~ref_:(Author.ref Given_text_kind.v) () );
                  ("sent", text "The text as it is uploaded.");
                  ("kept", text "The resource's content.");
                  ("name", text "The resource's name.");

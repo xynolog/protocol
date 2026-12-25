@@ -1,8 +1,5 @@
 open Xynolog_protocol_schema
 
-(* What a text given to a model was made as. *)
-let given = [ "instructions"; "tool-definitions" ]
-
 let v =
   Author.component "MadeAs"
     (Author.schema
@@ -16,5 +13,5 @@ let v =
        ~enum:
          (List.map
             (fun word -> Schema.String_literal word)
-            ("message" :: given))
+            ("message" :: Given_text_kind.words))
        ())

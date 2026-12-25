@@ -13,14 +13,7 @@ let v =
        ~type_:[ Object ]
        ~properties:
          [
-           ( "madeAs",
-             Author.schema ~description:"Which of the two it is."
-               ~type_:[ String ]
-               ~enum:
-                 (List.map
-                    (fun word -> Schema.String_literal word)
-                    Made_as.given)
-               () );
+           ("madeAs", Author.schema ~ref_:(Author.ref Given_text_kind.v) ());
            ( "file",
              Author.schema ~ref_:(Author.ref Binary.v)
                ~description:
