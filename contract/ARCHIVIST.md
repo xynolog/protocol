@@ -271,7 +271,7 @@ systems pass over them in a name. The rule is for what is sent: a file the recor
 hidden place is still served, and its resource can be cloned.
 
 A `yield` command is refused for its storage URI, in any of these words, before the place is compared
-with the display's and before what is there is looked at.
+with the display's or with those resources hold, and before what is there is looked at.
 
 **A place may have more than one name.** Where the file system ignores case, `a.png` and `A.png` are
 one place, and where it ignores how an accent is written, so are the two spellings of `é.png`. Where
@@ -282,13 +282,24 @@ said here of a place **by whatever name** holds for all these names, though not 
 can give a place ([Known defects](#known-defects)). Anything else, but for [Staging](#staging), knows
 a place by its URI's path alone.
 
+**A resource keeps the places of its files.** From when the record says that a resource holds a file,
+the [storage-uri index](#the-views) has an entry for its place, and no other resource is given that
+place, by whatever name: not when the resource is archived, and not when the file is gone. An entry that
+could not be written is the exception ([Known defects](#known-defects)). Only a `yield:moved` or a
+`yield:representation-removed` gives a place up, and no command records either yet. Files are taken into
+the record at one place one at a time, however they come: when two are sent to it at once, or one for
+two resources, only one is recorded, and the other is refused.
+
 A **checksum** is the SHA-256 of the content's bytes, in lowercase hex.
 
-- **Storing** content streams it to a temporary file beside the target, hashing and counting as it
-  goes, and renames it onto the target. Directories above the target are created. A file added to a
-  resource is stored the same way but for the renaming, which would replace what is there: it is
-  given its name only where nothing has that name, and a file of the same bytes there is left as it
-  is.
+- **Storing** content streams it to a temporary file beside its place, hashing and counting as it goes,
+  and gives it the place's name only where nothing has that name. First an empty file is made there,
+  which cannot be done where anything is. Then, once that very file is seen to be there still, and
+  empty, the temporary file is renamed onto it. So whoever reads there may find it empty for that
+  moment, but never finds a part of the content, and nothing that was there before is replaced. What
+  somebody saves there in that moment may be ([Known defects](#known-defects)). No hard link is made:
+  some file systems have none. A file of the same bytes that is there is left as it is. Directories
+  above the place are created.
 - **Registering** content reads the file already at a URI, hashes it, and refuses it if it is not
   the checksum expected: `Checksum mismatch for <uri>: expected <8 characters>... but got <8
   characters>...`, followed by a second line saying the file differs from the recorded checksum. It
@@ -439,6 +450,9 @@ gateway verified. Of this the record says only that they said it.
   must cite the job it fulfils in \`jobId\``. A create that cites a job must name the resource the
   job was assigned on: `yield:create refused: a create citing a job must name the source resource
   its job was assigned on (generatedFrom.resourceId)`.
+- The place is no resource's yet, [by whatever name](#the-working-tree): otherwise `Another resource is
+  at this storage URI: <uri>`, whether or not its file is still there, and before what is there is
+  looked at.
 - The content is registered against the command's checksum.
 - The event's payload is `name`, `format`, `contentChecksum`, `contentByteSize`, `storageUri`,
   `entityTypes` (empty when none), `language` when given, `isDraft` (`false` when not given),
@@ -536,6 +550,8 @@ lowercase hex digits, and is kept in memory: a restart forgets every token.
 | `yield:clone-token-requested` `{resourceId}` | Issues a token for a resource whose content is in the working tree. Replies `yield:clone-token-generated` `{token, expiresAt, resource}` | `Resource not found`; `Resource content not found` | none |
 | `yield:clone-resource-requested` `{token}` | Replies `yield:clone-resource-result` `{sourceResource, expiresAt}`. The token stays valid | `Invalid or expired token`; `Token expired`; `Source resource not found` | none |
 | `yield:clone-create` | Records the copy as `yield:clone-persist` does, with the source's entity types, then archives the source when `archiveOriginal` is set and it is not archived. Replies `yield:clone-created` `{resourceId}`. The token is spent | Those of `yield:clone-resource-requested`, and those of `yield:clone-persist` | `yield:cloned`, then `mark:archived` when it archives the source |
+
+A copy that is refused spends no token: the same one makes the copy at another place.
 
 Failures are on `yield:clone-token-failed`, `yield:clone-resource-failed` and
 `yield:clone-create-failed`.
@@ -709,8 +725,8 @@ themselves.
 4. **The key names the resource.** Its id is the first 32 hex digits of the SHA-256 of the JSON
    array `[principal, key]`, so the same key from two principals names two resources. An upload
    for a resource already being recorded waits for it. A resource whose stream holds events was
-   made by an upload with this key, and its display is neither stored nor recorded again. The answer
-   is the first of these that fits:
+   made by an upload with this key, and its display is neither stored nor recorded again, nor refused
+   for its place, whatever is there by now. The answer is the first of these that fits:
    - `422` `{"error":"This Idempotency-Key names a resource recorded from other fields or other bytes"}`
      when it is a copy's key and this upload has no clone token, or a new resource's and it has one.
    - `500`, with the refusal, when this upload has no clone token and `yield:create` refuses its sender
@@ -722,33 +738,39 @@ themselves.
    - `422`, as above, otherwise.
 
    The Archivist remembers a key for as long as the resource it made, across restarts, and
-   remembers nothing else of it. Before that `200`, the upload's further files go through steps 5, 6
-   and 8. One the resource holds is not added again, and one it lacks is, as when a crash came before
+   remembers nothing else of it. Before that `200`, the upload's further files go through steps 6, 7
+   and 9. One the resource holds is not added again, and one it lacks is, as when a crash came before
    its record. One whose place has been taken since refuses the repeat, `409`, and the resource stays
    as it was.
-5. **Each further file is refused as an added one is** (steps 4 and 5 of the next section), before
-   anything is stored or recorded: `409`, for the whole upload. The resource will hold the display's
-   bytes and each earlier further file's, so one with the same bytes is not refused for its place, and
-   nothing is stored or recorded for it. Any other is refused, `409`, when the display, or an earlier
-   further file that is to be stored, goes to its place, to a place inside it, or to one it is inside
-   of, [by whatever name](#the-working-tree): `file://a` and `file://a/b.png` cannot both be files. One
-   sent to a link to the display's file may be refused too late ([Known defects](#known-defects)). A
-   place that the disk cannot look at, as one whose name is too long in a directory that is there, may
-   be refused here already, `500`, before the files after it are looked at.
-6. **Every file is stored before anything is recorded:** the further files each at its place, and
-   then the display at its `storageUri`. A further file that cannot be stored, as one whose name is
-   too long, refuses the whole upload, `500`, and so does one whose place has been taken since step 5,
-   `409`. When the upload is refused here, or in step 7 before its resource is recorded, the further
-   files it stored are taken out of the working tree again, though not the directories made for them
-   ([Known defects](#known-defects)).
-7. With a `cloneToken`, the copy is recorded as `yield:clone-create` does. Otherwise the resource is
+5. **What the record would refuse is refused before any file is stored,** and before any place is looked
+   at: `500`, with the refusal, for a sender or a job that `yield:create` refuses
+   ([Resources](#resources), [Attribution](#attribution)), or, with a `cloneToken`, for a token that
+   `yield:clone-create` refuses ([Clone tokens](#clone-tokens)). A file stored for nothing would keep
+   its place from others.
+6. **No file of an upload replaces one.** The display is refused as an added file is for its place
+   (step 5 of the next section), and then each further file, in the order of the parts, as an added one
+   is (steps 4 and 5 there): `409`, for the whole upload, before anything is stored or recorded. The
+   resource will hold the display's bytes and each earlier further file's, so a further file with the
+   same bytes is not refused for its place, and nothing is stored or recorded for it. Any other is
+   refused, `409`, when the display, or an earlier further file that is to be stored, goes to its place,
+   to a place inside it, or to one it is inside of, [by whatever name](#the-working-tree): `file://a` and
+   `file://a/b.png` cannot both be files. A place that the disk cannot look at, as one whose name is too
+   long in a directory that is there, may be refused here already, `500`, before the files after it are
+   looked at.
+7. **Every file is stored before anything is recorded,** each at its place. One that cannot be stored,
+   as one whose name is too long, refuses the whole upload, `500`, and so does one whose place has been
+   taken since step 6, `409`. When an upload that brings further files is refused here, or in step 8
+   before its resource is recorded, the files it stored, its display among them, are taken out of the
+   working tree again, though not the directories made for them ([Known defects](#known-defects)). A
+   place that has other bytes by then has somebody's own file, which stays.
+8. With a `cloneToken`, the copy is recorded as `yield:clone-create` does. Otherwise the resource is
    recorded as `yield:create` does, with the principal as the sender. Either is recorded under the
    key's id; on the bus, each mints a fresh one.
-8. Each further file is staged and recorded, in the order of the parts, by the principal, as the next
+9. Each further file is staged and recorded, in the order of the parts, by the principal, as the next
    section records one. One whose record is refused leaves the resource without it
    ([Known defects](#known-defects)).
-9. `200` `{"resourceId":"<id>"}`. Bytes that cannot be stored, or a record that is refused: `500`
-   `{"error":"<the refusal>"}`. For a file that cannot be stored, the refusal has its `storageUri`.
+10. `200` `{"resourceId":"<id>"}`. Bytes that cannot be stored, or a record that is refused: `500`
+    `{"error":"<the refusal>"}`. For a file that cannot be stored, the refusal has its `storageUri`.
 
 **`POST /resources/{id}/representations`** adds a file to a resource as one of its representations. It
 takes `multipart/form-data` with a `file` part and the fields of a
@@ -775,9 +797,14 @@ takes `multipart/form-data` with a `file` part and the fields of a
      a link to nothing;
    - a file, or a link to nothing, is where one of the place's directories would be.
 
+   When it is an empty file that is there, and no resource holds the place, the message is
+   `An empty file is at this storage URI: <uri>`. Whoever made it may be about to fill it, or an
+   Archivist that ended as it stored a file there [left it](#known-defects): nothing tells which, so it
+   is for a person to take away.
+
    Nor is what comes to be there while the file is being stored replaced: the upload is refused, `409`,
    unless that is a file of these bytes. A file of these bytes at a place with no entry by whatever name
-   is taken into the record: an addition cut short by a crash left it, or somebody put it in the working
+   is taken into the record: an upload cut short by a crash left it, or somebody put it in the working
    tree.
 6. The file is stored at `storageUri` and staged, and `yield:representation-added` is recorded, with
    the principal as its sender and the upload's `instrument`. Its `representation` is `mediaType`
@@ -787,19 +814,16 @@ takes `multipart/form-data` with a `file` part and the fields of a
    file that cannot be stored, the refusal has its `storageUri`.
 
 Files are added to one resource one at a time, in the order they arrive, so two uploads of the same
-bytes at once record one representation. Files are added at one place one at a time too, by whatever
-name: when two different files are sent to it at once, or one file for two resources, only one is
-added, and the other upload is refused.
+bytes at once record one representation.
 
 **A refused upload never takes out a file that another resource holds,** whatever name of its place
 each was sent to. So while an upload that brings further files is at work, nothing else that takes a
 file into the record is: no other upload, on either route, and no `yield:create`, `yield:update`,
-`yield:clone-persist` or `yield:clone-create`. It is at work from before step 5 of `POST /resources`
+`yield:clone-persist` or `yield:clone-create`. It is at work from before step 6 of `POST /resources`
 until its resource is recorded; one sent again, until its further files are stored; and one that is
 refused, until they are taken out. It waits for all that are taking a file into the record then, an
 upload that is still recording its further files among them, and those that come after it wait for it.
-With no such upload at work or waiting, none of them waits on this account. An upload's display is
-another matter: it replaces what is at its place ([Known defects](#known-defects)).
+With no such upload at work or waiting, none of them waits on this account.
 
 An upload whose whole body has arrived, on either route, is seen to its end though its caller goes
 away before the answer: it is stored and recorded as if the caller had waited.
@@ -902,27 +926,32 @@ implementation need not reproduce any of it.
 
 **Views and projections**
 
-- When two resources are at one storage URI, the one the index names after a rebuild is the one whose
-  stream is read last.
+- The log may have two resources at one storage URI, as when the index had no entry for the first one's
+  file (above). The one the index names after a rebuild is the one whose stream is read last.
 
 **The working tree and staging**
 
-- An upload's display replaces a file already at its URI before the record is made, and the new bytes
-  stay when the record is refused.
+- A file that is sent alone, as a new resource's display or added with `POST
+  /resources/{id}/representations`, stays in the working tree when it is stored and its record then
+  fails, as when the disk fills. So do all the files of an upload that a crash cuts short before its
+  resource is recorded. The same upload sent again records them, unless a place is taken by then, or it
+  makes a copy, whose token is forgotten when the Archivist starts again ([Clone
+  tokens](#clone-tokens)). Other bytes are refused at such a place until somebody takes the file away.
 - A further file whose record is refused once the resource is recorded, as when the disk fills, is
   answered `500`, and the resource stays without it and those after it, which stay in the working
   tree. The same upload sent again under its key adds them, unless the place of one is taken by then.
-- A file added to a resource with `POST /resources/{id}/representations` stays in the working tree
-  when its record is refused. The same upload sent again adds it, unless its place is taken by then.
-- A further file sent to a link to the display's file, when that file has the further file's bytes
-  already, is refused only once the resource is recorded, `500`: by then the display has replaced those
-  bytes. The resource stays without the further file, and the upload sent again is refused, `409`.
-- A place's names are told by how they are written and by the links its path goes through. A place
-  with a second name of another kind, as in a directory mounted at two places in the tree, is taken
-  for two. A further file sent to the display's place by such a name is refused only once the resource
-  is recorded, `500`, and the resource stays without it. And a file may be added by such a name at a
-  place where another resource holds one. So may one at a place whose file a resource holds by links
-  that lead through a path too long for the disk.
+- A place's names are told by how they are written and by the links its path goes through. A place with
+  a second name of another kind, as in a directory mounted at two places in the tree, is taken for two.
+  So a file may be taken into the record by such a name at a place where another resource holds one,
+  when that one is gone or has the same bytes. So may one at a place whose file a resource holds by
+  links that lead through a path too long for the disk.
+- What somebody saves at a place just as a file is stored there is lost, when it comes between the
+  Archivist's look at its own empty file and the renaming onto it, which follows at once. So is what a
+  program writes to that empty file later, when it had opened it before the renaming. And so is what is
+  saved at the place of a refused upload's file between the look at that file and its removal.
+- An Archivist that ends, by a power cut or otherwise, as it stores a file may leave the temporary file,
+  under its hidden name, which nothing takes away. When it ends just before the renaming, it leaves the
+  empty file too, which bars its place until somebody takes it away.
 - A refused upload leaves the directories it made for its files.
 - When git refuses one path, nothing of its batch is staged, and no content file of it is staged again.
   It refuses a file that it does not hold yet and that is gone by then, and one that a link leads to

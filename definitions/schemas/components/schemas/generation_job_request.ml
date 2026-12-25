@@ -24,8 +24,10 @@ let v =
                   derives a location from the title. Not empty, and there is \
                   no fallback: the gateway refuses a `job:create` whose \
                   storageUri is. No part of its path begins with a `.`, unless \
-                  it is `.` alone. The Archivist refuses the content \
-                  otherwise, once it is made."
+                  it is `.` alone. No other file is there, and no resource \
+                  holds one there, by whatever name of the place, though the \
+                  file be gone. The Archivist refuses the content otherwise, \
+                  once it is made."
                ~type_:[ String ] ~min_length:1 () );
            ( "prompt",
              Author.schema
