@@ -99,26 +99,29 @@ let projections w =
 
 let rebuilt (w : A.t) =
   let id, annotation_id = annotated w "rebuilt" in
-  let curator = A.person w "curator" in
-  ignore
-    (A.ask curator "frame:add-tag-schema"
-       (`Assoc
-          [
-            ( "schema",
-              `Assoc
-                [
-                  ("id", str "rebuilt");
-                  ("name", str "Rebuilt");
-                  ("description", str "Survives");
-                  ("domain", str "general");
-                  ("tags", `List []);
-                ] );
-          ])
-      : Yojson.Safe.t);
   let indexer = A.sidecar w ~called:"The Indexer" "indexer" in
-  ignore
-    (A.ask indexer "frame:add-entity-type" (`Assoc [ ("tag", str "Indexed") ])
-      : Yojson.Safe.t);
+  let added client =
+    `List
+      [
+        A.ask client "frame:add-tag-schema"
+          (`Assoc
+             [
+               ( "schema",
+                 `Assoc
+                   [
+                     ("id", str "rebuilt");
+                     ("name", str "Rebuilt");
+                     ("description", str "Survives");
+                     ("domain", str "general");
+                     ("tags", `List []);
+                   ] );
+             ]);
+        A.ask client "frame:add-entity-type" (`Assoc [ ("tag", str "Indexed") ]);
+      ]
+  in
+  Check.equal "the answers to what is added"
+    (`List [ changed true; changed true ])
+    (added indexer);
   ignore
     (A.fact indexer "principal:profiled" ~matches:(fun e ->
          Protocol.at e [ "payload"; "name" ] = Some (str "The Indexer"))
@@ -146,6 +149,9 @@ let rebuilt (w : A.t) =
           (`Assoc
              [ ("resourceId", str id); ("annotationId", str annotation_id) ]))
        [ "annotation"; "id" ]);
+  Check.equal "the answers to what was added before the rebuild"
+    (`List [ changed false; changed false ])
+    (added reader);
   (* A rebuild publishes nothing: no event of a resource reaches a stream
      opened after it. *)
   Check.equal "the facts of a resource the reader's stream carried" (`List [])

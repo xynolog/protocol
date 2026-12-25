@@ -284,7 +284,16 @@ let v =
                       instrument
                         Definitions_schemas.Frame_add_entity_type_command.v;
                     ];
-                  returns = None;
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref_at
+                               Definitions_schemas.Frame_add_ok_response.v
+                               "/properties/changed";
+                           type_arguments = None;
+                         });
                   cases =
                     [
                       {
@@ -340,7 +349,16 @@ let v =
                       instrument
                         Definitions_schemas.Frame_add_entity_type_command.v;
                     ];
-                  returns = None;
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref_at
+                               Definitions_schemas.Get_entity_types_response.v
+                               "/properties/entityTypes";
+                           type_arguments = None;
+                         });
                   cases =
                     [
                       {
@@ -353,7 +371,12 @@ let v =
                                 `List [ `String "Person"; `String "Place" ] );
                             ];
                         sends = `Assoc [ ("tag", `String "Person") ];
-                        answers = Some `Null;
+                        answers =
+                          Some
+                            (`Assoc
+                               [
+                                 ("response", `Assoc [ ("changed", `Bool true) ]);
+                               ]);
                         then_ =
                           Some
                             [
@@ -380,7 +403,12 @@ let v =
                             [
                               ("tag", `String "Person"); ("instrument", stated);
                             ];
-                        answers = Some `Null;
+                        answers =
+                          Some
+                            (`Assoc
+                               [
+                                 ("response", `Assoc [ ("changed", `Bool true) ]);
+                               ]);
                         then_ =
                           Some
                             [
@@ -423,7 +451,16 @@ let v =
                       instrument
                         Definitions_schemas.Frame_add_tag_schema_command.v;
                     ];
-                  returns = None;
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref_at
+                               Definitions_schemas.Frame_add_ok_response.v
+                               "/properties/changed";
+                           type_arguments = None;
+                         });
                   cases =
                     [
                       {

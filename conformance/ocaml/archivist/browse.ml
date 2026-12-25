@@ -105,9 +105,9 @@ let vocabulary (w : A.t) =
     (`List
        (List.map (fun e -> Check.at e [ "metadata"; "sequenceNumber" ]) seeded));
 
-  Check.equal "the add's response" empty
-    (A.ask curator "frame:add-entity-type"
-       (`Assoc [ ("tag", str "Zeitgeist") ]));
+  ignore
+    (A.ask curator "frame:add-entity-type" (`Assoc [ ("tag", str "Zeitgeist") ])
+      : Yojson.Safe.t);
   let latest = last "the entity types added" (added ()) in
   Check.equal "the last added's sender" (str curator.did)
     (Check.at latest [ "userId" ]);
@@ -160,7 +160,7 @@ let tag_schemas (w : A.t) =
   let add id name =
     A.ask curator "frame:add-tag-schema" (`Assoc [ ("schema", schema id name) ])
   in
-  Check.equal "the add's response" empty (add "toulmin" "Toulmin");
+  ignore (add "toulmin" "Toulmin" : Yojson.Safe.t);
   ignore (add "irac" "IRAC" : Yojson.Safe.t);
   ignore (add "toulmin" "Toulmin, revised" : Yojson.Safe.t);
 

@@ -361,8 +361,8 @@ and why. A failure that cannot be sent is logged.
 | `mark:archive` | `mark:archive-ok` | `mark:archive-failed` | `mark:archived` |
 | `mark:unarchive` | `mark:unarchive-ok` | `mark:unarchive-failed` | `mark:unarchived` |
 | `mark:update-entity-types` | `mark:update-entity-types-ok` | `mark:update-entity-types-failed` | `mark:entity-tag-added` per type added, then `mark:entity-tag-removed` per type removed |
-| `frame:add-entity-type` | `frame:entity-type-add-ok` | `frame:entity-type-add-failed` | `frame:entity-type-added` |
-| `frame:add-tag-schema` | `frame:tag-schema-add-ok` | `frame:tag-schema-add-failed` | `frame:tag-schema-added` |
+| `frame:add-entity-type` | `frame:entity-type-add-ok` `{changed}` | `frame:entity-type-add-failed` | `frame:entity-type-added`, when the type is new |
+| `frame:add-tag-schema` | `frame:tag-schema-add-ok` `{changed}` | `frame:tag-schema-add-failed` | `frame:tag-schema-added`, when the vocabulary holds no equal schema under its id |
 | `principal:profile` | none | none | `principal:profiled`, when the name is new |
 | `job:start` | none | none | `job:started` |
 | `job:assign` | none | none | `job:assigned` |
@@ -488,7 +488,14 @@ recorded.
 ### Vocabulary, profiles and jobs
 
 **`frame:add-entity-type`** and **`frame:add-tag-schema`** record the type or the schema in the
-vocabulary's stream.
+vocabulary's stream when that changes the vocabulary, and the reply's `changed` says whether it did.
+An entity type the vocabulary holds, or a tag schema equal to the one it holds under the same id,
+changes nothing: no event is appended, and so none is published, whoever sent the command and
+whatever they did it with. A schema that differs from the one under its id replaces it. Entity types
+are compared as text, character for character. Tag schemas are compared as JSON values: the order an
+object's members are written in makes no difference, and the order of a list's items does. The
+comparison and the append are one step, so when several send the same thing at once, one event is
+appended, and one of them is answered that the vocabulary changed.
 
 **`principal:profile`** records what a principal is called in the principal's own stream, unless it is
 the name last recorded there. The gateway publishes it, with the name in the principal's token, and with

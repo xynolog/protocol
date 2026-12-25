@@ -1242,10 +1242,11 @@ let v =
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
-          Empty
+          Schema
             {
               channel = "frame:entity-type-add-ok";
-              validate = None;
+              schema = "FrameAddOk";
+              validate = Some "FrameAddOk";
               docs =
                 {
                   lead =
@@ -1256,13 +1257,9 @@ let v =
                           comment =
                             [
                               String
-                                "Command results — `*-add-ok` / `*-add-failed` \
-                                 are correlation-keyed replies for the SDK's \
-                                 confirmed `Bus.request` writes (both \
-                                 bridged). In-process callers \
-                                 (bootstrap/replay/import) instead race the \
-                                 `frame:*-added` domain event and don't await \
-                                 `*-add-ok`.";
+                                "Command results: each says whether the \
+                                 vocabulary changed. A `frame:*-added` event \
+                                 is recorded and published only when it did.";
                             ];
                         };
                     ];
@@ -1278,10 +1275,11 @@ let v =
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
-          Empty
+          Schema
             {
               channel = "frame:tag-schema-add-ok";
-              validate = None;
+              schema = "FrameAddOk";
+              validate = Some "FrameAddOk";
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };

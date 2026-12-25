@@ -109,6 +109,11 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   Archivist is told to stop then; and what `yield:moved`,
   `yield:representation-added` and `yield:representation-removed` written into
   a log by hand change in the view and the storage-uri index.
+- **The vocabulary's commands** ([`vocabulary.ml`](vocabulary.ml)): an entity
+  type and a tag schema recorded when they change the vocabulary, and neither
+  recorded nor published when it has them already, whoever sends them, one
+  schema with its members in another order among them; the answer that says
+  which; and what two send at once, recorded once.
 - **What an act was done with** ([`instrument.ml`](instrument.ml)): what a
   sender says they did it with, recorded on each event the act appends, for
   every command

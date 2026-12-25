@@ -26,5 +26,6 @@ let suite : Xynolog_conformance.Suite.t =
             Representations.tests;
             Resources.tests;
             Staging.tests;
+            Vocabulary.tests;
           ]);
   }

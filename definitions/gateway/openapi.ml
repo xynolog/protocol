@@ -377,6 +377,9 @@ let v =
               ( "FrameAddEntityTypeCommand",
                 Author.ref Definitions_schemas.Frame_add_entity_type_command.v
               );
+              ("FrameAddOk", Author.ref Definitions_schemas.Frame_add_ok.v);
+              ( "FrameAddOkResponse",
+                Author.ref Definitions_schemas.Frame_add_ok_response.v );
               ( "FrameAddTagSchemaCommand",
                 Author.ref Definitions_schemas.Frame_add_tag_schema_command.v );
               ( "GatherAnnotationComplete",

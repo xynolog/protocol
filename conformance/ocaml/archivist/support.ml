@@ -91,6 +91,10 @@ let scan (w : A.t) name storage_uri content =
     ]
     content
 
+(* What a command of the vocabulary's is answered with: whether it changed
+   anything. *)
+let changed whether = `Assoc [ ("changed", `Bool whether) ]
+
 (* A command's payload naming the resource [id] alone. *)
 let on id = `Assoc [ ("resourceId", str id) ]
 
