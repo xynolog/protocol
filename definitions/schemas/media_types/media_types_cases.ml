@@ -40,7 +40,7 @@ let v =
                ~min_items:1 () );
            ( "storageFileName",
              Author.schema
-               ~description:"The name a resource's content is stored under."
+               ~description:"A file name made from a resource's title."
                ~type_:[ Array ]
                ~items:
                  (Author.schema ~type_:[ Object ]
@@ -61,7 +61,7 @@ let v =
                             () );
                         ( "fileName",
                           Author.schema
-                            ~description:"The name its content is stored under."
+                            ~description:"The file name made from it."
                             ~type_:[ String ] ~min_length:1 () );
                       ]
                     ~required:[ "why"; "name"; "format"; "fileName" ]

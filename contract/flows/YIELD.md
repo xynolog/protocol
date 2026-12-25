@@ -69,6 +69,10 @@ See [What it was done with](../ARCHIVIST.md#what-it-was-done-with).
 
 **What to make, and how to organize it, are open words with known values.** A generation's `task` and `structure` are strings. The values a worker has words of its own for, each with the label to offer it by, are listed in [`definitions/tables/worker/generation_choices.ml`](../../definitions/tables/worker/generation_choices.ml): a client that offers a choice derives it from there. Any other string goes to the model as it is written.
 
+**The caller says where a file goes.** `yield.resource`, `yield.representation`, `yield.delegate` and `yield.createFromToken` each take its `storageUri`, and none has a default. It is sent as given: nothing makes a place from a title.
+
+- A client may propose a place, and proposes one where there is no file. A clone often keeps its source's title, and the file named from that title in the source's folder can be the source's own. A copy sent there [replaces it](../ARCHIVIST.md#known-defects).
+
 **A clone token is single-purpose.** It names one resource, expires after 15 minutes, and is spent by creating one copy. The copy's bytes are uploaded like any others.
 
 ## Media types

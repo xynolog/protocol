@@ -10,25 +10,27 @@ let v =
          `cloneFormat`: the format a clone of a resource takes: its source's \
          base media type when that is one a person can author, and text/plain \
          otherwise, since a clone opens where a person writes. \
-         `storageFileName`: the name a resource's content is stored under: its \
-         title in lower case, every run of characters that are not a to z or 0 \
-         to 9 made one hyphen, none at either end, and then the format's \
-         extension. A `file://` storage URI is that name behind the scheme. A \
-         name that is the extension alone is a hidden file's, and the \
-         Archivist refuses it (contract/ARCHIVIST.md, The working tree). \
-         `textSource`: where the text of a resource of a format comes from, \
-         and the two things that follow from it. A format's parameters and its \
-         letter case are not part of its type. A type the registry lists \
-         answers as its row says: `decode`, its bytes are its text; \
-         `pdf-text-layer`, its text is derived by reading its bytes; `none`, \
-         it has no text. A type the registry does not list is `decode` when it \
-         is a `text/` type, and `none` otherwise. `yieldsGeometry` is whether \
-         that text comes with where each run of it is on a page: a text \
-         derived from a PDF does, and a decoded one does not. `derivesText` is \
-         whether the text is derived from the bytes, and not decoded from \
-         them. Every case states all three: `textSourceOf`, `yieldsGeometryOf` \
-         and `derivesTextOf`, each spelled in its SDK's convention \
-         (`textSourceOf` is text_source_of).";
+         `storageFileName`: a file name made from a resource's title, for \
+         whoever proposes where its content goes: the title in lower case, \
+         every run of characters that are not a to z or 0 to 9 made one \
+         hyphen, none at either end, and then the format's extension. Where \
+         the content goes is the caller's to say (contract/flows/YIELD.md), \
+         and no SDK sends a name made this way by itself. A title with nothing \
+         to keep gives the extension alone, which is no name to propose: it is \
+         a hidden file's, and the Archivist refuses it (contract/ARCHIVIST.md, \
+         The working tree). `textSource`: where the text of a resource of a \
+         format comes from, and the two things that follow from it. A format's \
+         parameters and its letter case are not part of its type. A type the \
+         registry lists answers as its row says: `decode`, its bytes are its \
+         text; `pdf-text-layer`, its text is derived by reading its bytes; \
+         `none`, it has no text. A type the registry does not list is `decode` \
+         when it is a `text/` type, and `none` otherwise. `yieldsGeometry` is \
+         whether that text comes with where each run of it is on a page: a \
+         text derived from a PDF does, and a decoded one does not. \
+         `derivesText` is whether the text is derived from the bytes, and not \
+         decoded from them. Every case states all three: `textSourceOf`, \
+         `yieldsGeometryOf` and `derivesTextOf`, each spelled in its SDK's \
+         convention (`textSourceOf` is text_source_of).";
       clone_format =
         [
           {
