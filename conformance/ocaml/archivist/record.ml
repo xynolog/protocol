@@ -1,6 +1,7 @@
 (* The record across restarts (ARCHIVIST.md § The record on disk, § Boot and
    shutdown): what survives, what is rebuilt, what is reaped, how a log written
-   before is read, and what a line cut short costs. *)
+   before is read, what a line cut short costs, and what a flush that fails
+   does. *)
 
 open Xynolog_conformance
 open Support
@@ -297,8 +298,9 @@ let as_found (w : A.t) =
        [ Yojson.Safe.from_string (last "the stream's lines" lines) ])
 
 (* Where a line is cut: before its first 書, a letter of three bytes, or
-   after that letter's first byte. *)
-type cut = Between_letters | Inside_a_letter
+   after that letter's first byte. Or none of it is there, and its room in the
+   file is: zeros, as a machine that lost power may leave. *)
+type cut = Between_letters | Inside_a_letter | To_zeros
 
 (* What the next event after a cut line is appended by. *)
 type appender = Whose_write_failed | Started_since
@@ -315,13 +317,13 @@ let left_of line cut =
     | None -> failwith (line ^ " holds no 書")
   in
   let left =
-    String.sub line 0
-      (match cut with
-      | Between_letters -> letter
-      | Inside_a_letter -> letter + 1)
+    match cut with
+    | Between_letters -> String.sub line 0 letter
+    | Inside_a_letter -> String.sub line 0 (letter + 1)
+    | To_zeros -> String.make (String.length line) '\000'
   in
   Check.equal "whether what is left is UTF-8"
-    (`Bool (cut = Between_letters))
+    (`Bool (cut <> Inside_a_letter))
     (`Bool (String.is_valid_utf_8 left));
   left
 
@@ -433,6 +435,63 @@ let cut_in_the_vocabulary appender w =
         (List.mem (str tag) entity_types))
     [ draft; fair_copy ]
 
+(* No disk refuses anything here. A link to /dev/null in the file's place takes
+   the write as a disk with room does, and fails the flush: there is nothing
+   there to flush to. An Archivist that never flushes answers. *)
+let unflushed (w : A.t) =
+  let id, _ = annotated w "unflushed" in
+  let file = A.stream_dir w (Resource id) // A.first_event_file () in
+  let lines = A.stream_lines w (Resource id) in
+  let whole = A.read_file file in
+  let editor = A.person w "editor" ~channels:[ "mark:archived" ] in
+  let correlation_id = Fresh.uuid () in
+  let from = Dynarray.length editor.stream.messages in
+  let shown () =
+    List.filteri
+      (fun at (_ : Bus_stream.message) -> at >= from)
+      (Dynarray.to_list editor.stream.messages)
+    |> List.filter_map (fun (m : Bus_stream.message) ->
+        match m.frame with
+        | Some f
+          when f.channel = "mark:archived"
+               || f.correlation_id = Some correlation_id ->
+            Some f.channel
+        | _ -> None)
+  in
+  Sys.remove file;
+  Unix.symlink "/dev/null" file;
+  let code =
+    Fun.protect
+      ~finally:(fun () ->
+        Sys.remove file;
+        A.write_file file whole)
+      (fun () ->
+        A.emit editor ~correlation_id "mark:archive" (on id);
+        Run.eventually "the Archivist to end, its flush having failed" 20.0
+          (fun () ->
+            match shown () with
+            | [] when Process.running w.archivist.process -> None
+            | [] -> Some (Archivist.stop w.archivist)
+            | channels ->
+                failwith
+                  ("what no disk has was sent on "
+                  ^ String.concat " and " channels)))
+  in
+  Check.equal "its exit code" (`Int 1)
+    (match code with Some code -> `Int code | None -> `Null);
+  Check.equal "what was sent of the event" (strs []) (strs (shown ()));
+  A.restart w;
+  let editor = A.person w "editor" in
+  ignore (A.ask editor "mark:archive" (on id) : Yojson.Safe.t);
+  let now = A.stream_lines w (Resource id) in
+  Check.equal "the lines there were" (strs lines)
+    (strs (List.take (List.length lines) now));
+  Check.equal "the event, asked for again"
+    (numbered_as [ ("mark:archived", 3) ])
+    (numbered_events
+       (List.map Yojson.Safe.from_string
+          (List.drop (List.length lines) now)))
+
 (* No caller names a hidden place, and the record may hold a file in one all the
    same, from before that was so. *)
 let held_in_a_hidden_place (w : A.t) =
@@ -509,21 +568,25 @@ let tokened w =
 
 let title = "the record, across restarts"
 
-(* The cases that cut a line short, each in a world of its own: an Archivist
-   that does not get over one may not start on that log again. No git runs
-   there, which would look for the file while it is away. *)
-let cut_cases implementations =
+(* The cases that take a stream's file away, each in a world of its own: an
+   Archivist that does not get over one may not start on that log again. No git
+   runs there, which would look for the file while it is away. *)
+let cases_without_the_file implementations =
   let appenders =
     [
       (Whose_write_failed, "in the process whose write failed");
       (Started_since, "after a restart");
     ]
   in
-  let cuts =
+  let cuts appender =
     [
-      (Between_letters, "between two letters");
-      (Inside_a_letter, "inside a letter");
+      (Between_letters, "short between two letters");
+      (Inside_a_letter, "short inside a letter");
     ]
+    @
+    match appender with
+    | Whose_write_failed -> []
+    | Started_since -> [ (To_zeros, "to zeros") ]
   in
   List.map
     (fun c ->
@@ -535,11 +598,11 @@ let cut_cases implementations =
            (fun (cut, where) ->
              case
                (Printf.sprintf
-                  "ends a line cut short %s before the next event, %s, and \
-                   loses no other"
+                  "ends a line cut %s before the next event, %s, and loses no \
+                   other"
                   where whence)
                (cut_in_a_resource cut appender))
-           cuts
+           (cuts appender)
          @ [
              case
                (Printf.sprintf
@@ -548,7 +611,13 @@ let cut_cases implementations =
                   whence)
                (cut_in_the_vocabulary appender);
            ])
-       appenders)
+       appenders
+    @ [
+        case
+          "ends when an event cannot be flushed, having neither answered nor \
+           published it, and records it when it is sent again"
+          unflushed;
+      ])
 
 let tests implementations =
   with_archivist implementations title
@@ -580,4 +649,4 @@ let tests implementations =
         held_in_a_hidden_place;
       case "keeps a clone token only as long as the process" tokened;
     ]
-  @ cut_cases implementations
+  @ cases_without_the_file implementations
