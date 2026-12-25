@@ -377,6 +377,12 @@ let v =
                 Author.ref Definitions_schemas.Extraction_declined_reason.v );
               ( "ExtractionOutcome",
                 Author.ref Definitions_schemas.Extraction_outcome.v );
+              ( "PageAnchoredText",
+                Author.ref Definitions_schemas.Page_anchored_text.v );
+              ( "PageAnchoredTextExtracted",
+                Author.ref Definitions_schemas.Page_anchored_text_extracted.v );
+              ( "PageAnchoredTextDeclined",
+                Author.ref Definitions_schemas.Page_anchored_text_declined.v );
               ("FileEntry", Author.ref Definitions_schemas.File_entry.v);
               ( "FragmentSelector",
                 Author.ref Definitions_schemas.Fragment_selector.v );
