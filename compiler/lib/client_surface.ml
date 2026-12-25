@@ -9,6 +9,10 @@
    resolving with nothing; any other shape gives a value. An [events] method
    returns the schema bus/registry.json states for the channel it observes.
 
+   And what a caller did it with: a method whose request or emit may state an
+   instrument (bus/registry.json's [instrument]) takes one, last, which a
+   caller may leave unsaid, and no other method sent as either does.
+
    And each module constant's [names]: each of [repliesOf] is an operation of
    bus/registry.json, by its request, and each of [channels] a channel it
    states.
@@ -22,8 +26,8 @@
    reference to a client type against the type parameters it is generic over,
    and each schema a value decides against the member that decides it; and
    each [expect] of client/state-units.json against the [gives] of the
-   members it names; and each [queueReply] there against the schema
-   bus/registry.json states for the reply of the operation it names. *)
+   members it names; and each [queueReply] and [answer] there against what
+   bus/registry.json states of the operation it names. *)
 
 let file = "client/surface.json"
 let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
@@ -350,6 +354,82 @@ let returns_refusals ~registry ~at ~called
                   what %s returns is unstated"
                  called);
           ])
+  | _ -> []
+
+(* The schema a payload of [name] is held to, by its [$id]. *)
+let validated_by (registry : Tables.Bus_registry.t) name =
+  List.find_map
+    (fun (c : Tables.Bus_registry.channels_item) ->
+      match c with
+      | Schema { channel; validate = Some schema; _ } when channel = name ->
+          Some (Decode.base ^ schema ^ ".json")
+      | _ -> None)
+    registry.channels
+
+let instrument_refusals ~(registry : Tables.Bus_registry.t) ~at ~called
+    (method_ : Tables.Client_surface.methods_item) =
+  let at = at / "parameters" in
+  let { Tables.Bus_registry.field; takes; _ } = registry.instrument in
+  let stated =
+    List.find_opt
+      (fun (_, parameter) -> name parameter = field)
+      (indexed method_.parameters)
+  in
+  match method_.via with
+  | Request { request } | Emit { emit = request } -> (
+      match (List.mem request takes, stated) with
+      | false, None -> []
+      | false, Some (k, _) ->
+          [
+            refusal
+              (at / string_of_int k)
+              (Printf.sprintf
+                 "is the instrument, and %s, which %s sends, takes none" request
+                 called);
+          ]
+      | true, None ->
+          [
+            refusal at
+              (Printf.sprintf
+                 "lack %s: %s, which %s sends, takes an instrument, and its \
+                  caller is to be able to state one"
+                 field request called);
+          ]
+      | true, Some (k, _) when k < List.length method_.parameters - 1 ->
+          [
+            refusal
+              (at / string_of_int k)
+              (Printf.sprintf
+                 "is the instrument, and not the last thing %s takes" called);
+          ]
+      | true, Some (k, parameter) -> (
+          let its_own =
+            Option.map
+              (fun schema -> schema ^ "#/properties/" ^ field)
+              (validated_by registry request)
+          in
+          match parameter with
+          | Value
+              {
+                required = false;
+                absent = None;
+                schema =
+                  Some
+                    (Reference { ref = { target; _ }; type_arguments = None });
+                _;
+              }
+            when Some target = its_own ->
+              []
+          | _ ->
+              [
+                refusal
+                  (at / string_of_int k)
+                  (Printf.sprintf
+                     "is the instrument, and not as %s has it: %s, which a \
+                      caller may leave out"
+                     request
+                     (Option.value its_own ~default:"no schema"));
+              ]))
   | _ -> []
 
 let field name = function
@@ -1235,26 +1315,18 @@ let expect_refusals ~ids ~read_json ~schema_at surface =
                     (indexed (items (field "steps" case))))
             (indexed (items (field "cases" table))))
 
-(* Each [queueReply] of client/state-units.json against bus/registry.json: it
-   names an operation, by its request, and its [response] is one the
-   operation's result channel carries. *)
-let queued_refusals ~ids ~read_json ~schema_at
-    (registry : Tables.Bus_registry.t) =
+(* Each reply a step of client/state-units.json gives, against
+   bus/registry.json, with each [{"$fixture": name}] read as the cases'
+   fixture of that name. A [queueReply] names an operation, by its request,
+   and its [response] is one the operation's result channel carries. An
+   [answer] names one too, its [reply] is the operation's result channel or
+   its failure channel, and its [payload] is what that channel carries. *)
+let reply_refusals ~ids ~read_json ~schema_at (registry : Tables.Bus_registry.t)
+    =
   let cases_file = "client/state-units.json" in
   let codes = Codes_rules.codes ~read_json in
   let refuse pointer message = { Decode.file = cases_file; pointer; message } in
-  let carried result =
-    List.find_map
-      (fun (c : Tables.Bus_registry.channels_item) ->
-        match c with
-        | Schema { channel; schema; _ } when channel = result ->
-            Some (schema, false)
-        | Envelope { channel; schema; _ } when channel = result ->
-            Some (schema, true)
-        | _ -> None)
-      registry.channels
-  in
-  let queued at request response =
+  let answers ~named request replied =
     match
       List.find_opt
         (fun (o : Tables.Bus_registry.operations_item) -> o.request = request)
@@ -1262,49 +1334,90 @@ let queued_refusals ~ids ~read_json ~schema_at
     with
     | None ->
         [
-          refuse (at / "queueReply")
+          refuse named
             (Printf.sprintf "names %s, which is no operation's request" request);
         ]
-    | Some { result; _ } -> (
-        match carried result with
-        | None ->
-            [
-              refuse (at / "queueReply")
-                (Printf.sprintf "is answered on %s, which carries no schema"
-                   result);
-            ]
-        | Some (schema, enveloped) -> (
-            let place : Validate.place =
-              { file = Places.components ^ schema ^ ".json"; pointer = "" }
-            in
-            let value, at =
-              if enveloped then (response, at / "response")
-              else (`Assoc [ ("response", response) ], at)
-            in
-            match schema_at place with
-            | None ->
-                [
-                  refuse (at / "queueReply")
-                    (Printf.sprintf "%s is no schema the compiler can read"
-                       schema);
-                ]
-            | Some schema ->
-                List.map
-                  (fun (pointer, message) -> refuse pointer message)
-                  (Validate.errors ids ~codes schema_at schema value at)))
+    | Some operation -> replied operation
+  in
+  (* [payload], at [at], against what [channel], which [named] names,
+     carries. *)
+  let carried ~fixtures ~named channel payload at =
+    let against schema value at =
+      let place : Validate.place =
+        { file = Places.components ^ schema ^ ".json"; pointer = "" }
+      in
+      match schema_at place with
+      | None ->
+          [
+            refuse named
+              (Printf.sprintf "%s is no schema the compiler can read" schema);
+          ]
+      | Some schema ->
+          List.map
+            (fun (pointer, message) -> refuse pointer message)
+            (Validate.errors ids ~codes schema_at schema value at)
+    in
+    let payload, unnamed = with_fixtures ~file:cases_file fixtures at payload in
+    unnamed
+    @ Option.value
+        ~default:
+          [
+            refuse named
+              (Printf.sprintf "is answered on %s, which carries no schema"
+                 channel);
+          ]
+        (List.find_map
+           (fun (c : Tables.Bus_registry.channels_item) ->
+             match c with
+             | Schema s when s.channel = channel ->
+                 Some (against s.schema payload at)
+             | Envelope e when e.channel = channel ->
+                 Some
+                   (match field "response" payload with
+                   | Some response -> against e.schema response (at / "response")
+                   | None -> [ refuse at "states no response" ])
+             | _ -> None)
+           registry.channels)
   in
   match read_json cases_file with
   | None -> []
   | Some table ->
+      let fixtures =
+        Option.value ~default:(`Assoc []) (field "fixtures" table)
+      in
       List.concat_map
         (fun (c, case) ->
           List.concat_map
             (fun (s, step) ->
-              match (text "queueReply" step, field "response" step) with
-              | Some request, Some response ->
-                  queued
-                    ("" / "cases" / string_of_int c / "steps" / string_of_int s)
-                    request response
+              let at =
+                "" / "cases" / string_of_int c / "steps" / string_of_int s
+              in
+              let carried = carried ~fixtures in
+              match
+                ( text "queueReply" step,
+                  field "response" step,
+                  text "answer" step,
+                  text "reply" step,
+                  field "payload" step )
+              with
+              | Some request, Some response, _, _, _ ->
+                  let named = at / "queueReply" in
+                  answers ~named request (fun { result; _ } ->
+                      carried ~named result
+                        (`Assoc [ ("response", response) ])
+                        at)
+              | _, _, Some request, Some reply, Some payload ->
+                  answers ~named:(at / "answer") request
+                    (fun { result; failure; _ } ->
+                      let named = at / "reply" in
+                      if List.mem reply [ result; failure ] then
+                        carried ~named reply payload (at / "payload")
+                      else
+                        [
+                          refuse named
+                            (Printf.sprintf "names %s, which does not answer %s"
+                               reply request);
+                        ])
               | _ -> [])
             (indexed (items (field "steps" case))))
         (indexed (items (field "cases" table)))
@@ -1326,6 +1439,7 @@ let refusals ~ids ~read_json ~schema_at ~registry
       (indexed surface.namespaces)
   in
   each (returns_refusals ~registry)
+  @ each (instrument_refusals ~registry)
   @ (match (read_json file, read_json "bus/registry.json") with
     | Some json, Some registry_json ->
         names_refusals ~registry_json json
@@ -1336,7 +1450,7 @@ let refusals ~ids ~read_json ~schema_at ~registry
         @ decided_refusals ~ids ~read_json json
         @ refused_refusals json
         @ expect_refusals ~ids ~read_json ~schema_at json
-        @ queued_refusals ~ids ~read_json ~schema_at registry
+        @ reply_refusals ~ids ~read_json ~schema_at registry
     | _ -> [])
   @
   match Option.bind (read_json file) (Decode.at_pointer "/fixtures") with

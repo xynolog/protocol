@@ -129,16 +129,17 @@ the name each clause gives it.
 
 A Worker service is an **agent** at each knowledge base its document's
 `knowledgeBases` names: the account that knowledge base's issuer holds the
-worker's key on, signed in, holding the worker role. At each it runs one
-**engine** for each entry of that knowledge base's `engines`: a provider and a
-model, the jobs it does with that engine, and where the provider is reached.
-An engine is no part of who the agent is. The service claims for each engine
-on its own, as [WORKER-CONTRACT.md](./WORKER-CONTRACT.md) has a worker claim:
-each engine's claims hold one job at a time, and the engines of one service
-work at once. The knowledge bases are apart: each has its own sign-in,
-stream, claims, profile and limits, and none waits on another
-([Knowledge bases](#knowledge-bases)). Two knowledge bases that name one
-engine share its provider's client.
+worker's key on, signed in, holding the worker role and no other
+([RBAC.md § A worker is no service](./RBAC.md#a-worker-is-no-service)). At
+each it runs one **engine** for each entry of that knowledge base's `engines`:
+a provider and a model, the jobs it does with that engine, and where the
+provider is reached. An engine is no part of who the agent is. The service
+claims for each engine on its own, as
+[WORKER-CONTRACT.md](./WORKER-CONTRACT.md) has a worker claim: each engine's
+claims hold one job at a time, and the engines of one service work at once.
+The knowledge bases are apart: each has its own sign-in, stream, claims, name
+and limits, and none waits on another ([Knowledge bases](#knowledge-bases)).
+Two knowledge bases that name one engine share its provider's client.
 
 - **G1.** At each knowledge base the service signs in once, as its account
   there: it is granted a token for the client `identity.clientId` names at the
@@ -162,17 +163,35 @@ engine share its provider's client.
   *Held by `worker-service/started`.*
 - **G4.** A job is run by the engine whose claim it answered, on that engine's
   provider and model, and every message about it is sent under the agent's
-  token. What the job makes states the agent and that engine as its
-  `generator`: `@type` `Software`, `@id` the agent's DID at the knowledge
-  base the job came from, and `provider` and
-  `model`. It states no `name`: what the agent is called is its profile (G5).
+  token. That token is how the record knows who did the job
+  ([ARCHIVIST.md § Attribution](./ARCHIVIST.md#attribution)), and what the job
+  makes states no agent.
   *Held by `worker-service/started`, `worker-service/knowledge_bases`.*
-- **G5.** Once a knowledge base is confirmed ([R1](#knowledge-bases)), and
-  before any of its engines claims, the service says what the agent is called
-  there: one `principal:profile` on that knowledge base's stream, whose `name`
-  is that knowledge base's `identity.clientId`, emitted as the agent. Readers
-  name the agent from its profile, as they name a person.
+- **G5.** A knowledge base's issuer decides what the agent is called there: it
+  is the `name` in the agent's token, which the gateway passes on to the record
+  when the agent first claims
+  ([TRANSPORT-HTTP.md § POST /bus/emit](./TRANSPORT-HTTP.md#post-busemit)).
+  The service says no name itself. Readers name the agent from its profile, as
+  they name a person.
   *Held by `worker-service/started`, `worker-service/knowledge_bases`.*
+- **G6.** What it does a job with, the service says itself: the job's
+  `instrument`
+  ([ARCHIVIST.md § What it was done with](./ARCHIVIST.md#what-it-was-done-with)),
+  which is one thing, its `name` the engine's model and its `provider` the
+  engine's provider. Its `settings` are those that hold for the whole job: the
+  `temperature` the model is asked at, where its requests carry one
+  ([D1](#the-request), [D20](#the-request), [D23 to D25](#the-request)), and,
+  for a `yield` job, `maxTokens`, the length of [Y2](#generation). A job with
+  neither, as a `mark` job on an Anthropic engine, states no `settings`. The
+  instrument is worked out when the job is claimed, so it is the same whatever
+  comes of the job: on its `job:start`, on each `mark:commit`, on the upload of
+  its document, and on the `job:complete` or `job:fail` that ends it. No other
+  message of a job carries one. Neither does a `job:fail` that the SDK sends of
+  itself ([WORKER-CONTRACT L9](./WORKER-CONTRACT.md#the-lifecycle)): when the
+  service stops ([P2](#stopping)), when a knowledge base's work ends
+  ([R3](#knowledge-bases)), and for a job whose params are not its type's
+  ([WORKER-CONTRACT R3](./WORKER-CONTRACT.md#the-claimed-record)).
+  *Held by `worker-service/started`, `worker-service/knowledge_bases`, `worker-service/highlighting`, `worker-service/declines`, `worker-service/failures`, `worker-service/yield`, `worker-service/on_anthropic`, `worker-service/stop`, but for the `temperature` of a Google, an OpenAI or a Together engine, which no case holds.*
 
 ## Knowledge bases
 
@@ -611,10 +630,12 @@ job is one unit for each of its `categories`.
 
 - **D11.** An annotation a detection commits has `@context`
   `http://www.w3.org/ns/anno.jsonld`, `type` `Annotation`, its `id`, its
-  `motivation`, the `generator` of [G4](#the-agent), `created`, a
+  `motivation`, `created`, a
   `target` of `type` `SpecificResource` with the resource as `source` and the
   span's `selector`, and the `body` of its kind, when its kind has one. It
-  states no `creator`: who asked for the job is the record's to say. It
+  states no `creator` and no `generator`: who asked for the job, and who did
+  it, are the record's to say. It states no `instrument`: the commit does
+  ([G6](#the-agent)). It
   states no `modified`: `created` is the moment it was built, and what
   becomes of it afterwards is the record's to say too. It is the annotation
   of a span that
@@ -1151,8 +1172,8 @@ focused on a resource or on an annotation.
   *Held by `worker-service/yield`, and by `worker/jobs/tests/citation_cases.rs` and `worker/jobs/tests/jobs/generation/text.rs`, for what is logged.*
 - **Y5.** The document is uploaded to the gateway, `POST /resources`, as the
   job's `title` in `name`, its media type in `format`, at the job's
-  `storageUri` as given, with the job's `jobId`, the `generator` of
-  [G4](#the-agent), the job's `resourceId` as `sourceResourceId`, and, where
+  `storageUri` as given, with the job's `jobId`, the `instrument` of
+  [G6](#the-agent), the job's `resourceId` as `sourceResourceId`, and, where
   the job has them, its `prompt` as `generationPrompt`, its `language` and its
   `entityTypes`. A `storageUri` whose extension is not its media type's is
   used as given all the same, and the service logs it,
@@ -1163,7 +1184,7 @@ focused on a resource or on an annotation.
   resource as a whole, as
   [`definitions/tables/annotations/builder_cases.ml`](../definitions/tables/annotations/builder_cases.ml)
   states one and every SDK's `annotationOfResource` builds it: `@context`,
-  `type`, `generator` and `created` as [D11](#the-annotation) states them,
+  `type` and `created` as [D11](#the-annotation) states them,
   and no `modified`; `motivation` `linking`; a `target` that is
   the source as its `source` and nothing else; and a body of `type`
   `SpecificResource`, `source` the new resource and `purpose` `linking`. Its

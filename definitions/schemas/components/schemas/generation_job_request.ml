@@ -6,7 +6,7 @@ let v =
        ~description:
          "What a `yield` job is asked to make: every parameter of \
           GenerationJobParams but its `context`, the input the resource is \
-          made from. It is what an announcement of the job carries."
+          made from. It is what `job:queued` carries of the job's parameters."
        ~type_:[ Object ]
        ~properties:
          [
@@ -23,7 +23,9 @@ let v =
                   AUTHORITATIVE: the worker writes exactly here and never \
                   derives a location from the title. Not empty, and there is \
                   no fallback: the gateway refuses a `job:create` whose \
-                  storageUri is."
+                  storageUri is. No part of its path begins with a `.`, unless \
+                  it is `.` alone. The Archivist refuses the content \
+                  otherwise, once it is made."
                ~type_:[ String ] ~min_length:1 () );
            ( "prompt",
              Author.schema

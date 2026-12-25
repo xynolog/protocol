@@ -58,7 +58,6 @@ let each_type_in_turn (w : W.t) =
       "emit job:complete";
       "emit job:claim";
     ];
-  let generator = W.generator w.own in
   Check.equal "what it committed"
     (`List
        [
@@ -66,17 +65,18 @@ let each_type_in_turn (w : W.t) =
            [
              ("resourceId", str resource_id);
              ("jobId", str job.id);
+             done_with job;
              ( "annotations",
                `List
                  [
-                   text_annotation generator resource_id "linking"
-                     "_qdCaMUODSin_sHZFtof7" ~start:0 ~stop:12
+                   text_annotation resource_id "linking" "_qdCaMUODSin_sHZFtof7"
+                     ~start:0 ~stop:12
                      ~suffix:
                        " published the first program in 1843 \u{2014} a method \
                         for computing Bernoulli"
                      ~body:(entity "Person") "Ada Lovelace";
-                   text_annotation generator resource_id "linking"
-                     "89Jk8b_cyDcqcecXwQwaP" ~start:119 ~stop:134
+                   text_annotation resource_id "linking" "89Jk8b_cyDcqcecXwQwaP"
+                     ~start:119 ~stop:134
                      ~prefix:
                        "method for computing Bernoulli numbers on the \
                         Analytical Engine.\n\n"
@@ -90,13 +90,14 @@ let each_type_in_turn (w : W.t) =
            [
              ("resourceId", str resource_id);
              ("jobId", str job.id);
+             done_with job;
              ( "annotations",
                `List
                  [
                    (* The same six letters three times: three references,
                       each where the model said it was. *)
-                   text_annotation generator resource_id "linking"
-                     "OjagYqpBXoXouWpVXL3Jq" ~start:158 ~stop:164
+                   text_annotation resource_id "linking" "OjagYqpBXoXouWpVXL3Jq"
+                     ~start:158 ~stop:164
                      ~prefix:
                        "on the Analytical Engine.\n\n\
                         Charles Babbage designed the engine in "
@@ -104,15 +105,15 @@ let each_type_in_turn (w : W.t) =
                        ", but it was never built. Lovelace argued that the \
                         engine could manipulate"
                      ~body:(entity "Place") "London";
-                   text_annotation generator resource_id "linking"
-                     "AjMlDd0jqNBcBCAYUepkL" ~start:354 ~stop:360
+                   text_annotation resource_id "linking" "AjMlDd0jqNBcBCAYUepkL"
+                     ~start:354 ~stop:360
                      ~prefix:
                        "claim for a century.\n\n\
                         The program was na\u{00ef}ve by later standards, and "
                      ~suffix:" ignored it. London was wrong.\n"
                      ~body:(entity "Place") "London";
-                   text_annotation generator resource_id "linking"
-                     "5Ub7ESqaglP5YEBeuDNBO" ~start:373 ~stop:379
+                   text_annotation resource_id "linking" "5Ub7ESqaglP5YEBeuDNBO"
+                     ~start:373 ~stop:379
                      ~prefix:
                        "The program was na\u{00ef}ve by later standards, and \
                         London ignored it. "
@@ -184,8 +185,8 @@ let other_type (w : W.t) =
        [
          `List
            [
-             text_annotation (W.generator w.own) resource_id "linking"
-               "-QGhpbszCgntubnrm_6iV" ~start:0 ~stop:12
+             text_annotation resource_id "linking" "-QGhpbszCgntubnrm_6iV"
+               ~start:0 ~stop:12
                ~suffix:
                  " published the first program in 1843 \u{2014} a method for \
                   computing Bernoulli"

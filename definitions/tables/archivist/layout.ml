@@ -10,27 +10,45 @@ let v =
          file's tree, `root` (the working tree), `stateHome` (the state \
          directory) or `anchoredTextDir` (the anchored-text store), and its \
          path in that tree. A path's `{resourceId}` is the resource's id, \
-         `{uriHash}` the SHA-256 of a storage URI's UTF-8 bytes in lowercase \
+         `{didHash}` the SHA-256 of a principal's DID, and `{uriHash}` of a \
+         storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase \
          hex, `{contentChecksum}` a content checksum, and its `{shard}` the \
          two-level shard, `<ab>/<cd>`, of the key the file is filed by (the \
-         resource id, the URI, or the checksum), as \
-         definitions/tables/archivist/shard_cases.ml states the arithmetic. A \
-         stream is a directory of event files, named by `eventFile`, numbered \
-         from `first` in `digits` decimal digits, each holding at most \
-         `maxEvents` events, the next event opening the next file; each line \
-         of one is a stored event, compact JSON ended by a single newline, as \
-         `storedEvent` names it. A resource's view is JSON indented by two \
-         spaces, as `view.schema` names it, and so is each projection of what \
-         the `__system__` stream adds up to, as its `schema` names it, and \
-         each entry of the storage-uri index, as `storageUriIndex.schema` \
-         names it; a projection file that is absent reads as empty. An \
-         anchored-text entry is compact JSON, as `anchoredTextEntry.schema` \
-         names it. The stamp its entries are taken under is the file \
-         `anchoredTextStamp`: the stamp alone, as AnchoredTextStamp's `stamp` \
-         is, followed by a newline.";
-      event_stream =
-        { tree = Root; path = ".xynolog/events/{shard}/{resourceId}" };
-      system_stream = { tree = Root; path = ".xynolog/events/__system__" };
+         resource id, the DID, the entry's `uri`, or the checksum), as \
+         definitions/tables/archivist/shard_cases.ml states the arithmetic. \
+         `streams` is each kind of stream: its `name`, whose `{resourceId}` is \
+         the resource's id and whose `{principalDid}` is the principal's DID, \
+         as it is spelled, and its directory, at `path`. A stream is a \
+         directory of event files, named by `eventFile`, numbered from `first` \
+         in `digits` decimal digits, each holding at most `maxEvents` events, \
+         the next event opening the next file; each line of one is a stored \
+         event, compact JSON ended by a single newline, as `storedEvent` names \
+         it. A resource's view is JSON indented by two spaces, as \
+         `view.schema` names it, and so is each of `projections`, what the \
+         vocabulary's stream and the principals' add up to, as its `schema` \
+         names it, and each entry of the storage-uri index, as \
+         `storageUriIndex.schema` names it; a projection file that is absent \
+         reads as empty. An anchored-text entry is compact JSON, as \
+         `anchoredTextEntry.schema` names it. The stamp its entries are taken \
+         under is the file `anchoredTextStamp`: the stamp alone, as \
+         AnchoredTextStamp's `stamp` is, followed by a newline.";
+      streams =
+        {
+          resource =
+            {
+              name = "resources/{resourceId}";
+              tree = Root;
+              path = ".xynolog/events/{shard}/{resourceId}";
+            };
+          vocabulary =
+            { name = "vocabulary"; tree = Root; path = ".xynolog/vocabulary" };
+          principal =
+            {
+              name = "principals/{principalDid}";
+              tree = Root;
+              path = ".xynolog/principals/{shard}/{didHash}";
+            };
+        };
       event_file =
         {
           name = "events-{number}.jsonl";
@@ -51,10 +69,10 @@ let v =
               ~ref_:(Author.ref Definitions_schemas.Resource_view.v)
               ();
         };
-      system_projections =
+      projections =
         {
           tree = State_home;
-          path = "projections/__system__";
+          path = "projections";
           files =
             [
               {

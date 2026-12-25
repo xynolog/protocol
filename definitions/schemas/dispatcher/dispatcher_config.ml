@@ -78,9 +78,10 @@ let v =
                    ( "tickMs",
                      Author.schema
                        ~description:
-                         "How often the queue re-announces pending jobs and \
-                          sweeps for dead workers. The re-announcement is \
-                          insurance against a lost wake-up, not dispatch."
+                         "How often the queue wakes workers again for its \
+                          pending jobs and sweeps for dead workers. Waking \
+                          them again is insurance against a lost wake-up, not \
+                          dispatch."
                        ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
                        () );
                    ( "staleRunningMs",
@@ -102,24 +103,25 @@ let v =
                    ( "retentionMs",
                      Author.schema
                        ~description:
-                         "How long a concluded job is kept before it is \
-                          deleted, and how long after its last write a job \
-                          record that does not decode is."
+                         "How long the queue keeps a job once it has ended, \
+                          and a job record that does not decode after its last \
+                          write. Past it no list and no status gives the job."
                        ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
                        () );
                    ( "retentionSweepMs",
                      Author.schema
                        ~description:
                          "How often the jobs and records past `retentionMs` \
-                          are deleted."
+                          are announced as let go of, and deleted."
                        ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
                        () );
                    ( "progressWriteIntervalMs",
                      Author.schema
                        ~description:
                          "The least time between two progress writes for one \
-                          job; reports closer together than this are not \
-                          written."
+                          job. A report that comes sooner waits, in place of \
+                          any that waits already, and is written when this has \
+                          passed."
                        ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
                        () );
                    ( "bootDeadlineMs",

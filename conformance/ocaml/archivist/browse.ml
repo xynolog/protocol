@@ -90,7 +90,7 @@ let vocabulary (w : A.t) =
     (strs (sorted defaults))
     (strs (sorted (entity_types ())));
   let added () =
-    List.filter (of_type "frame:entity-type-added") (A.stored w A.system)
+    List.filter (of_type "frame:entity-type-added") (A.stored w Vocabulary)
   in
   let seeded = added () in
   Check.equal "the entity types seeded" (strs defaults)
@@ -105,9 +105,9 @@ let vocabulary (w : A.t) =
     (`List
        (List.map (fun e -> Check.at e [ "metadata"; "sequenceNumber" ]) seeded));
 
-  Check.equal "the add's response" empty
-    (A.ask curator "frame:add-entity-type"
-       (`Assoc [ ("tag", str "Zeitgeist") ]));
+  ignore
+    (A.ask curator "frame:add-entity-type" (`Assoc [ ("tag", str "Zeitgeist") ])
+      : Yojson.Safe.t);
   let latest = last "the entity types added" (added ()) in
   Check.equal "the last added's sender" (str curator.did)
     (Check.at latest [ "userId" ]);
@@ -123,7 +123,7 @@ let vocabulary (w : A.t) =
              (present "entitytypes.json" (A.projection w "entitytypes.json"))
              [ "entityTypes" ])));
 
-  (* A system fact is published once, with no scope. *)
+  (* The vocabulary's facts are published once, with no scope. *)
   unscoped "the fact"
     (A.fact curator
        ~matches:(fun e ->
@@ -160,7 +160,7 @@ let tag_schemas (w : A.t) =
   let add id name =
     A.ask curator "frame:add-tag-schema" (`Assoc [ ("schema", schema id name) ])
   in
-  Check.equal "the add's response" empty (add "toulmin" "Toulmin");
+  ignore (add "toulmin" "Toulmin" : Yojson.Safe.t);
   ignore (add "irac" "IRAC" : Yojson.Safe.t);
   ignore (add "toulmin" "Toulmin, revised" : Yojson.Safe.t);
 
@@ -181,7 +181,10 @@ let tag_schemas (w : A.t) =
   Check.equal "the tag schemas added" (`Int 3)
     (`Int
        (List.length
-          (List.filter (of_type "frame:tag-schema-added") (A.stored w A.system))))
+          (List.filter
+             (of_type "frame:tag-schema-added")
+             (A.stored w Vocabulary))));
+  unscoped "the fact" (A.fact curator "frame:tag-schema-added")
 
 let lists_resources (w : A.t) =
   let ada = World.person_did w.world "ada" in
@@ -304,19 +307,21 @@ let naming id annotation_id =
 
 let not_found (w : A.t) =
   let reader = A.person w "reader" in
-  let id = String.make 32 'b' in
   List.iter
-    (fun channel -> refused_as "resource-not-found" reader channel (on id))
-    resource_reads;
-  refused_as "resource-not-found" reader "browse:events-requested"
-    (`Assoc [ ("resourceId", str id); ("type", str "mark:added") ]);
-  List.iter
-    (fun channel ->
-      refused_as "annotated-resource-not-found"
-        ~fill:[ ("resourceId", id) ]
-        reader channel
-        (naming id (String.make 32 'c')))
-    annotation_reads
+    (fun id ->
+      List.iter
+        (fun channel -> refused_as "resource-not-found" reader channel (on id))
+        resource_reads;
+      refused_as "resource-not-found" reader "browse:events-requested"
+        (`Assoc [ ("resourceId", str id); ("type", str "mark:added") ]);
+      List.iter
+        (fun channel ->
+          refused_as "annotated-resource-not-found"
+            ~fill:[ ("resourceId", id) ]
+            reader channel
+            (naming id (String.make 32 'c')))
+        annotation_reads)
+    unused_ids
 
 let annotation_not_found (w : A.t) =
   let reader = A.person w "reader" in
@@ -331,31 +336,23 @@ let annotation_not_found (w : A.t) =
         (naming id (String.make 32 'c')))
     annotation_reads
 
-(* The knowledge base's own stream has events once its vocabulary is seeded,
-   and is no resource for all that. *)
-let system_is_no_resource (w : A.t) =
-  let reader = A.person w "reader" in
-  Check.equal "the add's response" (`Assoc [])
-    (A.ask reader "frame:add-entity-type"
-       (`Assoc [ ("tag", str "Unresourced") ]));
-  Check.that "`__system__`'s stream has events" (A.stored w A.system <> []);
-  List.iter
-    (fun channel ->
-      refused_as "resource-not-found" reader channel (on A.system))
-    resource_reads;
-  holds_http_error "`__system__`'s descriptor" "jsonld-not-found" []
-    (A.http w ~route:"/resources/{id}/jsonld" "GET"
-       (A.resource_path A.system "/jsonld"))
+(* Who a resource described shows it is by, each as an agent. *)
+let by described =
+  `List
+    (Check.at described [ "resource"; "generator" ]
+    :: Check.list described [ "resource"; "wasAttributedTo" ])
 
-let attributed described = Check.at described [ "resource"; "wasAttributedTo" ]
-
-let first_agent (reader : A.client) id =
-  Check.at
-    (List.hd
-       (Check.list
-          (A.ask reader "browse:events-requested" (on id))
-          [ "events" ]))
-    [ "agent" ]
+(* A history names each event's agent, and gives the event as the log holds
+   it: the first event of [id]'s names [named], and no one inside it. *)
+let names_the_first_agent (w : A.t) (reader : A.client) id named =
+  let first =
+    List.hd
+      (Check.list (A.ask reader "browse:events-requested" (on id)) [ "events" ])
+  in
+  Check.equal "the first event's agent" named (Check.at first [ "agent" ]);
+  Check.equal "the first event's payload"
+    (Check.at (List.hd (A.stored w (Resource id))) [ "payload" ])
+    (Check.at first [ "payload" ])
 
 let profiled_by (reader : A.client) (principal : A.client) =
   A.fact reader
@@ -374,10 +371,11 @@ let profiles (w : A.t) =
     (present "profiles.json" (A.projection w "profiles.json"))
     [ "profiles" ]
 
-(* The gateway profiles a person, from their token, when they first write. *)
-let first_write (person : A.client) id =
+(* The gateway profiles a principal, from the name its token carries, when it
+   first writes. *)
+let first_write (principal : A.client) id =
   ignore
-    (A.ask person "mark:update-entity-types"
+    (A.ask principal "mark:update-entity-types"
        (`Assoc
           [
             ("resourceId", str id);
@@ -405,26 +403,18 @@ let names_person (w : A.t) =
     `Assoc
       [ ("@type", str "Person"); ("@id", str lovelace.did); ("name", name) ]
   in
-  Check.equal "the resource's attribution" (`List [ named ])
-    (attributed (A.ask reader "browse:resource-requested" (on id)));
-  Check.equal "the first event's agent" named (first_agent reader id);
+  Check.equal "who the resource is by"
+    (`List [ named; named ])
+    (by (A.ask reader "browse:resource-requested" (on id)));
+  names_the_first_agent w reader id named;
   (* The log holds the event as recorded: no name in it. *)
-  Check.equal "the attribution recorded"
-    (`List [ `Assoc [ ("@type", str "Person"); ("@id", str lovelace.did) ] ])
-    (Check.at (List.hd (A.stored w id)) [ "payload"; "wasAttributedTo" ])
+  Check.matching "who the record says it is by"
+    (attributed (person lovelace.did) (person lovelace.did))
+    (Check.at (List.hd (A.stored w (Resource id))) [ "payload" ])
 
 let names_agent (w : A.t) =
-  let agent = A.sidecar w "names-itself" in
+  let agent = A.sidecar w ~called:"The Indexer" "named-agent" in
   let reader = A.person w "reader" in
-  (* An agent's token carries no name: it says what it is called itself. *)
-  A.emit agent "principal:profile" (`Assoc [ ("name", str "The Indexer") ]);
-  ignore
-    (A.fact reader
-       ~matches:(fun e ->
-         Check.at e [ "userId" ] = str agent.did
-         && Check.at e [ "payload"; "name" ] = str "The Indexer")
-       "principal:profiled"
-      : Yojson.Safe.t);
   let id =
     A.created w agent.did
       [
@@ -433,6 +423,8 @@ let names_agent (w : A.t) =
       ]
       "by an agent\n"
   in
+  first_write agent id;
+  ignore (profiled_by reader agent : Yojson.Safe.t);
 
   let named =
     `Assoc
@@ -442,13 +434,14 @@ let names_agent (w : A.t) =
         ("name", str "The Indexer");
       ]
   in
-  Check.equal "the resource's attribution" (`List [ named ])
-    (attributed (A.ask reader "browse:resource-requested" (on id)));
-  Check.equal "the first event's agent" named (first_agent reader id);
+  Check.equal "who the resource is by"
+    (`List [ named; named ])
+    (by (A.ask reader "browse:resource-requested" (on id)));
+  names_the_first_agent w reader id named;
   (* The log holds the event as recorded: no name in it. *)
-  Check.equal "the attribution recorded"
-    (`List [ `Assoc [ ("@type", str "Software"); ("@id", str agent.did) ] ])
-    (Check.at (List.hd (A.stored w id)) [ "payload"; "wasAttributedTo" ])
+  Check.matching "who the record says it is by"
+    (attributed (software agent.did) (software agent.did))
+    (Check.at (List.hd (A.stored w (Resource id))) [ "payload" ])
 
 let profiles_asked (w : A.t) =
   let lovelace = A.person w "lovelace-asked" in
@@ -468,37 +461,33 @@ let profiles_asked (w : A.t) =
        (`Assoc [ ("dids", strs [ lovelace.did; nobody ]) ]))
 
 let records_profile (w : A.t) =
-  let namer = A.sidecar w "namer" in
-  let mine () =
-    List.filter_map
-      (fun e ->
-        if Check.at e [ "userId" ] = str namer.did then
-          Some (Check.at e [ "payload"; "name" ])
-        else None)
-      (List.filter (of_type "principal:profiled") (A.stored w A.system))
-  in
-  let profile name =
-    A.emit namer "principal:profile" (`Assoc [ ("name", str name) ])
+  let reader = A.person w "reader" in
+  let _, did = World.agent w.world "renamed" in
+  let writes ~called tag =
+    ignore (writes_called w ~called "renamed" tag : string)
   in
   let profiled name =
-    A.fact namer
+    A.fact reader
       ~matches:(fun e ->
-        Check.at e [ "userId" ] = str namer.did
+        Check.at e [ "userId" ] = str did
         && Check.at e [ "payload"; "name" ] = str name)
       "principal:profiled"
   in
 
-  profile "First";
+  writes ~called:"First" "Written once";
   ignore (profiled "First" : Yojson.Safe.t);
-  profile "First";
-  profile "Second";
+  writes ~called:"First" "Written twice";
+  writes ~called:"Second" "Written renamed";
   let second = profiled "Second" in
 
-  Check.equal "the names recorded"
+  Check.equal "the names recorded, in their stream"
     (strs [ "First"; "Second" ])
-    (`List (mine ()));
+    (`List
+       (List.map
+          (fun e -> Check.at e [ "payload"; "name" ])
+          (A.stored w (Principal did))));
   Check.equal "profiles.json's profile" (profile_of second)
-    (Check.at (profiles w) [ namer.did ])
+    (Check.at (profiles w) [ did ])
 
 let lists_directory (w : A.t) =
   let reader = A.person w "reader" in
@@ -899,14 +888,9 @@ let tests implementations =
         "answers not-found, by code, for an annotation the resource has not, \
          and for its history"
         annotation_not_found;
-      case
-        "answers not-found for `__system__`, which has events and names no \
-         resource"
-        system_is_no_resource;
       case "names each person a reply mentions by their profile" names_person;
       case
-        "names each agent a reply mentions by what it said it is called, as a \
-         person is named"
+        "names each agent a reply mentions by its profile, as a person is named"
         names_agent;
       case
         "answers the profiles of the principals asked after, and leaves out \

@@ -21,10 +21,13 @@ its own initiative.
 **How this document is held.** As in the contract, each rule ends with
 *Held by* and what fails when it is broken: a file of the gateway suite
 ([`conformance/ocaml/gateway`](../conformance/ocaml/gateway/README.md)),
-which checks a running gateway against this document and the spec; a case
-of the SDK suite ([`conformance/sdk`](../conformance/sdk/README.md)),
-which checks every SDK; or a test of the reference client. "Held by no
-case" marks a rule nothing checks.
+which checks a running gateway against this document and the spec; one of
+the Archivist's suite
+([`conformance/ocaml/archivist`](../conformance/ocaml/archivist/README.md)),
+for what the gateway passes on; a case of the SDK suite
+([`conformance/sdk`](../conformance/sdk/README.md)), which checks every
+SDK; or a test of the reference client. "Held by no case" marks a rule
+nothing checks.
 
 Neighbouring documents: [EVENT-BUS.md](./EVENT-BUS.md) (channel naming,
 payloads, scoping), [CHANNELS.md](./CHANNELS.md) (the channel inventory).
@@ -74,7 +77,8 @@ No other transport is used for bus traffic. Regular HTTP is for
 credentials, health, and a resource's content: its uploads
 (`POST /resources`, and `POST /resources/{id}/representations` for a file added
 to one), and the reads of its bytes (`GET /resources/{id}`, with `?checksum=`
-for a representation other than its display), of
+for a representation other than its display, and with a `Range` for
+[one range of them](#a-range-of-a-resources-bytes)), of
 its description (`GET /resources/{id}/jsonld`), of its annotations
 (`GET /resources/{id}/annotations`) and of its anchored text
 (`GET /resources/{id}/anchored-text`).
@@ -102,6 +106,55 @@ its description (`GET /resources/{id}/jsonld`), of its annotations
   Archivist's words.
 
 *Held by `gateway/edge`, `gateway/spec_derived`.*
+
+## A range of a resource's bytes
+
+A read of a resource's bytes, by `GET /resources/{id}` or by its alias
+`GET /api/resources/{id}`, may ask for one range of them with a `Range`
+(RFC 9110 § 14). So a player begins before it holds a recording whole, and
+goes to any place in it.
+
+One range is written `bytes=<first>-<last>`, with `<last>` not before
+`<first>`; `bytes=<first>-`, for every byte from `<first>` on; or
+`bytes=-<count>`, for the last `<count>`. The first byte is 0. A number is
+decimal digits, however many, and the unit's name may be in any case. Of a
+representation that holds `<length>` bytes, the first row that fits a read
+says its answer:
+
+| The read | Its answer |
+|---|---|
+| It carries no `Range` | 200, the whole |
+| It carries an `If-Range` too | 200, the whole |
+| `<length>` is 0 | 200, the whole |
+| Its `Range` is not one range so written: several ranges, another unit, or a space in it, for example | 200, the whole |
+| `<first>` is `<length>` or more, or `<count>` is 0 | 416, with `Content-Range: bytes */<length>` |
+| Any other | 206, the bytes asked for, as many as there are, with `Content-Range: bytes <from>-<to>/<length>`: the first byte sent, and the last |
+
+- Every 200 and 206 says how many bytes it carries (`Content-Length`) and
+  that a range may be asked for (`Accept-Ranges: bytes`). A 206 carries
+  every header its 200 would.
+- No answer carries a validator (an `ETag` or a `Last-Modified`), so no
+  `If-Range` can match.
+- A range does not say which content it is of. A reader that joins ranges
+  names the representation by its `checksum`, so that once the resource is
+  given new content, the next range is a 404. But the file is served as it
+  is, whatever `checksum` was recorded for it, so if somebody changes it,
+  what is joined may be part old and part new. A reader that has to be sure
+  hashes the whole and compares it with the `checksum`.
+- Not every media player reports a refusal: Apple's stalls, and Safari's
+  asks again at once and goes on asking. So a client that plays a recording
+  follows the resource's `yield:updated`, and gives its player the address
+  of the new content.
+- A read that would be refused whole is refused whatever range it asks for:
+  401 without a credential the route takes, 404 where there is no such
+  resource or representation, and so for each other refusal.
+- The Archivist cuts the range, and reads only the range from the file
+  ([ARCHIVIST.md](./ARCHIVIST.md)). The gateway hands it `Range` and
+  `If-Range` as they came, and passes its 200, 206 or 416 on as it comes,
+  until the reader has it all or has left.
+
+*Held by `gateway/content`, `gateway/archivist_waits`, `archivist/resources`,
+`archivist/representations`.*
 
 ## Limits
 
@@ -193,6 +246,27 @@ status 1 before it serves.
   channel with a named schema must match it, or 400; a channel the
   registry gives no schema is not validated; a channel not in the registry
   is a 400.
+- **A refusal says what is wrong.** The `400` for a payload that does not
+  match gives each fault by its place in the payload
+  (`invalid-payload` in
+  [definitions/tables/gateway/messages.ml](../definitions/tables/gateway/messages.ml)).
+  A member that is missing, or that its object may not have, is a fault of the
+  object, given at the object's place, and it names the member.
+- **A payload that may have several shapes is told what is wrong with the one
+  it says it has,** and not that it has none of them. Where the schema's
+  `discriminator` names a member, an object says which by that member: a
+  `job:complete` is a `mark` job's or a `yield` job's by its `jobType`, and a
+  `mark` job's `params` are told apart in turn by their `motivation`. If the
+  member is missing, that is the one fault, as a missing member's is given; if
+  it says none of the shapes, the one fault is at the member. Any other value
+  says which by what it is and holds. Its JSON type rules out a shape of
+  another type; a member it has rules out a shape without that member, where
+  another shape has it; and what a member holds rules out a shape that refuses
+  it, where another shape takes it. So an annotation's `body` is one body or a
+  list of them, a `result` with `found` is no decline, and a gathered
+  context's `focus` whose `kind` is `resource` is no annotation's. The value
+  has the one shape that is left. Where none is left, or several, the one
+  fault is that it has none of them, at its own place.
 - **Ids.** The spec names five kinds of id, each a schema whose pattern is
   the rule a value of that kind is held to
   ([definitions/tables/identifiers/kinds.ml](../definitions/tables/identifiers/kinds.ml)).
@@ -230,10 +304,8 @@ status 1 before it serves.
 - **Profile.** When the channel is one whose registry `effect` writes and
   the principal's token carries `name`, a person's or an agent's, the
   gateway also publishes `principal:profile` `{_userId, name}` — how the
-  record learns what a principal is called. A principal holding
-  `xynolog-service` may emit `principal:profile` itself, as a worker whose
-  token carries no name does;
-  it is stamped as every emit is, so it names only the sender.
+  record learns what a principal is called. Nobody else may emit
+  `principal:profile`: an emit of it is refused (400), whoever sends it.
 - **An unanswerable request fails fast.** When an operation's request
   with a `correlationId` reaches no observer, the gateway publishes the
   operation's own failure channel with the request's fields,

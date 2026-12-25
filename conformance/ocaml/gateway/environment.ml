@@ -167,16 +167,57 @@ let schedule_delay implementations () =
           : Otlp.span))
 
 let bus_log implementations () =
+  let id = "res-" ^ Fresh.uuid () in
+  let checksum = Archivist_standin.sha256 "bytes" and range = "bytes=1-3" in
+  let by_checksum = "?checksum=" ^ checksum in
   List.iter
     (fun on ->
       with_gateway implementations
         (fun _ -> [ ("XYNOLOG_BUS_LOG", if on then Some "1" else None) ])
         (fun w _ ->
+          Hashtbl.replace w.archivist.resources id
+            { storage_uri = "file://" ^ id; media_type = "text/plain" };
+          Hashtbl.replace w.archivist.content ("file://" ^ id) "bytes";
           emit w;
-          if on then
+          List.iter
+            (fun (query, headers, answer) ->
+              status "the read of its bytes" answer
+                (Call.call
+                   ~token:(World.person w "environment")
+                   ~headers (World.origin w) "GET"
+                   (Protocol.path_of Gateway "GET" "/resources/{id}"
+                      [ ("id", id) ]
+                   ^ query)))
+            [
+              (by_checksum, [], 200);
+              (by_checksum, [ ("range", range) ], 206);
+              ("", [], 200);
+            ];
+          if on then (
             let line = Telemetry.bus_line "EMIT" "beckon:focus" in
             Run.eventually (Printf.sprintf "a %s line" line) 5.0 (fun () ->
-                if in_output w line then Some () else None)
+                if in_output w line then Some () else None);
+            let read = ("resourceId", `String id) in
+            Check.equal "the payloads of the reads' lines"
+              (`List
+                 [
+                   `Assoc [ read; ("checksum", `String checksum) ];
+                   `Assoc
+                     [
+                       read;
+                       ("checksum", `String checksum);
+                       ("range", `String range);
+                     ];
+                   `Assoc [ read ];
+                 ])
+              (`List
+                 (Run.eventually "a line for each read of bytes" 5.0 (fun () ->
+                      match
+                        Telemetry.bus_payloads "GET" "content"
+                          (Process.output w.gateway.process)
+                      with
+                      | _ :: _ :: _ :: _ as payloads -> Some payloads
+                      | _ -> None))))
           else (
             Run.sleep 0.5;
             Check.equal "the bus log's lines" (`List [])
@@ -356,8 +397,9 @@ let tests implementations =
        exported (5 s when unset)"
       schedule_delay;
     environment
-      "XYNOLOG_BUS_LOG writes a line per frame the gateway accepts; unset, it \
-       writes none"
+      "XYNOLOG_BUS_LOG writes a line per frame the gateway accepts and per \
+       read of bytes, with the checksum and the range of one that names them; \
+       unset, it writes none"
       bus_log;
     environment
       "SUPERVISE_EVENTS and SUPERVISE_NAME report xynolog.process.restarts: \

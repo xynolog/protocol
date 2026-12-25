@@ -13,11 +13,21 @@ let properties =
       Author.schema
         ~description:
           "Where the file goes in the working tree (file://...). No part of \
-           its path begins with a `.`, and no other file is there, whether a \
-           resource holds it or not."
+           its path begins with a `.`, unless it is `.` alone. No other file \
+           is there, and no resource holds one there, by whatever name of the \
+           place, though the file be gone."
         ~type_:[ String ] () );
     ( "language",
       Author.schema ~description:"IETF BCP 47 language tag (e.g., en, es-ES)."
+        ~type_:[ String ] () );
+    ( "instrument",
+      Author.schema
+        ~description:
+          "What this file was made with, when the uploader says: a \
+           JSON-stringified array of Instrument, never empty. The knowledge \
+           base records it on the event that adds the file, as the uploader's \
+           own word, and the representation shows it. The display, and each \
+           other file, says its own."
         ~type_:[ String ] () );
   ]
 

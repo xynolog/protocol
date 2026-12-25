@@ -5,9 +5,9 @@ let v =
     (Author.schema
        ~description:
          "The knowledge base's tag schemas: the file \
-          `projections/__system__/tagschemas.json` under the state directory, \
-          the sum of the `frame:tag-schema-added` events. Written as JSON \
-          indented by two spaces."
+          `projections/tagschemas.json` under the state directory, the sum of \
+          the `frame:tag-schema-added` events. Written as JSON indented by two \
+          spaces."
        ~type_:[ Object ]
        ~properties:
          [

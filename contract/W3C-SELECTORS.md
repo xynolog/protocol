@@ -280,6 +280,15 @@ Three shapes are written and read: a rectangle (`<rect>`), a circle
 pixels, origin top-left, whatever size it was displayed at when the region was
 drawn. A selector holding any other markup is not read as a region.
 
+An image's own pixels are those it holds, after the turn its orientation tag
+states, and whatever resolution it says to show them at: the whole canvas of a
+GIF or a WebP and not one of its frames, the largest picture of an ICO, and the
+first page of a TIFF. An SVG holds no pixels. It is counted in the CSS pixels
+of the size HTML gives an image that shows it, which its root element's
+`width`, `height` and `viewBox` state, or 300 by 150 where they state none; a
+region's coordinates are the same on a screen of any density. *Held by
+`definitions/tables/annotations/svg_size_cases.ml`.*
+
 A reader reads the markup as SVG draws it. The first `rect`, `circle` or
 `polygon` element in it is the region, found by its exact name; none within a
 comment, a CDATA section or a processing instruction counts, since SVG draws

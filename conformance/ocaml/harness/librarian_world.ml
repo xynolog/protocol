@@ -545,7 +545,7 @@ let woven t resource_ids =
   List.iter
     (fun resource_id ->
       let last =
-        match List.rev (Archivist_world.stored t.kb resource_id) with
+        match List.rev (Archivist_world.stored t.kb (Resource resource_id)) with
         | last :: _ ->
             Yojson.Safe.Util.to_int
               (member "sequenceNumber" (member "metadata" last))
@@ -643,18 +643,14 @@ let assemble (implementations : Implementations.t) =
   let librarian_secret = secret ()
   and weaver_secret = secret ()
   and smelter_secret = secret () in
-  let service = [ Protocol.service_role () ] in
   let kb =
     Archivist_world.create ~git_sync:false ~gateway:implementations.gateway
       ~command:implementations.archivist
       ~accounts:
         [
-          ( librarian_client,
-            { Issuer.proof = Secret librarian_secret; roles = service } );
-          ( weaver_client,
-            { Issuer.proof = Secret weaver_secret; roles = service } );
-          ( smelter_client,
-            { Issuer.proof = Secret smelter_secret; roles = service } );
+          (librarian_client, Issuer.service_account librarian_secret);
+          (weaver_client, Issuer.service_account weaver_secret);
+          (smelter_client, Issuer.service_account smelter_secret);
         ]
       ()
   in

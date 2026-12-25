@@ -22,11 +22,15 @@ here exists, or that each case of the worker suite is named by a rule.
 ## What a worker is
 
 A worker signs in as an agent, an account whose token carries the
-`xynolog-worker` role; the dispatcher refuses a claim from anyone else
-([JOBS.md § `job:claim`](./JOBS.md#jobclaim)). It holds one job at a time. A
-process that runs several jobs at once runs several workers, and they may
-share one sign-in and one stream: the Worker service is one agent, with a
-worker for each engine it runs
+`xynolog-worker` role and no other
+([RBAC.md § A worker is no service](./RBAC.md#a-worker-is-no-service)); the
+dispatcher refuses a claim from anyone who does not carry it
+([JOBS.md § `job:claim`](./JOBS.md#jobclaim)). What it is called is the `name`
+in its token, which is its issuer's to give
+([EVENT-BUS.md § Identity](./EVENT-BUS.md#identity-_userid-and-_roles-are-gateway-stamped)).
+It holds one job at a time. A process that runs several jobs at once runs
+several workers, and they may share one sign-in and one stream: the Worker
+service is one agent, with a worker for each engine it runs
 ([WORKER-SERVICE.md § The agent](./WORKER-SERVICE.md#the-agent)).
 
 A worker does three things, and this document is about those three: it
@@ -157,7 +161,8 @@ matches one of them, or with `none-pending`.
   *Held by `worker/lifecycle`, `worker/anchored-job`.*
 - **L2.** While it works a worker may emit `job:report-progress` and
   `job:checkpoint`, any number of each. A progress report carries what
-  `job:start` carried. A checkpoint carries `jobId`, the units finished, and
+  `job:start` carried, but for its `instrument` ([L9](#the-lifecycle)). A
+  checkpoint carries `jobId`, the units finished, and
   a cursor for each unit begun. A checkpoint that names a unit finished
   carries that unit's cursor, where it ended: the dispatcher keeps it
   ([JOBS.md § Checkpoints](./JOBS.md#checkpoints)), and it is what a later
@@ -193,6 +198,15 @@ matches one of them, or with `none-pending`.
   says nothing: the job stays `running` until the dispatcher's sweep of
   running jobs concludes it ([JOBS.md § Periodic work](./JOBS.md#periodic-work)).
   *Held by `worker/stop-while-held`.*
+- **L9.** What a worker did a job with it says itself, as an `instrument`
+  ([ARCHIVIST.md § What it was done with](./ARCHIVIST.md#what-it-was-done-with)):
+  on `job:start`, on each `mark:commit`, on the upload of what a `yield` job
+  made, and on the `job:complete` or `job:fail` that settles the job. Each
+  carries what the worker's code gave that call, and nothing where it gave
+  none: a held job keeps none from one call for the next. So the `job:fail`
+  an SDK sends of itself ([R3](#the-claimed-record), [L8](#the-lifecycle))
+  carries none. No other lifecycle message takes one.
+  *Held by `worker/lifecycle`, `worker/commit-acknowledged`, `worker/fail-will-retry`, `worker/malformed-params`, `worker/stop-while-held`, and, for the upload, by `sdk/wire/content-upload` and `worker-service/yield`.*
 
 ## Committing annotations
 

@@ -101,17 +101,27 @@ let v =
                  "W3C PROV — every party responsible for this resource, \
                   derived by the knowledge base at creation from verified \
                   identities: `[requester, generator]` for a resource a job \
-                  produced, collapsed to the one agent when the requester \
-                  produced it. Never accepted from an emitter."
+                  made, collapsed to the one agent when the requester made it. \
+                  Never accepted from an emitter."
                () );
            ( "generator",
-             Author.schema
-               ~ref_:(Author.ref One_or_more_agents.v)
+             Author.schema ~ref_:(Author.ref Agent.v)
                ~description:
-                 "Software peer that produced this resource (W3C Web \
-                  Annotation model). Its identity is the verified emitter of \
-                  the create; the parameters are the producer's to state."
+                 "Who made this resource (W3C Web Annotation model): the \
+                  verified emitter of the write that created it, a person or \
+                  software alike. Never accepted from an emitter. What the \
+                  maker used is `instrument`. A descriptor read from the \
+                  graph, as a search's may be, does not carry it."
                () );
+           Instrument.member
+             "What the resource was made with, each thing by its name, as the \
+              upload or command that made it states: its maker's own word, \
+              which nothing checks. It says how the resource came to be, so \
+              new content leaves it as it is; what the new content was made \
+              with is on the resource's display. A clone's is its own, and \
+              never its source's. A descriptor read from the record carries it \
+              when one was stated. One read from the graph, as a search's may \
+              be, does not carry it.";
            ( "conformsTo",
              Author.schema
                ~ref_:(Author.ref One_or_more_uris.v)

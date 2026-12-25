@@ -47,9 +47,9 @@ let uploaded w =
   (* One line, in the stream filed by the shard of the id. *)
   Check.equal "the stream's files"
     (strs [ A.first_event_file () ])
-    (strs (A.stream_files w id));
+    (strs (A.stream_files w (Resource id)));
   let line =
-    match A.stream_lines w id with
+    match A.stream_lines w (Resource id) with
     | [ line ] -> line
     | lines ->
         failwith
@@ -89,7 +89,6 @@ let uploaded w =
   let at = A.string_member "timestamp" event in
   Check.that ("the event's timestamp: " ^ at) (Check.matches_re timestamp at);
   let payload = Check.at event [ "payload" ] in
-  let ada_as_person = `Assoc [ ("@type", str "Person"); ("@id", str ada) ] in
   Check.like "the event's payload"
     (`Assoc
        [
@@ -101,12 +100,10 @@ let uploaded w =
          ("entityTypes", typed);
          ("language", str "en");
          ("isDraft", `Bool false);
-         ("creator", ada_as_person);
-         ("wasAttributedTo", `List [ ada_as_person ]);
        ])
     payload;
-  Check.that "the payload carries no generator"
-    (Protocol.at payload [ "generator" ] = None);
+  let by_ada = attributed (person ada) (person ada) in
+  Check.matching "who is behind it" by_ada payload;
   Check.that "the payload carries no origin"
     (Protocol.at payload [ "originatedFrom" ] = None);
   Check.that "the event carries no correlationId"
@@ -148,6 +145,9 @@ let uploaded w =
              ] );
        ])
     (Check.at view [ "resource" ]);
+  Check.matching "who the view's resource shows it is by"
+    (List.remove_assoc "creator" by_ada)
+    (Check.at view [ "resource" ]);
   (* The index answers which resource is at the URI. *)
   Check.equal "the storage-uri entry" (uri_entry uri id)
     (Option.get (A.storage_uri_entry w uri));
@@ -163,6 +163,41 @@ let uploaded w =
     (`Int
        (List.length
           (List.filter of_it (A.facts ~type_:"yield:created" watcher))))
+
+(* Who is behind a resource is whoever sent it, whatever they send: a form
+   that names somebody else, and a command that does. *)
+let not_as_it_says (w : A.t) =
+  let ada = A.person w "ada" in
+  let other = person (World.person_did w.world "someone-else") in
+  let said = attributed other other in
+  let content = "sent by one, and said to be another's\n" in
+  let uploaded =
+    A.created w ada.did
+      (List.map (fun (name, who) -> (name, Yojson.Safe.to_string who)) said
+      @ fields "Said in a form" "file://docs/said-in-a-form.md")
+      content
+  in
+  let uri = "file://docs/said-in-a-command.md" in
+  A.write w uri content;
+  let created =
+    A.string_member "resourceId"
+      (A.ask ada "yield:create"
+         (`Assoc
+            ([
+               ("name", str "Said in a command");
+               ("storageUri", str uri);
+               ("contentChecksum", str (A.sha256 content));
+               ("byteSize", `Int (String.length content));
+               ("format", str "text/markdown");
+             ]
+            @ said)))
+  in
+  List.iter
+    (fun id ->
+      Check.matching "who is behind it"
+        (attributed (person ada.did) (person ada.did))
+        (Check.at (List.hd (A.stored w (Resource id))) [ "payload" ]))
+    [ uploaded; created ]
 
 (* A resource whose uploader stated the address it came from. Each way of
    learning it is recorded as stated, of an address of any scheme, and new
@@ -184,7 +219,9 @@ let originated w =
     Check.equal
       ("the event's origin, " ^ learned)
       stated
-      (Check.at (List.hd (A.stored w id)) [ "payload"; "originatedFrom" ]);
+      (Check.at
+         (List.hd (A.stored w (Resource id)))
+         [ "payload"; "originatedFrom" ]);
     Check.equal
       ("the descriptor's origin, " ^ learned)
       stated
@@ -202,17 +239,7 @@ let originated w =
   let id, stated = List.hd kept in
   let uri = "file://kept/0.md" in
   let next = "new content\n" in
-  A.write w uri next;
-  ignore
-    (A.ask ada "yield:update"
-       (`Assoc
-          [
-            ("resourceId", str id);
-            ("storageUri", str uri);
-            ("contentChecksum", str (A.sha256 next));
-            ("byteSize", `Int (String.length next));
-          ])
-      : Yojson.Safe.t);
+  renewed w ada id uri next;
   Check.equal "the descriptor's origin after new content" stated
     (Option.get (of_view id))
 
@@ -247,36 +274,159 @@ let scoped w =
        ~matches:(fun e -> Protocol.at e [ "resourceId" ] = Some (str id))
        "mark:archived")
 
-let served w =
-  let content = "\x89PNG\r\n\x1a\n\x00\xff\x10" in
+(* A film of [bytes], and the check of each read of it that [cases] make. *)
+let filmed w name bytes =
+  let media_type = "video/mp4" in
   let id =
     A.created w
       (World.person_did w.A.world "ada")
-      [
-        ("name", "Pixels");
-        ("storageUri", "file://images/pixels.png");
-        ("format", "image/png");
-      ]
-      content
+      (("format", media_type) :: fields name ("file://films/" ^ name ^ ".mp4"))
+      bytes
   in
-  let reply =
-    A.http w ~route:"/resources/{id}/content" "GET"
+  fun (why, headers, answer) ->
+    Byte_range.holds why ~media_type ~bytes answer (A.content w ~headers id)
+
+let ranged w = List.iter (filmed w "ranged" Byte_range.bytes) Byte_range.cases
+
+let ranged_at_once w =
+  Eio.Fiber.List.iter
+    (filmed w "ranged-at-once" (Lazy.force Byte_range.large))
+    Byte_range.large_cases
+
+(* A read of the whole of a file this large takes many times readSeconds, so
+   a range of its end is answered in time only by a read that begins there.
+   On the disk it takes the room of what is written of it, and no more. No
+   command is sent meanwhile: one that stores or stages the file would read
+   it whole. Nor is an answer held past a mebibyte, since a service that
+   ignores the range sends the file. *)
+let far_into_a_file (w : A.t) =
+  let media_type = "video/mp4" in
+  let uri = "file://films/far-into-a-file.mp4" in
+  let id =
+    A.created w
+      (World.person_did w.world "ada")
+      (("format", media_type) :: fields "Far into a file" uri)
+      "a film\n"
+  in
+  let length = 1 lsl 40 in
+  let past_32_bits = "past 32 bits" and at_the_end = "the end" in
+  let parts =
+    [
+      ((1 lsl 32) + 5, past_32_bits);
+      (length - String.length at_the_end, at_the_end);
+    ]
+  in
+  let file = Unix.openfile (A.content_path w uri) [ O_WRONLY ] 0 in
+  Fun.protect
+    ~finally:(fun () -> Unix.close file)
+    (fun () ->
+      Unix.ftruncate file length;
+      List.iter
+        (fun (first, part) ->
+          ignore (Unix.lseek file first SEEK_SET : int);
+          Check.equal "what was written of the file"
+            (`Int (String.length part))
+            (`Int (Unix.write_substring file part 0 (String.length part))))
+        parts);
+  let within = float_of_int (Protocol.document_limit Archivist "readSeconds") in
+  let holds range ~first part =
+    match
+      Eio.Time.with_timeout (Run.clock ()) within (fun () ->
+          Ok (A.content w ~at_most:(1 lsl 20) ~headers:[ ("range", range) ] id))
+    with
+    | Ok reply -> Byte_range.is_part range ~media_type ~length ~first part reply
+    | Error `Timeout ->
+        failwith (Printf.sprintf "%s: not answered within %g s" range within)
+  in
+  List.iter
+    (fun (first, part) ->
+      holds
+        (Printf.sprintf "bytes=%d-%d" first (first + String.length part - 1))
+        ~first part)
+    parts;
+  holds
+    (Printf.sprintf "bytes=-%d" (String.length at_the_end))
+    ~first:(length - String.length at_the_end)
+    at_the_end
+
+let edited w =
+  let uri = "file://docs/edited.md" and media_type = "text/markdown" in
+  let id =
+    A.created w
+      (World.person_did w.A.world "ada")
+      (("format", media_type) :: fields "Edited" uri)
+      "ten bytes\n"
+  in
+  List.iter
+    (fun (bytes, reads) ->
+      A.write w uri bytes;
+      List.iter
+        (fun (headers, answer) ->
+          Byte_range.holds
+            (Printf.sprintf "%S, %s" bytes
+               (String.concat ""
+                  (List.map (fun (name, value) -> name ^ ": " ^ value) headers)))
+            ~media_type ~bytes answer (A.content w ~headers id))
+        reads)
+    [
+      ( "fourteen bytes",
+        [
+          ([], Byte_range.Whole);
+          ([ ("range", "bytes=10-") ], Part (10, 13));
+          ([ ("range", "bytes=14-") ], Not_satisfiable);
+        ] );
+      ( "five\n",
+        [
+          ([], Whole);
+          ([ ("range", "bytes=-3") ], Part (2, 4));
+          ([ ("range", "bytes=5-9") ], Not_satisfiable);
+        ] );
+      ( "",
+        [
+          ([], Whole);
+          ([ ("range", "bytes=0-") ], Whole);
+          ([ ("range", "bytes=-5") ], Whole);
+        ] );
+    ]
+
+let refused_whole w =
+  let uri = "file://docs/refused-whole.md" in
+  let id =
+    A.created w
+      (World.person_did w.A.world "ada")
+      (fields "Refused whole" uri)
+      "short\n"
+  in
+  let headers = [ ("range", "bytes=5000-") ] in
+  let nowhere = String.make 32 'e' and other = A.sha256 "other bytes" in
+  holds_http_error "a resource it does not hold" "content-no-resource"
+    [ ("id", nowhere) ]
+    (A.content w ~headers nowhere);
+  holds_http_error "a checksum no representation has" "content-no-checksum"
+    [ ("id", id); ("checksum", other) ]
+    (A.content w ~headers ~checksum:other id);
+  let anonymous =
+    A.http w ~anonymous:true ~headers ~route:"/resources/{id}/content" "GET"
       (A.resource_path id "/content")
   in
-  Check.equal "its status" (`Int 200) (`Int reply.status);
-  Check.equal "its content type" (str "image/png") (header reply "content-type");
-  Check.that "its bytes are those stored" (reply.text = content)
+  Check.equal "no token" (`Int (messages ()).unauthorized.status)
+    (`Int anonymous.status);
+  Sys.remove (A.content_path w uri);
+  holds_http_error "a file that is not there" "content-read-failed" []
+    (A.content w ~headers id)
 
 let not_held w =
-  let id = "0123456789abcdef0123456789abcdef" in
-  let answered name fill route suffix =
-    holds_http_error route name fill
-      (A.http w ~route "GET" (A.resource_path id suffix))
-  in
-  answered "content-no-resource"
-    [ ("id", id) ]
-    "/resources/{id}/content" "/content";
-  answered "jsonld-not-found" [] "/resources/{id}/jsonld" "/jsonld"
+  List.iter
+    (fun id ->
+      let answered name fill route suffix =
+        let path = A.resource_path id suffix in
+        holds_http_error path name fill (A.http w ~route "GET" path)
+      in
+      answered "content-no-resource"
+        [ ("id", id) ]
+        "/resources/{id}/content" "/content";
+      answered "jsonld-not-found" [] "/resources/{id}/jsonld" "/jsonld")
+    unused_ids
 
 let described w =
   let reader = A.person w "reader" in
@@ -342,10 +492,19 @@ let guarded w =
           ("a person", person);
           ("a token that is not one", "not-a-token");
           ("a service account without the role", A.service_token ~roles:[] w);
+          ("a worker", A.service_token ~roles:(Protocol.worker_roles ()) w);
         ])
     [
       ("GET", "/events", "/events");
-      ("GET", "/events/" ^ id ^ "?fromSequence=1", "/events/{resourceId}");
+      ( "GET",
+        "/events/resources/" ^ id ^ "?fromSequence=1",
+        "/events/resources/{resourceId}" );
+      ("GET", "/events/vocabulary?fromSequence=1", "/events/vocabulary");
+      ( "GET",
+        "/events/principals/"
+        ^ Protocol.uri_component (World.person_did w.world "ada")
+        ^ "?fromSequence=1",
+        "/events/principals/{principalDid}" );
       ("GET", A.resource_path id "/content", "/resources/{id}/content");
       ("GET", A.resource_path id "/jsonld", "/resources/{id}/jsonld");
       ("GET", A.resource_path id "/annotations", "/resources/{id}/annotations");
@@ -407,6 +566,8 @@ let unrecordable w =
         (post (form (List.remove_assoc missing good))))
     [ "name"; "format"; "storageUri" ];
   naming "without a file" "file" (post (form ~file:false good));
+  naming "a file with no filename" "file"
+    (post (form ~file:false (good @ [ ("file", "bytes") ])));
   let unknown = "application/x-not-a-thing" in
   holds_http_error "an unknown media type" "upload-unsupported-media"
     [ ("type", unknown) ]
@@ -420,8 +581,9 @@ let unrecordable w =
     [
       ("entityTypes", List.hd (entity_types 1));
       ("entityTypes", {|{"a":1}|});
-      ("generator", "not json");
-      ("generator", {|{"name":"x"}|});
+      ("sourceResourceId", "not an id");
+      ("sourceAnnotationId", "not an id");
+      ("jobId", "not an id");
       ("originatedFrom", "https://example.org/page");
       ("originatedFrom", {|{"address":"https://example.org/page"}|});
       ("originatedFrom", {|{"learned":"given"}|});
@@ -432,8 +594,77 @@ let unrecordable w =
         {|{"address":"https://example.org/page","learned":"given","title":"A page"}|}
       );
     ];
-  (* Nothing was recorded for any of them. *)
+  (* Nothing was stored or recorded for any of them. *)
+  Check.that "nothing is stored at the URI"
+    (not (Sys.file_exists (A.content_path w uri)));
   Check.that "nothing is indexed at the URI" (A.storage_uri_entry w uri = None)
+
+let misplaced w =
+  let owner = A.person w "owner" in
+  let upload uri fields =
+    A.upload w owner.did
+      ([ ("name", "Placed"); ("storageUri", uri) ] @ fields)
+      "placed\n"
+  in
+  (* A part that is `.` alone hides nothing, nor does a `.` further on. *)
+  let source = A.recorded_id (upload "file://docs/./v1.0/placed..md" []) in
+  Check.equal "the bytes in the working tree" (str "placed\n")
+    (str (A.read_file (A.content_path w "file://docs/v1.0/placed..md")));
+  let token =
+    A.string_member "token"
+      (A.ask owner "yield:clone-token-requested" (on source))
+  in
+  holds_unnameable w (fun uri refusal ->
+      List.iter
+        (fun (what, fields) ->
+          holds_http_error
+            (what ^ " at " ^ uri)
+            "upload-place-invalid"
+            [ ("refusal", refusal) ]
+            (upload uri fields))
+        [ ("a resource", []); ("a copy", [ ("cloneToken", token) ]) ])
+
+let commanded_elsewhere w =
+  let owner = A.person w "owner" in
+  let content = "a hidden page\n" in
+  A.write w "file://docs/.hidden/page.md" content;
+  let id =
+    A.created w owner.did
+      [ ("name", "Commanded"); ("storageUri", "file://docs/commanded.md") ]
+      "commanded\n"
+  in
+  let token =
+    Check.at (A.ask owner "yield:clone-token-requested" (on id)) [ "token" ]
+  in
+  let bytes =
+    [
+      ("contentChecksum", str (A.sha256 content));
+      ("byteSize", `Int (String.length content));
+    ]
+  in
+  let made =
+    [ ("name", str "Elsewhere"); ("format", str "text/markdown") ] @ bytes
+  in
+  let naming uri operation =
+    `Assoc
+      (("storageUri", str uri)
+      ::
+      (match operation with
+      | "yield:create" -> made
+      | "yield:clone-persist" -> ("parentResourceId", str id) :: made
+      (* One token at every place: no refusal spends it. *)
+      | "yield:clone-create" -> ("token", token) :: made
+      | "yield:update" -> ("resourceId", str id) :: bytes
+      | _ -> failwith (operation ^ " has no payload here")))
+  in
+  holds_unnameable w (fun uri refusal ->
+      List.iter
+        (fun operation ->
+          Check.equal
+            (operation ^ " naming " ^ uri)
+            (str refusal)
+            (str (A.refused owner operation (naming uri operation))))
+        (refusal_item "storage-uri-hidden").operations)
 
 let media_type w =
   let format = "text/plain; charset=utf-8" in
@@ -448,7 +679,7 @@ let media_type w =
       "plain\n"
   in
   Check.equal "the format recorded" (str format)
-    (Check.at (List.hd (A.stored w id)) [ "payload"; "format" ])
+    (Check.at (List.hd (A.stored w (Resource id))) [ "payload"; "format" ])
 
 let updated w =
   let editor = A.person w "editor" in
@@ -462,16 +693,9 @@ let updated w =
   A.write w uri next;
   Check.equal "the answer"
     (`Assoc [ ("resourceId", str id) ])
-    (A.ask editor "yield:update"
-       (`Assoc
-          [
-            ("resourceId", str id);
-            ("storageUri", str uri);
-            ("contentChecksum", str (A.sha256 next));
-            ("byteSize", `Int (String.length next));
-          ]));
+    (A.ask editor "yield:update" (new_content id uri next));
   let update =
-    match A.stored w id with
+    match A.stored w (Resource id) with
     | [ _; update ] -> update
     | events ->
         failwith
@@ -538,19 +762,22 @@ let mismatched w =
                ("byteSize", `Int 1);
              ])));
   Check.equal "the stream's events" (`Int 1)
-    (`Int (List.length (A.stored w id)));
-  let not_a_file = "docs/mismatch.md" in
-  Check.equal "the refusal of a URI that is no file URI"
-    (str (refusal "storage-uri-scheme" [ ("uri", not_a_file) ]))
-    (str
-       (A.refused editor "yield:update"
-          (`Assoc
-             [
-               ("resourceId", str id);
-               ("storageUri", str not_a_file);
-               ("contentChecksum", str (A.sha256 "x"));
-               ("byteSize", `Int 1);
-             ])))
+    (`Int (List.length (A.stored w (Resource id))))
+
+(* The file is there, with the checksum the command states, so that only the
+   resource is wanting. *)
+let nobodys w =
+  let editor = A.person w "editor" in
+  let id = "fedcba9876543210fedcba9876543210" in
+  let uri = "file://docs/nobodys.md" in
+  let content = "nobody's\n" in
+  A.write w uri content;
+  Check.equal "the refusal"
+    (str (refusal "update-not-the-display" [ ("uri", uri) ]))
+    (str (A.refused editor "yield:update" (new_content id uri content)));
+  Check.that "no stream is begun"
+    (not (Sys.file_exists (A.stream_dir w (Resource id))));
+  Check.that "no view is kept" (A.view w id = None)
 
 let already_there w =
   let author = A.person w "author" in
@@ -571,7 +798,7 @@ let already_there w =
             ]))
   in
   Check.that ("the id's form: " ^ id) (Check.matches_re minted id);
-  let created = List.hd (A.stored w id) in
+  let created = List.hd (A.stored w (Resource id)) in
   Check.like "the creation"
     (`Assoc
        [
@@ -596,39 +823,72 @@ let already_there w =
 let archived w =
   let owner = A.person w "owner" in
   let uri = "file://docs/archived.md" in
-  let id =
-    A.created w owner.did
-      [ ("name", "Archived"); ("storageUri", uri) ]
-      "to be archived\n"
-  in
-  let command extra =
-    `Assoc ([ ("resourceId", str id); ("storageUri", str uri) ] @ extra)
-  in
+  let id = A.created w owner.did (fields "Archived" uri) "to be archived\n" in
   let is_archived () = Check.at (view w id) [ "resource"; "archived" ] in
   Check.equal "the archive's answer" (`Assoc [])
-    (A.ask owner "mark:archive" (command [ ("keepFile", `Bool true) ]));
-  Check.that "the file is kept" (Sys.file_exists (A.content_path w uri));
+    (A.ask owner "mark:archive" (on id));
   Check.equal "archived" (`Bool true) (is_archived ());
   Check.like "the archive"
     (`Assoc [ ("type", str "mark:archived"); ("payload", `Assoc []) ])
-    (List.nth (A.stored w id) 1);
+    (List.nth (A.stored w (Resource id)) 1);
   (* An archived resource is still found by its URI. *)
   Check.equal "the storage-uri entry" (uri_entry uri id)
     (Option.get (A.storage_uri_entry w uri));
   Check.equal "the unarchive's answer" (`Assoc [])
-    (A.ask owner "mark:unarchive" (command []));
+    (A.ask owner "mark:unarchive" (on id));
   Check.equal "archived" (`Bool false) (is_archived ());
-  Check.equal "the archive's answer" (`Assoc [])
-    (A.ask owner "mark:archive" (command []));
-  Check.that "the file is removed"
-    (not (Sys.file_exists (A.content_path w uri)));
-  Check.equal "the unarchive's refusal"
-    (str (refusal "unarchive-without-file" [ ("uri", uri) ]))
-    (str (A.refused owner "mark:unarchive" (command [])));
+  Check.equal "the stream's events"
+    (strs [ "yield:created"; "mark:archived"; "mark:unarchived" ])
+    (types_of (A.stored w (Resource id)))
+
+(* Neither command's schema names a member for a file, and neither refuses
+   one: what a command carries beside its resource reaches the Archivist as
+   it was sent. *)
+let archived_naming_a_file w =
+  let owner = A.person w "owner" in
+  let made name =
+    let uri = Printf.sprintf "file://docs/%s.md" name in
+    (A.created w owner.did (fields name uri) (name ^ "\n"), uri)
+  in
+  let id, own = made "archived-naming-a-file" in
+  let other, beside = made "beside" in
+  let log =
+    A.in_tree w (A.stream_dir w (Resource other) // A.first_event_file ())
+  in
+  let places =
+    [
+      "file://" ^ log;
+      own;
+      beside;
+      "file://.xynolog/config.yaml";
+      "file://docs/nothing.md";
+      "file://../outside.md";
+    ]
+  in
+  (* The bytes at a place, or null where no file is. *)
+  let held uri =
+    let path = A.content_path w uri in
+    if Sys.file_exists path then str (A.read_file path) else `Null
+  in
+  List.iter
+    (fun uri ->
+      let before = held uri in
+      List.iter
+        (fun channel ->
+          let what = Printf.sprintf "%s naming %s" channel uri in
+          Check.equal (what ^ ": its answer") (`Assoc [])
+            (A.ask owner channel
+               (`Assoc [ ("resourceId", str id); ("storageUri", str uri) ]));
+          Check.equal (what ^ ": what is there") before (held uri))
+        [ "mark:archive"; "mark:unarchive" ])
+    places;
   Check.equal "the stream's events"
     (strs
-       [ "yield:created"; "mark:archived"; "mark:unarchived"; "mark:archived" ])
-    (types_of (A.stored w id))
+       ("yield:created"
+       :: List.concat_map
+            (fun _ -> [ "mark:archived"; "mark:unarchived" ])
+            places))
+    (types_of (A.stored w (Resource id)))
 
 let retyped w =
   let curator = A.person w "curator" in
@@ -663,7 +923,7 @@ let retyped w =
           (fun e ->
             `List
               [ Check.at e [ "type" ]; Check.at e [ "payload"; "entityType" ] ])
-          (List.tl (A.stored w id))));
+          (List.tl (A.stored w (Resource id)))));
   Check.equal "the view's entity types"
     (strs [ kind 1; kind 2; kind 3 ])
     (Check.at (view w id) [ "resource"; "entityTypes" ]);
@@ -686,7 +946,7 @@ let retyped w =
                ("updatedEntityTypes", strs (kind 1 :: unheard));
              ])));
   Check.equal "the stream's events" (`Int 4)
-    (`Int (List.length (A.stored w id)))
+    (`Int (List.length (A.stored w (Resource id))))
 
 let filed w =
   let uri = "file://docs/résumé 📚.md" in
@@ -697,7 +957,7 @@ let filed w =
       "filed\n"
   in
   Check.that "the stream is where the layout files it"
-    (A.stream_files w id <> []);
+    (A.stream_files w (Resource id) <> []);
   Check.that "the view is where the layout files it"
     (Sys.file_exists (A.view_path w id));
   Run.eventually "the index entry" 5.0 (fun () -> A.storage_uri_entry w uri)
@@ -751,12 +1011,14 @@ let ordered w =
           (List.map sequence_of (List.filter of_it (A.facts follower)))));
   Check.equal "the stream's sequence numbers"
     (ints (1 :: List.init 20 (fun i -> i + 2)))
-    (ints (List.map sequence_of (A.stored w id)))
+    (ints (List.map sequence_of (A.stored w (Resource id))))
 
 let tests implementations =
   with_archivist implementations "a resource"
     [
       case "is stored, recorded and published by an upload" uploaded;
+      case "is attributed to whoever sent it, whoever they say it is by"
+        not_as_it_says;
       case
         "records the address it came from and how that was learned, as its \
          uploader stated them, and keeps them through new content"
@@ -765,7 +1027,22 @@ let tests implementations =
         "publishes each event to its resource's scope too, with the id a \
          stream resumes from"
         scoped;
-      case "serves the content it stored, as the media type recorded" served;
+      case
+        "serves the content it stored, as the media type recorded, and a range \
+         of it: the whole for what is no one range, and a 416 for one it holds \
+         no byte of"
+        ranged;
+      case
+        "serves ranges of a large file, asked for at once, each of them whole"
+        ranged_at_once;
+      case
+        "serves a file as it now is in the working tree, its length and its \
+         ranges, whatever was recorded"
+        edited;
+      case
+        "refuses a range of what it cannot serve whole, though it would hold \
+         no byte of the range"
+        refused_whole;
       case
         "answers 404 for content and for a description of a resource it does \
          not hold"
@@ -776,6 +1053,14 @@ let tests implementations =
         described;
       case "admits only a service to its HTTP surface" guarded;
       case "refuses an upload it cannot record, saying why" unrecordable;
+      case
+        "refuses an upload, a copy's too, at a place no caller may name, and \
+         leaves what is there"
+        misplaced;
+      case
+        "refuses such a place to every `yield` command that names a file, and \
+         leaves what is there"
+        commanded_elsewhere;
       case "records the media type as given, parameters included" media_type;
       case "records new content for a resource: its checksum and size, and when"
         updated;
@@ -783,15 +1068,30 @@ let tests implementations =
         "refuses content that is not the checksum the command states, and \
          records nothing"
         mismatched;
+      case
+        "refuses new content for a resource it does not hold, and begins no \
+         stream"
+        nobodys;
       case "records content already in the working tree, on yield:create"
         already_there;
-      case "archives and unarchives, removing the file only when told to"
+      case "archives and unarchives, and is found by its URI while archived"
         archived;
+      case
+        "leaves every file as it is when an archive or an unarchive names one, \
+         a file of the event log too, and records both"
+        archived_naming_a_file;
       case "changes a resource's entity types, to types the vocabulary has"
         retyped;
       case "files every stream, view and index entry where the shard table says"
         filed;
     ]
+  @ with_archivist implementations ~git_sync:false "a file of 1 TiB"
+      [
+        case
+          "is read from where a range of it begins, past 32 bits and at its \
+           end, and no further than the range"
+          far_into_a_file;
+      ]
   @ with_archivist implementations "the facts"
       [
         case

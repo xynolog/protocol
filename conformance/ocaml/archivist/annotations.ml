@@ -51,7 +51,7 @@ let assembled w =
   Check.that
     (annotation_id ^ " is no 32 lowercase hex digits")
     (Check.matches_re "^[0-9a-f]{32}$" annotation_id);
-  let added = nth "the stream" (A.stored w id) 1 in
+  let added = nth "the stream" (A.stored w (Resource id)) 1 in
   Check.like "the added event"
     (`Assoc
        [
@@ -62,7 +62,6 @@ let assembled w =
        ])
     added;
   let annotation = Check.at added [ "payload"; "annotation" ] in
-  let person = `Assoc [ ("@type", str "Person"); ("@id", str grace.did) ] in
   Check.like "the annotation"
     (`Assoc
        [
@@ -71,11 +70,11 @@ let assembled w =
          ("id", str annotation_id);
          ("motivation", str "highlighting");
          ("target", `Assoc [ ("source", str id) ]);
-         ("creator", person);
-         ("wasAttributedTo", `List [ person ]);
        ])
     annotation;
-  lacks "the annotation" annotation [ "generator" ];
+  Check.matching "who is behind the annotation"
+    (attributed (person grace.did) (person grace.did))
+    annotation;
   Check.equal "its created and modified"
     (Check.at annotation [ "created" ])
     (Check.at annotation [ "modified" ]);
@@ -101,38 +100,76 @@ let assembled w =
        ])
     fact.payload;
   lacks "the stored line"
-    (Yojson.Safe.from_string (nth "the stream's lines" (A.stream_lines w id) 1))
+    (Yojson.Safe.from_string
+       (nth "the stream's lines" (A.stream_lines w (Resource id)) 1))
     [ "annotation" ]
 
-let unannotatable w =
-  let format = "application/zip" in
+module Registry = Xynolog_protocol.Tables.Media_types_registry
+
+(* What came of annotating, as a whole, a resource of [row]'s media type: the
+   refusal of it, or of the upload before it, null where neither was refused;
+   and the events the resource's stream then holds. *)
+let annotated w grace (row : Registry.media_types_item) =
   let reply =
     A.upload w
       (World.person_did w.A.world "ada")
       [
-        ("name", "Archive");
-        ("storageUri", "file://annotated/bundle.zip");
-        ("format", format);
+        ("name", row.label);
+        ( "storageUri",
+          Printf.sprintf "file://annotated/%s%s" (Fresh.uuid ()) row.extension
+        );
+        ("format", row.media_type);
       ]
-      "PK\003\004"
+      row.media_type
   in
-  match reply.status with
-  | 200 ->
-      let id = A.recorded_id reply in
-      let grace = A.person w "grace" in
-      Check.equal "the refusal"
-        (str (refusal "not-annotatable" [ ("mediaType", format) ]))
-        (str
-           (A.refused grace "mark:create-request"
-              (`Assoc
-                 [ ("resourceId", str id); ("request", highlight id "PK" 0) ])));
-      Check.equal "the stream's length" (`Int 1)
-        (`Int (List.length (A.stored w id)))
-  | _ ->
-      (* The media type is not one this knowledge base stores. *)
-      holds_http_error "the upload" "upload-unsupported-media"
-        [ ("type", format) ]
-        reply
+  if reply.status <> 200 then (str reply.text, `List [])
+  else
+    let id = A.recorded_id reply in
+    let answer =
+      A.request grace "mark:create-request"
+        (`Assoc
+           [
+             ("resourceId", str id);
+             ( "request",
+               `Assoc
+                 [
+                   ("motivation", str "highlighting");
+                   ("target", `Assoc [ ("source", str id) ]);
+                 ] );
+           ])
+    in
+    ( (if answer.ok then `Null else Check.at answer.payload [ "message" ]),
+      types_of (A.stored w (Resource id)) )
+
+(* A resource of a media type the registry has an anchoring for is annotated;
+   one of any other is refused, by its type's name, and nothing is recorded.
+   A failure names each type answered otherwise. *)
+let by_media_type w =
+  let grace = A.person w "grace" in
+  let answered_otherwise (row : Registry.media_types_item) =
+    let expected =
+      if row.anchoring = "none" then
+        ( str (refusal "not-annotatable" [ ("mediaType", row.media_type) ]),
+          strs [ "yield:created" ] )
+      else (`Null, strs [ "yield:created"; "mark:added" ])
+    in
+    let refused, recorded = annotated w grace row in
+    if (refused, recorded) = expected then None
+    else
+      Some
+        (`Assoc
+           [
+             ("mediaType", str row.media_type);
+             ("anchoring", str row.anchoring);
+             ("refused", refused);
+             ("recorded", recorded);
+           ])
+  in
+  Check.equal "the media types answered otherwise than their anchoring says"
+    (`List [])
+    (`List
+       (List.filter_map answered_otherwise
+          (Protocol.tables ()).media_types_registry.media_types))
 
 (* A target the Archivist holds no view of names no media type: it is refused
    as a resource not found, not as content that cannot be annotated. *)
@@ -247,9 +284,10 @@ let committed w =
   let id = resource w "Committed" in
   let importer = A.person w "importer" in
   let batch = [ whole id "quick"; whole id "brown"; whole id "lazy" ] in
+  let first = made_with "The first commit" in
   Check.equal "the first commit"
     (`Assoc [ ("persisted", `Int 3); ("annotationIds", ids batch) ])
-    (A.ask importer "mark:commit" (commit id batch));
+    (A.ask importer "mark:commit" (said_with first (commit id batch)));
   Check.equal "the stream"
     (`List
        [
@@ -258,56 +296,73 @@ let committed w =
          str "mark:added";
          str "mark:added";
        ])
-    (types_of (A.stored w id));
+    (types_of (A.stored w (Resource id)));
+  let second = made_with "The second commit" in
   let again =
-    A.ask importer "mark:commit" (commit id (batch @ [ whole id "dog" ]))
+    A.ask importer "mark:commit"
+      (said_with second (commit id (batch @ [ whole id "dog" ])))
   in
   Check.equal "the second commit's persisted" (`Int 4)
     (Check.at again [ "persisted" ]);
   Check.equal "the stream's length" (`Int 5)
-    (`Int (List.length (A.stored w id)));
+    (`Int (List.length (A.stored w (Resource id))));
+  let held = Check.list (view w id) [ "annotations"; "annotations" ] in
   Check.equal "the view's annotations"
     (`List
        (List.map (fun a -> str (id_of a)) batch
        @ [ nth "the annotation ids" (Check.list again [ "annotationIds" ]) 3 ]))
-    (ids (Check.list (view w id) [ "annotations"; "annotations" ]));
-  let recorded =
-    Check.at (nth "the stream" (A.stored w id) 1) [ "payload"; "annotation" ]
-  in
-  Check.like "the recorded annotation"
+    (ids held);
+  (* What the first commit recorded stands: the second says nothing of it. *)
+  Check.equal "what each was made with"
+    (`List [ first; first; first; second ])
+    (`List (List.map (fun a -> Check.at a [ "instrument" ]) held));
+  Check.equal "the recorded annotation"
     (match List.hd batch with
     | `Assoc members ->
-        `Assoc
-          (members
-          @ [
-              ("creator", named importer.did);
-              ("wasAttributedTo", `List [ named importer.did ]);
-            ])
+        `Assoc (members @ attributed (person importer.did) (person importer.did))
     | other -> other)
-    recorded
+    (Check.at
+       (nth "the stream" (A.stored w (Resource id)) 1)
+       [ "payload"; "annotation" ])
+
+(* The members of an annotation the knowledge base sets, each as somebody
+   might send it, in the order it looks for them. *)
+let forged_members w =
+  let other = person (World.person_did w.A.world "someone-else") in
+  let sent = attributed other other @ [ ("instrument", made_with "A pen") ] in
+  List.map
+    (fun member ->
+      match List.assoc_opt member sent with
+      | Some value -> (member, value)
+      | None -> failwith ("nothing here sends an annotation's " ^ member))
+    Protocol.set_by_the_knowledge_base
 
 let forged w =
   let id = resource w "Refused" in
   let importer = A.person w "importer" in
-  let forged =
-    whole id "quick"
-      ~extra:
-        [
-          ( "creator",
-            `Assoc
-              [
-                ("@type", str "Person");
-                ("@id", str (World.person_did w.A.world "someone-else"));
-              ] );
-        ]
+  let refused_for member extra =
+    let forged = whole id "quick" ~extra in
+    Check.equal
+      ("the refusal of an annotation that says its " ^ member)
+      (str
+         (refusal ~channel:"mark:commit" "annotation-with-provenance"
+            [ ("member", member); ("annotationId", id_of forged) ]))
+      (str (A.refused importer "mark:commit" (commit id [ forged ])))
   in
-  Check.equal "the refusal"
-    (str
-       (refusal ~channel:"mark:commit" "annotation-with-creator"
-          [ ("annotationId", id_of forged) ]))
-    (str (A.refused importer "mark:commit" (commit id [ forged ])));
+  let members = forged_members w in
+  List.iter
+    (fun (member, value) -> refused_for member [ (member, value) ])
+    members;
+  (* One with several is refused for the first of them, wherever each is. *)
+  let rec from = function
+    | (member, _) :: (_ :: _ as rest) as held ->
+        refused_for member (List.rev held);
+        from rest
+    | _ -> ()
+  in
+  from members;
   Check.equal "the stream's length" (`Int 1)
-    (`Int (List.length (A.stored w id)))
+    (`Int (List.length (A.stored w (Resource id))))
 
 let removed w =
   let id = resource w "Removed" in
@@ -339,7 +394,7 @@ let removed w =
          ("payload", `Assoc [ ("annotationId", str annotation_id) ]);
          ("metadata", `Assoc [ ("sequenceNumber", `Int 3) ]);
        ])
-    (nth "the stream" (A.stored w id) 2);
+    (nth "the stream" (A.stored w (Resource id)) 2);
   Check.like "the view"
     (`Assoc
        [
@@ -396,7 +451,7 @@ let body_changed w =
   Check.equal "the body"
     (`List [ tag; link ])
     (Check.at (first_annotation w id) [ "body" ]);
-  let updated = nth "the stream" (A.stored w id) 2 in
+  let updated = nth "the stream" (A.stored w (Resource id)) 2 in
   Check.like "the update"
     (`Assoc
        [
@@ -507,11 +562,12 @@ let linked w (grace : A.client) id annotation_id generated =
                ("operations", `List [ op "add" [ ("item", link) ] ]);
              ] );
        ])
-    (last "the stream" (A.stored w id));
+    (last "the stream" (A.stored w (Resource id)));
   Check.equal "the body" (`List [ link ])
     (Check.at (first_annotation w id) [ "body" ])
 
 let generated_on_upload w =
+  let made = made_with "A pen" in
   let id = resource w "Source" in
   let grace = A.person ~scopes:[ id ] w "grace" in
   let annotation_id = marked grace id (linking (highlight id "fox" 16)) in
@@ -523,12 +579,14 @@ let generated_on_upload w =
         ("sourceResourceId", id);
         ("sourceAnnotationId", annotation_id);
         ("generationPrompt", "Tell me about the fox");
+        form_with made;
       ]
       "Foxes.\n"
   in
   (* The record is read as the answer arrives, with nothing waited for: the
      link is recorded before the answer is sent. *)
   linked w grace id annotation_id generated;
+  says "the link" (Some made) (last "the stream" (A.stored w (Resource id)));
   Check.like "the generated resource's record"
     (`Assoc
        [
@@ -537,7 +595,9 @@ let generated_on_upload w =
              [ ("resourceId", str id); ("annotationId", str annotation_id) ] );
          ("generationPrompt", str "Tell me about the fox");
        ])
-    (Check.at (nth "the stream" (A.stored w generated) 0) [ "payload" ]);
+    (Check.at
+       (nth "the stream" (A.stored w (Resource generated)) 0)
+       [ "payload" ]);
   Check.like "the generated resource"
     (`Assoc [ ("wasDerivedFrom", str id) ])
     (Check.at (view w generated) [ "resource" ]);
@@ -577,7 +637,10 @@ let tests implementations =
   with_archivist implementations "an annotation"
     [
       case "is assembled, recorded and attributed to whoever asked" assembled;
-      case "is refused on content that cannot be annotated" unannotatable;
+      case
+        "is taken on each media type the registry has an anchoring for, and \
+         refused on every other"
+        by_media_type;
       case "is refused on a resource the knowledge base does not hold"
         unheld_target;
       case
@@ -590,7 +653,10 @@ let tests implementations =
         over_http;
       case "of a span of a recording is kept as it was sent" of_a_span;
       case "records a batch once, however often it is sent" committed;
-      case "refuses an annotation that says who made it" forged;
+      case
+        "refuses an annotation that says who made it, or what with: the \
+         knowledge base sets that"
+        forged;
       case "is removed, and its history stays in the log" removed;
       case "has its body changed by add, replace and remove, in order"
         body_changed;

@@ -20,10 +20,12 @@ let v =
          definitions/tables/session/cases.ml, `startup`). `refresh` retries \
          one of `statuses`, one at or above `statusFrom`, and, as `noResponse` \
          says, an exchange the issuer did not answer. `follow` is asked only \
-         about the code a job's follower's ask for the job's status failed \
-         with, and asks it again at its next poll when the code is one of \
-         `codes`. No rule retries 401: a refused credential is renewed before \
-         any rule is asked.";
+         about the code with which a client that follows jobs failed to learn \
+         how they stand: a job's follower's ask for the job's status, which it \
+         asks again at its next poll when the code is one of `codes`, and a \
+         jobs unit's listing of them all, which has it list them again after \
+         `jobStatusPollMs`. No rule retries 401: a refused credential is \
+         renewed before any rule is asked.";
       boot = { statuses = [ 429; 503; 504 ] };
       job = { statuses = [ 408; 409; 429 ]; status_from = 500 };
       transport =

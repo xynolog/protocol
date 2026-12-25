@@ -60,46 +60,93 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   start, in the table's words and its line: the document unnamed,
   unreadable, not JSON, or refused by its schema; no service account; no
   project file, so no `site.domain`; a knowledge base that syncs git and is
-  not a checkout; a gateway that serves another knowledge base than the
-  tree, refused naming both, with nothing of the tree touched. And a clean
-  stop.
+  not a checkout; an event file where no stream is, refused before anything
+  is asked or written, as other files under `.xynolog/` are not; a gateway
+  that serves another knowledge base than the tree, refused naming both, with
+  nothing of the tree touched. And a clean stop.
 - **Resources** ([`resources.ml`](resources.ml)): an upload stored, recorded
   and published; the line in the log, the view, the index entry, where each
   is filed; the descriptor `browse:resource` answers, with the sequence
   number of the resource's last event; the content and the description over
   HTTP, and who is admitted to them, to the event log and to the anchored
-  text; every upload refused, one without an `Idempotency-Key` among them;
-  new content, archive and unarchive, entity types; the address a resource
-  came from, which new content leaves; and the order facts are published in,
-  to a resource's scope and to none.
+  text; each range of the content
+  ([`byte_range.ml`](../harness/byte_range.ml)), of a file somebody has since
+  changed, and of one of 1 TiB, from which only the range is read; every
+  upload refused, one without an `Idempotency-Key` among them; every upload,
+  and every `yield` command that names a file, refused a place that is hidden,
+  outside the working tree or named with no `file://`, with what is there left
+  as it was;
+  new content, and none for a resource not held; archive and unarchive, entity
+  types; every file left as it is by an archive or an unarchive that names one;
+  the address a resource came from, which new content leaves; a resource
+  attributed to whoever sent it, whoever they say it is by; and the order
+  facts are published in, to a resource's scope and to none.
 - **Representations** ([`representations.ml`](representations.ml)): a file
   added to a resource beside its display, stored, recorded, indexed and
   published; bytes the resource holds answered with the representation that
-  holds them, added again, twice at once and stated otherwise; every file
-  refused, for its role, its media type or its place among them, by whatever
-  URI the place is named; each file read by its checksum; the display told by
+  holds them, added again, twice at once and stated otherwise; a place that is
+  one place however its URI spells it, in the working tree, the index, a
+  directory's listing and `yield:update`, which refuses it by another name;
+  one place by two names, through a link to a directory, and staged by the
+  directory's own; names that differ in case or in how an accent is written,
+  which are one place only where the disk says so: on one that keeps case
+  apart, as CI's does, the case holds that they are two; a link to a file,
+  symbolic or hard, which is a place of its own; two files sent to one place
+  at once; every file refused, for its role, its media type or its place among
+  them, by whatever URI the place is named, one that cannot be stored, and one
+  whose place somebody's file takes while it is stored; each file read by its
+  checksum, and none by that of content it no longer has; the display told by
   its role and not by where it is in the list, and nothing read in place of
-  one that is not there; new content that is the display's alone; an upload
-  that brings a resource with its further files, recorded whole, completed
-  when sent again, and refused whole; and
-  what `yield:moved`, `yield:representation-added` and
-  `yield:representation-removed` written into a log by hand change in the
-  view and the storage-uri index.
-- **An upload sent again** ([`idempotency.ml`](idempotency.ml)): one
-  carrying an `Idempotency-Key` its principal has used makes no new resource.
-  With the same fields and bytes of the display it is answered with the resource the key
-  made, sent again, sent twice at once, carrying a clone token already
-  spent, and after a restart; with other bytes or other fields it is
-  refused 422, and nothing is stored or recorded. Another principal's key of
-  the same text is another key.
+  one that is not there; new content that is the display's alone; an upload that brings a resource with its further files,
+  recorded whole, completed when sent again, and refused whole, for two files
+  that go to one place by two names among the rest, and for a file somebody
+  put at one of its places while it was stored; while one is being refused,
+  another upload that brings one of its files by another name, which keeps the
+  file, and a `yield:create` of it, which records nothing; what is being
+  stored when such an upload arrives, which it waits for, and each way a file
+  comes into the record after it, which waits for it, wherever the files go;
+  one sent again for files its resource lacks, which an addition elsewhere
+  waits for, and which takes out the files it stored when a later one cannot
+  be; uploads stored and recorded though their caller goes away, and though the
+  Archivist is told to stop then; and what `yield:moved`,
+  `yield:representation-added` and `yield:representation-removed` written into
+  a log by hand change in the view and the storage-uri index.
+- **The vocabulary's commands** ([`vocabulary.ml`](vocabulary.ml)): an entity
+  type and a tag schema recorded when they change the vocabulary, and neither
+  recorded nor published when it has them already, whoever sends them, one
+  schema with its members in another order among them; the answer that says
+  which; and what two send at once, recorded once.
+- **What an act was done with** ([`instrument.ml`](instrument.ml)): what a
+  sender says they did it with, recorded on each event the act appends, for
+  every command
+  [`definitions/tables/bus/registry.ml`](../../../definitions/tables/bus/registry.ml)
+  lets say it, and for an upload, its further files and a file added; shown
+  by the resource, the representation and the annotation the act made,
+  whatever is done to them after, by a view built again from the log, and by
+  each event of the history a reply gives; and refused of an upload, naming
+  the setting refused and never its value, a credential's name among them.
+- **An upload sent again** ([`idempotency.ml`](idempotency.ml)): one carrying
+  an `Idempotency-Key` its principal has used makes no new resource. With the
+  same fields and bytes of the display it is answered with the resource the
+  key made, sent again, sent twice at once, carrying a clone token already
+  spent, saying what it was made with in another spelling, and after a
+  restart; with other bytes or other fields, or said to be made with
+  something else, or with something where nothing was said, it is refused 422,
+  and nothing is stored or recorded; as a worker's that cites no job it is
+  refused as a first upload is, whatever else differs. Another principal's key
+  of the same text is another key.
 - **Annotations** ([`annotations.ml`](annotations.ml)): an annotation
-  assembled, a batch committed once however often it is sent, bodies changed,
+  assembled, a batch committed once however often it is sent, an annotation
+  refused that says who made it or what with, bodies changed,
   a reference bound again holding the later link alone and none once it is
   removed, an annotation removed, what each reads back as, a resource's
   annotations over HTTP, the annotation a published fact carries, a span of
   a recording's time marked, recorded and listed as it was sent, and a
   generated resource linked from the annotation it was generated for by the
-  time its creation is answered, on `yield:create` and over HTTP.
+  time its creation is answered, on `yield:create` and over HTTP. One is
+  taken on each media type
+  [`definitions/tables/media_types/registry.ml`](../../../definitions/tables/media_types/registry.ml)
+  has an anchoring for, and refused on every other.
 - **The anchored-text store** ([`anchored_text.ml`](anchored_text.ml)): an
   entry stored for a resource's content and read by every resource with that
   content, and replaced by the next; an entry read back by its checksum at
@@ -118,28 +165,38 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   settled the content, `not-yet` for a PDF it settled and stored no entry
   of, and an answer larger than the largest bus message, whole.
 - **Clone tokens** ([`clone.ml`](clone.ml)): issued, looked up, spent on a
-  copy over the bus and by an upload, carrying no address it came from, and
-  refused.
+  copy over the bus and by an upload, the copy showing what it was made with
+  and not what its source was, carrying no address it came from, and refused.
 - **Jobs** ([`jobs.ml`](jobs.ml)): the lifecycle recorded in a resource's
   stream, no completion recorded of another verb than the stream records
   for its job, a worker's writes attributed to whoever the job was assigned
-  for, and every refusal of a write that cites no job, the wrong job, or the
-  wrong generator.
+  for, with the worker as who made them, whatever it says of itself in an
+  upload, and every refusal of a write that cites no job or the wrong one, or
+  whose annotation names who made it.
 - **The record read by position** ([`events.ml`](events.ml)): a stream's
   events from a sequence number on, a page at a time, across the files it is
   kept in, each answer with the sequence number of the stream's last event;
-  `__system__` read as a resource's stream is; and every stream listed with
-  its last sequence number.
-- **The record across restarts** ([`record.ml`](record.ml)): sequence
-  numbers after a stop and after a crash, every view and projection rebuilt
+  the vocabulary's and a principal's read by their names as a resource's is;
+  a name of no kind there is; and every stream that has an event listed by
+  its name, with its last sequence number.
+- **The record across restarts** ([`record.ml`](record.ml)): the sequence
+  numbers of each kind of stream after a stop and after a crash, every view
+  and projection rebuilt
   from the log, a wrong view corrected and an orphan reaped, the rebuild
-  skipped when the document says so, a log read as it is found, and clone
-  tokens forgotten.
+  skipped when the document says so, a log read as it is found, a file it
+  holds in a hidden place read and cloned but given no new content there,
+  and clone tokens forgotten. And a line cut short, between two letters or
+  inside one, in a resource's stream or in the vocabulary's: ended before the
+  next event, by the process whose write failed and by one started since,
+  skipped as no event, and every other event kept. Each of these runs in a
+  world of its own, and a write is made to fail with a directory in the log
+  file's place, since the suite cannot fill a disk: the Archivist has to open
+  the file for each append.
 - **A tree written before** ([`fixture.ml`](fixture.ml)): the knowledge base
   in `fixtures/typescript-tree`, written by the Archivist's first
-  implementation and kept as it was left, but for what `fixture.ml` says is
-  under its present name, is rebuilt from its log into the very views it was
-  left with, byte for byte, served as recorded, and gone on from.
+  implementation and kept as it was left, but for what `fixture.ml` says was
+  changed, is rebuilt from its log into the very views it was left with, byte
+  for byte, served as recorded, and gone on from.
 - **Environment** ([`environment.ml`](environment.ml)): what each variable
   `definitions/tables/service_environment/variables.ml` lists for the
   Archivist changes, and that a reply continues its request's trace.
@@ -154,9 +211,10 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   `resource`: exported under exactly the keys it lists for the Archivist,
   with `xynolog.kb` the DID of the `site.domain` its tree commits.
 - **Staging** ([`staging.ml`](staging.ml)): what reaches the git index and
-  within what bound, what an archive unstages, the branch, a batch that
-  cannot be staged, and a knowledge base that does not sync git, which runs
-  none.
+  within what bound, each kind of stream among it, a file whose name git could
+  take for a pattern staged alone, that an archive unstages nothing, the
+  branch, a batch that cannot be staged, and a knowledge base that does not
+  sync git, which runs none.
 
 Behaviour ARCHIVIST.md lists as a known defect is not pinned by any case. A
 case the Archivist this suite is held to is known to fail says why, and fails the run once it
@@ -166,7 +224,9 @@ passes.
 
 The implementation and its drivers are built in their owning repository and
 named in an implementation manifest. This suite does not build consumer
-code. `git` and `nats-server` must be on `PATH`. From the repository's root:
+code. `git` and `nats-server` must be on `PATH`, and the disk that has the
+machine's temporary directory must make symbolic links and hard links. From the
+repository's root:
 
 ```bash
 dune build --root conformance/ocaml

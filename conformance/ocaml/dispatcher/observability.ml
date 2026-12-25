@@ -77,6 +77,7 @@ let bus_spans { dw = w; otlp } =
       ("bus.emit:{channel}", "job:created", producer);
       ("bus.emit:{channel}", "job:queued", producer);
       ("bus.emit:{channel}", "job:claimed", producer);
+      ("bus.emit:{channel}", "job:announce", producer);
     ]
 
 let queue_size { otlp; _ } =

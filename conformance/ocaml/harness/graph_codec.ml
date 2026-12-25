@@ -24,15 +24,15 @@ let text of_ (row : Yojson.Safe.t) key =
         (Printf.sprintf "%s: the stored %s is not text: %s" of_ key
            (Yojson.Safe.to_string other))
 
-(* A row's property that holds JSON, parsed and held to the gateway's
-   component [schema]. *)
-let held of_ key stored schema =
+(* A row's property that holds JSON, parsed and held to [refusals]: what a
+   schema says against it. *)
+let held of_ key stored refusals =
   match Yojson.Safe.from_string stored with
   | exception Yojson.Json_error _ ->
       failwith
         (Printf.sprintf "%s: the stored %s is not JSON: %s" of_ key stored)
   | value -> (
-      match Protocol.against schema value with
+      match refusals value with
       | [] -> value
       | _ ->
           failwith
@@ -60,6 +60,7 @@ type held = {
   source : string option;  (** The resource the annotation links to. *)
   modified : string option;
   generator : Yojson.Safe.t option;
+  instrument : Yojson.Safe.t option;
 }
 
 (* The annotation those parts and its entity tags are. Tags are edges, and
@@ -109,11 +110,12 @@ let annotation_of held tags =
      ]
     @ (if body = [] then [] else [ ("body", `List body) ])
     @ optional "modified" (Option.map (fun m -> `String m) held.modified)
-    @ optional "generator" held.generator)
+    @ optional "generator" held.generator
+    @ optional "instrument" held.instrument)
 
 (* An annotation's row and the names its tag edges go to, read as the
-   annotation. The creator, the selector and the generator are held as
-   JSON. *)
+   annotation. The creator, the selector, the generator and the instrument
+   are held as JSON. *)
 let read_annotation (row : Yojson.Safe.t) tags =
   let id =
     match text "Annotation" row "id" with
@@ -131,8 +133,8 @@ let read_annotation (row : Yojson.Safe.t) tags =
     failwith
       (Printf.sprintf "%s: the stored motivation is not one the spec names: %s"
          of_ motivation);
-  let json key schema =
-    Option.map (fun stored -> held of_ key stored schema) (text of_ row key)
+  let json key refusals =
+    Option.map (fun stored -> held of_ key stored refusals) (text of_ row key)
   in
   checked of_ "Annotation"
     (annotation_of
@@ -140,23 +142,23 @@ let read_annotation (row : Yojson.Safe.t) tags =
          id;
          resource_id = required "resourceId";
          motivation;
-         creator = held of_ "creator" (required "creator") "Agent";
+         creator =
+           held of_ "creator" (required "creator") (Protocol.against "Agent");
          created = required "created";
-         selector = json "selector" "AnnotationSelector";
+         selector = json "selector" (Protocol.against "AnnotationSelector");
          source = text of_ row "source";
          modified = text of_ row "modified";
-         generator = json "generator" "OneOrMoreAgents";
+         generator = json "generator" (Protocol.against "Agent");
+         instrument = json "instrument" Instruments.refusals;
        }
        tags)
 
-(* An agent as the graph holds it: who, and not what a person is called. A
-   person's name is the directory's, joined onto a read and changed there,
-   so the graph holds none. Software is held as the record gives it. *)
+(* An agent as the graph holds it: who it is, and not what it is called. A
+   name is the directory's, joined onto a read and changed there, so the
+   graph holds none. *)
 let who = function
-  | `Assoc members when List.assoc_opt "@type" members = Some (`String "Person")
-    ->
-      `Assoc (List.remove_assoc "name" members)
-  | agent -> agent
+  | `Assoc members -> `Assoc (List.remove_assoc "name" members)
+  | other -> failwith (Yojson.Safe.to_string other ^ " is no agent")
 
 (* The items of an annotation's body: none, one, or a list. *)
 let body_items annotation =
@@ -222,8 +224,11 @@ let intended (annotation : Yojson.Safe.t) =
       generator =
         (match member "generator" annotation with
         | `Null -> None
-        | `List agents -> Some (`List (List.map who agents))
         | agent -> Some (who agent));
+      instrument =
+        (match member "instrument" annotation with
+        | `Null -> None
+        | instrument -> Some instrument);
     }
     tags
 
@@ -288,13 +293,15 @@ let read_resource (row : Yojson.Safe.t) =
              ] );
          ("archived", `Bool archived);
          ("dateCreated", `String date_created);
-         ("wasAttributedTo", held of_ "creator" creator "OneOrMoreAgents");
+         ( "wasAttributedTo",
+           held of_ "creator" creator (Protocol.against "OneOrMoreAgents") );
        ])
 
 (* What the graph is meant to hold of a resource the record holds: its
-   display, with no byte size, and no other representation; a resource with no archived flag is
-   not archived, and one with no entity types has none. A resource the
-   graph could not read back is refused, by the field it lacks. *)
+   display, with no byte size, and no other representation; who it is by,
+   each without a name; a resource with no archived flag is not archived, and
+   one with no entity types has none. A resource the graph could not read
+   back is refused, by the field it lacks. *)
 let intended_resource (resource : Yojson.Safe.t) =
   let id = Option.value (string_at resource "@id") ~default:"" in
   let missing key =
@@ -335,7 +342,10 @@ let intended_resource (resource : Yojson.Safe.t) =
       ( "archived",
         match member "archived" resource with `Null -> `Bool false | a -> a );
       ("dateCreated", required "dateCreated");
-      ("wasAttributedTo", required "wasAttributedTo");
+      ( "wasAttributedTo",
+        match required "wasAttributedTo" with
+        | `List agents -> `List (List.map who agents)
+        | agent -> who agent );
     ]
 
 (* The reader held to definitions/tables/graph/codec_cases.ml: the parts a

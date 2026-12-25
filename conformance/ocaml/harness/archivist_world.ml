@@ -45,6 +45,13 @@ type client = {
 
 let ( // ) = Filename.concat
 
+let string_member name json =
+  match Protocol.at json [ name ] with
+  | Some (`String s) -> s
+  | _ ->
+      failwith
+        (Printf.sprintf "%s holds no %s" (Yojson.Safe.to_string json) name)
+
 (* The document the Archivist now runs on, and what it was started with. *)
 let settings t = t.archivist.launch.document
 let env t = t.archivist.launch.env
@@ -128,17 +135,72 @@ let placed t (tree : Layout.tree) path ?key fill =
     | Anchored_text_dir -> t.dirs.anchored_text_dir)
     (String.split_on_char '/' filled)
 
-let system = "__system__"
+(* A stream of the event log, by what it is of: a resource by its id, the
+   vocabulary, or a principal by their DID. *)
+type stream = Resource of string | Vocabulary | Principal of string
 
-(* A resource's stream directory, or the __system__ stream's. *)
-let stream_dir t resource_id =
-  if resource_id = system then
-    let stream = (layout ()).system_stream in
-    placed t stream.tree stream.path []
-  else
-    let stream = (layout ()).event_stream in
-    placed t stream.tree stream.path ~key:resource_id
-      [ ("{resourceId}", resource_id) ]
+(* The template of a stream's name, and what fills it. *)
+let naming stream =
+  let streams = (layout ()).streams in
+  match stream with
+  | Resource id -> (streams.resource.name, [ ("resourceId", id) ])
+  | Vocabulary -> (streams.vocabulary.name, [])
+  | Principal did -> (streams.principal.name, [ ("principalDid", did) ])
+
+let stream_name stream =
+  let template, fill = naming stream in
+  Protocol.fill_template template fill
+
+(* The stream called [name]. *)
+let stream_named name =
+  let streams = (layout ()).streams in
+  let id_in template =
+    match String.index_opt template '{' with
+    | Some at when String.starts_with ~prefix:(String.sub template 0 at) name ->
+        Some (String.sub name at (String.length name - at))
+    | _ -> None
+  in
+  match (id_in streams.resource.name, id_in streams.principal.name) with
+  | Some id, _ -> Resource id
+  | _, Some did -> Principal did
+  | None, None when name = streams.vocabulary.name -> Vocabulary
+  | None, None -> failwith (name ^ " is no stream's name")
+
+(* The stream definitions/tables/bus/registry.ml says a stored event is in. *)
+let stream_of event =
+  let type_ = string_member "type" event in
+  let recorded =
+    List.find_map
+      (function
+        | Protocol.Registry.Stored_event e when e.event = type_ -> Some e.stream
+        | _ -> None)
+      (Protocol.tables ()).bus_registry.channels
+  in
+  let id (stream : Protocol.Registry.stream) =
+    let member = Option.get stream.named_by in
+    match Protocol.at event (List.tl (String.split_on_char '/' member)) with
+    | Some (`String id) -> id
+    | _ ->
+        failwith
+          (Printf.sprintf "%s holds no %s" (Yojson.Safe.to_string event) member)
+  in
+  match recorded with
+  | Some ({ kind = Resource; _ } as stream) -> Resource (id stream)
+  | Some { kind = Vocabulary; _ } -> Vocabulary
+  | Some ({ kind = Principal; _ } as stream) -> Principal (id stream)
+  | None -> failwith (type_ ^ " is no event the log holds")
+
+(* A stream's directory. *)
+let stream_dir t stream =
+  let streams = (layout ()).streams in
+  match stream with
+  | Resource id ->
+      placed t streams.resource.tree streams.resource.path ~key:id
+        [ ("{resourceId}", id) ]
+  | Vocabulary -> placed t streams.vocabulary.tree streams.vocabulary.path []
+  | Principal did ->
+      placed t streams.principal.tree streams.principal.path ~key:did
+        [ ("{didHash}", sha256 did) ]
 
 (* The name of a stream's event file [number]. *)
 let event_file_name number =
@@ -153,8 +215,8 @@ let first_event_file () = event_file_name (layout ()).event_file.first
 
 (* A stream's files, in order: the layout's, numbered from the first with
    none missing. *)
-let stream_files t resource_id =
-  let dir = stream_dir t resource_id in
+let stream_files t stream =
+  let dir = stream_dir t stream in
   if not (Sys.file_exists dir) then []
   else
     let files = List.sort compare (Array.to_list (Sys.readdir dir)) in
@@ -176,15 +238,15 @@ let read_file path = In_channel.with_open_bin path In_channel.input_all
 
 (* Every line of a stream, as written, none parsed: each file ends with a
    newline, and holds at most the layout's bound. *)
-let stream_lines t resource_id =
-  let dir = stream_dir t resource_id in
+let stream_lines t stream =
+  let dir = stream_dir t stream in
   List.concat_map
     (fun file ->
       let text = read_file (dir // file) in
       if text <> "" && not (String.ends_with ~suffix:"\n" text) then
         failwith
           (Printf.sprintf "%s of %s does not end with a newline" file
-             resource_id);
+             (stream_name stream));
       let lines =
         match List.rev (String.split_on_char '\n' text) with
         | "" :: rest -> List.rev rest
@@ -198,11 +260,11 @@ let stream_lines t resource_id =
               says a file holds at most %d"
              (dir // file) (List.length lines) bound);
       lines)
-    (stream_files t resource_id)
+    (stream_files t stream)
 
 (* A stream's events, oldest first, each line held to the stored event the
-   layout names. *)
-let stored t resource_id =
+   layout names, and each event to being one of that stream's. *)
+let stored t stream =
   List.map
     (fun line ->
       let event = Yojson.Safe.from_string line in
@@ -211,12 +273,18 @@ let stored t resource_id =
       | refusals ->
           failwith
             (Printf.sprintf
-               "the stream of %s holds a line that is no stored event (%s): %s"
-               resource_id
+               "the stream %s holds a line that is no stored event (%s): %s"
+               (stream_name stream)
                (String.concat "; " refusals)
                line));
+      if stream_of event <> stream then
+        failwith
+          (Printf.sprintf "the stream %s holds an event of the stream %s: %s"
+             (stream_name stream)
+             (stream_name (stream_of event))
+             line);
       event)
-    (stream_lines t resource_id)
+    (stream_lines t stream)
 
 (* The JSON file at [path], held to [schema]: None while it is absent. *)
 let document_at path schema what =
@@ -242,10 +310,11 @@ let view_path t resource_id =
 let view t resource_id =
   document_at (view_path t resource_id) (layout ()).view.schema "a view"
 
-(* A projection of what the __system__ stream adds up to, by its file's
-   name, held to the schema the layout names: None while it is absent. *)
+(* A projection of what the vocabulary's stream and the principals' add up
+   to, by its file's name, held to the schema the layout names: None while it
+   is absent. *)
 let projection t name =
-  let projections = (layout ()).system_projections in
+  let projections = (layout ()).projections in
   let file =
     match
       List.find_opt
@@ -460,18 +529,17 @@ let person ?(channels = []) ?(scopes = []) t sub =
     (World.person_did t.world sub)
     ~channels ~scopes
 
-(* The roles a worker holds. *)
-let worker_roles () = [ Protocol.service_role (); Protocol.worker_role () ]
-
-(* A worker: a software agent holding the worker role. *)
-let worker ?(channels = []) ?(scopes = []) t model =
-  let token, did = World.agent t.world ~roles:(worker_roles ()) model in
+(* A worker: a software agent holding the worker role alone, whose token
+   carries the name its issuer gives it, when it is [called]. *)
+let worker ?(channels = []) ?(scopes = []) ?called t model =
+  let token, did = World.worker t.world ?called model in
   client t token did ~channels ~scopes
 
 (* A sidecar: a software agent holding the service role and not the worker
-   role. *)
-let sidecar ?(channels = []) ?(scopes = []) t model =
-  let token, did = World.agent t.world model in
+   role, whose token carries the name its issuer gives it, when it is
+   [called]. *)
+let sidecar ?(channels = []) ?(scopes = []) ?called t model =
+  let token, did = World.agent t.world ?called model in
   client t token did ~channels ~scopes
 
 (* Emit a frame, uncorrelated unless given a correlationId; the gateway must
@@ -577,13 +645,15 @@ let service_token ?(roles = [ Protocol.service_role () ]) t =
 (* A request of the HTTP surface, as a service unless [token] or
    [anonymous] says otherwise; with [route], held to the Archivist's
    API. *)
-let http t ?(anonymous = false) ?token ?route ?json ?body ?(headers = []) meth
-    path =
+let http t ?(anonymous = false) ?token ?route ?json ?body ?(headers = [])
+    ?at_most meth path =
   let token =
     if anonymous then None
     else Some (match token with Some t -> t | None -> service_token t)
   in
-  let reply = Call.call ?token ?json ?body ~headers (origin t) meth path in
+  let reply =
+    Call.call ?token ?json ?body ~headers ?at_most (origin t) meth path
+  in
   Option.iter
     (fun route ->
       List.iter
@@ -595,33 +665,41 @@ let http t ?(anonymous = false) ?token ?route ?json ?body ?(headers = []) meth
 
 let text_parts = List.map (fun (name, value) -> Call.Field (name, value))
 
+(* A file's part. Its filename and media type are never the ones the fields
+   state: the Archivist reads neither. *)
 let file_part name bytes =
   Call.File
     { name; filename = "upload"; media = "application/octet-stream"; bytes }
 
-(* Send [parts] on to [path], an upload's route, as the gateway sends a
-   person's upload on: as [principal], under [key], its Idempotency-Key. The
-   reply. *)
-let forwarded t ~route ~roles ~key principal parts path =
+(* An upload of [parts] as the gateway sends a person's on: as [principal],
+   under [key], its Idempotency-Key. Its headers and its body. *)
+let sent_on ~roles ~key principal parts =
   let kind, body = Call.multipart parts in
-  http t ~route ~body
-    ~headers:
-      ([
-         ("content-type", kind);
-         ("Xynolog-Principal", principal);
-         ("Idempotency-Key", key);
-       ]
-      @
-      if roles = [] then [] else [ ("Xynolog-Roles", String.concat "," roles) ]
-      )
-    "POST" path
+  ( ([
+       ("content-type", kind);
+       ("Xynolog-Principal", principal);
+       ("Idempotency-Key", key);
+     ]
+    @ if roles = [] then [] else [ ("Xynolog-Roles", String.concat "," roles) ]
+    ),
+    body )
 
-(* Upload [content] as [principal]: POST /resources, with [fields] beside its
-   format (text/markdown unless they name one), and [further], the resource's
-   other files, each its fields and its bytes. The key is a new one for each
-   upload, unless a case sends an upload again. *)
-let upload t ?(roles = []) ?(key = Fresh.uuid ()) ?(further = []) principal
-    fields content =
+(* Send [parts] on to [path], an upload's route: the reply. *)
+let forwarded t ~route ~roles ~key principal parts path =
+  let headers, body = sent_on ~roles ~key principal parts in
+  http t ~route ~body ~headers "POST" path
+
+(* Send [parts] on to [path] whole, and go away before the answer. *)
+let left t principal parts path =
+  let headers, body = sent_on ~roles:[] ~key:(Fresh.uuid ()) principal parts in
+  Call.send_and_leave
+    ~headers:(("authorization", "Bearer " ^ service_token t) :: headers)
+    ~body (origin t) "POST" path
+
+(* The parts of an upload of [content]: [fields] beside its format
+   (text/markdown unless they name one), and [further], the resource's other
+   files, each its fields and its bytes. *)
+let upload_parts ~further fields content =
   let fields =
     if List.mem_assoc "format" fields then fields
     else ("format", "text/markdown") :: fields
@@ -637,18 +715,21 @@ let upload t ?(roles = []) ?(key = Fresh.uuid ()) ?(further = []) principal
           Yojson.Safe.to_string (`List (List.map one further)) );
       ]
   in
+  text_parts (fields @ described)
+  @ file_part "file" content
+    :: List.map (fun (_, bytes) -> file_part "representation" bytes) further
+
+(* Upload [content] as [principal]: POST /resources. The key is a new one for
+   each upload, unless a case sends an upload again. *)
+let upload t ?(roles = []) ?(key = Fresh.uuid ()) ?(further = []) principal
+    fields content =
   forwarded t ~route:"/resources" ~roles ~key principal
-    (text_parts (fields @ described)
-    @ file_part "file" content
-      :: List.map (fun (_, bytes) -> file_part "representation" bytes) further)
+    (upload_parts ~further fields content)
     "/resources"
 
-let string_member name json =
-  match Protocol.at json [ name ] with
-  | Some (`String s) -> s
-  | _ ->
-      failwith
-        (Printf.sprintf "%s holds no %s" (Yojson.Safe.to_string json) name)
+(* The same, its caller gone before the answer. *)
+let upload_and_leave t ~further principal fields content =
+  left t principal (upload_parts ~further fields content) "/resources"
 
 (* The id of the resource an upload was answered with; the Archivist must
    have recorded it. *)
@@ -666,26 +747,37 @@ let created t principal fields content =
 
 let resource_path id suffix = "/resources/" ^ Protocol.uri_component id ^ suffix
 
+(* The file goes before the fields, where [upload]'s go after: the parts come
+   in any order. *)
+let addition_parts fields content =
+  file_part "file" content :: text_parts fields
+
 (* Add [content] to the resource [id] as [principal]: POST
    /resources/{id}/representations, with [fields]. *)
 let add t ?(key = Fresh.uuid ()) principal id fields content =
   forwarded t ~route:"/resources/{id}/representations" ~roles:[] ~key principal
-    (text_parts fields @ [ file_part "file" content ])
+    (addition_parts fields content)
+    (resource_path id "/representations")
+
+(* The same, its caller gone before the answer. *)
+let add_and_leave t principal id fields content =
+  left t principal
+    (addition_parts fields content)
     (resource_path id "/representations")
 
 (* A resource's bytes: its display's, or those of the representation
-   [checksum] names. *)
-let content t ?checksum id =
+   [checksum] names, asked for with [headers]. *)
+let content t ?checksum ?headers ?at_most id =
   let query =
     match checksum with
     | None -> ""
     | Some checksum -> "?checksum=" ^ Protocol.uri_component checksum
   in
-  http t ~route:"/resources/{id}/content" "GET"
+  http t ?headers ?at_most ~route:"/resources/{id}/content" "GET"
     (resource_path id ("/content" ^ query))
 
-(* Every stream the log holds, as the Archivist lists them: each id, with
-   the sequence number of its last event. *)
+(* Every stream the log holds, as the Archivist lists them, each with the
+   sequence number of its last event. *)
 let streams t =
   let listed = http t ~route:"/events" "GET" "/events" in
   match (listed.status, listed.json) with
@@ -693,7 +785,8 @@ let streams t =
       List.map
         (fun stream ->
           match Protocol.at stream [ "lastSequence" ] with
-          | Some (`Int last) -> (string_member "resourceId" stream, last)
+          | Some (`Int last) ->
+              (stream_named (string_member "name" stream), last)
           | _ -> failwith (Yojson.Safe.to_string stream ^ " is no listed stream"))
         (match Protocol.at json [ "streams" ] with
         | Some (`List streams) -> streams
@@ -702,6 +795,24 @@ let streams t =
       failwith
         (Printf.sprintf "the streams were not listed: %d %s" listed.status
            listed.text)
+
+(* The ids of the resources the log holds streams of, sorted. A case that
+   made none, and says so by these, says nothing of a principal's stream,
+   which begins as they first write. *)
+let recorded_resources t =
+  List.sort compare
+    (List.filter_map
+       (function Resource id, _ -> Some id | _ -> None)
+       (streams t))
+
+(* A read of a stream by position, at /events/ and its name, with [query]. *)
+let read_stream t stream query =
+  let template, fill = naming stream in
+  let escaped =
+    List.map (fun (hole, id) -> (hole, Protocol.uri_component id)) fill
+  in
+  http t ~route:("/events/" ^ template) "GET"
+    ("/events/" ^ Protocol.fill_template template escaped ^ query)
 
 (* A resource's anchored text, read as the gateway reads it; the Archivist
    must answer it. *)
@@ -864,6 +975,17 @@ let restart ?(change = Fun.id) t =
     Archivist.start { launch with document = change launch.document };
   answering t
 
+(* Do [f] with the Archivist started on the views and the index as they were
+   left, not rebuilt from the log; and start it again with a rebuild, whatever
+   comes of [f]. *)
+let without_a_rebuild t f =
+  let skipping skipped = Edit.set_at [ "skipRebuild" ] (`Bool skipped) in
+  Fun.protect
+    ~finally:(fun () -> restart ~change:(skipping false) t)
+    (fun () ->
+      restart ~change:(skipping true) t;
+      f ())
+
 (* Kill the Archivist without its shutdown, and start another on the same
    trees. *)
 let crash_and_restart t =
@@ -905,13 +1027,7 @@ let create ?(git_sync = true) ?(engines = no_engines) ?(staging = [])
      start. *)
   let world =
     World.create ~command:gateway
-      ~accounts:
-        (( archivist_client,
-           {
-             Issuer.proof = Secret secret;
-             roles = [ Protocol.service_role () ];
-           } )
-        :: accounts)
+      ~accounts:((archivist_client, Issuer.service_account secret) :: accounts)
       ~env:[ ("XYNOLOG_BUS_LOG", Some "1") ]
       In_process
   in

@@ -7,14 +7,31 @@ let v =
       about =
         "a held job's lifecycle is one start, then progress and checkpoints, \
          then one completion that states the job's type and its verb's result; \
-         every message is global and carries the job's identity; after it the \
-         worker claims again";
+         every message is global and carries the job's identity, and what the \
+         start says the worker used is on the start alone; after it the worker \
+         claims again";
       source = "contract/WORKER-CONTRACT.md § The lifecycle";
       planes = None;
       tier = None;
       telemetry = None;
       steps =
         [
+          Let
+            {
+              let_ =
+                [
+                  ( "used",
+                    `List
+                      [
+                        `Assoc
+                          [
+                            ("name", `String "gemma3:27b");
+                            ("provider", `String "ollama");
+                            ("settings", `Assoc [ ("temperature", `Int 0) ]);
+                          ];
+                      ] );
+                ];
+            };
           Let
             {
               let_ =
@@ -47,6 +64,7 @@ let v =
                               ("type", `String "mark");
                               ("userId", `Assoc [ ("$var", `String "client") ]);
                               ("created", `String "2026-01-01T00:00:00.000Z");
+                              ("revision", `Int 2);
                               ("retryCount", `Int 0);
                               ("maxRetries", `Int 3);
                             ] );
@@ -186,7 +204,8 @@ let v =
           Driver
             {
               driver = "start";
-              with_ = None;
+              with_ =
+                Some [ ("instrument", `Assoc [ ("$var", `String "used") ]) ];
               returns = None;
               fails = None;
               as_ = None;
@@ -209,6 +228,7 @@ let v =
                              ("jobId", `String "job-1");
                              ("jobType", `String "mark");
                              ("attempt", `Int 1);
+                             ("instrument", `Assoc [ ("$var", `String "used") ]);
                            ] );
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                      ]);

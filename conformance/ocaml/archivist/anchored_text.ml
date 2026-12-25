@@ -201,29 +201,32 @@ let refused_writes w =
 let service_only w =
   let content = "%PDF-1.4 admitted only as a service\n" in
   let id = scan w "Admitted" "file://scans/admitted.pdf" content in
-  let roleless = A.service_token ~roles:[] w in
   let unauthorized = (messages ()).unauthorized.status in
-  List.iter
-    (fun (what, call) -> status what unauthorized (call ()))
-    [
-      ( "the stamp",
-        fun () ->
-          A.http w ~route:"/anchored-text/stamp" ~token:roleless
-            ~json:(`Assoc [ ("stamp", str stamp) ])
-            "PUT" "/anchored-text/stamp" );
-      ( "a write",
-        fun () ->
-          A.store_anchored_text ~token:roleless w id
-            (A.entry_write (A.sha256 content) (entry_of "refused")) );
-      ( "a read",
-        fun () ->
-          A.stored_anchored_text ~token:roleless w id (Some (A.sha256 content))
-      );
-      ( "the keys",
-        fun () ->
-          A.http w ~route:"/anchored-text/entries" ~token:roleless "GET"
-            "/anchored-text/entries" );
-    ];
+  let refused_to (who, roles) =
+    let token = A.service_token ~roles w in
+    List.iter
+      (fun (what, call) -> status (what ^ who) unauthorized (call ()))
+      [
+        ( "the stamp",
+          fun () ->
+            A.http w ~route:"/anchored-text/stamp" ~token
+              ~json:(`Assoc [ ("stamp", str stamp) ])
+              "PUT" "/anchored-text/stamp" );
+        ( "a write",
+          fun () ->
+            A.store_anchored_text ~token w id
+              (A.entry_write (A.sha256 content) (entry_of "refused")) );
+        ( "a read",
+          fun () -> A.stored_anchored_text ~token w id (Some (A.sha256 content))
+        );
+        ( "the keys",
+          fun () ->
+            A.http w ~route:"/anchored-text/entries" ~token "GET"
+              "/anchored-text/entries" );
+      ]
+  in
+  List.iter refused_to
+    [ (", with no role", []); (", as a worker", Protocol.worker_roles ()) ];
   status "the keys, anonymously" unauthorized
     (A.http w ~route:"/anchored-text/entries" ~anonymous:true "GET"
        "/anchored-text/entries")

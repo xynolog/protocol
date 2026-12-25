@@ -62,7 +62,11 @@ let v =
         [
           ("/health", Author.file_ref Get_health.v);
           ("/events", Author.file_ref List_streams.v);
-          ("/events/{resourceId}", Author.file_ref Get_resource_events.v);
+          ( "/events/resources/{resourceId}",
+            Author.file_ref Get_resource_events.v );
+          ("/events/vocabulary", Author.file_ref Get_vocabulary_events.v);
+          ( "/events/principals/{principalDid}",
+            Author.file_ref Get_principal_events.v );
           ("/resources", Author.file_ref Store_resource.v);
           ("/resources/{id}/content", Author.file_ref Get_resource_content.v);
           ( "/resources/{id}/representations",
@@ -93,10 +97,11 @@ let v =
                          base's trusted issuer — the issuer and audience the \
                          `bearerAuth` scheme of the gateway's API names — \
                          carrying `xynolog-service` in its flat `roles` claim: \
-                         a service account of this knowledge base. People \
-                         never call the Archivist; the gateway does, as \
-                         itself, and so do the stack's own services: the \
-                         Smelter keeps the anchored-text store here.";
+                         the account of one of this knowledge base's own \
+                         services. Neither a person nor a worker calls the \
+                         Archivist; the gateway does, as itself, and so do the \
+                         stack's other services: the Smelter keeps the \
+                         anchored-text store here.";
                     limits = None;
                   } );
             ];
@@ -122,6 +127,8 @@ let v =
                 Author.ref Definitions_schemas.Archivist_health.v );
               ( "ArchivistStream",
                 Author.ref Definitions_schemas.Archivist_stream.v );
+              ( "ArchivistStreamName",
+                Author.ref Definitions_schemas.Archivist_stream_name.v );
               ( "ArchivistStreamsResponse",
                 Author.ref Definitions_schemas.Archivist_streams_response.v );
               ( "CreateResourceResponse",
@@ -139,6 +146,7 @@ let v =
                 Author.ref Definitions_schemas.Representation_fields.v );
               ( "RepresentationUpload",
                 Author.ref Definitions_schemas.Representation_upload.v );
+              ("PrincipalDid", Author.ref Definitions_schemas.Principal_did.v);
               ("ResourceId", Author.ref Definitions_schemas.Resource_id.v);
               ( "ResourceUpload",
                 Author.ref Definitions_schemas.Resource_upload.v );

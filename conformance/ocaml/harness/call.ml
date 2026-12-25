@@ -38,7 +38,9 @@ let parsed_lexically text =
    back corrupted. So the harness's client is cohttp's codecs on a socket of
    its own, as its server is: [exchange] answers the response's head and its
    body, a chunk at a time, as cohttp's reader decodes it. *)
-let exchange ~sw ?(headers = []) ?body meth url =
+
+(* Send a request whole: the connection its answer comes on. *)
+let sent ~sw ?(headers = []) ?body meth url =
   let uri = Uri.of_string url in
   (* An IPv6 host, bare: getaddrinfo takes it so, and a Host header in
      brackets. *)
@@ -85,6 +87,10 @@ let exchange ~sw ?(headers = []) ?body meth url =
       Wire.Request_io.write ~flush:true
         (fun writer -> Option.iter (Wire.Request_io.write_body writer) body)
         request output);
+  socket
+
+let exchange ~sw ?headers ?body meth url =
+  let socket = sent ~sw ?headers ?body meth url in
   let input = Eio.Buf_read.of_flow ~max_size:max_int socket in
   match Wire.Response_io.read input with
   | `Ok response ->
@@ -95,21 +101,27 @@ let exchange ~sw ?(headers = []) ?body meth url =
       failwith
         (Printf.sprintf "%s %s answered what is not HTTP: %s" meth url why)
 
-(* The whole of a body, chunk by chunk. *)
-let body_of next =
+(* The whole of a body, chunk by chunk. One of more than [at_most] bytes
+   fails as it comes, so no more than that is held. *)
+let body_of ?(at_most = max_int) next =
   let text = Buffer.create 4096 in
+  let add chunk =
+    if String.length chunk > at_most - Buffer.length text then
+      failwith (Printf.sprintf "a body came of more than %d bytes" at_most);
+    Buffer.add_string text chunk
+  in
   let rec chunks () =
     match next () with
     | Cohttp.Transfer.Chunk chunk ->
-        Buffer.add_string text chunk;
+        add chunk;
         chunks ()
-    | Final_chunk chunk -> Buffer.add_string text chunk
+    | Final_chunk chunk -> add chunk
     | Done -> ()
   in
   chunks ();
   Buffer.contents text
 
-let call ?token ?json ?body ?(headers = []) origin meth path =
+let call ?token ?json ?body ?(headers = []) ?at_most origin meth path =
   let headers =
     (match token with
       | Some t -> [ ("authorization", "Bearer " ^ t) ]
@@ -124,13 +136,19 @@ let call ?token ?json ?body ?(headers = []) origin meth path =
   in
   Eio.Switch.run @@ fun sw ->
   let response, next = exchange ~sw ~headers ?body meth (origin ^ path) in
-  let text = body_of next in
+  let text = body_of ?at_most next in
   {
     status = Http.Status.to_int (Http.Response.status response);
     headers = Http.Response.headers response;
     text;
     json = parsed text;
   }
+
+(* Send a request whole, and close its connection on whatever answers it. *)
+let send_and_leave ~headers ~body origin meth path =
+  Eio.Switch.run @@ fun sw ->
+  ignore
+    (sent ~sw ~headers ~body meth (origin ^ path) : _ Eio.Net.stream_socket)
 
 (* A call that may find nothing listening: None then. *)
 let reach ?token origin meth path =

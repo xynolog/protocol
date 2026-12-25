@@ -29,7 +29,7 @@ let v =
          .webm is video. `extensionAliases` are other spellings of an \
          extension a file may carry, each with the extension a row states that \
          it is read as. The rules read from this table (which format a clone \
-         takes, the name content is stored under) are held in every SDK by \
+         takes, the file name a title makes) are held in every SDK by \
          definitions/tables/media_types/cases.ml. \
          `application/vnd.apple.drawing` is Xynolog's own name for what Apple \
          calls `com.apple.drawing`, a drawing's Apple Pencil strokes: neither \
@@ -505,8 +505,8 @@ let v =
             media_type = "image/gif";
             extension = ".gif";
             label = "GIF image";
-            render = "none";
-            anchoring = "none";
+            render = "image";
+            anchoring = "spatial";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -516,8 +516,8 @@ let v =
             media_type = "image/webp";
             extension = ".webp";
             label = "WebP image";
-            render = "none";
-            anchoring = "none";
+            render = "image";
+            anchoring = "spatial";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -527,8 +527,8 @@ let v =
             media_type = "image/svg+xml";
             extension = ".svg";
             label = "SVG image";
-            render = "none";
-            anchoring = "none";
+            render = "image";
+            anchoring = "spatial";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -538,8 +538,8 @@ let v =
             media_type = "image/bmp";
             extension = ".bmp";
             label = "BMP image";
-            render = "none";
-            anchoring = "none";
+            render = "image";
+            anchoring = "spatial";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -549,8 +549,8 @@ let v =
             media_type = "image/tiff";
             extension = ".tiff";
             label = "TIFF image";
-            render = "none";
-            anchoring = "none";
+            render = "image";
+            anchoring = "spatial";
             text_source = "none";
             authorable = false;
             uploadable = true;
@@ -560,8 +560,8 @@ let v =
             media_type = "image/x-icon";
             extension = ".ico";
             label = "Icon";
-            render = "none";
-            anchoring = "none";
+            render = "image";
+            anchoring = "spatial";
             text_source = "none";
             authorable = false;
             uploadable = true;

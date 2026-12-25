@@ -12,7 +12,17 @@
    is next asked for. *)
 
 type proof = Secret of string | Key of Mirage_crypto_pk.Rsa.pub
-type account = { proof : proof; roles : string list }
+
+type account = {
+  proof : proof;
+  roles : string list;
+  called : string option;  (** The [name] its token carries, if any. *)
+}
+
+(* The account of one of the stack's own services: it proves itself by
+   [secret], holds the service role, and its token carries no name. *)
+let service_account secret =
+  { proof = Secret secret; roles = [ Protocol.service_role () ]; called = None }
 
 (* How the token endpoint fails a grant it is told to fail: [Unavailable] is
    answered 503, as an issuer not ready yet answers; [Unanswered] has its
@@ -113,18 +123,20 @@ let person t ?(claims = []) sub =
     (List.filter (fun (name, _) -> not (List.mem_assoc name claims)) given
     @ claims)
 
-let service_claims ~roles client =
+let service_claims ~roles ~called client =
   [
     ("sub", `String (subject_of client));
     ("azp", `String client);
     ("roles", `List (List.map (fun r -> `String r) roles));
     (Protocol.kind_claim (), `String (Protocol.agent_kind ()));
   ]
+  @ List.map (fun name -> ("name", `String name)) (Option.to_list called)
 
 (* A service account's token, as the token endpoint issues it: an agent's
-   account, which says so. *)
-let service t ?(roles = [ Protocol.service_role () ]) client =
-  token t (service_claims ~roles client)
+   account, which says so, and what the issuer calls it, when it is
+   [called]. *)
+let service t ?(roles = [ Protocol.service_role () ]) ?called client =
+  token t (service_claims ~roles ~called client)
 
 (* Publish a new key, which signs every token from now on. *)
 let add_key t kid = t.keys <- t.keys @ [ rsa_key kid ]
@@ -295,7 +307,8 @@ let start audience accounts =
                        ( "access_token",
                          `String
                            (token t
-                              (service_claims ~roles:account.roles client)) );
+                              (service_claims ~roles:account.roles
+                                 ~called:account.called client)) );
                        ("token_type", `String "Bearer");
                        ("expires_in", `Int 300);
                      ])

@@ -13,19 +13,21 @@ let v =
             description =
               "The gateway's `POST /resources`, forwarded untouched, with the \
                principal the gateway verified. The Archivist stores the bytes \
-               at `storageUri`, outside git, and records the resource — as a \
-               clone of the token's source when the upload carries \
-               `cloneToken` — attributed to `Xynolog-Principal`. Each \
-               `representation` part is then added to it as `POST \
-               /resources/{id}/representations` adds a file. It answers once \
-               all of them are recorded. An upload whose `Idempotency-Key` the \
-               Archivist holds for the same principal makes no new resource: \
-               with the same fields and bytes of the display it is answered \
-               with the resource that key made, once each further file it \
-               carries that the resource does not hold is added, and with \
-               others it is refused 422. One that arrives while the first is \
-               still being recorded waits for it. The Archivist holds a key as \
-               long as the resource it made.";
+               at `storageUri` and records the resource — as a clone of the \
+               token's source when the upload carries `cloneToken` — \
+               attributed to `Xynolog-Principal`. Each `representation` part \
+               is stored before the resource is recorded, and recorded after \
+               it, by the rules `POST /resources/{id}/representations` adds a \
+               file by. One that is refused, or cannot be stored, refuses the \
+               upload whole. The Archivist answers once every file is \
+               recorded. An upload whose `Idempotency-Key` the Archivist holds \
+               for the same principal makes no new resource: with the same \
+               fields and bytes of the display it is answered with the \
+               resource that key made, once each further file it carries that \
+               the resource does not hold is added, and with others it is \
+               refused 422. One that arrives while the first is still being \
+               recorded waits for it. The Archivist holds a key as long as the \
+               resource it made.";
             tags = None;
             security = [ [ ("serviceAccount", []) ] ];
             parameters =
@@ -40,7 +42,8 @@ let v =
                         Some
                           "The DID of the caller the gateway verified. The \
                            record attributes the resource to it. Believed \
-                           because only a service account can call this route.";
+                           because only one of the knowledge base's own \
+                           services can call this route.";
                       schema = Author.schema ~type_:[ String ] ~min_length:1 ();
                     };
                   Inline
@@ -119,12 +122,13 @@ let v =
                         "`Xynolog-Principal` or `Idempotency-Key` is missing; \
                          the body is not multipart/form-data, or not a \
                          ResourceUpload; the base media type is not supported; \
-                         `entityTypes`, `generator` or `originatedFrom` is not \
-                         what it must be; or `representationFields` is not, \
-                         does not describe each `representation` part, or \
-                         gives one a place no file may be added at. The \
-                         message names what is wrong. Nothing is stored or \
-                         recorded.";
+                         `storageUri` names no place an upload may; \
+                         `entityTypes`, `instrument` or `originatedFrom` is \
+                         not what it must be; or `representationFields` is \
+                         not, does not describe each `representation` part, or \
+                         gives one a bad `instrument` or a place no file may \
+                         be added at. The message names what is wrong. Nothing \
+                         is stored or recorded.";
                       headers = None;
                       content =
                         Some
@@ -146,8 +150,9 @@ let v =
                     {
                       description =
                         "A `representation` part's `storageUri` is where \
-                         another file is, or where another of this upload is \
-                         to be. Nothing is stored or recorded.";
+                         another file is, where a resource holds one that is \
+                         gone, or where another of this upload is to be. \
+                         Nothing is stored or recorded.";
                       headers = None;
                       content =
                         Some
@@ -189,8 +194,11 @@ let v =
                   Inline
                     {
                       description =
-                        "The bytes could not be stored, or the record refused \
-                         the resource; the message says why.";
+                        "A file could not be stored, or the record refused the \
+                         resource or a further file; the message says why. A \
+                         resource recorded without a further file gets it when \
+                         the upload is sent again under its key, unless the \
+                         file's place is taken by then.";
                       headers = None;
                       content =
                         Some

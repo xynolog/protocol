@@ -12,12 +12,7 @@ let v =
                ~type_:[ Object ]
                ~properties:
                  [
-                   ( "memory",
-                     Author.schema
-                       ~description:
-                         "The memory ceiling: a whole number of gigabytes or \
-                          megabytes, `8G` or `512M`."
-                       ~type_:[ String ] ~pattern:"^[1-9][0-9]*[GM]$" () );
+                   ("memory", Author.schema ~ref_:(Author.ref Memory_limit.v) ());
                  ]
                ~required:[ "memory" ]
                ~additional_properties:(Boolean_schema false) () );

@@ -91,8 +91,33 @@ let scan (w : A.t) name storage_uri content =
     ]
     content
 
+(* What a command of the vocabulary's is answered with: whether it changed
+   anything. *)
+let changed whether = `Assoc [ ("changed", `Bool whether) ]
+
 (* A command's payload naming the resource [id] alone. *)
 let on id = `Assoc [ ("resourceId", str id) ]
+
+(* Ids no resource has, `__system__` like any other. *)
+let unused_ids = [ "0123456789abcdef0123456789abcdef"; "__system__" ]
+
+(* The bytes at [uri], as `yield:update` states them of a resource. *)
+let new_content id uri bytes =
+  `Assoc
+    [
+      ("resourceId", str id);
+      ("storageUri", str uri);
+      ("contentChecksum", str (A.sha256 bytes));
+      ("byteSize", `Int (String.length bytes));
+    ]
+
+(* Put [bytes] at [uri], and tell the Archivist, with the place [spelled] so,
+   that they are the resource's new content. *)
+let renewed ?(spelled = Fun.id) w editor id uri bytes =
+  A.write w uri bytes;
+  ignore
+    (A.ask editor "yield:update" (new_content id (spelled uri) bytes)
+      : Yojson.Safe.t)
 
 (* The storage-uri index's entry for [uri], at which the resource [id] is. *)
 let uri_entry uri id = `Assoc [ ("uri", str uri); ("resourceId", str id) ]
@@ -103,6 +128,13 @@ let sequence_of event =
   match Check.at event [ "metadata"; "sequenceNumber" ] with
   | `Int n -> n
   | other -> failwith (Check.shown other ^ " is no sequence number")
+
+(* Wait for the first event of [stream] that [matches] accepts. *)
+let recorded w stream what matches =
+  ignore
+    (Run.eventually what 10.0 (fun () ->
+         List.find_opt matches (A.stored w stream))
+      : Yojson.Safe.t)
 
 (* Events, each by its type and its sequence number. *)
 let numbered_events events =
@@ -117,6 +149,19 @@ let numbered_events events =
 
 let numbered_as pairs =
   `List (List.map (fun (type_, n) -> `List [ str type_; `Int n ]) pairs)
+
+let from_sequence n = Printf.sprintf "?fromSequence=%d" n
+
+(* One answer of a stream's events from the sequence number [first] on: its
+   events, and the sequence number of the stream's last. *)
+let stream_page w stream first =
+  let reply = A.read_stream w stream (from_sequence first) in
+  Check.equal (Call.shown reply.text) (`Int 200) (`Int reply.status);
+  let answer = Option.get reply.json in
+  ( Check.list answer [ "events" ],
+    match Check.at answer [ "lastSequence" ] with
+    | `Int n -> n
+    | other -> failwith (Check.shown other ^ " is no lastSequence") )
 
 (* The first fact on [c]'s stream of [channel], scoped to [id]: the
    message, and its frame. *)
@@ -137,8 +182,41 @@ let persisted_id frame =
   | Persisted id -> id
   | Reply _ | Ephemeral -> failwith "a scoped fact's id is no persisted id"
 
-(* An agent, named by its DID alone. *)
-let named did = `Assoc [ ("@id", str did) ]
+(* An agent as the record holds one: who it is by its DID, what it is, and
+   nothing else. *)
+let agent type_ did = `Assoc [ ("@type", str type_); ("@id", str did) ]
+let person = agent "Person"
+let software = agent "Software"
+
+(* Who the record says is behind a thing that [requester] asked for and
+   [executor] made, each an agent. *)
+let attributed requester executor =
+  [
+    ("creator", requester);
+    ("generator", executor);
+    ( "wasAttributedTo",
+      `List
+        (if requester = executor then [ executor ] else [ requester; executor ])
+    );
+  ]
+
+(* What a sender says they did a thing with: one thing, called [name] and set
+   by [settings]. *)
+let made_with ?(settings = []) name =
+  `List
+    [
+      `Assoc
+        (("name", str name)
+        :: (if settings = [] then [] else [ ("settings", `Assoc settings) ]));
+    ]
+
+(* A command's [payload], whose sender says they send it with [instrument]. *)
+let said_with instrument = function
+  | `Assoc members -> `Assoc (members @ [ ("instrument", instrument) ])
+  | other -> failwith (Check.shown other ^ " is no command's payload")
+
+(* The field of an upload's form that says it was made with [instrument]. *)
+let form_with instrument = ("instrument", Yojson.Safe.to_string instrument)
 
 (* A text annotation's parts, as mark:create-request takes them. *)
 let highlight resource_id exact start =
@@ -212,6 +290,16 @@ let anchored_entry text =
       ("method", str "ocr");
     ]
 
+(* The agent [name] adds the entity type [tag], with a token by which its issuer
+   calls it [called]: the gateway then publishes that as what it is called. Its
+   DID. *)
+let writes_called w ~called name tag =
+  let agent = A.sidecar w ~called name in
+  ignore
+    (A.ask agent "frame:add-entity-type" (`Assoc [ ("tag", str tag) ])
+      : Yojson.Safe.t);
+  agent.did
+
 (* [template], each [{hole}] filled from [fill]. *)
 let filled template fill = Protocol.fill_template template fill
 let messages () = (Protocol.tables ()).archivist_messages
@@ -233,6 +321,60 @@ let refusal_item name =
    [channel] is the operation refused. *)
 let refusal ?(channel = "") name fill =
   filled (refusal_item name).message (("channel", channel) :: fill)
+
+(* Places no caller may name (ARCHIVIST.md § The working tree), each with the
+   refusal of it, which is the first there that applies. The cases' own places
+   come first, so that an Archivist that takes one is found out before it is
+   sent the knowledge base's. *)
+let unnameable () =
+  List.map
+    (fun (name, uri) -> (uri, refusal name [ ("uri", uri) ]))
+    [
+      ("storage-uri-hidden", "file://docs/.hidden/page.md");
+      ("storage-uri-hidden", "file://docs/.page.md");
+      ("storage-uri-hidden", "file://docs/\u{feff}.hidden/page.md");
+      ("storage-uri-scheme", "docs/.hidden/page.md");
+      ("storage-uri-scheme", "../outside.md");
+      ("storage-uri-outside", "file://");
+      ("storage-uri-outside", "file://../outside.md");
+      ("storage-uri-outside", "file://.xynolog/../inside.md");
+      ("storage-uri-hidden", "file://.xynolog/config.yaml");
+      ("storage-uri-hidden", "file://.git/config");
+    ]
+
+(* Whether each place no caller may name has a directory, the file that is
+   there, and the last sequence number of each resource's stream. A URI with no
+   `file://` is looked at as a path from the root. *)
+let places_and_record w =
+  let at (uri, _) =
+    let path =
+      if String.starts_with ~prefix:"file://" uri then A.content_path w uri
+      else w.A.dirs.root // uri
+    in
+    let file = Sys.file_exists path && not (Sys.is_directory path) in
+    ( uri,
+      `List
+        [
+          `Bool (Sys.file_exists (Filename.dirname path));
+          (if file then str (A.read_file path) else `Null);
+        ] )
+  in
+  `Assoc
+    (List.map at (unnameable ())
+    @ List.map
+        (fun (id, last) -> (id, `Int last))
+        (sorted
+           (List.filter_map
+              (function A.Resource id, last -> Some (id, last) | _ -> None)
+              (A.streams w))))
+
+(* [refuses] is given each place no caller may name, and the refusal of it.
+   What is at those places, and every resource's stream, are then as they
+   were. *)
+let holds_unnameable w refuses =
+  let before = places_and_record w in
+  List.iter (fun (uri, refusal) -> refuses uri refusal) (unnameable ());
+  Check.equal "the places and the record" before (places_and_record w)
 
 (* The payload of the failure the refusal [name] is answered with: its
    message, filled, and its code where it carries one. *)
@@ -257,26 +399,8 @@ let unsent name =
       failwith
         ("definitions/tables/archivist/messages.ml states no unsent " ^ name)
 
-let http_row name =
-  match
-    List.find_opt (fun (r : M.http_item) -> r.name = name) (messages ()).http
-  with
-  | Some r -> r
-  | None ->
-      failwith
-        ("definitions/tables/archivist/messages.ml states no route error "
-       ^ name)
-
 (* The status a route answers the error [name] with. *)
-let http_status name = (http_row name).status
-
-(* The body an error [name] is answered with: its error, filled, and its
-   code. *)
-let error_body name fill =
-  let r = http_row name in
-  `Assoc
-    (("error", str (filled r.error fill))
-    :: (match r.code with Some c -> [ ("code", str c) ] | None -> []))
+let http_status name = (Protocol.archivist_error name).status
 
 (* Fail unless [reply] is the error [name] a route answers with, filled: its
    status, and its body. *)
@@ -284,7 +408,9 @@ let holds_http_error what name fill (reply : Call.reply) =
   Check.equal (what ^ ": its status")
     (`Int (http_status name))
     (`Int reply.status);
-  Check.equal (what ^ ": its body") (error_body name fill) (json_of what reply)
+  Check.equal (what ^ ": its body")
+    (Protocol.archivist_error_body name fill)
+    (json_of what reply)
 
 (* The message [name] definitions/tables/archivist/messages.ml says the
    Archivist logs. *)
@@ -347,6 +473,29 @@ let lacks what json path =
     (Printf.sprintf "%s: %s holds %s" what (Check.shown json)
        (String.concat "." path))
     (Protocol.at json path = None)
+
+(* Fail unless [thing] says it was made with [instrument], or with nothing. *)
+let says what instrument thing =
+  match instrument with
+  | Some instrument -> Check.matching what [ ("instrument", instrument) ] thing
+  | None -> lacks what thing [ "instrument" ]
+
+(* What the resource [id], and each of its representations, says it was made
+   with. *)
+let made_with_each w id what resource representations =
+  let held = Check.at (view w id) [ "resource" ] in
+  says (what ^ ": the resource") resource held;
+  let shown = Check.list held [ "representations" ] in
+  Check.equal
+    (what ^ ": its representations")
+    (`Int (List.length representations))
+    (`Int (List.length shown));
+  List.iteri
+    (fun at (instrument, representation) ->
+      says
+        (Printf.sprintf "%s: its representation %d" what at)
+        instrument representation)
+    (List.combine representations shown)
 
 (* The one value definitions/schemas/components/schemas/annotation.ml allows
    its [member]. *)

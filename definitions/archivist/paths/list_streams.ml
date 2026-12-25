@@ -9,11 +9,11 @@ let v =
             operation_id = "listStreams";
             summary = "Every stream of the event log, and where each stands";
             description =
-              "Every stream the event log holds, each resource's and \
-               `__system__`, with the sequence number of its last event. A \
-               service that follows the record reads it as it starts and each \
-               time its stream opens again, and reads on only the streams that \
-               moved.";
+              "Every stream the event log holds, of whatever kind, by its \
+               name, with the sequence number of its last event. One with no \
+               event is not listed. A service that follows the record reads it \
+               as it starts and each time its stream opens again, and reads on \
+               only the streams that moved.";
             tags = None;
             security = [ [ ("serviceAccount", []) ] ];
             parameters = None;

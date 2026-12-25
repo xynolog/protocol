@@ -6,10 +6,12 @@ gateway, and at the health port. It checks what they do against the job
 protocol as [contract/JOBS.md](../../../contract/JOBS.md) states it, and
 against the schemas `specs/` gives every channel.
 
-One case goes around that: [`clocks.ml`](clocks.ml) puts a record the
-dispatcher cannot read in the queue's bucket itself, where
+A few cases go around that: they put a record in the queue's bucket
+themselves, where
 [`definitions/tables/jobs/storage.ml`](../../../definitions/tables/jobs/storage.ml)
-has the queue keep them, since no frame leaves one there.
+has the queue keep them, since no frame leaves such a one there. It is a record
+the dispatcher cannot read ([`clocks.ml`](clocks.ml)), a job of the same moment
+as another, or one larger than a message may be ([`status.ml`](status.ml)).
 
 The suite imports nothing from a dispatcher. What names one is `dispatcher`
 in the run's [implementations file](../../README.md#implementation-manifest).
@@ -36,7 +38,11 @@ Each file runs its cases in a world of its own
   act within a second. The harness refuses to start it with an environment
   variable that
   [`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
-  does not list for it and the document does not name.
+  does not list for it and the document does not name;
+- in four worlds, a proxy between the dispatcher and the gateway
+  ([harness/client_proxy.ml](../harness/client_proxy.ml)), which refuses its
+  announcements in the gateway's own words, keeps them waiting, or keeps it
+  from the gateway altogether, for as long as a case says.
 
 Cases play people, workers and sidecars. They emit through the gateway and
 read the replies off their own streams. The operations they ask are those
@@ -60,17 +66,21 @@ job type's retry budget from
 
 ## What it checks
 
-- **A job's life** ([`lifecycle.ml`](lifecycle.ml)): admitted, announced,
-  claimed and recorded, completed, and read back, end to end.
+- **A job's life** ([`lifecycle.ml`](lifecycle.ml)): admitted, workers woken
+  for it, claimed and recorded, completed, and read back, end to end.
 - **Admission** ([`create.ml`](create.ml)): what the gateway refuses at its
   door because it is not a job description (a parameter a job does not
   take, a value a job needs left out or empty), every check `job:create`
   makes and its refusal, the resource a job is recorded under, the two
   reads, and a refusal that carries `peer-unavailable` when the Archivist is
   gone.
-- **Announcements** ([`announce.ml`](announce.ml)): a pending job is
-  announced with its description less its input, and with nothing the
-  dispatcher added to it.
+- **Announcements** ([`announce.ml`](announce.ml)): each change of a job is
+  announced to everyone as the job's status is answered, with the revision
+  that counts its writes; what is not announced; and one the gateway refuses,
+  sent again.
+- **Wake-ups** ([`queued.ml`](queued.ml)): workers are woken for a pending job
+  with its description less its input, and with nothing the dispatcher added
+  to it.
 - **Claims** ([`claim.ml`](claim.ml)): only a worker may claim; a claim
   takes a job that matches one of its filters, each a partial job
   description, and is atomic under simultaneous claims; the record a claim
@@ -80,14 +90,18 @@ job type's retry budget from
   ([`cancel.ml`](cancel.ml)) and **status** ([`status.ml`](status.ml)): each
   transition, its merge rules, and no effect on a job not in the state it
   needs; a cancellation's record of who asked, and its `job:conclude`; and
-  the open jobs listed, a page at a time.
-- **The clocks** ([`clocks.ml`](clocks.ml)): the re-announce tick, the
-  dead-worker sweep, the error it records and the `job:conclude` it
-  announces, retention, of a finished job and of a record the dispatcher
-  cannot read, and the progress throttle.
-- **Restarts and the broker** ([`restart.ml`](restart.ml)): the queue
-  outlives its dispatcher, and the dispatcher rides out its broker
-  restarting, but not a change of credentials.
+  every job the queue has listed, a page at a time, each page as large as a
+  message may be.
+- **The clocks** ([`clocks.ml`](clocks.ml)): the wake-up tick, the
+  dead-worker sweep, the error it records, its `job:conclude` and its
+  announcement, how often progress is written, and retention: a finished job,
+  and a record the dispatcher cannot read, let go of and said to be, last of
+  all that is said of it, and no longer listed or known from the end of its
+  window.
+- **Restarts, the broker and the gateway** ([`restart.ml`](restart.ml)): the
+  queue outlives its dispatcher, the next one announces how each job stands,
+  and the dispatcher rides out its broker restarting, but not a change of
+  credentials, and its gateway going away.
 - **Boot** ([`boot.ml`](boot.ml)): every refusal to start, in the table's
   words and its line, the health answer, given to `GET /health` alone and
   `404` with no body to anything else, and a clean stop.

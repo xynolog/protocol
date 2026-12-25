@@ -16,7 +16,7 @@ how each of the SDK's drivers is started.
 | Layer | Holds an SDK to | Cases |
 |---|---|---|
 | wire | the transport: the stream, emits, requests, content, the gateway's own operations | [definitions/corpus/sdk/wire/](../../definitions/corpus/sdk/wire/) |
-| live | the client's live queries and their cache: what an observer is given, and what each observation costs on the wire ([CACHE-SEMANTICS](../../contract/CACHE-SEMANTICS.md)) | [definitions/corpus/sdk/live/](../../definitions/corpus/sdk/live/) |
+| live | the client's live queries and their cache: what an observer is given, and what each observation costs on the wire ([CACHE-SEMANTICS](../../contract/CACHE-SEMANTICS.md)); the jobs it follows; and what adding to the vocabulary gives its caller ([FRAME](../../contract/flows/FRAME.md)) | [definitions/corpus/sdk/live/](../../definitions/corpus/sdk/live/) |
 
 The suite runs on the OCaml harness: [ocaml/sdk](../ocaml/sdk/sdk_suite.ml)
 puts every SDK through both layers.
@@ -87,7 +87,8 @@ the client:
   keep the gateway's answer from the client, and pass a stream on a byte at
   a time;
 - a **participant**: a software agent the suite plays in place of the
-  services, which listens for requests and emits what a case tells it to.
+  services and of a worker, which listens for requests and emits what a case
+  tells it to.
 
 The proxy answers in the gateway's place in one directive only, `refuse`, and
 the suite holds what it is told to say to the response the spec declares
@@ -146,7 +147,7 @@ before it. Frames and failures are sequences: every one, in order.
 | `emit` | `channel`, `payload`, and `scope`, `correlationId`, `continuing`, `child` when given | `{"subscribers": n}`, or `{}` when the gateway gave no count |
 | `request` | `operation` (a request channel of the registry), `payload`, `timeoutMs` | `{"response": ...}`, or `{}` when the reply carries none |
 | `abandon` | `request`: the `id` of a `request` or an `upload` not yet settled, which its caller now abandons | `null`; that operation then settles as `abandoned` |
-| `put` | `name`, `format`, `storageUri`, `bytes` (base64), given as a source that states its length, and any of `language`, `entityTypes`, `sourceResourceId`, `sourceAnnotationId`, `generationPrompt`, `originatedFrom`, `jobId`, `isDraft`, `representations`: the resource's further files, each its `format`, `rel`, `storageUri` and `bytes`, and `language` when it has one | `{"resourceId": "..."}` |
+| `put` | `name`, `format`, `storageUri`, `bytes` (base64), given as a source that states its length, and any of `language`, `entityTypes`, `sourceResourceId`, `sourceAnnotationId`, `generationPrompt`, `originatedFrom`, `instrument`, `jobId`, `isDraft`, `representations`: the resource's further files, each its `format`, `rel`, `storageUri` and `bytes`, and `language` and `instrument` when it has one | `{"resourceId": "..."}` |
 | `upload` | as `put`: the same upload, reporting its progress as it is sent, and one its caller can abandon | `{"resourceId": "..."}` |
 | `upload-unsized` | as `upload`, its `bytes` given as a source the driver opens afresh each time the SDK asks, which states no length | `{"resourceId": "..."}` |
 | `upload-held` | as `upload`, and `file`: a name for a file the driver writes its `bytes` to and keeps, given as a held source, the handle to that file its SDK takes (`ByteSource`) | `{"resourceId": "..."}` |
@@ -184,6 +185,9 @@ closed client for something. Its operations:
 | `fresh` | `query`: a one-shot read | `{"value": ...}` |
 | `invalidate` | `query`: the caller says the key is out of date | `null` |
 | `delete` | `resource`, `annotation`: the client deletes the annotation | `null` |
+| `addEntityType` | `type`: the client adds the entity type | `{"value": ...}`: whether it was new |
+| `addEntityTypes` | `types`: the client adds the entity types | `{"value": ...}`: those that were new |
+| `addTagSchema` | `schema`: the client adds the tag schema | `{"value": ...}`: whether the vocabulary changed |
 | `markDelegate` | `observer`, `resource`, `params` (what a `mark` job is created with, its motivation among them): the client creates the job and the observer follows it to its end | `null` |
 | `yieldDelegate` | `observer`, `params` (what a `yield` job is created with, its context among them), `stallDeadlineMs`: the client creates the job and the observer follows it, giving up on it after that long with nothing heard | `null` |
 | `sync` | | `null`, after everything the client reported before it |

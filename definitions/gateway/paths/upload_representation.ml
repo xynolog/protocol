@@ -106,11 +106,11 @@ let v =
                     "The upload is not multipart/form-data, or not a \
                      RepresentationUpload (a field it requires is missing, or \
                      one is not what it must be, `rel` `display` among them); \
-                     the format's base media type is not a SupportedMediaType; \
-                     `storageUri` names no place a file may be added at; or \
-                     the upload carries no `Idempotency-Key`, or one that is \
-                     not 1 to 255 characters. The message names what is wrong."
-                );
+                     `instrument` is not what it must be; the format's base \
+                     media type is not a SupportedMediaType; `storageUri` \
+                     names no place a file may be added at; or the upload \
+                     carries no `Idempotency-Key`, or one that is not 1 to 255 \
+                     characters. The message names what is wrong." );
                 ("401", Ref (Author.file_ref Unauthorized.v));
                 ( "404",
                   refuses
@@ -120,8 +120,9 @@ let v =
                 ( "409",
                   refuses
                     "Another file is at `storageUri`, of this resource, of \
-                     another or of none. An addition replaces no file. Nothing \
-                     is stored or recorded. Final." );
+                     another or of none, or a resource holds one there that is \
+                     gone. An addition replaces no file. Nothing is stored or \
+                     recorded. Final." );
                 ("429", Ref (Author.file_ref Too_many_requests.v));
                 ( "500",
                   refuses

@@ -7,8 +7,10 @@ has not been submitted.
 
 ## Purpose
 
-A Xynolog URI names a knowledge base, a resource in it, or an annotation
-on that resource. A link names what it links to, and never acts.
+A Xynolog URI names a knowledge base, or something in one: a resource,
+an annotation on a resource, the vocabulary, or a person or an agent as
+the knowledge base records them. A link names what it links to, and never
+acts.
 
 Two researchers have copies of the same knowledge base. One pastes a
 reference to an annotation into a message. The other follows it on a
@@ -19,12 +21,18 @@ copy. They need agree only on the identity and the meaning of the link.
 xyno:did:web:example.org:research
 xyno:did:web:example.org:research/resources/r1
 xyno:did:web:example.org:research/resources/r1/annotations/a1
+xyno:did:web:example.org:research/vocabulary
+xyno:did:web:example.org:research/principals/did:web:example.org:research:users:ada
 ```
 
-All three names contain the complete knowledge-base DID,
+All five names contain the complete knowledge-base DID,
 `did:web:example.org:research`. The first literal slash, if present,
-ends the DID. Each subsequent pair of path segments selects a named
-object within its parent. A link identifies no particular revision.
+ends the DID. What follows it selects a named object in the knowledge
+base. A link identifies no particular revision.
+
+A *principal* is a person or an agent. The last link names what the
+knowledge base records of one. Who they are is their own DID, which the
+link contains whole.
 
 ## Why a scheme
 
@@ -55,16 +63,23 @@ ABNF with [RFC 7405](https://www.rfc-editor.org/rfc/rfc7405) string
 literals. ALPHA and DIGIT are the RFC 5234 core rules.
 
 ```abnf
-xyno-uri       = %i"xyno:" kb-identity [ resource-path ]
-kb-identity    = %s"did:web:" did-part *( ":" did-part )
-did-part       = 1*( ALPHA / DIGIT / "." / "-" / "_" / pct-encoded )
-pct-encoded    = "%" upper-hex upper-hex
-upper-hex      = DIGIT / %x41-46
-resource-path  = %s"/resources/" resource-id [ annotation-path ]
+xyno-uri        = %i"xyno:" kb-identity [ object-path ]
+kb-identity     = %s"did:web:" did-part *( ":" did-part )
+did-part        = 1*( ALPHA / DIGIT / "." / "-" / "_" / pct-encoded )
+pct-encoded     = "%" upper-hex upper-hex
+upper-hex       = DIGIT / %x41-46
+object-path     = resource-path / vocabulary-path / principal-path
+resource-path   = %s"/resources/" resource-id [ annotation-path ]
 annotation-path = %s"/annotations/" annotation-id
-resource-id    = object-id
-annotation-id  = object-id
-object-id      = 1*128( ALPHA / DIGIT / "-" / "_" )
+resource-id     = object-id
+annotation-id   = object-id
+object-id       = 1*128( ALPHA / DIGIT / "-" / "_" )
+vocabulary-path = %s"/vocabulary"
+principal-path  = %s"/principals/" principal-did
+principal-did   = kb-identity ":" principal-kind ":" subject
+principal-kind  = %s"users" / %s"agents"
+subject         = 1*( ALPHA / DIGIT / "-" / "_" / "." / "!" / "~" / "*"
+                    / "'" / "(" / ")" / pct-encoded )
 ```
 
 A reader MUST match the whole input and apply the additional rules below.
@@ -77,10 +92,13 @@ A reader MUST match the whole input and apply the additional rules below.
   the [canonical spelling rules](#canonical-percent-encoding) below.
   Matching the grammar establishes neither a valid DNS registration nor
   control of a DID.
-* The [resource ID](../definitions/schemas/components/schemas/resource_id.ml)
-  `__system__` is reserved for knowledge-base events and MUST NOT name a
-  resource. [Annotation IDs](../definitions/schemas/components/schemas/annotation_id.ml)
-  have the same alphabet and length limit.
+* [Resource IDs](../definitions/schemas/components/schemas/resource_id.ml)
+  and [annotation IDs](../definitions/schemas/components/schemas/annotation_id.ml)
+  have one alphabet and one length limit, and none is reserved.
+* A [principal's DID](../definitions/schemas/components/schemas/principal_did.ml)
+  is the one the gateway [gives them](../definitions/tables/principals/cases.ml).
+  The knowledge base in it need not be the one the link names: a record
+  keeps the DID of whoever acted, and a knowledge base can change its domain.
 * The scheme uses the rootless path form of [RFC 3986 §3](https://www.rfc-editor.org/rfc/rfc3986#section-3).
   There is no URI authority. No leading slash, trailing slash, query or
   fragment belongs to a Xynolog link. Readers MUST reject extra input,
@@ -90,26 +108,32 @@ A reader MUST match the whole input and apply the additional rules below.
 
 Writers MUST emit lowercase `xyno:`, followed by the exact knowledge-base
 DID and the applicable suffix. Readers MUST accept ASCII case variations
-of the outer scheme only. Compare the DID and both IDs case-sensitively.
-An absent ID differs from any present ID.
+of the outer scheme only. Compare everything after it case-sensitively,
+as it is spelled. An absent ID differs from any present ID.
 
 ### Canonical percent encoding
 
 The wire form is ASCII. Apply these rules when assigning a knowledge-base
-identity, writing a link and reading a link. Writers and readers MUST
-reject a noncanonical DID rather than silently changing its identity.
+identity or a principal's, writing a link and reading a link. Writers and
+readers MUST reject a noncanonical DID rather than silently changing its
+identity.
 
-1. Only DID parts can contain escapes. Each escape MUST use two uppercase
+1. Only DIDs can contain escapes. Each escape MUST use two uppercase
    hexadecimal digits. For example, the port separator in
    `did:web:localhost%3A4000` stays `%3A`.
 2. Escapes for [RFC 3986 unreserved characters](https://www.rfc-editor.org/rfc/rfc3986#section-2.3)
    are forbidden. Write letters, digits, `-`, `.` and `_` literally.
    [DID syntax](https://www.w3.org/TR/did-core/#did-syntax) excludes
-   literal `~`, so this profile admits neither `~` nor `%7E`.
-3. Split only on literal delimiters. Copy valid escapes verbatim. Never
+   literal `~`, so a DID part admits neither `~` nor `%7E`.
+3. A subject is written as ECMAScript's
+   [encodeURIComponent](https://tc39.es/ecma262/#sec-encodeuricomponent-uricomponent)
+   writes it. It holds `!`, `~`, `*`, `'`, `(` and `)` literally as well,
+   which DID syntax excludes, and an escape of any of them is forbidden.
+4. Split only on literal delimiters. Copy valid escapes verbatim. Never
    decode an escape into a separator, recursively unescape a value or
    re-encode the percent sign. For example, `%3A` is data within one
-   part, while a literal colon separates two parts.
+   part, while a literal colon separates two parts. Nothing is escaped
+   again because a DID is inside a link: a principal's is copied whole.
 
 These restrictions keep valid links unchanged under [percent-encoding
 normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2.2).
@@ -121,8 +145,10 @@ across such libraries.
 
 ## Processing and transport
 
-Parsing yields a knowledge-base DID and, optionally, a resource ID and an
-annotation ID. Parsing requires no network access. The scheme defines no
+Parsing yields a knowledge-base DID and what the link names: the knowledge
+base itself, a resource, an annotation on a resource, the vocabulary or a
+principal, with the IDs that say which one. Parsing requires no network
+access. The scheme defines no
 command, default retrieval operation, media type or required resolver.
 
 The [architectural principle](../contract/README.md#separate-identity-interaction-representation-and-application-behavior)
@@ -150,7 +176,8 @@ A reader MUST NOT derive a gateway endpoint by replacing `xyno:` with
 and the endpoint of a running instance are separate from the link.
 The collection route `/resources/r1/annotations` in the
 [HTTP binding](../contract/TRANSPORT-HTTP.md) has no corresponding
-collection identifier in this scheme.
+collection identifier in this scheme. Neither have a knowledge base's
+principals together, nor one word of its vocabulary.
 
 ## Examples and interoperability
 
@@ -164,12 +191,17 @@ xyno:did:web:example.org:kb/resources/r1
 xyno:did:web:example.org:kb/resources/r1/annotations/a1
 XYNO:did:web:Example.ORG:KB/resources/R_1/annotations/a-2
 xyno:did:web:localhost%3A4000:demo
+xyno:did:web:example.org:kb/vocabulary
+xyno:did:web:example.org:kb/principals/did:web:example.org:kb:users:ada%40example.org
+xyno:did:web:example.org:kb/principals/did:web:example.org:kb:agents:xynolog-worker
 ```
 
 The third link names the knowledge base whose DID ends in
 `:kb:resources:r1`. The fourth names resource `r1` in the knowledge base
 whose DID ends in `:kb`. The uppercase scheme in the sixth
-example is accepted on input and written back as `xyno:`.
+example is accepted on input and written back as `xyno:`. The ninth names
+a person whose subject is an email address, its `@` escaped as it is in
+their DID.
 
 | Rejected input | Reason |
 | --- | --- |
@@ -181,10 +213,13 @@ example is accepted on input and written back as `xyno:`.
 | `xyno:did:web:example.org:%72esearch` | Escaped unreserved letter |
 | `xyno:did:web:example.org:%7E` | Escaped tilde |
 | `xyno:did:web:example.org:%zz` | Malformed escape |
-| `xyno:did:web:example.org/resources/__system__` | Reserved resource ID |
 | `xyno:did:web:example.org/resources/r%31` | Escape in an object ID |
 | `xyno:did:web:example.org/resources/r1/annotations` | Missing annotation ID |
 | `xyno:did:web:example.org/annotations/a1` | Missing resource |
+| `xyno:did:web:example.org/vocabulary/Person` | Something after the vocabulary |
+| `xyno:did:web:example.org/principals/ada` | A name in place of a DID |
+| `xyno:did:web:example.org/principals/did:web:example.org` | A knowledge base's DID in place of a principal's |
+| `xyno:did:web:example.org/principals/did:web:example.org:users:a%7Eb` | Escape of a character a subject holds literally |
 | `xyno:did:web:example.org?edit` | Query |
 | `xyno:did:web:example.org#r1` | Fragment |
 
@@ -203,7 +238,9 @@ instance reports the expected knowledge-base identity before using it.
 That comparison alone cannot establish the trustworthiness of the instance.
 
 Links disclose the knowledge-base name and may reveal relationships
-between resources and annotations. Avoid secrets in identifiers and
+between resources and annotations. A principal's discloses that they take
+part in the knowledge base, and their subject may be an email address or
+an account's name. Avoid secrets in identifiers and
 avoid sending complete links to third-party resolvers, logs or analytics
 without considering that disclosure. Domain ownership can change over
 time. A stable spelling alone cannot prove continuity of control.
@@ -221,10 +258,11 @@ Scheme name: xyno
 Status: Provisional
 
 Applications/protocols that use this scheme name:
-  The Xynolog Protocol defines references to knowledge bases,
-  resources and annotations. The xyno scheme lets applications
-  exchange these references through generic URI dispatch across
-  independently administered domains. The identifier embeds the
+  The Xynolog Protocol defines references to knowledge bases, and
+  to the resources, annotations, vocabulary, people and agents
+  they record. The xyno scheme lets applications exchange these
+  references through generic URI dispatch across independently
+  administered domains. The identifier embeds the
   knowledge base's did:web identity. It specifies no deployment,
   transport, representation or command.
 

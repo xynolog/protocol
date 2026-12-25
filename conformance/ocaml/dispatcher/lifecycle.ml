@@ -1,5 +1,5 @@
-(* A job's life, end to end (JOBS.md § The job record, § Channels):
-   admitted, announced, claimed and recorded, completed, and read back. *)
+(* A job's life, end to end (JOBS.md § The job record, § Channels): admitted,
+   workers woken for it, claimed and recorded, completed, and read back. *)
 
 open Xynolog_conformance
 open Support
@@ -14,8 +14,8 @@ let end_to_end w =
   Check.equal "the job id's refusals as a JobId" (`List [])
     (`List
        (List.map (fun r -> `String r) (Protocol.against "JobId" (str job_id))));
-  let announcement = D.announced w job_id in
-  Check.matching "the announcement"
+  let wake_up = D.woken w job_id in
+  Check.matching "the wake-up"
     [
       ("jobId", str job_id);
       ("jobType", str "mark");
@@ -23,13 +23,14 @@ let end_to_end w =
       ("userId", str creator.did);
       ("params", `Assoc params);
     ]
-    announcement.payload;
+    wake_up.payload;
   let job = D.claimed worker [ D.marks "highlighting" ] in
   Check.matching "the job's metadata"
     [
       ("id", str job_id);
       ("type", str "mark");
       ("userId", str creator.did);
+      ("revision", `Int 2);
       ("retryCount", `Int 0);
       ("maxRetries", max_retries "mark");
     ]
@@ -56,7 +57,8 @@ let end_to_end w =
   let status = D.until_status creator job_id "the job to complete" "complete" in
   Check.matching "the status"
     [
-      ("metadata", Check.at job [ "metadata" ]);
+      ( "metadata",
+        Edit.set_at [ "revision" ] (`Int 3) (Check.at job [ "metadata" ]) );
       ("params", Check.at job [ "params" ]);
       ("startedAt", Check.at job [ "startedAt" ]);
       ("result", result);
@@ -68,7 +70,7 @@ let tests implementations =
   with_dispatcher implementations "a job from admission to completion"
     [
       case
-        "is admitted, announced, claimed, recorded as assigned, completed and \
-         read back"
+        "is admitted, has workers woken for it, is claimed, recorded as \
+         assigned, completed and read back, each write counted"
         end_to_end;
     ]

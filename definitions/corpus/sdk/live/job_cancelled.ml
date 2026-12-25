@@ -5,9 +5,9 @@ let v =
   Author.case Places.Live "job-cancelled"
     {
       about =
-        "a job somebody cancels: the dispatcher announces the cancellation \
-         with job:conclude, and its follower ends on it, under the code every \
-         SDK reports it by, without asking for the job's status";
+        "a job somebody cancels: the dispatcher says so with job:conclude, and \
+         its follower ends on it, under the code every SDK reports it by, \
+         without asking for the job's status";
       source =
         "contract/JOBS.md § Following a job, § job:conclude; \
          definitions/tables/client/timing.ml jobSilenceMs; \

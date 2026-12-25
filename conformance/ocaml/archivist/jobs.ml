@@ -10,12 +10,6 @@ open Case
 let text = "A worker reads this and marks it up.\n"
 let whole ?extra = whole ?extra text
 
-(* Wait for the first event of [id]'s stream that [matches] accepts. *)
-let recorded w id what matches =
-  ignore
-    (Run.eventually what 10.0 (fun () -> List.find_opt matches (A.stored w id))
-      : Yojson.Safe.t)
-
 let completed_as verb event =
   of_type "job:completed" event
   && Check.at event [ "payload"; "jobType" ] = str verb
@@ -41,12 +35,13 @@ let assigned ?(job_type = "mark") w (worker : A.client) (requester : A.client) =
          ("holder", str worker.did);
          ("requester", str requester.did);
        ]);
-  recorded w id "the assignment to be recorded" (of_type "job:assigned");
+  recorded w (Resource id) "the assignment to be recorded"
+    (of_type "job:assigned");
   (id, job_id)
 
 (* An upload as [worker], holding its roles, as the gateway sends one on. *)
 let upload w (worker : A.client) fields content =
-  A.upload w ~roles:(A.worker_roles ()) worker.did fields content
+  A.upload w ~roles:(Protocol.worker_roles ()) worker.did fields content
 
 let job_frame id job_id job_type members =
   `Assoc
@@ -57,13 +52,10 @@ let job_frame id job_id job_type members =
 
 (* Who a worker's write on a job for [requester] is attributed to. *)
 let attributed (requester : A.client) (worker : A.client) =
-  [
-    ("creator", `Assoc [ ("@type", str "Person"); ("@id", str requester.did) ]);
-    ("generator", `Assoc [ ("@type", str "Software"); ("@id", str worker.did) ]);
-    ("wasAttributedTo", `List [ named requester.did; named worker.did ]);
-  ]
+  attributed (person requester.did) (software worker.did)
 
-let marks_added w id = List.filter (of_type "mark:added") (A.stored w id)
+let marks_added w id =
+  List.filter (of_type "mark:added") (A.stored w (Resource id))
 
 let lifecycle w =
   let worker = A.worker w "lifecycle" in
@@ -73,7 +65,7 @@ let lifecycle w =
   (* Each is recorded before the next is sent: the channels are not ordered
      against each other. *)
   A.emit worker "job:start" (job_frame id job_id "mark" []);
-  recorded w id "the start" (of_type "job:started");
+  recorded w (Resource id) "the start" (of_type "job:started");
   A.emit worker "job:fail"
     (job_frame id job_id "mark"
        [
@@ -82,14 +74,14 @@ let lifecycle w =
          ("failureClass", str "transient");
          ("willRetry", `Bool true);
        ]);
-  recorded w id "the failure" (of_type "job:failed");
+  recorded w (Resource id) "the failure" (of_type "job:failed");
   let result =
     `Assoc [ ("found", `Int 2); ("persisted", `Int 1); ("errors", `Int 1) ]
   in
   A.emit worker "job:complete"
     (job_frame id job_id "mark" [ ("attempt", `Int 2); ("result", result) ]);
-  recorded w id "the completion" (of_type "job:completed");
-  let events = List.tl (A.stored w id) in
+  recorded w (Resource id) "the completion" (of_type "job:completed");
+  let events = List.tl (A.stored w (Resource id)) in
   Check.equal "the events"
     (numbered_as
        [
@@ -185,8 +177,8 @@ let conclusions w =
     (job_frame id swept "yield"
        ([ ("outcome", str "failed"); ("requester", str requester.did) ]
        @ failure));
-  recorded w id "the sweep's failure" (of_type "job:failed");
-  let events = List.tl (A.stored w id) in
+  recorded w (Resource id) "the sweep's failure" (of_type "job:failed");
+  let events = List.tl (A.stored w (Resource id)) in
   Check.equal "the events"
     (numbered_as
        [
@@ -243,7 +235,7 @@ let completions w id =
   `List
     (List.map
        (fun e -> Check.at e [ "payload" ])
-       (List.filter (of_type "job:completed") (A.stored w id)))
+       (List.filter (of_type "job:completed") (A.stored w (Resource id))))
 
 (* Frames of one channel are recorded in the order they arrive, so once the
    job's own completion is stored, the one sent before it has been handled. *)
@@ -252,11 +244,11 @@ let other_verb (verb, own, other_verb, others) w =
   let requester = A.person w "requester" in
   let id, job_id = assigned ~job_type:verb w worker requester in
   A.emit worker "job:start" (job_frame id job_id verb []);
-  recorded w id "the start" (of_type "job:started");
+  recorded w (Resource id) "the start" (of_type "job:started");
   A.emit worker "job:complete"
     (job_frame id job_id other_verb [ ("result", others) ]);
   A.emit worker "job:complete" (job_frame id job_id verb [ ("result", own) ]);
-  recorded w id "the job's own completion" (completed_as verb);
+  recorded w (Resource id) "the job's own completion" (completed_as verb);
   Check.equal "the completions"
     (`List [ completion job_id verb own ])
     (completions w id);
@@ -287,18 +279,18 @@ let unassigned_start w =
   in
   let job_id = Fresh.job_id () in
   A.emit worker "job:start" (job_frame id job_id "mark" []);
-  recorded w id "the start" (of_type "job:started");
+  recorded w (Resource id) "the start" (of_type "job:started");
   A.emit worker "job:complete"
     (job_frame id job_id "yield" [ ("result", made) ]);
   A.emit worker "job:complete"
     (job_frame id job_id "mark" [ ("result", counts) ]);
-  recorded w id "the job's own completion" (completed_as "mark");
+  recorded w (Resource id) "the job's own completion" (completed_as "mark");
   Check.equal "the completions' verbs"
     (`List [ str "mark" ])
     (`List
        (List.map
           (fun e -> Check.at e [ "payload"; "jobType" ])
-          (List.filter (of_type "job:completed") (A.stored w id))))
+          (List.filter (of_type "job:completed") (A.stored w (Resource id)))))
 
 let unheard_of w =
   let worker = A.worker w "unheard-of" in
@@ -309,7 +301,7 @@ let unheard_of w =
   let job_id = Fresh.job_id () in
   A.emit worker "job:complete"
     (job_frame id job_id "yield" [ ("result", made) ]);
-  recorded w id "the completion" (of_type "job:completed");
+  recorded w (Resource id) "the completion" (of_type "job:completed");
   Check.equal "the completions"
     (`List [ completion job_id "yield" made ])
     (completions w id)
@@ -319,32 +311,47 @@ let annotations_attributed w =
   let requester = A.person w "requester" in
   let id, job_id = assigned w worker requester in
   let batch = [ whole id "worker"; whole id "marks" ] in
+  (* Who the worker is, the record says of its DID; which model it asked, the
+     worker says, and the record keeps the two apart. *)
+  let instrument =
+    made_with "gemma2:27b" ~settings:[ ("temperature", `Int 0) ]
+  in
   Check.equal "the commit"
     (`Assoc [ ("persisted", `Int 2); ("annotationIds", ids batch) ])
-    (A.ask worker "mark:commit" (commit ~job_id id batch));
+    (A.ask worker "mark:commit"
+       (said_with instrument (commit ~job_id id batch)));
   let recorded = marks_added w id in
   Check.equal "the annotations recorded" (`Int 2) (`Int (List.length recorded));
   List.iter
     (fun event ->
-      Check.equal "the event's userId" (str worker.did)
-        (Check.at event [ "userId" ]);
-      let annotation = Check.at event [ "payload"; "annotation" ] in
-      Check.like "the annotation"
-        (`Assoc (attributed requester worker))
-        annotation;
-      (* The worker supplied no generator, and its DID says who it is and
-         nothing it runs. *)
-      List.iter
-        (fun said -> lacks "the annotation" annotation [ "generator"; said ])
-        [ "name"; "provider"; "model" ])
+      Check.matching "the event"
+        [ ("userId", str worker.did); ("instrument", instrument) ]
+        event;
+      Check.matching "the annotation"
+        (attributed requester worker)
+        (Check.at event [ "payload"; "annotation" ]))
     recorded
+
+(* The agent [did] as one might describe itself: its name and what it runs,
+   beside who it is. *)
+let described did =
+  match software did with
+  | `Assoc members ->
+      `Assoc
+        (members
+        @ [
+            ("name", str "A worker");
+            ("provider", str "ollama");
+            ("model", str "gemma2:27b");
+          ])
+  | other -> failwith (Check.shown other ^ " is no agent")
 
 let refused_writes w =
   let worker = A.worker w "refused" in
   let other = A.worker w "another" in
   let requester = A.person w "requester" in
   let id, job_id = assigned w worker requester in
-  let before = List.length (A.stored w id) in
+  let before = List.length (A.stored w (Resource id)) in
   let refusal = refusal ~channel:"mark:commit" in
   Check.equal "the refusal of a write citing no job"
     (str (refusal "uncited-worker" []))
@@ -362,46 +369,15 @@ let refused_writes w =
           [ ("jobId", job_id); ("holder", worker.did); ("writer", other.did) ]))
     (str
        (A.refused other "mark:commit" (commit ~job_id id [ whole id "worker" ])));
+  (* It may not say who made an annotation, though it is who did. *)
+  let named = whole id "worker" ~extra:[ ("generator", software worker.did) ] in
+  Check.equal "the refusal of an annotation that names its maker"
+    (str
+       (refusal "annotation-with-provenance"
+          [ ("member", "generator"); ("annotationId", id_of named) ]))
+    (str (A.refused worker "mark:commit" (commit ~job_id id [ named ])));
   Check.equal "the stream's length" (`Int before)
-    (`Int (List.length (A.stored w id)))
-
-let generators w =
-  let worker = A.worker w "generator" in
-  let requester = A.person w "requester" in
-  let id, job_id = assigned w worker requester in
-  let stranger =
-    `Assoc
-      [
-        ("@type", str "Software");
-        ("@id", str (Protocol.agent_did w.A.world.kb.domain "someone-else"));
-        ("name", str "conformance someone-else");
-        ("provider", str "conformance");
-        ("model", str "someone-else");
-      ]
-  in
-  let refusal = refusal ~channel:"mark:commit" in
-  Check.equal "the refusal of a generator that is not the executor"
-    (str
-       (refusal "generator-not-executor"
-          [
-            ("generator", A.string_member "@id" stranger);
-            ("executor", worker.did);
-          ]))
-    (str
-       (A.refused worker "mark:commit"
-          (commit ~job_id id
-             [ whole id "worker" ~extra:[ ("generator", stranger) ] ])));
-  Check.equal "the refusal of a generator from a person"
-    (str (refusal "executor-not-software" [ ("executor", requester.did) ]))
-    (str
-       (A.refused requester "mark:commit"
-          (commit id [ whole id "worker" ~extra:[ ("generator", stranger) ] ])));
-  let many =
-    whole id "worker" ~extra:[ ("generator", `List [ stranger; stranger ]) ]
-  in
-  Check.equal "the refusal of a multi-agent generator"
-    (str (refusal "multi-agent-annotation" [ ("annotationId", id_of many) ]))
-    (str (A.refused worker "mark:commit" (commit ~job_id id [ many ])))
+    (`Int (List.length (A.stored w (Resource id))))
 
 let generated_attributed w =
   let worker = A.worker w "writer" in
@@ -418,28 +394,21 @@ let generated_attributed w =
            ("jobId", job_id);
            ("sourceResourceId", id);
            ("generationPrompt", "Write about it");
+           (* Read past, as any field its schema does not name is. *)
+           ("generator", Yojson.Safe.to_string (described worker.did));
          ]
          content)
   in
-  let created = List.hd (A.stored w generated) in
-  Check.like "the generated resource's record"
-    (`Assoc
-       [
-         ("type", str "yield:created");
-         ("userId", str worker.did);
-         ( "payload",
-           `Assoc
-             (("contentChecksum", str (A.sha256 content))
-             :: attributed requester worker) );
-       ])
+  let created = List.hd (A.stored w (Resource generated)) in
+  Check.matching "the generated resource's record"
+    [ ("type", str "yield:created"); ("userId", str worker.did) ]
     created;
+  Check.matching "the record's payload"
+    (("contentChecksum", str (A.sha256 content)) :: attributed requester worker)
+    (Check.at created [ "payload" ]);
   let resource = Check.at (view w generated) [ "resource" ] in
-  Check.like "the generated resource"
-    (`Assoc
-       [
-         ("generator", named worker.did);
-         ("wasAttributedTo", `List [ named requester.did; named worker.did ]);
-       ])
+  Check.matching "the generated resource"
+    (List.remove_assoc "creator" (attributed requester worker))
     resource;
   (* Its record names the job, and the resource it was generated from, with
      no annotation named. *)
@@ -503,8 +472,8 @@ let annotations_on_made w =
     (fun event ->
       Check.equal "the event's userId" (str worker.did)
         (Check.at event [ "userId" ]);
-      Check.like "the annotation"
-        (`Assoc (attributed requester worker))
+      Check.matching "the annotation"
+        (attributed requester worker)
         (Check.at event [ "payload"; "annotation" ]))
     recorded
 
@@ -605,12 +574,10 @@ let tests implementations =
            for, with the worker as generator"
           annotations_attributed;
         case
-          "refuses a worker's write that cites no job, a job never assigned, \
-           or a job another holds"
+          "refuses a worker's write that cites no job, a job never assigned or \
+           a job another holds, and an annotation of its own that says who \
+           made it"
           refused_writes;
-        case
-          "refuses a generator that is not the executor, and one from a person"
-          generators;
         case
           "attributes a generated resource to whoever the generation was \
            assigned for"

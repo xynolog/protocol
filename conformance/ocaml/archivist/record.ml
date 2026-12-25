@@ -1,6 +1,6 @@
 (* The record across restarts (ARCHIVIST.md § The record on disk, § Boot and
-   shutdown): what survives, what is rebuilt, what is reaped, and how a log
-   written before is read. *)
+   shutdown): what survives, what is rebuilt, what is reaped, how a log written
+   before is read, and what a line cut short costs. *)
 
 open Xynolog_conformance
 open Support
@@ -32,10 +32,19 @@ let shard_table _ =
 let numbered w =
   let id, _ = annotated w "numbered" in
   let editor () = A.person w "editor" in
+  let _, namer = World.agent w.A.world "numbered" in
+  let named name =
+    let did = writes_called w ~called:name "numbered" ("Numbered " ^ name) in
+    recorded w (Principal did) ("the name " ^ name) (fun e ->
+        Check.at e [ "payload"; "name" ] = str name)
+  in
+  named "First";
   A.restart w;
   ignore (A.ask (editor ()) "mark:archive" (on id) : Yojson.Safe.t);
+  named "Second";
   A.crash_and_restart w;
   ignore (A.ask (editor ()) "mark:unarchive" (on id) : Yojson.Safe.t);
+  named "Third";
   Check.equal "the stream's events, numbered"
     (numbered_as
        [
@@ -44,10 +53,10 @@ let numbered w =
          ("mark:archived", 3);
          ("mark:unarchived", 4);
        ])
-    (numbered_events (A.stored w id));
+    (numbered_events (A.stored w (Resource id)));
   Check.equal "the stream's files"
     (strs [ A.first_event_file () ])
-    (strs (A.stream_files w id));
+    (strs (A.stream_files w (Resource id)));
   let view = view w id in
   Check.equal "the view's last sequence" (`Int 4)
     (Check.at view [ "lastSequence" ]);
@@ -55,13 +64,16 @@ let numbered w =
     (Check.at view [ "resource"; "archived" ]);
   Check.equal "the view's annotations' version" (`Int 4)
     (Check.at view [ "annotations"; "version" ]);
-  (* The system stream too: the vocabulary is seeded once, and numbered on. *)
+  Check.equal "a principal's events, numbered"
+    (numbered_as (List.map (fun n -> ("principal:profiled", n)) [ 1; 2; 3 ]))
+    (numbered_events (A.stored w (Principal namer)));
+  (* The vocabulary's stream too: it is seeded once, and numbered on. *)
   let curator = A.person w "curator" in
   ignore
     (A.ask curator "frame:add-entity-type" (`Assoc [ ("tag", str "Restarted") ])
       : Yojson.Safe.t);
   let added =
-    List.filter (of_type "frame:entity-type-added") (A.stored w A.system)
+    List.filter (of_type "frame:entity-type-added") (A.stored w Vocabulary)
   in
   let entity_type_of e = Protocol.at e [ "payload"; "entityType" ] in
   List.iter
@@ -83,28 +95,33 @@ let projections w =
   List.map
     (fun (file : A.Layout.files_item) ->
       (file.name, present file.name (A.projection w file.name)))
-    (A.layout ()).system_projections.files
+    (A.layout ()).projections.files
 
 let rebuilt (w : A.t) =
   let id, annotation_id = annotated w "rebuilt" in
-  let curator = A.person w "curator" in
-  ignore
-    (A.ask curator "frame:add-tag-schema"
-       (`Assoc
-          [
-            ( "schema",
-              `Assoc
-                [
-                  ("id", str "rebuilt");
-                  ("name", str "Rebuilt");
-                  ("description", str "Survives");
-                  ("domain", str "general");
-                  ("tags", `List []);
-                ] );
-          ])
-      : Yojson.Safe.t);
-  let indexer = A.sidecar w "indexer" in
-  A.emit indexer "principal:profile" (`Assoc [ ("name", str "The Indexer") ]);
+  let indexer = A.sidecar w ~called:"The Indexer" "indexer" in
+  let added client =
+    `List
+      [
+        A.ask client "frame:add-tag-schema"
+          (`Assoc
+             [
+               ( "schema",
+                 `Assoc
+                   [
+                     ("id", str "rebuilt");
+                     ("name", str "Rebuilt");
+                     ("description", str "Survives");
+                     ("domain", str "general");
+                     ("tags", `List []);
+                   ] );
+             ]);
+        A.ask client "frame:add-entity-type" (`Assoc [ ("tag", str "Indexed") ]);
+      ]
+  in
+  Check.equal "the answers to what is added"
+    (`List [ changed true; changed true ])
+    (added indexer);
   ignore
     (A.fact indexer "principal:profiled" ~matches:(fun e ->
          Protocol.at e [ "payload"; "name" ] = Some (str "The Indexer"))
@@ -132,6 +149,9 @@ let rebuilt (w : A.t) =
           (`Assoc
              [ ("resourceId", str id); ("annotationId", str annotation_id) ]))
        [ "annotation"; "id" ]);
+  Check.equal "the answers to what was added before the rebuild"
+    (`List [ changed false; changed false ])
+    (added reader);
   (* A rebuild publishes nothing: no event of a resource reaches a stream
      opened after it. *)
   Check.equal "the facts of a resource the reader's stream carried" (`List [])
@@ -168,14 +188,13 @@ let corrected w =
 let skipped w =
   let id, _ = annotated w "skipped" in
   let orphan = tampered w id ~name:"left as found" ~orphan_id:(repeated "0e") in
-  A.restart ~change:(Edit.set_at [ "skipRebuild" ] (`Bool true)) w;
-  let reader = A.person w "reader" in
-  Check.equal "the resource's name, as found" (str "left as found")
-    (Check.at
-       (A.ask reader "browse:resource-requested" (on id))
-       [ "resource"; "name" ]);
-  Check.that "the orphan's view is kept" (Sys.file_exists orphan);
-  A.restart ~change:(Edit.set_at [ "skipRebuild" ] (`Bool false)) w;
+  A.without_a_rebuild w (fun () ->
+      let reader = A.person w "reader" in
+      Check.equal "the resource's name, as found" (str "left as found")
+        (Check.at
+           (A.ask reader "browse:resource-requested" (on id))
+           [ "resource"; "name" ]);
+      Check.that "the orphan's view is kept" (Sys.file_exists orphan));
   Check.equal "the view's name, rebuilt" (str "skipped") (view_name w id);
   Check.that "the orphan's view is reaped" (not (Sys.file_exists orphan))
 
@@ -202,9 +221,39 @@ let logged_lines (w : A.t) (row : M.logged_item) =
                (Printf.sprintf "a line that is not JSON (%s): %s" why line))
        (Dynarray.to_list w.archivist.process.stdout))
 
+(* Fail unless the Archivist has logged each of the lines [numbers] of the log
+   file [file] as no event, in that order, and no other line of any file. *)
+let logs_no_events w file numbers =
+  let row = logged "not-an-event" in
+  let level_key, _ = level_and_message () in
+  let logging = logged_lines w row in
+  Check.equal
+    (Printf.sprintf "the lines logging %S" row.message)
+    (`Int (List.length numbers))
+    (`Int (List.length logging));
+  List.iter2
+    (fun line number ->
+      Check.equal "the line's level"
+        (str (M.log_level_value row.level))
+        (Check.at line [ level_key ]);
+      List.iter
+        (fun (field, form) ->
+          Check.equal
+            (Printf.sprintf "the line's %s" field)
+            (str
+               (filled form [ ("path", file); ("line", string_of_int number) ]))
+            (Check.at line [ field ]))
+        row.fields)
+    logging numbers
+
+(* Add [text] to the end of the file at [path]. *)
+let add_to path text =
+  Out_channel.with_open_gen [ Open_append; Open_binary ] 0o644 path (fun out ->
+      output_string out text)
+
 let as_found (w : A.t) =
   let id, _ = annotated w "as found" in
-  let file = A.stream_dir w id // A.first_event_file () in
+  let file = A.stream_dir w (Resource id) // A.first_event_file () in
   (* JSON, and no event: it states no `type` of its own, and what it holds
      under `event` is not read. *)
   let untyped =
@@ -225,52 +274,220 @@ let as_found (w : A.t) =
       ]
   in
   ignore (Archivist.stop w.archivist : int option);
-  Out_channel.with_open_gen [ Open_append; Open_binary ] 0o644 file (fun out ->
-      output_string out
-        ("\nthis line is not JSON\n" ^ Yojson.Safe.to_string untyped ^ "\n"));
+  add_to file
+    ("\nthis line is not JSON\n" ^ Yojson.Safe.to_string untyped ^ "\n");
   A.restart w;
   let view = view w id in
   Check.equal "the view's last sequence" (`Int 2)
     (Check.at view [ "lastSequence" ]);
   Check.equal "whether the view's resource is archived" (`Bool false)
     (Check.at view [ "resource"; "archived" ]);
-  let replay =
-    A.http w ~route:"/events/{resourceId}" "GET"
-      ("/events/" ^ Protocol.uri_component id ^ "?fromSequence=1")
-  in
+  let replayed, _ = stream_page w (Resource id) 1 in
   Check.equal "the events replayed"
     (numbered_as [ ("yield:created", 1); ("mark:added", 2) ])
-    (numbered_events
-       (Check.list (present "the replay" replay.json) [ "events" ]));
-  let row = logged "not-an-event" in
-  let level_key, _ = level_and_message () in
-  let logging = logged_lines w row in
-  Check.equal
-    (Printf.sprintf "the lines logging %S" row.message)
-    (`Int 2)
-    (`Int (List.length logging));
-  List.iter2
-    (fun line number ->
-      Check.equal "the line's level"
-        (str (M.log_level_value row.level))
-        (Check.at line [ level_key ]);
-      List.iter
-        (fun (field, form) ->
-          Check.equal
-            (Printf.sprintf "the line's %s" field)
-            (str
-               (filled form [ ("path", file); ("line", string_of_int number) ]))
-            (Check.at line [ field ]))
-        row.fields)
-    logging [ 4; 5 ];
+    (numbered_events replayed);
+  logs_no_events w file [ 4; 5 ];
   (* The next event follows the last one read, whatever number a skipped
      line carries. *)
   ignore (A.ask (A.person w "editor") "mark:archive" (on id) : Yojson.Safe.t);
-  let lines = A.stream_lines w id in
+  let lines = A.stream_lines w (Resource id) in
   Check.equal "the event appended next"
     (numbered_as [ ("mark:archived", 3) ])
     (numbered_events
        [ Yojson.Safe.from_string (last "the stream's lines" lines) ])
+
+(* Where a line is cut: before its first 書, a letter of three bytes, or
+   after that letter's first byte. *)
+type cut = Between_letters | Inside_a_letter
+
+(* What the next event after a cut line is appended by. *)
+type appender = Whose_write_failed | Started_since
+
+(* Two names that hold the letter a line is cut at. *)
+let draft = "下書き"
+let fair_copy = "清書"
+
+(* What is left of [line], cut so. *)
+let left_of line cut =
+  let letter =
+    match Re.exec_opt (Re.compile (Re.str "書")) line with
+    | Some found -> Re.Group.start found 0
+    | None -> failwith (line ^ " holds no 書")
+  in
+  let left =
+    String.sub line 0
+      (match cut with
+      | Between_letters -> letter
+      | Inside_a_letter -> letter + 1)
+  in
+  Check.equal "whether what is left is UTF-8"
+    (`Bool (cut = Between_letters))
+    (`Bool (String.is_valid_utf_8 left));
+  left
+
+(* A write to [stream] is cut short, and the next event there is the one [c]
+   asks for with [operation] and [payload], of the kind of the stream's last.
+   Where the process whose write failed appends it, that write was of the same
+   request, and was refused. What is left of the cut line is then a line of its
+   own and no event, and every event is there, under its number, before a
+   restart and after one. *)
+let cut_short w stream cut appender c operation payload =
+  let file = A.stream_dir w stream // A.first_event_file () in
+  let lines = A.stream_lines w stream in
+  let left = left_of (last "the stream's lines" lines) cut in
+  (match appender with
+  | Whose_write_failed ->
+      (* No disk is full here. A directory in the file's place fails the write
+         too, and the file is then put back as a full disk leaves it. *)
+      let whole = A.read_file file in
+      Sys.remove file;
+      Sys.mkdir file 0o755;
+      Fun.protect
+        ~finally:(fun () ->
+          Sys.rmdir file;
+          A.write_file file (whole ^ left))
+        (fun () -> ignore (A.refused c operation payload : string))
+  | Started_since ->
+      ignore (Archivist.stop w.A.archivist : int option);
+      add_to file left;
+      A.restart w);
+  ignore (A.ask c operation payload : Yojson.Safe.t);
+  let held = List.length lines in
+  let now = A.stream_lines w stream in
+  let appended = last "the stream's lines" now in
+  Check.equal "the lines there were" (strs lines) (strs (List.take held now));
+  Check.equal "what is left of the cut line, and the line after it"
+    (strs [ left; appended ])
+    (strs (List.drop held now));
+  let events = List.map Yojson.Safe.from_string (lines @ [ appended ]) in
+  let count = List.length events in
+  Check.equal "the events' numbers"
+    (ints (List.init count succ))
+    (ints (List.map sequence_of events));
+  let served whence =
+    let page, last_sequence = stream_page w stream 1 in
+    Check.equal ("the events served " ^ whence) (`List events) (`List page);
+    Check.equal
+      ("the last sequence served " ^ whence)
+      (`Int count) (`Int last_sequence);
+    Check.equal
+      ("the last sequence listed " ^ whence)
+      (`Int count)
+      (match List.assoc_opt stream (A.streams w) with
+      | Some last_sequence -> `Int last_sequence
+      | None -> `Null)
+  in
+  served "by the process that appended the last";
+  A.restart w;
+  served "after a restart";
+  logs_no_events w file [ held + 1 ]
+
+let cut_in_a_resource cut appender (w : A.t) =
+  let id =
+    A.created w
+      (World.person_did w.world "ada")
+      (fields "Cut short" "file://survives/cut-short.md")
+      text
+  in
+  let importer = A.person w "importer" in
+  let comment words =
+    whole text id "record"
+      ~extra:
+        [
+          ("motivation", str "commenting");
+          ( "body",
+            `Assoc
+              [
+                ("type", str "TextualBody");
+                ("value", str words);
+                ("purpose", str "commenting");
+              ] );
+        ]
+  in
+  let first = comment draft and second = comment fair_copy in
+  ignore (A.ask importer "mark:commit" (commit id [ first ]) : Yojson.Safe.t);
+  cut_short w (Resource id) cut appender importer "mark:commit"
+    (commit id [ second ]);
+  Check.equal "the resource's annotations, after a restart"
+    (ids [ first; second ])
+    (ids
+       (Check.list
+          (present "the resource" (A.annotations w id))
+          [ "annotations" ]))
+
+let cut_in_the_vocabulary appender w =
+  let curator = A.person w "curator" in
+  let add tag = `Assoc [ ("tag", str tag) ] in
+  ignore (A.ask curator "frame:add-entity-type" (add draft) : Yojson.Safe.t);
+  cut_short w Vocabulary Inside_a_letter appender curator
+    "frame:add-entity-type" (add fair_copy);
+  let entity_types =
+    Check.list
+      (A.ask curator "browse:entity-types-requested" (`Assoc []))
+      [ "entityTypes" ]
+  in
+  List.iter
+    (fun tag ->
+      Check.that
+        (tag ^ " is an entity type after a restart")
+        (List.mem (str tag) entity_types))
+    [ draft; fair_copy ]
+
+(* No caller names a hidden place, and the record may hold a file in one all the
+   same, from before that was so. *)
+let held_in_a_hidden_place (w : A.t) =
+  let id, _ = annotated w "shown" in
+  let place = "file://survives/shown.md"
+  and hidden = "file://survives/.shown.md" in
+  let file = A.stream_dir w (Resource id) // A.first_event_file () in
+  let lines = A.stream_lines w (Resource id) in
+  ignore (Archivist.stop w.archivist : int option);
+  Sys.rename (A.content_path w place) (A.content_path w hidden);
+  A.write_file file
+    (String.concat ""
+       (List.map
+          (fun line ->
+            let event = Yojson.Safe.from_string line in
+            let event =
+              if of_type "yield:created" event then
+                Edit.set_at [ "payload"; "storageUri" ] (str hidden) event
+              else event
+            in
+            Yojson.Safe.to_string event ^ "\n")
+          lines));
+  A.restart w;
+  Check.equal "the storage-uri entry" (uri_entry hidden id)
+    (present "the storage-uri entry" (A.storage_uri_entry w hidden));
+  let reply = A.content w id in
+  Check.equal "the content's status" (`Int 200) (`Int reply.status);
+  Check.equal "the content" (str text) (str reply.text);
+  let owner = A.person w "owner" in
+  let token =
+    A.string_member "token" (A.ask owner "yield:clone-token-requested" (on id))
+  in
+  let copy =
+    A.created w owner.did
+      [
+        ("name", "Shown again");
+        ("storageUri", "file://survives/shown-again.md");
+        ("cloneToken", token);
+      ]
+      text
+  in
+  Check.like "the copy's event"
+    (`Assoc
+       [
+         ("type", str "yield:cloned");
+         ("payload", `Assoc [ ("parentResourceId", str id) ]);
+       ])
+    (List.hd (A.stored w (Resource copy)));
+  let held = A.stream_lines w (Resource id) in
+  Check.equal "new content for it"
+    (str (refusal "storage-uri-hidden" [ ("uri", hidden) ]))
+    (str (A.refused owner "yield:update" (new_content id hidden text)));
+  Check.equal "the resource's stream"
+    (`List (List.map str held))
+    (`List (List.map str (A.stream_lines w (Resource id))))
 
 let tokened w =
   let id, _ = annotated w "tokened" in
@@ -290,8 +507,51 @@ let tokened w =
        (A.refused (A.person w "cloner") "yield:clone-resource-requested"
           with_token))
 
+let title = "the record, across restarts"
+
+(* The cases that cut a line short, each in a world of its own: an Archivist
+   that does not get over one may not start on that log again. No git runs
+   there, which would look for the file while it is away. *)
+let cut_cases implementations =
+  let appenders =
+    [
+      (Whose_write_failed, "in the process whose write failed");
+      (Started_since, "after a restart");
+    ]
+  in
+  let cuts =
+    [
+      (Between_letters, "between two letters");
+      (Inside_a_letter, "inside a letter");
+    ]
+  in
+  List.map
+    (fun c ->
+      Case.test ~category:[ title ] c (fun () ->
+          own_world implementations ~git_sync:false c.run))
+    (List.concat_map
+       (fun (appender, whence) ->
+         List.map
+           (fun (cut, where) ->
+             case
+               (Printf.sprintf
+                  "ends a line cut short %s before the next event, %s, and \
+                   loses no other"
+                  where whence)
+               (cut_in_a_resource cut appender))
+           cuts
+         @ [
+             case
+               (Printf.sprintf
+                  "ends a line of the vocabulary cut short inside a letter \
+                   before the next event, %s, and starts again"
+                  whence)
+               (cut_in_the_vocabulary appender);
+           ])
+       appenders)
+
 let tests implementations =
-  with_archivist implementations "the record, across restarts"
+  with_archivist implementations title
     [
       case "agrees with the shard table" shard_table;
       case
@@ -314,5 +574,10 @@ let tests implementations =
         "reads a log as it finds it: blank lines skipped, and a line that is \
          not an event logged and skipped"
         as_found;
+      case
+        "reads and clones a file the record holds in a hidden place, and takes \
+         no new content for it there"
+        held_in_a_hidden_place;
       case "keeps a clone token only as long as the process" tokened;
     ]
+  @ cut_cases implementations

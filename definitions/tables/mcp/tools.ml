@@ -17,12 +17,16 @@ let v =
          own (`own`: the MCP layer's schema, not the spec's). `kb` is the \
          argument added to every tool that calls a client method. A member \
          whose name starts with `_` is the gateway's \
-         (protocol/contract/EVENT-BUS.md) and is never an argument. A result \
-         is a whole component (`component`), or an object of members \
-         (`members`), each `required` or not and named as an argument is; a \
-         tool with no result answers in text alone. `leftOut` is every method \
-         of definitions/tables/client/surface.ml no tool calls, with its \
-         reason: the compiler holds the tools and it to \
+         (protocol/contract/EVENT-BUS.md) and is never an argument. Nor is \
+         `instrument` (protocol/contract/ARCHIVIST.md): a tool whose method \
+         takes one says it was done with the application that called it, by \
+         the `name` and the `version` of the `clientInfo` that application \
+         gave, and with `xynolog mcp`, at its own version, for one that gave \
+         no name. A result is a whole component (`component`), or an object of \
+         members (`members`), each `required` or not and named as an argument \
+         is; a tool with no result answers in text alone. `leftOut` is every \
+         method of definitions/tables/client/surface.ml no tool calls, with \
+         its reason: the compiler holds the tools and it to \
          definitions/tables/client/surface.ml both ways.";
       kb =
         Author.schema
@@ -804,7 +808,10 @@ let v =
           {
             name = "frame_entity_types";
             title = "Add entity types";
-            description = "Add entity types to the knowledge base's vocabulary.";
+            description =
+              "Add entity types to the knowledge base's vocabulary. The answer \
+               says which were new (`added`), and which the vocabulary had \
+               already (`alreadyThere`).";
             calls = [ "frame.addEntityTypes" ];
             read_only = None;
             destructive = None;
@@ -819,14 +826,45 @@ let v =
                         { from = "FrameAddEntityTypeCommand"; member = "tag" };
                   };
               ];
-            result = None;
+            result =
+              Some
+                (Members
+                   {
+                     members =
+                       [
+                         ( "added",
+                           Result_component_list
+                             {
+                               required = true;
+                               list_of =
+                                 Object
+                                   {
+                                     from = "FrameAddEntityTypeCommand";
+                                     member = "tag";
+                                   };
+                             } );
+                         ( "alreadyThere",
+                           Result_component_list
+                             {
+                               required = true;
+                               list_of =
+                                 Object
+                                   {
+                                     from = "FrameAddEntityTypeCommand";
+                                     member = "tag";
+                                   };
+                             } );
+                       ];
+                   });
           };
           {
             name = "frame_tag_schema";
             title = "Add a tag schema";
             description =
               "Add a tag schema, its categories with it, to the knowledge \
-               base's vocabulary.";
+               base's vocabulary, in place of the one with its id. The \
+               answer's `changed` is false when the vocabulary had an equal \
+               one already.";
             calls = [ "frame.addTagSchema" ];
             read_only = None;
             destructive = None;
@@ -839,7 +877,7 @@ let v =
                     optional = None;
                   };
               ];
-            result = None;
+            result = Some (Whole { component = "FrameAddOkResponse" });
           };
           {
             name = "job_status";
@@ -1057,6 +1095,8 @@ let v =
             "Events a follower reads: a delegating tool follows them itself." );
           ( "job.conclude",
             "Events a follower reads: a delegating tool follows them itself." );
+          ( "job.announce",
+            "Each change of every job, as it happens: a tool answers once." );
           ("job.list", "Not yet asked for.");
           ( "job.pollUntilComplete",
             "A delegating tool follows its job, and job_status reads one once."

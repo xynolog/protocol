@@ -6,11 +6,11 @@
    - JobCancelRequest is exactly one required [jobId], a JobId, beside its
      emitter's [_userId]: a cancellation names one job, and selects no other
      way;
-   - a job description, an announcement, a filter and a completion are each
-     told apart by exactly JobType, and a mark job's parameters by exactly
+   - a job description, a job:queued, a filter and a completion are each told
+     apart by exactly JobType, and a mark job's parameters by exactly
      Motivation, each member stating the one value that selects it; and a
      motivation's parameters are closed;
-   - an announcement carries the description less the job's input;
+   - a job:queued carries the description less the job's input;
    - a filter is closed and names fields the job description has, and a mark
      filter always states its motivation;
    - JobResult has no discriminant, and its members are closed, state no
@@ -152,14 +152,14 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
         text (at "/properties/params/$ref" json))
   in
   let show = Option.value ~default:"nothing" in
-  (* An announcement carries the description less the job's input: a mark
-     job's parameters whole, and a yield job's without the one member that is
-     its input. *)
+  (* A job:queued carries the description less the job's input: a mark job's
+     parameters whole, and a yield job's without the one member that is its
+     input. *)
   if params_ref queued "mark" <> params_ref created "mark" then
     refuse
       (component "MarkJobQueuedEvent")
       "/properties/params"
-      "a mark job is announced with %s, and created with %s"
+      "job:queued carries %s of a mark job, and it is created with %s"
       (show (params_ref queued "mark"))
       (show (params_ref created "mark"));
   (match (List.assoc_opt "yield" created, params_ref created "yield") with
@@ -174,7 +174,8 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
             refuse
               (component "YieldJobQueuedEvent")
               "/properties/params"
-              "a yield job is announced with %s, and what it is asked for is %s"
+              "job:queued carries %s of a yield job, and what it is asked for \
+               is %s"
               (show (params_ref queued "yield"))
               asked_ref;
           if
@@ -183,8 +184,8 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
               && same (texts (at "/required" input)) [ "context" ])
           then
             refuse yield_file "/allOf/1"
-              "a yield job's input is %s, and an announcement leaves out \
-               exactly its context"
+              "a yield job's input is %s, and job:queued leaves out exactly \
+               its context"
               (shown (keys (at "/properties" input)));
           let asked_file = resolve ids yield_file asked_ref in
           if List.mem "context" (keys (at "/properties" (schema asked_file)))

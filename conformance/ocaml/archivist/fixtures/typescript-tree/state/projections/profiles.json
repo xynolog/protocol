@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "did:web:example.org:test-kb:agents:service-account-conformance-agent-namer": {
+      "name": "The Namer",
+      "since": "2026-10-06T00:22:25.825Z"
+    },
+    "did:web:example.org:test-kb:users:ada": {
+      "name": "Person ada",
+      "since": "2026-10-06T00:22:25.697Z"
+    }
+  }
+}

@@ -1,6 +1,38 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Client_surface
 
+(* What the caller did it with, which they may leave unsaid: the last argument
+   of each method and member that records an act, as [command], what it sends,
+   states it. *)
+let instrument command : parameters_item =
+  Value
+    {
+      parameter = "instrument";
+      schema =
+        Some
+          (Reference
+             {
+               ref = Author.ref_at command "/properties/instrument";
+               type_arguments = None;
+             });
+      required = false;
+      absent = None;
+      refused = None;
+    }
+
+(* What a case's caller did it with. *)
+let stated : Yojson.Safe.t =
+  `List
+    [
+      `Assoc
+        [
+          ("name", `String "gemma3:27b");
+          ("provider", `String "ollama");
+          ("settings", `Assoc [ ("temperature", `Float 0.2) ]);
+        ];
+      `Assoc [ ("name", `String "notes-app"); ("version", `String "3.1") ];
+    ]
+
 let v =
   Author.table "client" "surface" ~stamp
     {
@@ -249,14 +281,41 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      instrument
+                        Definitions_schemas.Frame_add_entity_type_command.v;
                     ];
-                  returns = None;
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref_at
+                               Definitions_schemas.Frame_add_ok_response.v
+                               "/properties/changed";
+                           type_arguments = None;
+                         });
                   cases =
                     [
                       {
                         why = None;
                         args = `Assoc [ ("type", `String "Person") ];
                         sends = `Assoc [ ("tag", `String "Person") ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why = Some "the caller says what they did it with";
+                        args =
+                          `Assoc
+                            [
+                              ("type", `String "Person"); ("instrument", stated);
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("tag", `String "Person"); ("instrument", stated);
+                            ];
                         answers = None;
                         then_ = None;
                         correlation_id = None;
@@ -287,8 +346,19 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      instrument
+                        Definitions_schemas.Frame_add_entity_type_command.v;
                     ];
-                  returns = None;
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref_at
+                               Definitions_schemas.Get_entity_types_response.v
+                               "/properties/entityTypes";
+                           type_arguments = None;
+                         });
                   cases =
                     [
                       {
@@ -301,7 +371,12 @@ let v =
                                 `List [ `String "Person"; `String "Place" ] );
                             ];
                         sends = `Assoc [ ("tag", `String "Person") ];
-                        answers = Some `Null;
+                        answers =
+                          Some
+                            (`Assoc
+                               [
+                                 ("response", `Assoc [ ("changed", `Bool true) ]);
+                               ]);
                         then_ =
                           Some
                             [
@@ -309,6 +384,43 @@ let v =
                                 {
                                   request = "frame:add-entity-type";
                                   sends = `Assoc [ ("tag", `String "Place") ];
+                                };
+                            ];
+                        correlation_id = None;
+                      };
+                      {
+                        why =
+                          Some "each request says what the caller did it with";
+                        args =
+                          `Assoc
+                            [
+                              ( "types",
+                                `List [ `String "Person"; `String "Place" ] );
+                              ("instrument", stated);
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("tag", `String "Person"); ("instrument", stated);
+                            ];
+                        answers =
+                          Some
+                            (`Assoc
+                               [
+                                 ("response", `Assoc [ ("changed", `Bool true) ]);
+                               ]);
+                        then_ =
+                          Some
+                            [
+                              Request
+                                {
+                                  request = "frame:add-entity-type";
+                                  sends =
+                                    `Assoc
+                                      [
+                                        ("tag", `String "Place");
+                                        ("instrument", stated);
+                                      ];
                                 };
                             ];
                         correlation_id = None;
@@ -336,8 +448,19 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      instrument
+                        Definitions_schemas.Frame_add_tag_schema_command.v;
                     ];
-                  returns = None;
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref_at
+                               Definitions_schemas.Frame_add_ok_response.v
+                               "/properties/changed";
+                           type_arguments = None;
+                         });
                   cases =
                     [
                       {
@@ -369,6 +492,42 @@ let v =
                                     ("domain", `String "legal");
                                     ("tags", `List []);
                                   ] );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why = Some "the caller says what they did it with";
+                        args =
+                          `Assoc
+                            [
+                              ( "schema",
+                                `Assoc
+                                  [
+                                    ("id", `String "s1");
+                                    ("name", `String "Structure");
+                                    ( "description",
+                                      `String "Parts of an argument" );
+                                    ("domain", `String "legal");
+                                    ("tags", `List []);
+                                  ] );
+                              ("instrument", stated);
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ( "schema",
+                                `Assoc
+                                  [
+                                    ("id", `String "s1");
+                                    ("name", `String "Structure");
+                                    ( "description",
+                                      `String "Parts of an argument" );
+                                    ("domain", `String "legal");
+                                    ("tags", `List []);
+                                  ] );
+                              ("instrument", stated);
                             ];
                         answers = None;
                         then_ = None;
@@ -1504,6 +1663,7 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      instrument Definitions_schemas.Mark_create_request.v;
                     ];
                   returns =
                     Some
@@ -1540,6 +1700,40 @@ let v =
                                     ( "target",
                                       `Assoc [ ("source", `String "res-1") ] );
                                   ] );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why =
+                          Some
+                            "the caller says what they made it with, beside \
+                             the annotation and not in it";
+                        args =
+                          `Assoc
+                            [
+                              ( "input",
+                                `Assoc
+                                  [
+                                    ("motivation", `String "highlighting");
+                                    ( "target",
+                                      `Assoc [ ("source", `String "res-1") ] );
+                                  ] );
+                              ("instrument", stated);
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "request",
+                                `Assoc
+                                  [
+                                    ("motivation", `String "highlighting");
+                                    ( "target",
+                                      `Assoc [ ("source", `String "res-1") ] );
+                                  ] );
+                              ("instrument", stated);
                             ];
                         answers = None;
                         then_ = None;
@@ -1585,6 +1779,7 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      instrument Definitions_schemas.Mark_delete_command.v;
                     ];
                   returns = None;
                   cases =
@@ -1602,6 +1797,26 @@ let v =
                             [
                               ("annotationId", `String "ann-1");
                               ("resourceId", `String "res-1");
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why = Some "the caller says what they did it with";
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ("annotationId", `String "ann-1");
+                              ("instrument", stated);
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("annotationId", `String "ann-1");
+                              ("resourceId", `String "res-1");
+                              ("instrument", stated);
                             ];
                         answers = None;
                         then_ = None;
@@ -1631,6 +1846,7 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      instrument Definitions_schemas.Mark_archive_command.v;
                     ];
                   returns = None;
                   cases =
@@ -1639,6 +1855,24 @@ let v =
                         why = None;
                         args = `Assoc [ ("resourceId", `String "res-1") ];
                         sends = `Assoc [ ("resourceId", `String "res-1") ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why = Some "the caller says what they did it with";
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ("instrument", stated);
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ("instrument", stated);
+                            ];
                         answers = None;
                         then_ = None;
                         correlation_id = None;
@@ -1667,6 +1901,7 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      instrument Definitions_schemas.Mark_unarchive_command.v;
                     ];
                   returns = None;
                   cases =
@@ -1675,6 +1910,24 @@ let v =
                         why = None;
                         args = `Assoc [ ("resourceId", `String "res-1") ];
                         sends = `Assoc [ ("resourceId", `String "res-1") ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why = Some "the caller says what they did it with";
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ("instrument", stated);
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ("instrument", stated);
+                            ];
                         answers = None;
                         then_ = None;
                         correlation_id = None;
@@ -1739,6 +1992,8 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      instrument
+                        Definitions_schemas.Mark_update_entity_types_command.v;
                     ];
                   returns = None;
                   cases =
@@ -1760,6 +2015,28 @@ let v =
                               ("currentEntityTypes", `List [ `String "Person" ]);
                               ( "updatedEntityTypes",
                                 `List [ `String "Person"; `String "Place" ] );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why = Some "the caller says what they did it with";
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ("current", `List [ `String "Person" ]);
+                              ("updated", `List [ `String "Place" ]);
+                              ("instrument", stated);
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ("currentEntityTypes", `List [ `String "Person" ]);
+                              ("updatedEntityTypes", `List [ `String "Place" ]);
+                              ("instrument", stated);
                             ];
                         answers = None;
                         then_ = None;
@@ -2237,6 +2514,7 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      instrument Definitions_schemas.Bind_update_body_command.v;
                     ];
                   returns = None;
                   cases =
@@ -2258,6 +2536,30 @@ let v =
                               ("resourceId", `String "res-1");
                               ( "operations",
                                 `List [ `Assoc [ ("op", `String "remove") ] ] );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why = Some "the caller says what they did it with";
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ("annotationId", `String "ann-1");
+                              ( "operations",
+                                `List [ `Assoc [ ("op", `String "remove") ] ] );
+                              ("instrument", stated);
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("annotationId", `String "ann-1");
+                              ("resourceId", `String "res-1");
+                              ( "operations",
+                                `List [ `Assoc [ ("op", `String "remove") ] ] );
+                              ("instrument", stated);
                             ];
                         answers = None;
                         then_ = None;
@@ -3248,6 +3550,86 @@ let v =
                         then_ = None;
                         correlation_id = None;
                       };
+                      {
+                        why =
+                          Some
+                            "the caller says what the content was made with, \
+                             and each further file what it was";
+                        args =
+                          `Assoc
+                            [
+                              ( "data",
+                                `Assoc
+                                  [
+                                    ("name", `String "Sketch");
+                                    ("file", `String "picture");
+                                    ("format", `String "image/png");
+                                    ("storageUri", `String "file://sketch.png");
+                                    ("instrument", stated);
+                                    ( "representations",
+                                      `List
+                                        [
+                                          `Assoc
+                                            [
+                                              ("file", `String "strokes");
+                                              ( "format",
+                                                `String
+                                                  "application/vnd.apple.drawing"
+                                              );
+                                              ("rel", `String "source");
+                                              ( "storageUri",
+                                                `String "file://sketch.drawing"
+                                              );
+                                              ( "instrument",
+                                                `List
+                                                  [
+                                                    `Assoc
+                                                      [
+                                                        ( "name",
+                                                          `String "Apple Pencil"
+                                                        );
+                                                      ];
+                                                  ] );
+                                            ];
+                                        ] );
+                                  ] );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("name", `String "Sketch");
+                              ("content", `String "picture");
+                              ("format", `String "image/png");
+                              ("storageUri", `String "file://sketch.png");
+                              ("instrument", stated);
+                              ( "representations",
+                                `List
+                                  [
+                                    `Assoc
+                                      [
+                                        ("content", `String "strokes");
+                                        ( "format",
+                                          `String
+                                            "application/vnd.apple.drawing" );
+                                        ("rel", `String "source");
+                                        ( "storageUri",
+                                          `String "file://sketch.drawing" );
+                                        ( "instrument",
+                                          `List
+                                            [
+                                              `Assoc
+                                                [
+                                                  ( "name",
+                                                    `String "Apple Pencil" );
+                                                ];
+                                            ] );
+                                      ];
+                                  ] );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
                     ];
                 };
                 {
@@ -3327,6 +3709,38 @@ let v =
                               ("format", `String "application/vnd.apple.drawing");
                               ("rel", `String "source");
                               ("storageUri", `String "file://sketch.drawing");
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why = Some "the caller says what the file was made with";
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "data",
+                                `Assoc
+                                  [
+                                    ("file", `String "strokes");
+                                    ( "format",
+                                      `String "application/vnd.apple.drawing" );
+                                    ("rel", `String "source");
+                                    ( "storageUri",
+                                      `String "file://sketch.drawing" );
+                                    ("instrument", stated);
+                                  ] );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ("content", `String "strokes");
+                              ("format", `String "application/vnd.apple.drawing");
+                              ("rel", `String "source");
+                              ("storageUri", `String "file://sketch.drawing");
+                              ("instrument", stated);
                             ];
                         answers = None;
                         then_ = None;
@@ -3606,8 +4020,8 @@ let v =
                         why =
                           Some
                             "the source is read first; the clone is uploaded \
-                             in a format its source's allows, under a name \
-                             made from its own";
+                             in a format its source's allows, to the place the \
+                             caller names";
                         args =
                           `Assoc
                             [
@@ -3617,6 +4031,8 @@ let v =
                                     ("token", `String "tok-1");
                                     ("name", `String "A Copy");
                                     ("content", `String "hello");
+                                    ( "storageUri",
+                                      `String "file://drafts/second.md" );
                                   ] );
                             ];
                         sends = `Assoc [ ("token", `String "tok-1") ];
@@ -3657,7 +4073,7 @@ let v =
                                         ("content", `String "hello");
                                         ("format", `String "text/markdown");
                                         ( "storageUri",
-                                          `String "file://a-copy.md" );
+                                          `String "file://drafts/second.md" );
                                         ("cloneToken", `String "tok-1");
                                       ];
                                 };
@@ -3668,7 +4084,8 @@ let v =
                         why =
                           Some
                             "a source in a format nobody authors is cloned as \
-                             plain text";
+                             plain text, and the clone's place is sent as \
+                             given, whatever its extension";
                         args =
                           `Assoc
                             [
@@ -3678,6 +4095,8 @@ let v =
                                     ("token", `String "tok-1");
                                     ("name", `String "A Copy");
                                     ("content", `String "hello");
+                                    ( "storageUri",
+                                      `String "file://drafts/second.md" );
                                   ] );
                             ];
                         sends = `Assoc [ ("token", `String "tok-1") ];
@@ -3718,7 +4137,134 @@ let v =
                                         ("content", `String "hello");
                                         ("format", `String "text/plain");
                                         ( "storageUri",
-                                          `String "file://a-copy.txt" );
+                                          `String "file://drafts/second.md" );
+                                        ("cloneToken", `String "tok-1");
+                                      ];
+                                };
+                            ];
+                        correlation_id = None;
+                      };
+                      {
+                        why =
+                          Some
+                            "what the clone was made with is said of the \
+                             clone, in its upload";
+                        args =
+                          `Assoc
+                            [
+                              ( "options",
+                                `Assoc
+                                  [
+                                    ("token", `String "tok-1");
+                                    ("name", `String "A Copy");
+                                    ("content", `String "hello");
+                                    ( "storageUri",
+                                      `String "file://drafts/second.md" );
+                                    ("instrument", stated);
+                                  ] );
+                            ];
+                        sends = `Assoc [ ("token", `String "tok-1") ];
+                        answers =
+                          Some
+                            (`Assoc
+                               [
+                                 ( "sourceResource",
+                                   `Assoc
+                                     [
+                                       ("@context", `String "https://schema.org");
+                                       ("@id", `String "res-1");
+                                       ("name", `String "A resource");
+                                       ( "representations",
+                                         `List
+                                           [
+                                             `Assoc
+                                               [
+                                                 ( "mediaType",
+                                                   `String "text/markdown" );
+                                                 ("rel", `String "display");
+                                               ];
+                                           ] );
+                                     ] );
+                                 ( "expiresAt",
+                                   `String "2030-01-01T00:00:00.000Z" );
+                               ]);
+                        then_ =
+                          Some
+                            [
+                              Content
+                                {
+                                  content = "putBinary";
+                                  sends =
+                                    `Assoc
+                                      [
+                                        ("name", `String "A Copy");
+                                        ("content", `String "hello");
+                                        ("format", `String "text/markdown");
+                                        ( "storageUri",
+                                          `String "file://drafts/second.md" );
+                                        ("cloneToken", `String "tok-1");
+                                        ("instrument", stated);
+                                      ];
+                                };
+                            ];
+                        correlation_id = None;
+                      };
+                      {
+                        why =
+                          Some
+                            "no place is made from the title, so one with no \
+                             letter a to z and no digit is as good as any";
+                        args =
+                          `Assoc
+                            [
+                              ( "options",
+                                `Assoc
+                                  [
+                                    ("token", `String "tok-1");
+                                    ("name", `String "第二稿");
+                                    ("content", `String "hello");
+                                    ("storageUri", `String "file://草稿/第二稿.md");
+                                  ] );
+                            ];
+                        sends = `Assoc [ ("token", `String "tok-1") ];
+                        answers =
+                          Some
+                            (`Assoc
+                               [
+                                 ( "sourceResource",
+                                   `Assoc
+                                     [
+                                       ("@context", `String "https://schema.org");
+                                       ("@id", `String "res-1");
+                                       ("name", `String "A resource");
+                                       ( "representations",
+                                         `List
+                                           [
+                                             `Assoc
+                                               [
+                                                 ( "mediaType",
+                                                   `String "text/markdown" );
+                                                 ("rel", `String "display");
+                                               ];
+                                           ] );
+                                     ] );
+                                 ( "expiresAt",
+                                   `String "2030-01-01T00:00:00.000Z" );
+                               ]);
+                        then_ =
+                          Some
+                            [
+                              Content
+                                {
+                                  content = "putBinary";
+                                  sends =
+                                    `Assoc
+                                      [
+                                        ("name", `String "第二稿");
+                                        ("content", `String "hello");
+                                        ("format", `String "text/markdown");
+                                        ( "storageUri",
+                                          `String "file://草稿/第二稿.md" );
                                         ("cloneToken", `String "tok-1");
                                       ];
                                 };
@@ -4023,8 +4569,8 @@ let v =
             namespace = "job";
             docs =
               "Jobs: their lifecycle as it is announced, their status, the \
-               list of the open ones, their cancellation, and, for a worker, \
-               the claiming of them.";
+               list of those the queue has, their cancellation, and, for a \
+               worker, the claiming of them.";
             methods =
               [
                 {
@@ -4045,8 +4591,8 @@ let v =
                       {
                         why =
                           Some
-                            "a yield job is announced with what it is asked to \
-                             make, and without its context";
+                            "workers are woken for a yield job with what it is \
+                             asked to make, and without its context";
                         args = `Assoc [];
                         sends =
                           `Assoc
@@ -4070,8 +4616,8 @@ let v =
                       {
                         why =
                           Some
-                            "a mark job is announced with its parameters, its \
-                             motivation among them";
+                            "workers are woken for a mark job with its \
+                             parameters, its motivation among them";
                         args = `Assoc [];
                         sends =
                           `Assoc
@@ -4228,6 +4774,70 @@ let v =
                     ];
                 };
                 {
+                  method_ = "announce";
+                  shape = Events;
+                  via = Observes { observes = "job:announce" };
+                  parameters = [];
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref Definitions_schemas.Job_announcement.v;
+                           type_arguments = None;
+                         });
+                  cases =
+                    [
+                      {
+                        why = Some "how a job stands";
+                        args = `Assoc [];
+                        sends =
+                          `Assoc
+                            [
+                              ("jobId", `String "job-1");
+                              ( "job",
+                                `Assoc
+                                  [
+                                    ("status", `String "pending");
+                                    ( "metadata",
+                                      `Assoc
+                                        [
+                                          ("id", `String "job-1");
+                                          ("type", `String "mark");
+                                          ( "userId",
+                                            `String
+                                              "did:web:example.org:users:alice"
+                                          );
+                                          ( "created",
+                                            `String "2026-10-01T00:00:00.000Z"
+                                          );
+                                          ("revision", `Int 1);
+                                          ("retryCount", `Int 0);
+                                          ("maxRetries", `Int 1);
+                                        ] );
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("resourceId", `String "res-1");
+                                          ("motivation", `String "highlighting");
+                                        ] );
+                                  ] );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why = Some "a job the queue has let go of";
+                        args = `Assoc [];
+                        sends = `Assoc [ ("jobId", `String "job-1") ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                    ];
+                };
+                {
                   method_ = "status";
                   shape = Promise;
                   via = Request { request = "job:status-requested" };
@@ -4369,16 +4979,10 @@ let v =
                   cases =
                     [
                       {
-                        why = Some "the knowledge base's open jobs";
+                        why = Some "the knowledge base's jobs";
                         args =
-                          `Assoc
-                            [
-                              ( "page",
-                                `Assoc
-                                  [ ("offset", `Int 0); ("limit", `Int 200) ] );
-                            ];
-                        sends =
-                          `Assoc [ ("offset", `Int 0); ("limit", `Int 200) ];
+                          `Assoc [ ("page", `Assoc [ ("limit", `Int 200) ]) ];
+                        sends = `Assoc [ ("limit", `Int 200) ];
                         answers = None;
                         then_ = None;
                         correlation_id = None;
@@ -4392,7 +4996,14 @@ let v =
                                 `Assoc
                                   [
                                     ("resourceId", `String "res-1");
-                                    ("offset", `Int 50);
+                                    ( "after",
+                                      `Assoc
+                                        [
+                                          ( "created",
+                                            `String "2026-10-01T00:00:00.000Z"
+                                          );
+                                          ("id", `String "job-1");
+                                        ] );
                                     ("limit", `Int 50);
                                   ] );
                             ];
@@ -4400,7 +5011,13 @@ let v =
                           `Assoc
                             [
                               ("resourceId", `String "res-1");
-                              ("offset", `Int 50);
+                              ( "after",
+                                `Assoc
+                                  [
+                                    ( "created",
+                                      `String "2026-10-01T00:00:00.000Z" );
+                                    ("id", `String "job-1");
+                                  ] );
                               ("limit", `Int 50);
                             ];
                         answers = None;
@@ -5122,7 +5739,15 @@ let v =
                       {
                         signature =
                           Some
-                            { parameters = []; returns = None; absent = None };
+                            {
+                              parameters =
+                                [
+                                  instrument
+                                    Definitions_schemas.Job_start_command.v;
+                                ];
+                              returns = None;
+                              absent = None;
+                            };
                       };
                 };
                 {
@@ -5245,6 +5870,8 @@ let v =
                                       absent = None;
                                       refused = None;
                                     };
+                                  instrument
+                                    Definitions_schemas.Mark_commit_command.v;
                                 ];
                               returns = None;
                               absent = None;
@@ -5284,6 +5911,10 @@ let v =
                                       absent = None;
                                       refused = None;
                                     };
+                                  instrument
+                                    Definitions_schemas
+                                    .Mark_job_complete_command
+                                    .v;
                                 ];
                               returns = None;
                               absent = None;
@@ -5338,6 +5969,8 @@ let v =
                                       absent = None;
                                       refused = None;
                                     };
+                                  instrument
+                                    Definitions_schemas.Job_fail_command.v;
                                 ];
                               returns = None;
                               absent = None;
@@ -7076,6 +7709,54 @@ let v =
                 };
               ];
           };
+          {
+            unit = "jobs";
+            docs =
+              "Every job the queue of a knowledge base has, or those of one of \
+               its resources, whoever asked for them: the open ones, and each \
+               that ended, for as long as the queue keeps it. It lists them \
+               each time its client's stream opens, and takes each change of a \
+               job as the dispatcher announces it (contract/JOBS.md § \
+               Following every job). It starts no job and cancels none.";
+            made =
+              [
+                ("ocaml", "Jobs");
+                ("csharp", "JobsStateUnit");
+                ("typescript", "JobsStateUnit");
+                ("rust", "JobsStateUnit");
+                ("python", "JobsStateUnit");
+                ("go", "JobsStateUnit");
+                ("kotlin", "JobsStateUnit");
+                ("swift", "JobsStateUnit");
+                ("haskell", "JobsStateUnit");
+              ];
+            made_by =
+              [
+                ("typescript", "createJobsStateUnit");
+                ("go", "NewJobsStateUnit");
+                ("haskell", "newJobsStateUnit");
+              ];
+            type_parameters = None;
+            members =
+              [
+                {
+                  member = "state";
+                  gives =
+                    Watched
+                      {
+                        schema =
+                          Some
+                            (Reference
+                               {
+                                 ref =
+                                   Author.ref Definitions_schemas.Jobs_state.v;
+                                 type_arguments = None;
+                               });
+                        absent = None;
+                      };
+                };
+              ];
+          };
         ];
       wire =
         {
@@ -7699,8 +8380,8 @@ let v =
             module_ = "jobFilter";
             docs =
               "Whether a job matches a filter: asked by the dispatcher \
-               choosing a claim's next job, and by a worker checking an \
-               announcement against its claim. Held by \
+               choosing a claim's next job, and by a worker checking a \
+               `job:queued` against its claim. Held by \
                definitions/tables/jobs/filter_cases.ml.";
             members = [ Function { member = "jobMatchesFilter"; named = None } ];
           };

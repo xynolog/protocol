@@ -40,6 +40,28 @@ A client-surface method states what it returns: None, where it returns nothing.
   Error: Some record fields are undefined: returns
   [2]
 
+A recorded event says which stream of the record it is in.
+
+  $ cat > stream.ml <<EOF
+  > open Xynolog_protocol.Tables.Bus_registry
+  > let _ : stored_event =
+  >   { channel = "a:b"; event = "a:b"; payload = "B"; enriched = None;
+  >     stream = { kind = Vocabulary; named_by = None }; validate = None;
+  >     docs = { lead = []; trailing = "" };
+  >     schema_docs = { lead = []; trailing = "" } }
+  > EOF
+  $ compile stream.ml
+  $ cat > no_stream.ml <<EOF
+  > open Xynolog_protocol.Tables.Bus_registry
+  > let _ : stored_event =
+  >   { channel = "a:b"; event = "a:b"; payload = "B"; enriched = None;
+  >     validate = None;
+  >     docs = { lead = []; trailing = "" };
+  >     schema_docs = { lead = []; trailing = "" } }
+  > EOF
+  $ compile no_stream.ml 2>&1 | tail -n 1
+  Error: Some record fields are undefined: stream
+
 A state unit's member states what it gives.
 
   $ cat > gives.ml <<EOF

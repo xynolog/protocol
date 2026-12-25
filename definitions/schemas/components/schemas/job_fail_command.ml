@@ -12,6 +12,7 @@ let v =
                  "Authenticated user's DID, injected by the /bus/emit gateway. \
                   Clients do not set this."
                () );
+           Instrument.on_command;
            ("resourceId", Author.schema ~ref_:(Author.ref Resource_id.v) ());
            ("jobId", Author.schema ~ref_:(Author.ref Job_id.v) ());
            ("jobType", Author.schema ~ref_:(Author.ref Job_type.v) ());

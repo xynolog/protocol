@@ -19,11 +19,13 @@ let suite : Xynolog_conformance.Suite.t =
             Events.tests;
             Fixture.tests;
             Idempotency.tests;
+            Instrument.tests;
             Jobs.tests;
             Observability.tests;
             Record.tests;
             Representations.tests;
             Resources.tests;
             Staging.tests;
+            Vocabulary.tests;
           ]);
   }

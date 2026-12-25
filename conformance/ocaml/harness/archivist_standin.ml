@@ -1,9 +1,10 @@
 (* A stand-in Archivist: the knowledge base's record and bytes, over the
    HTTP surface the Archivist serves (definitions/archivist/openapi.ml) —
    the recording upload, which answers a repeat by its Idempotency-Key, the
-   addition of a representation to a resource, byte reads by resource and by
-   checksum, the linked-data description, a resource's annotations,
-   its anchored text, and the sequence-ranged event read that backs replay.
+   addition of a representation to a resource, byte reads by resource, by
+   checksum and by range, the linked-data description, a resource's
+   annotations, its anchored text, and the sequence-ranged event read that
+   backs replay.
    It checks the caller's token as the real one does (an issuer token
    carrying the service role) and records every call, so a case can see what
    the gateway sent it.
@@ -19,6 +20,8 @@ type call = {
   path : string;  (** With its query. *)
   claims : Jose.Jwt.t option;
   headers : Http.Header.t;
+  abandoned : unit -> bool;
+      (** Whether the gateway has left it before it was answered in full. *)
 }
 
 (* An upload the stand-in stored and recorded: the multipart fields, the
@@ -57,8 +60,8 @@ type mode = {
           that needs the Archivist to answer outside its spec. It lands in
           [violations] like any off-spec reply; the case expects that, and
           clears it. *)
-  mutable refuse_uploads : string option;
-      (** An upload is refused by the record: answered 500 with this reason. *)
+  mutable refuse_uploads : (int * string) option;
+      (** An upload is refused: answered this status, with this reason. *)
   mutable refuse_additions : (int * string) option;
       (** The addition of a representation is refused: answered this status,
           with this reason. *)
@@ -77,6 +80,9 @@ type mode = {
   answered_in_part : (string, unit) Hashtbl.t;
       (** A read of the bytes of a resource id here is answered its head and the
           first half of its bytes, and then nothing. *)
+  answered_slowly : (string, float) Hashtbl.t;
+      (** A read of the bytes of a resource id here is answered in three parts,
+          each this many seconds after the one before. *)
 }
 
 type t = {
@@ -195,10 +201,11 @@ let start (issuer : Issuer.t) =
       records_unanswered = Hashtbl.create 4;
       unanswered = Hashtbl.create 4;
       answered_in_part = Hashtbl.create 4;
+      answered_slowly = Hashtbl.create 4;
     }
   in
   let events_per_answer =
-    Protocol.limit Archivist "GET" "/events/{resourceId}" "maxEvents"
+    Protocol.limit Archivist "GET" "/events/resources/{resourceId}" "maxEvents"
   in
   let authorized (request : Serve.request) =
     match Http.Header.get request.headers "authorization" with
@@ -229,6 +236,7 @@ let start (issuer : Issuer.t) =
         path = request.path ^ query;
         claims;
         headers = request.headers;
+        abandoned = (fun () -> request.abandoned);
       };
     match Protocol.route Archivist request.meth request.path with
     | None ->
@@ -253,7 +261,7 @@ let start (issuer : Issuer.t) =
             (Call.non_conformance Archivist request.meth template
                {
                  status = reply.status;
-                 headers = Http.Header.of_list reply.headers;
+                 headers = Http.Header.of_list (Serve.framed reply);
                  text = reply.body;
                  json = Call.parsed reply.body;
                });
@@ -370,7 +378,7 @@ let start (issuer : Issuer.t) =
                                        bytes"
                               | None -> (
                                   match mode.refuse_uploads with
-                                  | Some reason -> error 500 reason
+                                  | Some (status, reason) -> error status reason
                                   | None ->
                                       let resource_id =
                                         "res-" ^ Fresh.uuid ()
@@ -522,18 +530,42 @@ let start (issuer : Issuer.t) =
                   | None ->
                       error ~code:"representation" 404
                         ("Resource representation not found: " ^ id ())
-                  | Some (stored, bytes) ->
-                      let reply : Serve.reply =
-                        {
-                          status = 200;
-                          headers = [ ("content-type", stored.media_type) ];
-                          body = bytes;
-                        }
+                  | Some (stored, bytes) -> (
+                      let length = String.length bytes in
+                      let served status headers body =
+                        let reply : Serve.reply =
+                          {
+                            status;
+                            headers =
+                              ("content-type", stored.media_type)
+                              :: ("accept-ranges", "bytes") :: headers;
+                            body;
+                          }
+                        in
+                        if Hashtbl.mem mode.answered_in_part (id ()) then
+                          Serve.Partly (reply, String.length body / 2)
+                        else
+                          match
+                            Hashtbl.find_opt mode.answered_slowly (id ())
+                          with
+                          | Some pause -> Slowly (reply, pause)
+                          | None -> answer reply
                       in
-                      if Hashtbl.mem mode.answered_in_part (id ()) then
-                        Serve.Partly (reply, String.length bytes / 2)
-                      else answer reply))
-          | "/events/{resourceId}" -> (
+                      match Byte_range.asked ~length request.headers with
+                      | Whole -> served 200 [] bytes
+                      | Part (first, last) ->
+                          served 206
+                            [
+                              ( "content-range",
+                                Byte_range.of_part ~length first last );
+                            ]
+                            (String.sub bytes first (last - first + 1))
+                      | Not_satisfiable ->
+                          json 416
+                            ~headers:
+                              [ ("content-range", Byte_range.of_none ~length) ]
+                            (Byte_range.refusal ~length))))
+          | "/events/resources/{resourceId}" -> (
               match
                 Option.bind (List.assoc_opt "fromSequence" request.query)
                   (function

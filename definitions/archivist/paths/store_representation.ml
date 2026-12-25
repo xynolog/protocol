@@ -61,7 +61,8 @@ let v =
                         Some
                           "The DID of the caller the gateway verified. The \
                            record attributes the addition to it. Believed \
-                           because only a service account can call this route.";
+                           because only one of the knowledge base's own \
+                           services can call this route.";
                       schema = Author.schema ~type_:[ String ] ~min_length:1 ();
                     };
                   Inline
@@ -109,10 +110,10 @@ let v =
                   refuses
                     "`Xynolog-Principal` or `Idempotency-Key` is missing; the \
                      body is not multipart/form-data, or not a \
-                     RepresentationUpload (`rel` `display` among them); the \
-                     base media type is not supported; or `storageUri` names \
-                     no place a file may be added at. The message names what \
-                     is wrong." );
+                     RepresentationUpload (`rel` `display` among them); \
+                     `instrument` is not what it must be; the base media type \
+                     is not supported; or `storageUri` names no place a file \
+                     may be added at. The message names what is wrong." );
                 ("401", Ref (Author.file_ref Archivist_unauthorized.v));
                 ( "404",
                   refuses
@@ -120,9 +121,10 @@ let v =
                      is not a `ResourceId` and so names none." );
                 ( "409",
                   refuses
-                    "Another file is at `storageUri`: one of this resource or \
-                     of another, or one of the working tree's that the record \
-                     does not hold. Nothing is stored or recorded." );
+                    "Another file is at `storageUri`, one of the working \
+                     tree's that the record does not hold among them, or a \
+                     resource, this one or another, holds one there that is \
+                     gone. Nothing is stored or recorded." );
                 ( "500",
                   refuses
                     "The bytes could not be stored, or the representation \

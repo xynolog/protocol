@@ -19,7 +19,7 @@ Three more facts are declared beside the class:
 
 - **Recorded.** Whether the channel is an event of the record, appended to the event log.
 - **Effect.** For a request or a command: whether emitting it **writes** to the knowledge base or only **reads** from it.
-- **May emit.** Who may emit the channel through `POST /bus/emit`: any principal, a principal holding one role, or nobody. An operation's reply needs the role the registry names for replies, and an in-process channel is emitted by nobody. See [RBAC.md](RBAC.md#who-may-emit-a-channel).
+- **May emit.** Who may emit the channel through `POST /bus/emit`: any principal, a principal holding one role, or nobody. An operation's reply needs the role the registry names for replies, unless another role answers the operation, and an in-process channel is emitted by nobody. See [RBAC.md](RBAC.md#who-may-emit-a-channel).
 
 ## Events of the record
 
@@ -44,6 +44,7 @@ These are appended to the event log. Everything else on this page is transient.
 | `job:report-progress`, `job:complete`, `job:fail` | What a worker reports about a job | everyone; a consumer filters by the job's id or the resource's |
 | `job:queued` | A job is waiting to be claimed | workers |
 | `job:conclude` | The dispatcher ended a job, or an attempt, itself: a cancellation, or the dead-worker sweep | everyone; a consumer filters by the job's id or the resource's |
+| `job:announce` | How a job stands, as the queue holds it, each time it changes, and when the queue lets go of it | everyone; a consumer filters by the job's id or the resource's |
 | `beckon:focus`, `beckon:sparkle` | Look here | everyone |
 | `browse:resource-open`, `browse:click` | Open this | everyone |
 | `browse:resource-viewed` | A viewer arrived at a resource | everyone |
@@ -55,7 +56,7 @@ These are appended to the event log. Everything else on this page is transient.
 
 ## Commands
 
-Directives with no reply, each owned by one handler: `job:start`, `job:assign`, `job:checkpoint`, `job:cancel`, `mark:update-body` and `principal:profile`.
+Directives with no reply, each owned by one handler: `job:start`, `job:assign`, `job:checkpoint`, `job:cancel`, `mark:update-body` and `principal:profile`. The gateway publishes `principal:profile` itself, from the name in a writer's token, and nobody else may emit it.
 
 ## Operations
 

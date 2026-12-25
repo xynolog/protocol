@@ -248,8 +248,8 @@ let v =
                         Author.schema
                           ~description:
                             "A channel that carries a stored event of the \
-                             record, and the event's payload; its flags are \
-                             true or absent."
+                             record, the event's payload, and the stream it is \
+                             in; `enriched` is true or absent."
                           ~type_:[ Object ]
                           ~properties:
                             [
@@ -278,9 +278,42 @@ let v =
                               ( "enriched",
                                 Author.schema ~type_:[ Boolean ]
                                   ~enum:[ Bool_literal true ] () );
-                              ( "system",
-                                Author.schema ~type_:[ Boolean ]
-                                  ~enum:[ Bool_literal true ] () );
+                              ( "stream",
+                                Author.schema
+                                  ~description:
+                                    "The stream of the record the event is in."
+                                  ~type_:[ Object ]
+                                  ~properties:
+                                    [
+                                      ( "kind",
+                                        Author.schema
+                                          ~description:
+                                            "What the stream is of. `streams` \
+                                             in \
+                                             definitions/tables/archivist/layout.ml \
+                                             says what a stream of each kind \
+                                             is called and where it is kept."
+                                          ~type_:[ String ]
+                                          ~enum:
+                                            [
+                                              String_literal "resource";
+                                              String_literal "vocabulary";
+                                              String_literal "principal";
+                                            ]
+                                          () );
+                                      ( "namedBy",
+                                        Author.schema
+                                          ~description:
+                                            "The member of the stored event \
+                                             that says which one, as a JSON \
+                                             Pointer. Absent from a kind the \
+                                             record has one stream of."
+                                          ~type_:[ String ]
+                                          ~pattern:"^(/[A-Za-z]+)+$" () );
+                                    ]
+                                  ~required:[ "kind" ]
+                                  ~additional_properties:(Boolean_schema false)
+                                  () );
                               ( "validate",
                                 Author.schema
                                   ~description:
@@ -306,6 +339,7 @@ let v =
                               "shape";
                               "event";
                               "payload";
+                              "stream";
                               "validate";
                               "docs";
                               "schemaDocs";
@@ -667,7 +701,10 @@ let v =
                      Author.schema
                        ~description:
                          "Each role, with the channels only a principal \
-                          holding it may emit."
+                          holding it may emit. Where a worker answers an \
+                          operation, one role lists its result and its \
+                          failure, since a worker does not hold the role \
+                          `replies` names."
                        ~type_:[ Array ]
                        ~items:
                          (Author.schema ~type_:[ Object ]
@@ -709,10 +746,71 @@ let v =
                      Author.schema
                        ~description:
                          "The role a principal must hold to emit an \
-                          operation's result or failure."
+                          operation's result or failure, unless `roles` lists \
+                          them under another."
                        ~type_:[ String ] ~min_length:1 () );
                  ]
                ~required:[ "doc"; "anyone"; "roles"; "nobody"; "replies" ]
+               ~additional_properties:(Boolean_schema false) () );
+           ( "instrument",
+             Author.schema ~type_:[ Object ]
+               ~properties:
+                 [
+                   ( "doc",
+                     Author.schema
+                       ~ref_:
+                         (Author.local "/properties/docs/properties/eventName")
+                       () );
+                   ( "field",
+                     Author.schema
+                       ~description:
+                         "The payload's field that states an instrument."
+                       ~type_:[ String ] ~min_length:1 () );
+                   ( "takes",
+                     Author.schema
+                       ~description:
+                         "The channels whose emitter may state an instrument."
+                       ~type_:[ Array ]
+                       ~items:
+                         (Author.schema
+                            ~ref_:
+                              (Author.local
+                                 "/properties/channels/items/oneOf/0/properties/channel")
+                            ())
+                       ~unique_items:true () );
+                   ( "takesNone",
+                     Author.schema
+                       ~description:
+                         "The channels that take no instrument, by the reason \
+                          they take none."
+                       ~type_:[ Array ]
+                       ~items:
+                         (Author.schema ~type_:[ Object ]
+                            ~properties:
+                              [
+                                ( "why",
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref_at Case_table.v
+                                         "/properties/cases/items/properties/why")
+                                    () );
+                                ( "channels",
+                                  Author.schema
+                                    ~description:"The channels it is true of."
+                                    ~type_:[ Array ]
+                                    ~items:
+                                      (Author.schema
+                                         ~ref_:
+                                           (Author.local
+                                              "/properties/channels/items/oneOf/0/properties/channel")
+                                         ())
+                                    ~min_items:1 ~unique_items:true () );
+                              ]
+                            ~required:[ "why"; "channels" ]
+                            ~additional_properties:(Boolean_schema false) ())
+                       () );
+                 ]
+               ~required:[ "doc"; "field"; "takes"; "takesNone" ]
                ~additional_properties:(Boolean_schema false) () );
            ( "trace",
              Author.schema
@@ -771,7 +869,14 @@ let v =
            "audience";
            "effect";
            "mayEmit";
+           "instrument";
            "trace";
            "stamps";
          ]
        ~additional_properties:(Boolean_schema false) ())
+
+(* What a stream of the record is of, as each table that names one refers to
+   it. *)
+let stream_kind =
+  Author.ref_at v
+    "/properties/channels/items/oneOf/2/properties/stream/properties/kind"

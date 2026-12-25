@@ -85,9 +85,11 @@ Archivist's own surface.
   follows, moved by one; a delivered event taken as a hint; a sweep at its
   start and each time its stream opens after a drop
   ([TRANSPORT-CONTRACT.md § What repairs a passing frame](./TRANSPORT-CONTRACT.md#what-repairs-a-passing-frame)).
-  It follows every resource's log, and not `__system__`: nothing of the
-  knowledge base's own log is the graph's. Its stream names every event of the
-  record. *Held by `weaver/follow/tests/weaver.rs` and `weaver/record`.*
+  It follows every resource's log and no other (`follows` in
+  [`definitions/tables/weaver/folded.ml`](../definitions/tables/weaver/folded.ml)):
+  nothing in the vocabulary's log or a principal's is the graph's. Its stream
+  names every event of the record.
+  *Held by `weaver/follow/tests/weaver.rs` and `weaver/record`.*
 - **Frames it fell behind and lost are swept for.** A Weaver so far behind its
   stream that frames are let go of before it reads them sweeps the record, as
   after a drop, and takes the events among them from it. Its stream did not
@@ -97,7 +99,7 @@ Archivist's own surface.
   cursors at all takes the whole record, and ends with the graph the record
   says. *Held by `weaver/repair` and `weaver/follow/tests/properties.rs`.*
 - **It reads the record from the Archivist's surface, as its service
-  account:** the record by position (`GET /events`, `GET /events/{resourceId}`)
+  account:** the record by position (`GET /events`, `GET /events/resources/{resourceId}`)
   and a resource's annotations (`GET /resources/{id}/annotations`), whose
   answers follow a log's and a document's size and so are no bus reads; and the
   catalog over the bus (`browse:resources-requested`, a page at a time). It
@@ -135,9 +137,6 @@ second fold, which shares nothing with it, says the record leaves.
   never the moment the Weaver applied the event, and who it is by is never
   made from who sent the event.
   *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/record`.*
-- **A `yield:created` that records no `wasAttributedTo` is refused**
-  ([What it has applied](#what-it-has-applied)).
-  *Held by `weaver/follow/tests/fold_cases.rs`.*
 - **`mark:archived` and `mark:unarchived` set the resource's one flag.**
   *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/record`.*
 - **`mark:added` puts the annotation in the graph under the id its event gave
@@ -186,21 +185,23 @@ a store answers after what it was told, as every store must answer it.
   in. *Held by `weaver/record` and `weaver/repair`.*
 
 - **Of an annotation:** its id, the resource it is on, its motivation, its
-  selector as given, its creator, when it was made and last changed, and the
-  software that made it; its link to another resource, without the passage
-  the link names; and its entity tags. A body item that is neither a link nor
-  a tag is not held.
-  *Held by `images/packages/rust/graph/tests/codec_cases.rs`.*
-- **A person is held as who they are, without a name.** A person's name is the
-  directory's: the Archivist joins it onto every read, and a person can change
-  it. *Held by `images/packages/rust/graph/tests/codec_cases.rs` and `weaver/record`.*
+  selector as given, its creator, when it was made and last changed, who made
+  it and what they say they made it with; its link to another resource,
+  without the passage the link names; and its entity tags. A body item that is
+  neither a link nor a tag is not held.
+  *Held by `images/packages/rust/graph/tests/codec_cases.rs` and `weaver/record`.*
+- **An agent is held as who it is, without a name,** a person and software
+  alike, of an annotation and of a resource. A name is the directory's: the
+  Archivist joins it onto every read, and it can change.
+  *Held by `images/packages/rust/graph/tests/codec_cases.rs` and `weaver/record`.*
 - **An update leaves the annotation the current one becomes with the changed
   fields replaced, and a store writes that whole:** a link or a tag the update
   took away goes with it. An annotation is never moved to another resource.
   *Held by `images/packages/rust/graph/tests/codec_cases.rs`, and by `images/packages/rust/graph-drivers/tests/store_cases/mod.rs` for what a store writes.*
 - **Of a resource:** its id, name, entity types, format, checksum, storage
   URI, whether it is archived, when the record says it was created, and who
-  the record says it is by.
+  the record says it is by. Who made it, and what it was made with, are the
+  view's.
   *Held by `images/packages/rust/graph/tests/codec_cases.rs`.*
 - **No store reads a clock.** Every date in the graph is one an event carried.
   *Held by `images/packages/rust/graph-drivers/tests/store_cases/mod.rs`, for the dates a store answers, and by `images/packages/rust/graph/clippy.toml` and `images/packages/rust/graph-drivers/clippy.toml`, for a store's source reading no clock.*

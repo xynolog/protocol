@@ -57,25 +57,37 @@ Every W3C annotation has these required fields:
 ### Optional Fields
 
 - **`modified`**: ISO 8601 timestamp of last modification
-- **`wasAttributedTo`**: PROV-O — every party responsible: `[creator, generator]`, collapsed to the one agent when requester and producer are the same. Derived, like `creator`.
-- **`generator`**: Software that produced the annotation (W3C §3.2.1). Present on every annotation a software agent wrote. The writer may supply it to carry the model's parameters, but its identity must be the writer's own — the knowledge base refuses a `generator` naming anyone else, and supplies it from the verified emitter when omitted:
+- **`wasAttributedTo`**: PROV-O — every party responsible: `[creator, generator]`, collapsed to the one agent when requester and maker are the same. Derived, like `creator`.
+- **`generator`**: Who made the annotation (W3C §3.3.1), a person or software alike. Derived, like `creator`, and on every annotation the knowledge base records.
+- **`instrument`**: What it was made with, each thing by its name ([`Instrument`](../definitions/schemas/components/schemas/instrument.ml)), when its maker said. Xynolog's own member: the Web Annotation model has none for it.
 
 ```json
 {
+  "creator": {
+    "@type": "Person",
+    "@id": "did:web:example.org:users:alice",
+    "name": "Alice"
+  },
   "generator": {
     "@type": "Software",
     "@id": "did:web:example.org:agents:xynolog-worker",
-    "name": "anthropic claude-sonnet-4-6",
-    "provider": "anthropic",
-    "model": "claude-sonnet-4-6",
-    "parameters": { "temperature": 0.2 }
-  }
+    "name": "Xynolog Worker"
+  },
+  "instrument": [
+    {
+      "name": "gemma3:27b",
+      "provider": "ollama",
+      "settings": { "temperature": 0 }
+    }
+  ]
 }
 ```
 
-`creator` is who requested the annotation; `generator` is the software that produced it; `wasAttributedTo` is every party responsible. All three are **derived by the knowledge base** at write time from identities the gateway verified: the write's emitter (`_userId`), and — when the write cites a job (`jobId`) — the emitter of the `job:create` that produced it, joined through the dispatcher's own `job:assigned` record. Nothing an emitter says about identity in a payload is honoured: a payload carrying `creator` is refused, as is a `generator` whose identity is not the emitter's. A person's own annotation carries no `generator`; a person's act and a software agent's act are described the same way.
+`creator` is who requested the annotation; `generator` is who made it; `wasAttributedTo` is every party responsible. All three are **derived by the knowledge base** at write time from identities the gateway verified: the write's emitter (`_userId`), and — when the write cites a job (`jobId`) — the emitter of the `job:create` that produced it, joined through the dispatcher's own `job:assigned` record. Nothing an emitter says about identity in a payload is honoured: an annotation that arrives with any of the three is refused. A person's act and a software agent's act are described the same way: on an annotation somebody makes for themselves, all three are that one agent.
 
-**A Person's `name` is not stored on the annotation — it is resolved when the annotation is read.** What is written is the `@id`: provenance joins on the DID and only the DID. What a person is called is a separate fact about that identity, taken from the issuer's verified `name` claim, recorded on the knowledge base's own log once per *change* rather than once per act, and filled in by the Archivist on the way out. Two consequences worth knowing: a correction or a change of name reaches **every** annotation its subject ever wrote, because none of them froze a copy; and a DID the knowledge base has no name for comes back with no `name` at all, which is the honest shape — never a placeholder, and never the DID's own subject, which is an opaque identifier and not a name. A Software agent's `name`, `provider` and `model` are what it says of itself, in the `generator` it supplies. Its DID says who it is and nothing it runs, so a `generator` the knowledge base supplies for it carries its `@id` alone.
+**`instrument` is what the maker says, and nothing checks it.** A write states it beside the annotation, never on it, so the verified and the claimed are never mixed. It says how the annotation came to be. What a later edit was made with is on that edit's own event, in the annotation's history.
+
+**What an agent is called, a person or software, is no part of the annotation — it is resolved when the annotation is read.** What the knowledge base writes is the `@id`: provenance joins on the DID and only the DID. What an agent is called is a separate fact about that identity, taken from the issuer's verified `name` claim, recorded in a log of that agent's own once per *change* rather than once per act, and filled in by the Archivist on the way out. Two consequences worth knowing: a correction or a change of name reaches **every** annotation its subject ever wrote, because none of them froze a copy; and a DID the knowledge base has no name for comes back with no `name` at all, which is the honest shape — never a placeholder, and never the DID's own subject, which is an opaque identifier and not a name. A model is no part of who a software agent is: the DID says who it is and nothing it runs, and what it ran is in `instrument`.
 
 ## Annotation Types
 
@@ -428,8 +440,9 @@ Xynolog annotations are fully W3C-compliant and can be exported as standard JSON
 
 - The W3C Web Annotation Data Model, with the JSON-LD context `http://www.w3.org/ns/anno.jsonld`
 - Decentralized identifiers (`did:web`) for every agent: people and software under one authority
-- `generator` on every annotation software produced (W3C §3.2.1)
+- `generator` on every annotation, whoever made it (W3C §3.3.1)
 - `creator`, `generator` and `wasAttributedTo` derived from verified identities, never asserted
+- Two members beside the model's: `wasAttributedTo`, which is PROV-O's, and `instrument`, which is Xynolog's
 
 ## References
 
