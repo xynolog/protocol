@@ -407,8 +407,6 @@ let v =
                 Author.ref Definitions_schemas.Gather_referenced_by_request.v );
               ( "GatherReferencedByResult",
                 Author.ref Definitions_schemas.Gather_referenced_by_result.v );
-              ( "DurabilityEvidence",
-                Author.ref Definitions_schemas.Durability_evidence.v );
               ("FailureClass", Author.ref Definitions_schemas.Failure_class.v);
               ( "GatheredContext",
                 Author.ref Definitions_schemas.Gathered_context.v );

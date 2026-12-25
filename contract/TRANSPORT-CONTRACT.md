@@ -404,7 +404,7 @@ So is every line the stream carried that names no reader (§ The transport).
   The Archivist answers the repeat as it answered the first: with the
   resource the first made, so that the upload resolves with its id, or with
   the representation the first added.
-  *Held by `sdk/wire/upload-unanswered`, `sdk/wire/upload-unsized-unanswered`, `sdk/wire/upload-answer-lost`, `definitions/tables/retry/cases.ml`.*
+  *Held by `sdk/wire/upload-unanswered`, `sdk/wire/upload-unsized-unanswered`, `sdk/wire/upload-answer-lost`, `sdk/wire/representation-answer-lost`, `definitions/tables/retry/cases.ml`.*
 - A gateway that cannot be reached fails an emit or a read as `unavailable`
   once its attempts are spent.
   *Held by `sdk/wire/unreachable`.*
@@ -635,7 +635,7 @@ Bytes do not ride the bus.
 - A file added to a resource is an upload as the others are, to the
   resource's own path, and resolves with the representation the gateway
   answers.
-  *Held by no case.*
+  *Held by `sdk/wire/content-add-representation`, `sdk/wire/representation-answer-lost`, `sdk/wire/representation-refused`.*
 - A message is an upload to its turn's own path, and a text given to a model
   one to a path every such text has. Each resolves with the id of the
   resource it is.
@@ -688,7 +688,7 @@ Bytes do not ride the bus.
 - What this section says of an upload's source holds of each file's, and the
   upload says how many bytes there are only when every source states its
   length.
-  *Held by no case.*
+  *Held by `sdk/typescript/http-transport/src/transport/__tests__/http-content-transport.upload.test.ts`, `sdk/python/sdk/tests/test_http_content.py`, `sdk/kotlin/sdk/src/test/kotlin/xynolog/http/HttpContentTransportTest.kt`, `sdk/swift/sdk/Tests/XynologTests/HTTPTests.swift`, `sdk/csharp/sdk/tests/Xynolog.Tests/RepresentationUploadTests.cs`, `sdk/rust/http-transport/tests/upload.rs`, `sdk/go/representations_test.go`, `sdk/haskell/sdk/test/HttpCases.hs`, `sdk/ocaml/sdk/test/upload_behavior.ml`.*
 - An upload reports its progress as it is sent: how many of its source's
   bytes have gone, never the body around them, and, when its source states
   its length, that length, never less than it last said, and all of it by
@@ -709,7 +709,7 @@ Bytes do not ride the bus.
   *Held by `sdk/wire/conversation-read`.*
 - The bytes a read returns are the display's, or, given a `checksum`, those
   of the representation of the resource that has it.
-  *Held by `sdk/wire/content-read`, for the display's; for a `checksum`'s, by no case.*
+  *Held by `sdk/wire/content-read`, for the display's, and `sdk/wire/content-add-representation`, for a `checksum`'s.*
 - A resource's anchored text is what the gateway answers: the text with
   where each run of it is on a page, or why there is none. That there is
   none is an answer, never a failure. A read the gateway refuses fails with

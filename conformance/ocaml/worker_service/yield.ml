@@ -209,9 +209,57 @@ let end_to_end (w : W.t) =
                ("citations", `Int 3);
                ("citationsDropped", `Int 1);
              ] );
-         ("durability", str "acknowledged");
        ])
     completion
+
+(* The record's answer to the job's first commit is held past the first time
+   the job says again where it stands. *)
+let says_it_waits_for_the_record (w : W.t) =
+  let job = markdown_job w in
+  Ollama.script w.ollama [ answer "It was never built." ];
+  let released, release = Eio.Promise.create () in
+  let committed_at, committed = Eio.Promise.create () in
+  w.own.hooks <-
+    {
+      w.own.hooks with
+      commit =
+        Some
+          (fun _ ->
+            Eio.Promise.resolve committed (Run.steady ());
+            Eio.Promise.await released;
+            None);
+    };
+  let served = W.start w in
+  let committed_at =
+    Run.eventually "the job's first commit" 20.0 (fun () ->
+        Eio.Promise.peek committed_at)
+  in
+  let last =
+    report job 100
+      (code ~members:[ ("truncated", `Bool false) ] "complete-generated")
+  in
+  let every =
+    float_of_int (Protocol.client_timing "inferenceHeartbeatMs") /. 1000.
+  in
+  ignore
+    (W.emitted ~count:2 ~timeout:(every +. 5.)
+       ~matches:(fun e -> Check.canonical e.payload = Check.canonical last)
+       served "job:report-progress"
+      : W.emitted);
+  let waited = Run.steady () -. committed_at in
+  Check.that
+    (Printf.sprintf "it said so again %.1f s after it committed" waited)
+    (waited >= every -. 0.5);
+  Eio.Promise.resolve release ();
+  ignore (settled served job : Yojson.Safe.t);
+  expect_commits_count w 1;
+  expect_progress served job
+    [
+      report job 5 (code "generating-resource");
+      report job 95 (code "creating-resource");
+      last;
+      last;
+    ]
 
 let anchored (w : W.t) =
   let job = yield_job w.own ~source:case_source (params "yield-annotation") in
@@ -553,6 +601,10 @@ let tests implementations =
             less its citation marks, links it from its source, and cites its \
             sources on it"
            end_to_end;
+         case
+           "says again where it stands as often as the timing table states, \
+            while its commit waits for the record"
+           says_it_waits_for_the_record;
          case
            "cites the passage of each annotation its model cites, read once, \
             and the resource alone where there is no passage to be had"

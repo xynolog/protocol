@@ -58,6 +58,8 @@ An annotation's `motivation` says why it was made, and decides its body:
 
 **Creating and deleting never conflict.** Two participants annotating the same passage at once produce two annotations. Nothing is rejected and nothing merges.
 
+**What is deleted while a job runs stays deleted.** The job's worker may send the same annotations again, and one that somebody has removed since the job was first assigned is passed over. A job asked for later can find it again.
+
 **Body updates apply in the order the log received them.** The semantics of each operation under concurrency are in [Bind](BIND.md#concurrent-updates).
 
 **Entity types on a resource are a diff.** `mark.updateEntityTypes` is given the current set and the wanted set, and the difference is recorded as individual added and removed events. It classifies a resource with types the vocabulary already has; adding a type to the vocabulary is [Frame](FRAME.md).

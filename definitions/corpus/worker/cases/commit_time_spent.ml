@@ -2,12 +2,11 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case Places.Worker "commit-probe-refused"
+  Author.case Places.Worker "commit-time-spent"
     {
       about =
-        "an unacknowledged commit whose last annotation the record says is not \
-         there is not established: the commit fails as its unanswered request \
-         did, and the job's failure says what was observed";
+        "a commit is over when its time is: a sending is given only what is \
+         left of it, and one that nothing answers in that is the last";
       source = "contract/WORKER-CONTRACT.md § Committing annotations";
       planes = None;
       tier = None;
@@ -122,12 +121,7 @@ let v =
                 Some
                   [
                     ( "channels",
-                      `List
-                        [
-                          `String "job:claim";
-                          `String "mark:commit";
-                          `String "browse:annotation-requested";
-                        ] );
+                      `List [ `String "job:claim"; `String "mark:commit" ] );
                   ];
               turned_away = None;
             };
@@ -143,7 +137,8 @@ let v =
                         [
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
-                          ("markCommitTimeoutMs", `Int 300);
+                          ("markCommitTimeoutMs", `Int 2500);
+                          ("markCommitAgainMs", `Int 3500);
                         ] );
                   ];
               returns = None;
@@ -164,8 +159,6 @@ let v =
                        ( "global",
                          `List
                            [
-                             `String "browse:annotation-failed";
-                             `String "browse:annotation-result";
                              `String "job:cancel-requested";
                              `String "job:claim-failed";
                              `String "job:claimed";
@@ -336,34 +329,9 @@ let v =
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                      ]);
               token = None;
-              headers = None;
-              answer = None;
-              as_ = None;
-              follows = None;
-              waited = None;
-            };
-          Wire
-            {
-              wire = "POST /bus/emit";
-              at = None;
-              status = Some 202;
-              params = None;
-              body =
+              headers =
                 Some
-                  (`Assoc
-                     [
-                       ("channel", `String "browse:annotation-requested");
-                       ( "payload",
-                         `Assoc
-                           [
-                             ("resourceId", `Assoc [ ("$var", `String "r1") ]);
-                             ("annotationId", `String "ann-2");
-                           ] );
-                       ("correlationId", `Assoc [ ("$var", `String "p1") ]);
-                       ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                     ]);
-              token = None;
-              headers = None;
+                  [ ("Idempotency-Key", `Assoc [ ("$var", `String "key1") ]) ];
               answer = None;
               as_ = None;
               follows = None;
@@ -375,16 +343,51 @@ let v =
               with_ =
                 Some
                   [
-                    ("channel", `String "browse:annotation-failed");
-                    ("correlationId", `Assoc [ ("$var", `String "p1") ]);
+                    ("channel", `String "mark:commit-failed");
+                    ("correlationId", `Assoc [ ("$var", `String "m1") ]);
                     ( "payload",
                       `Assoc
                         [
-                          ("message", `String "Annotation not found");
-                          ("code", `String "not-found");
+                          ("message", `String "nobody records annotations");
+                          ("code", `String "peer-unavailable");
                         ] );
                   ];
               turned_away = None;
+            };
+          Wire
+            {
+              wire = "POST /bus/emit";
+              at = None;
+              status = Some 202;
+              params = None;
+              body =
+                Some
+                  (`Assoc
+                     [
+                       ("channel", `String "mark:commit");
+                       ( "payload",
+                         `Assoc
+                           [
+                             ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                             ( "annotations",
+                               `List
+                                 [
+                                   `Assoc [ ("$var", `String "first") ];
+                                   `Assoc [ ("$var", `String "last") ];
+                                 ] );
+                             ("jobId", `String "job-1");
+                           ] );
+                       ("correlationId", `Assoc [ ("$fresh", `String "m2") ]);
+                       ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                     ]);
+              token = None;
+              headers =
+                Some
+                  [ ("Idempotency-Key", `Assoc [ ("$fresh", `String "key2") ]) ];
+              answer = None;
+              as_ = None;
+              follows = None;
+              waited = None;
             };
           Settles
             {
@@ -393,11 +396,11 @@ let v =
               fails = Some (`Assoc [ ("code", `String "bus.timeout") ]);
               abandoned = None;
             };
+          Quiet { quiet = 700 };
           Driver
             {
               driver = "fail";
-              with_ =
-                Some [ ("error", `String "the commit was not established") ];
+              with_ = Some [ ("error", `String "the batch was not saved") ];
               returns = None;
               fails = None;
               as_ = None;
@@ -420,8 +423,7 @@ let v =
                              ("jobId", `String "job-1");
                              ("jobType", `String "mark");
                              ("attempt", `Int 1);
-                             ("error", `String "the commit was not established");
-                             ("durability", `String "probe-refused");
+                             ("error", `String "the batch was not saved");
                              ("willRetry", `Bool true);
                            ] );
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);

@@ -5,9 +5,8 @@ let v =
   Author.case Places.Worker "commit-empty"
     {
       about =
-        "a batch of no annotations is no commit: nothing is sent, and a job \
-         that committed nothing says nothing of how its commits were \
-         established";
+        "a batch of no annotations is no commit: nothing is sent, and the \
+         worker's commit succeeds";
       source = "contract/WORKER-CONTRACT.md § Committing annotations";
       planes = None;
       tier = None;
@@ -102,8 +101,6 @@ let v =
                        ( "global",
                          `List
                            [
-                             `String "browse:annotation-failed";
-                             `String "browse:annotation-result";
                              `String "job:cancel-requested";
                              `String "job:claim-failed";
                              `String "job:claimed";

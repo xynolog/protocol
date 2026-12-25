@@ -208,7 +208,7 @@ What the files share is [`support.ml`](support.ml).
 | `halved` | [`halved.ml`](halved.ml) | F6 |
 | `resume` | [`resume.ml`](resume.ml) | D13 to D15, D18, U1 to U3 |
 | `cancel` | [`cancel.ml`](cancel.ml) | Q1 to Q5 |
-| `yield` | [`yield.ml`](yield.ml) | G6, J3, Y1 to Y8, F4 |
+| `yield` | [`yield.ml`](yield.ml) | G6, J3, Y1 to Y8, F4, F16 |
 | `yield_pdf` | [`yield_pdf.ml`](yield_pdf.ml) | Y8, Y10 to Y13, Y15 to Y20, Q3 |
 | `exported` | [`exported.ml`](exported.ml) | T1 to T4 |
 | `environment` | [`environment.ml`](environment.ml) | E1 to E11 |
@@ -247,7 +247,7 @@ hide.
 | A knowledge base whose gateway refuses to name the agent (R2), or answers its naming with a status the `refresh` rule tries again (R3) | Not written: `knowledge_bases.ml` holds an issuer that refuses the sign-in, and one that answers it 503 or not at all, and `stop.ml` a claim refused as unauthorized |
 | M4, the time F9 gives a generation, P4 and R3's stalled job: the clocks | `inferenceLimitsTimeoutMs` for a provider's limits, `inferenceTimeoutMs` for a generation and every asking of it, `heldJobStallMs` for a stalled job: ten and fifteen minutes. A service takes them from no document a case could shorten. The consumer repository holds them, on a clock it moves |
 | K6 for a piece taken to have missed mentions that can be cut smaller, and F7 for an answer not had in time or unreadable for a reason the provider does not state | Not written: `linking.ml` holds a count that answers no count, `halved.ml` holds the halving of a piece whose answer is cut off, and `failures.ml` that of one whose model finished and could not be read. A generation not had in time takes the `inferenceTimeoutMs` of F9 |
-| The commit whose acknowledgement is lost | [WORKER-CONTRACT A5](../../../contract/WORKER-CONTRACT.md#committing-annotations), held by the worker suite: a service waits a minute for an acknowledgement |
+| The commit whose acknowledgement is lost, and a job whose commit ended with no answer (F8) | [WORKER-CONTRACT A5](../../../contract/WORKER-CONTRACT.md#committing-annotations), held by the worker suite: a service waits a minute for an acknowledgement, and gives up after two |
 
 ## Adding an implementation
 

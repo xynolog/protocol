@@ -2,12 +2,12 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
 let v =
-  Author.case Places.Worker "commit-probe-unreachable"
+  Author.case Places.Worker "commit-ack-unreadable-twice"
     {
       about =
-        "an unacknowledged commit whose question nobody answers is not \
-         established either, and that is said as its own observation: not \
-         answered is not the same as answered no";
+        "the second answer that cannot be read fails the commit, whatever came \
+         between the two: here the gateway's word that nobody records \
+         annotations";
       source = "contract/WORKER-CONTRACT.md § Committing annotations";
       planes = None;
       tier = None;
@@ -122,12 +122,7 @@ let v =
                 Some
                   [
                     ( "channels",
-                      `List
-                        [
-                          `String "job:claim";
-                          `String "mark:commit";
-                          `String "browse:annotation-requested";
-                        ] );
+                      `List [ `String "job:claim"; `String "mark:commit" ] );
                   ];
               turned_away = None;
             };
@@ -143,7 +138,7 @@ let v =
                         [
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
-                          ("markCommitTimeoutMs", `Int 300);
+                          ("markCommitAgainMs", `Int 100);
                         ] );
                   ];
               returns = None;
@@ -164,8 +159,6 @@ let v =
                        ( "global",
                          `List
                            [
-                             `String "browse:annotation-failed";
-                             `String "browse:annotation-result";
                              `String "job:cancel-requested";
                              `String "job:claim-failed";
                              `String "job:claimed";
@@ -336,11 +329,40 @@ let v =
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                      ]);
               token = None;
-              headers = None;
+              headers =
+                Some
+                  [ ("Idempotency-Key", `Assoc [ ("$var", `String "key1") ]) ];
               answer = None;
               as_ = None;
               follows = None;
               waited = None;
+            };
+          Backend
+            {
+              backend = Carry;
+              with_ =
+                Some
+                  [
+                    ( "frame",
+                      `Assoc
+                        [
+                          ("channel", `String "mark:commit-ok");
+                          ("correlationId", `Assoc [ ("$var", `String "m1") ]);
+                          ( "payload",
+                            `Assoc
+                              [
+                                ( "response",
+                                  `Assoc
+                                    [
+                                      ( "annotationIds",
+                                        `List
+                                          [ `String "ann-1"; `String "ann-2" ]
+                                      );
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+              turned_away = None;
             };
           Wire
             {
@@ -352,35 +374,124 @@ let v =
                 Some
                   (`Assoc
                      [
-                       ("channel", `String "browse:annotation-requested");
+                       ("channel", `String "mark:commit");
                        ( "payload",
                          `Assoc
                            [
                              ("resourceId", `Assoc [ ("$var", `String "r1") ]);
-                             ("annotationId", `String "ann-2");
+                             ( "annotations",
+                               `List
+                                 [
+                                   `Assoc [ ("$var", `String "first") ];
+                                   `Assoc [ ("$var", `String "last") ];
+                                 ] );
+                             ("jobId", `String "job-1");
                            ] );
-                       ("correlationId", `Assoc [ ("$var", `String "p1") ]);
+                       ("correlationId", `Assoc [ ("$fresh", `String "m2") ]);
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                      ]);
               token = None;
-              headers = None;
+              headers =
+                Some
+                  [ ("Idempotency-Key", `Assoc [ ("$fresh", `String "key2") ]) ];
               answer = None;
               as_ = None;
               follows = None;
               waited = None;
             };
+          Backend
+            {
+              backend = Emit;
+              with_ =
+                Some
+                  [
+                    ("channel", `String "mark:commit-failed");
+                    ("correlationId", `Assoc [ ("$var", `String "m2") ]);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("message", `String "nobody records annotations");
+                          ("code", `String "peer-unavailable");
+                        ] );
+                  ];
+              turned_away = None;
+            };
+          Wire
+            {
+              wire = "POST /bus/emit";
+              at = None;
+              status = Some 202;
+              params = None;
+              body =
+                Some
+                  (`Assoc
+                     [
+                       ("channel", `String "mark:commit");
+                       ( "payload",
+                         `Assoc
+                           [
+                             ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                             ( "annotations",
+                               `List
+                                 [
+                                   `Assoc [ ("$var", `String "first") ];
+                                   `Assoc [ ("$var", `String "last") ];
+                                 ] );
+                             ("jobId", `String "job-1");
+                           ] );
+                       ("correlationId", `Assoc [ ("$fresh", `String "m3") ]);
+                       ("clientId", `Assoc [ ("$var", `String "clientId") ]);
+                     ]);
+              token = None;
+              headers =
+                Some
+                  [ ("Idempotency-Key", `Assoc [ ("$fresh", `String "key3") ]) ];
+              answer = None;
+              as_ = None;
+              follows = None;
+              waited = None;
+            };
+          Backend
+            {
+              backend = Carry;
+              with_ =
+                Some
+                  [
+                    ( "frame",
+                      `Assoc
+                        [
+                          ("channel", `String "mark:commit-ok");
+                          ("correlationId", `Assoc [ ("$var", `String "m3") ]);
+                          ( "payload",
+                            `Assoc
+                              [
+                                ( "response",
+                                  `Assoc
+                                    [
+                                      ("persisted", `Int 2);
+                                      ( "annotationIds",
+                                        `List
+                                          [ `String "ann-1"; `String "ann-2" ]
+                                      );
+                                    ] );
+                              ] );
+                          ("addedByALaterGateway", `Bool true);
+                        ] );
+                  ];
+              turned_away = None;
+            };
           Settles
             {
               settles = "commit";
               returns = None;
-              fails = Some (`Assoc [ ("code", `String "bus.timeout") ]);
+              fails = Some (`Assoc [ ("code", `String "error") ]);
               abandoned = None;
             };
+          Quiet { quiet = 400 };
           Driver
             {
               driver = "fail";
-              with_ =
-                Some [ ("error", `String "the commit was not established") ];
+              with_ = Some [ ("error", `String "the batch was not saved") ];
               returns = None;
               fails = None;
               as_ = None;
@@ -403,8 +514,7 @@ let v =
                              ("jobId", `String "job-1");
                              ("jobType", `String "mark");
                              ("attempt", `Int 1);
-                             ("error", `String "the commit was not established");
-                             ("durability", `String "probe-unreachable");
+                             ("error", `String "the batch was not saved");
                              ("willRetry", `Bool true);
                            ] );
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);

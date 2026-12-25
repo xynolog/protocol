@@ -164,13 +164,41 @@ event as the Archivist built it, then `id`, `timestamp` and `metadata`:
 A payload key whose value is absent is not written. A command's correlation id is never written: the
 log stores facts, not routing.
 
+**An event is recorded once it is on the disk.** The events of one command that go in one stream are
+appended together: written, and then **flushed**, which is to ask the system to put them on the disk
+and to wait until it says that they are there. The name of each directory and file made for them is
+flushed too. Until then no read and no view holds any of them, none is published, and the command is
+not answered. An upload's events are appended one at a time, each so
+([The HTTP surface](#the-http-surface)).
+
+**The Archivist does the same wherever it runs.** It makes the operating system's ordinary flush call,
+and it waits for that and for nothing else. How much a power cut can still take depends on the storage
+under it: some says that bytes are on the disk before they are, or without putting them there at all,
+and its answer is the same as any other's.
+
+- **Storage that cannot flush a directory stops nothing.** The system says that it cannot with an error
+  of its own, `EINVAL`. The Archivist then goes on, having flushed the file but not its name. A power
+  cut there may take a file made shortly before, with all that is in it: an upload, or the events of a
+  new stream. The Archivist logs this, with the directory, the first time that it meets it, which is
+  at each start ([Boot and shutdown](#boot-and-shutdown)).
+- **Any other flush of the log that fails ends the process,** with status 1, and the command is not
+  answered. The system may have let go of what it could not put there, and a second flush would say
+  that all is well. So what was written is taken back before the process ends, and the command, sent
+  again, writes it anew.
+- **A write that fails,** as when the disk fills, refuses the command, and what it wrote is taken back.
+  When that fails too and an event of the command is left whole, the process ends as for a flush.
+- **Appended together is not all or nothing.** An Archivist that stops before it has answered may
+  leave some of a command's events, all or none. One that starts flushes the log it finds before
+  anything is served from it, and an event it finds there is recorded like any other. The command may
+  be sent again.
+
 **Sequence numbers** count from 1 within a stream, one per event, in the order appended. After a
 restart a stream's next number follows its last event. A write that fails, as when the disk fills,
-or that a crash interrupts, may leave a last line that was cut short, with no newline. That line is
-ended with one before the next event is appended, by the process whose write failed as by one started
-since. It is then read as any other line is. Where what is left is no event, the next event takes the
-number the cut one would have had, and what was refused may be sent again. A line that lacks its
-newline alone is an event.
+or that a crash interrupts, may leave a last line that was cut short, or that is zeros, with no
+newline. That line is ended with one before the next event is appended, by the process whose write
+failed as by one started since. It is then read as any other line is. Where what is left is no event,
+the next event takes the number the cut one would have had, and what was refused may be sent again. A
+line that lacks its newline alone is an event.
 
 **Reading.** A stream is read file by file in file-number order. Blank lines are skipped. A line is
 an event when it is a JSON object with a string `type` at its top level. A line that is anything
@@ -306,7 +334,7 @@ each kind is in `chosenFiles` in [`definitions/tables/archivist/layout.ml`](../d
 - Where such a file is, is read from the record, and never taken from a command.
 
 A `yield` command is refused for its storage URI, in any of these words, before the place is compared
-with the display's and before what is there is looked at.
+with the display's or with those resources hold, and before what is there is looked at.
 
 **A place may have more than one name.** Where the file system ignores case, `a.png` and `A.png` are
 one place, and where it ignores how an accent is written, so are the two spellings of `é.png`. Where
@@ -317,18 +345,35 @@ said here of a place **by whatever name** holds for all these names, though not 
 can give a place ([Known defects](#known-defects)). Anything else, but for [Staging](#staging), knows
 a place by its URI's path alone.
 
+**A resource keeps the places of its files.** From when the record says that a resource holds a file,
+the [storage-uri index](#the-views) has an entry for its place, and no other resource is given that
+place, by whatever name: not when the resource is archived, and not when the file is gone. An entry that
+could not be written is the exception ([Known defects](#known-defects)). Only a `yield:moved` or a
+`yield:representation-removed` gives a place up, and no command records either yet. Files are taken into
+the record at one place one at a time, however they come: when two are sent to it at once, or one for
+two resources, only one is recorded, and the other is refused.
+
 A **checksum** is the SHA-256 of the content's bytes, in lowercase hex.
 
-- **Storing** content streams it to a temporary file beside the target, hashing and counting as it
-  goes, and renames it onto the target. Directories above the target are created. A file added to a
-  resource is stored the same way but for the renaming, which would replace what is there: it is
-  given its name only where nothing has that name, and a file of the same bytes there is left as it
-  is.
+- **Storing** content streams it to a temporary file beside its place, hashing and counting as it goes,
+  flushes it, and gives it the place's name only where nothing has that name. First an empty file is
+  made there, which cannot be done where anything is. Then, once that very file is seen to be there
+  still, and empty, the temporary file is renamed onto it. So whoever reads there may find it empty for
+  that moment, but never finds a part of the content, and nothing that was there before is replaced.
+  What somebody saves there in that moment may be ([Known defects](#known-defects)). No hard link is
+  made: some file systems have none. A file of the same bytes that is there is left as it is, and
+  flushed. Directories above the place are created.
 - **Registering** content reads the file already at a URI, hashes it, and refuses it if it is not
   the checksum expected: `Checksum mismatch for <uri>: expected <8 characters>... but got <8
   characters>...`, followed by a second line saying the file differs from the recorded checksum. It
-  then stages the file.
+  then flushes the file and stages it.
 - **Moving** renames the file, creating directories above the destination.
+
+**Content is on the disk before the event that names it.** A stored or registered file is
+[flushed](#the-event-log) before that event is appended, and so is its name, with those of the
+directories on the way to it. A flush of content that fails refuses the upload or the command, as a
+write that fails does: nothing has been recorded of it. A directory that the storage cannot flush
+refuses nothing.
 
 ### Staging
 
@@ -388,7 +433,10 @@ gateway's [API](../definitions/gateway/paths/emit_on_bus.ml), is not sent: the o
 is answered at once, with `{message}`, `The answer could not be sent: it is <n> bytes, and a bus
 message may be <maxBodyBytes>`. Any other reply that cannot be sent, as one within that size whose
 frame is not, is answered there once the transport gives up, with `The answer could not be sent: `
-and why. A failure that cannot be sent is logged.
+and why. **A `mark:commit-ok` that the transport gives up on is not:** it is logged, and nothing is
+answered. The batch is recorded, and its failure channel would say that it was refused. Whoever is
+not answered sends the batch again ([WORKER-CONTRACT A5](WORKER-CONTRACT.md#committing-annotations)).
+A failure that cannot be sent is logged.
 
 | Command | Reply | On failure | Appends |
 |---|---|---|---|
@@ -421,8 +469,9 @@ and why. A failure that cannot be sent is logged.
 A failure reply is `{message}`, the reason in words. [`definitions/tables/archivist/messages.ml`](../definitions/tables/archivist/messages.ml) states the words of each refusal this document quotes, of each error its HTTP surface answers with, and of each message it logs that a reader relies on; `<channel>` in a refusal is the command's channel. Commands on one channel are handled one at a
 time, in the order they arrive; commands on different channels are not ordered against each other. What
 is sent of one conversation, on whichever of its channels and by upload, is handled one at a time.
-Appends never interleave: one event is written, its views changed and its fact queued before the
-next is begun, whichever channels they came on. A command that carries no `_userId` is refused, or
+Appends never interleave: the events of a command that go in one stream are
+[on the disk](#the-event-log), their views changed and their facts queued before the next append is
+begun, whichever channels they came on. A command that carries no `_userId` is refused, or
 dropped when its channel has no reply.
 
 ### Attribution
@@ -482,6 +531,9 @@ gateway verified. Of this the record says only that they said it.
   must cite the job it fulfils in \`jobId\``. A create that cites a job must name the resource the
   job was assigned on: `yield:create refused: a create citing a job must name the source resource
   its job was assigned on (generatedFrom.resourceId)`.
+- The place is no resource's yet, [by whatever name](#the-working-tree): otherwise `Another resource is
+  at this storage URI: <uri>`, whether or not its file is still there, and before what is there is
+  looked at.
 - The content is registered against the command's checksum.
 - The event's payload is `name`, `format`, `contentChecksum`, `contentByteSize`, `storageUri`,
   `entityTypes` (empty when none), `language` when given, `isDraft` (`false` when not given),
@@ -530,6 +582,14 @@ The reply follows the append.
 skipped, so a batch sent twice records once. A sender holding the worker role must cite its job:
 `mark:commit refused: a worker-role emitter must cite the job it fulfils in \`jobId\``. The reply's
 `persisted` and `annotationIds` are the batch as sent, whether or not each was new.
+
+**What is deleted while a job runs stays deleted.** A commit that cites a job also skips an annotation
+that the resource held until it was removed, after the job was first assigned or, on a resource the job
+made, at any time. A removal of what the resource does not hold removes nothing. The job's worker may
+send a batch again ([WORKER-CONTRACT A5](WORKER-CONTRACT.md#committing-annotations)), and a retry,
+which is assigned again, may make the same annotations: neither brings back what somebody has deleted
+since. A job first assigned after the removal records the annotation, and so does a commit that cites
+no job.
 
 **`mark:delete`** and **`mark:update-body`** record the removal or the body operations as sent.
 
@@ -636,9 +696,11 @@ among them, is dropped, as one with no `_userId` is.
 **`job:start`**, **`job:assign`**, **`job:complete`**, **`job:fail`** and **`job:conclude`** record
 the lifecycle of a job in the stream of the resource it runs on. Payloads: `job:started` `{jobId,
 jobType, annotationId?}`; `job:assigned` `{jobId, jobType, resourceId, holder, requester}`;
-`job:completed` `{jobId, jobType, annotationId?, result, attempt?, durability?}`; `job:failed`
-`{jobId, jobType, annotationId?, error, attempt?, failureClass?, willRetry?, durability?}`;
-`job:cancelled` `{jobId, jobType, requester, cancelledBy?}`.
+`job:completed` `{jobId, jobType, annotationId?, result, attempt?}`; `job:failed` `{jobId, jobType,
+annotationId?, error, attempt?, failureClass?, willRetry?}`; `job:cancelled` `{jobId, jobType,
+requester, cancelledBy?}`. A member the command's schema does not name is read past and not recorded,
+`durability` too, which workers of earlier releases send with `job:complete` and `job:fail`. An event
+that was recorded with it is served as it was recorded.
 
 **`job:conclude`** is the dispatcher's, for an end no worker's frame states
 ([JOBS.md](JOBS.md#jobconclude)). One whose `outcome` is `cancelled` is recorded as `job:cancelled`,
@@ -660,6 +722,8 @@ lowercase hex digits, and is kept in memory: a restart forgets every token.
 | `yield:clone-token-requested` `{resourceId}` | Issues a token for a resource whose content is in the working tree. Replies `yield:clone-token-generated` `{token, expiresAt, resource}` | `Resource not found`; `Resource content not found` | none |
 | `yield:clone-resource-requested` `{token}` | Replies `yield:clone-resource-result` `{sourceResource, expiresAt}`. The token stays valid | `Invalid or expired token`; `Token expired`; `Source resource not found` | none |
 | `yield:clone-create` | Records the copy as `yield:clone-persist` does, with the source's entity types, then archives the source when `archiveOriginal` is set and it is not archived. Replies `yield:clone-created` `{resourceId}`. The token is spent | Those of `yield:clone-resource-requested`, and those of `yield:clone-persist` | `yield:cloned`, then `mark:archived` when it archives the source |
+
+A copy that is refused spends no token: the same one makes the copy at another place.
 
 Failures are on `yield:clone-token-failed`, `yield:clone-resource-failed` and
 `yield:clone-create-failed`.
@@ -719,12 +783,13 @@ A resource's event is published twice: once with no scope, and once scoped to it
 event of any other stream is published once, with no scope. Facts carry no correlation id.
 
 Events are published one at a time, in the order they were appended; the two publishes of one event
-go together. A command is answered, and an upload too, once its events are appended and their facts
-queued: the answer may arrive before the facts are published, and a subscriber who joins a
-resource's scope after the answer may still receive them. A publish that fails, after the
-transport's own retries, is logged and not tried again: the services that follow the record read
-what they missed from the log, by position ([The HTTP surface](#the-http-surface)). The number of
-events waiting to be published is reported as a gauge.
+go together. A command is answered, and an upload too, once its events are
+[on the disk](#the-event-log) and their facts queued: the answer may arrive before the facts are
+published, and a subscriber who joins a resource's scope after the answer may still receive them. A
+publish that fails, after the transport's own retries, is logged and not tried again: the services
+that follow the record read what they missed from the log, by position
+([The HTTP surface](#the-http-surface)). The number of events waiting to be published is reported as
+a gauge.
 
 ## The HTTP surface
 
@@ -839,8 +904,8 @@ themselves.
 4. **The key names the resource.** Its id is the first 32 hex digits of the SHA-256 of the JSON
    array `[principal, key]`, so the same key from two principals names two resources. An upload
    for a resource already being recorded waits for it. A resource whose stream holds events was
-   made by an upload with this key, and its display is neither stored nor recorded again. The answer
-   is the first of these that fits:
+   made by an upload with this key, and its display is neither stored nor recorded again, nor refused
+   for its place, whatever is there by now. The answer is the first of these that fits:
    - `422` `{"error":"This Idempotency-Key names a resource recorded from other fields or other bytes"}`
      when it is a copy's key and this upload has no clone token, or a new resource's and it has one.
    - `500`, with the refusal, when this upload has no clone token and `yield:create` refuses its sender
@@ -852,33 +917,39 @@ themselves.
    - `422`, as above, otherwise.
 
    The Archivist remembers a key for as long as the resource it made, across restarts, and
-   remembers nothing else of it. Before that `200`, the upload's further files go through steps 5, 6
-   and 8. One the resource holds is not added again, and one it lacks is, as when a crash came before
+   remembers nothing else of it. Before that `200`, the upload's further files go through steps 6, 7
+   and 9. One the resource holds is not added again, and one it lacks is, as when a crash came before
    its record. One whose place has been taken since refuses the repeat, `409`, and the resource stays
    as it was.
-5. **Each further file is refused as an added one is** (steps 4 and 5 of the next section), before
-   anything is stored or recorded: `409`, for the whole upload. The resource will hold the display's
-   bytes and each earlier further file's, so one with the same bytes is not refused for its place, and
-   nothing is stored or recorded for it. Any other is refused, `409`, when the display, or an earlier
-   further file that is to be stored, goes to its place, to a place inside it, or to one it is inside
-   of, [by whatever name](#the-working-tree): `file://a` and `file://a/b.png` cannot both be files. One
-   sent to a link to the display's file may be refused too late ([Known defects](#known-defects)). A
-   place that the disk cannot look at, as one whose name is too long in a directory that is there, may
-   be refused here already, `500`, before the files after it are looked at.
-6. **Every file is stored before anything is recorded:** the further files each at its place, and
-   then the display at its `storageUri`. A further file that cannot be stored, as one whose name is
-   too long, refuses the whole upload, `500`, and so does one whose place has been taken since step 5,
-   `409`. When the upload is refused here, or in step 7 before its resource is recorded, the further
-   files it stored are taken out of the working tree again, though not the directories made for them
-   ([Known defects](#known-defects)).
-7. With a `cloneToken`, the copy is recorded as `yield:clone-create` does. Otherwise the resource is
+5. **What the record would refuse is refused before any file is stored,** and before any place is looked
+   at: `500`, with the refusal, for a sender or a job that `yield:create` refuses
+   ([Resources](#resources), [Attribution](#attribution)), or, with a `cloneToken`, for a token that
+   `yield:clone-create` refuses ([Clone tokens](#clone-tokens)). A file stored for nothing would keep
+   its place from others.
+6. **No file of an upload replaces one.** The display is refused as an added file is for its place
+   (step 5 of the next section), and then each further file, in the order of the parts, as an added one
+   is (steps 4 and 5 there): `409`, for the whole upload, before anything is stored or recorded. The
+   resource will hold the display's bytes and each earlier further file's, so a further file with the
+   same bytes is not refused for its place, and nothing is stored or recorded for it. Any other is
+   refused, `409`, when the display, or an earlier further file that is to be stored, goes to its place,
+   to a place inside it, or to one it is inside of, [by whatever name](#the-working-tree): `file://a` and
+   `file://a/b.png` cannot both be files. A place that the disk cannot look at, as one whose name is too
+   long in a directory that is there, may be refused here already, `500`, before the files after it are
+   looked at.
+7. **Every file is stored before anything is recorded,** each at its place. One that cannot be stored,
+   as one whose name is too long, refuses the whole upload, `500`, and so does one whose place has been
+   taken since step 6, `409`. When an upload that brings further files is refused here, or in step 8
+   before its resource is recorded, the files it stored, its display among them, are taken out of the
+   working tree again, though not the directories made for them ([Known defects](#known-defects)). A
+   place that has other bytes by then has somebody's own file, which stays.
+8. With a `cloneToken`, the copy is recorded as `yield:clone-create` does. Otherwise the resource is
    recorded as `yield:create` does, with the principal as the sender. Either is recorded under the
    key's id; on the bus, each mints a fresh one.
-8. Each further file is staged and recorded, in the order of the parts, by the principal, as the next
+9. Each further file is staged and recorded, in the order of the parts, by the principal, as the next
    section records one. One whose record is refused leaves the resource without it
    ([Known defects](#known-defects)).
-9. `200` `{"resourceId":"<id>"}`. Bytes that cannot be stored, or a record that is refused: `500`
-   `{"error":"<the refusal>"}`. For a file that cannot be stored, the refusal has its `storageUri`.
+10. `200` `{"resourceId":"<id>"}`. Bytes that cannot be stored, or a record that is refused: `500`
+    `{"error":"<the refusal>"}`. For a file that cannot be stored, the refusal has its `storageUri`.
 
 **`POST /resources/{id}/representations`** adds a file to a resource as one of its representations. It
 takes `multipart/form-data` with a `file` part and the fields of a
@@ -905,9 +976,14 @@ takes `multipart/form-data` with a `file` part and the fields of a
      a link to nothing;
    - a file, or a link to nothing, is where one of the place's directories would be.
 
+   When it is an empty file that is there, and no resource holds the place, the message is
+   `An empty file is at this storage URI: <uri>`. Whoever made it may be about to fill it, or an
+   Archivist that ended as it stored a file there [left it](#known-defects): nothing tells which, so it
+   is for a person to take away.
+
    Nor is what comes to be there while the file is being stored replaced: the upload is refused, `409`,
    unless that is a file of these bytes. A file of these bytes at a place with no entry by whatever name
-   is taken into the record: an addition cut short by a crash left it, or somebody put it in the working
+   is taken into the record: an upload cut short by a crash left it, or somebody put it in the working
    tree.
 6. The file is stored at `storageUri` and staged, and `yield:representation-added` is recorded, with
    the principal as its sender and the upload's `instrument`. Its `representation` is `mediaType`
@@ -917,9 +993,7 @@ takes `multipart/form-data` with a `file` part and the fields of a
    file that cannot be stored, the refusal has its `storageUri`.
 
 Files are added to one resource one at a time, in the order they arrive, so two uploads of the same
-bytes at once record one representation. Files are added at one place one at a time too, by whatever
-name: when two different files are sent to it at once, or one file for two resources, only one is
-added, and the other upload is refused.
+bytes at once record one representation.
 
 **`PUT /conversations/{conversationId}/turns/{turnId}`** makes a message and adds it to the conversation as
 a turn. It takes `multipart/form-data` with a `file` part and the fields of a
@@ -970,12 +1044,11 @@ and no `Idempotency-Key`: the text is the upload's name.
 **A refused upload never takes out a file that another resource holds,** whatever name of its place
 each was sent to. So while an upload that brings further files is at work, nothing else that takes a
 file into the record is: no other upload, on either route, and no `yield:create`, `yield:update`,
-`yield:clone-persist` or `yield:clone-create`. It is at work from before step 5 of `POST /resources`
+`yield:clone-persist` or `yield:clone-create`. It is at work from before step 6 of `POST /resources`
 until its resource is recorded; one sent again, until its further files are stored; and one that is
 refused, until they are taken out. It waits for all that are taking a file into the record then, an
 upload that is still recording its further files among them, and those that come after it wait for it.
-With no such upload at work or waiting, none of them waits on this account. An upload's display is
-another matter: it replaces what is at its place ([Known defects](#known-defects)).
+With no such upload at work or waiting, none of them waits on this account.
 
 An upload whose whole body has arrived, on any route, is seen to its end though its caller goes
 away before the answer: it is stored and recorded as if the caller had waited.
@@ -1009,13 +1082,16 @@ The Archivist boots in this order, and a failure at any step ends the process wi
    taken. A tree beside another knowledge base's issuer, account and gateway would otherwise have
    that knowledge base's commands written into its log.
 6. Ask staging whether it can work ([Staging](#staging)).
-7. **Rebuild the views from the log,** unless `skipRebuild` is set: replay the vocabulary's stream
-   and every principal's into the three projections, each begun empty; then, with the storage-uri
-   index begun empty, for every resource's stream, build the view from its events and write it, and
-   give the index an entry for the path of each of the view's representations. A stream that
-   fails is logged and skipped, and the rest are rebuilt. A directory of the log that is not a stream
-   is noted and passed over: step 3 has seen that it holds no event file. Then **reap:** delete every
-   view whose resource has no stream.
+7. **Flush the log, and rebuild the views from it.** What is found of the log is flushed first, with
+   its directories and the root, since the process before this one may have ended between a write and
+   its flush. The views are rebuilt unless `skipRebuild` is set. They are never flushed, so after a
+   machine has stopped without warning the ones found may be behind the log, and only a rebuild puts
+   that right. To rebuild, replay the vocabulary's stream and every principal's into the three
+   projections, each begun empty; then, with the storage-uri index begun empty, for every resource's
+   stream, build the view from its events and write it, and give the index an entry for the path of
+   each of the view's representations. A stream that fails is logged and skipped, and the rest are
+   rebuilt. A directory of the log that is not a stream is noted and passed over: step 3 has seen that
+   it holds no event file. Then **reap:** delete every view whose resource has no stream.
 8. **Seed the vocabulary:** for each default entity type the vocabulary's stream has not recorded,
    in the order [`definitions/tables/archivist/default_entity_types.ml`](../definitions/tables/archivist/default_entity_types.ml)
    lists them, add it, as the knowledge base itself (`did:web:<domain>`).
@@ -1073,33 +1149,46 @@ implementation need not reproduce any of it.
   may be neither recorded nor answered.
 - An event recorded just before the Archivist exits may never be published. Who follows the record
   reads it from the log.
-- An event is answered as recorded once the system has taken its line, not once the disk has it. A
-  power cut may take the last ones, whose numbers are then given again, and a disk on the network that
-  refuses the bytes only when the file is closed loses one in silence.
+- When a flush has failed and what was written cannot be taken back either, the system may still have it
+  in its memory. An Archivist started again then reads those events as recorded, and may answer the
+  command so when it is sent again, but a restart of the machine may lose them.
+- On a Mac, a power cut may take events that were answered. The knowledge base is a folder of the Mac's,
+  shared into the Archivist's container, and a flush there is answered sooner than the Mac's drive can
+  have written: in 0.04 ms, where making the drive write took 3 ms, on the one Mac and the one container
+  runtime measured, Apple's `container`.
 
 **Views and projections**
 
-- When two resources are at one storage URI, the one the index names after a rebuild is the one whose
-  stream is read last.
+- The log may have two resources at one storage URI, as when the index had no entry for the first one's
+  file (above). The one the index names after a rebuild is the one whose stream is read last.
 
 **The working tree and staging**
 
-- An upload's display replaces a file already at its URI before the record is made, and the new bytes
-  stay when the record is refused.
+- When the flush of a file that was in the working tree already fails, as of one that a `yield:create`
+  names, the upload or the command is refused. Sent again, it may be recorded though the disk does not
+  have the file: the system may say of the second flush that all is well, and the Archivist does not
+  write anew a file that it did not store.
+- A file that is sent alone, as a new resource's display or added with `POST
+  /resources/{id}/representations`, stays in the working tree when it is stored and its record then
+  fails, as when the disk fills. So do all the files of an upload that a crash cuts short before its
+  resource is recorded. The same upload sent again records them, unless a place is taken by then, or it
+  makes a copy, whose token is forgotten when the Archivist starts again ([Clone
+  tokens](#clone-tokens)). Other bytes are refused at such a place until somebody takes the file away.
 - A further file whose record is refused once the resource is recorded, as when the disk fills, is
   answered `500`, and the resource stays without it and those after it, which stay in the working
   tree. The same upload sent again under its key adds them, unless the place of one is taken by then.
-- A file added to a resource with `POST /resources/{id}/representations` stays in the working tree
-  when its record is refused. The same upload sent again adds it, unless its place is taken by then.
-- A further file sent to a link to the display's file, when that file has the further file's bytes
-  already, is refused only once the resource is recorded, `500`: by then the display has replaced those
-  bytes. The resource stays without the further file, and the upload sent again is refused, `409`.
-- A place's names are told by how they are written and by the links its path goes through. A place
-  with a second name of another kind, as in a directory mounted at two places in the tree, is taken
-  for two. A further file sent to the display's place by such a name is refused only once the resource
-  is recorded, `500`, and the resource stays without it. And a file may be added by such a name at a
-  place where another resource holds one. So may one at a place whose file a resource holds by links
-  that lead through a path too long for the disk.
+- A place's names are told by how they are written and by the links its path goes through. A place with
+  a second name of another kind, as in a directory mounted at two places in the tree, is taken for two.
+  So a file may be taken into the record by such a name at a place where another resource holds one,
+  when that one is gone or has the same bytes. So may one at a place whose file a resource holds by
+  links that lead through a path too long for the disk.
+- What somebody saves at a place just as a file is stored there is lost, when it comes between the
+  Archivist's look at its own empty file and the renaming onto it, which follows at once. So is what a
+  program writes to that empty file later, when it had opened it before the renaming. And so is what is
+  saved at the place of a refused upload's file between the look at that file and its removal.
+- An Archivist that ends, by a power cut or otherwise, as it stores a file may leave the temporary file,
+  under its hidden name, which nothing takes away. When it ends just before the renaming, it leaves the
+  empty file too, which bars its place until somebody takes it away.
 - A refused upload leaves the directories it made for its files.
 - When git refuses one path, nothing of its batch is staged, and no content file of it is staged again.
   It refuses a file that it does not hold yet and that is gone by then, and one that a link leads to

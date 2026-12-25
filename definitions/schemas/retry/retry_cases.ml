@@ -130,8 +130,10 @@ let v =
                           ~additional_properties:(Boolean_schema false) ();
                         Author.schema
                           ~description:
-                            "A job's follower's ask for the job's status, \
-                             asked about the code the ask failed with."
+                            "A request its sender sends again itself, asked \
+                             about the code it failed with: a job's follower's \
+                             ask for the job's status, and a held job's \
+                             commit."
                           ~type_:[ Object ]
                           ~properties:
                             [

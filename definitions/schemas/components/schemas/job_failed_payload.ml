@@ -46,8 +46,6 @@ let v =
                   Without it a reader of the log cannot tell a run recovering \
                   across several job:failed events from that many dead jobs."
                ~type_:[ Boolean ] () );
-           ( "durability",
-             Author.schema ~ref_:(Author.ref Durability_evidence.v) () );
          ]
        ~required:[ "jobId"; "jobType"; "error" ]
        ())

@@ -113,19 +113,23 @@ let v =
            ( "follow",
              Author.schema
                ~description:
-                 "A job's follower's ask for the job's status \
-                  (`job:status-requested`), asked about the code the ask \
-                  failed with (contract/JOBS.md § Following a job)."
+                 "A request its sender sends again itself, asked about the \
+                  code it failed with: a job's follower's ask for the job's \
+                  status (`job:status-requested`, contract/JOBS.md § Following \
+                  a job), and a held job's commit (`mark:commit`, \
+                  contract/WORKER-CONTRACT.md § Committing annotations)."
                ~type_:[ Object ]
                ~properties:
                  [
                    ( "codes",
                      Author.schema
                        ~description:
-                         "The codes an ask is asked again at, in the order \
-                          definitions/tables/errors/codes.ml states them, its \
-                          vocabularies in order. Any other ends the follower \
-                          with that code."
+                         "The codes such a request is sent again at, in the \
+                          order definitions/tables/errors/codes.ml states \
+                          them, its vocabularies in order. Any other ends the \
+                          follower with that code. A commit is also sent \
+                          again, once, after `error` \
+                          (contract/WORKER-CONTRACT.md A5)."
                        ~type_:[ Array ]
                        ~items:
                          (Author.schema

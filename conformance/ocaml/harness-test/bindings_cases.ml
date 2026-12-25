@@ -95,7 +95,7 @@ let expected_of_an_upload () =
   let held fields =
     let bindings = Bindings.create () in
     Bindings.bind bindings "uploaded" (`String "a-resource");
-    Sdk_case.upload_difference bindings
+    Sdk_case.fields_difference bindings
       (Sdk_case.handed bindings Uploaded with_)
       fields
   in

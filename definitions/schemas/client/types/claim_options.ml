@@ -36,7 +36,15 @@ let v =
              Author.schema
                ~description:
                  "How long it waits for the record to acknowledge a commit of \
-                  annotations, in milliseconds."
+                  annotations before it sends the batch again, in \
+                  milliseconds. A commit has twice this in all."
+               ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
+           ( "markCommitAgainMs",
+             Author.schema
+               ~description:
+                 "How long it waits before it sends a batch of annotations \
+                  again, after a sending that failed otherwise than for want \
+                  of time, in milliseconds."
                ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
          ]
        ~required:[ "accepts" ] ~additional_properties:(Boolean_schema false) ())

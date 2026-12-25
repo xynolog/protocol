@@ -322,8 +322,6 @@ let tests implementations =
           "carries on its failure the units it had finished, each with the \
            cursor it ended at"
           failed_after_a_unit;
-        case
-          "fails with the record's reason when the record refuses a commit, \
-           and says nothing of how its commits were established"
+        case "fails with the record's reason when the record refuses a commit"
           commit_refused;
       ])
