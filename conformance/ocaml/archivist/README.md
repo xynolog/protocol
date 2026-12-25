@@ -69,12 +69,14 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   number of the resource's last event; the content and the description over
   HTTP, and who is admitted to them, to the event log and to the anchored
   text; every upload refused, one without an `Idempotency-Key` among them;
+  every upload, and every `yield` command that names a file, refused a place
+  that is hidden, outside the working tree or named with no `file://`, with
+  what is there left as it was;
   new content, and none for a resource not held; archive and unarchive, entity
   types; every file left as it is by an archive or an unarchive that names one;
-  a storage URI that names no place, refused by every `yield` command that
-  takes one; the address a resource came from, which new content leaves; a
-  resource attributed to whoever sent it, whoever they say it is by; and the
-  order facts are published in, to a resource's scope and to none.
+  the address a resource came from, which new content leaves; a resource
+  attributed to whoever sent it, whoever they say it is by; and the order
+  facts are published in, to a resource's scope and to none.
 - **Representations** ([`representations.ml`](representations.ml)): a file
   added to a resource beside its display, stored, recorded, indexed and
   published; bytes the resource holds answered with the representation that
@@ -165,8 +167,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
 - **The record across restarts** ([`record.ml`](record.ml)): sequence
   numbers after a stop and after a crash, every view and projection rebuilt
   from the log, a wrong view corrected and an orphan reaped, the rebuild
-  skipped when the document says so, a log read as it is found, and clone
-  tokens forgotten.
+  skipped when the document says so, a log read as it is found, a file it
+  holds in a hidden place read and cloned but given no new content there,
+  and clone tokens forgotten.
 - **A tree written before** ([`fixture.ml`](fixture.ml)): the knowledge base
   in `fixtures/typescript-tree`, written by the Archivist's first
   implementation and kept as it was left, but for what `fixture.ml` says was

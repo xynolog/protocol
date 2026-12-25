@@ -49,7 +49,8 @@ let v =
                ~description:
                  "Where the content lives (file://... for local). Required — \
                   the client names the location; the server does not derive \
-                  one."
+                  one. No part of its path begins with a `.`, unless it is `.` \
+                  alone."
                ~type_:[ String ] () );
            ( "language",
              Author.schema ~description:"ISO 639-1 language code"

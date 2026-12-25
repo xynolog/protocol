@@ -232,9 +232,20 @@ A read that builds a view this way does not write it.
 
 A resource's content is a file in the working tree, named by a **storage URI**: `file://` followed
 by the file's path relative to the root. A URI that does not begin `file://` is refused:
-`Invalid storage URI (must start with file://): <uri>`. So is one that names the root itself, and
-one with a `..` part, whether or not it leads out of the working tree:
+`Invalid storage URI (must start with file://): <uri>`. So is any other that names the root itself
+or has a `..` part, whether or not it leads out of the working tree:
 `Invalid storage URI (must name a file inside the working tree): <uri>`.
+
+**A caller names no hidden place.** Any other storage URI sent in an upload or a `yield` command is
+refused when a part of its path begins `.` and is not `.` alone:
+`Invalid storage URI (must not name a hidden file or directory): <uri>`. The event log, the project
+file and git's own files are in such places. Characters that print nothing, those with Unicode's
+`Default_Ignorable_Code_Point`, are passed over in finding where a part begins, since some file
+systems pass over them in a name. The rule is for what is sent: a file the record already holds in a
+hidden place is still served, and its resource can be cloned.
+
+A `yield` command is refused for its storage URI, in any of these words, before the place is compared
+with the display's and before what is there is looked at.
 
 **A place may have more than one name.** Where the file system ignores case, `a.png` and `A.png` are
 one place, and where it ignores how an accent is written, so are the two spellings of `é.png`. Where
@@ -647,8 +658,9 @@ themselves.
    `Idempotency-Key`.
 3. A body that is not multipart: `400` `{"error":"The body is not multipart/form-data"}`. Fields
    the schema refuses: `400` with the schema's reasons. A `format` whose media type is not one
-   Xynolog knows: `400` `{"error":"Unsupported media type: <type>"}`. `entityTypes` must be a JSON
-   list of names, `originatedFrom` a JSON
+   Xynolog knows: `400` `{"error":"Unsupported media type: <type>"}`. A `storageUri` that
+   [The working tree](#the-working-tree) refuses: `400` `{"error":"<the refusal>"}`. `entityTypes`
+   must be a JSON list of names, `originatedFrom` a JSON
    [`ResourceOrigin`](../definitions/schemas/components/schemas/resource_origin.ml), and `instrument`
    a JSON list of [`Instrument`](../definitions/schemas/components/schemas/instrument.ml), never
    empty: for one that is not, `400`, whose `error` names the field. For an `instrument` with a
@@ -677,15 +689,13 @@ themselves.
    and 8. One the resource holds is not added again, and one it lacks is, as when a crash came before
    its record. One whose place has been taken since refuses the repeat, `409`, and the resource stays
    as it was.
-5. A display's `storageUri` that names no place in the working tree: `500`, with the refusal
-   [The working tree](#the-working-tree) states. Then **each further file is refused as an added one
-   is** (steps 4 and 5 of the next section), before anything is stored or recorded: `409`, for the
-   whole upload. The resource will hold the display's bytes and each earlier further file's, so one
-   with the same bytes is not refused for its place, and nothing is stored or recorded for it. Any
-   other is refused, `409`, when the display, or an earlier further file that is to be stored, goes to
-   its place, to a place inside it, or to one it is inside of, [by whatever name](#the-working-tree):
-   `file://a` and `file://a/b.png` cannot both be files. One sent to a link to the display's file may
-   be refused too late ([Known defects](#known-defects)).
+5. **Each further file is refused as an added one is** (steps 4 and 5 of the next section), before
+   anything is stored or recorded: `409`, for the whole upload. The resource will hold the display's
+   bytes and each earlier further file's, so one with the same bytes is not refused for its place, and
+   nothing is stored or recorded for it. Any other is refused, `409`, when the display, or an earlier
+   further file that is to be stored, goes to its place, to a place inside it, or to one it is inside
+   of, [by whatever name](#the-working-tree): `file://a` and `file://a/b.png` cannot both be files. One
+   sent to a link to the display's file may be refused too late ([Known defects](#known-defects)).
 6. **Every file is stored before anything is recorded:** the further files each at its place, and
    then the display at its `storageUri`. A further file that cannot be stored, as one whose name is
    too long, refuses the whole upload, `500`, and so does one whose place has been taken since step 5,
@@ -713,12 +723,8 @@ takes `multipart/form-data` with a `file` part and the fields of a
    be, and a `format` whose media type is not one Xynolog knows: `400`, each as for
    `POST /resources`. The schema refuses a `rel` of `display`: a
    resource has one, which it was created with. It refuses `anchored-text` too, which no upload adds.
-   A `storageUri` that names no place in the working tree: `400`, with the refusal
-   [The working tree](#the-working-tree) states. Any other with a part that begins `.` and is not `.`
-   alone: `400`
-   `{"error":"Invalid storage URI (must not name a hidden file or directory): <uri>"}`. The event
-   log, the project file and git's own files are in such places, and no file is added to a resource
-   there.
+   A `storageUri` that [The working tree](#the-working-tree) refuses: `400`
+   `{"error":"<the refusal>"}`.
 4. **A resource holds the same bytes once.** One of the resource's representations, the display among
    them, has the file's checksum: `200` with that representation, and nothing is stored or recorded.
    Its `rel`, `storageUri` and `instrument` are the ones it has, whatever this upload said.

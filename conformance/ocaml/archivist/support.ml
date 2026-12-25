@@ -273,6 +273,57 @@ let refusal_item name =
 let refusal ?(channel = "") name fill =
   filled (refusal_item name).message (("channel", channel) :: fill)
 
+(* Places no caller may name (ARCHIVIST.md § The working tree), each with the
+   refusal of it, which is the first there that applies. The cases' own places
+   come first, so that an Archivist that takes one is found out before it is
+   sent the knowledge base's. *)
+let unnameable () =
+  List.map
+    (fun (name, uri) -> (uri, refusal name [ ("uri", uri) ]))
+    [
+      ("storage-uri-hidden", "file://docs/.hidden/page.md");
+      ("storage-uri-hidden", "file://docs/.page.md");
+      ("storage-uri-hidden", "file://docs/\u{feff}.hidden/page.md");
+      ("storage-uri-scheme", "docs/.hidden/page.md");
+      ("storage-uri-scheme", "../outside.md");
+      ("storage-uri-outside", "file://");
+      ("storage-uri-outside", "file://../outside.md");
+      ("storage-uri-outside", "file://.xynolog/../inside.md");
+      ("storage-uri-hidden", "file://.xynolog/config.yaml");
+      ("storage-uri-hidden", "file://.git/config");
+    ]
+
+(* Whether each place no caller may name has a directory, the file that is
+   there, and the last sequence number of each resource's stream. A URI with no
+   `file://` is looked at as a path from the root. *)
+let places_and_record w =
+  let at (uri, _) =
+    let path =
+      if String.starts_with ~prefix:"file://" uri then A.content_path w uri
+      else w.A.dirs.root // uri
+    in
+    let file = Sys.file_exists path && not (Sys.is_directory path) in
+    ( uri,
+      `List
+        [
+          `Bool (Sys.file_exists (Filename.dirname path));
+          (if file then str (A.read_file path) else `Null);
+        ] )
+  in
+  `Assoc
+    (List.map at (unnameable ())
+    @ List.map
+        (fun (id, last) -> (id, `Int last))
+        (List.remove_assoc A.system (sorted (A.streams w))))
+
+(* [refuses] is given each place no caller may name, and the refusal of it.
+   What is at those places, and every resource's stream, are then as they
+   were. *)
+let holds_unnameable w refuses =
+  let before = places_and_record w in
+  List.iter (fun (uri, refusal) -> refuses uri refusal) (unnameable ());
+  Check.equal "the places and the record" before (places_and_record w)
+
 (* The payload of the failure the refusal [name] is answered with: its
    message, filled, and its code where it carries one. *)
 let refusal_body ?channel name fill =
