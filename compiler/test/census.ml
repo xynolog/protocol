@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 417
+let classified_on_the_model = 421
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -2758,6 +2758,28 @@ let () =
          }))
     "/namespaces/5/methods/0/cases/1/args/options/limmit: is a member the \
      schema does not state";
+  refuses ~why:"answers a request with a payload in place of its response"
+    "client/surface.json"
+    (method_case 0 1 0 (fun c ->
+         {
+           c with
+           answers =
+             Some (`Assoc [ ("response", `Assoc [ ("changed", `Bool true) ]) ]);
+         }))
+    "/namespaces/0/methods/1/cases/0/answers: lacks changed";
+  refuses ~why:"answers a request with no response where its result has one"
+    "client/surface.json"
+    (method_case 0 1 0 (fun c -> { c with answers = Some `Null }))
+    "/namespaces/0/methods/1/cases/0/answers: is null, which is no object";
+  refuses ~why:"answers a request with a response its result does not carry"
+    "client/surface.json"
+    (method_case 2 2 0 (fun c -> { c with answers = Some (`Assoc []) }))
+    "/namespaces/2/methods/2/cases/0/answers: is answered on mark:archive-ok, \
+     which carries no response";
+  refuses ~why:"answers a call that requests nothing" "client/surface.json"
+    (method_case 7 1 0 (fun c -> { c with answers = Some `Null }))
+    "/namespaces/7/methods/1/cases/0/answers: beckon.click requests nothing to \
+     be answered";
   refuses ~why:"gives an argument below its scalar's minimum"
     "client/surface.json"
     (method_case 6 2 1 (fun c ->
