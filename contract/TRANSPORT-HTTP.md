@@ -83,7 +83,7 @@ its description (`GET /resources/{id}/jsonld`), of its annotations
 (`GET /resources/{id}/annotations`) and of its anchored text
 (`GET /resources/{id}/anchored-text`). A conversation's are the uploads of a
 message with its turn (`PUT /conversations/{conversationId}/turns/{turnId}`)
-and of a text a model is given (`POST /conversations/given`), and the reads of
+and of a text a model is given (`POST /given-texts`), and the reads of
 a conversation (`GET /conversations/{conversationId}`) and of a run of one
 (`GET /conversations/{conversationId}/runs/{runId}`).
 

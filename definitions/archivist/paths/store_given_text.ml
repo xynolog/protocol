@@ -11,8 +11,8 @@ let v =
             operation_id = "storeGivenText";
             summary = "Store a text a model is given";
             description =
-              "The gateway's `POST /conversations/given`, forwarded untouched, \
-               with the principal the gateway verified. The Archivist keeps \
+              "The gateway's `POST /given-texts`, forwarded untouched, with \
+               the principal the gateway verified. The Archivist keeps \
                instructions as they are sent and tool definitions as canonical \
                JSON, at the place its layout gives such a text, under a \
                resource id made of the text's checksum. The first upload of a \

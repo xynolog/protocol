@@ -72,7 +72,7 @@ let v =
             };
           Wire
             {
-              wire = "POST /conversations/given";
+              wire = "POST /given-texts";
               at = None;
               status = Some 202;
               params = None;
@@ -111,7 +111,7 @@ let v =
             };
           Wire
             {
-              wire = "POST /conversations/given";
+              wire = "POST /given-texts";
               at = None;
               status = Some 202;
               params = None;

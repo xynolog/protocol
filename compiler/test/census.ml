@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 421
+let classified_on_the_model = 422
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -5106,6 +5106,10 @@ let () =
        (add_path "/resources/special/{id}" "paths/get-resource-json-ld.json"))
     "/paths/~1resources~1special~1{id}: paths /resources/{id}/jsonld and \
      /resources/special/{id}: one request could match both";
+  refuses ~why:"has a path an id of another could be the word of" "openapi.json"
+    (gateway_paths (add_path "/resources/given" "paths/get-status.json"))
+    "/paths/~1resources~1given: paths /resources/{id} and /resources/given: \
+     one request could match both";
   refuses ~why:"names a path parameter its operation does not declare"
     "paths/get-status.json"
     (gateway_paths (rekey ~from:"/api/status" ~onto:"/api/status/{since}"))

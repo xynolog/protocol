@@ -811,10 +811,9 @@ let say t ?principal id turn fields content =
     (conversation_path id ^ "/turns/" ^ Protocol.uri_component turn)
     (text_parts fields @ [ file_part "file" content ])
 
-(* Send [text] as one a model is given: POST /conversations/given. *)
+(* Send [text] as one a model is given: POST /given-texts. *)
 let give t ?principal made_as text =
-  sent_by_name t ?principal ~route:"/conversations/given" "POST"
-    "/conversations/given"
+  sent_by_name t ?principal ~route:"/given-texts" "POST" "/given-texts"
     (text_parts [ ("madeAs", made_as) ] @ [ file_part "file" text ])
 
 (* A conversation, and a run of one, as the Archivist answers them. *)

@@ -8,8 +8,10 @@
    - a path is "/" or a "/" before each of its segments, and a segment is a
      whole [{parameter}] or holds none of "{", "}", "?" and "#";
    - no request could match two paths of a document: two with as many
-     segments and as many parameters match one request when each segment
-     where neither has a parameter is the same in both;
+     segments match one request when each segment where neither has a
+     parameter is the same in both. OpenAPI gives such a request to the path
+     with no parameter there, so an id that is that path's word would name
+     nothing;
    - an operation declares a path parameter for each parameter its path
      names, and no other, and no parameter twice (a header's name in any
      case);
@@ -95,12 +97,9 @@ let well_formed path =
 let path_parameters path =
   List.filter_map parameter_name (String.split_on_char '/' path)
 
-(* Redocly's no-ambiguous-paths, which no-identical-paths is a case of. *)
 let ambiguous a b =
   let a = String.split_on_char '/' a and b = String.split_on_char '/' b in
-  let names segments = List.length (List.filter_map parameter_name segments) in
   List.length a = List.length b
-  && names a = names b
   && List.for_all2
        (fun x y ->
          Option.is_some (parameter_name x)
