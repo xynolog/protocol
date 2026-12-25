@@ -371,12 +371,7 @@ let v =
                                 `List [ `String "Person"; `String "Place" ] );
                             ];
                         sends = `Assoc [ ("tag", `String "Person") ];
-                        answers =
-                          Some
-                            (`Assoc
-                               [
-                                 ("response", `Assoc [ ("changed", `Bool true) ]);
-                               ]);
+                        answers = Some (`Assoc [ ("changed", `Bool true) ]);
                         then_ =
                           Some
                             [
@@ -403,12 +398,7 @@ let v =
                             [
                               ("tag", `String "Person"); ("instrument", stated);
                             ];
-                        answers =
-                          Some
-                            (`Assoc
-                               [
-                                 ("response", `Assoc [ ("changed", `Bool true) ]);
-                               ]);
+                        answers = Some (`Assoc [ ("changed", `Bool true) ]);
                         then_ =
                           Some
                             [
