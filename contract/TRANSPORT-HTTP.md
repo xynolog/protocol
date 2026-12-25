@@ -271,13 +271,14 @@ status 1 before it serves.
   context's `focus` whose `kind` is `resource` is no annotation's. The value
   has the one shape that is left. Where none is left, or several, the one
   fault is that it has none of them, at its own place.
-- **Ids.** The spec names five kinds of id, each a schema whose pattern is
-  the rule a value of that kind is held to
+- **Ids.** Each kind of id is a schema whose pattern is the rule a value of
+  that kind is held to
   ([definitions/tables/identifiers/kinds.ml](../definitions/tables/identifiers/kinds.ml)).
   A resource's, an annotation's and a job's id is a name: 1 to 128 letters,
-  digits, `_` and `-`, never a URI or a path. Whoever did something is
-  named by a DID, and a knowledge base by its did:web. Every property that
-  carries an id refers to its kind, so a payload carrying anything else
+  digits, `_` and `-`, never a URI or a path. So is the id of a turn, a run
+  or a tool call of a conversation, and a conversation's own, which has no
+  capital. Whoever did something is named by a DID, and a knowledge base by
+  its did:web. Every property that carries an id refers to its kind, so a payload carrying anything else
   fails the validation above and is refused 400. A `scope` is a resource's id and is held to the same rule,
   on an emit and in each `scoped` entry of a subscription; so are an
   annotation target's `source`, a reference body's `source`, and a

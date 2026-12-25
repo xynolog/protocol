@@ -37,6 +37,12 @@ let v =
             resource_id = "340c404c9a8bfa17651dd793cb413c93";
           };
           {
+            why = "a capital in a turn's id makes it another turn's";
+            conversation_id = "c1";
+            turn_id = "T1";
+            resource_id = "7eecaebb1c05da2aa816c766edcf66ad";
+          };
+          {
             why =
               "the two are kept apart: where one ends and the other begins \
                counts";

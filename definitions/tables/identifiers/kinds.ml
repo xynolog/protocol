@@ -540,6 +540,12 @@ let v =
                     "a conversation is a folder named by its id, and this \
                      names the one above";
                 };
+                {
+                  id = "C-1";
+                  why =
+                    "no capital: where the file system ignores case, the \
+                     folders of `C-1` and `c-1` are one";
+                };
                 { id = "a.json"; why = "no `.` at all" };
                 { id = "a/b"; why = "an id is one segment of a path" };
                 { id = "a b"; why = "no whitespace" };
@@ -568,6 +574,10 @@ let v =
                 {
                   id = "0b7c4a52-9d1e-4f63-8a57-2f1f0c6f7e3d";
                   why = "a UUID is one";
+                };
+                {
+                  id = "T-1";
+                  why = "it names no folder, so it may have a capital";
                 };
                 {
                   id = "1";

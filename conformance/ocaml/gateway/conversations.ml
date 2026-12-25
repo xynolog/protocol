@@ -219,6 +219,9 @@ let read_through (w : World.t) =
     conversation_route
     [ c "c.1" ]
     ~asks:false;
+  missing "an id with a capital" "conversation-not-found" conversation_route
+    [ c "C-1" ]
+    ~asks:false;
   missing "what is no run's id" "run-not-found" run_route
     [ c "c-1"; r "r.1" ]
     ~asks:false;
@@ -235,7 +238,11 @@ let read_through (w : World.t) =
       conforms "PUT" turn_route reply;
       Check.equal "the Archivist's calls" (`Int asked)
         (`Int (Dynarray.length w.archivist.calls)))
-    [ ("c.1", "t-1", "conversationId"); ("c-1", "t.1", "turnId") ]
+    [
+      ("c.1", "t-1", "conversationId");
+      ("C-1", "t-1", "conversationId");
+      ("c-1", "t.1", "turnId");
+    ]
 
 (* The names are the ones an Instrument's settings refuse. The refusal says
    the name, and neither it nor any relayed frame the value. *)

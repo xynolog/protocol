@@ -91,8 +91,10 @@ a resource recorded by `POST /resources`, whose id its upload's key decides
 ([The HTTP surface](#the-http-surface)), and one made for a conversation, whose id its place in the
 conversation or its content does ([Conversations](#conversations)).
 
-A conversation's id is held to the same rule, and so are the ids of its turns, its runs and their tool
-calls. Whoever sends one chooses it.
+A conversation's id is 1 to 128 characters of `a-z`, `0-9`, `_` and `-`. It has no capital, because it
+names a directory: where the file system ignores case, two ids that differed in nothing else would name
+the same one. The ids of a conversation's turns, its runs and their tool calls name no file, and are held
+to a resource id's rule. Whoever sends one of these ids chooses it.
 
 Files are spread over two levels of directories, `<ab>/<cd>`, by the **shard** of a key: a 16-bit
 number written as four lowercase hex digits and split in two. It is computed over the key's UTF-16

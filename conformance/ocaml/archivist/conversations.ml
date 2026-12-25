@@ -579,8 +579,9 @@ let made_as_unclaimed w =
 
 let uploads_refused w =
   let c = fresh () and did = ada w in
-  let say ?(principal = did) ?(turn = "q") fields content () =
-    A.say w ~principal c turn fields content
+  let say ?(principal = did) ?(conversation = c) ?(turn = "q") fields content ()
+      =
+    A.say w ~principal conversation turn fields content
   in
   upload_refused w "message-unattributed" [] "a message of nobody's" (fun () ->
       A.say w c "q" (message "Nobody's") "nobody's\n");
@@ -596,6 +597,8 @@ let uploads_refused w =
       ( "a message after what is no turn's id",
         say (message ~prior:"a/b" "Asked") "one\n" );
       ("a turn whose id is not one", say ~turn:"q.1" (message "Asked") "one\n");
+      ( "a conversation whose id has a capital",
+        say ~conversation:("C-" ^ c) (message "Asked") "one\n" );
       ( "an instrument that is empty",
         say (message ~instrument:(`List []) "Asked") "one\n" );
     ];

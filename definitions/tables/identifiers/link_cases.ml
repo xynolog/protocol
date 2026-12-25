@@ -510,9 +510,9 @@ let v =
           };
           {
             why = "a conversation's";
-            spelling = "XYNO:did:web:example.org:kb/conversations/C_1";
+            spelling = "XYNO:did:web:example.org:kb/conversations/c_1";
             knowledge_base = "did:web:example.org:kb";
-            names = Conversation { conversation_id = "C_1" };
+            names = Conversation { conversation_id = "c_1" };
           };
         ];
       refused =
@@ -962,6 +962,10 @@ let v =
           {
             why = "nor a `.`";
             link = "xyno:did:web:example.org/conversations/c.1";
+          };
+          {
+            why = "nor a capital";
+            link = "xyno:did:web:example.org/conversations/C1";
           };
           {
             why = "and is at most 128 characters";
