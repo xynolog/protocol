@@ -380,9 +380,11 @@ each of its models can take.
   `decode`, the text is the resource's bytes, read from the gateway (`GET
   /resources/{id}`, under the agent's token) and decoded as
   [W3C-SELECTORS.md](W3C-SELECTORS.md#the-text-of-a-resource) says. For
-  `derived`, the text is the Smelter's: the resource's anchored text,
-  read from the gateway (`GET /resources/{id}/anchored-text`, under the
-  agent's token). The service reads no bytes, and never works the text out
+  `derived`, the text is the resource's anchored text, read as
+  [W3C-SELECTORS.md](W3C-SELECTORS.md#the-anchored-text-of-a-resource) says
+  and as an SDK reads it: the description again, and then the bytes of the
+  anchored text it names, by their checksum, under the agent's token. The
+  service reads none of the display's bytes, and never works the text out
   itself. For `none`, the job is not done ([N3](#declines)).
   *Held by `worker-service/highlighting`, `worker-service/on_pdf`, `worker-service/declines`.*
 - **J3.** A `yield` job reads nothing before it generates. Everything its
@@ -390,6 +392,15 @@ each of its models can take.
   need is read once the resource is made: the passages they cite
   ([Y7](#generation)), and a PDF's text ([Y15](#to-pdf)).
   *Held by `worker-service/yield`.*
+- **J4.** Where a resource whose text is derived has no text read from its
+  display's bytes yet (`not-yet`), the service waits for one. It follows the
+  resource before it looks, so that no text is added unheard, and looks again
+  at each `yield:representation-added` it hears of the resource, until there is
+  such a text or the wait is over. A `mark` job waits `markTextWaitMs`, and a
+  `yield` job, for the text of the PDF it made, `generatedTextWaitMs`, both in
+  [`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml).
+  It does not matter who adds the text.
+  *Held by `worker-service/on_pdf`, `worker-service/yield_pdf`.*
 
 ## Detection
 
@@ -619,7 +630,7 @@ job is one unit for each of its `categories`.
   by no offset: one `FragmentSelector` for each line it is on, top line first,
   `conformsTo` `http://tools.ietf.org/rfc/rfc3778`, with the value
   `page=<page>&viewrect=<x>,<y>,<width>,<height>`; and then the
-  `TextQuoteSelector` of [D9](#anchoring). The Smelter's answer gives each run
+  `TextQuoteSelector` of [D9](#anchoring). The anchored text gives each run
   of the text its page and rectangle. Runs of one page whose `y` is within 2
   points of the line's first run are one line. A line's rectangle spans the
   runs the span touches, a run the span covers only part of counted in
@@ -837,19 +848,21 @@ deterministic, so that no attempt is spent on them again.
   completes with the result `{"declined": true, "reason": "empty"}`. Nothing
   is asked of the model, nothing is committed, and no progress is reported.
   *Held by `worker-service/declines`, `worker-service/on_pdf`.*
-- **N2.** A `mark` job on a PDF the Smelter declined completes declined, with
-  the Smelter's reason: `encrypted`, `corrupt`, `no-text-layer` or
-  `too-large`.
+- **N2.** A `mark` job on a PDF whose anchored text says why there is no text
+  (`declined`) completes declined, with the reason it gives: `encrypted`,
+  `corrupt`, `no-text-layer` or `too-large`.
   *Held by `worker-service/on_pdf`.*
 - **N3.** A `mark` job on a resource whose media type has no text fails as
   deterministic, `unextractable`. No bytes are read.
   *Held by `worker-service/declines`.*
-- **N4.** A `mark` job on a PDF whose text the Smelter has not settled
-  (`not-yet`) fails with no class, `not-settled`, so that a later attempt may
-  find it. The service asks once, and does not wait.
+- **N4.** A `mark` job on a PDF that still has no text read from its bytes
+  when its wait is over ([J4](#what-a-job-reads)) fails with no class,
+  `text-not-yet`, so that a later attempt may find one.
   *Held by `worker-service/on_pdf`.*
-- **N5.** A `mark` job on a PDF the Smelter has no map of (`no-map`) or does
-  not know (`unknown`) fails as deterministic, `anchored-declined`.
+- **N5.** A `mark` job on a resource whose display was a PDF by the
+  description the job read first, and has no derived text by a later one
+  (`no-map`), fails with no class, `display-changed`, so that a later attempt
+  reads the resource as it has become.
   *Held by `worker-service/on_pdf`.*
 - **N6.** A job its engine's filters do not take, handed over all the same, is
   started and then failed as deterministic, `not-served`. Nothing is read for
@@ -1306,17 +1319,16 @@ error's under `errors`, and a logged one's under `logged`.
   [`definitions/tables/smelter/extraction_cases.ml`](../definitions/tables/smelter/extraction_cases.ml)).
   *Held by no case.*
 - **Y15.** Once the PDF is uploaded, and its link of [Y6](#generation)
-  committed, a job with a citation to make asks for the PDF's text, the
-  Smelter's, as [J2](#what-a-job-reads) asks for one, and reads none of its
-  bytes. A text not there yet, `not-yet`, is asked for again at once, as many
-  times in all as `generatedTextAsksCount` in
-  [`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)
-  states, and before each further asking the job says its last report again.
-  Where there is no text to be had, the job makes no citation, logs it,
-  `pdf-text-absent`, and completes: the last asking answered `not-yet`, any
-  asking answered with anything else that is not a text, and any asking that
-  failed. The resource exists by then, and is whole without its citations. A
-  job with no citation to make does not ask.
+  committed, a job with a citation to make reads the PDF's anchored text, as
+  [J2](#what-a-job-reads) reads one, and none of the PDF's own bytes. Where
+  there is none yet it waits, as [J4](#what-a-job-reads) says, and says its
+  last report again every `inferenceHeartbeatMs`
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
+  meanwhile. Where there is no text to be had, the job makes no citation, logs
+  it, `pdf-text-absent`, and completes: there is none when the wait is over,
+  the answer is anything else that is not a text, or a read failed. The
+  resource exists by then, and is whole without its citations. A job with no
+  citation to make reads nothing, and waits for nothing.
   *Held by `worker-service/yield_pdf`.*
 - **Y16.** A claim is looked for in that text by the words the compiler
   rendered: the source's, with no backslash before an ASCII punctuation
@@ -1365,8 +1377,7 @@ error's under `errors`, and a logged one's under `logged`.
   [`definitions/tables/service_telemetry/telemetry.ml`](../definitions/tables/service_telemetry/telemetry.ml)
   lists for the worker, and the rows of
   [`definitions/tables/sdk_telemetry/telemetry.ml`](../definitions/tables/sdk_telemetry/telemetry.ml)
-  the first names for it under `sdk`, the read of a resource's anchored text
-  (`content.get_anchored_text`) among them. Every span and metric it exports
+  the first names for it under `sdk`. Every span and metric it exports
   is one of those rows, of the row's kind, carrying only the row's
   attributes, and, where the row lists values, only those values; and every
   one of those rows that the service's work can make arrives, with every

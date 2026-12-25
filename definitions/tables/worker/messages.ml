@@ -201,23 +201,24 @@ let v =
                '{mediaType}' has no extractable text to analyze";
           };
           {
-            name = "not-settled";
+            name = "text-not-yet";
             situation =
-              "A job on a resource whose anchored text the Smelter has not yet \
-               settled: `{resourceId}` is the resource.";
+              "A mark job on a resource whose text is derived, and that still \
+               had no text read from its display's bytes when the job's wait \
+               for one was over: `{resourceId}` is the resource.";
             error =
-              "Anchored text not yet derived for resource {resourceId} — \
-               Smelter has not settled; retrying";
+              "Cannot run {job} on resource {resourceId}: it has no anchored \
+               text yet";
           };
           {
-            name = "anchored-declined";
+            name = "display-changed";
             situation =
-              "A job on a resource the anchored-text consult declines: \
-               `{resourceId}` is the resource, and `{declined}` what the \
-               consult answered, `no-map` or `unknown`.";
+              "A mark job on a resource whose text was derived by the \
+               description the job read first, and is not by a later one: \
+               `{resourceId}` is the resource.";
             error =
-              "Cannot run {job} on resource {resourceId}: anchored-text \
-               consult returned '{declined}'";
+              "Cannot run {job} on resource {resourceId}: its content was \
+               replaced while the job was reading it";
           };
           {
             name = "not-served";
@@ -1100,7 +1101,7 @@ let v =
                `{resourceId}` the PDF's resource, and `{citations}` how many \
                there were, in decimal digits. `reason` says why: the answer's \
                `declined`, or its `kind` where it states none, or the \
-               failure's words where the asking failed.";
+               failure's words where the read failed.";
             message =
               "PDF citations dropped — the generated artifact's text is not to \
                be had";
