@@ -126,9 +126,9 @@ let refused_first w =
   let job_id = r.ref.job_id in
   D.refusing_announcements w (fun refused ->
       D.report_progress r.worker r.ref (`Int 40);
-      refused job_id "with its progress" (revision_is 3);
+      refused job_id "with its progress" (says (revision_is 3));
       D.complete r.worker r.ref;
-      refused job_id "complete" (revision_is 4));
+      refused job_id "complete" (says (revision_is 4)));
   ignore (announced w r.creator job_id 4 "complete" : Yojson.Safe.t);
   Check.that "the progress it is past is not announced"
     (not (List.exists (revision_is 3) (D.announcements w job_id)))

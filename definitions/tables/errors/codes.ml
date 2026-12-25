@@ -81,14 +81,6 @@ let v =
                    a consumer parks on.";
                 wire = Some None_pending;
               };
-              {
-                code = "bus.too-large";
-                docs =
-                  "The peer says its answer is larger than a message of the \
-                   bus may be. The same request is refused again; one that \
-                   asks for less may be answered.";
-                wire = Some Too_large;
-              };
             ];
         };
       transport =

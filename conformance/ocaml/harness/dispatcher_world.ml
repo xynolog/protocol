@@ -341,15 +341,15 @@ let status_of c job_id =
 
 let list c members = request c "job:list-requested" (`Assoc members)
 
-(* A page of the open jobs the dispatcher must answer. *)
-let listed ?resource_id c ~offset ~limit =
-  let of_resource =
-    match resource_id with
-    | Some id -> [ ("resourceId", `String id) ]
-    | None -> []
-  in
+(* A page of the queue's jobs, which the dispatcher must answer. [after] is
+   the place it begins at. *)
+let listed ?resource_id ?after c ~limit =
+  let stated name = function Some value -> [ (name, value) ] | None -> [] in
   let answer =
-    list c (of_resource @ [ ("offset", `Int offset); ("limit", `Int limit) ])
+    list c
+      (stated "resourceId" (Option.map (fun id -> `String id) resource_id)
+      @ stated "after" after
+      @ [ ("limit", `Int limit) ])
   in
   if not answer.ok then refused_with "job:list-requested" answer;
   Check.at answer.payload [ "response" ]
@@ -685,9 +685,21 @@ let concluded ?n ?timeout t job_id =
 let announcements t job_id =
   List.filter_map
     (fun (f : Bus_stream.frame) ->
-      let job = Check.at f.payload [ "job" ] in
-      if id_of job = job_id then Some job else None)
-    (Bus_stream.frames ~channel:"job:announce" t.observer)
+      let job = Protocol.at f.payload [ "job" ] in
+      Option.iter
+        (fun job ->
+          Check.equal "the job an announcement carries" (`String job_id)
+            (`String (id_of job)))
+        job;
+      job)
+    (frames_of t "job:announce" job_id)
+
+(* How many times the queue has been heard to let go of [job_id]. *)
+let times_let_go t job_id =
+  List.length
+    (List.filter
+       (fun (f : Bus_stream.frame) -> Protocol.at f.payload [ "job" ] = None)
+       (frames_of t "job:announce" job_id))
 
 (* Wait until [job_id] is announced as [holds] accepts it. *)
 let announced ?(timeout = 10.0) t job_id what holds =
@@ -701,15 +713,15 @@ let proxy_of t =
 
 (* Have the gateway refuse every job:announce the dispatcher emits while
    [body] runs, in the words it refuses one who may not emit it. [body] is
-   given what waits until [job_id] has been announced, and refused, as
-   [holds] accepts it. The world is one made [~proxied:true]. *)
+   given what waits until an announcement of [job_id] that [holds] accepts
+   has been refused. The world is one made [~proxied:true]. *)
 let refusing_announcements t body =
   let proxy = proxy_of t in
   let announced (r : Client_proxy.request) =
     match r.json with
     | Some json
       when Protocol.at json [ "channel" ] = Some (`String "job:announce") ->
-        Protocol.at json [ "payload"; "job" ]
+        Protocol.at json [ "payload" ]
     | _ -> None
   in
   let refusal =
@@ -739,7 +751,8 @@ let refusing_announcements t body =
              r.status = Some refusal.status
              &&
              match announced r with
-             | Some job -> id_of job = job_id && holds job
+             | Some payload ->
+                 text payload [ "jobId" ] = job_id && holds payload
              | None -> false)
           : Client_proxy.request))
 

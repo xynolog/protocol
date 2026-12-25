@@ -29,13 +29,13 @@ let v =
          status, where asking again is how a follower that heard nothing \
          learns how its job ended, and a failure that asking again cannot mend \
          ends the follower, never the job; and a jobs unit's listing of the \
-         open jobs and its asks for a status, which end neither. `retryAfter`: \
-         the wait a `Retry-After` header states, in milliseconds, when it \
-         gives whole seconds, the form the gateway sends; `ms` is null when it \
-         states none. Every SDK runs `retryAfter` and every rule it keeps, and \
-         names each rule it does not keep and why. `job` is the worker's: an \
-         SDK may leave it out, and every worker runs it. Every SDK follows \
-         jobs, so every SDK runs `follow`.";
+         jobs, which ends neither. `retryAfter`: the wait a `Retry-After` \
+         header states, in milliseconds, when it gives whole seconds, the form \
+         the gateway sends; `ms` is null when it states none. Every SDK runs \
+         `retryAfter` and every rule it keeps, and names each rule it does not \
+         keep and why. `job` is the worker's: an SDK may leave it out, and \
+         every worker runs it. Every SDK follows jobs, so every SDK runs \
+         `follow`.";
       rules =
         [
           Boot
@@ -384,14 +384,6 @@ let v =
                 "the queue has no record of the job, deleted or never there, \
                  and will have none at the next ask";
               code = "bus.not-found";
-              retries = false;
-            };
-          Follow
-            {
-              why =
-                "a page too large to send is as large at the next ask: a \
-                 smaller one is another";
-              code = "bus.too-large";
               retries = false;
             };
           Follow

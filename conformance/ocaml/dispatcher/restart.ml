@@ -72,7 +72,7 @@ let announces_unannounced_end w =
   let ended = revision_is 3 in
   D.refusing_announcements w (fun refused ->
       D.complete r.worker r.ref;
-      refused job_id "complete" ended;
+      refused job_id "complete" (says ended);
       stop w);
   Check.that "nobody has heard of the end"
     (not (List.exists ended (D.announcements w job_id)));

@@ -373,8 +373,7 @@ let v =
               "How often a client asks for the status of a job that has been \
                silent for `jobSilenceMs`, until the job says something or its \
                status is an end; and how long one that follows every job waits \
-               to list the open ones again, when a listing failed that may yet \
-               succeed.";
+               to list them again, when a listing failed that may yet succeed.";
           };
           {
             name = "jobPollMs";
@@ -636,18 +635,6 @@ let v =
                its actors' models holds a reply to a schema (LIBRARIAN.md § \
                Boot). A provider not heard of by then does not keep it from \
                starting: it logs that it does not know, and starts.";
-          };
-          {
-            name = "endedJobKeptMs";
-            value = Integer 86400000;
-            record = None;
-            member = None;
-            docs =
-              "How long a client that follows every job of a knowledge base \
-               goes on holding one that has ended. It is counted from when the \
-               client learned of the end, on its own clock, and not from the \
-               job's `completedAt`, so that the client's clock and the queue's \
-               need not agree.";
           };
         ];
     }

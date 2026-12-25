@@ -530,6 +530,7 @@ let v =
               ( "JobListResponse",
                 Author.ref Definitions_schemas.Job_list_response.v );
               ("JobListResult", Author.ref Definitions_schemas.Job_list_result.v);
+              ("JobPosition", Author.ref Definitions_schemas.Job_position.v);
               ( "JobStatusRequest",
                 Author.ref Definitions_schemas.Job_status_request.v );
               ( "JobStatusResult",

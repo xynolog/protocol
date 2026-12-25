@@ -6,7 +6,8 @@ let v =
        ~description:
          "How a job stands, which the dispatcher tells every client each time \
           it has written a change of one: created, claimed, its progress \
-          recorded, asked to stop, put back to `pending`, or ended. One may be \
+          recorded, asked to stop, put back to `pending`, or ended; and when \
+          the queue lets go of one. It says what a status would. One may be \
           said more than once, and two of a job may arrive in either order: \
           the one whose job has the higher `metadata.revision` is the later."
        ~type_:[ Object ]
@@ -18,11 +19,15 @@ let v =
                  "The dispatcher's service DID, injected by the /bus/emit \
                   gateway. Clients do not set this."
                () );
+           ( "jobId",
+             Author.schema ~ref_:(Author.ref Job_id.v)
+               ~description:"The job's id, its `metadata.id`." () );
            ( "job",
              Author.schema ~ref_:(Author.ref Job.v)
                ~description:
                  "The job as `job:status-result` gives it: a `yield` job's \
-                  params are without their `context`."
+                  params are without their `context`. Absent: the queue has \
+                  let go of the job, and has it no longer."
                () );
          ]
-       ~required:[ "job" ] ())
+       ~required:[ "jobId" ] ())

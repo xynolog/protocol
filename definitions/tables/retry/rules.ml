@@ -23,9 +23,9 @@ let v =
          about the code with which a client that follows jobs failed to learn \
          how they stand: a job's follower's ask for the job's status, which it \
          asks again at its next poll when the code is one of `codes`, and a \
-         jobs unit's listing of the open jobs or ask for a status, which has \
-         it list them again after `jobStatusPollMs`. No rule retries 401: a \
-         refused credential is renewed before any rule is asked.";
+         jobs unit's listing of them all, which has it list them again after \
+         `jobStatusPollMs`. No rule retries 401: a refused credential is \
+         renewed before any rule is asked.";
       boot = { statuses = [ 429; 503; 504 ] };
       job = { statuses = [ 408; 409; 429 ]; status_from = 500 };
       transport =

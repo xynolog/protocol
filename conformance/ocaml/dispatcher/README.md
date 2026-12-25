@@ -6,10 +6,12 @@ gateway, and at the health port. It checks what they do against the job
 protocol as [contract/JOBS.md](../../../contract/JOBS.md) states it, and
 against the schemas `specs/` gives every channel.
 
-One case goes around that: [`clocks.ml`](clocks.ml) puts a record the
-dispatcher cannot read in the queue's bucket itself, where
+A few cases go around that: they put a record in the queue's bucket
+themselves, where
 [`definitions/tables/jobs/storage.ml`](../../../definitions/tables/jobs/storage.ml)
-has the queue keep them, since no frame leaves one there.
+has the queue keep them, since no frame leaves such a one there. It is a record
+the dispatcher cannot read ([`clocks.ml`](clocks.ml)), a job of the same moment
+as another, or one larger than a message may be ([`status.ml`](status.ml)).
 
 The suite imports nothing from a dispatcher. What names one is `dispatcher`
 in the run's [implementations file](../../README.md#implementation-manifest).
@@ -37,7 +39,7 @@ Each file runs its cases in a world of its own
   variable that
   [`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
   does not list for it and the document does not name;
-- in three worlds, a proxy between the dispatcher and the gateway
+- in four worlds, a proxy between the dispatcher and the gateway
   ([harness/client_proxy.ml](../harness/client_proxy.ml)), which refuses its
   announcements in the gateway's own words, or keeps it from the gateway
   altogether, for as long as a case says.
@@ -88,11 +90,13 @@ job type's retry budget from
   ([`cancel.ml`](cancel.ml)) and **status** ([`status.ml`](status.ml)): each
   transition, its merge rules, and no effect on a job not in the state it
   needs; a cancellation's record of who asked, and its `job:conclude`; and
-  the open jobs listed, a page at a time.
+  every job the queue has listed, a page at a time, each page as large as a
+  message may be.
 - **The clocks** ([`clocks.ml`](clocks.ml)): the wake-up tick, the
   dead-worker sweep, the error it records, its `job:conclude` and its
-  announcement, retention, of a finished job and of a record the dispatcher
-  cannot read, and how often progress is written.
+  announcement, how often progress is written, and retention: a finished job,
+  and a record the dispatcher cannot read, let go of and said to be, and no
+  longer listed or known from the end of its window.
 - **Restarts, the broker and the gateway** ([`restart.ml`](restart.ml)): the
   queue outlives its dispatcher, the next one announces how each job stands,
   and the dispatcher rides out its broker restarting, but not a change of

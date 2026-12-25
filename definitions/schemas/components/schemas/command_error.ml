@@ -44,15 +44,10 @@ let v =
                   error: the queue holds no pending job of the requested \
                   types. Nothing went wrong; the one code a consumer PARKS on, \
                   meaning 'nothing to do until a wake-up'. Emitted by \
-                  `job:claim` only. `too-large` — the answer is larger than a \
-                  message of the bus may be. A verdict about what was asked \
-                  for: the same request is refused again, and one that asks \
-                  for less may be answered. Emitted by `job:list-requested` \
-                  for a page, which a smaller `limit` makes smaller. A \
-                  `job:claim` refusal carrying neither `unauthorized` nor \
-                  `none-pending` is unclassified — a malformed record or a \
-                  missing injection — and a consumer treats it as 'log it, \
-                  assume nothing'."
+                  `job:claim` only. A `job:claim` refusal carrying neither \
+                  `unauthorized` nor `none-pending` is unclassified — a \
+                  malformed record or a missing injection — and a consumer \
+                  treats it as 'log it, assume nothing'."
                ~type_:[ String ]
                ~enum:
                  [
@@ -60,7 +55,6 @@ let v =
                    String_literal "not-found";
                    String_literal "unauthorized";
                    String_literal "none-pending";
-                   String_literal "too-large";
                  ]
                () );
            ( "message",

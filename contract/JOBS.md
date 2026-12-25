@@ -125,8 +125,8 @@ There are exactly five states. There is no `claimed`, `retrying` or `declined` s
 | `running` | `pending` or `failed` | the dead-worker sweep | as `job:fail`, with the sweep's error, the class `transient` and no units | `job:conclude`; then `job:queued` on a retry |
 | `pending` | `cancelled` | `job:cancel-requested` naming it; or `job:cancel` | `completedAt`; `cancelledBy`, on a `job:cancel-requested`; no `startedAt` | `job:cancel-ok` (reply to `job:cancel-requested`), and `job:conclude` |
 | `running` | `cancelled` | `job:cancel` | `completedAt`; `cancelRequestedBy`, if the record holds one, becomes `cancelledBy`; `startedAt` kept | `job:conclude` |
-| `complete`, `failed`, `cancelled` | removed | retention | the record is deleted | nothing, and it is not announced |
-| unknown: the record does not decode | removed | retention | the record is deleted | nothing, and it is not announced |
+| `complete`, `failed`, `cancelled` | removed | retention ([below](#periodic-work)) | the record is deleted | nothing |
+| unknown: the record does not decode | removed | retention | the record is deleted | nothing |
 
 **Terminal states are absorbing.** No trigger moves a job out of `complete`, `failed` or
 `cancelled`; retention only deletes it.
@@ -137,10 +137,9 @@ on a `pending` or `running` one. For anything else, including an id with no reco
 written, nothing is emitted, and no reply is sent; at most the dispatcher logs it.
 
 **A change is announced when it is written.** The dispatcher tells every client how the job stands,
-with [`job:announce`](#jobannounce), whoever or whatever made the change. A checkpoint and a deletion
-are the two it does not announce. No worker's frame states a cancellation, or the sweep's conclusion
-of a job, so the dispatcher says each of those with [`job:conclude`](#jobconclude) as well, which the
-Stower records.
+with [`job:announce`](#jobannounce), whoever or whatever made the change. A checkpoint is the one it
+does not announce. No worker's frame states a cancellation, or the sweep's conclusion of a job, so the
+dispatcher says each of those with [`job:conclude`](#jobconclude) as well, which the Stower records.
 
 ## Channels
 
@@ -188,9 +187,8 @@ What holds for all ten:
   A one-way frame that no dispatcher hears is lost: a `job:complete` or `job:fail` the dispatcher
   never receives leaves the job `running` until the [dead-worker sweep](#periodic-work).
 - **A failure reply is a `CommandError`**: `message`, and `code` only where the sections below give
-  one. The dispatcher's own refusals that a caller acts on carry one: a claim's, a status of a job
-  there is no record of, and a page of the list too large to send. `job:create`'s carries one when a
-  read it made failed with it.
+  one. The dispatcher's own refusals that a caller acts on carry one: a claim's, and that of the status
+  of a job the queue does not have. `job:create`'s carries one when a read it made failed with it.
 - **Frames are not serialized.** Two frames for the same job may be handled concurrently. Each
   transition is atomic in the store ([Storage](#storage)), so one of two racing transitions wins and
   the other finds the job no longer in the state it needs.
@@ -418,7 +416,8 @@ instead: it stopped the job, which does not say who asked for that.
 Reads one job. Reads `jobId`
 ([`JobStatusRequest`](../definitions/schemas/components/schemas/job_status_request.ml)).
 
-- No record: `job:status-failed`, the refusal `job-not-found`, with `code: "not-found"`.
+- No record, or one of a job the queue [keeps no longer](#periodic-work): `job:status-failed`, the
+  refusal `job-not-found`, with `code: "not-found"`.
 - A store error: `job:status-failed` with the store's message, no code.
 - Otherwise `job:status-result` with `{ response }`
   ([`JobStatusResult`](../definitions/schemas/components/schemas/job_status_result.ml)): the job as
@@ -429,7 +428,7 @@ Reads one job. Reads `jobId`
   [`job:queued`](#jobqueued) gives them: a status says what the job was asked to make, and not
   what it reads to make it.
 
-A record is readable until retention deletes it.
+A job that has ended is readable for as long as the queue keeps it, a day ([Periodic work](#periodic-work)).
 
 #### Following a job
 
@@ -496,77 +495,70 @@ again, so a follower whose job's end was refused learns the end from the job's s
 #### Following every job
 
 A client that shows what a knowledge base's jobs are doing holds them all as one value, a
-[`JobsState`](../definitions/schemas/client/types/jobs_state.ml): every open job, whoever asked for
-it, and each job that ended, for `endedJobKeptMs` after the client learned of its end. It is what the
-`jobs` unit of [`definitions/tables/client/surface.ml`](../definitions/tables/client/surface.ml)
-gives, for the knowledge base or for one resource. It rests on the queue's word alone:
-[`job:announce`](#jobannounce), [`job:list-requested`](#joblist-requested) and
-[`job:status-requested`](#jobstatus-requested). It reads nothing a worker says, since what the queue
-takes of that is announced.
+[`JobsState`](../definitions/schemas/client/types/jobs_state.ml): every job the queue has, whoever
+asked for it, the open ones and each that ended, for as long as the queue
+[keeps it](#periodic-work). It is what the `jobs` unit of
+[`definitions/tables/client/surface.ml`](../definitions/tables/client/surface.ml) gives, for the
+knowledge base or for one resource. It rests on the queue's word alone,
+[`job:list-requested`](#joblist-requested) and [`job:announce`](#jobannounce), and reads nothing a
+worker says, since what the queue takes of that is announced.
 
 - **Of two copies of a job it holds the later,** by `metadata.revision`, whichever way each reached
   it.
-- **It asks how the queue stands when its stream opens,** the first time and each time after a drop:
-  an announcement is a passing frame, and one missed is not sent again
-  ([TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md#what-repairs-a-passing-frame)). It lists the open
-  jobs. A job it holds as open when the list is whole, and that the list lacked, may have ended
-  unheard. It asks for the status of each of these, one at a time and oldest first, but not of one
-  whose end is announced before its turn. One the queue has no record of (`not-found`) is let go.
-  Once all of it is answered it asks nothing more while its stream stays open: each change is
-  announced to it.
-- **It asks again when it cannot read an announcement,** which may be of any job. Whatever has it ask
-  again while it is still asking, or waiting to, begins the asking over at once, from the list's first
-  page. An answer to what it had asked before is not read.
-- **It asks for pages that overlap,** since jobs end between two
-  ([`job:list-requested`](#joblist-requested)). It asks for a whole page each time, 200 jobs. The next
-  begins after the first half of the jobs the last one gave, the larger half when their number is odd,
-  so that as many as the other half may end before it is read and none is passed over. The list is
-  whole when a page reaches the `total`, or gives no job.
-- **A page too large to send it asks for again at half the `limit`.** A job refused at a `limit` of 1
-  is passed over. The next page is a whole one again.
-- **A list or a status that fails is told, as the state's `failure`,** and the jobs stay as they were
-  last known. When its code is one the `follow` rule names
-  ([`definitions/tables/retry/rules.ml`](../definitions/tables/retry/rules.ml)) the client begins the
-  asking over after `jobStatusPollMs`. Any other failure is one that asking again would not mend. When
-  it is one job's status that was refused so, as that of a record that does not decode is
-  ([Storage](#storage)), the client still asks for the next one's. After that it asks when its stream
-  next opens, or at the next announcement it cannot read. The `failure` goes once the client has asked
-  for all of it without one.
+- **It lists the jobs when its stream opens,** the first time and each time after a drop: an
+  announcement is a passing frame, and one missed is not sent again
+  ([TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md#what-repairs-a-passing-frame)). It asks for pages of
+  200 jobs, one after another, and holds each page's jobs as they come. Once the list is whole it asks
+  for nothing while its stream stays open: each change is announced to it.
+- **It lets go of a job when the queue has.** An announcement says so, at the next
+  [retention](#periodic-work) pass, and a page that was on its way does not bring the job back. A whole
+  list that lacks the job says so too, unless the job was announced after the listing began: it may have
+  been made once its page had been read.
+- **It lists again when it cannot read an announcement,** which may be of any job. Whatever has it list
+  again while it is still listing, or waiting to, begins the listing over at once, from the first page.
+  An answer to what it had asked before is not read.
+- **A listing that fails is told, as the state's `failure`,** and the jobs stay as they were last known.
+  When its code is one the `follow` rule names
+  ([`definitions/tables/retry/rules.ml`](../definitions/tables/retry/rules.ml)) the client lists again
+  after `jobStatusPollMs`. Any other failure is one that asking again would not mend: the client lists
+  when its stream next opens, or at the next announcement it cannot read. The `failure` goes once a
+  listing is whole.
 
 *Held by `definitions/tables/client/state_units.ml`.*
 
 ### `job:list-requested`
 
-Lists the open jobs, those `pending` or `running`, a page at a time. Reads `offset`, `limit` (1 to
-200) and `resourceId`
-([`JobListRequest`](../definitions/schemas/components/schemas/job_list_request.ml)). The first two are
-stated by every request: neither has a default.
+Lists the jobs the queue has, a page at a time: the open ones, and each that ended, for as long as the
+queue [keeps it](#periodic-work). Reads `limit` (1 to 200), which every request states, `after` and
+`resourceId` ([`JobListRequest`](../definitions/schemas/components/schemas/job_list_request.ml)).
 
 - A store error: `job:list-failed` with the store's message, no code.
-- A reply whose JSON is larger than a bus message may be: `job:list-failed`, the refusal
-  `list-too-large`, with `code: "too-large"`. A smaller `limit` asks for less. At a `limit` of 1 the
-  job at that `offset` is itself too large to send, and a client goes on from the next.
-- Any other reply that cannot be sent, as one within that size whose frame is not: `job:list-failed`,
-  the refusal `list-not-sent`, no code, once the transport gives up.
+- A page that cannot be sent: `job:list-failed`, the refusal `list-not-sent`, no code, once the
+  transport gives up.
 - Otherwise `job:list-result` with `{ response }`
   ([`JobListResult`](../definitions/schemas/components/schemas/job_list_result.ml)): `jobs`, the page;
-  `total`, how many open jobs there are; and the `offset` and `limit` asked for. Each job is as
-  [`job:status-requested`](#jobstatus-requested) answers it, so a `yield` job's params are without
-  their `context`.
+  `total`, how many jobs the queue has; the `limit` asked for; and `next`, where the page after this one
+  begins. Each job is as [`job:status-requested`](#jobstatus-requested) answers it, so a `yield` job's
+  params are without their `context`.
 
 The jobs are in the order they were asked for: oldest `metadata.created` first, and by id among
 equals. With a `resourceId`, the jobs and the `total` are those whose `params.resourceId` it is. A
-resource with no open job, or one the knowledge base does not hold, has an empty list.
+resource with no job, or one the knowledge base does not hold, has an empty list.
 
-**A job that has ended is not listed.** Its end is in its resource's record, and
-`job:status-requested` answers for it until retention deletes it.
+**A page begins at a place, and not at a count.** The first request states no `after`. Each one after it
+states the `next` of the page before, a
+[`JobPosition`](../definitions/schemas/components/schemas/job_position.ml): the place just after one job
+in that order. A place stays where it is when jobs before it are deleted, as many may be between two
+pages, and it need not be one where the queue still has a job, so no job is passed over because another
+went. A job asked for meanwhile comes last.
 
-**A page is the queue as it stood when it was read.** Jobs are admitted and end between two pages. One
-admitted comes last and moves none. One that ends moves every job after it up by one, so a page that
-begins where the last one ended passes over as many as have ended since. A client that keeps a list
-of jobs opens its stream first and lists second, and [Following every job](#following-every-job) says
-how it asks for its pages.
-*Held by `dispatcher/status`.*
+**A page has as many jobs as one message can carry, up to its `limit`.** One with no `next` is the last.
+One with a `next` may have fewer jobs than its `limit`, or none. A job too large for a message by itself
+is in no page: the page goes on past it, and `total` counts it.
+
+A client that keeps a list of jobs opens its stream first and lists second
+([Following every job](#following-every-job)).
+*Held by `dispatcher/status`, `dispatcher/clocks`.*
 
 ## What the dispatcher emits on its own
 
@@ -631,17 +623,19 @@ frame that lost the race for a job concludes nothing: only the one whose transit
 ### `job:announce`
 
 How a job stands, told to everyone as it changes. Payload
-([`JobAnnouncement`](../definitions/schemas/components/schemas/job_announcement.ml)): `job`, the job as
-[`job:status-requested`](#jobstatus-requested) answers it, so an announcement says all that a status
-would. Registry kind `event`, audience `everyone`: a client that follows one job filters by the job's
-id, and a resource's viewers by its `params.resourceId`. Only a principal whose token carries
+([`JobAnnouncement`](../definitions/schemas/components/schemas/job_announcement.ml)): `jobId`, and
+`job`, the job as [`job:status-requested`](#jobstatus-requested) answers it. One with no `job` says that
+the queue has let go of it: a status answers `job-not-found` from then on. So an announcement says what a
+status would. Registry kind `event`, audience `everyone`: a client that follows one job filters
+by its id, and a resource's viewers by its `params.resourceId`. Only a principal whose token carries
 `xynolog-service` may emit it.
 
 It is emitted:
 
 - **when a change of the job is written** ([The state machine](#the-state-machine)): the job admitted,
   claimed, its progress recorded, its stop asked for, put back to `pending`, or ended, whoever or
-  whatever did it. A checkpoint and a deletion are not announced;
+  whatever did it. A checkpoint is not announced;
+- **when the queue lets go of the job,** by [retention](#periodic-work);
 - **when the store delivers the dispatcher a job it has not announced as the job stands**
   ([Storage](#storage)). So a dispatcher that starts tells again of every job that has not ended, and
   of each whose end the one before it wrote and did not announce.
@@ -651,10 +645,11 @@ with nothing changed, and two changes that come close together may be announced 
 Announcements are not ordered: `metadata.revision` says which of two is the later
 ([The job record](#the-job-record)).
 
-**The end of a job is announced at least once.** An announcement the gateway does not take is sent
-again, with the job as it stands by then, when the dispatcher next extends its leases, and the lease
-of a job that has ended is kept until its end is announced. One that is larger than a bus message may
-be is the exception: it is not sent, as the job is not listed.
+**The end of a job is announced at least once, and so is its letting go.** An announcement the gateway
+does not take is sent again, with the job as it stands by then, when the dispatcher next extends its
+leases, and the lease of a job that has ended is kept until its end is announced. A letting go is sent
+again at the next retention pass. A job too large for a message is the exception: its changes are not
+announced, as it is not listed, and its letting go is.
 
 A client whose stream is down when a job is announced is not told later. How it learns what it missed
 is in [Following every job](#following-every-job).
@@ -668,7 +663,7 @@ The intervals below are the document's `timing`; the values shown are the ones t
 |---|---|---|
 | Wake-up tick | 30 s | emits `job:queued` for each pending job whose delivery the dispatcher holds |
 | Dead-worker sweep | the same tick, after the wake-ups | concludes each `running` job whose liveness time is 30 minutes or more in the past |
-| Retention | 1 h | deletes each terminal record whose `completedAt` is more than 24 hours in the past, and each record that does not decode whose last write is |
+| Retention | 1 h | lets go of each job whose `completedAt` is more than 24 hours in the past, and of each record that does not decode whose last write is: announces it, then deletes the record |
 
 A tick that is still running when the next one is due is skipped.
 
@@ -685,14 +680,18 @@ the request was judged) and no units: the job is retried if its budget allows an
 either way. Each is said with [`job:conclude`](#jobconclude), `outcome` `failed`. A worker keeps its job alive by reporting progress, once the report is recorded, or by
 checkpointing.
 
-**Retention** keeps a finished job readable by `job:status-requested` for a day. After deletion the
-job's id answers `job-not-found`. A terminal record whose `completedAt` does not parse as a time is
-deleted at the first sweep.
+**Retention.** The queue keeps a job for 24 hours once it has ended. After that no list gives the job
+and its status is `job-not-found`, whether or not its record is still there. The next pass announces
+that the queue has let go of it ([`job:announce`](#jobannounce)), and deletes the record once the gateway
+has taken the announcement. So a dispatcher that stops between the two announces it again, and nobody
+who hears it can list the job afterwards. A pass sends one announcement at a time, and ends at the first
+the gateway does not take: what is left is the next pass's. A terminal record whose `completedAt` does
+not parse as a time is one the queue keeps no longer.
 
 **A record that does not decode** ([Storage](#storage)) says neither what state its job is in nor
-when that began, so retention goes by when the broker holds the record was last written, and deletes
-it once that is more than 24 hours in the past, whatever the job was doing. Nothing is announced,
-since what the job was about cannot be read. A job that was still waiting is lost with its record; it
+when that began, so retention goes by when the broker holds the record was last written, and lets go of
+it once that is more than 24 hours in the past, whatever the job was doing. It is announced by the id it
+is stored under, unless that is no job's id. A job that was still waiting is lost with its record; it
 could not have been claimed. The day runs from that write, and not from when a dispatcher that could
 read the record was replaced: put back, it finds the jobs written within the day, and not one that had
 waited longer.
@@ -803,7 +802,7 @@ and record encoding — is specified machine-readably in [`definitions/tables/jo
 [`JobRecord`](../definitions/schemas/components/schemas/job_record.ml), an id its kind refuses included —
 fails an operation that names its job, with `job <jobId>'s record: <why>`. A pass over every record
 goes on past it: a claim's search, the tick's wake-ups, the dead-worker
-sweep, retention, the list of the open jobs and the queue's counts each log `A stored job record that does not decode` with its id and reason, and
+sweep, retention, the list and the queue's counts each log `A stored job record that does not decode` with its id and reason, and
 take the next. Such a record is never claimed, cancelled, swept, listed or counted, and is reported at
 every pass until [retention](#periodic-work) deletes it. A record that decodes but whose params are not its type's
 is passed over the same way where a `job:queued` is built, by a delivery and by a claim's search:
@@ -867,8 +866,12 @@ protocol.
 - **`/health` is static.** It never reports a lost broker connection, while the launcher reads
   `queue` as live. The launcher waits 30 seconds for it; the
   dispatcher allows itself 60 seconds to connect the queue.
-- **Retention deletes without a trace.** After 24 hours a finished job answers `job-not-found`,
-  indistinguishable from an id that never existed.
+- **A status does not tell a job that was from one that never was.** After 24 hours a finished job
+  answers `job-not-found`, as an id that never existed does.
+- **A job can be too large to tell of.** `job:create` admits one that no message can carry back, and a
+  running one may grow so. It is in no page and its changes are not announced. So a client that follows
+  every job does not hold it, or lets go of it at its next listing, as it does of one whose record stops
+  decoding, though the queue has it still.
 - **Nothing enforces one dispatcher.** A second dispatcher on the same knowledge base admits every
   `job:create` a second time and answers every `job:claim`, claiming two jobs for one request. Only
   the deployment prevents it.

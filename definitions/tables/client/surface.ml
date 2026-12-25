@@ -4243,11 +4243,12 @@ let v =
                   cases =
                     [
                       {
-                        why = None;
+                        why = Some "how a job stands";
                         args = `Assoc [];
                         sends =
                           `Assoc
                             [
+                              ("jobId", `String "job-1");
                               ( "job",
                                 `Assoc
                                   [
@@ -4276,6 +4277,14 @@ let v =
                                         ] );
                                   ] );
                             ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why = Some "a job the queue has let go of";
+                        args = `Assoc [];
+                        sends = `Assoc [ ("jobId", `String "job-1") ];
                         answers = None;
                         then_ = None;
                         correlation_id = None;
@@ -4424,16 +4433,10 @@ let v =
                   cases =
                     [
                       {
-                        why = Some "the knowledge base's open jobs";
+                        why = Some "the knowledge base's jobs";
                         args =
-                          `Assoc
-                            [
-                              ( "page",
-                                `Assoc
-                                  [ ("offset", `Int 0); ("limit", `Int 200) ] );
-                            ];
-                        sends =
-                          `Assoc [ ("offset", `Int 0); ("limit", `Int 200) ];
+                          `Assoc [ ("page", `Assoc [ ("limit", `Int 200) ]) ];
+                        sends = `Assoc [ ("limit", `Int 200) ];
                         answers = None;
                         then_ = None;
                         correlation_id = None;
@@ -4447,7 +4450,14 @@ let v =
                                 `Assoc
                                   [
                                     ("resourceId", `String "res-1");
-                                    ("offset", `Int 50);
+                                    ( "after",
+                                      `Assoc
+                                        [
+                                          ( "created",
+                                            `String "2026-10-01T00:00:00.000Z"
+                                          );
+                                          ("id", `String "job-1");
+                                        ] );
                                     ("limit", `Int 50);
                                   ] );
                             ];
@@ -4455,7 +4465,13 @@ let v =
                           `Assoc
                             [
                               ("resourceId", `String "res-1");
-                              ("offset", `Int 50);
+                              ( "after",
+                                `Assoc
+                                  [
+                                    ( "created",
+                                      `String "2026-10-01T00:00:00.000Z" );
+                                    ("id", `String "job-1");
+                                  ] );
                               ("limit", `Int 50);
                             ];
                         answers = None;
@@ -7134,12 +7150,12 @@ let v =
           {
             unit = "jobs";
             docs =
-              "Every job of a knowledge base, or of one of its resources, \
-               whoever asked for it: each open one, and each whose end it \
-               learned of within `endedJobKeptMs`. It lists the open jobs each \
-               time its client's stream opens, and takes each change of a job \
-               as the dispatcher announces it (contract/JOBS.md § Following \
-               every job). It starts no job and cancels none.";
+              "Every job the queue of a knowledge base has, or those of one of \
+               its resources, whoever asked for them: the open ones, and each \
+               that ended, for as long as the queue keeps it. It lists them \
+               each time its client's stream opens, and takes each change of a \
+               job as the dispatcher announces it (contract/JOBS.md § \
+               Following every job). It starts no job and cancels none.";
             made =
               [
                 ("ocaml", "Jobs");

@@ -103,16 +103,16 @@ let v =
                    ( "retentionMs",
                      Author.schema
                        ~description:
-                         "How long a concluded job is kept before it is \
-                          deleted, and how long after its last write a job \
-                          record that does not decode is."
+                         "How long the queue keeps a job once it has ended, \
+                          and a job record that does not decode after its last \
+                          write. Past it no list and no status gives the job."
                        ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
                        () );
                    ( "retentionSweepMs",
                      Author.schema
                        ~description:
                          "How often the jobs and records past `retentionMs` \
-                          are deleted."
+                          are announced as let go of, and deleted."
                        ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
                        () );
                    ( "progressWriteIntervalMs",

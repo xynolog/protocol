@@ -171,7 +171,7 @@ Two declarations make this work, and together they rule out a whole bug class (a
 - **The reply-shape standard.** Every reply carries the request's `correlationId` on its envelope, and its payload is one of three shapes:
   - `{ response: T }` — success with data → resolves to `T`.
   - `{}` — success, no data → resolves to `void`.
-  - `CommandError` — failure → rejects with `BusRequestError` whose `code` is the failure's own `CommandError.code` promoted to the client vocabulary (`bus.not-found`, `bus.peer-unavailable`, `bus.unauthorized`, `bus.none-pending`, `bus.too-large`), or `bus.rejected` when the failure carries none, per the [SDK error model](https://github.com/xynolog/docs/blob/main/builder/Usage.md#error-handling).
+  - `CommandError` — failure → rejects with `BusRequestError` whose `code` is the failure's own `CommandError.code` promoted to the client vocabulary (`bus.not-found`, `bus.peer-unavailable`, `bus.unauthorized`, `bus.none-pending`), or `bus.rejected` when the failure carries none, per the [SDK error model](https://github.com/xynolog/docs/blob/main/builder/Usage.md#error-handling).
 
   `request` reads `e.response`, so **every reply handler must carry the request's `correlationId` onto its reply's envelope and put its data under `response`** — a reply without the id hangs the caller until `bus.timeout`. The uniformity is exactly what lets the return type be derived from the registry instead of hand-annotated.
 

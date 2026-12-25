@@ -1,40 +1,42 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Client_state_units
 
-(* What the jobs unit's cases are written with: a mark job as the queue holds
+(* What the jobs unit's cases are written with: a mark job as the queue has
    it, the frames that say one, and what the unit asks for and holds. *)
 
 let moment seconds =
   `String (Printf.sprintf "2026-10-01T00:00:%02d.000Z" seconds)
 
 let alice = `String "did:web:kb.example.org:users:alice"
+let numbered n = Printf.sprintf "job-%d" n
 
 (* Job [n], created [n] seconds in and written [revision] times. [state] is
    what its status adds. *)
 let job ?id ?(resource = "res-1") ?(retries = 0) status n ~revision state =
-  `Assoc
-    ([
-       ("status", `String status);
-       ( "metadata",
-         `Assoc
-           [
-             ( "id",
-               `String (Option.value id ~default:(Printf.sprintf "job-%d" n)) );
-             ("type", `String "mark");
-             ("userId", alice);
-             ("created", moment n);
-             ("revision", `Int revision);
-             ("retryCount", `Int retries);
-             ("maxRetries", `Int 1);
-           ] );
-       ( "params",
-         `Assoc
-           [
-             ("resourceId", `String resource);
-             ("motivation", `String "highlighting");
-           ] );
-     ]
-    @ state)
+  let id = Option.value id ~default:(numbered n) in
+  ( id,
+    `Assoc
+      ([
+         ("status", `String status);
+         ( "metadata",
+           `Assoc
+             [
+               ("id", `String id);
+               ("type", `String "mark");
+               ("userId", alice);
+               ("created", moment n);
+               ("revision", `Int revision);
+               ("retryCount", `Int retries);
+               ("maxRetries", `Int 1);
+             ] );
+         ( "params",
+           `Assoc
+             [
+               ("resourceId", `String resource);
+               ("motivation", `String "highlighting");
+             ] );
+       ]
+      @ state) )
 
 let pending ?id ?resource ?retries n ~revision =
   job ?id ?resource ?retries "pending" n ~revision []
@@ -72,19 +74,31 @@ let cancelled n ~revision =
   job "cancelled" n ~revision
     [ ("completedAt", moment 40); ("cancelledBy", alice) ]
 
-let announced job =
+let announcement id stands =
   Deliver
     {
       deliver = "job:announce";
       correlation_id = None;
-      payload = `Assoc [ ("job", job) ];
+      payload = `Assoc (("jobId", `String id) :: stands);
     }
 
-(* An announcement of a job that says neither which nor what it was asked. *)
-let announced_unreadably = announced (`Assoc [ ("status", `String "complete") ])
+let announced (id, job) = announcement id [ ("job", job) ]
 
-(* The [nth] page asked for: [jobs], where the queue has [total] open. *)
-let page nth ?(offset = 0) ?(limit = 200) ~total jobs =
+(* The queue has let go of job [n]. *)
+let let_go n = announcement (numbered n) []
+
+(* An announcement whose job says only that it has ended, which no client can
+   read. *)
+let announced_unreadably =
+  announcement (numbered 1)
+    [ ("job", `Assoc [ ("status", `String "complete") ]) ]
+
+(* The place in the list just after job [n]. *)
+let place n = `Assoc [ ("created", moment n); ("id", `String (numbered n)) ]
+
+(* The [nth] page asked for: [jobs], where the queue has [total]. With
+   [next], another begins after job [next]. *)
+let page nth ?next ~total jobs =
   Answer
     {
       answer = "job:list-requested";
@@ -95,19 +109,15 @@ let page nth ?(offset = 0) ?(limit = 200) ~total jobs =
           [
             ( "response",
               `Assoc
-                [
-                  ("jobs", `List jobs);
-                  ("total", `Int total);
-                  ("offset", `Int offset);
-                  ("limit", `Int limit);
-                ] );
+                ([
+                   ("jobs", `List (List.map snd jobs));
+                   ("total", `Int total);
+                   ("limit", `Int 200);
+                 ]
+                @ match next with Some n -> [ ("next", place n) ] | None -> [])
+            );
           ];
     }
-
-let refusal ?code message =
-  `Assoc
-    (("message", `String message)
-    :: (match code with Some code -> [ ("code", `String code) ] | None -> []))
 
 let page_refused nth ?code message =
   Answer
@@ -115,69 +125,34 @@ let page_refused nth ?code message =
       answer = "job:list-requested";
       nth;
       reply = "job:list-failed";
-      payload = refusal ?code message;
+      payload =
+        `Assoc
+          (("message", `String message)
+          ::
+          (match code with
+          | Some code -> [ ("code", `String code) ]
+          | None -> []));
     }
 
-let page_too_large nth =
-  page_refused nth ~code:"too-large"
-    "The page could not be sent: it is 5000000 bytes, and a bus message may be \
-     4194304. Ask for fewer jobs"
+type page_asked = First | After of int
 
-(* Each limit a page from the first job is asked with, halved from a whole
-   page's until it is [limit]. *)
-let halved_down_to limit =
-  let rec from asked =
-    (0, asked) :: (if asked = limit then [] else from (asked / 2))
-  in
-  from 200
-
-(* Each of those pages refused, but the last. *)
-let too_large_down_to limit =
-  List.concat
-    (List.init
-       (List.length (halved_down_to limit) - 1)
-       (fun nth -> [ page_too_large nth; String ]))
-
-let status nth job =
-  Answer
-    {
-      answer = "job:status-requested";
-      nth;
-      reply = "job:status-result";
-      payload = `Assoc [ ("response", job) ];
-    }
-
-let status_refused nth ?code message =
-  Answer
-    {
-      answer = "job:status-requested";
-      nth;
-      reply = "job:status-failed";
-      payload = refusal ?code message;
-    }
-
-(* Every page asked for so far, each by its offset and its limit. *)
+(* Every page asked for so far. *)
 let pages_asked ?resource pages =
   Sent_payloads
     {
       sent = "job:list-requested";
       payloads =
         List.map
-          (fun (offset, limit) ->
+          (fun page ->
             `Assoc
               ((match resource with
                  | Some resource -> [ ("resourceId", `String resource) ]
                  | None -> [])
-              @ [ ("offset", `Int offset); ("limit", `Int limit) ]))
+              @ (match page with
+                | After n -> [ ("after", place n) ]
+                | First -> [])
+              @ [ ("limit", `Int 200) ]))
           pages;
-    }
-
-(* Every job whose status was asked for so far. *)
-let statuses_asked ids =
-  Sent_payloads
-    {
-      sent = "job:status-requested";
-      payloads = List.map (fun id -> `Assoc [ ("jobId", `String id) ]) ids;
     }
 
 let holds ?failure ~is_listed jobs =
@@ -189,7 +164,10 @@ let holds ?failure ~is_listed jobs =
             [
               ( "state",
                 `Assoc
-                  ([ ("jobs", `List jobs); ("isListed", `Bool is_listed) ]
+                  ([
+                     ("jobs", `List (List.map snd jobs));
+                     ("isListed", `Bool is_listed);
+                   ]
                   @
                   match failure with
                   | Some failure -> [ ("failure", `Assoc failure) ]
@@ -200,6 +178,16 @@ let holds ?failure ~is_listed jobs =
 
 let passes ?times ?plus_ms timing =
   Pass { pass = Object { timing; times; plus_ms } }
+
+(* What a request fails with that nothing is there to answer: the code on the
+   wire, and what the unit says of it. *)
+let nobody_answers = "nothing answers job:list-requested"
+let unanswered nth = page_refused nth ~code:"peer-unavailable" nobody_answers
+
+let was_unanswered =
+  [
+    ("code", `String "bus.peer-unavailable"); ("message", `String nobody_answers);
+  ]
 
 let jobs_case ?resource_id case steps =
   {
@@ -224,19 +212,26 @@ let jobs_case ?resource_id case steps =
 let jobs_cases =
   [
     jobs_case
-      "asks for the open jobs when it is made, and has them once they are \
-       answered"
+      "asks for the jobs when it is made, and has them once they are answered, \
+       those that have ended among them"
       [
         String;
-        pages_asked [ (0, 200) ];
+        pages_asked [ First ];
         holds ~is_listed:false [];
-        page 0 ~total:2
-          [ running 1 ~revision:3 ~percentage:40; pending 2 ~revision:1 ];
+        page 0 ~total:3
+          [
+            complete 1 ~revision:5;
+            running 2 ~revision:3 ~percentage:40;
+            pending 3 ~revision:1;
+          ];
         String;
         holds ~is_listed:true
-          [ running 1 ~revision:3 ~percentage:40; pending 2 ~revision:1 ];
-        pages_asked [ (0, 200) ];
-        statuses_asked [];
+          [
+            complete 1 ~revision:5;
+            running 2 ~revision:3 ~percentage:40;
+            pending 3 ~revision:1;
+          ];
+        pages_asked [ First ];
       ];
     jobs_case
       "holds its jobs oldest first, and by id among equals, whatever order \
@@ -260,103 +255,30 @@ let jobs_cases =
           ];
       ];
     jobs_case
-      "asks for half of a page too large to send, and begins the next one, a \
-       whole one, in the middle of the one it was given"
-      ((String :: too_large_down_to 3)
-      @ [
-          pages_asked (halved_down_to 3);
-          holds ~is_listed:false [];
-          page 6 ~limit:3 ~total:5
-            [
-              pending 1 ~revision:1;
-              pending 2 ~revision:1;
-              pending 3 ~revision:1;
-            ];
-          String;
-          pages_asked (halved_down_to 3 @ [ (2, 200) ]);
-          holds ~is_listed:false
-            [
-              pending 1 ~revision:1;
-              pending 2 ~revision:1;
-              pending 3 ~revision:1;
-            ];
-          page 7 ~offset:2 ~total:5
-            [
-              pending 3 ~revision:1;
-              pending 4 ~revision:1;
-              pending 5 ~revision:1;
-            ];
-          String;
-          holds ~is_listed:true
-            [
-              pending 1 ~revision:1;
-              pending 2 ~revision:1;
-              pending 3 ~revision:1;
-              pending 4 ~revision:1;
-              pending 5 ~revision:1;
-            ];
-          pages_asked (halved_down_to 3 @ [ (2, 200) ]);
-          statuses_asked [];
-        ]);
-    jobs_case
-      "passes over no job when one ends between two pages, and the jobs after \
-       it move up, though it hears of the end only later"
-      ((String :: too_large_down_to 3)
-      @ [
-          page 6 ~limit:3 ~total:5
-            [
-              running 1 ~revision:2;
-              pending 2 ~revision:1;
-              pending 3 ~revision:1;
-            ];
-          String;
-          page 7 ~offset:2 ~total:4
-            [ pending 4 ~revision:1; pending 5 ~revision:1 ];
-          String;
-          holds ~is_listed:true
-            [
-              running 1 ~revision:2;
-              pending 2 ~revision:1;
-              pending 3 ~revision:1;
-              pending 4 ~revision:1;
-              pending 5 ~revision:1;
-            ];
-          announced (complete 1 ~revision:3);
-          String;
-          holds ~is_listed:true
-            [
-              complete 1 ~revision:3;
-              pending 2 ~revision:1;
-              pending 3 ~revision:1;
-              pending 4 ~revision:1;
-              pending 5 ~revision:1;
-            ];
-          pages_asked (halved_down_to 3 @ [ (2, 200) ]);
-          statuses_asked [];
-        ]);
-    jobs_case "passes over a job that is itself too large to send"
-      ((String :: too_large_down_to 1)
-      @ [
-          page_too_large 7;
-          String;
-          pages_asked (halved_down_to 1 @ [ (1, 200) ]);
-          page 8 ~offset:1 ~total:2 [ pending 2 ~revision:1 ];
-          String;
-          holds ~is_listed:true [ pending 2 ~revision:1 ];
-        ]);
-    jobs_case
-      "takes a page that gives no job for the last one, whatever total it \
-       states"
+      "asks for the next page from where each says it begins, however few jobs \
+       it gave, holds each page's as they come, and has listed them all with \
+       the page that names no next"
       [
         String;
-        page 0 ~total:2 [];
+        page 0 ~next:3 ~total:6 [ pending 1 ~revision:1; pending 2 ~revision:1 ];
         String;
-        holds ~is_listed:true [];
-        pages_asked [ (0, 200) ];
+        pages_asked [ First; After 3 ];
+        holds ~is_listed:false [ pending 1 ~revision:1; pending 2 ~revision:1 ];
+        page 1 ~next:5 ~total:6 [];
+        String;
+        pages_asked [ First; After 3; After 5 ];
+        holds ~is_listed:false [ pending 1 ~revision:1; pending 2 ~revision:1 ];
+        page 2 ~total:6 [ pending 6 ~revision:1 ];
+        String;
+        holds ~is_listed:true
+          [
+            pending 1 ~revision:1; pending 2 ~revision:1; pending 6 ~revision:1;
+          ];
+        pages_asked [ First; After 3; After 5 ];
       ];
     jobs_case
-      "holds a job from the moment it is announced, and asks how one stands \
-       that the open jobs lack"
+      "holds a job from the moment it is announced, though a list read before \
+       the job was made lacks it"
       [
         String;
         announced (pending 1 ~revision:1);
@@ -365,12 +287,7 @@ let jobs_cases =
         page 0 ~total:0 [];
         String;
         holds ~is_listed:true [ pending 1 ~revision:1 ];
-        statuses_asked [ "job-1" ];
-        status 0 (running 1 ~revision:2);
-        String;
-        holds ~is_listed:true [ running 1 ~revision:2 ];
-        pages_asked [ (0, 200) ];
-        statuses_asked [ "job-1" ];
+        pages_asked [ First ];
       ];
     jobs_case
       "takes each change of a job as it is announced, and the end of one it \
@@ -407,8 +324,7 @@ let jobs_cases =
             failed 2 ~revision:9;
             cancelled 3 ~revision:2;
           ];
-        pages_asked [ (0, 200) ];
-        statuses_asked [];
+        pages_asked [ First ];
       ];
     jobs_case
       "takes no worker's word of a job: how it stands is the queue's to say"
@@ -445,8 +361,7 @@ let jobs_cases =
           };
         String;
         holds ~is_listed:true [ running 1 ~revision:2 ];
-        pages_asked [ (0, 200) ];
-        statuses_asked [];
+        pages_asked [ First ];
       ];
     jobs_case
       "keeps the later of two copies of a job, by its revision, whichever way \
@@ -460,150 +375,114 @@ let jobs_cases =
         page 0 ~total:1 [ running 1 ~revision:2 ];
         String;
         holds ~is_listed:true [ running 1 ~revision:4 ~percentage:80 ];
-        Reopen;
-        String;
-        page 1 ~total:0 [];
-        String;
-        statuses_asked [ "job-1" ];
-        status 0 (running 1 ~revision:3 ~percentage:40);
-        String;
-        holds ~is_listed:true [ running 1 ~revision:4 ~percentage:80 ];
         announced (complete 1 ~revision:6);
         announced (running 1 ~revision:5 ~percentage:95);
         String;
         holds ~is_listed:true [ complete 1 ~revision:6 ];
       ];
+    jobs_case "lets go of a job when the queue says it has, and of no other"
+      [
+        String;
+        page 0 ~total:3
+          [
+            complete 1 ~revision:3; running 2 ~revision:2; failed 3 ~revision:9;
+          ];
+        String;
+        let_go 1;
+        let_go 4;
+        String;
+        holds ~is_listed:true [ running 2 ~revision:2; failed 3 ~revision:9 ];
+        pages_asked [ First ];
+      ];
+    jobs_case
+      "does not take back, from a page that was on its way, a job the queue \
+       has let go of since"
+      [
+        String;
+        let_go 1;
+        String;
+        page 0 ~total:2 [ complete 1 ~revision:3; complete 2 ~revision:3 ];
+        String;
+        holds ~is_listed:true [ complete 2 ~revision:3 ];
+        Reopen;
+        String;
+        let_go 2;
+        String;
+        holds ~is_listed:true [];
+        page 1 ~total:1 [ complete 2 ~revision:3 ];
+        String;
+        holds ~is_listed:true [];
+      ];
+    jobs_case
+      "lists again when its stream opens again and, once the list is whole, \
+       lets go of each job it lacked, but of none announced since it began"
+      [
+        String;
+        page 0 ~total:3
+          [
+            complete 1 ~revision:3; running 2 ~revision:2; pending 3 ~revision:1;
+          ];
+        String;
+        Reopen;
+        String;
+        pages_asked [ First; First ];
+        holds ~is_listed:true
+          [
+            complete 1 ~revision:3; running 2 ~revision:2; pending 3 ~revision:1;
+          ];
+        announced (pending 4 ~revision:1);
+        page 1 ~next:2 ~total:2 [ running 2 ~revision:4 ~percentage:60 ];
+        String;
+        pages_asked [ First; First; After 2 ];
+        holds ~is_listed:true
+          [
+            complete 1 ~revision:3;
+            running 2 ~revision:4 ~percentage:60;
+            pending 3 ~revision:1;
+            pending 4 ~revision:1;
+          ];
+        page 2 ~total:2 [ complete 3 ~revision:3 ];
+        String;
+        holds ~is_listed:true
+          [
+            running 2 ~revision:4 ~percentage:60;
+            complete 3 ~revision:3;
+            pending 4 ~revision:1;
+          ];
+        pages_asked [ First; First; After 2 ];
+      ];
     jobs_case
       "lists again on an announcement it cannot read, which may be of any job"
       [
         String;
-        page 0 ~total:1 [ running 1 ~revision:2 ];
+        page 0 ~total:2 [ running 1 ~revision:2; complete 2 ~revision:3 ];
         String;
         announced_unreadably;
         String;
-        pages_asked [ (0, 200); (0, 200) ];
-        holds ~is_listed:true [ running 1 ~revision:2 ];
-        page 1 ~total:0 [];
-        String;
-        statuses_asked [ "job-1" ];
-        status 0 (complete 1 ~revision:3);
+        pages_asked [ First; First ];
+        holds ~is_listed:true [ running 1 ~revision:2; complete 2 ~revision:3 ];
+        page 1 ~total:1 [ complete 1 ~revision:3 ];
         String;
         holds ~is_listed:true [ complete 1 ~revision:3 ];
       ];
     jobs_case
-      "begins its asking over on an announcement it cannot read, though it is \
-       still asking, and reads no answer to what it asked before"
+      "begins its listing over on an announcement it cannot read, though it is \
+       still listing, and reads no answer to what it asked before"
       [
         String;
-        announced (running 1 ~revision:2);
+        page 0 ~next:1 ~total:2 [ complete 1 ~revision:3 ];
+        String;
+        pages_asked [ First; After 1 ];
         announced_unreadably;
         String;
-        pages_asked [ (0, 200); (0, 200) ];
-        page 0 ~total:1 [ pending 2 ~revision:1 ];
+        pages_asked [ First; After 1; First ];
+        page 1 ~total:2 [ pending 2 ~revision:1 ];
         String;
-        holds ~is_listed:false [ running 1 ~revision:2 ];
-        page 1 ~total:0 [];
-        String;
-        holds ~is_listed:true [ running 1 ~revision:2 ];
-        statuses_asked [ "job-1" ];
-        announced_unreadably;
-        String;
-        pages_asked [ (0, 200); (0, 200); (0, 200) ];
-        status 0 (complete 1 ~revision:3);
-        String;
-        holds ~is_listed:true [ running 1 ~revision:2 ];
-        page 2 ~total:0 [];
-        String;
-        statuses_asked [ "job-1"; "job-1" ];
-        status 1 (complete 1 ~revision:3);
-        String;
-        holds ~is_listed:true [ complete 1 ~revision:3 ];
-      ];
-    jobs_case
-      "lists again when its stream opens again, and asks in turn how each job \
-       it holds as open stands that the open jobs lack"
-      [
-        String;
-        page 0 ~total:3
-          [
-            running 1 ~revision:2; running 2 ~revision:2; running 3 ~revision:2;
-          ];
-        String;
-        Reopen;
-        String;
-        pages_asked [ (0, 200); (0, 200) ];
-        holds ~is_listed:true
-          [
-            running 1 ~revision:2; running 2 ~revision:2; running 3 ~revision:2;
-          ];
-        page 1 ~total:1 [ running 2 ~revision:4 ~percentage:60 ];
-        String;
-        statuses_asked [ "job-1" ];
-        holds ~is_listed:true
-          [
-            running 1 ~revision:2;
-            running 2 ~revision:4 ~percentage:60;
-            running 3 ~revision:2;
-          ];
-        status 0 (complete 1 ~revision:5);
-        String;
-        statuses_asked [ "job-1"; "job-3" ];
-        status 1 (cancelled 3 ~revision:4);
-        String;
-        holds ~is_listed:true
-          [
-            complete 1 ~revision:5;
-            running 2 ~revision:4 ~percentage:60;
-            cancelled 3 ~revision:4;
-          ];
-        pages_asked [ (0, 200); (0, 200) ];
-        statuses_asked [ "job-1"; "job-3" ];
-      ];
-    jobs_case
-      "asks about no job whose end is announced before its turn, nor of one \
-       first announced once the open jobs are listed"
-      [
-        String;
-        page 0 ~total:3
-          [
-            running 1 ~revision:2; running 2 ~revision:2; running 3 ~revision:2;
-          ];
-        String;
-        Reopen;
-        String;
-        page 1 ~total:0 [];
-        String;
-        statuses_asked [ "job-1" ];
-        announced (complete 2 ~revision:3);
-        announced (pending 4 ~revision:1);
-        String;
-        status 0 (complete 1 ~revision:3);
-        String;
-        statuses_asked [ "job-1"; "job-3" ];
-        status 1 (complete 3 ~revision:3);
-        String;
-        holds ~is_listed:true
-          [
-            complete 1 ~revision:3;
-            complete 2 ~revision:3;
-            complete 3 ~revision:3;
-            pending 4 ~revision:1;
-          ];
-        statuses_asked [ "job-1"; "job-3" ];
-      ];
-    jobs_case "lets go of a job the queue holds no longer"
-      [
-        String;
-        page 0 ~total:2 [ running 1 ~revision:2; running 2 ~revision:2 ];
-        String;
-        Reopen;
-        String;
-        page 1 ~total:1 [ running 2 ~revision:2 ];
-        String;
-        statuses_asked [ "job-1" ];
-        status_refused 0 ~code:"not-found" "Job not found";
+        holds ~is_listed:false [ complete 1 ~revision:3 ];
+        page 2 ~total:1 [ running 2 ~revision:2 ];
         String;
         holds ~is_listed:true [ running 2 ~revision:2 ];
+        pages_asked [ First; After 1; First ];
       ];
     jobs_case
       "gives up a listing its stream dropped under for the one that follows, \
@@ -612,157 +491,77 @@ let jobs_cases =
         String;
         Reopen;
         String;
-        pages_asked [ (0, 200); (0, 200) ];
+        pages_asked [ First; First ];
         page 1 ~total:1 [ pending 1 ~revision:1 ];
         String;
         holds ~is_listed:true [ pending 1 ~revision:1 ];
         passes "busRequestTimeoutMs" ~plus_ms:1000;
         passes "jobStatusPollMs" ~plus_ms:1000;
         holds ~is_listed:true [ pending 1 ~revision:1 ];
-        pages_asked [ (0, 200); (0, 200) ];
+        pages_asked [ First; First ];
       ];
     jobs_case
-      "says why a listing failed that may yet succeed, asks again after \
-       jobStatusPollMs, and says no more of it once one has"
+      "says why a listing failed that may yet succeed, lists again after \
+       jobStatusPollMs, and says no more of it once one is whole"
       [
         String;
         passes "busRequestTimeoutMs" ~plus_ms:1000;
         holds ~is_listed:false ~failure:[ ("code", `String "bus.timeout") ] [];
-        pages_asked [ (0, 200) ];
+        pages_asked [ First ];
         passes "jobStatusPollMs" ~plus_ms:(-2000);
-        pages_asked [ (0, 200) ];
+        pages_asked [ First ];
         Pass { pass = Integer 3000 };
-        pages_asked [ (0, 200); (0, 200) ];
+        pages_asked [ First; First ];
         holds ~is_listed:false ~failure:[ ("code", `String "bus.timeout") ] [];
-        page_refused 1 ~code:"peer-unavailable"
-          "nothing answers job:list-requested";
+        unanswered 1;
         String;
-        holds ~is_listed:false
-          ~failure:
-            [
-              ("code", `String "bus.peer-unavailable");
-              ("message", `String "nothing answers job:list-requested");
-            ]
-          [];
+        holds ~is_listed:false ~failure:was_unanswered [];
         passes "jobStatusPollMs" ~plus_ms:1000;
-        pages_asked [ (0, 200); (0, 200); (0, 200) ];
-        page 2 ~total:1 [ pending 1 ~revision:1 ];
+        pages_asked [ First; First; First ];
+        page 2 ~next:1 ~total:2 [ pending 1 ~revision:1 ];
         String;
-        holds ~is_listed:true [ pending 1 ~revision:1 ];
+        holds ~is_listed:false ~failure:was_unanswered [ pending 1 ~revision:1 ];
+        page 3 ~total:2 [ pending 2 ~revision:1 ];
+        String;
+        holds ~is_listed:true [ pending 1 ~revision:1; pending 2 ~revision:1 ];
       ];
-    jobs_case "lists again from the first page when a later one failed"
-      ((String :: too_large_down_to 3)
-      @ [
-          page 6 ~limit:3 ~total:5
-            [
-              pending 1 ~revision:1;
-              pending 2 ~revision:1;
-              pending 3 ~revision:1;
-            ];
-          String;
-          pages_asked (halved_down_to 3 @ [ (2, 200) ]);
-          page_refused 7 ~code:"peer-unavailable"
-            "nothing answers job:list-requested";
-          String;
-          passes "jobStatusPollMs" ~plus_ms:1000;
-          pages_asked (halved_down_to 3 @ [ (2, 200); (0, 200) ]);
-        ]);
     jobs_case
-      "asks at once on an announcement it cannot read while it waits to ask \
-       again, and asks no second time"
+      "lets go of nothing at a listing that failed, and lists again from the \
+       first page"
       [
         String;
-        page_refused 0 ~code:"peer-unavailable"
-          "nothing answers job:list-requested";
+        page 0 ~total:2 [ pending 1 ~revision:1; pending 2 ~revision:1 ];
+        String;
+        Reopen;
+        String;
+        page 1 ~next:1 ~total:2 [ pending 1 ~revision:1 ];
+        String;
+        pages_asked [ First; First; After 1 ];
+        unanswered 2;
+        String;
+        holds ~is_listed:true ~failure:was_unanswered
+          [ pending 1 ~revision:1; pending 2 ~revision:1 ];
+        passes "jobStatusPollMs" ~plus_ms:1000;
+        pages_asked [ First; First; After 1; First ];
+      ];
+    jobs_case
+      "lists at once on an announcement it cannot read while it waits to list \
+       again, and lists no second time"
+      [
+        String;
+        unanswered 0;
         String;
         announced_unreadably;
         String;
-        pages_asked [ (0, 200); (0, 200) ];
+        pages_asked [ First; First ];
         page 1 ~total:1 [ pending 1 ~revision:1 ];
         String;
         holds ~is_listed:true [ pending 1 ~revision:1 ];
         passes "jobStatusPollMs" ~plus_ms:1000;
-        pages_asked [ (0, 200); (0, 200) ];
+        pages_asked [ First; First ];
       ];
     jobs_case
-      "says why it could not learn how a job stands, lists again after \
-       jobStatusPollMs, and says no more of it once it knows how each stands"
-      [
-        String;
-        page 0 ~total:2 [ running 1 ~revision:2; running 2 ~revision:2 ];
-        String;
-        Reopen;
-        String;
-        page 1 ~total:0 [];
-        String;
-        statuses_asked [ "job-1" ];
-        status_refused 0 ~code:"peer-unavailable"
-          "nothing answers job:status-requested";
-        String;
-        holds ~is_listed:true
-          ~failure:
-            [
-              ("code", `String "bus.peer-unavailable");
-              ("message", `String "nothing answers job:status-requested");
-            ]
-          [ running 1 ~revision:2; running 2 ~revision:2 ];
-        statuses_asked [ "job-1" ];
-        passes "jobStatusPollMs" ~plus_ms:1000;
-        pages_asked [ (0, 200); (0, 200); (0, 200) ];
-        page 2 ~total:0 [];
-        String;
-        statuses_asked [ "job-1"; "job-1" ];
-        status 1 (complete 1 ~revision:3);
-        String;
-        holds ~is_listed:true
-          ~failure:
-            [
-              ("code", `String "bus.peer-unavailable");
-              ("message", `String "nothing answers job:status-requested");
-            ]
-          [ complete 1 ~revision:3; running 2 ~revision:2 ];
-        statuses_asked [ "job-1"; "job-1"; "job-2" ];
-        status 2 (complete 2 ~revision:3);
-        String;
-        holds ~is_listed:true [ complete 1 ~revision:3; complete 2 ~revision:3 ];
-      ];
-    jobs_case
-      "says why one job's status was refused for good, and asks how the next \
-       one stands"
-      [
-        String;
-        page 0 ~total:2 [ running 1 ~revision:2; running 2 ~revision:2 ];
-        String;
-        Reopen;
-        String;
-        page 1 ~total:0 [];
-        String;
-        statuses_asked [ "job-1" ];
-        status_refused 0 "job job-1's record: it does not decode";
-        String;
-        holds ~is_listed:true
-          ~failure:
-            [
-              ("code", `String "bus.rejected");
-              ("message", `String "job job-1's record: it does not decode");
-            ]
-          [ running 1 ~revision:2; running 2 ~revision:2 ];
-        statuses_asked [ "job-1"; "job-2" ];
-        status 1 (complete 2 ~revision:3);
-        String;
-        holds ~is_listed:true
-          ~failure:
-            [
-              ("code", `String "bus.rejected");
-              ("message", `String "job job-1's record: it does not decode");
-            ]
-          [ running 1 ~revision:2; complete 2 ~revision:3 ];
-        passes "jobStatusPollMs" ~times:3.;
-        pages_asked [ (0, 200); (0, 200) ];
-        statuses_asked [ "job-1"; "job-2" ];
-      ];
-    jobs_case
-      "says why a listing was refused for good, and asks again only when its \
+      "says why a listing was refused for good, and lists again only when its \
        stream opens again"
       [
         String;
@@ -776,77 +575,61 @@ let jobs_cases =
             ]
           [];
         passes "jobStatusPollMs" ~times:3.;
-        pages_asked [ (0, 200) ];
+        pages_asked [ First ];
         Reopen;
         String;
-        pages_asked [ (0, 200); (0, 200) ];
+        pages_asked [ First; First ];
         page 1 ~total:0 [];
         String;
         holds ~is_listed:true [];
       ];
-    jobs_case
-      "lets go of an ended job endedJobKeptMs after it learned of the end, \
-       though the end is announced again, and of no open one"
-      [
-        String;
-        page 0 ~total:2 [ running 1 ~revision:2; running 2 ~revision:2 ];
-        String;
-        announced (complete 1 ~revision:3);
-        String;
-        passes "endedJobKeptMs" ~plus_ms:(-1000);
-        holds ~is_listed:true [ complete 1 ~revision:3; running 2 ~revision:2 ];
-        announced (complete 1 ~revision:3);
-        String;
-        Pass { pass = Integer 2000 };
-        holds ~is_listed:true [ running 2 ~revision:2 ];
-        pages_asked [ (0, 200) ];
-        statuses_asked [];
-      ];
     jobs_case ~resource_id:"res-1"
-      "of one resource, asks for its open jobs and holds no other's"
+      "of one resource, asks for its jobs and holds no other's"
       [
         String;
-        pages_asked ~resource:"res-1" [ (0, 200) ];
+        pages_asked ~resource:"res-1" [ First ];
         announced (pending 1 ~revision:1);
         announced (pending 2 ~resource:"res-2" ~revision:1);
         String;
         holds ~is_listed:false [ pending 1 ~revision:1 ];
-        page 0 ~total:2 [ pending 1 ~revision:1; pending 3 ~revision:1 ];
+        page 0 ~next:1 ~total:2 [ pending 1 ~revision:1 ];
+        String;
+        pages_asked ~resource:"res-1" [ First; After 1 ];
+        page 1 ~total:2 [ pending 3 ~revision:1 ];
         String;
         holds ~is_listed:true [ pending 1 ~revision:1; pending 3 ~revision:1 ];
         Reopen;
         String;
-        pages_asked ~resource:"res-1" [ (0, 200); (0, 200) ];
+        pages_asked ~resource:"res-1" [ First; After 1; First ];
       ];
-    jobs_case "disposed while it waits to ask again, asks no more"
+    jobs_case "disposed while it waits to list again, asks no more"
       [
         String;
-        page_refused 0 ~code:"peer-unavailable"
-          "nothing answers job:list-requested";
+        unanswered 0;
         String;
         Dispose { dispose = "unit" };
         passes "jobStatusPollMs" ~times:2.;
-        pages_asked [ (0, 200) ];
+        pages_asked [ First ];
       ];
     jobs_case "disposed, is inert, and leaves the client's bus alone"
       [
         String;
-        page 0 ~total:1 [ running 1 ~revision:2 ];
+        page 0 ~total:2 [ running 1 ~revision:2; complete 2 ~revision:3 ];
         String;
         announced_unreadably;
         String;
-        pages_asked [ (0, 200); (0, 200) ];
+        pages_asked [ First; First ];
         Dispose { dispose = "unit" };
-        page 1 ~total:2 [ running 1 ~revision:3; pending 2 ~revision:1 ];
+        page 1 ~next:3 ~total:4 [ running 1 ~revision:3; pending 3 ~revision:1 ];
         announced (complete 1 ~revision:4);
+        let_go 2;
         announced_unreadably;
         String;
         Reopen;
         passes "jobStatusPollMs" ~times:2.;
         Ended { ended = [ ("unit", [ "state" ]) ] };
-        holds ~is_listed:true [ running 1 ~revision:2 ];
-        pages_asked [ (0, 200); (0, 200) ];
-        statuses_asked [];
+        holds ~is_listed:true [ running 1 ~revision:2; complete 2 ~revision:3 ];
+        pages_asked [ First; First ];
         Bus_destroyed { bus_destroyed = false };
       ];
   ]

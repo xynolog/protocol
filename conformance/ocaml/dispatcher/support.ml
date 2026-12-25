@@ -101,10 +101,49 @@ let revision_of job =
 
 let revision_is n job = revision_of job = n
 
+(* Whether [announced], a job:announce, says that its job stands as [holds]
+   accepts it. *)
+let says holds announced =
+  match Protocol.at announced [ "job" ] with
+  | Some job -> holds job
+  | None -> false
+
+(* Whether [announced] says that the queue has let go of its job. *)
+let lets_go announced = Protocol.at announced [ "job" ] = None
+
 (* A mark job of [params], its motivation among them, created by [c] on a
    fresh resource unless [resource_id] names one: its id. *)
 let mark ?(resource_id = D.resource_id ()) c params =
   D.created ~resource_id c "mark" (`Assoc params)
+
+(* A job of [resource_id] that [c] asked for and cancelled as it waited, as
+   its status is answered. *)
+let cancelled_job ~resource_id c =
+  let job_id = mark ~resource_id c [ motivation "commenting" ] in
+  Check.that "the cancellation is answered true"
+    (D.cancelled (D.cancel_request c (named job_id)));
+  D.status_of c job_id
+
+(* Put [record] in the queue's bucket itself, under [key]: one that no frame
+   leaves there. *)
+let store (w : D.t) key record =
+  let bucket = (Protocol.tables ()).jobs_storage.bucket.name in
+  let broker = Nats.connect w.broker.port in
+  Fun.protect ~finally:broker.close @@ fun () ->
+  ignore
+    (Nats.accepted broker (Printf.sprintf "$KV.%s.%s" bucket key) record
+      : Yojson.Safe.t)
+
+(* The place just after [job], in the order jobs are listed in. *)
+let place_of job =
+  let member name = (name, Check.at job [ "metadata"; name ]) in
+  `Assoc [ member "created"; member "id" ]
+
+(* A page of the queue's jobs, which begins the next at [next]. *)
+let page ?next jobs ~total ~limit =
+  `Assoc
+    ([ ("jobs", `List jobs); ("total", `Int total); ("limit", `Int limit) ]
+    @ match next with Some place -> [ ("next", place) ] | None -> [])
 
 (* An annotation on [source_resource], as the focus of a gathered context:
    its id, and the focus. *)
