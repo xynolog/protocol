@@ -153,7 +153,8 @@ let agent t ?(roles = [ Protocol.service_role () ]) ?called name =
     Protocol.agent_did t.kb.domain (Issuer.subject_of client) )
 
 (* A worker's token, and its DID, as an agent's. *)
-let worker t name = agent t ~roles:(Protocol.worker_roles ()) name
+let worker t ?called name =
+  agent t ~roles:(Protocol.worker_roles ()) ?called name
 
 (* Open a stream without waiting for it to catch up: a replay case reads
    what comes first. Fails unless the gateway answers 200. *)

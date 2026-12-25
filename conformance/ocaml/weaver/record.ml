@@ -14,9 +14,7 @@ let says_what_the_record_says (w : W.t) =
   let linked_to = uploaded w "Linked to" in
   let id = uploaded w "Annotated" in
   let grace = W.person w "grace" in
-  let worker = Archivist_world.worker w.kb "model" in
-  Archivist_world.emit worker "principal:profile"
-    (`Assoc [ ("name", str "A named worker") ]);
+  let worker = Archivist_world.worker ~called:"A named worker" w.kb "model" in
   (* A person's highlight; a reference she then binds to another resource
      and tags; and work she asked a worker for, which the worker sends and
      the record says she asked for. *)

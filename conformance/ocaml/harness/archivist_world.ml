@@ -460,9 +460,10 @@ let person ?(channels = []) ?(scopes = []) t sub =
     (World.person_did t.world sub)
     ~channels ~scopes
 
-(* A worker: a software agent holding the worker role alone. *)
-let worker ?(channels = []) ?(scopes = []) t model =
-  let token, did = World.worker t.world model in
+(* A worker: a software agent holding the worker role alone, whose token
+   carries the name its issuer gives it, when it is [called]. *)
+let worker ?(channels = []) ?(scopes = []) ?called t model =
+  let token, did = World.worker t.world ?called model in
   client t token did ~channels ~scopes
 
 (* A sidecar: a software agent holding the service role and not the worker

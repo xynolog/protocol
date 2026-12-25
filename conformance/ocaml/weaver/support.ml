@@ -137,8 +137,8 @@ let whole resource_id exact =
 
 let id_of annotation = Yojson.Safe.Util.to_string (Check.at annotation [ "id" ])
 
-(* Return once the record has a name for [who]: a person's, which the gateway
-   says when they write, or one a service said of itself. *)
+(* Return once the record has a name for [who]: the one their token carries,
+   which the gateway says when they write. *)
 let named (w : W.t) (who : Archivist_world.client) =
   Run.eventually ("a name recorded for " ^ who.did) 10.0 (fun () ->
       if
