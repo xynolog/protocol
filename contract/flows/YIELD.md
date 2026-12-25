@@ -41,7 +41,7 @@ Each of these is appended to the event log and delivered to clients:
 
 - A resource holds the same bytes once. Adding bytes it holds records nothing, and answers with the representation that holds them.
 - One upload that brings a resource with its further files is refused whole or recorded: a refused file leaves no resource without it. When a crash, or a record that is refused, comes between the resource and one of its files, the same upload sent again adds the file, or is refused if another file has taken its place since.
-- No file of a new resource, its display or another, replaces one that is there already, and neither does an added one. A file of the very same bytes that no resource holds is taken in as it is.
+- No file of a new resource, its display or another, replaces one that is there already, and neither does an added one. A file of the very same bytes that no resource holds is taken in as it is. A message and a text given to a model are the exception: the Archivist chooses their places, and [stores over what is there](../ARCHIVIST.md#the-working-tree).
 - A resource keeps the places of its files, though it be archived or a file be gone: nothing else is stored there. To give a resource new content is [another act](../ARCHIVIST.md#resources), `yield:update`.
 - A clone has the files its own upload brings. The source's other representations are not copied.
 

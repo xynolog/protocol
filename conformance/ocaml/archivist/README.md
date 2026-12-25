@@ -190,7 +190,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   gives it; two turns after one, and two that come after none; a turn that is
   a resource already there; one text given to a model in two conversations,
   which is one resource; every turn, run and call that does not follow from
-  what the conversation holds, refused with nothing recorded; a message sent
+  what the conversation holds, refused with nothing recorded; a message and a
+  given text stored over whatever is at their places, an empty file and one cut
+  short among them; a conversation's id refused for a capital; a message sent
   again, twice at once, with its file changed by hand and after a crash
   between its resource and its turn, recorded once, and another under its ids
   refused; a command sent again likewise; new content refused to a message and

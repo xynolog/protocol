@@ -740,6 +740,47 @@ let message_again w =
     (`List [ str "yield:created" ])
     (types_of (A.stored w (Resource text)))
 
+(* What is at the place of a file no record names yet: a crash left it there,
+   or a hand did. *)
+let over_what_is_there w =
+  List.iter
+    (fun (what, left) ->
+      let c = fresh () in
+      let content = "Said over " ^ what ^ ", in " ^ c ^ "\n" in
+      let left = Option.value ~default:content left in
+      let stored_at place send =
+        A.write w place left;
+        let id = send () in
+        Check.equal
+          ("the file stored over " ^ what)
+          (str content)
+          (str (A.read_file (A.content_path w place)));
+        Check.equal
+          ("the events of the one stored over " ^ what)
+          (`List [ str "yield:created" ])
+          (types_of (A.stored w (Resource id)));
+        id
+      in
+      let id =
+        String.sub (A.sha256 (Yojson.Safe.to_string (strs [ c; "q" ]))) 0 32
+      in
+      let said =
+        stored_at (A.message_place w ~conversation:c id) (fun () ->
+            said w c "q" (message "Asked") content)
+      in
+      Check.equal "the message" (str id) (str said);
+      ignore
+        (stored_at
+           (A.given_place w (A.sha256 content))
+           (fun () -> given w "instructions" content)
+          : string))
+    [
+      ("an empty file", Some "");
+      ("a file cut short", Some "Said");
+      ("another file", Some "changed by hand\n");
+      ("the same file", None);
+    ]
+
 let at_once w =
   let c = fresh () in
   let send () = said w c "q" (message "At once") "at once\n" in
@@ -1090,6 +1131,8 @@ let tests implementations =
         "a message sent again is recorded once and its file put right, and \
          another under its ids is refused and leaves the file alone"
         message_again;
+      case "a message and a given text are stored whatever is at their places"
+        over_what_is_there;
       case "a message sent twice at once is one turn" at_once;
       case
         "a message whose turn was not recorded is in no list, and is finished \

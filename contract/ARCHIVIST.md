@@ -332,7 +332,7 @@ each kind is in `chosenFiles` in [`definitions/tables/archivist/layout.ml`](../d
 - The Archivist fills the place in and records it as the file's `storageUri`. No sender names one.
 - The bytes are stored before they are recorded. So a file at the place whose bytes are not the ones
   recorded for it was left by a crash or changed by hand, and the next upload that is accepted for that
-  place puts it right, even one that records nothing new.
+  place puts it right, even one that records nothing new. No other file is stored over what is there.
 - Where such a file is, is read from the record, and never taken from a command.
 
 A `yield` command is refused for its storage URI, in any of these words, before the place is compared
@@ -365,6 +365,11 @@ A **checksum** is the SHA-256 of the content's bytes, in lowercase hex.
   What somebody saves there in that moment may be ([Known defects](#known-defects)). No hard link is
   made: some file systems have none. A file of the same bytes that is there is left as it is, and
   flushed. Directories above the place are created.
+- **Storing a message or a text given to a model** replaces a file of other bytes, or an empty one, that
+  is at its place, whether the upload is the first of it or is sent again. No sender names such a place, so
+  nobody keeps a file of their own there. No empty file is made: the temporary file is flushed and renamed
+  onto the place, so whoever reads there finds the bytes that were there or the new ones, whole. The rest
+  is as for other content.
 - **Registering** content reads the file already at a URI, hashes it, and refuses it if it is not
   the checksum expected: `Checksum mismatch for <uri>: expected <8 characters>... but got <8
   characters>...`, followed by a second line saying the file differs from the recorded checksum. It
@@ -376,6 +381,10 @@ A **checksum** is the SHA-256 of the content's bytes, in lowercase hex.
 directories on the way to it. A flush of content that fails refuses the upload or the command, as a
 write that fails does: nothing has been recorded of it. A directory that the storage cannot flush
 refuses nothing.
+
+A message or a given text that is sent again is named by an event already, and no other is appended. Its
+file and its name are flushed before the upload is answered, whether the file was put right or found
+right. When that fails, the upload is refused, and the record stays as it was.
 
 ### Staging
 
@@ -389,9 +398,10 @@ syncs git, that is the git index; when it does not, nothing is staged and no git
   each once, by one `git add`, after `staging.flushMs` with no new change and never more than
   `staging.maxWaitMs` after the oldest pending change. Staged: a registered content file, a file
   added to a resource, a message's file and a text's given to a model, a new stream's directory, and the
-  log file after each append. A content file is
-  given to git by its path with no link on the way to it: git refuses a path that goes through one, and
-  its whole batch with it. Each path is given as a name and not as a pattern, so that a file with a `*`,
+  log file after each append. Of a new conversation it is the first event file, and not the directory,
+  which may hold the temporary file of a message that is being stored. A content file is given to git by
+  its path with no link on the way to it: git refuses a path that goes through one, and its whole batch
+  with it. Each path is given as a name and not as a pattern, so that a file with a `*`,
   a `?` or a `[` in its name brings in no other that the name would match.
 - **A batch that fails is a degradation, not an error:** it is logged and counted, and nothing is
   told to the caller. A batch that failed because git's index was locked is queued again.
@@ -1007,8 +1017,9 @@ the two ids are the upload's name.
    refused, each as for `POST /resources`. An id of the path that is not one:
    `400` `{"error":"<conversationId or turnId> is not an id"}`.
 2. **The conversation has a turn under this id.** When the same principal sent it with the same fields and
-   the same bytes, its file is put right if it is not those bytes, nothing is recorded, and the answer is
-   `200` `{"resourceId":"<id>"}`. Its `instrument` is not compared. Any other upload: `422`
+   the same bytes, its file is put right if it is not those bytes, nothing is recorded, and the answer,
+   once the file is [on the disk](#the-working-tree), is `200` `{"resourceId":"<id>"}`. Its `instrument` is
+   not compared. Any other upload: `422`
    `{"error":"Another turn is recorded under this id: <turnId>"}`, and the file is left as it is. An upload
    is held to the message in the same way where the message was recorded and its turn was not, as when a
    crash came between them.
@@ -1035,8 +1046,9 @@ and no `Idempotency-Key`: the text is the upload's name.
 2. Instructions are kept byte for byte, and tool definitions as canonical JSON, whichever way they were
    spelled. The checksum of what is kept names the resource and its file.
 3. The knowledge base holds the text already, whoever sent it: its file is put right if it is not those
-   bytes, nothing is recorded, and the answer is `200` with that resource. Where it was made as the other
-   kind: `422` `{"error":"This text is recorded as another kind: <madeAs>"}`.
+   bytes, nothing is recorded, and the answer, once the file is [on the disk](#the-working-tree), is `200`
+   with that resource. Where it was made as the other kind: `422`
+   `{"error":"This text is recorded as another kind: <madeAs>"}`.
 4. Otherwise the text is stored at its place and staged, and its resource recorded by a `yield:created` with
    the principal as its sender, the name and media type
    [the table](../definitions/tables/archivist/conversation_file_cases.ml) gives its kind, no entity types,
@@ -1045,7 +1057,7 @@ and no `Idempotency-Key`: the text is the upload's name.
 
 **A refused upload never takes out a file that another resource holds,** whatever name of its place
 each was sent to. So while an upload that brings further files is at work, nothing else that takes a
-file into the record is: no other upload, on either route, and no `yield:create`, `yield:update`,
+file into the record is: no other upload, on any route, and no `yield:create`, `yield:update`,
 `yield:clone-persist` or `yield:clone-create`. It is at work from before step 6 of `POST /resources`
 until its resource is recorded; one sent again, until its further files are stored; and one that is
 refused, until they are taken out. It waits for all that are taking a file into the record then, an
@@ -1190,7 +1202,9 @@ implementation need not reproduce any of it.
   saved at the place of a refused upload's file between the look at that file and its removal.
 - An Archivist that ends, by a power cut or otherwise, as it stores a file may leave the temporary file,
   under its hidden name, which nothing takes away. When it ends just before the renaming, it leaves the
-  empty file too, which bars its place until somebody takes it away.
+  empty file too, where one was made, which bars its place until somebody takes it away.
+- A name that some system keeps for itself, as Windows does `con` and `aux`, is refused neither in a
+  storage URI nor as a conversation's id. A knowledge base that holds one cannot be checked out there.
 - A refused upload leaves the directories it made for its files.
 - When git refuses one path, nothing of its batch is staged, and no content file of it is staged again.
   It refuses a file that it does not hold yet and that is gone by then, and one that a link leads to
