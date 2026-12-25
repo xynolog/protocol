@@ -30,11 +30,13 @@ let v =
          extension a file may carry, each with the extension a row states that \
          it is read as. The rules read from this table (which format a clone \
          takes, the file name a title makes) are held in every SDK by \
-         definitions/tables/media_types/cases.ml. \
-         `application/vnd.apple.drawing` is Xynolog's own name for what Apple \
-         calls `com.apple.drawing`, a drawing's Apple Pencil strokes: neither \
-         Apple nor IANA names a media type for it. If one does, the row takes \
-         that name.";
+         definitions/tables/media_types/cases.ml. No row is named \
+         `audio/x-m4a`, which is what Chrome, Safari and macOS call a .m4a \
+         file: IANA registers `audio/mp4`, and a client goes by the extension \
+         of a file whose type has no row. `application/vnd.apple.drawing` is \
+         Xynolog's own name for what Apple calls `com.apple.drawing`, a \
+         drawing's Apple Pencil strokes: neither Apple nor IANA names a media \
+         type for it. If one does, the row takes that name.";
       render = [ "text"; "image"; "pdf"; "audio"; "video"; "none" ];
       anchoring = [ "text-selector"; "spatial"; "media-fragment"; "none" ];
       text_source = [ "decode"; "pdf-text-layer"; "none" ];
@@ -703,6 +705,17 @@ let v =
             media_type = "audio/flac";
             extension = ".flac";
             label = "FLAC audio";
+            render = "audio";
+            anchoring = "media-fragment";
+            text_source = "none";
+            authorable = false;
+            uploadable = true;
+            generatable = false;
+          };
+          {
+            media_type = "audio/mp4";
+            extension = ".m4a";
+            label = "M4A audio";
             render = "audio";
             anchoring = "media-fragment";
             text_source = "none";

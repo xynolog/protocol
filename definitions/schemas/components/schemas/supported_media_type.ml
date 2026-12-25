@@ -59,6 +59,7 @@ let v =
            String_literal "audio/webm";
            String_literal "audio/aac";
            String_literal "audio/flac";
+           String_literal "audio/mp4";
            String_literal "text/javascript";
            String_literal "application/javascript";
            String_literal "text/x-typescript";
