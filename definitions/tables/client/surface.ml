@@ -4463,8 +4463,8 @@ let v =
             namespace = "job";
             docs =
               "Jobs: their lifecycle as it is announced, their status, the \
-               list of the open ones, their cancellation, and, for a worker, \
-               the claiming of them.";
+               list of those the queue has, their cancellation, and, for a \
+               worker, the claiming of them.";
             methods =
               [
                 {
