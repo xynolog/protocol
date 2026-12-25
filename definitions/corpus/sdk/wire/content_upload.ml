@@ -1,6 +1,19 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
+(* What the content was made with. *)
+let used =
+  `List
+    [
+      `Assoc
+        [
+          ("name", `String "gemma3:27b");
+          ("provider", `String "ollama");
+          ( "settings",
+            `Assoc [ ("temperature", `Float 0.7); ("maxTokens", `Int 500) ] );
+        ];
+    ]
+
 let v =
   Author.case Places.Wire "content-upload"
     {
@@ -81,6 +94,7 @@ let v =
                             `String "https://example.org/pictures?name=every" );
                           ("learned", `String "given");
                         ] );
+                    ("instrument", used);
                   ];
               returns =
                 Some
@@ -143,6 +157,7 @@ let v =
                                       ("learned", `String "given");
                                     ] );
                               ] );
+                          ("instrument", `Assoc [ ("$json", used) ]);
                         ] );
                   ];
               turned_away = None;

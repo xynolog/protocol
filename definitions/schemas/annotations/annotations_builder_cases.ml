@@ -66,50 +66,6 @@ let v =
                               ( "resourceId",
                                 Author.schema ~ref_:(Author.ref Resource_id.v)
                                   () );
-                              ( "generator",
-                                Author.schema
-                                  ~description:
-                                    "What made the annotation, as a worker \
-                                     states it: AgentSoftware's members, and \
-                                     no `name`, which is the agent's profile \
-                                     (WORKER-SERVICE.md G4)."
-                                  ~type_:[ Object ]
-                                  ~properties:
-                                    [
-                                      ( "@type",
-                                        Author.schema
-                                          ~ref_:
-                                            (Author.ref_at Agent_software.v
-                                               "/properties/@type")
-                                          () );
-                                      ( "@id",
-                                        Author.schema
-                                          ~ref_:
-                                            (Author.ref_at Agent_software.v
-                                               "/properties/@id")
-                                          () );
-                                      ( "provider",
-                                        Author.schema
-                                          ~ref_:
-                                            (Author.ref_at Agent_software.v
-                                               "/properties/provider")
-                                          () );
-                                      ( "model",
-                                        Author.schema
-                                          ~ref_:
-                                            (Author.ref_at Agent_software.v
-                                               "/properties/model")
-                                          () );
-                                      ( "parameters",
-                                        Author.schema
-                                          ~ref_:
-                                            (Author.ref_at Agent_software.v
-                                               "/properties/parameters")
-                                          () );
-                                    ]
-                                  ~required:[ "@type" ]
-                                  ~additional_properties:(Boolean_schema false)
-                                  () );
                               ( "motivation",
                                 Author.schema ~ref_:(Author.ref Motivation.v) ()
                               );
@@ -133,7 +89,6 @@ let v =
                               "why";
                               "text";
                               "resourceId";
-                              "generator";
                               "motivation";
                               "span";
                               "annotation";
@@ -161,12 +116,6 @@ let v =
                                   () );
                               ( "resourceId",
                                 Author.schema ~ref_:(Author.ref Resource_id.v)
-                                  () );
-                              ( "generator",
-                                Author.schema
-                                  ~ref_:
-                                    (Author.local
-                                       "/properties/cases/items/oneOf/0/properties/generator")
                                   () );
                               ( "motivation",
                                 Author.schema
@@ -238,7 +187,6 @@ let v =
                               "why";
                               "text";
                               "resourceId";
-                              "generator";
                               "motivation";
                               "span";
                               "refused";
@@ -261,12 +209,6 @@ let v =
                                   () );
                               ( "resourceId",
                                 Author.schema ~ref_:(Author.ref Resource_id.v)
-                                  () );
-                              ( "generator",
-                                Author.schema
-                                  ~ref_:
-                                    (Author.local
-                                       "/properties/cases/items/oneOf/0/properties/generator")
                                   () );
                               ( "motivation",
                                 Author.schema
@@ -295,7 +237,6 @@ let v =
                               "why";
                               "anchored";
                               "resourceId";
-                              "generator";
                               "motivation";
                               "span";
                               "annotation";
@@ -320,12 +261,6 @@ let v =
                                   () );
                               ( "resourceId",
                                 Author.schema ~ref_:(Author.ref Resource_id.v)
-                                  () );
-                              ( "generator",
-                                Author.schema
-                                  ~ref_:
-                                    (Author.local
-                                       "/properties/cases/items/oneOf/0/properties/generator")
                                   () );
                               ( "motivation",
                                 Author.schema
@@ -357,7 +292,6 @@ let v =
                               "why";
                               "anchored";
                               "resourceId";
-                              "generator";
                               "motivation";
                               "span";
                               "refused";
@@ -386,12 +320,6 @@ let v =
                             ~ref_:
                               (Author.local
                                  "/properties/cases/items/oneOf/0/properties/motivation")
-                            () );
-                        ( "generator",
-                          Author.schema
-                            ~ref_:
-                              (Author.local
-                                 "/properties/cases/items/oneOf/0/properties/generator")
                             () );
                         ( "body",
                           Author.schema

@@ -24,9 +24,10 @@ let v =
          `refused` is how many such events there were, where there are any. \
          The graph says what the record says: a resource's date and an updated \
          annotation's `modified` are the moments their events were recorded, \
-         and who a thing is by is who its event records, so that a check of \
-         the graph against the record's views finds nothing to repair in a \
-         graph the fold has just built. What a rebuild, a catch-up and a \
+         who a thing is by is who its event records, and what an annotation \
+         was made with is what its event states beside its sender, so that a \
+         check of the graph against the record's views finds nothing to repair \
+         in a graph the fold has just built. What a rebuild, a catch-up and a \
          reconcile do are not here: they are the service's, and its suite's. \
          Add a case here before changing an implementation.";
       cases =
@@ -37,7 +38,8 @@ let v =
                named and typed by the payload, dated when the event was \
                recorded and not when it was applied, and by the parties the \
                record derived, here the one that asked and the software that \
-               did the work";
+               did the work. What it was made with is the view's to show, and \
+               not the graph's";
             history =
               [
                 `Assoc
@@ -47,6 +49,15 @@ let v =
                     ("timestamp", `String "2020-03-04T05:06:01.000Z");
                     ( "userId",
                       `String "did:web:example.org:agents:xynolog-worker" );
+                    ( "instrument",
+                      `List
+                        [
+                          `Assoc
+                            [
+                              ("name", `String "gemma3:27b");
+                              ("provider", `String "ollama");
+                            ];
+                        ] );
                     ("resourceId", `String "res-1");
                     ("version", `Int 1);
                     ( "payload",
@@ -55,6 +66,15 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Software");
+                                ( "@id",
+                                  `String
+                                    "did:web:example.org:agents:xynolog-worker"
+                                );
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -77,9 +97,6 @@ let v =
                                       `String
                                         "did:web:example.org:agents:xynolog-worker"
                                     );
-                                    ("name", `String "anthropic model");
-                                    ("provider", `String "anthropic");
-                                    ("model", `String "model");
                                   ];
                               ] );
                           ("entityTypes", `List [ `String "Place" ]);
@@ -127,9 +144,6 @@ let v =
                                     `String
                                       "did:web:example.org:agents:xynolog-worker"
                                   );
-                                  ("name", `String "anthropic model");
-                                  ("provider", `String "anthropic");
-                                  ("model", `String "model");
                                 ];
                             ] );
                       ];
@@ -138,37 +152,6 @@ let v =
               };
             applied = [ ("res-1", 1) ];
             refused = None;
-          };
-          {
-            why =
-              "a created event that records no attribution is refused, as an \
-               annotation with no creator is: the graph derives none from who \
-               sent the event, the resource is not in the graph, and nothing \
-               is applied for it";
-            history =
-              [
-                `Assoc
-                  [
-                    ("id", `String "evt-2");
-                    ("type", `String "yield:created");
-                    ("timestamp", `String "2020-03-04T05:06:01.000Z");
-                    ( "userId",
-                      `String "did:web:example.org:agents:xynolog-worker" );
-                    ("resourceId", `String "res-1");
-                    ("version", `Int 1);
-                    ( "payload",
-                      `Assoc
-                        [
-                          ("name", `String "Name of res-1");
-                          ("format", `String "text/markdown");
-                          ("contentChecksum", `String "sha256:res-1");
-                        ] );
-                    ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
-                  ];
-              ];
-            graph = { resources = []; annotations = [] };
-            applied = [ ("res-1", 1) ];
-            refused = Some 1;
           };
           {
             why = "the same event delivered twice is applied once";
@@ -188,6 +171,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -217,6 +206,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -288,6 +283,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -376,8 +377,9 @@ let v =
             why =
               "an added annotation is by the creator its event records, who \
                asked for it, and not by the party that sent the event, which \
-               did the work; the software that made it is kept as its \
-               generator, and who it is attributed to is the views' to keep";
+               did the work; that party is kept as its generator, and what it \
+               says it did the work with as its instrument, and who it is \
+               attributed to is the views' to keep";
             history =
               [
                 `Assoc
@@ -394,6 +396,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -416,6 +424,16 @@ let v =
                     ("timestamp", `String "2020-03-04T05:06:09.000Z");
                     ( "userId",
                       `String "did:web:example.org:agents:xynolog-worker" );
+                    ( "instrument",
+                      `List
+                        [
+                          `Assoc
+                            [
+                              ("name", `String "gemma3:27b");
+                              ("provider", `String "ollama");
+                              ("settings", `Assoc [ ("temperature", `Int 0) ]);
+                            ];
+                        ] );
                     ("resourceId", `String "res-1");
                     ("version", `Int 1);
                     ( "payload",
@@ -457,9 +475,6 @@ let v =
                                         `String
                                           "did:web:example.org:agents:xynolog-worker"
                                       );
-                                      ("name", `String "anthropic model");
-                                      ("provider", `String "anthropic");
-                                      ("model", `String "model");
                                     ] );
                                 ( "wasAttributedTo",
                                   `List
@@ -478,9 +493,6 @@ let v =
                                             `String
                                               "did:web:example.org:agents:xynolog-worker"
                                           );
-                                          ("name", `String "anthropic model");
-                                          ("provider", `String "anthropic");
-                                          ("model", `String "model");
                                         ];
                                     ] );
                               ] );
@@ -551,9 +563,199 @@ let v =
                               ( "@id",
                                 `String
                                   "did:web:example.org:agents:xynolog-worker" );
-                              ("name", `String "anthropic model");
-                              ("provider", `String "anthropic");
-                              ("model", `String "model");
+                            ] );
+                        ( "instrument",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("name", `String "gemma3:27b");
+                                  ("provider", `String "ollama");
+                                  ( "settings",
+                                    `Assoc [ ("temperature", `Int 0) ] );
+                                ];
+                            ] );
+                      ];
+                  ];
+              };
+            applied = [ ("res-1", 2) ];
+            refused = None;
+          };
+          {
+            why =
+              "an annotation somebody made themselves has them as its creator \
+               and as its generator, and as its instrument the things they say \
+               they made it with, in their order";
+            history =
+              [
+                `Assoc
+                  [
+                    ("id", `String "evt-72");
+                    ("type", `String "yield:created");
+                    ("timestamp", `String "2020-03-04T05:06:01.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ("resourceId", `String "res-1");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("name", `String "Name of res-1");
+                          ("format", `String "text/markdown");
+                          ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                          ( "creator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                          ( "wasAttributedTo",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
+                  ];
+                `Assoc
+                  [
+                    ("id", `String "evt-73");
+                    ("type", `String "mark:added");
+                    ("timestamp", `String "2020-03-04T05:06:09.000Z");
+                    ("userId", `String "did:web:example.org:users:ada");
+                    ( "instrument",
+                      `List
+                        [
+                          `Assoc [ ("name", `String "iPad") ];
+                          `Assoc [ ("name", `String "Apple Pencil") ];
+                        ] );
+                    ("resourceId", `String "res-1");
+                    ("version", `Int 1);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ( "annotation",
+                            `Assoc
+                              [
+                                ( "@context",
+                                  `String "http://www.w3.org/ns/anno.jsonld" );
+                                ("type", `String "Annotation");
+                                ("id", `String "ann-1");
+                                ("motivation", `String "highlighting");
+                                ( "target",
+                                  `Assoc
+                                    [
+                                      ("source", `String "res-1");
+                                      ( "selector",
+                                        `Assoc
+                                          [
+                                            ("type", `String "TextQuoteSelector");
+                                            ("exact", `String "Black Hawk");
+                                          ] );
+                                    ] );
+                                ( "creator",
+                                  `Assoc
+                                    [
+                                      ("@type", `String "Person");
+                                      ( "@id",
+                                        `String "did:web:example.org:users:ada"
+                                      );
+                                    ] );
+                                ("created", `String "2020-03-04T05:06:30.000Z");
+                                ( "generator",
+                                  `Assoc
+                                    [
+                                      ("@type", `String "Person");
+                                      ( "@id",
+                                        `String "did:web:example.org:users:ada"
+                                      );
+                                    ] );
+                                ( "wasAttributedTo",
+                                  `Assoc
+                                    [
+                                      ("@type", `String "Person");
+                                      ( "@id",
+                                        `String "did:web:example.org:users:ada"
+                                      );
+                                    ] );
+                              ] );
+                        ] );
+                    ("metadata", `Assoc [ ("sequenceNumber", `Int 2) ]);
+                  ];
+              ];
+            graph =
+              {
+                resources =
+                  [
+                    `Assoc
+                      [
+                        ("@context", `String "https://schema.org/");
+                        ("@id", `String "res-1");
+                        ("name", `String "Name of res-1");
+                        ("entityTypes", `List []);
+                        ( "representations",
+                          `List
+                            [
+                              `Assoc
+                                [
+                                  ("mediaType", `String "text/markdown");
+                                  ("checksum", `String "sha256:res-1");
+                                  ("rel", `String "display");
+                                ];
+                            ] );
+                        ("archived", `Bool false);
+                        ("dateCreated", `String "2020-03-04T05:06:01.000Z");
+                        ( "wasAttributedTo",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                            ] );
+                      ];
+                  ];
+                annotations =
+                  [
+                    `Assoc
+                      [
+                        ("@context", `String "http://www.w3.org/ns/anno.jsonld");
+                        ("type", `String "Annotation");
+                        ("id", `String "ann-1");
+                        ("motivation", `String "highlighting");
+                        ( "target",
+                          `Assoc
+                            [
+                              ("source", `String "res-1");
+                              ( "selector",
+                                `Assoc
+                                  [
+                                    ("type", `String "TextQuoteSelector");
+                                    ("exact", `String "Black Hawk");
+                                  ] );
+                            ] );
+                        ( "creator",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                            ] );
+                        ("created", `String "2020-03-04T05:06:30.000Z");
+                        ( "generator",
+                          `Assoc
+                            [
+                              ("@type", `String "Person");
+                              ("@id", `String "did:web:example.org:users:ada");
+                            ] );
+                        ( "instrument",
+                          `List
+                            [
+                              `Assoc [ ("name", `String "iPad") ];
+                              `Assoc [ ("name", `String "Apple Pencil") ];
                             ] );
                       ];
                   ];
@@ -581,6 +783,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -737,6 +945,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -835,6 +1049,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -1032,6 +1252,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -1194,7 +1420,8 @@ let v =
             why =
               "a link added to an annotation's body after it was made is held \
                and read back, and the annotation is dated as changed when the \
-               record says the body was";
+               record says the body was. It goes on saying what it was made \
+               with, and not what it was changed with";
             history =
               [
                 `Assoc
@@ -1211,6 +1438,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -1240,6 +1473,12 @@ let v =
                           ("name", `String "Name of res-2");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-2");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -1261,6 +1500,8 @@ let v =
                     ("type", `String "mark:added");
                     ("timestamp", `String "2020-03-04T05:06:25.000Z");
                     ("userId", `String "did:web:example.org:users:ada");
+                    ( "instrument",
+                      `List [ `Assoc [ ("name", `String "Apple Pencil") ] ] );
                     ("resourceId", `String "res-1");
                     ("version", `Int 1);
                     ( "payload",
@@ -1295,6 +1536,8 @@ let v =
                     ("type", `String "mark:body-updated");
                     ("timestamp", `String "2021-06-07T08:09:10.000Z");
                     ("userId", `String "did:web:example.org:users:ada");
+                    ( "instrument",
+                      `List [ `Assoc [ ("name", `String "gemma3:27b") ] ] );
                     ("resourceId", `String "res-1");
                     ("version", `Int 1);
                     ( "payload",
@@ -1402,6 +1645,9 @@ let v =
                                 ];
                             ] );
                         ("modified", `String "2021-06-07T08:09:10.000Z");
+                        ( "instrument",
+                          `List [ `Assoc [ ("name", `String "Apple Pencil") ] ]
+                        );
                       ];
                   ];
               };
@@ -1429,6 +1675,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -1458,6 +1710,12 @@ let v =
                           ("name", `String "Name of res-2");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-2");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -1687,6 +1945,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -1716,6 +1980,12 @@ let v =
                           ("name", `String "Name of res-2");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-2");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -1745,6 +2015,12 @@ let v =
                           ("name", `String "Name of res-3");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-3");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -1998,6 +2274,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -2027,6 +2309,12 @@ let v =
                           ("name", `String "Name of res-2");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-2");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -2056,6 +2344,12 @@ let v =
                           ("name", `String "Name of res-3");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-3");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -2316,6 +2610,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -2345,6 +2645,12 @@ let v =
                           ("name", `String "Name of res-2");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-2");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -2374,6 +2680,12 @@ let v =
                           ("name", `String "Name of res-3");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-3");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -2664,6 +2976,18 @@ let v =
                             `String
                               "2d2e36128193086cb4ea8080882e15ddce12276e5870f7a4900879b885e504cc"
                           );
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
+                          ( "creator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "wasAttributedTo",
                             `Assoc
                               [
@@ -2907,6 +3231,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -3080,6 +3410,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -3209,6 +3545,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -3282,6 +3624,12 @@ let v =
                           ("name", `String "Name of res-2");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-2");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [
@@ -3405,6 +3753,12 @@ let v =
                           ("name", `String "Name of res-1");
                           ("format", `String "text/markdown");
                           ("contentChecksum", `String "sha256:res-1");
+                          ( "generator",
+                            `Assoc
+                              [
+                                ("@type", `String "Person");
+                                ("@id", `String "did:web:example.org:users:ada");
+                              ] );
                           ( "creator",
                             `Assoc
                               [

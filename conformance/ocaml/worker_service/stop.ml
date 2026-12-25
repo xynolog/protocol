@@ -156,7 +156,7 @@ let refused_otherwise (w : W.t) =
   w.own.hooks <- W.no_hooks;
   Ollama.script w.ollama [ answer "[]" ];
   W.announce w.own job;
-  ignore (W.emitted ~matches:(about_job job) served "job:complete" : W.emitted)
+  ignore (settled served job : Yojson.Safe.t)
 
 let tests implementations =
   in_world implementations "stop" ~category:[ "a worker that stops" ]

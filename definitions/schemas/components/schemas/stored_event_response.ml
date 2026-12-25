@@ -22,6 +22,12 @@ let v =
            ( "userId",
              Author.schema ~ref_:(Author.ref User_id.v)
                ~description:"DID of the user who triggered the event" () );
+           Instrument.member
+             "What the emitter did this with, each thing by its name, as the \
+              command or upload that appended this event states it: their own \
+              word, which nothing checks. Who they are, `userId`, is verified. \
+              Absent when they stated nothing, and on an event no emitter's \
+              command appended.";
            ( "resourceId",
              Author.schema ~ref_:(Author.ref Resource_id.v)
                ~description:

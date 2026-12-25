@@ -119,7 +119,7 @@ let v =
                               "Annotations actually persisted for it — \
                                post-dedupe and \
                                post-durability-acknowledgement, so it counts \
-                               what the event log holds, not what the model \
+                               what the event log holds, not what was \
                                proposed. Beside foundCount this is the \
                                per-unit yield the sizing work is judged by. \
                                Present on flows whose units persist as they \

@@ -12,8 +12,8 @@ let v =
            ( "found",
              Author.schema
                ~description:
-                 "What the model proposed, before anything was checked against \
-                  the text."
+                 "How many annotations were proposed, before any was checked \
+                  against the text."
                ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
            ( "persisted",
              Author.schema

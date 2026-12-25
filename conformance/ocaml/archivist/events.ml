@@ -46,7 +46,10 @@ let from_a_sequence (w : A.t) =
       "replayed\n"
   in
   let editor = A.person w "editor" in
-  ignore (A.ask editor "mark:archive" (on id) : Yojson.Safe.t);
+  (* An event is answered with all it holds, what it was done with too. *)
+  ignore
+    (A.ask editor "mark:archive" (said_with (made_with "A broom") (on id))
+      : Yojson.Safe.t);
   ignore (A.ask editor "mark:unarchive" (on id) : Yojson.Safe.t);
   Check.equal "the stream"
     (numbered_as
@@ -58,6 +61,9 @@ let from_a_sequence (w : A.t) =
     paged events last_sequence
   in
   Check.equal "from the first" (paged (A.stored w id) 3) (answered id 1);
+  says "the second, read alone"
+    (Some (made_with "A broom"))
+    (List.hd (fst (stream_page w id 2)));
   Check.equal "from the third"
     (paged (List.filteri (fun at _ -> at >= 2) (A.stored w id)) 3)
     (answered id 3);

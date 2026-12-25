@@ -16,8 +16,15 @@ let v =
          :: List.map
               (fun (name, field) ->
                 ( name,
-                  match (field : Schema.t) with
-                  | Schema { ref_ = Some _; _ } -> field
+                  match (name, (field : Schema.t)) with
+                  (* As a caller holds it: the form's is its text. *)
+                  | "instrument", _ ->
+                      Author.schema
+                        ~ref_:
+                          (Author.ref_at Representation.v
+                             "/properties/instrument")
+                        ()
+                  | _, Schema { ref_ = Some _; _ } -> field
                   | _ ->
                       Author.schema
                         ~ref_:

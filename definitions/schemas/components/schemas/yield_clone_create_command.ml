@@ -17,6 +17,7 @@ let v =
                  "Authenticated user's DID, injected by the /bus/emit gateway. \
                   Clients do not set this."
                () );
+           Instrument.on_command;
            ("token", Author.schema ~type_:[ String ] ());
            ("name", Author.schema ~type_:[ String ] ());
            ( "storageUri",

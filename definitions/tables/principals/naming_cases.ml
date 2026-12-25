@@ -173,9 +173,6 @@ let v =
                             ( "@id",
                               `String
                                 "did:web:example.org:agents:xynolog-worker" );
-                            ("name", `String "anthropic model");
-                            ("provider", `String "anthropic");
-                            ("model", `String "model");
                           ];
                       ] );
                 ];
@@ -203,9 +200,6 @@ let v =
                             ( "@id",
                               `String
                                 "did:web:example.org:agents:xynolog-worker" );
-                            ("name", `String "anthropic model");
-                            ("provider", `String "anthropic");
-                            ("model", `String "model");
                           ];
                       ] );
                 ];
@@ -688,7 +682,8 @@ let v =
           {
             why =
               "only the name of a person changes: what else it carries is \
-               kept, and the moment the name was given is put nowhere";
+               kept, a name within it that is not its own among it, and the \
+               moment the name was given is put nowhere";
             reply =
               `Assoc
                 [
@@ -697,8 +692,8 @@ let v =
                       [
                         ("@type", `String "Person");
                         ("@id", `String "did:web:example.org:users:ada");
-                        ("nickname", `String "ada");
-                        ("homepage", `String "https://example.org/ada");
+                        ("role", `String "editor");
+                        ("group", `Assoc [ ("name", `String "The archive") ]);
                       ] );
                 ];
             profiles =
@@ -715,8 +710,8 @@ let v =
                       [
                         ("@type", `String "Person");
                         ("@id", `String "did:web:example.org:users:ada");
-                        ("nickname", `String "ada");
-                        ("homepage", `String "https://example.org/ada");
+                        ("role", `String "editor");
+                        ("group", `Assoc [ ("name", `String "The archive") ]);
                         ("name", `String "Ada Lovelace");
                       ] );
                 ];
@@ -724,7 +719,7 @@ let v =
           {
             why =
               "an agent with a profile, identified and not named, is given the \
-               name, as a person is, and the engine it stated is kept";
+               name, as a person is";
             reply =
               `Assoc
                 [
@@ -734,8 +729,6 @@ let v =
                         ("@type", `String "Software");
                         ( "@id",
                           `String "did:web:example.org:agents:xynolog-worker" );
-                        ("provider", `String "ollama");
-                        ("model", `String "gemma");
                       ] );
                 ];
             profiles =
@@ -756,15 +749,13 @@ let v =
                         ( "@id",
                           `String "did:web:example.org:agents:xynolog-worker" );
                         ("name", `String "xynolog-worker");
-                        ("provider", `String "ollama");
-                        ("model", `String "gemma");
                       ] );
                 ];
           };
           {
             why =
               "a name an agent carried is replaced by the name of its profile: \
-               here the carried one named its engine";
+               here the carried one named a model it used";
             reply =
               `Assoc
                 [
@@ -774,9 +765,7 @@ let v =
                         ("@type", `String "Software");
                         ( "@id",
                           `String "did:web:example.org:agents:xynolog-worker" );
-                        ("name", `String "ollama gemma");
-                        ("provider", `String "ollama");
-                        ("model", `String "gemma");
+                        ("name", `String "gemma3:27b");
                       ] );
                 ];
             profiles =
@@ -797,8 +786,6 @@ let v =
                         ( "@id",
                           `String "did:web:example.org:agents:xynolog-worker" );
                         ("name", `String "xynolog-worker");
-                        ("provider", `String "ollama");
-                        ("model", `String "gemma");
                       ] );
                 ];
           };
@@ -812,8 +799,6 @@ let v =
                       [
                         ("@type", `String "Software");
                         ("@id", `String "did:web:example.org:agents:stranger");
-                        ("provider", `String "ollama");
-                        ("model", `String "gemma");
                       ] );
                 ];
             profiles =
@@ -832,8 +817,6 @@ let v =
                       [
                         ("@type", `String "Software");
                         ("@id", `String "did:web:example.org:agents:stranger");
-                        ("provider", `String "ollama");
-                        ("model", `String "gemma");
                       ] );
                 ];
           };
@@ -856,8 +839,6 @@ let v =
                         ("@type", `String "Software");
                         ( "@id",
                           `String "did:web:example.org:agents:xynolog-worker" );
-                        ("provider", `String "ollama");
-                        ("model", `String "gemma");
                       ] );
                 ];
             profiles =
@@ -888,8 +869,6 @@ let v =
                         ( "@id",
                           `String "did:web:example.org:agents:xynolog-worker" );
                         ("name", `String "xynolog-worker");
-                        ("provider", `String "ollama");
-                        ("model", `String "gemma");
                       ] );
                 ];
           };

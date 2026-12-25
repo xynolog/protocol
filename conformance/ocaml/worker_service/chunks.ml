@@ -53,29 +53,18 @@ let piece_by_piece (w : W.t) =
       "emit job:complete";
       "emit job:claim";
     ];
-  let generator = W.generator w.own in
   Check.equal "what it committed"
     (`List
        [
          `List
            [
-             marker_highlight generator resource_id "Odt5ohBuSHGwbCQ-QEybG" 103
-               211;
-             marker_highlight generator resource_id "IILAtGKw8fjiHrcvYGCeC" 205
-               852;
+             marker_highlight resource_id "Odt5ohBuSHGwbCQ-QEybG" 103 211;
+             marker_highlight resource_id "IILAtGKw8fjiHrcvYGCeC" 205 852;
            ];
          (* Marker 205 was committed with the first piece: it is not
             committed again. *)
-         `List
-           [
-             marker_highlight generator resource_id "CM_HlyAOTLyS0O_23RZzq" 304
-               1253;
-           ];
-         `List
-           [
-             marker_highlight generator resource_id "K3T1OrrNtETEnBM5baLBC" 502
-               2055;
-           ];
+         `List [ marker_highlight resource_id "CM_HlyAOTLyS0O_23RZzq" 304 1253 ];
+         `List [ marker_highlight resource_id "K3T1OrrNtETEnBM5baLBC" 502 2055 ];
        ])
     (batches served);
   (* The cursor is where the next piece starts: the end of this one, less the

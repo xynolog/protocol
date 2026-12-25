@@ -4,7 +4,10 @@ let v =
   Author.component "YieldCreateCommand"
     (Author.schema
        ~description:
-         "Bus command to create a yielded resource in the knowledge base."
+         "Bus command to create a yielded resource in the knowledge base. Who \
+          made it and who asked for it are never sent: the knowledge base \
+          derives `generator`, `creator` and `wasAttributedTo` from the \
+          verified emitter and the cited job."
        ~type_:[ Object ]
        ~properties:
          [
@@ -25,6 +28,7 @@ let v =
                ~type_:[ Array ]
                ~items:(Author.schema ~type_:[ String ] ())
                () );
+           Instrument.on_command;
            ( "jobId",
              Author.schema ~ref_:(Author.ref Job_id.v)
                ~description:
@@ -73,17 +77,6 @@ let v =
                ~description:
                  "The address the content came from and how it was learned. \
                   Absent when the emitter knows none."
-               () );
-           ( "generator",
-             Author.schema
-               ~ref_:(Author.ref One_or_more_agents.v)
-               ~description:
-                 "The Software peer that produced the content, when software \
-                  did. Its identity must be the emitter's own — the knowledge \
-                  base refuses a generator naming anyone else, and supplies it \
-                  from the verified emitter when omitted. `creator` and \
-                  `wasAttributedTo` are never sent; the knowledge base derives \
-                  them from the emitter and the cited job."
                () );
          ]
        ~required:

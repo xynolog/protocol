@@ -39,6 +39,11 @@ let display resource =
     | Some one -> [ one ]
     | None -> [])
 
+(* The members of an annotation that no write states, in the order a
+   knowledge base looks for one that did. *)
+let set_by_the_knowledge_base =
+  Definitions_schemas.Annotation.set_by_the_knowledge_base
+
 let tables () = (spec ()).tables
 
 (* The members of a trace as the wire carries it: client/types/TraceCarrier's

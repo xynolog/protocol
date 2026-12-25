@@ -5,12 +5,10 @@ let v =
     (Author.schema
        ~description:
          "A software peer, the Software branch of Agent: an agent, which is an \
-          account as a person is. Its `provider` and `model` are what it says \
-          of itself, attributed to it and not checked; the knowledge base \
-          reads neither from its DID. Its `name` is no part of what it writes: \
-          what its issuer calls it is its profile, and readers fill it in, as \
-          they do a person's. A generator the knowledge base supplies, for an \
-          agent that supplied none, carries `@type` and `@id` alone."
+          account as a person is. It is who it is, and nothing else: the model \
+          it ran, and how that was set, are its act's `instrument`. Its `name` \
+          is no part of what the knowledge base writes: what its issuer calls \
+          it is its profile, and readers fill it in, as they do a person's."
        ~type_:[ Object ]
        ~properties:
          [
@@ -32,21 +30,6 @@ let v =
                   is. Absent also where its issuer has given it no name. Not \
                   parsed."
                ~type_:[ String ] () );
-           ( "provider",
-             Author.schema
-               ~description:"Inference provider (e.g. ollama, anthropic)"
-               ~type_:[ String ] () );
-           ( "model",
-             Author.schema
-               ~description:
-                 "Model identifier (e.g. gemma2:27b, claude-3-5-sonnet)"
-               ~type_:[ String ] () );
-           ( "parameters",
-             Author.schema
-               ~description:
-                 "Inference parameters (temperature, maxTokens, systemPrompt, \
-                  etc.). Runtime metadata, not part of identity."
-               ~type_:[ Object ] ~additional_properties:(Boolean_schema true) ()
-           );
          ]
-       ~required:[ "@type" ] ~additional_properties:(Boolean_schema true) ())
+       ~required:[ "@type"; "@id" ]
+       ~additional_properties:(Boolean_schema false) ())

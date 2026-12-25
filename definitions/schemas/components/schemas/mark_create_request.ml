@@ -12,6 +12,7 @@ let v =
            ("resourceId", Author.schema ~ref_:(Author.ref Resource_id.v) ());
            ( "request",
              Author.schema ~ref_:(Author.ref Create_annotation_request.v) () );
+           Instrument.on_command;
          ]
        ~required:[ "resourceId"; "request" ]
        ())

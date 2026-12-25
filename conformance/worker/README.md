@@ -112,12 +112,12 @@ worker observes written as it happens.
 | `open` | `baseUrl`, `token`, `timing`, and `commits` when the worker will commit annotations | `null`. The stream it opens names what a worker's stream names, and with `commits` the reply channels a commit awaits as well; a case states which channels those are |
 | `close` | | `null`, once the worker has stopped: a job it holds is failed first, and the stream is closed after |
 | `claim` | `accepts`: the filters of the jobs the worker takes | `null`. The worker begins claiming, and claims from then on at every idle moment |
-| `start` | | `null`. The held job's `job:start` |
+| `start` | `instrument` when given | `null`. The held job's `job:start` |
 | `progress` | `percentage`, and `message` when given | `null` |
 | `checkpoint` | `completedUnits`, `unitCursors` | `null` |
-| `commit` | `resourceId`, `annotations` | `null`, once the batch is established for the held job. It fails when the batch is not established or the record refuses it |
-| `complete` | `result` | `null`. The held job is settled |
-| `fail` | `error`, and `failureClass`, `completedUnits`, `unitCursors` when given | `null`. The held job is settled; the worker says whether it will be retried |
+| `commit` | `resourceId`, `annotations`, and `instrument` when given | `null`, once the batch is established for the held job. It fails when the batch is not established or the record refuses it |
+| `complete` | `result`, and `instrument` when given | `null`. The held job is settled |
+| `fail` | `error`, and `failureClass`, `completedUnits`, `unitCursors`, `instrument` when given | `null`. The held job is settled; the worker says whether it will be retried |
 | `cancel` | `completedUnits` when given | `null`. The held job is settled as cancelled |
 | `vitals` | | the worker's vitals |
 | `subscribe-resource` | `resource` | `null`. The worker's stream takes a hold on the resource's scope |
@@ -191,15 +191,16 @@ that is quiet has told the suite nothing the case has not read.
 | `malformed-reply` | C9 |
 | `claim-timeout` | C10 |
 | `checkpoint-read` | R2 |
-| `malformed-params` | C9, R3 |
-| `lifecycle` | C1, R3, L1, L2, L3, L5, L6, L7 |
+| `malformed-params` | C9, R3, L9 |
+| `lifecycle` | C1, R3, L1, L2, L3, L5, L6, L7, L9 |
 | `anchored-job` | R3, L1, L2 |
-| `fail-will-retry`, `fail-final` | L4 |
+| `fail-will-retry` | L4, L9 |
+| `fail-final` | L4 |
 | `cancel` | X1, X2 |
 | `vitals` | V1 |
 | `stall` | L2, V2 |
-| `stop-while-held` | L8 |
-| `commit-acknowledged` | A1, A4, A6 |
+| `stop-while-held` | L8, L9 |
+| `commit-acknowledged` | L9, A1, A4, A6 |
 | `commit-empty` | A4, A6 |
 | `commit-ack-lost` | A5, A6 |
 | `commit-probe-refused`, `commit-probe-any-refusal`, `commit-probe-unreachable`, `commit-probe-peer-unavailable` | A5, A6 |

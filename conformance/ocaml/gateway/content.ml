@@ -89,8 +89,8 @@ let upload_whole { world = w; _ } =
       ("sourceResourceId", "res-source");
       ("sourceAnnotationId", "ann-source");
       ("generationPrompt", "a prompt");
-      ( "generator",
-        {|{"@type":"Software","name":"a model","provider":"ollama","model":"a-model"}|}
+      ( "instrument",
+        {|[{"name":"a-model","provider":"ollama","settings":{"temperature":0}}]|}
       );
       ( "originatedFrom",
         {|{"address":"https://example.org/pictures","learned":"given"}|} );
@@ -171,6 +171,7 @@ let addition_fields () =
     ("format", "application/vnd.apple.drawing");
     ("rel", "source");
     ("storageUri", Printf.sprintf "file://uploads/%s.drawing" (Fresh.uuid ()));
+    ("instrument", {|[{"name":"A pencil"}]|});
   ]
 
 let drawn = (every_byte, "application/vnd.apple.drawing")

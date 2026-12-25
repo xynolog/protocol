@@ -1044,8 +1044,8 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
       ~registry:tables.bus_registry tables.client_surface
   in
   let mcp_rules =
-    Mcp_rules.refusals ~read_json ~surface:tables.client_surface
-      tables.mcp_tools
+    Mcp_rules.refusals ~read_json ~registry:tables.bus_registry
+      ~surface:tables.client_surface tables.mcp_tools
   in
   let reply_bounds =
     Reply_bounds.refusals ~ids ~schema_at tables.bus_registry
@@ -1064,7 +1064,10 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
            tables.principals_roles.roles)
       tables.bus_registry
   in
-  let followed_rules = Followed_rules.refusals ~read_json tables.bus_registry in
+  let followed_rules =
+    Followed_rules.refusals ~ids ~schema_at ~read_json tables.bus_registry
+      tables.weaver_fold_cases
+  in
   let jobs_rules = Jobs_rules.refusals ~ids ~read_json in
   let archivist_rules = Archivist_rules.refusals ~ids ~read_json in
   let smelter_rules = Smelter_rules.refusals ~read_json in

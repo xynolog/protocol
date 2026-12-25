@@ -126,6 +126,10 @@ Whatever a case is about, it also fails a service that:
   rules;
 - asks a provider for a generation the case did not script, or for any path
   but the two of Ollama's and the two of Anthropic's above;
+- starts a job, commits under it or ends it, done or failed, with anything but
+  the `instrument` that
+  [G6](../../../contract/WORKER-SERVICE.md#the-agent) has that message carry:
+  the job's own, and none on the `job:fail` of a service that stops;
 - asks the stand-in Anthropic for anything without the key, or about a model
   the case has not described, or for a generation that carries
   `temperature`, `top_p` or `top_k`;
@@ -145,11 +149,12 @@ is held to the Archivist's spec.
   three `options` and the `format`; of Anthropic, the model, `max_tokens`, the
   one message, the `output_config` and, of a long generation, `stream`, and no
   `temperature`.
-- **Annotations** are compared whole: `id`, selectors, body and `generator`,
-  in the batches they were committed in. `created` must be an instant and is
-  otherwise the service's own. The annotations a `yield` job commits are on,
-  or point at, a resource the case learns of only as it runs, so a case works
-  their ids out from what they are, by the rule of
+- **Annotations** are compared whole: `id`, selectors and body, in the
+  batches they were committed in, so one that says who made it, or with what,
+  fails. `created` must be an instant and is otherwise the service's own. The
+  annotations a `yield` job commits are on, or point at, a resource the case
+  learns of only as it runs, so a case works their ids out from what they are,
+  by the rule of
   [`definitions/tables/annotations/id_cases.ml`](../../../definitions/tables/annotations/id_cases.ml).
 - **Messages a service waits on** (the claim, `job:start`, the read of the
   description and of the bytes or the anchored text, each commit and each
@@ -185,10 +190,10 @@ What the files share is [`support.ml`](support.ml).
 | Case | File | Rules of WORKER-SERVICE.md |
 |---|---|---|
 | `boot` | [`boot.ml`](boot.ml) | B1 to B7, R5 |
-| `started` | [`started.ml`](started.ml) | G1 to G5, H1 |
-| `knowledge_bases` | [`knowledge_bases.ml`](knowledge_bases.ml) | G1, G4, G5, H1, R1 to R4 |
+| `started` | [`started.ml`](started.ml) | G1 to G6, H1 |
+| `knowledge_bases` | [`knowledge_bases.ml`](knowledge_bases.ml) | G1, G4 to G6, H1, R1 to R4 |
 | `limits` | [`limits.ml`](limits.ml) | M1 to M3, M5 |
-| `highlighting` | [`highlighting.ml`](highlighting.ml) | J1, J2, D1 to D3, D8, D9, D11 to D13, D15 to D17, K1, F9 |
+| `highlighting` | [`highlighting.ml`](highlighting.ml) | G6, J1, J2, D1 to D3, D8, D9, D11 to D13, D15 to D17, K1, F9 |
 | `commenting` | [`commenting.ml`](commenting.ml) | D8, D9, D12, D17, K2 |
 | `assessing` | [`assessing.ml`](assessing.ml) | D5, D12, D17, K3 |
 | `linking` | [`linking.ml`](linking.ml) | D8, D12 to D15, D18, K4 to K6 |
@@ -198,18 +203,18 @@ What the files share is [`support.ml`](support.ml).
 | `chunks` | [`chunks.ml`](chunks.ml) | D3 to D6, D13, D17 |
 | `code_points` | [`code_points.ml`](code_points.ml) | D3 to D5, D9, D12, D13, D17 |
 | `on_pdf` | [`on_pdf.ml`](on_pdf.ml) | J2, D10, D12, N1, N2, N4, N5 |
-| `declines` | [`declines.ml`](declines.ml) | J2, N1, N3, N6 to N8 |
-| `failures` | [`failures.ml`](failures.ml) | D3, F1 to F5, F7, F8, F14 |
+| `declines` | [`declines.ml`](declines.ml) | G6, J2, N1, N3, N6 to N8 |
+| `failures` | [`failures.ml`](failures.ml) | G6, D3, F1 to F5, F7, F8, F14 |
 | `halved` | [`halved.ml`](halved.ml) | F6 |
 | `resume` | [`resume.ml`](resume.ml) | D13 to D15, D18, U1 to U3 |
 | `cancel` | [`cancel.ml`](cancel.ml) | Q1 to Q5 |
-| `yield` | [`yield.ml`](yield.ml) | J3, Y1 to Y8, F4 |
+| `yield` | [`yield.ml`](yield.ml) | G6, J3, Y1 to Y8, F4 |
 | `yield_pdf` | [`yield_pdf.ml`](yield_pdf.ml) | Y8, Y10 to Y13, Y15 to Y20, Q3 |
 | `exported` | [`exported.ml`](exported.ml) | T1 to T4 |
 | `environment` | [`environment.ml`](environment.ml) | E1 to E11 |
 | `output` | [`output.ml`](output.ml) | O1 |
-| `stop` | [`stop.ml`](stop.ml) | P1 to P3, R2, R5 |
-| `on_anthropic` | [`on_anthropic.ml`](on_anthropic.ml) | M5, D7, D20, D21, K8, F3 to F5, F10 to F15, Q4, Y3, Y9, T3, P2 |
+| `stop` | [`stop.ml`](stop.ml) | G6, P1 to P3, R2, R5 |
+| `on_anthropic` | [`on_anthropic.ml`](on_anthropic.ml) | G6, M5, D7, D20, D21, K8, F3 to F5, F10 to F15, Q4, Y3, Y9, T3, P2 |
 
 `on_pdf`, `on_anthropic` and `exported` are named apart from the harness's
 own `Pdf`, `Anthropic` and `Telemetry`, which a file of the same name would
@@ -222,6 +227,7 @@ hide.
 | The budget of an Anthropic model whose own ceiling on what it writes leaves it 64 tokens or fewer to read | The document does not cover it. A model with 37 tokens of room fails its job where one with none is asked, and no case holds either until it is settled which is meant |
 | Which of a generation's two token counts is what the model read (T3) | The receiver keeps a metric's values apart from its attributes. `on_anthropic.ml` holds that the two counts are the two the provider reported, and that both directions are counted |
 | An engine of Google, OpenAI or Together (M6 to M8, D22 to D27, F15) | Not played. What its driver is told of a model is read from a catalogue whose form is the implementation's, so the suite has no document to start one with. Every implementation's own tests run [`definitions/tables/inference/driver_cases.ml`](../../../definitions/tables/inference/driver_cases.ml) against a server they play |
+| The `temperature` that an engine of Google, OpenAI or Together says its job was done at (G6) | Those engines are not played, and the driver's cases hold what is asked of a provider, not what the service says of a job |
 | A stream that is ended as a whole one is, with its message not at its end | Not written: `on_anthropic.ml` holds one whose connection ends partway |
 | A wait of two minutes that is waited, and a wait stated as a date (F11) | A case cannot wait two minutes. `on_anthropic.ml` holds a wait of two seconds as waited, and one of two minutes and a second as not waited, by `retry-after` and by `retry-after-ms`. The edge and the date are `askings` of [`definitions/tables/inference/driver_cases.ml`](../../../definitions/tables/inference/driver_cases.ml), which each driver's own tests run, on a clock they move |
 | Whether a Smelter reads a made PDF as `yield_pdf.ml` has it read (Y15, Y16) | The case states the Smelter's answer: the words and the rectangles a Smelter read out of that PDF, as the `typst` 0.15.1 of the service's image laid it out. A service with another `typst` may lay it out otherwise, and then the case is measured again |

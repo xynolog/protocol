@@ -23,7 +23,11 @@
         "@type": "Person",
         "@id": "did:web:example.org:test-kb:users:ada"
       }
-    ]
+    ],
+    "generator": {
+      "@type": "Person",
+      "@id": "did:web:example.org:test-kb:users:ada"
+    }
   },
   "annotations": {
     "resourceId": "84660af034bb49b781d3904fde93f562",
