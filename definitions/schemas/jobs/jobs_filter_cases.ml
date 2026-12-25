@@ -27,10 +27,10 @@ let v =
                         ( "job",
                           Author.schema
                             ~description:
-                              "The job description as it is announced or held. \
-                               It may be partial, as a description a filter is \
-                               compared with can be, so it requires nothing of \
-                               its parameters."
+                              "The job description as `job:queued` carries it \
+                               or as the queue holds it. It may be partial, as \
+                               a description a filter is compared with can be, \
+                               so it requires nothing of its parameters."
                             ~type_:[ Object ]
                             ~properties:
                               [

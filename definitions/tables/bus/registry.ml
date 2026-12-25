@@ -186,6 +186,7 @@ let v =
               "job:cancel-requested";
               "job:cancel";
               "job:conclude";
+              "job:announce";
               "job:limits-requested";
               "job:limits-result";
               "job:limits-failed";
@@ -381,6 +382,7 @@ let v =
               "job:cancel-requested";
               "job:cancel";
               "job:conclude";
+              "job:announce";
               "job:limits-requested";
               "job:limits-result";
               "job:limits-failed";
@@ -2283,6 +2285,14 @@ let v =
             };
           Schema
             {
+              channel = "job:announce";
+              schema = "JobAnnouncement";
+              validate = Some "JobAnnouncement";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
               channel = "job:limits-requested";
               schema = "InferenceLimitsRequest";
               validate = Some "InferenceLimitsRequest";
@@ -3290,6 +3300,7 @@ let v =
               "job:fail";
               "job:queued";
               "job:conclude";
+              "job:announce";
               "smelt:settled";
               "frame:entity-type-added";
               "frame:tag-schema-added";
@@ -3352,6 +3363,7 @@ let v =
               "job:complete";
               "job:fail";
               "job:conclude";
+              "job:announce";
               "smelt:settled";
               "frame:entity-type-added";
               "frame:tag-schema-added";
@@ -3605,6 +3617,7 @@ let v =
                     "job:assign";
                     "job:queued";
                     "job:conclude";
+                    "job:announce";
                     "weave:applied";
                     "smelt:settled";
                   ];
@@ -3688,7 +3701,7 @@ let v =
                   "It is the dispatcher's account of what became of a job. The \
                    dispatcher does none of the job's work, and who asked for \
                    it, held it or cancelled it is in the payload.";
-                channels = [ "job:assign"; "job:conclude" ];
+                channels = [ "job:announce"; "job:assign"; "job:conclude" ];
               };
               {
                 why =

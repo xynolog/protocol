@@ -6,7 +6,7 @@ let v =
     {
       about =
         "a job cancelled while its follower's stream did not carry the \
-         job:conclude that announced it: the follower, hearing nothing for \
+         job:conclude that says so: the follower, hearing nothing for \
          jobSilenceMs, asks for the job's status, and a status of cancelled \
          ends it, under the code every SDK reports it by";
       source =
@@ -127,6 +127,7 @@ let v =
                                         `Assoc [ ("$var", `String "client") ] );
                                       ( "created",
                                         `String "2026-01-01T00:00:00.000Z" );
+                                      ("revision", `Int 3);
                                       ("retryCount", `Int 0);
                                       ("maxRetries", `Int 1);
                                     ] );

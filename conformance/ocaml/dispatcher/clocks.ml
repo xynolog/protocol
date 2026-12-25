@@ -9,9 +9,9 @@ open Case
 let tick = 300
 let stale = 1_500
 
-let tick_announces w =
+let tick_wakes w =
   let job_id = mark (D.person w "creator") [ motivation "highlighting" ] in
-  ignore (D.announced ~n:3 ~timeout:5.0 w job_id : Bus_stream.frame)
+  ignore (D.woken ~n:3 ~timeout:5.0 w job_id : Bus_stream.frame)
 
 (* The error and failure class the sweep concludes a job with. *)
 let presumed_dead w =
@@ -41,13 +41,15 @@ let swept w (r : D.running) job_type ~will_retry =
 
 let silent_requeued w =
   let r = D.running ~job:(D.Mark [ motivation "commenting" ]) w in
-  let announced = List.length (D.announcements w r.ref.job_id) in
-  ignore
-    (D.until_status ~timeout:10.0 r.creator r.ref.job_id
-       "the sweep to re-queue the job" "pending"
-      : Yojson.Safe.t);
+  let woken = List.length (D.wake_ups w r.ref.job_id) in
+  let status =
+    D.until_status ~timeout:10.0 r.creator r.ref.job_id
+      "the sweep to re-queue the job" "pending"
+  in
   swept w r "mark" ~will_retry:true;
-  ignore (D.announced ~n:(announced + 1) w r.ref.job_id : Bus_stream.frame);
+  Check.equal "the job announced" status
+    (D.announced w r.ref.job_id "re-queued" (revision_is 3));
+  ignore (D.woken ~n:(woken + 1) w r.ref.job_id : Bus_stream.frame);
   let retried = D.claimed r.worker [ D.marks "commenting" ] in
   Check.equal "the retry's count" (`Int 1)
     (Check.at retried [ "metadata"; "retryCount" ]);
@@ -63,7 +65,9 @@ let silent_failed w =
   Check.equal "the job's error" error (Check.at status [ "error" ]);
   Check.equal "the job's failure class" failure_class
     (Check.at status [ "failureClass" ]);
-  swept w r "yield" ~will_retry:false
+  swept w r "yield" ~will_retry:false;
+  Check.equal "the job announced" status
+    (D.announced w r.ref.job_id "failed" (revision_is 3))
 
 (* A request to stop is no sign that the worker lives. It is asked for well
    inside the stale window, and the job is swept before a window has passed
@@ -128,6 +132,23 @@ let requeue_keeps_checkpoint w =
     (Check.at retried [ "metadata"; "unitCursors" ]);
   D.complete r.worker (D.ref_of retried)
 
+let is_unknown reader job_id =
+  member_is
+    ("the refusal of " ^ job_id ^ "'s status")
+    (Some (str (D.refusal_text "job-not-found")))
+    (D.message_of (D.status reader job_id))
+
+(* Wait until the queue is heard to let go of [job_id], which it then answers
+   for as for a job it never had. *)
+let let_go w reader job_id =
+  Run.eventually (job_id ^ " to be let go of") 10.0 (fun () ->
+      if D.times_let_go w job_id > 0 then Some () else None);
+  is_unknown reader job_id
+
+let stop c job_id =
+  Check.that "the cancellation is answered true"
+    (D.cancelled (D.cancel_request c (named job_id)))
+
 let retention w =
   let creator = D.person w "creator" in
   let completed = D.running w in
@@ -136,38 +157,92 @@ let retention w =
     completed.worker completed.ref;
   let failed = D.running ~job:D.Yield w in
   D.fail failed.worker failed.ref "broken";
-
   let cancelled = mark creator [ motivation "commenting" ] in
-  ignore
-    (D.cancel_request creator (`Assoc [ ("jobId", str cancelled) ]) : D.answer);
+  stop creator cancelled;
   let running = D.running ~job:(D.Mark [ motivation "assessing" ]) w in
   let pending = mark creator [ motivation "commenting" ] in
-  List.iter
-    (fun job_id ->
-      Run.eventually (job_id ^ " to be deleted") 10.0 (fun () ->
-          if
-            D.message_of (D.status creator job_id)
-            = Some (str (D.refusal_text "job-not-found"))
-          then Some ()
-          else None))
-    [ completed.ref.job_id; failed.ref.job_id; cancelled ];
+  let ended = [ completed.ref.job_id; failed.ref.job_id; cancelled ] in
+  List.iter (let_go w creator) ended;
+  (* A record still there would be let go of again at each pass. *)
+  D.settle ~seconds:1.0 ();
+  let heard times job_id =
+    Check.equal
+      ("the times the queue let go of " ^ job_id)
+      (`Int times)
+      (`Int (D.times_let_go w job_id))
+  in
+  List.iter (heard 1) ended;
+  List.iter (heard 0) [ running.ref.job_id; pending ];
   Check.equal "the running job's status" (str "running")
     (Check.at (D.status_of creator running.ref.job_id) [ "status" ]);
   Check.equal "the pending job's status" (str "pending")
     (Check.at (D.status_of creator pending) [ "status" ])
 
-(* Put a record that is no JobRecord in the queue's bucket, under a fresh id,
-   as an earlier dispatcher may have left one. *)
-let unreadable (w : D.t) =
-  let id = Fresh.job_id () in
-  let bucket = (Protocol.tables ()).jobs_storage.bucket.name in
-  let broker = Nats.connect w.broker.port in
+(* The place is read while its job is open, and used once that job is gone. *)
+let place_outlives_its_job w =
+  let creator = D.person w "creator" in
+  let resource_id = D.resource_id () in
+  let listed ?after () = D.listed ~resource_id ?after creator ~limit:1 in
+  let asked =
+    List.init 2 (fun _ -> mark ~resource_id creator [ motivation "commenting" ])
+  in
+  let first = listed () in
+  let given = List.map D.id_of (Check.list first [ "jobs" ]) in
+  List.iter
+    (fun job_id ->
+      stop creator job_id;
+      let_go w creator job_id)
+    given;
+  let rest = List.filter (fun job_id -> not (List.mem job_id given)) asked in
+  Check.equal "the page after it"
+    (page (List.map (D.status_of creator) rest) ~total:1 ~limit:1)
+    (listed ~after:(Check.at first [ "next" ]) ())
+
+(* No pass comes within the case, so the record is still in the bucket. *)
+let past_the_window w =
+  let creator = D.person w "creator" in
+  let resource_id = D.resource_id () in
+  let ended = mark ~resource_id creator [ motivation "commenting" ] in
+  let waiting = mark ~resource_id creator [ motivation "commenting" ] in
+  stop creator ended;
+  Run.eventually (ended ^ " to be kept no longer") 10.0 (fun () ->
+      if (D.status creator ended).ok then None else Some ());
+  is_unknown creator ended;
+  Check.equal "the jobs listed"
+    (page [ D.status_of creator waiting ] ~total:1 ~limit:200)
+    (D.listed ~resource_id creator ~limit:200)
+
+let let_go_again w =
+  let creator = D.person w "creator" in
+  let job_id = mark creator [ motivation "commenting" ] in
+  D.refusing_announcements w (fun refused ->
+      stop creator job_id;
+      refused job_id "let go of" lets_go);
+  let_go w creator job_id
+
+(* The gateway has the end before it, unanswered, for longer than the window
+   and several passes. *)
+let let_go_last w =
+  let creator = D.person w "creator" in
+  let job_id = mark creator [ motivation "commenting" ] in
   ignore
-    (Nats.accepted broker
-       (Printf.sprintf "$KV.%s.%s" bucket id)
-       (`Assoc [ ("status", str "complete") ])
-      : Yojson.Safe.t);
-  broker.close ();
+    (D.announced w job_id "as it was asked for" (revision_is 1) : Yojson.Safe.t);
+  D.holding_announcements w (fun sent ->
+      stop creator job_id;
+      ignore (sent job_id : Yojson.Safe.t list);
+      D.settle ~seconds:2.5 ();
+      is_unknown creator job_id;
+      Check.that "nothing says yet that the queue has let go of the job"
+        (not (List.exists lets_go (sent job_id))));
+  let_go w creator job_id
+
+(* A record that is no JobRecord, as an earlier dispatcher may have left one. *)
+let unreadable_record = `Assoc [ ("status", str "complete") ]
+
+(* Leave one in the queue's bucket, under a fresh id. *)
+let unreadable w =
+  let id = Fresh.job_id () in
+  store w id unreadable_record;
   id
 
 let is_unreadable creator id =
@@ -181,16 +256,11 @@ let is_unreadable creator id =
     | Some (`String message) -> String.starts_with ~prefix:why message
     | _ -> false)
 
-let unreadable_deleted w =
-  let creator = D.person w "creator" in
-  let id = unreadable w in
-  is_unreadable creator id;
-  Run.eventually (id ^ " to be deleted") 10.0 (fun () ->
-      if
-        D.message_of (D.status creator id)
-        = Some (str (D.refusal_text "job-not-found"))
-      then Some ()
-      else None)
+(* The gateway takes no announcement of the first at any pass, since what it
+   is stored under is no job's id: it must not keep the pass from the next. *)
+let unreadable_let_go w =
+  store w "0.none" unreadable_record;
+  let_go w (D.person w "creator") (unreadable w)
 
 (* Several sweeps pass before it looks again. *)
 let kept_inside w =
@@ -208,28 +278,47 @@ let kept_inside w =
     (str (D.status_now finished.creator finished.ref.job_id));
   is_unreadable finished.creator id
 
-let throttle w =
+let progress_is what percentage job =
+  Check.equal what (`Int percentage) (Check.at job [ "progress"; "percentage" ])
+
+(* The job's revision counts its writes, so the third report is the second
+   written only if the one between them never is. *)
+let latest_kept w =
   let r = D.running w in
-  let percentage () =
-    Protocol.at
-      (D.status_of r.creator r.ref.job_id)
-      [ "progress"; "percentage" ]
+  let job_id = r.ref.job_id in
+  let written revision percentage =
+    progress_is
+      (Printf.sprintf "the progress at revision %d" revision)
+      percentage
+      (D.announced w job_id "with its progress" (revision_is revision))
   in
-  let polled n =
-    Run.eventually (Printf.sprintf "the progress to show %d" n) 1.0 (fun () ->
-        match percentage () with
-        | Some (`Int p) when p = n -> Some ()
-        | Some (`Float p) when p = float_of_int n -> Some ()
-        | _ -> None)
-  in
-  D.report_progress r.worker r.ref (`Int 10);
-  polled 10;
-  D.report_progress r.worker r.ref (`Int 20);
+  let report percentage = D.report_progress r.worker r.ref (`Int percentage) in
+  report 10;
+  written 3 10;
+  report 20;
   D.settle ();
-  member_is "the progress written" (Some (`Int 10)) (percentage ());
+  report 30;
+  D.settle ();
+  progress_is "the progress while two reports wait" 10
+    (D.status_of r.creator job_id);
+  written 4 30;
+  D.complete r.worker r.ref
+
+let waiting_dropped w =
+  let r = D.running w in
+  let job_id = r.ref.job_id in
+  D.report_progress r.worker r.ref (`Int 10);
+  ignore
+    (D.announced w job_id "with its progress" (revision_is 3) : Yojson.Safe.t);
+  D.report_progress r.worker r.ref (`Int 90);
+  D.settle ();
+  D.fail r.worker r.ref "the model timed out";
+  ignore (D.announced w job_id "put back" (revision_is 4) : Yojson.Safe.t);
+  let again = D.claimed r.worker [ D.marks "highlighting" ] in
   D.settle ~seconds:(D.timing w "progressWriteIntervalMs") ();
-  D.report_progress r.worker r.ref (`Int 30);
-  polled 30
+  Check.equal "the next attempt, still as it was claimed" again
+    (D.status_of r.creator job_id);
+  D.complete r.worker (D.ref_of again)
 
 let tests implementations =
   with_dispatcher implementations
@@ -239,18 +328,19 @@ let tests implementations =
         ("staleRunningMs", stale);
         ("progressWriteIntervalMs", 100);
       ]
-    "the re-announce tick and the dead-worker sweep"
+    "the wake-up tick and the dead-worker sweep"
     [
-      case "announces an unclaimed pending job again at every tick"
-        tick_announces;
+      case "wakes workers for an unclaimed pending job again at every tick"
+        tick_wakes;
       case
         "re-queues a job whose worker went silent, when its budget allows: \
-         concluded as retried, announced again, and claimed with one retry \
-         counted"
+         concluded as retried, announced, workers woken for it again, and \
+         claimed with one retry counted"
         silent_requeued;
       case
         "fails a silent job with no budget left, saying its worker is presumed \
-         dead, classes it transient, and concludes it as not retried"
+         dead, classes it transient, concludes it as not retried, and \
+         announces it"
         silent_failed;
       case
         "sweeps a silent job on time though its cancellation is asked for \
@@ -267,24 +357,49 @@ let tests implementations =
       "retention"
       [
         case
-          "deletes finished jobs past the window, and keeps pending and \
-           running ones"
+          "lets go of finished jobs past the window, saying so of each once, \
+           and keeps pending and running ones"
           retention;
+        case "goes on listing from a place whose job it has let go of since"
+          place_outlives_its_job;
         case
-          "deletes a record it cannot read once its last write is past the \
+          "lets go of a record it cannot read once its last write is past the \
            window"
-          unreadable_deleted;
+          unreadable_let_go;
+      ]
+  @ with_dispatcher implementations
+      ~timing:[ ("retentionMs", 1_000) ]
+      "retention, between passes"
+      [
+        case
+          "neither lists nor knows a job past the window, though its record is \
+           still there"
+          past_the_window;
+      ]
+  @ with_dispatcher implementations ~proxied:true
+      ~timing:[ ("retentionMs", 1_000); ("retentionSweepMs", 300) ]
+      "retention, its announcements not taken"
+      [
+        case "lets go of the job again at the next pass" let_go_again;
+        case
+          "says that it has let go of the job once every other announcement of \
+           it is answered, and not before"
+          let_go_last;
       ]
   @ with_dispatcher implementations
       ~timing:[ ("retentionSweepMs", 300) ]
       "retention, inside the window"
       [ case "keeps a finished job, and a record it cannot read" kept_inside ]
   @ with_dispatcher implementations
-      ~timing:[ ("progressWriteIntervalMs", 2_000) ]
-      "the progress throttle"
+      ~timing:[ ("progressWriteIntervalMs", 3_000) ]
+      "how often progress is written"
       [
         case
-          "drops a report arriving inside the window after the last one \
-           written, and writes the next one outside it"
-          throttle;
+          "writes the first report at once and, of those that come too soon \
+           after it, the last, when the interval has passed"
+          latest_kept;
+        case
+          "drops a report still waiting when its attempt ends, and does not \
+           write it on the next"
+          waiting_dropped;
       ]

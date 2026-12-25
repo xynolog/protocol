@@ -136,11 +136,12 @@ let yield_under_focus w =
   let worker = D.worker w "generator" in
   let resource_id = D.resource_id () in
   let job_id = D.created creator "yield" (D.generation resource_id) in
-  Check.equal "the announcement's resource" (str resource_id)
-    (Check.at (D.announced w job_id).payload [ "resourceId" ]);
+  Check.equal "the wake-up's resource" (str resource_id)
+    (Check.at (D.woken w job_id).payload [ "resourceId" ]);
   let job = D.claimed worker [ D.yields ] in
   Check.equal "the job's resource" (str resource_id)
     (Check.at job [ "params"; "resourceId" ]);
+  lacks "the job" job [ "params"; "annotationId" ];
   Check.equal "the assignment's resource" (str resource_id)
     (Check.at (D.assigned w job_id).payload [ "resourceId" ])
 
@@ -148,34 +149,14 @@ let yield_under_annotation w =
   let creator = D.person w "creator" in
   let worker = D.worker w "generator" in
   let source_resource = D.resource_id () in
-  let annotation =
-    `Assoc
-      [
-        ("@context", str "http://www.w3.org/ns/anno.jsonld");
-        ("type", str "Annotation");
-        ("id", str ("ann-" ^ Fresh.uuid ()));
-        motivation "linking";
-        ("target", str source_resource);
-        ("created", str (Ptime.to_rfc3339 ~frac_s:3 (Ptime_clock.now ())));
-      ]
-  in
+  let annotation_id, focus = annotation_on source_resource in
   let params =
-    D.generation "unused"
-      ~extra:
-        [
-          ( "context",
-            D.context_of
-              (`Assoc
-                 [
-                   ("kind", str "annotation");
-                   ("annotation", annotation);
-                   ("sourceResource", D.descriptor_of source_resource);
-                 ]) );
-        ]
+    D.generation "unused" ~extra:[ ("context", D.context_of focus) ]
   in
   ignore (D.created creator "yield" params : string);
-  Check.equal "the job's resource" (str source_resource)
-    (Check.at (D.claimed worker [ D.yields ]) [ "params"; "resourceId" ])
+  Check.matching "the job's params"
+    [ ("resourceId", str source_resource); ("annotationId", str annotation_id) ]
+    (Check.at (D.claimed worker [ D.yields ]) [ "params" ])
 
 (* A yield job broken as a case means it: a member beside its params, and
    a change to its params. *)

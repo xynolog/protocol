@@ -4485,8 +4485,8 @@ let v =
                       {
                         why =
                           Some
-                            "a yield job is announced with what it is asked to \
-                             make, and without its context";
+                            "workers are woken for a yield job with what it is \
+                             asked to make, and without its context";
                         args = `Assoc [];
                         sends =
                           `Assoc
@@ -4510,8 +4510,8 @@ let v =
                       {
                         why =
                           Some
-                            "a mark job is announced with its parameters, its \
-                             motivation among them";
+                            "workers are woken for a mark job with its \
+                             parameters, its motivation among them";
                         args = `Assoc [];
                         sends =
                           `Assoc
@@ -4668,6 +4668,70 @@ let v =
                     ];
                 };
                 {
+                  method_ = "announce";
+                  shape = Events;
+                  via = Observes { observes = "job:announce" };
+                  parameters = [];
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref Definitions_schemas.Job_announcement.v;
+                           type_arguments = None;
+                         });
+                  cases =
+                    [
+                      {
+                        why = Some "how a job stands";
+                        args = `Assoc [];
+                        sends =
+                          `Assoc
+                            [
+                              ("jobId", `String "job-1");
+                              ( "job",
+                                `Assoc
+                                  [
+                                    ("status", `String "pending");
+                                    ( "metadata",
+                                      `Assoc
+                                        [
+                                          ("id", `String "job-1");
+                                          ("type", `String "mark");
+                                          ( "userId",
+                                            `String
+                                              "did:web:example.org:users:alice"
+                                          );
+                                          ( "created",
+                                            `String "2026-10-01T00:00:00.000Z"
+                                          );
+                                          ("revision", `Int 1);
+                                          ("retryCount", `Int 0);
+                                          ("maxRetries", `Int 1);
+                                        ] );
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("resourceId", `String "res-1");
+                                          ("motivation", `String "highlighting");
+                                        ] );
+                                  ] );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why = Some "a job the queue has let go of";
+                        args = `Assoc [];
+                        sends = `Assoc [ ("jobId", `String "job-1") ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                    ];
+                };
+                {
                   method_ = "status";
                   shape = Promise;
                   via = Request { request = "job:status-requested" };
@@ -4809,16 +4873,10 @@ let v =
                   cases =
                     [
                       {
-                        why = Some "the knowledge base's open jobs";
+                        why = Some "the knowledge base's jobs";
                         args =
-                          `Assoc
-                            [
-                              ( "page",
-                                `Assoc
-                                  [ ("offset", `Int 0); ("limit", `Int 200) ] );
-                            ];
-                        sends =
-                          `Assoc [ ("offset", `Int 0); ("limit", `Int 200) ];
+                          `Assoc [ ("page", `Assoc [ ("limit", `Int 200) ]) ];
+                        sends = `Assoc [ ("limit", `Int 200) ];
                         answers = None;
                         then_ = None;
                         correlation_id = None;
@@ -4832,7 +4890,14 @@ let v =
                                 `Assoc
                                   [
                                     ("resourceId", `String "res-1");
-                                    ("offset", `Int 50);
+                                    ( "after",
+                                      `Assoc
+                                        [
+                                          ( "created",
+                                            `String "2026-10-01T00:00:00.000Z"
+                                          );
+                                          ("id", `String "job-1");
+                                        ] );
                                     ("limit", `Int 50);
                                   ] );
                             ];
@@ -4840,7 +4905,13 @@ let v =
                           `Assoc
                             [
                               ("resourceId", `String "res-1");
-                              ("offset", `Int 50);
+                              ( "after",
+                                `Assoc
+                                  [
+                                    ( "created",
+                                      `String "2026-10-01T00:00:00.000Z" );
+                                    ("id", `String "job-1");
+                                  ] );
                               ("limit", `Int 50);
                             ];
                         answers = None;
@@ -7532,6 +7603,54 @@ let v =
                 };
               ];
           };
+          {
+            unit = "jobs";
+            docs =
+              "Every job the queue of a knowledge base has, or those of one of \
+               its resources, whoever asked for them: the open ones, and each \
+               that ended, for as long as the queue keeps it. It lists them \
+               each time its client's stream opens, and takes each change of a \
+               job as the dispatcher announces it (contract/JOBS.md § \
+               Following every job). It starts no job and cancels none.";
+            made =
+              [
+                ("ocaml", "Jobs");
+                ("csharp", "JobsStateUnit");
+                ("typescript", "JobsStateUnit");
+                ("rust", "JobsStateUnit");
+                ("python", "JobsStateUnit");
+                ("go", "JobsStateUnit");
+                ("kotlin", "JobsStateUnit");
+                ("swift", "JobsStateUnit");
+                ("haskell", "JobsStateUnit");
+              ];
+            made_by =
+              [
+                ("typescript", "createJobsStateUnit");
+                ("go", "NewJobsStateUnit");
+                ("haskell", "newJobsStateUnit");
+              ];
+            type_parameters = None;
+            members =
+              [
+                {
+                  member = "state";
+                  gives =
+                    Watched
+                      {
+                        schema =
+                          Some
+                            (Reference
+                               {
+                                 ref =
+                                   Author.ref Definitions_schemas.Jobs_state.v;
+                                 type_arguments = None;
+                               });
+                        absent = None;
+                      };
+                };
+              ];
+          };
         ];
       wire =
         {
@@ -8155,8 +8274,8 @@ let v =
             module_ = "jobFilter";
             docs =
               "Whether a job matches a filter: asked by the dispatcher \
-               choosing a claim's next job, and by a worker checking an \
-               announcement against its claim. Held by \
+               choosing a claim's next job, and by a worker checking a \
+               `job:queued` against its claim. Held by \
                definitions/tables/jobs/filter_cases.ml.";
             members = [ Function { member = "jobMatchesFilter"; named = None } ];
           };

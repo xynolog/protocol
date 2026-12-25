@@ -746,6 +746,20 @@ let v =
                                        ~required:[ "searched" ]
                                        ~additional_properties:
                                          (Boolean_schema false) ();
+                                     Author.schema ~title:"Reopen"
+                                       ~description:
+                                         "Drops the client's stream and lets \
+                                          it open again."
+                                       ~type_:[ Object ]
+                                       ~properties:
+                                         [
+                                           ( "reopen",
+                                             Author.schema ~type_:[ Boolean ]
+                                               ~enum:[ Bool_literal true ] () );
+                                         ]
+                                       ~required:[ "reopen" ]
+                                       ~additional_properties:
+                                         (Boolean_schema false) ();
                                    ]
                                  ())
                             ~min_items:1 () );

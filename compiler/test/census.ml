@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 389
+let classified_on_the_model = 392
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -2668,13 +2668,13 @@ let () =
      which is no function";
   refuses ~why:"gives a method an argument it does not take"
     "client/surface.json"
-    (method_case 8 5 0 (fun c ->
+    (method_case 8 6 0 (fun c ->
          {
            c with
            args =
              members (fun args -> args @ [ ("jobID", `String "job-1") ]) c.args;
          }))
-    "/namespaces/8/methods/5/cases/0/args/jobID: is no parameter of job.status";
+    "/namespaces/8/methods/6/cases/0/args/jobID: is no parameter of job.status";
   refuses ~why:"lacks an argument a method requires" "client/surface.json"
     (method_case 2 1 0 (fun c ->
          { c with args = members (List.remove_assoc "annotationId") c.args }))
@@ -2743,6 +2743,32 @@ let () =
       | _ -> failwith "no queued reply"))
     "/cases/40/steps/4/queueReply: names job:queued, which is no operation's \
      request";
+  refuses ~why:"answers a request with what its reply does not carry"
+    "client/state-units.json"
+    (state_units_step 77 3 (function
+      | Answer a ->
+          Answer
+            {
+              a with
+              payload =
+                update [ "response"; "total" ] (fun _ -> `Int (-1)) a.payload;
+            }
+      | _ -> failwith "no answer"))
+    "/cases/77/steps/3/payload/response/total: is less than 0";
+  refuses ~why:"answers what is no operation's request"
+    "client/state-units.json"
+    (state_units_step 77 3 (function
+      | Answer a -> Answer { a with answer = "job:queued" }
+      | _ -> failwith "no answer"))
+    "/cases/77/steps/3/answer: names job:queued, which is no operation's \
+     request";
+  refuses ~why:"answers a request on a channel that is none of its replies"
+    "client/state-units.json"
+    (state_units_step 77 3 (function
+      | Answer a -> Answer { a with reply = "job:status-result" }
+      | _ -> failwith "no answer"))
+    "/cases/77/steps/3/reply: names job:status-result, which does not answer \
+     job:list-requested";
   refuses ~why:"invokes a unit's member with an argument it does not take"
     "client/state-units.json"
     (state_units_step 17 0 (function
@@ -2809,16 +2835,16 @@ let () =
     "/namespaces/5/methods/0/cases/0/args/context: names the fixture nowhere, \
      which the table has not";
   refuses ~why:"gives a callback as an argument" "client/surface.json"
-    (method_case 8 6 0 (fun c ->
+    (method_case 8 7 0 (fun c ->
          {
            c with
            args =
              members (fun args -> args @ [ ("onStatus", `Assoc []) ]) c.args;
          }))
-    "/namespaces/8/methods/6/cases/0/args/onStatus: is a callback, which a \
+    "/namespaces/8/methods/7/cases/0/args/onStatus: is a callback, which a \
      case cannot give";
   refuses ~why:"has a method take a parameter twice" "client/surface.json"
-    (method_ 8 5 (fun (m : Surface.methods_item) ->
+    (method_ 8 6 (fun (m : Surface.methods_item) ->
          {
            m with
            parameters =
@@ -2826,7 +2852,7 @@ let () =
              | [ parameter ] -> [ parameter; parameter ]
              | _ -> failwith "job.status takes one parameter");
          }))
-    "/namespaces/8/methods/5/parameters/1: names jobId, which job.status takes \
+    "/namespaces/8/methods/6/parameters/1: names jobId, which job.status takes \
      already";
   refuses ~why:"has a signal return a value" "client/surface.json"
     (method_ 1 17 (fun (m : Surface.methods_item) ->
@@ -3090,13 +3116,13 @@ let () =
          { s with additional_properties = None }))
     "/: a highlighting job's parameters are open: a parameter it does not take \
      would be accepted";
-  refuses ~why:"announces a mark job with other parameters"
+  refuses ~why:"has job:queued carry other parameters of a mark job"
     "components/schemas/MarkJobQueuedEvent.json"
     (schema "components/schemas/MarkJobQueuedEvent.json"
        (property "params" (retarget (id "GenerationJobParams.json"))))
-    "/properties/params: a mark job is announced with \
-     https://xynolog.org/protocol/GenerationJobParams.json, and created with \
-     https://xynolog.org/protocol/MarkJobParams.json";
+    "/properties/params: job:queued carries \
+     https://xynolog.org/protocol/GenerationJobParams.json of a mark job, and \
+     it is created with https://xynolog.org/protocol/MarkJobParams.json";
   refuses ~why:"states a yield job's parameters in three parts"
     "components/schemas/GenerationJobParams.json"
     (schema "components/schemas/GenerationJobParams.json" (fun s ->
@@ -3125,8 +3151,8 @@ let () =
                      (properties (fun m -> m @ [ ("more", string_schema) ]))))
                s.all_of;
          }))
-    "/allOf/1: a yield job's input is [context,more], and an announcement \
-     leaves out exactly its context";
+    "/allOf/1: a yield job's input is [context,more], and job:queued leaves \
+     out exactly its context";
   refuses ~why:"opens a filter" "components/schemas/YieldJobFilter.json"
     (schema "components/schemas/YieldJobFilter.json" (fun s ->
          { s with additional_properties = None }))

@@ -507,6 +507,8 @@ let v =
               ( "JobQueuedEvent",
                 Author.ref Definitions_schemas.Job_queued_event.v );
               ("JobConclusion", Author.ref Definitions_schemas.Job_conclusion.v);
+              ( "JobAnnouncement",
+                Author.ref Definitions_schemas.Job_announcement.v );
               ( "CancelledJobConclusion",
                 Author.ref Definitions_schemas.Cancelled_job_conclusion.v );
               ( "FailedJobConclusion",
@@ -532,6 +534,7 @@ let v =
               ( "JobListResponse",
                 Author.ref Definitions_schemas.Job_list_response.v );
               ("JobListResult", Author.ref Definitions_schemas.Job_list_result.v);
+              ("JobPosition", Author.ref Definitions_schemas.Job_position.v);
               ( "JobStatusRequest",
                 Author.ref Definitions_schemas.Job_status_request.v );
               ( "JobStatusResult",

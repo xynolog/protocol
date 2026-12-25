@@ -74,6 +74,7 @@ let v =
                               ("type", `String "mark");
                               ("userId", `Assoc [ ("$var", `String "client") ]);
                               ("created", `String "2026-01-01T00:00:00.000Z");
+                              ("revision", `Int 7);
                               ("retryCount", `Int 2);
                               ("maxRetries", `Int 3);
                               ("completedUnits", `List [ `String "Person" ]);

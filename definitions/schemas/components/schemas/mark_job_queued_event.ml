@@ -4,8 +4,8 @@ let v =
   Author.component "MarkJobQueuedEvent"
     (Author.schema
        ~description:
-         "A pending `mark` job, announced with its parameters as it was \
-          created."
+         "What wakes workers for a pending `mark` job: its parameters as it \
+          was created."
        ~type_:[ Object ]
        ~properties:
          [

@@ -13,15 +13,6 @@ let highlights =
 let status_is what expected s =
   Check.equal what (str expected) (Check.at s [ "status" ])
 
-(* The moment at [path] of [json], which must be a time. *)
-let moment json path =
-  match Ptime.of_rfc3339 (D.text json path) with
-  | Ok (t, _, _) -> t
-  | Error _ ->
-      failwith
-        (Printf.sprintf "%s at %s is not a time" (Check.shown json)
-           (String.concat "." path))
-
 let not_before what later earlier =
   Check.that what (Ptime.compare later earlier >= 0)
 
@@ -195,12 +186,12 @@ let classed word = [ ("failureClass", str word) ]
 
 let first_failure_retried w =
   let r = D.running w in
-  ignore (D.announced w r.ref.job_id : Bus_stream.frame);
+  ignore (D.woken w r.ref.job_id : Bus_stream.frame);
   D.fail r.worker r.ref "the model timed out";
   let status = requeued "the job to be re-queued" r in
   lacks "the status" status [ "startedAt" ];
   lacks "the status" status [ "error" ];
-  ignore (D.announced ~n:2 w r.ref.job_id : Bus_stream.frame);
+  ignore (D.woken ~n:2 w r.ref.job_id : Bus_stream.frame);
   let retried = D.claimed r.worker [ D.marks "highlighting" ] in
   Check.matching "the retry's metadata"
     [
@@ -387,7 +378,7 @@ let tests implementations =
       [
         case
           "retries a first failure of a job with budget: pending again, \
-           announced again, and claimed with one retry counted"
+           workers woken for it again, and claimed with one retry counted"
           first_failure_retried;
         case "retries a failure classed transient as it does an unclassed one"
           transient_retried;

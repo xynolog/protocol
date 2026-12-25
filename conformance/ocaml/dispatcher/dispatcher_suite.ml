@@ -21,6 +21,7 @@ let suite : Xynolog_conformance.Suite.t =
             Lifecycle.tests;
             Observability.tests;
             Progress.tests;
+            Queued.tests;
             Restart.tests;
             Status.tests;
           ]);

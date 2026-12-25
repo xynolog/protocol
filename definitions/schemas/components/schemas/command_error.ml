@@ -25,9 +25,10 @@ let v =
                   has no subscriber, i.e. the service that answers it has not \
                   connected yet. Transient by nature (a peer still starting), \
                   which is what distinguishes it from a refusal: retrying is \
-                  the correct response. `not-found` — what this command named, \
-                  a resource or an annotation on one, is not in this knowledge \
-                  base as the Archivist holds it. A verdict, not a symptom, so \
+                  the correct response. `not-found` — what this command named \
+                  is not here: a resource, or an annotation on one, that this \
+                  knowledge base as the Archivist holds it does not have, or a \
+                  job the queue has no record of. A verdict, not a symptom, so \
                   unlike `peer-unavailable` retrying is pointless. Of \
                   `browse:resource-requested` it is never the answer of a view \
                   that is missing or behind, so a consumer may act \
@@ -43,9 +44,10 @@ let v =
                   error: the queue holds no pending job of the requested \
                   types. Nothing went wrong; the one code a consumer PARKS on, \
                   meaning 'nothing to do until a wake-up'. Emitted by \
-                  `job:claim` only. A `job:claim` refusal carrying neither is \
-                  unclassified — a malformed record or a missing injection — \
-                  and a consumer treats it as 'log it, assume nothing'."
+                  `job:claim` only. A `job:claim` refusal carrying neither \
+                  `unauthorized` nor `none-pending` is unclassified — a \
+                  malformed record or a missing injection — and a consumer \
+                  treats it as 'log it, assume nothing'."
                ~type_:[ String ]
                ~enum:
                  [
