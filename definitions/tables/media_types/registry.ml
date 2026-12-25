@@ -28,8 +28,8 @@ let v =
          the audio rows so that .webm is video. `extensionAliases` are other \
          spellings of an extension a file may carry, each with the extension a \
          row states that it is read as. The rules read from this table (which \
-         format a clone takes, the name content is stored under) are held in \
-         every SDK by definitions/tables/media_types/cases.ml. \
+         format a clone takes, the file name a title makes) are held in every \
+         SDK by definitions/tables/media_types/cases.ml. \
          `application/vnd.apple.drawing` is Xynolog's own name for what Apple \
          calls `com.apple.drawing`, a drawing's Apple Pencil strokes: neither \
          Apple nor IANA names a media type for it. If one does, the row takes \

@@ -3983,8 +3983,8 @@ let v =
                         why =
                           Some
                             "the source is read first; the clone is uploaded \
-                             in a format its source's allows, under a name \
-                             made from its own";
+                             in a format its source's allows, to the place the \
+                             caller names";
                         args =
                           `Assoc
                             [
@@ -3994,6 +3994,8 @@ let v =
                                     ("token", `String "tok-1");
                                     ("name", `String "A Copy");
                                     ("content", `String "hello");
+                                    ( "storageUri",
+                                      `String "file://drafts/second.md" );
                                   ] );
                             ];
                         sends = `Assoc [ ("token", `String "tok-1") ];
@@ -4034,7 +4036,7 @@ let v =
                                         ("content", `String "hello");
                                         ("format", `String "text/markdown");
                                         ( "storageUri",
-                                          `String "file://a-copy.md" );
+                                          `String "file://drafts/second.md" );
                                         ("cloneToken", `String "tok-1");
                                       ];
                                 };
@@ -4045,7 +4047,8 @@ let v =
                         why =
                           Some
                             "a source in a format nobody authors is cloned as \
-                             plain text";
+                             plain text, and the clone's place is sent as \
+                             given, whatever its extension";
                         args =
                           `Assoc
                             [
@@ -4055,6 +4058,8 @@ let v =
                                     ("token", `String "tok-1");
                                     ("name", `String "A Copy");
                                     ("content", `String "hello");
+                                    ( "storageUri",
+                                      `String "file://drafts/second.md" );
                                   ] );
                             ];
                         sends = `Assoc [ ("token", `String "tok-1") ];
@@ -4095,7 +4100,7 @@ let v =
                                         ("content", `String "hello");
                                         ("format", `String "text/plain");
                                         ( "storageUri",
-                                          `String "file://a-copy.txt" );
+                                          `String "file://drafts/second.md" );
                                         ("cloneToken", `String "tok-1");
                                       ];
                                 };
@@ -4116,6 +4121,8 @@ let v =
                                     ("token", `String "tok-1");
                                     ("name", `String "A Copy");
                                     ("content", `String "hello");
+                                    ( "storageUri",
+                                      `String "file://drafts/second.md" );
                                     ("instrument", stated);
                                   ] );
                             ];
@@ -4157,9 +4164,71 @@ let v =
                                         ("content", `String "hello");
                                         ("format", `String "text/markdown");
                                         ( "storageUri",
-                                          `String "file://a-copy.md" );
+                                          `String "file://drafts/second.md" );
                                         ("cloneToken", `String "tok-1");
                                         ("instrument", stated);
+                                      ];
+                                };
+                            ];
+                        correlation_id = None;
+                      };
+                      {
+                        why =
+                          Some
+                            "no place is made from the title, so one with no \
+                             letter a to z and no digit is as good as any";
+                        args =
+                          `Assoc
+                            [
+                              ( "options",
+                                `Assoc
+                                  [
+                                    ("token", `String "tok-1");
+                                    ("name", `String "第二稿");
+                                    ("content", `String "hello");
+                                    ("storageUri", `String "file://草稿/第二稿.md");
+                                  ] );
+                            ];
+                        sends = `Assoc [ ("token", `String "tok-1") ];
+                        answers =
+                          Some
+                            (`Assoc
+                               [
+                                 ( "sourceResource",
+                                   `Assoc
+                                     [
+                                       ("@context", `String "https://schema.org");
+                                       ("@id", `String "res-1");
+                                       ("name", `String "A resource");
+                                       ( "representations",
+                                         `List
+                                           [
+                                             `Assoc
+                                               [
+                                                 ( "mediaType",
+                                                   `String "text/markdown" );
+                                                 ("rel", `String "display");
+                                               ];
+                                           ] );
+                                     ] );
+                                 ( "expiresAt",
+                                   `String "2030-01-01T00:00:00.000Z" );
+                               ]);
+                        then_ =
+                          Some
+                            [
+                              Content
+                                {
+                                  content = "putBinary";
+                                  sends =
+                                    `Assoc
+                                      [
+                                        ("name", `String "第二稿");
+                                        ("content", `String "hello");
+                                        ("format", `String "text/markdown");
+                                        ( "storageUri",
+                                          `String "file://草稿/第二稿.md" );
+                                        ("cloneToken", `String "tok-1");
                                       ];
                                 };
                             ];
