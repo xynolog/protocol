@@ -94,21 +94,30 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   symbolic or hard, which is a place of its own; two files sent to one place
   at once; every file refused, for its role, its media type or its place among
   them, by whatever URI the place is named, one that cannot be stored, and one
-  whose place somebody's file takes while it is stored; each file read by its
-  checksum, and none by that of content it no longer has; the display told by
-  its role and not by where it is in the list, and nothing read in place of
-  one that is not there; new content that is the display's alone; an upload that brings a resource with its further files,
+  whose place somebody's file takes while it is stored; the same of a new
+  resource's display and of a copy's, which replaces nothing, at a place a
+  resource holds, its file there, gone or archived, or where a file is that
+  the record does not hold, an empty one among them, and of the commands that
+  make a resource of a file that is there, two of different kinds sent at once
+  among them; a copy so refused, which leaves its source as it was and its
+  token good; what the record refuses, refused before its file is stored; an
+  upload sent again under its key, which is not refused for its display's
+  place; each file read by its checksum, and none by that of content it no
+  longer has; the display told by its role and not by where it is in the list,
+  and nothing read in place of one that is not there; new content that is the
+  display's alone; an upload that brings a resource with its further files,
   recorded whole, completed when sent again, and refused whole, for two files
   that go to one place by two names among the rest, and for a file somebody
-  put at one of its places while it was stored; while one is being refused,
-  another upload that brings one of its files by another name, which keeps the
-  file, and a `yield:create` of it, which records nothing; what is being
-  stored when such an upload arrives, which it waits for, and each way a file
-  comes into the record after it, which waits for it, wherever the files go;
-  one sent again for files its resource lacks, which an addition elsewhere
-  waits for, and which takes out the files it stored when a later one cannot
-  be; uploads stored and recorded though their caller goes away, and though the
-  Archivist is told to stop then; and what `yield:moved`,
+  put at one of its places while it was stored; what somebody saves over the
+  files of one that is refused, its display's among them, which stays; while
+  one is being refused, another upload that brings one of its files by another
+  name, which keeps the file, and a `yield:create` of it, which records
+  nothing; what is being stored when such an upload arrives, which it waits
+  for, and each way a file comes into the record after it, which waits for it,
+  wherever the files go; one sent again for files its resource lacks, which an
+  addition elsewhere waits for, and which takes out the files it stored when a
+  later one cannot be; uploads stored and recorded though their caller goes
+  away, and though the Archivist is told to stop then; and what `yield:moved`,
   `yield:representation-added` and `yield:representation-removed` written into
   a log by hand change in the view and the storage-uri index.
 - **The vocabulary's commands** ([`vocabulary.ml`](vocabulary.ml)): an entity

@@ -4,10 +4,11 @@ let v =
   Author.component "YieldCloneCreateCommand"
     (Author.schema
        ~description:
-         "Bus command to create a cloned resource from a clone token. Bytes \
-          are stored by the upload path BEFORE this command is emitted, \
-          because bytes travel over HTTP and never over the bus — the command \
-          carries the storage coordinates, never content."
+         "Bus command to create a cloned resource from a clone token. The \
+          copy's bytes are a file of the working tree BEFORE this command is \
+          emitted, because bytes never travel over the bus — the command \
+          carries the storage coordinates, never content. A copy whose bytes \
+          are uploaded is made by the upload, which carries the token."
        ~type_:[ Object ]
        ~properties:
          [
@@ -25,9 +26,10 @@ let v =
                ~description:
                  "Where the caller already wrote the clone's bytes — an \
                   instruction, not a copy of the stored fact (that lives on \
-                  the clone's display). Bytes are stored through the byte door \
-                  BEFORE this command is sent, so this names an existing file. \
-                  Working-tree URI, only file:// is supported."
+                  the clone's display). It names a file that is there already \
+                  and that no resource holds, by whatever name of the place, \
+                  though the file be gone. Working-tree URI, only file:// is \
+                  supported."
                ~type_:[ String ] () );
            ("contentChecksum", Author.schema ~type_:[ String ] ());
            ( "byteSize",

@@ -10,11 +10,13 @@ let unattributed =
 let not_multipart = "The body is not multipart/form-data"
 let unsupported_media = "Unsupported media type: {type}"
 
+(* The operations that record a new resource, whose file is in the working tree
+   already. *)
+let making_a_resource =
+  [ "yield:create"; "yield:clone-persist"; "yield:clone-create" ]
+
 (* The operations whose command names a file of the working tree. *)
-let naming_a_file =
-  [
-    "yield:create"; "yield:clone-persist"; "yield:update"; "yield:clone-create";
-  ]
+let naming_a_file = making_a_resource @ [ "yield:update" ]
 
 (* The refusal of a place no upload may name, for the file [whose] says. *)
 let place_invalid prefix route whose =
@@ -32,9 +34,8 @@ let place_invalid prefix route whose =
     error = "{refusal}";
   }
 
-(* The refusal of a place another file has, for a file added to a resource, by
-   the route that adds one and by the upload that brings one with a new
-   resource. *)
+(* The refusal of a place another file has, by the upload that makes a resource,
+   for any of its files, and by the route that adds one. *)
 let place_taken prefix route whose ~among =
   {
     name = prefix ^ "-place-taken";
@@ -46,10 +47,25 @@ let place_taken prefix route whose ~among =
       whose
       ^ " `storageUri` where another file is, by whatever name of the place: \
          the storage-uri index has an entry for it, or the working tree has \
-         something there that is not a file of these bytes, or a file or a \
-         link to nothing where one of its directories would be." ^ among
-      ^ " `{uri}` is the URI.";
+         something there that is neither a file of these bytes nor an empty \
+         one, or a file or a link to nothing where one of its directories \
+         would be." ^ among ^ " `{uri}` is the URI.";
     error = "Another file is at this storage URI: {uri}";
+  }
+
+(* The same of an empty file, which whoever is refused may want to take away. *)
+let place_empty prefix route whose =
+  {
+    name = prefix ^ "-place-empty";
+    method_ = Post;
+    route;
+    status = 409;
+    code = None;
+    situation =
+      whose
+      ^ " `storageUri` where an empty file is that no resource holds, and the \
+         bytes sent are not empty. `{uri}` is the URI.";
+    error = "An empty file is at this storage URI: {uri}";
   }
 
 (* What a read of a stream by position answers with instead, by the kind of
@@ -305,6 +321,16 @@ let v =
             message =
               "Invalid storage URI (must not name a hidden file or directory): \
                {uri}";
+          };
+          {
+            name = "storage-uri-taken";
+            operations = making_a_resource;
+            code = None;
+            situation =
+              "A new resource at a place a resource holds, by whatever name of \
+               the place, though that resource be archived or its file be \
+               gone: `{uri}` is the URI the command names.";
+            message = "Another resource is at this storage URI: {uri}";
           };
           {
             name = "checksum-mismatch";
@@ -684,12 +710,16 @@ let v =
             };
             place_invalid "upload" "/resources"
               "The display's, or a `representation` part's,";
-            place_taken "upload" "/resources" "A `representation` part's"
+            place_taken "upload" "/resources"
+              "The display's, or a `representation` part's,"
               ~among:
                 " Another file of the same upload that is to be there, inside \
                  it or around it, is such a file too.";
+            place_empty "upload" "/resources"
+              "The display's, or a `representation` part's,";
             place_invalid "representation" added "A";
             place_taken "representation" added "A" ~among:"";
+            place_empty "representation" added "A";
           ];
       logged =
         [

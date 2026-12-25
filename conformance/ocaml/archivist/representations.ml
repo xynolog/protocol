@@ -80,11 +80,8 @@ let other_spellings =
 
 (* Places whose last part is longer than a file's name may be, in a directory
    that is there and in one that is not. *)
-let unstorable =
-  List.map
-    (fun directory -> "file://" ^ directory ^ "/" ^ String.make 300 'x')
-    [ "sketches"; "no-directory-yet" ]
-
+let too_long_in directory = "file://" ^ directory ^ "/" ^ String.make 300 'x'
+let unstorable = List.map too_long_in [ "sketches"; "no-directory-yet" ]
 let staged w uri = A.until_indexed w (A.in_tree w (A.content_path w uri))
 
 let absent w uri =
@@ -196,6 +193,50 @@ let until_viewed w id last =
       | Some view when Protocol.at view [ "lastSequence" ] = Some (`Int last) ->
           Some ()
       | _ -> None)
+
+(* An upload of [bytes], a drawing, as a new resource's display at [uri]; or as
+   a copy's, whose original [token] says and is to be archived. *)
+let shown ?key ?token w uri bytes =
+  let copied =
+    match token with
+    | Some token -> [ ("cloneToken", token); ("archiveOriginal", "true") ]
+    | None -> []
+  in
+  A.upload w ?key (ada w)
+    ((("format", drawing) :: fields "Shown" uri) @ copied)
+    bytes
+
+(* [reply] refuses an upload for the place of one of its files, [uri]. *)
+let refused_its_place what uri reply =
+  holds_http_error what "upload-place-taken" [ ("uri", uri) ] reply
+
+(* What a command says of [bytes], a file that is at [uri] already. *)
+let already_at ?(bytes = strokes) uri =
+  [
+    ("name", str "Already there");
+    ("storageUri", str uri);
+    ("contentChecksum", str (A.sha256 bytes));
+    ("byteSize", `Int (String.length bytes));
+    ("format", str drawing);
+  ]
+
+let token_to_copy client id =
+  A.string_member "token" (A.ask client "yield:clone-token-requested" (on id))
+
+(* The commands that make a resource of a file that is there. *)
+let made_by_a_command = (refusal_item "storage-uri-taken").operations
+
+(* What [operation], one of them, says to make one of [bytes] at [uri], a copy of
+   [source] by [token] where it makes a copy. *)
+let making ?bytes ~source ~token uri operation =
+  `Assoc
+    (already_at ?bytes uri
+    @
+    match operation with
+    | "yield:create" -> []
+    | "yield:clone-persist" -> [ ("parentResourceId", str source) ]
+    | "yield:clone-create" -> [ ("token", str token) ]
+    | _ -> failwith (operation ^ " has no payload here"))
 
 (* The one resource made since [before] were all there were. *)
 let made_since w before =
@@ -417,6 +458,45 @@ let at_a_link_to_anothers w =
     ];
   at_its_place w holder beside strokes
 
+(* A new resource's display too, whose bytes somebody put at its place, or which
+   goes to a link to another resource's file. *)
+let shown_where_it_is w =
+  List.iteri
+    (fun index spelled ->
+      let uri =
+        Printf.sprintf "file://sketches/shown-where-it-is-%d.drawing" index
+      in
+      A.write w uri strokes;
+      let id = A.recorded_id (shown w (spelled uri) strokes) in
+      at_its_place w id uri strokes;
+      staged w uri)
+    (Fun.id :: other_spellings);
+  let directory, others = by_other_names w "shown-by-another-name" in
+  List.iteri
+    (fun index (what, other) ->
+      let file = Printf.sprintf "%d.drawing" index in
+      A.write w (directory ^ file) strokes;
+      let id = A.recorded_id (shown w (other ^ file) strokes) in
+      Check.equal
+        (what ^ ": the storage-uri entry")
+        (uri_entry (other ^ file) id)
+        (present other (A.storage_uri_entry w (other ^ file))))
+    others;
+  let held = "file://sketches/shown-and-linked-to.drawing" in
+  let holder = A.recorded_id (shown w held strokes) in
+  let file = A.content_path w held in
+  List.iter
+    (fun (name, link) ->
+      let uri = Printf.sprintf "file://sketches/shown-at-%s.drawing" name in
+      link (A.content_path w uri);
+      let id = A.recorded_id (shown w uri strokes) in
+      at_its_place w id uri strokes)
+    [
+      ("a-link", Unix.symlink (Filename.basename file));
+      ("a-hard-link", Unix.link file);
+    ];
+  at_its_place w holder held strokes
+
 let at_once w =
   let id, _, beside = sketch w "at-once" in
   let source = stated beside in
@@ -431,13 +511,31 @@ let at_once w =
     (strs [ "yield:created"; "yield:representation-added" ])
     (types_of (A.stored w (Resource id)))
 
-let one_place_at_once w =
-  (* An Archivist that stores both at once adds both, when their bytes are the
-     same: so many that the two would be stored at once, and each two sent
-     several times over, since they may still miss each other. *)
+(* Two files for one place, in [name]'s own directory, by one name of it and by
+   two: each two with a name of their own, and each file its URI and its bytes.
+   An Archivist that stores both at once takes both, when their bytes are the
+   same: so many that the two would be stored at once, and each two several times
+   over, since they may still miss each other. *)
+let two_for_one_place w name =
   let many = large 's' in
   let times = 3 in
-  let directory, others = by_other_names w "one-place" in
+  let directory, others = by_other_names w name in
+  let beside = Printf.sprintf "file://sketches/%s.drawing" name in
+  (name, (beside, strokes), (beside, "other strokes"))
+  :: List.concat_map
+       (fun time ->
+         List.mapi
+           (fun index (what, other) ->
+             let file = Printf.sprintf "%d-%d-strokes.drawing" index time in
+             ( Printf.sprintf "%s-%s-%d" name
+                 (String.map (function ' ' -> '-' | c -> c) what)
+                 time,
+               (directory ^ file, many),
+               (other ^ file, many) ))
+           (("by one name", directory) :: others))
+       (List.init times Fun.id)
+
+let one_place_at_once w =
   List.iter
     (fun (name, (ones_uri, ones), (others_uri, others)) ->
       let one, _, _ = sketch w name in
@@ -468,24 +566,39 @@ let one_place_at_once w =
                  (List.concat_map
                     (fun id -> A.stored w (Resource id))
                     [ one; other ])))))
-    (let _, beside = places "one-place" in
-     ("one-place", (beside, strokes), (beside, "other strokes"))
-     :: List.concat_map
-          (fun time ->
-            List.mapi
-              (fun index (what, other) ->
-                let file = Printf.sprintf "%d-%d-strokes.drawing" index time in
-                ( Printf.sprintf "one-place-%s-%d"
-                    (String.map (function ' ' -> '-' | c -> c) what)
-                    time,
-                  (directory ^ file, many),
-                  (other ^ file, many) ))
-              (("by one name", directory) :: others))
-          (List.init times Fun.id))
+    (two_for_one_place w "one-place")
+
+(* Two new resources sent to one place at once are one resource, and a refusal. *)
+let one_place_shown_at_once w =
+  List.iter
+    (fun (name, (ones_uri, ones), (others_uri, others)) ->
+      let before = A.recorded_resources w in
+      let first, second =
+        Eio.Fiber.pair
+          (fun () -> shown w ones_uri ones)
+          (fun () -> shown w others_uri others)
+      in
+      let (made, uri, bytes), (refused, its_uri) =
+        if first.Call.status = 200 then
+          ((first, ones_uri, ones), (second, others_uri))
+        else ((second, others_uri, others), (first, ones_uri))
+      in
+      let id = A.recorded_id made in
+      refused_its_place (name ^ ", the other") its_uri refused;
+      Check.that "the bytes at the place are the one made's"
+        (A.read_file (A.content_path w uri) = bytes);
+      Check.equal "the storage-uri entry" (uri_entry uri id)
+        (present uri (A.storage_uri_entry w uri));
+      Check.equal "the resources recorded"
+        (strs (sorted (id :: before)))
+        (recorded_resources w))
+    (two_for_one_place w "shown-at-one-place")
 
 (* A place is another resource's by each of its names: its file there or gone,
-   and whether the index is as it was written, rebuilt or kept from before. *)
+   and whether the index is as it was written, rebuilt or kept from before. No
+   file goes there, added or shown, and no command records the one that is. *)
 let taken_by_another_name w =
+  let editor = A.person w "editor" in
   let directory, others = by_other_names w "held-by-another" in
   let id, uri, _ = sketch w "asking-by-another-name" in
   let held_there index (what, other) =
@@ -493,19 +606,20 @@ let taken_by_another_name w =
       (List.mapi
          (fun way (by, asked) ->
            let file kind = Printf.sprintf "%s-%d-%d.png" kind index way in
-           let there = file "there" and gone = file "gone" in
-           List.iter
-             (fun (name, file) ->
-               ignore
-                 (A.created w (ada w)
-                    (("format", png) :: fields name (by ^ file))
-                    strokes
-                   : string))
-             [ ("There", there); ("Gone", gone) ];
+           let recorded file = A.recorded_id (shown w (by ^ file) strokes) in
+           let there = file "there" in
+           ignore (recorded there : string);
+           let gone = file "gone" in
+           ignore (recorded gone : string);
            Sys.remove (A.content_path w (by ^ gone));
+           let archived = file "archived" in
+           ignore
+             (A.ask editor "mark:archive" (on (recorded archived))
+               : Yojson.Safe.t);
            [
              (what ^ ", its file there", asked ^ there);
              (what ^ ", its file gone", asked ^ gone);
+             (what ^ ", its resource archived", asked ^ archived);
            ])
          [ (directory, other); (other, directory) ])
   in
@@ -515,18 +629,31 @@ let taken_by_another_name w =
       (sorted
          (Array.to_list (Sys.readdir (A.content_path w (directory ^ ".")))))
   in
-  let there = listed () in
+  let there = listed () and before = recorded_resources w in
   let refused when_ =
+    (* The Archivist forgets a token when it starts again. *)
+    let token = token_to_copy editor id in
     List.iter
       (fun (what, uri) ->
+        let what = Printf.sprintf "%s, %s" what when_ in
         List.iter
           (fun bytes ->
-            holds_http_error
-              (Printf.sprintf "%s, %s" what when_)
-              "representation-place-taken"
+            holds_http_error what "representation-place-taken"
               [ ("uri", uri) ]
-              (A.add w (ada w) id (stated uri) bytes))
-          [ strokes; "other strokes" ])
+              (A.add w (ada w) id (stated uri) bytes);
+            refused_its_place
+              (what ^ ", for a new resource")
+              uri (shown w uri bytes))
+          [ strokes; "other strokes" ];
+        List.iter
+          (fun operation ->
+            Check.equal
+              (Printf.sprintf "%s, for %s" what operation)
+              (str (refusal "storage-uri-taken" [ ("uri", uri) ]))
+              (str
+                 (A.refused editor operation
+                    (making ~source:id ~token uri operation))))
+          made_by_a_command)
       asked
   in
   refused "as recorded";
@@ -534,6 +661,7 @@ let taken_by_another_name w =
   refused "the index rebuilt";
   A.without_a_rebuild w (fun () -> refused "the index kept");
   Check.equal "what is in the directory" there (listed ());
+  Check.equal "the resources recorded" before (recorded_resources w);
   Check.equal "the resource's representations"
     (`List [ display uri ])
     (representations w id)
@@ -579,7 +707,15 @@ let named_alike w =
         at_its_place w one (at first) strokes;
         at_its_place w other (at second) strokes;
         let id = A.recorded_id whole in
-        List.iter (fun (uri, bytes) -> at_its_place w id uri bytes) brought))
+        List.iter (fun (uri, bytes) -> at_its_place w id uri bytes) brought);
+      let shown_first = at ("shown" ^ first)
+      and shown_second = at ("shown" ^ second) in
+      let holder = A.recorded_id (shown w shown_first strokes) in
+      let next = shown w shown_second "others" in
+      if takes_for_one w first second then
+        refused_its_place ("a new resource, " ^ pair) shown_second next
+      else at_its_place w (A.recorded_id next) shown_second "others";
+      at_its_place w holder shown_first strokes)
     [
       ("in-capitals", "letters", "LETTERS");
       ("accented", "caf\u{e9}", "cafe\u{301}");
@@ -644,6 +780,8 @@ let refused w =
      its place is named, nor one of the working tree's that it does not. *)
   let untracked = "file://sketches/refused-untracked.drawing" in
   A.write w untracked "somebody's own file";
+  let empty = "file://sketches/refused-empty.drawing" in
+  A.write w empty "";
   let unfollowed = "file://sketches/refused-unfollowed.drawing" in
   Unix.symlink "nothing-is-here" (A.content_path w unfollowed);
   let inside_it = unfollowed ^ "/strokes.drawing" in
@@ -673,13 +811,16 @@ let refused w =
           ("another resource's place, spelled otherwise", spelled others))
         other_spellings
     @ [ ("a place inside a link to nothing", inside_it) ]);
+  holds_http_error "the place of an empty file" "representation-place-empty"
+    [ ("uri", empty) ]
+    (A.add w by id (stated empty) strokes);
   Check.equal "what is in the directory" there (sketches w);
   List.iter (absent w) (unfollowed :: inside_it :: unstorable);
   List.iter
     (fun (uri, bytes) ->
       Check.equal ("the bytes at " ^ uri) (str bytes)
         (str (A.read_file (A.content_path w uri))))
-    [ (others, picture); (untracked, "somebody's own file") ];
+    [ (others, picture); (untracked, "somebody's own file"); (empty, "") ];
   (* Nor is another resource's file taken for one nobody holds, when its
      bytes are the ones added and either spells its place otherwise. *)
   let strokes_at name spelled =
@@ -718,6 +859,241 @@ let refused w =
       Check.equal "the resource's events" (strs [ "yield:created" ])
         (types_of (A.stored w (Resource id))))
     [ id; other ]
+
+(* A new resource replaces no file either, nor does a copy, which spends no token
+   on being refused and archives nothing. *)
+let shown_over_nothing w =
+  let owner = A.person w "owner" in
+  let source, uri, beside = sketch w "shown-over" in
+  ignore (A.add w (ada w) source (stated beside) strokes : Call.reply);
+  let at name = Printf.sprintf "file://sketches/shown-over-%s.drawing" name in
+  let gone = at "gone" and archived = at "archived" in
+  let untracked = at "untracked" and unfollowed = at "unfollowed" in
+  let emptied = at "emptied" and empty = at "empty" in
+  ignore (A.recorded_id (shown w emptied strokes) : string);
+  A.write w emptied "";
+  A.write w empty "";
+  ignore (A.recorded_id (shown w gone strokes) : string);
+  Sys.remove (A.content_path w gone);
+  ignore
+    (A.ask owner "mark:archive" (on (A.recorded_id (shown w archived strokes)))
+      : Yojson.Safe.t);
+  A.write w untracked "somebody's own file";
+  Unix.symlink "nothing-is-here" (A.content_path w unfollowed);
+  let inside_it = unfollowed ^ "/strokes.drawing" in
+  let token = token_to_copy owner source in
+  let before = recorded_resources w and there = sketches w in
+  let is_archived () = Check.at (view w source) [ "resource"; "archived" ] in
+  List.iter
+    (fun (what, uri, held) ->
+      List.iter
+        (fun bytes ->
+          refused_its_place
+            ("a new resource at " ^ what)
+            uri (shown w uri bytes);
+          refused_its_place ("a copy at " ^ what) uri (shown ~token w uri bytes))
+        ("others" :: Option.to_list held))
+    ([
+       ("another's display, the one copied", uri, Some picture);
+       ("another file of another's", beside, Some strokes);
+       ("a file of another's that is gone", gone, Some strokes);
+       ("the file of one that is archived", archived, Some strokes);
+       ("a file of another's that somebody has emptied", emptied, Some strokes);
+       ("a file the record does not hold", untracked, None);
+       ("a directory", "file://sketches", None);
+       ("a place inside a file", beside ^ "/strokes.drawing", None);
+       ("a link to nothing", unfollowed, None);
+       ("a place inside a link to nothing", inside_it, None);
+     ]
+    @ List.map
+        (fun spelled ->
+          ( "another file of another's, spelled otherwise",
+            spelled beside,
+            Some strokes ))
+        other_spellings);
+  List.iter
+    (fun (what, token) ->
+      holds_http_error
+        (what ^ " at an empty file")
+        "upload-place-empty"
+        [ ("uri", empty) ]
+        (shown ?token w empty "others"))
+    [ ("a new resource", None); ("a copy", Some token) ];
+  Check.equal "the resources recorded" before (recorded_resources w);
+  Check.equal "what is in the directory" there (sketches w);
+  List.iter (absent w) [ unfollowed; inside_it ];
+  List.iter
+    (fun (uri, bytes) ->
+      Check.equal ("the bytes at " ^ uri) (str bytes)
+        (str (A.read_file (A.content_path w uri))))
+    [
+      (uri, picture);
+      (beside, strokes);
+      (archived, strokes);
+      (untracked, "somebody's own file");
+      (emptied, "");
+      (empty, "");
+    ];
+  Check.equal "the source, archived" (`Bool false) (is_archived ());
+  let free = at "a-copy" in
+  let copy = A.recorded_id (shown ~token w free strokes) in
+  at_its_place w copy free strokes;
+  Check.equal "the source, archived once it is copied" (`Bool true)
+    (is_archived ())
+
+(* What records a file that is there already records none a resource holds, and
+   says so before it looks at the file. *)
+let commanded_where_another_is w =
+  let owner = A.person w "owner" in
+  let source, uri, beside = sketch w "commanded" in
+  ignore (A.add w (ada w) source (stated beside) strokes : Call.reply);
+  let gone = "file://sketches/commanded-gone.drawing" in
+  ignore (A.recorded_id (shown w gone strokes) : string);
+  Sys.remove (A.content_path w gone);
+  let token = token_to_copy owner source in
+  let making = making ~source ~token in
+  let before = recorded_resources w in
+  List.iter
+    (fun operation ->
+      List.iter
+        (fun uri ->
+          Check.equal
+            (operation ^ " naming " ^ uri)
+            (str (refusal "storage-uri-taken" [ ("uri", uri) ]))
+            (str (A.refused owner operation (making uri operation))))
+        (uri :: gone :: beside
+        :: List.map (fun spelled -> spelled beside) other_spellings))
+    made_by_a_command;
+  Check.equal "the resources recorded" before (recorded_resources w);
+  let copied = "file://sketches/commanded-copy.drawing" in
+  A.write w copied strokes;
+  at_its_place w
+    (A.string_member "resourceId"
+       (A.ask owner "yield:clone-create" (making copied "yield:clone-create")))
+    copied strokes
+
+(* Two that make a resource of one file at once, by two channels or by a channel
+   and an upload, make one. The file takes a while to read, so both are at work
+   on it, unless one waits for the other. *)
+let taken_at_once w =
+  let owner = A.person w "owner" and other = A.person w "other" in
+  let source, _, _ = sketch w "taken-at-once" in
+  let token = token_to_copy owner source in
+  let bytes = large 's' in
+  (* What each is refused with, or nothing when it makes the resource. *)
+  let commanded client operation uri =
+    let answer =
+      A.request client operation (making ~bytes ~source ~token uri operation)
+    in
+    if answer.ok then None
+    else (
+      Check.equal
+        (operation ^ ", the second at " ^ uri)
+        (str (refusal "storage-uri-taken" [ ("uri", uri) ]))
+        (Check.at answer.payload [ "message" ]);
+      Some operation)
+  in
+  let uploaded uri =
+    let reply = shown w uri bytes in
+    if reply.Call.status = 200 then None
+    else (
+      refused_its_place ("an upload, the second at " ^ uri) uri reply;
+      Some "an upload")
+  in
+  List.iteri
+    (fun index (one, another) ->
+      List.iter
+        (fun time ->
+          let uri =
+            Printf.sprintf "file://sketches/taken-at-once-%d-%d.drawing" index
+              time
+          in
+          A.write w uri bytes;
+          let before = List.length (A.recorded_resources w) in
+          let refused =
+            Eio.Fiber.List.filter_map (fun take -> take uri) [ one; another ]
+          in
+          Check.equal
+            ("how many of two at " ^ uri ^ " are refused")
+            (`Int 1)
+            (`Int (List.length refused));
+          Check.equal "the resources recorded"
+            (`Int (before + 1))
+            (`Int (List.length (A.recorded_resources w)));
+          Check.that "the file is as it was"
+            (A.read_file (A.content_path w uri) = bytes))
+        (List.init 3 Fun.id))
+    [
+      (commanded owner "yield:create", commanded other "yield:clone-persist");
+      (commanded owner "yield:create", uploaded);
+      (uploaded, commanded other "yield:clone-persist");
+    ]
+
+(* What the record would refuse is refused before its file is stored: nothing of
+   it is left to keep the place from other bytes, nor is a place that is taken
+   told of. *)
+let refused_before_it_is_stored w =
+  let source, held, _ = sketch w "refused-before-stored" in
+  let directory = "file://refused-before-stored" in
+  let uri = directory ^ "/strokes.drawing" in
+  let job = Fresh.job_id () in
+  let refused_create = refusal ~channel:"yield:create" in
+  let by_a_worker =
+    [
+      ("that cites no job", [], refused_create "uncited-worker" []);
+      ( "that names no source",
+        [ ("jobId", job) ],
+        refused_create "sourceless-create" [] );
+      ( "that cites a job never assigned",
+        [ ("jobId", job); ("sourceResourceId", source) ],
+        refused_create "unassigned-job"
+          [ ("jobId", job); ("resourceId", source) ] );
+    ]
+  in
+  List.iter
+    (fun uri ->
+      List.iter
+        (fun (what, cited, refusal) ->
+          holds_http_error ("a worker's " ^ what) "upload-refused"
+            [ ("refusal", refusal) ]
+            (A.upload w ~roles:(Protocol.worker_roles ()) (ada w)
+               ((("format", drawing) :: fields "Refused" uri) @ cited)
+               strokes))
+        by_a_worker;
+      holds_http_error "a copy nobody was given the token of" "upload-refused"
+        [ ("refusal", refusal "invalid-token" []) ]
+        (shown ~token:"nobody-was-given-this-one" w uri strokes))
+    [ held; uri ];
+  Check.that "no directory is made for it"
+    (not (Sys.file_exists (A.content_path w directory)));
+  at_its_place w (A.recorded_id (shown w uri "others")) uri "others"
+
+(* A repeat of an upload that made a resource is not refused for its place,
+   whatever has come to be there, and what is there is left. *)
+let shown_again w =
+  let editor = A.person w "editor" in
+  List.iter
+    (fun (name, meanwhile, there) ->
+      let uri = Printf.sprintf "file://sketches/again-%s.drawing" name in
+      let key = Fresh.uuid () in
+      let send () = A.recorded_id (shown ~key w uri strokes) in
+      let id = send () in
+      meanwhile id uri;
+      Check.equal (name ^ ": the upload sent again") (str id) (str (send ()));
+      let path = A.content_path w uri in
+      Check.equal
+        (name ^ ": what is at its place")
+        there
+        (if Sys.file_exists path then str (A.read_file path) else `Null))
+    [
+      ( "given-new-content",
+        (fun id uri -> renewed w editor id uri "new strokes"),
+        str "new strokes" );
+      ( "changed-by-somebody",
+        (fun _ uri -> A.write w uri "somebody's own strokes"),
+        str "somebody's own strokes" );
+      ("gone", (fun _ uri -> Sys.remove (A.content_path w uri)), `Null);
+    ]
 
 (* Its caller goes away once all of the upload is sent: one there to be read
    at once, and one whose caller is gone before it is stored. *)
@@ -759,6 +1135,25 @@ let added_too_late w =
     Check.equal "the resource's representations"
       (`List [ display uri ])
       (representations w id))
+
+(* So it is with a new resource's display. *)
+let shown_too_late w =
+  let uri = "file://shown-too-late/strokes.drawing" in
+  let theirs = "somebody's own drawing" in
+  let before = recorded_resources w in
+  let reply, is_theirs =
+    once_it_made
+      (Filename.dirname (A.content_path w uri))
+      (fun () -> shown w uri (Lazy.force very_large))
+      (fun () -> put_there w uri theirs)
+  in
+  if not is_theirs then ignore (A.recorded_id reply : string)
+  else (
+    refused_its_place "the upload" uri reply;
+    Check.equal "the bytes of the file put there" (str theirs)
+      (str (A.read_file (A.content_path w uri)));
+    none_half_written w uri;
+    Check.equal "the resources recorded" before (recorded_resources w))
 
 (* Its caller has gone, and it is still being stored, when the Archivist is
    told to stop. *)
@@ -1104,6 +1499,9 @@ let refused_whole w =
   A.write w untracked "somebody's own file";
   let not_replaced = "file://sketches/refused-whole-not-replaced.png" in
   A.write w not_replaced "somebody's own picture";
+  (* The very bytes the display has, which nobody has recorded. *)
+  let the_same = "file://sketches/refused-whole-the-same.png" in
+  A.write w the_same picture;
   let unfollowed = "file://sketches/refused-whole-unfollowed" in
   Unix.symlink "nothing-is-here" (A.content_path w unfollowed);
   let inside_it = unfollowed ^ "/strokes.drawing" in
@@ -1111,7 +1509,6 @@ let refused_whole w =
   (* In a directory nothing else is in, so there is none yet. *)
   let around = "file://refused-whole" in
   let uri = around ^ "/picture.png" in
-  let apart = "file://refused-apart/strokes.drawing" in
   let sent = ("format", png) :: fields "Refused whole" uri in
   let before = recorded_resources w and there = sketches w in
   let good = (stated beside, strokes) in
@@ -1130,43 +1527,60 @@ let refused_whole w =
       refuses "a further file" (upload [ good; (stated uri, strokes) ]);
       (* Before a further file is, for its place. *)
       refuses "a display" (upload ~shown:uri [ good; (stated taken, "others") ]));
+  (* The files stored before the one that cannot be are taken out again, the
+     display among them, and not those that were there before. Where the
+     directory of the one that cannot is there, as after one such upload, that is
+     seen before any file is stored. *)
+  let not_stored what unstorable reply =
+    naming ~status:(http_status "upload-refused") what unstorable reply
+  in
   List.iter
-    (fun uri ->
-      naming
-        ~status:(http_status "upload-refused")
-        "a file that cannot be stored" uri
-        (upload ~shown:not_replaced [ good; (stated uri, "others") ]))
-    unstorable;
-  (* The display's place is a directory, which no file replaces: found only
-     once the good file is stored. *)
-  naming
-    ~status:(http_status "upload-refused")
-    "a display that cannot be stored" "file://sketches"
-    (A.upload w
-       ~further:[ (stated apart, strokes) ]
-       (ada w)
-       (("format", png) :: fields "In a directory's place" "file://sketches")
-       picture);
-  (* A resource the record refuses, once every file is stored: its further
-     files are taken out again, and not the one that was there before. *)
+    (fun (name, shown) ->
+      List.iter
+        (fun unstorable ->
+          not_stored "a further file that cannot be stored" unstorable
+            (upload ~shown
+               [
+                 good;
+                 (stated untracked, "somebody's own file");
+                 (stated unstorable, "others");
+               ]))
+        (unstorable @ [ too_long_in ("refused-whole-" ^ name) ]))
+    [ ("shown-anew", uri); ("shown-already", the_same) ];
+  List.iter
+    (fun unstorable ->
+      not_stored "a display that cannot be stored" unstorable
+        (upload ~shown:unstorable [ good ]))
+    (unstorable @ [ too_long_in "refused-whole-shown" ]);
+  let by_the_record = "file://refused-by-the-record" in
   holds_http_error "a resource that is refused" "upload-refused"
     [ ("refusal", refusal ~channel:"yield:create" "uncited-worker" []) ]
     (A.upload w ~roles:(Protocol.worker_roles ())
-       ~further:[ good; (stated untracked, "somebody's own file") ]
+       ~further:[ good; (stated taken, "others") ]
        (ada w)
        (("format", png)
-       :: fields "Refused by the record" "file://refused-by-the-record/it.png")
+       :: fields "Refused by the record" (by_the_record ^ "/it.png"))
        picture);
   holds_http_error "a copy that is refused" "upload-refused"
     [ ("refusal", refusal "invalid-token" []) ]
-    (A.upload w ~further:[ good ] (ada w)
+    (A.upload w
+       ~further:[ good; (stated taken, "others") ]
+       (ada w)
        ([ ("format", png); ("cloneToken", "nobody-was-given-this-one") ]
-       @ fields "Refused as a copy" "file://refused-by-the-record/copy.png")
+       @ fields "Refused as a copy" (by_the_record ^ "/copy.png"))
        picture);
-  holds_http_error "a display somebody's file is in the place of"
-    "upload-place-taken"
-    [ ("uri", taken) ]
-    (upload ~shown:not_replaced [ good; (stated taken, "others") ]);
+  Check.that "no directory is made for what the record refuses"
+    (not (Sys.file_exists (A.content_path w by_the_record)));
+  (* The display is, for its place, before any further file. *)
+  List.iter
+    (fun (what, shown) ->
+      refused_its_place ("a display at " ^ what) shown
+        (upload ~shown [ good; (stated untracked, "others") ]))
+    [
+      ("another resource's place", taken);
+      ("the place of a file the record does not hold", not_replaced);
+      ("the place of a directory", "file://sketches");
+    ];
   List.iter
     (fun (what, place, further) ->
       holds_http_error what "upload-place-taken"
@@ -1258,9 +1672,9 @@ let refused_whole w =
     [
       (untracked, "somebody's own file");
       (not_replaced, "somebody's own picture");
+      (the_same, picture);
     ];
-  List.iter (absent w)
-    (uri :: beside :: apart :: unfollowed :: inside_it :: unstorable)
+  List.iter (absent w) (uri :: beside :: unfollowed :: inside_it :: unstorable)
 
 (* Nothing is stored for it, so there is no directory made for it either. *)
 let refused_by_another_name w =
@@ -1311,14 +1725,25 @@ let by_two_names w name =
   let linked = List.assoc "through a link" others in
   (directory ^ "strokes.drawing", linked ^ "strokes.drawing")
 
-(* An upload whose resource the record refuses, once every file is stored. *)
-let refused_by_the_record w further =
-  let directory = Filename.dirname (fst (List.hd further)) in
-  A.upload w ~roles:(Protocol.worker_roles ())
-    ~further:(List.map (fun (uri, bytes) -> (stated uri, bytes)) further)
+(* The display of an upload whose first further file is at [first]. *)
+let shown_beside first = Filename.dirname first ^ "/picture.png"
+
+(* A place in a directory that is not there, so that only storing a file at it
+   shows that its name is too long. *)
+let unstorable_beside first =
+  Filename.dirname first ^ "-not-there/" ^ String.make 300 'x'
+
+(* An upload that is refused once every one of its files is stored but the last,
+   which cannot be: [further], and that one. *)
+let refused_at_its_last w further =
+  let first = fst (List.hd further) in
+  A.upload w
+    ~further:
+      (List.map
+         (fun (uri, bytes) -> (stated uri, bytes))
+         (further @ [ (unstorable_beside first, "others") ]))
     (ada w)
-    (("format", png)
-    :: fields "Refused by the record" (directory ^ "/picture.png"))
+    (("format", png) :: fields "Refused at its last" (shown_beside first))
     picture
 
 (* So many files beside [first] that an upload that brings them after it is
@@ -1328,50 +1753,90 @@ let many_beside first =
       ( Printf.sprintf "%s/%d.drawing" (Filename.dirname first) index,
         Printf.sprintf "drawing %d" index ))
 
-(* Do [meanwhile] while an upload that the record refuses is in hand, the first
-   of its further files at [first]. One that is refused before that is seen has
-   nothing to wait for. *)
-let while_refused w first meanwhile =
-  let rest = many_beside first in
+(* Do [meanwhile] while an upload that is refused at its last file is in hand,
+   the first of its further files at [first]. *)
+let refused_while w first meanwhile =
   let reply, () =
     once_it_made (A.content_path w first)
-      (fun () -> refused_by_the_record w ((first, strokes) :: rest))
+      (fun () -> refused_at_its_last w ((first, strokes) :: many_beside first))
       meanwhile
   in
-  holds_http_error "the upload" "upload-refused"
-    [ ("refusal", refusal ~channel:"yield:create" "uncited-worker" []) ]
-    reply;
-  List.iter (fun (uri, _) -> absent w uri) rest
+  naming
+    ~status:(http_status "upload-refused")
+    "the upload" (unstorable_beside first) reply
+
+(* The same, where [meanwhile] leaves alone the places of the others. *)
+let while_refused w first meanwhile =
+  refused_while w first meanwhile;
+  List.iter (absent w) (shown_beside first :: List.map fst (many_beside first))
+
+(* What somebody saves over a file of the upload's, its display or a further
+   one, is theirs, and stays when the upload's own are taken out. It is saved
+   once the next file is there, so the two it is saved over are whole. *)
+let saved_meanwhile w =
+  let first = "file://saved-meanwhile/strokes.drawing" in
+  let saved = [ shown_beside first; first ] in
+  let theirs = "somebody's own drawing" in
+  let before = recorded_resources w in
+  let is_there uri = Sys.file_exists (A.content_path w uri) in
+  let next = fst (List.hd (many_beside first)) in
+  refused_while w first (fun () ->
+      Run.eventually ~every:0.001 (next ^ " to be stored") 10.0 (fun () ->
+          if is_there next || not (is_there first) then Some () else None);
+      List.iter (fun uri -> A.write w uri theirs) saved);
+  List.iter
+    (fun uri ->
+      Check.equal
+        ("the bytes saved at " ^ uri)
+        (str theirs)
+        (str (A.read_file (A.content_path w uri)));
+      Check.that
+        ("nothing is indexed at " ^ uri)
+        (A.storage_uri_entry w uri = None))
+    saved;
+  List.iter (absent w) (List.map fst (many_beside first));
+  Check.equal "the resources recorded" before (recorded_resources w)
 
 (* A file somebody puts in the tree while an upload's are stored is no less
    theirs than one that was there before. When the upload's own is there first,
    there is nothing to say of it. *)
 let taken_meanwhile w =
-  let first = "file://taken-meanwhile/strokes.drawing" in
-  let further = (first, strokes) :: many_beside first in
-  let last = fst (List.nth further (List.length further - 1)) in
-  let uri = "file://sketches/taken-meanwhile.png" in
-  let before = recorded_resources w in
   let theirs = "somebody's own drawing" in
-  let reply, is_theirs =
-    once_it_made (A.content_path w first)
-      (fun () ->
-        A.upload w
-          ~further:(List.map (fun (uri, bytes) -> (stated uri, bytes)) further)
-          (ada w)
-          (("format", png) :: fields "Taken meanwhile" uri)
-          picture)
-      (fun () -> put_there w last theirs)
-  in
-  if not is_theirs then ignore (A.recorded_id reply : string)
-  else (
-    holds_http_error "the upload" "upload-place-taken" [ ("uri", last) ] reply;
-    Check.equal "the bytes of the file put there" (str theirs)
-      (str (A.read_file (A.content_path w last)));
-    Check.equal "the resources recorded" before (recorded_resources w);
-    List.iter
-      (fun (place, _) -> if place <> last then absent w place)
-      ((uri, picture) :: further))
+  List.iter
+    (fun (name, while_storing) ->
+      let first = Printf.sprintf "file://%s/strokes.drawing" name in
+      let further = (first, strokes) :: many_beside first in
+      let last = fst (List.nth further (List.length further - 1)) in
+      let uri = Printf.sprintf "file://%s-shown/picture.png" name in
+      let made, taken, drawn = while_storing ~shown:uri ~first ~last in
+      let before = recorded_resources w in
+      let reply, is_theirs =
+        once_it_made (A.content_path w made)
+          (fun () ->
+            A.upload w
+              ~further:
+                (List.map (fun (uri, bytes) -> (stated uri, bytes)) further)
+              (ada w)
+              (("format", png) :: fields "Taken meanwhile" uri)
+              drawn)
+          (fun () -> put_there w taken theirs)
+      in
+      if not is_theirs then ignore (A.recorded_id reply : string)
+      else (
+        refused_its_place name taken reply;
+        Check.equal "the bytes of the file put there" (str theirs)
+          (str (A.read_file (A.content_path w taken)));
+        Check.equal "the resources recorded" before (recorded_resources w);
+        List.iter
+          (fun (place, _) -> if place <> taken then absent w place)
+          ((uri, drawn) :: further)))
+    [
+      ( "its-last-taken-meanwhile",
+        fun ~shown:_ ~first ~last -> (first, last, picture) );
+      ( "its-display-taken-meanwhile",
+        fun ~shown ~first:_ ~last:_ ->
+          (Filename.dirname shown, shown, Lazy.force very_large) );
+    ]
 
 (* The other resource's file is stored anew once the refused upload's are taken
    out, whether it is added, shown or brought. The one that is added stays when a
@@ -1386,7 +1851,7 @@ let refused_beside_another w =
   at_its_place w id again strokes;
   holds_http_error "a second upload that brings it" "upload-place-taken"
     [ ("uri", first) ]
-    (refused_by_the_record w [ (first, strokes) ]);
+    (refused_at_its_last w [ (first, strokes) ]);
   at_its_place w id again strokes;
   Check.equal "the resource's representations"
     (`List [ display uri; held source strokes ])
@@ -1415,16 +1880,6 @@ let refused_beside_another w =
             :: fields "Brought there" "file://sketches/brought-by-another.png")
             picture );
     ]
-
-(* What a command says of [strokes], a file that is at [uri] already. *)
-let already_at uri =
-  [
-    ("name", str "Already there");
-    ("storageUri", str uri);
-    ("contentChecksum", str (A.sha256 strokes));
-    ("byteSize", `Int (String.length strokes));
-    ("format", str drawing);
-  ]
 
 (* The file is the refused upload's alone, so once it is taken out there is none
    to record. *)
@@ -1487,7 +1942,7 @@ let taken_out w what uris =
 
 (* Whatever takes a file into the record once such an upload is at work waits
    for it, wherever its own file goes: when it is answered, the refused upload's
-   further files are taken out. *)
+   files are taken out. *)
 let waited_for_everywhere w =
   let editor = A.person w "editor" in
   let id, shown, beside = sketch w "waits-elsewhere" in
@@ -1508,7 +1963,8 @@ let waited_for_everywhere w =
       let first = Printf.sprintf "file://%s/strokes.drawing" name in
       while_refused w first (fun () ->
           take ();
-          taken_out w name (first :: List.map fst (many_beside first))))
+          taken_out w name
+            (shown_beside first :: first :: List.map fst (many_beside first))))
     [
       ( "before-an-addition",
         fun () ->
@@ -1556,7 +2012,7 @@ let refused_when_sent_again w =
   let first = "file://sent-again/strokes.drawing" in
   (* In a directory that is not there, only storing it shows that its name is
      too long. *)
-  let unstorable = "file://sent-again-later/" ^ String.make 300 'x' in
+  let unstorable = too_long_in "sent-again-later" in
   let further = (first, strokes) :: many_beside first in
   let key = Fresh.uuid () in
   let upload further =
@@ -1610,11 +2066,10 @@ let cloned w =
 (* ── What no command records yet, read from the log ─────────────────── *)
 
 (* Write events of [id], each its type and its payload, at the end of its
-   stream while the Archivist is stopped, and start it again. *)
-let recorded_by_hand (w : A.t) id events =
+   stream. *)
+let write_events w (id, events) =
   let next = List.length (A.stored w (Resource id)) + 1 in
   let file = A.stream_dir w (Resource id) // A.first_event_file () in
-  ignore (Archivist.stop w.archivist : int option);
   Out_channel.with_open_gen [ Open_append; Open_binary ] 0o644 file (fun out ->
       List.iteri
         (fun index (type_, payload) ->
@@ -1633,8 +2088,16 @@ let recorded_by_hand (w : A.t) id events =
                       `Assoc [ ("sequenceNumber", `Int (next + index)) ] );
                   ])
             ^ "\n"))
-        events);
+        events)
+
+(* Write the events of each resource while the Archivist is stopped, and start it
+   again. *)
+let all_recorded_by_hand (w : A.t) written =
+  ignore (Archivist.stop w.archivist : int option);
+  List.iter (write_events w) written;
   A.restart w
+
+let recorded_by_hand w id events = all_recorded_by_hand w [ (id, events) ]
 
 (* The display is told by its role, not by where it is in the list, and
    nothing is read in place of one that is not there. *)
@@ -1720,25 +2183,48 @@ let moved w =
         (present uri (A.storage_uri_entry w uri)))
     [ shown; filed ]
 
-(* Two resources have been at one place, and the one that was there first
-   leaves it: the place is still the other's. *)
+(* The place one resource leaves is free for another, whose it still is once the
+   log, in which both have been there, is read again. Ids are drawn by lot, so
+   there are several pairs: whichever way the streams are read, some have the one
+   that left first, and some the other. *)
 let left_to_another w =
-  let first, uri, _ = sketch w "left" in
-  let second =
-    A.created w (ada w)
-      (("format", png) :: fields "Left to another" uri)
-      "another picture"
+  let left =
+    List.init 8 (fun index ->
+        let first, uri, _ = sketch w (Printf.sprintf "left-%d" index) in
+        let elsewhere = Printf.sprintf "file://sketches/moved-%d.png" index in
+        Sys.rename (A.content_path w uri) (A.content_path w elsewhere);
+        (first, uri, elsewhere))
   in
-  Check.equal "the storage-uri entry" (uri_entry uri second)
-    (present uri (A.storage_uri_entry w uri));
-  let elsewhere = "file://sketches/left/first.png" in
-  recorded_by_hand w first
-    [ ("yield:moved", [ ("fromUri", str uri); ("toUri", str elsewhere) ]) ];
-  Check.equal "the entry for the place it left" (uri_entry uri second)
-    (present uri (A.storage_uri_entry w uri));
-  Check.equal "the entry for the place it moved to"
-    (uri_entry elsewhere first)
-    (present elsewhere (A.storage_uri_entry w elsewhere))
+  all_recorded_by_hand w
+    (List.map
+       (fun (first, uri, elsewhere) ->
+         ( first,
+           [
+             ("yield:moved", [ ("fromUri", str uri); ("toUri", str elsewhere) ]);
+           ] ))
+       left);
+  let another = "another picture" in
+  let pairs =
+    List.map
+      (fun (first, uri, elsewhere) ->
+        let second =
+          A.created w (ada w)
+            (("format", png) :: fields "Left to another" uri)
+            another
+        in
+        (first, elsewhere, second, uri))
+      left
+  in
+  let each_at_its_place () =
+    List.iter
+      (fun (first, elsewhere, second, uri) ->
+        at_its_place w first elsewhere picture;
+        at_its_place w second uri another)
+      pairs
+  in
+  each_at_its_place ();
+  A.restart w;
+  each_at_its_place ()
 
 let removed w =
   let id, uri, beside = sketch w "removed" in
@@ -1805,6 +2291,10 @@ let tests implementations =
         "is recorded at a link to a file another resource holds: the link is a \
          place of its own"
         at_a_link_to_anothers;
+      case
+        "that is a new resource's display is recorded where its bytes are \
+         already, not in the record, and at such a link"
+        shown_where_it_is;
       case "is added though its sender goes away before the answer"
         added_all_the_same;
       case "is added though the Archivist is told to stop, its sender gone"
@@ -1813,14 +2303,23 @@ let tests implementations =
         "is refused, and replaces nothing, for a file somebody put at its \
          place while it was stored"
         added_too_late;
+      case
+        "that is a new resource's display is refused, and replaces nothing, \
+         for a file somebody put at its place while it was stored"
+        shown_too_late;
       case "added twice at once is recorded once" at_once;
       case
         "added at one place for two resources at once is added to one, and \
          refused to the other, of the same bytes too"
         one_place_at_once;
       case
+        "sent as the display of two new resources at once, to one place, makes \
+         one of them, and the other is refused, of the same bytes too"
+        one_place_shown_at_once;
+      case
         "is refused the place of a file another resource holds by another name \
-         of it, the file there or gone, and after a restart"
+         of it, added, as a new resource's display or by any command, the file \
+         there or gone, its resource archived, and after a restart"
         taken_by_another_name;
       case
         "goes to a place of its own when its name differs from another's in \
@@ -1828,6 +2327,26 @@ let tests implementations =
         named_alike;
       case "that cannot be added is refused, and nothing is stored or recorded"
         refused;
+      case
+        "that is a new resource's display, or a copy's, replaces no file: it \
+         is refused, archives nothing, and leaves the copy's token good"
+        shown_over_nothing;
+      case
+        "that is in the working tree already is not recorded for a second \
+         resource by a command"
+        commanded_where_another_is;
+      case
+        "that is in the working tree already, and that two requests of \
+         different kinds make a resource of at once, makes one"
+        taken_at_once;
+      case
+        "that is the display of what the record refuses is not stored, and \
+         leaves its place to other bytes"
+        refused_before_it_is_stored;
+      case
+        "that is a new resource's display, sent again under its key, is not \
+         refused for its place, and what is there by then is left"
+        shown_again;
       case
         "is read by its checksum, and the display with none; a checksum the \
          resource has no representation of is 404"
@@ -1850,7 +2369,7 @@ let tests implementations =
          the resource has no content"
         told_by_its_role;
       case "moves by the place it was in, whichever it is" moved;
-      case "that moves leaves its place to a resource that is there by then"
+      case "that moves leaves its place free for another resource"
         left_to_another;
       case "is removed by its checksum, and its storage-uri entry with it"
         removed;
@@ -1889,6 +2408,10 @@ let tests implementations =
           "is refused whole, and replaces nothing, for a file somebody put at \
            one of its places while it was stored"
           taken_meanwhile;
+        case
+          "leaves what somebody saved over one of its files when it is refused \
+           and takes them out"
+          saved_meanwhile;
         case
           "leaves another resource the file it was given meanwhile, by another \
            name of its place, when it is refused"
