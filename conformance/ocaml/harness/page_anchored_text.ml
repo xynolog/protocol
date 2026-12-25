@@ -1,5 +1,6 @@
-(* The file of an anchored text, as a reader takes it: held to
-   PageAnchoredText, and unpacked as definitions/tables/text/unpack_cases.ml
+(* A resource's anchored text, as a reader takes it: which one, as
+   definitions/tables/text/anchored_text_cases.ml says, and its file, held to
+   PageAnchoredText and unpacked as definitions/tables/text/unpack_cases.ml
    says. *)
 
 open Yojson.Safe.Util
@@ -72,3 +73,47 @@ let cases_checked =
                    (Printf.sprintf "%s: refused, and it unpacked to %s"
                       (case why) (Check.shown outcome))))
        (Protocol.tables ()).text_unpack_cases.cases)
+
+let is_derived media_type =
+  let base =
+    String.lowercase_ascii
+      (String.trim (List.hd (String.split_on_char ';' media_type)))
+  in
+  List.exists
+    (fun (row : Xynolog_protocol.Tables.Media_types_registry.media_types_item)
+       -> row.media_type = base && row.text_source = "derived")
+    (Protocol.tables ()).media_types_registry.media_types
+
+(* The checksum of the anchored text a reader of [resource], a descriptor,
+   takes, or why there is none. *)
+let taken resource :
+    ( string,
+      Xynolog_protocol.Tables.Text_anchored_text_cases.absent_absent )
+    result =
+  match Protocol.display resource with
+  | Some display when is_derived (to_string (member "mediaType" display)) -> (
+      let of_its_content representation =
+        member "rel" representation = `String "anchored-text"
+        && member "contentChecksum" representation = member "checksum" display
+      in
+      match
+        List.find_opt of_its_content
+          (to_list (member "representations" resource))
+      with
+      | Some text -> Ok (to_string (member "checksum" text))
+      | None -> Error Not_yet)
+  | _ -> Error No_map
+
+let taking_checked =
+  lazy
+    (List.iter
+       (fun (c : Xynolog_protocol.Tables.Text_anchored_text_cases.cases_item) ->
+         let why, resource, stated =
+           match c with
+           | Taken { why; resource; taken } -> (why, resource, Ok taken)
+           | Absent { why; resource; absent } -> (why, resource, Error absent)
+         in
+         Check.that
+           ("definitions/tables/text/anchored_text_cases.ml: " ^ why)
+           (taken resource = stated))
+       (Protocol.tables ()).text_anchored_text_cases.cases)
