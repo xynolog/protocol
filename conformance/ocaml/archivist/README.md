@@ -173,7 +173,13 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   from the log, a wrong view corrected and an orphan reaped, the rebuild
   skipped when the document says so, a log read as it is found, a file it
   holds in a hidden place read and cloned but given no new content there,
-  and clone tokens forgotten.
+  and clone tokens forgotten. And a line cut short, between two letters or
+  inside one, in a resource's stream or in `__system__`: ended before the
+  next event, by the process whose write failed and by one started since,
+  skipped as no event, and every other event kept. Each of these runs in a
+  world of its own, and a write is made to fail with a directory in the log
+  file's place, since the suite cannot fill a disk: the Archivist has to open
+  the file for each append.
 - **A tree written before** ([`fixture.ml`](fixture.ml)): the knowledge base
   in `fixtures/typescript-tree`, written by the Archivist's first
   implementation and kept as it was left, but for what `fixture.ml` says was

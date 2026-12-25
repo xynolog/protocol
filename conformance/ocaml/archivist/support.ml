@@ -124,6 +124,25 @@ let numbered_events events =
 let numbered_as pairs =
   `List (List.map (fun (type_, n) -> `List [ str type_; `Int n ]) pairs)
 
+let events_path stream from_sequence =
+  Printf.sprintf "/events/%s?fromSequence=%d"
+    (Protocol.uri_component stream)
+    from_sequence
+
+(* One answer of a stream's events from [from_sequence] on: its events, and
+   the sequence number of the stream's last. *)
+let stream_page w stream from_sequence =
+  let reply =
+    A.http w ~route:"/events/{resourceId}" "GET"
+      (events_path stream from_sequence)
+  in
+  Check.equal (Call.shown reply.text) (`Int 200) (`Int reply.status);
+  let answer = Option.get reply.json in
+  ( Check.list answer [ "events" ],
+    match Check.at answer [ "lastSequence" ] with
+    | `Int n -> n
+    | other -> failwith (Check.shown other ^ " is no lastSequence") )
+
 (* The first fact on [c]'s stream of [channel], scoped to [id]: the
    message, and its frame. *)
 let scoped_fact (c : A.client) what channel id =

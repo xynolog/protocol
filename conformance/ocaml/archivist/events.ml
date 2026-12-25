@@ -14,25 +14,6 @@ let page_size () =
 
 let from first last = List.init (last - first + 1) (fun at -> first + at)
 
-let events_path stream from_sequence =
-  Printf.sprintf "/events/%s?fromSequence=%d"
-    (Protocol.uri_component stream)
-    from_sequence
-
-(* One answer of a stream's events from [from_sequence] on: its events, and
-   the sequence number of the stream's last. *)
-let page w stream from_sequence =
-  let reply =
-    A.http w ~route:"/events/{resourceId}" "GET"
-      (events_path stream from_sequence)
-  in
-  Check.equal (Call.shown reply.text) (`Int 200) (`Int reply.status);
-  let answer = Option.get reply.json in
-  ( Check.list answer [ "events" ],
-    match Check.at answer [ "lastSequence" ] with
-    | `Int n -> n
-    | other -> failwith (Check.shown other ^ " is no lastSequence") )
-
 let paged events last_sequence =
   `Assoc [ ("events", `List events); ("lastSequence", `Int last_sequence) ]
 
@@ -40,7 +21,7 @@ let paged events last_sequence =
    sequence after the last one, until the stream's last. *)
 let read_on w stream from_sequence =
   let rec read next =
-    let events, last_sequence = page w stream next in
+    let events, last_sequence = stream_page w stream next in
     Check.that "a page holds at most the API's maxEvents"
       (List.length events <= page_size ());
     match List.rev events with
@@ -76,13 +57,13 @@ let from_a_sequence (w : A.t) =
     (numbered_events (A.stored w id));
 
   let answered stream from_sequence =
-    let events, last_sequence = page w stream from_sequence in
+    let events, last_sequence = stream_page w stream from_sequence in
     paged events last_sequence
   in
   Check.equal "from the first" (paged (A.stored w id) 3) (answered id 1);
   says "the second, read alone"
     (Some (made_with "A broom"))
-    (List.hd (fst (page w id 2)));
+    (List.hd (fst (stream_page w id 2)));
   Check.equal "from the third"
     (paged (List.filteri (fun at _ -> at >= 2) (A.stored w id)) 3)
     (answered id 3);
@@ -138,19 +119,19 @@ let long_stream (w : A.t) =
   write (file.first + 1) (from (per_file + 1) total);
 
   let page_size = page_size () in
-  let events, last_sequence = page w id 1 in
+  let events, last_sequence = stream_page w id 1 in
   Check.equal "the first page"
     (ints (from 1 page_size))
     (ints (List.map sequence_of events));
   Check.equal "the first page's lastSequence" (`Int total) (`Int last_sequence);
   (* From the end of the first file into the second. *)
-  let events, _ = page w id (per_file - 1) in
+  let events, _ = stream_page w id (per_file - 1) in
   Check.equal "across the files"
     (ints (from (per_file - 1) total))
     (ints (List.map sequence_of events));
   (* Every event, once, in order, as stored. *)
   Check.equal "every event" (`List (A.stored w id)) (`List (read_on w id 1));
-  let events, last_sequence = page w id (total + 1) in
+  let events, last_sequence = stream_page w id (total + 1) in
   Check.equal "past the end" (paged [] total) (paged events last_sequence)
 
 let system_stream (w : A.t) =
@@ -177,7 +158,7 @@ let system_stream (w : A.t) =
     | Some e -> e
     | None -> failwith "the stream read holds no Positioned"
   in
-  let events, last_sequence = page w A.system (sequence_of positioned) in
+  let events, last_sequence = stream_page w A.system (sequence_of positioned) in
   Check.equal "the first from it" positioned (List.hd events);
   Check.that "its lastSequence is at least its own"
     (last_sequence >= sequence_of positioned)
