@@ -56,6 +56,39 @@ let found_by_the_clock w =
   let pdf = D.recorded w (D.person w "owner") ~told:false in
   ignore (asked w pdf : Yojson.Safe.t)
 
+(* Its look at its start has come and gone. *)
+let once_its_stream_opens_again w =
+  let pdf = D.recorded w (D.person w "owner") ~told:false in
+  only w pdf [];
+  D.without_gateway w ignore;
+  ignore (asked ~timeout:30.0 w pdf : Yojson.Safe.t)
+
+(* Beside one that has its text there is one whose job failed, which is to be
+   asked for in a day; one it has given up on; and one whose job is open. *)
+let nobody_again_and_again w =
+  let owner = D.person w "owner" in
+  ignore (D.recorded w owner ~has_text:true : Record_standin.resource);
+  let ask () =
+    let pdf = D.recorded w owner in
+    ignore (asked w pdf : Yojson.Safe.t);
+    D.rules_job pdf
+  in
+  fails_for_good w (ask ());
+  Check.that "the cancellation is answered true"
+    (D.cancelled (D.cancel_request owner (named (ask ()))));
+  ignore (ask () : string);
+  let read () =
+    `Assoc
+      (List.map
+         (fun channel -> (channel, `Int (D.reads w channel)))
+         Record_standin.[ resources_read; resource_read; events_read ])
+  in
+  let ticks n = D.settle ~seconds:(n *. D.timing w "tickMs") () in
+  ticks 3.0;
+  let before = read () in
+  ticks 6.0;
+  Check.equal "how often the record was read" before (read ())
+
 (* ── What it could not read, or ask for ────────────────────────────── *)
 
 let archivist_away w =
@@ -140,6 +173,11 @@ let tests implementations =
       ~timing:[ ("retentionSweepMs", 1_000) ]
       "the look at everything"
       [ case "finds by the clock what no event told it of" found_by_the_clock ]
+  @ with_steward implementations ~proxied:true "a stream that opens again"
+      [
+        case "finds what no event told it of once its stream has opened again"
+          once_its_stream_opens_again;
+      ]
   @ with_steward implementations
       ~timing:[ ("tickMs", 500) ]
       "what it could not read or ask for"
@@ -148,4 +186,8 @@ let tests implementations =
           "asks for nothing on a guess, and goes on when the Archivist is back"
           archivist_away;
         case "asks again once the queue takes jobs again" queue_away;
+        case
+          "reads nothing of the record at a tick, whatever it waits for, asks \
+           for later or has given up on"
+          nobody_again_and_again;
       ]

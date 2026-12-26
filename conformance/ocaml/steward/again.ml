@@ -134,6 +134,31 @@ let asked_again =
       4 );
   ]
 
+(* A log of which a whole read is never answered: the Archivist's reply would be
+   larger than the bus carries. *)
+let through_a_large_log w =
+  let most = Protocol.limit Gateway "POST" "/bus/emit" "maxBodyBytes" in
+  let owner = D.person w "owner" in
+  let pdf =
+    D.recorded w owner ~told:false ~created:(Record_standin.ago (30 * day))
+  in
+  let told ago event =
+    let type_, ago, said = event ago pdf in
+    ignore
+      (Record_standin.append pdf type_ ~at:(Record_standin.ago ago) said
+        : Yojson.Safe.t)
+  in
+  told (2 * day) (assigned 1);
+  let note = 100_000 in
+  for _ = 0 to most / note do
+    ignore (Record_standin.annotated pdf note : Yojson.Safe.t)
+  done;
+  told (day + 60) (failed 1 ~failure_class:"transient");
+  D.tell w (Record_standin.unarchived pdf);
+  Check.equal "whom the job is for" (str owner.did)
+    (Check.at (asked ~number:2 w pdf) [ "metadata"; "userId" ]);
+  only w pdf [ D.rules_job ~number:2 pdf ]
+
 (* ── By what the queue has ─────────────────────────────────────────── *)
 
 let ends_as_a_job_does w =
@@ -170,6 +195,8 @@ let tests implementations =
     (List.map not_again given_up
     @ List.map again asked_again
     @ [
+        case "finds what became of a job in a log that is larger than a message"
+          through_a_large_log;
         case
           "has its job retried as any job, and does not ask again within the \
            day once it has failed"

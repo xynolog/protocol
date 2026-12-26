@@ -43,16 +43,19 @@ those of them that say something of the whole.
   job then waits for the text and is handed out after it, though nobody asks
   again.
 - **What becomes of it** ([`again.ml`](again.ml)): how a job ended that has the
-  Steward ask again, and when, or not at all, by what the resource's log tells
-  and by what the queue has.
+  Steward ask again, and when, or not at all, by what the resource's log tells,
+  one that is larger than a message among them, and by what the queue has.
 - **When it looks** ([`looks.ml`](looks.ml)): what it finds with no event to tell
-  it, at its start, by its clock and by a `mark` job that waits; that it asks for
-  nothing the queue has a job for already; and what it does about what it could
-  not read or ask for, and once the queue was lost.
+  it, at its start, by its clock, once its stream opens again and by a `mark` job
+  that waits; that it asks for nothing the queue has a job for already, and reads
+  nothing again and again; and what it does about what it could not read or ask
+  for, and once the queue was lost.
 - **When a rule pauses** ([`pause.ml`](pause.ml)): after how many failures; that
   it then asks for one text at each look, and for none beside one that is open;
-  for what somebody's job wants all the same; and what has it go on.
-- **What it counts** ([`counts.ml`](counts.ml)): its gauge, by each outcome.
+  for what somebody's job wants all the same, if it is due; and what has it go
+  on.
+- **What it counts** ([`counts.ml`](counts.ml)): its gauge, by each outcome, and
+  of what it could not read.
 
 ## Running it
 

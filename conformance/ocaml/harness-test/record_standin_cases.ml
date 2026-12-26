@@ -27,6 +27,7 @@ let events () =
       ("yield:updated", Record_standin.updated pdf (Record_standin.sha256 "b"));
       ("mark:archived", Record_standin.archived pdf);
       ("mark:unarchived", Record_standin.unarchived pdf);
+      ("mark:added", Record_standin.annotated pdf 10);
     ]
   in
   List.iter

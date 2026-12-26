@@ -59,7 +59,7 @@ A principal with the worker role acts on someone else's behalf, so its writes mu
 
 - A worker's `mark:commit`, resource creation or anchored text must cite the job it is for.
 - The job must be one that worker holds. An anchored text's must be a job that yields one, or the job that made the resource.
-- The knowledge base then records whoever asked for the job as the `creator` of an annotation or a resource, and the worker as its `generator`. An anchored text is recorded with the worker as its sender and the job it cites.
+- The knowledge base then records whoever the job is for as the `creator` of an annotation or a resource, and the worker as its `generator`. An anchored text is recorded with the worker as its sender and the job it cites.
 
 A write from a worker that cites no job, or a job it does not hold, is refused.
 

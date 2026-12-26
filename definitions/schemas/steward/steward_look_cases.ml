@@ -146,8 +146,8 @@ let v =
                               outcome "Nothing" "nothing" flag
                                 "There is nothing to ask for.";
                               outcome "Waits" "waits" job
-                                "That job is open: it looks again when the job \
-                                 has ended.";
+                                "That job is open: it looks again once it is \
+                                 open no longer.";
                               outcome "Asks" "asks" job "It asks for that job.";
                               outcome "Later" "later" job
                                 "That job failed for a passing reason, and it \

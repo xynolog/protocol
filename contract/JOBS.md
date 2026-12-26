@@ -1037,4 +1037,5 @@ alone: it is never told that the job is `running`, so it does not give up on one
 - **Outside the dispatcher: the Stower honours only the first assignment.** It checks a write against
   the first `job:assigned` for the job, so when a retry is claimed by a different worker, that
   worker's writes are refused. The dispatcher's `job:assign` for the retry is recorded but not
-  consulted.
+  consulted. The Steward goes by this: a job that was lost with the queue while a worker had it is
+  [asked for under another id](./STEWARD.md#what-it-does-about-what-is-lacking).

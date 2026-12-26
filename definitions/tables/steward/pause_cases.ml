@@ -156,6 +156,11 @@ let v =
             rules = ask One Everything;
           };
           {
+            why = "and is no failure itself";
+            queue = each texts [ 1; 2 ] @ [ ended ~rule:texts Cancelled 3 ];
+            rules = ask Everything Everything;
+          };
+          {
             why = "jobs that somebody asked for fail: they are of no rule";
             queue = List.map (fun hour -> broken hour) [ 1; 2; 3 ];
             rules = ask Everything Everything;
