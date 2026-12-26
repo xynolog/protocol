@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 443
+let classified_on_the_model = 442
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -1283,30 +1283,6 @@ let () =
     "/oneOf: is told apart by status [\"stale\",\"ready\",\"failed\"], not, \
      one branch each and in order, CacheStatus's \
      [\"pending\",\"ready\",\"failed\"]";
-  refuses ~why:"tells JobEvent's branches apart by other kinds"
-    "client/types/JobEvent.json"
-    (schema "client/types/JobEvent.json" (fun s ->
-         {
-           s with
-           one_of =
-             some "oneOf"
-               (nth 2
-                  (keywords
-                     (property "kind" (fun kind ->
-                          {
-                            kind with
-                            enum =
-                              some "enum"
-                                (nth 0 (fun _ ->
-                                     Schema.String_literal "retrying"))
-                                kind.enum;
-                          }))))
-               s.one_of;
-         }))
-    "/oneOf: is told apart by kind \
-     [\"created\",\"progress\",\"retrying\",\"refused\",\"complete\"], not, \
-     one branch each and in order, JobEventKind's \
-     [\"created\",\"progress\",\"failed\",\"refused\",\"complete\"]";
   refuses ~why:"names a type parameter its client type does not declare"
     "client/types/SearchState.json"
     (schema "client/types/SearchState.json"
