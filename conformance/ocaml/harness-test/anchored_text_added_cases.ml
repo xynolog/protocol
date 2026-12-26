@@ -86,6 +86,22 @@ let of_an_earlier_content () =
         | _ -> false)
   | _ -> failwith "a text of what the display was is not added"
 
+let is_shown () =
+  let shows = Standin.shows ~display:(Some (Standin.sha256 "the paper")) in
+  let read_from content =
+    Standin.anchored_text "res-1" (Standin.sha256 content)
+  in
+  check "the present content's" (shows (read_from "the paper"));
+  check "not an earlier content's" (not (shows (read_from "the draft")));
+  check "none where there is no display"
+    (not (Standin.shows ~display:None (read_from "the paper")));
+  check "one a case gives with nothing said of its content"
+    (shows
+       (Standin.file_as ~rel:Page_anchored_text.rel "file://a.json"
+          Page_anchored_text.media_type));
+  check "any other file"
+    (shows (Standin.file_as ~rel:"source" "file://a.md" "text/markdown"))
+
 let contents_in_a_log () =
   let event type_ payload =
     `Assoc [ ("type", `String type_); ("payload", `Assoc payload) ]
@@ -100,9 +116,15 @@ let contents_in_a_log () =
          event "yield:representation-added"
            [ ("representation", `Assoc [ ("contentChecksum", `String "b") ]) ];
          of_content "yield:updated" "c";
+         event "yield:representation-added"
+           [
+             ( "representation",
+               `Assoc [ ("rel", `String "display"); ("checksum", `String "e") ]
+             );
+           ];
          event "mark:archived" [];
        ]
-    = [ "a"; "c" ]);
+    = [ "a"; "c"; "e" ]);
   check "a copy's"
     (Standin.contents_recorded [ of_content "yield:cloned" "d" ] = [ "d" ])
 
@@ -175,6 +197,7 @@ let tests =
       ("is told from the one the resource has already", is_there_already);
       ("of what the display was is that content's", of_an_earlier_content);
       ("is of a content its log gives the display", contents_in_a_log);
+      ("is shown where it is the present content's", is_shown);
       ("is refused as the Archivist refuses it", is_refused);
       ("states the fields its role is given", states_its_fields);
     ]

@@ -295,6 +295,8 @@ let v =
                     ("declined", `String "encrypted");
                   ]))
         @ read "none" [ described "d3" [ pdf ] ] (Ok (kind "not-yet"))
+        (* The Archivist describes no resource so. A reader compares the two
+           checksums all the same. *)
         @ read "ofOtherContent"
             [
               described "d4"

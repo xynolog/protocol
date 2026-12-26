@@ -226,6 +226,8 @@ let has_none given (w : W.t) =
   expect_sequence served found_none;
   expect_generations_count w 0
 
+(* The PDF is described with a text of other content, as the Archivist describes
+   none: a reader passes it over all the same. *)
 let text_of_what_it_was (w : W.t) (job : W.job) =
   ignore
     (W.give_text ~read_from:earlier w.own job.resource_id
@@ -282,7 +284,9 @@ let tests implementations =
           "fails at once, with no class, a job on a PDF that has no text: a \
            later attempt may find one"
           (has_none (fun _ _ -> ()));
-        case "fails so too a job on a PDF that has only the text of what it was"
+        case
+          "fails so too a job on a PDF that is described with the text of what \
+           it was, and no other"
           (has_none text_of_what_it_was);
         case
           "fails, with no class, a job on a PDF that is replaced with an image \
