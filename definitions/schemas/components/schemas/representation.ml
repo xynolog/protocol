@@ -101,9 +101,11 @@ let v =
              Author.schema
                ~description:
                  "The checksum of the content an anchored text was read from, \
-                  as its upload states. Where it is not the display's \
-                  `checksum`, the text is of content the resource had before, \
-                  and is not what the display says. No other rendition has it."
+                  as its upload states. A resource shows the text of its \
+                  display's present bytes alone. An event that adds one may be \
+                  of a text read from content the resource had before: where \
+                  this is not the display's `checksum`, the text is not what \
+                  the display says. No other rendition has it."
                ~type_:[ String ] () );
            ( "generator",
              Author.schema ~ref_:(Author.ref Agent.v)

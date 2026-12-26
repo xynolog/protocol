@@ -107,7 +107,7 @@ every implementation runs.
 | A principal's event stream | the principal's DID |
 | A conversation's event stream, and its messages' files | the conversation id |
 | A resource's view | the resource id |
-| A resource's anchored text | the resource id |
+| A resource's anchored texts | the resource id |
 | A storage-uri index entry | the entry's `uri` |
 
 ### The event log
@@ -265,6 +265,16 @@ event that makes the resource, and only for one it makes [for a conversation](#c
 and no command states it: a `madeAs` in one is read past, as any member or field its schema does not name
 is. A copy of such a resource is not one, and has none.
 
+**A resource shows the anchored text of its present content, and no other.** An
+[anchored text](#the-http-surface) belongs to the content it was read from, by its `contentChecksum`. The
+text of a content is the one the stream last added for it, as the events since have left it. After each
+event the descriptor has the text of the content the display has then, and has none where that content has
+none or there is no display. So new content takes the old one's text out of the descriptor, and content
+that comes back brings its own with it, though no event adds one. A view built again from the stream says
+the same. The view says nothing of the contents there were before, or of their texts. Where those are
+asked for, as by an event that brings a content back or an upload of a text read from one, they are read
+from the stream.
+
 Every event of a resource's stream adds 1 to the view's `annotations.version`, sets
 `annotations.updatedAt` to the event's timestamp, and raises `lastSequence` to the event's sequence
 number. An event type not in this table changes nothing else.
@@ -279,10 +289,10 @@ theirs.
 |---|---|
 | `yield:created` | The descriptor gains `name`, `entityTypes`, `dateCreated` (the event's timestamp), `wasAttributedTo`, `isDraft`, and one representation: `mediaType` (the payload's `format`), `checksum`, `byteSize`, `rel` `display`, `language`, `storageUri`. `wasDerivedFrom` is the source resource when the payload names one; `generator` is the payload's, and `originatedFrom` and `madeAs` when it has them. The descriptor and the representation each gain the event's `instrument`. A storage-uri entry is written for `storageUri` |
 | `yield:cloned` | As `yield:created` for `name`, `entityTypes`, `dateCreated`, `wasAttributedTo`, `generator`, `instrument` and the representation; `sourceResourceId` is the payload's `parentResourceId`. A storage-uri entry is written |
-| `yield:updated` | The display's `checksum` and `byteSize` become the payload's, and its `instrument` the event's, or none; `dateModified` becomes the event's timestamp |
+| `yield:updated` | The display's `checksum` and `byteSize` become the payload's, and its `instrument` the event's, or none; `dateModified` becomes the event's timestamp. The anchored text becomes that of the new content, or none |
 | `yield:moved` | The `storageUri` of the representation that is at `fromUri`, the display or another, becomes `toUri`; `dateModified` becomes the event's timestamp. The storage-uri entry for `fromUri` is removed when it names this resource, and one for `toUri` written |
-| `yield:representation-added` | The payload's representation is added, with the event's `instrument`, its timestamp as `created` and its sender, as an [agent](#attribution), as `generator`, and a storage-uri entry written for its `storageUri`, unless one with its `checksum` is held: then neither is done. One whose `rel` is `anchored-text` is added whatever is held, and takes the place of the `anchored-text` one there, so a resource has at most one |
-| `yield:representation-removed` | Every representation with the payload's `checksum` is removed, and with each the storage-uri entry for its `storageUri` when that entry names this resource |
+| `yield:representation-added` | The payload's representation is added, with the event's `instrument`, its timestamp as `created` and its sender, as an [agent](#attribution), as `generator`, and a storage-uri entry written for its `storageUri`, unless one with its `checksum` is held: then neither is done. One whose `rel` is `anchored-text` is its content's text from then on, whatever is held, in place of the one that content had. Its storage-uri entry is written, and the descriptor shows it where the content is the display's |
+| `yield:representation-removed` | Every representation with the payload's `checksum` is removed, an anchored text of a content the resource had before among them, and with each the storage-uri entry for its `storageUri` when that entry names this resource |
 | `mark:added` | The payload's annotation is added to the annotations, with the event's `instrument`, unless one with its `id` is held: the first recorded stands |
 | `mark:removed` | The annotation with the payload's `annotationId` is removed |
 | `mark:body-updated` | The named annotation's `body` becomes a list, and each operation is applied in order: `add` changes nothing when an item matches the one added; otherwise it puts a `SpecificResource` in place of the `SpecificResource` the body holds, and appends it when the body holds none, so the link last added is the body's link, and it appends any other item; `remove` takes out the first item that matches; `replace` puts `newItem` in place of the first item matching `oldItem`. `modified` becomes the event's timestamp. Two items match when they have the same `type` and the same `source` (a `SpecificResource`) or `value` (a `TextualBody`), and the same `purpose` when the item asked for names one. An annotation the view does not hold is left alone |
@@ -327,7 +337,7 @@ conversation.** The place of each kind is in `chosenFiles` in
 |---|---|---|
 | A message | `conversations/<ab>/<cd>/<conversationId>/<resourceId>`, in its conversation's directory | No |
 | A text given to a model | `conversations/given/<checksum>` | No |
-| An anchored text | `anchored-text/<ab>/<cd>/<resourceId>.json`, named by the resource whose text it is | Yes: a resource has one, and earlier ones are its versions |
+| An anchored text | `anchored-text/<ab>/<cd>/<resourceId>/<contentChecksum>.json`, named by the resource and by the content it was read from | Yes: a content has one, and earlier ones are its versions |
 
 - The Archivist fills the place in and records it as the file's `storageUri`. No sender names one.
 - The bytes are stored before they are recorded. So a file at the place whose bytes are not the ones
@@ -335,6 +345,7 @@ conversation.** The place of each kind is in `chosenFiles` in
   place puts it right, even one that records nothing new. No other file is stored over what is there,
   but where the table says that a new event's is.
 - Where such a file is, is read from the record, and never taken from a command.
+- Nothing takes one away. The anchored text of a content the resource had before stays where it is.
 
 A `yield` command is refused for its storage URI, in any of these words, before the place is compared
 with the display's or with those resources hold, and before what is there is looked at.
@@ -944,10 +955,11 @@ bytes at once record one representation.
 
 **An anchored text** is added by the same route, with the fields of an
 [`AnchoredTextFields`](../definitions/schemas/components/schemas/anchored_text_fields.ml). It is the
-text of the resource's display, with the place of each word, or a decline saying why there is none. A
-resource has at most one, and only where its display's text is derived. A display whose bytes are its
-text, as Markdown's are, has none. Whoever may add a file may add one. After steps 1 to 3 above, whose
-schema refuses a `storageUri`:
+text of a content of the resource's display, with the place of each word, or a decline saying why there is
+none. Each content the display has had has at most one, and the resource shows
+[its present content's](#how-each-event-changes-the-views). There is one only where the display's text is
+derived. A display whose bytes are its text, as Markdown's are, has none. Whoever may add a file may add
+one. After steps 1 to 3 above, whose schema refuses a `storageUri`:
 
 1. Bytes that do not unpack: `400` `{"error":"The file is not an anchored text: <why>"}`. What unpacks, and
    to what, is in
@@ -955,26 +967,30 @@ schema refuses a `storageUri`:
 2. The `textSource` of the display's media type, in the
    [media-type table](../definitions/tables/media_types/registry.ml), is not `derived`, or the resource
    has no display: `400` `{"error":"This resource's text is not derived: <the display's media type, or no display>"}`.
-3. `contentChecksum` is not the display's checksum: `409`
-   `{"error":"This text was read from other content than the resource has"}`.
-4. **It is the one the resource has:** the same bytes, `contentChecksum` and `language`, from the same
-   principal with [the same `instrument`](#what-it-was-done-with). Its file is put right if it is not those
+3. `contentChecksum` names no content the display has had: it is neither the display's checksum nor one
+   that a `yield:created`, `yield:cloned`, `yield:updated` or added display of the resource's stream
+   gave it: `409` `{"error":"This text was read from content the resource never had"}`. A text that was read
+   while the resource was given new content is taken, as that of the content it was read from.
+4. **It is the one that content has:** the same bytes and `language`, from the same principal with
+   [the same `instrument`](#what-it-was-done-with). Its file is put right if it is not those
    bytes, nothing is recorded, and the answer, once the file is [on the disk](#the-working-tree), is `200`
    with that representation. `replaces` is not read, so an upload may be sent again.
-5. **It takes the place of the one it names.** `replaces` is not the checksum of the anchored text the
-   resource has, or is there where it has none, or is not there where it has one: `409`
-   `{"error":"The resource has another anchored text: <its checksum, or none>"}`. So a text that took long
-   to read does not write over one that was added meanwhile. Nothing is stored.
+5. **It takes the place of the one it names.** `replaces` is not the checksum of the anchored text that
+   content has, or is there where it has none, or is not there where it has one: `409`
+   `{"error":"This content has another anchored text: <its checksum, or none>"}`. So a text that took long
+   to read does not write over one that was added meanwhile. Nothing is stored. The text of another
+   content is never in the way, and never written over.
 6. The file is stored at [its place](#the-working-tree) and staged, and `yield:representation-added` is
    recorded, with the principal as its sender and the upload's `instrument`. Its `representation` is
    `mediaType` (the `format`), `checksum`, `byteSize`, `rel`, `contentChecksum`, `language` when given,
-   `storageUri`, and `conformsTo`, the `$id` of the schema the bytes are. That is so for the bytes the
-   resource has already too, where anything else step 4 compares is not the same.
-7. `200` and `500` as above.
+   `storageUri`, and `conformsTo`, the `$id` of the schema the bytes are. That is so for the bytes that
+   content has already too, where anything else step 4 compares is not the same.
+7. `200` and `500` as above. A text the resource does not show is answered as its view would hold it.
 
 The one that was there is a version: the log says what it was, and git has its file where it was
-committed. New content for the display leaves the anchored text as it is, and its `contentChecksum` then
-says that it was read from other content.
+committed. New content for the display writes over none: the old one's text keeps its file, and is shown
+again if that content comes back. Until then no read finds a text the resource does not show, by its
+checksum or without one.
 
 **`PUT /conversations/{conversationId}/turns/{turnId}`** makes a message and adds it to the conversation as
 a turn. It takes `multipart/form-data` with a `file` part and the fields of a
@@ -1156,10 +1172,11 @@ implementation need not reproduce any of it.
   fails, as when the disk fills. So do all the files of an upload that a crash cuts short before its
   resource is recorded. The same upload sent again records them, unless a place is taken by then, or it
   makes a copy, whose token is forgotten when the Archivist starts again ([Clone
-  tokens](#clone-tokens)). Other bytes are refused at such a place until somebody takes the file away.
-- An anchored text is written over before the event that says so. When the Archivist ends between the
-  two, or the event is refused, the file has the new text and the record names the old one, until the next
-  anchored text is added. A read by the old checksum is answered with the new bytes meanwhile, as is one
+  tokens](#clone-tokens)). Other bytes are refused at such a place until somebody takes the file away, but
+  for an anchored text's, which the next text of its content is written over.
+- An anchored text is written over by a newer one of its content before the event that says so. When the
+  Archivist ends between the two, or the event is refused, the file has the new text and the record names
+  the old one, until the next text of that content is added. A read by the old checksum is answered with the new bytes meanwhile, as is one
   that comes in that moment of any such upload. A reader that must be sure hashes what it reads.
 - A further file whose record is refused once the resource is recorded, as when the disk fills, is
   answered `500`, and the resource stays without it and those after it, which stay in the working

@@ -14,11 +14,13 @@ let stated ?replaces ?language ?instrument content =
     ?replaces:(Option.map Standin.sha256 replaces)
     ?language ?instrument (Standin.sha256 content)
 
-(* Adding [file], stated as [fields] say, to a resource of [display] whose
-   anchored text is [held]. *)
-let adding ?(display = Some pdf) ?held ?(by = "did:web:a:users:ada") fields file
-    =
-  Standin.text_added ~display ~held ~by "res-1" fields file
+(* Adding [file], stated as [fields] say, to a resource of [display] whose log
+   says it had the contents [had], and which was given [texts]. *)
+let adding ?(display = Some pdf) ?(had = []) ?(texts = [])
+    ?(by = "did:web:a:users:ada") fields file =
+  Standin.text_added ~display
+    ~had:(List.map Standin.sha256 had)
+    ~texts ~by "res-1" fields file
 
 let there fields file =
   match adding fields file with
@@ -29,7 +31,9 @@ let is_added () =
   let first = there (stated "the paper") read in
   check "one added where the resource has none says what it was read from"
     ((fst first).read_from = Some (Standin.sha256 "the paper"));
-  match adding ~held:first (stated ~replaces:read "the paper") corrected with
+  match
+    adding ~texts:[ first ] (stated ~replaces:read "the paper") corrected
+  with
   | Ok (stored, true) ->
       check "one that names it takes its place"
         (stored.storage_uri = (fst first).storage_uri)
@@ -38,7 +42,7 @@ let is_added () =
 let is_there_already () =
   let fields = stated ~language:"en" "the paper" in
   let held = there fields read in
-  let again ?by fields = adding ~held ?by fields read in
+  let again ?by fields = adding ~texts:[ held ] ?by fields read in
   check "the same one, sent again" (again fields = Ok (fst held, false));
   List.iter
     (fun (what, sent) ->
@@ -55,13 +59,60 @@ let is_there_already () =
           (stated ~language:"en" ~instrument:Instruments.allowed "the paper") );
     ]
 
+(* A text of what the display was is that content's, and no other's: it takes
+   the place of none but its own. *)
+let of_an_earlier_content () =
+  let had = [ "the draft" ] in
+  let present = there (stated "the paper") read in
+  match adding ~had ~texts:[ present ] (stated "the draft") corrected with
+  | Ok (late, true) ->
+      check "it says what it was read from"
+        (late.read_from = Some (Standin.sha256 "the draft"));
+      check "it is at a place of its own"
+        (late.storage_uri <> (fst present).storage_uri);
+      let texts = [ present; (late, corrected) ] in
+      check "it is told when it is sent again"
+        (adding ~had ~texts (stated "the draft") corrected = Ok (late, false));
+      check "one that names the present content's is refused"
+        (adding ~had ~texts (stated ~replaces:read "the draft") read
+        = Error
+            ( "representation-text-replaced",
+              [ ("checksum", Standin.sha256 corrected) ] ));
+      check "one that names its own content's takes its place"
+        (match
+           adding ~had ~texts (stated ~replaces:corrected "the draft") read
+         with
+        | Ok (again, true) -> again.storage_uri = late.storage_uri
+        | _ -> false)
+  | _ -> failwith "a text of what the display was is not added"
+
+let contents_in_a_log () =
+  let event type_ payload =
+    `Assoc [ ("type", `String type_); ("payload", `Assoc payload) ]
+  in
+  let of_content type_ checksum =
+    event type_ [ ("contentChecksum", `String checksum) ]
+  in
+  check "each content a log gives the display"
+    (Standin.contents_recorded
+       [
+         of_content "yield:created" "a";
+         event "yield:representation-added"
+           [ ("representation", `Assoc [ ("contentChecksum", `String "b") ]) ];
+         of_content "yield:updated" "c";
+         event "mark:archived" [];
+       ]
+    = [ "a"; "c" ]);
+  check "a copy's"
+    (Standin.contents_recorded [ of_content "yield:cloned" "d" ] = [ "d" ])
+
 let is_refused () =
-  let held = there (stated "the paper") read in
+  let texts = [ there (stated "the paper") read ] in
   let markdown = (Standin.display "file://a.md" "text/markdown", "# a") in
   List.iter
     (fun (what, sent, name, fill) -> check what (sent = Error (name, fill)))
     [
-      ( "read from other content than the display is",
+      ( "read from content the display never had",
         adding (stated "another paper") read,
         "representation-text-of-other-content",
         [] );
@@ -74,11 +125,11 @@ let is_refused () =
         "representation-no-resource",
         [] );
       ( "one that names none where there is one",
-        adding ~held (stated "the paper") corrected,
+        adding ~texts (stated "the paper") corrected,
         "representation-text-replaced",
         [ ("checksum", Standin.sha256 read) ] );
       ( "one that names another than is there",
-        adding ~held (stated ~replaces:corrected "the paper") corrected,
+        adding ~texts (stated ~replaces:corrected "the paper") corrected,
         "representation-text-replaced",
         [ ("checksum", Standin.sha256 read) ] );
       ( "one that names one where there is none",
@@ -122,6 +173,8 @@ let tests =
     [
       ("is the resource's, in place of the one it names", is_added);
       ("is told from the one the resource has already", is_there_already);
+      ("of what the display was is that content's", of_an_earlier_content);
+      ("is of a content its log gives the display", contents_in_a_log);
       ("is refused as the Archivist refuses it", is_refused);
       ("states the fields its role is given", states_its_fields);
     ]

@@ -160,9 +160,12 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   `text/unpack-cases` is taken or refused as its case says; a newer one is
   written over the one it names, and both are in the log; one sent again
   records nothing and puts its file right; the same bytes are recorded again
-  when anything else of them is new; and one is refused when the resource has
-  another than the one it names, for other content, for a display with none,
-  and at a place its sender names.
+  when anything else of them is new; one of a content the display had before is
+  recorded as that content's, and shown once the content is back; what is shown
+  is what the log says, though a display or a text was taken out of it by hand;
+  and one is refused when its content has another than the one it names, for
+  content the display never had, for a display with none, and at a place its
+  sender names.
 - **Browse** ([`browse.ml`](browse.ml)): the knowledge base, the vocabulary
   and its seeding, tag schemas, the listing, a resource's events, persons
   named by their profile, the profiles of the principals asked after, a

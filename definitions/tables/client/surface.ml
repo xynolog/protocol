@@ -3941,7 +3941,7 @@ let v =
                          Definitions_schemas.Add_representation_response.v);
                   cases =
                     [
-                      case ~why:"the resource has none"
+                      case ~why:"the content it was read from has none"
                         [
                           ("resourceId", `String "res-1");
                           ( "data",
@@ -3958,7 +3958,7 @@ let v =
                         ];
                       case
                         ~why:
-                          "it is in place of the one the resource has, and the \
+                          "it is in place of the one that content has, and the \
                            caller says what language it is in and what it was \
                            made with"
                         [

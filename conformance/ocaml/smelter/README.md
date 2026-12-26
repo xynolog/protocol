@@ -136,7 +136,9 @@ case about what happens while the reconcile runs starts the Smelter to
   by OCR is marked so; that one whose text says it was declined is skipped, for
   each reason there is, and is indexed when it is given another; and that while
   a PDF has no text of its bytes nothing is signalled and its points stay, those
-  of the bytes it had before too. The suite gives every text, as a person does.
+  of the bytes it had before too, though a text of earlier bytes is added; and
+  that bytes that come back are indexed from the text they have. The suite gives
+  every text, as a person does.
 - **Starting after things changed** ([`reconcile.ml`](reconcile.ml)): an
   index that was cleared, points taken out, bytes and entity types changed, a
   PDF's anchored text added, that text's file gone, a PDF recorded and one given

@@ -1,6 +1,8 @@
 (* A resource's anchored text, as a representation it is given
-   (ARCHIVIST.md § The working tree, § The HTTP surface): one at most, at the
-   place the Archivist chooses, and written over by a newer one. *)
+   (ARCHIVIST.md § The working tree, § The HTTP surface): one at most of each
+   content its display has had, at the place the Archivist chooses, and written
+   over by a newer one of that content; and the resource shows its present
+   content's. *)
 
 open Xynolog_conformance
 open Support
@@ -22,6 +24,10 @@ let read_from ?replaces ?language ?instrument content =
     ?replaces:(Option.map A.sha256 replaces)
     ?language ?instrument (A.sha256 content)
 
+(* The place of the text of [content] that the resource [id] has. *)
+let text_place w id content =
+  A.anchored_text_place w id ~read_from:(A.sha256 content)
+
 (* The representation of the resource [id] that is [text], read from [content]:
    as the event that adds it says it, and with [instrument] as the resource
    shows it. *)
@@ -34,7 +40,7 @@ let held ?language ?instrument w id content text =
        ("byteSize", `Int (String.length text));
        ("rel", str "anchored-text");
        ("contentChecksum", str (A.sha256 content));
-       ("storageUri", str (A.anchored_text_place w id));
+       ("storageUri", str (text_place w id content));
        ("conformsTo", Page_anchored_text.shape ());
      ]
     @ given "language" (Option.map str language)
@@ -45,8 +51,16 @@ let answered what expected (reply : Call.reply) =
   Check.equal what expected
     (as_added (Check.at (json_of what reply) [ "representation" ]))
 
-let at_its_place w id =
-  A.read_file (A.content_path w (A.anchored_text_place w id))
+let at_its_place w id content =
+  A.read_file (A.content_path w (text_place w id content))
+
+(* The files of all the texts the resource [id] was given. *)
+let files w id =
+  `Assoc
+    (List.map
+       (fun (name, bytes) -> (name, str bytes))
+       (A.files_under
+          (Filename.dirname (A.content_path w (text_place w id "")))))
 
 (* The anchored texts the resource [id] shows. *)
 let texts w id =
@@ -66,15 +80,24 @@ let recorded w id =
        (A.stored w (Resource id)))
 
 (* An upload must be refused in the words of [name], and leave the record and
-   the resource's anchored text as they are. *)
+   the files of the resource's anchored texts as they are. *)
 let refused w id name fill what send =
-  let file () =
-    let path = A.content_path w (A.anchored_text_place w id) in
-    if Sys.file_exists path then str (A.read_file path) else `Null
-  in
-  let before = file () in
+  let before = files w id in
   holds_http_error what name fill (Conversations.unrecorded w what send);
-  Check.equal (what ^ ": the file") before (file ())
+  Check.equal (what ^ ": the files") before (files w id)
+
+(* What the resource [id] shows of its texts must be [shown], and a read by
+   the checksum of each of [hidden] must find nothing. *)
+let shows w id what shown hidden =
+  Check.equal (what ^ ": the one it shows") (`List shown) (texts w id);
+  List.iter
+    (fun text ->
+      holds_http_error
+        (what ^ ": another, by its checksum")
+        "content-no-checksum"
+        [ ("id", id); ("checksum", A.sha256 text) ]
+        (A.content w ~checksum:(A.sha256 text) id))
+    hidden
 
 let added w =
   let content = "%PDF-1.7 a letter" and text = saying "Hello" in
@@ -84,7 +107,7 @@ let added w =
   let whole = held ~language:"en" ~instrument:engine w id content text in
   answered "the anchored text added" whole (A.add w (bea w) id stated text);
   Check.equal "the resource's anchored text" (`List [ whole ]) (texts w id);
-  Check.equal "its file" (str text) (str (at_its_place w id));
+  Check.equal "its file" (str text) (str (at_its_place w id content));
   let event = last "the stream" (A.stored w (Resource id)) in
   Check.like "the event"
     (`Assoc
@@ -97,7 +120,7 @@ let added w =
          );
        ])
     event;
-  let uri = A.anchored_text_place w id in
+  let uri = text_place w id content in
   Check.equal "its storage-uri entry" (uri_entry uri id)
     (present uri (A.storage_uri_entry w uri));
   let read = A.content w ~checksum:(A.sha256 text) id in
@@ -141,16 +164,9 @@ let written_over w =
   answered "the second" (held w id content second)
     (A.add w (bea w) id (read_from ~replaces:first content) second);
   let as_left what =
-    Check.equal
-      (what ^ ": the one it has")
-      (`List [ held w id content second ])
-      (texts w id);
-    Check.equal (what ^ ": its file") (str second) (str (at_its_place w id));
-    holds_http_error
-      (what ^ ": the first, by its checksum")
-      "content-no-checksum"
-      [ ("id", id); ("checksum", A.sha256 first) ]
-      (A.content w ~checksum:(A.sha256 first) id)
+    shows w id what [ held w id content second ] [ first ];
+    Check.equal (what ^ ": its file") (str second)
+      (str (at_its_place w id content))
   in
   as_left "written over";
   Check.equal "both are in the log"
@@ -174,10 +190,11 @@ let sent_again w =
   answered "the second sent again" whole
     (Conversations.unrecorded w "sent again" again);
   (* Changed by hand, or left by a crash: the upload puts it right. *)
-  A.write w (A.anchored_text_place w id) "changed by hand";
+  A.write w (text_place w id content) "changed by hand";
   answered "the second sent again, its file changed" whole
     (Conversations.unrecorded w "its file changed" again);
-  Check.equal "its file put right" (str second) (str (at_its_place w id))
+  Check.equal "its file put right" (str second)
+    (str (at_its_place w id content))
 
 (* The same bytes are recorded where anything else of them is new. *)
 let the_same_bytes w =
@@ -185,12 +202,10 @@ let the_same_bytes w =
   let id = shown w "the-same-bytes" content in
   let text = saying "Same" in
   let engine = made_with "A reader" and newer = made_with "A newer reader" in
-  let add ?language ?instrument by content =
+  let add ?(replaces = Some text) ?language ?instrument by content =
     answered "the same bytes"
       (held ?language ?instrument w id content text)
-      (A.add w by id
-         (read_from ~replaces:text ?language ?instrument content)
-         text)
+      (A.add w by id (read_from ?replaces ?language ?instrument content) text)
   in
   answered "the first"
     (held ~instrument:engine w id content text)
@@ -201,10 +216,10 @@ let the_same_bytes w =
   add ~language:"en" (bea w) content;
   let next = content ^ ", drawn again" in
   renewed w (A.person w "editor") id (place "the-same-bytes") next;
-  Check.equal "new content leaves the text of the old"
-    (`List [ held ~language:"en" w id content text ])
-    (texts w id);
-  add ~language:"en" (bea w) next;
+  shows w id "new content has none" [] [ text ];
+  Check.equal "the file of the old one's" (str text)
+    (str (at_its_place w id content));
+  add ~replaces:None ~language:"en" (bea w) next;
   Check.equal "how many the log has" (`Int 6)
     (`Int (List.length (Check.list (`Assoc [ ("in", recorded w id) ]) [ "in" ])))
 
@@ -240,13 +255,118 @@ let another_is_there w =
     [ ("checksum", A.sha256 kept) ]
     late;
   Check.equal "the one kept" (`List [ held w id content kept ]) (texts w id);
-  Check.equal "its file" (str kept) (str (at_its_place w id))
+  Check.equal "its file" (str kept) (str (at_its_place w id content))
+
+(* A text of a content the display had before is that content's: the resource
+   shows it when it has that content again, and never in place of the present
+   content's. *)
+let of_an_earlier_content w =
+  let first = "%PDF-1.7 as it was" in
+  let second = first ^ ", drawn again" in
+  let id = shown w "earlier" first in
+  let turned_to = renewed w (A.person w "editor") id (place "earlier") in
+  turned_to second;
+  let late = saying "Late" and present = saying "Present" in
+  let of_first = held ~instrument:(made_with "A slow reader") w id first late
+  and of_second = held w id second present in
+  answered "the present content's" of_second
+    (A.add w (ada w) id (read_from second) present);
+  let again =
+    let stated = read_from ~instrument:(made_with "A slow reader") first in
+    fun () -> A.add w (bea w) id stated late
+  in
+  answered "the earlier content's, added late" of_first (again ());
+  answered "the late one sent again" of_first
+    (Conversations.unrecorded w "the late one sent again" again);
+  let uri = text_place w id first in
+  Check.equal "the late one's storage-uri entry" (uri_entry uri id)
+    (Support.present uri (A.storage_uri_entry w uri));
+  List.iter
+    (fun (what, stated) ->
+      refused w id "representation-text-replaced"
+        [ ("checksum", A.sha256 late) ]
+        what
+        (fun () -> A.add w (ada w) id stated (saying "Later")))
+    [
+      ("another of the earlier content that names none", read_from first);
+      ("one that names the present content's", read_from ~replaces:present first);
+    ];
+  let both what =
+    Check.equal
+      (what ^ ": the earlier content's file")
+      (str late)
+      (str (at_its_place w id first));
+    Check.equal
+      (what ^ ": the present content's file")
+      (str present)
+      (str (at_its_place w id second))
+  in
+  let as_now what =
+    shows w id what [ of_second ] [ late ];
+    both what
+  and as_then what =
+    shows w id what [ of_first ] [ present ];
+    let read = A.content w ~checksum:(A.sha256 late) id in
+    Check.equal (what ^ ": read by its checksum") (str late) (str read.text);
+    both what
+  in
+  as_now "a late one added";
+  from_the_log w;
+  as_now "built again from the log";
+  turned_to first;
+  as_then "the earlier content come back";
+  from_the_log w;
+  as_then "built again with it back";
+  turned_to second;
+  as_now "the later one come back";
+  Check.equal "what was added, and nothing for the content that came back"
+    (`List [ held w id second present; held w id first late ])
+    (recorded w id)
+
+(* No command takes a representation out or puts a display in, but a log may
+   say so, and what the resource shows follows from it. *)
+let by_hand w =
+  let first = "%PDF-1.7 by hand" in
+  let second = first ^ ", drawn again" in
+  let id = shown w "by-hand" first and uri = place "by-hand" in
+  let turned_to content = renewed w (A.person w "editor") id uri content in
+  let text = saying "By hand" in
+  let removed bytes =
+    ("yield:representation-removed", [ ("checksum", str (A.sha256 bytes)) ])
+  in
+  answered "the text" (held w id first text)
+    (A.add w (ada w) id (read_from first) text);
+  Representations.recorded_by_hand w id [ removed first ];
+  shows w id "with no display" [] [ text ];
+  Representations.recorded_by_hand w id
+    [
+      ( "yield:representation-added",
+        [
+          ( "representation",
+            `Assoc
+              [
+                ("mediaType", str "application/pdf");
+                ("checksum", str (A.sha256 first));
+                ("byteSize", `Int (String.length first));
+                ("rel", str "display");
+                ("storageUri", str uri);
+              ] );
+        ] );
+    ];
+  shows w id "with its display again" [ held w id first text ] [];
+  turned_to second;
+  Representations.recorded_by_hand w id [ removed text ];
+  turned_to first;
+  shows w id "its text taken out while it had other content" [] [ text ];
+  answered "one added where none is left" (held w id first text)
+    (A.add w (ada w) id (read_from first) text)
 
 let not_taken w =
   let content = "%PDF-1.7 not taken" and text = saying "No" in
   let id = shown w "not-taken" content in
-  refused w id "representation-text-of-other-content" [] "read from other bytes"
-    (fun () -> A.add w (ada w) id (read_from "%PDF-1.7 others") text);
+  refused w id "representation-text-of-other-content" []
+    "read from bytes its display never had" (fun () ->
+      A.add w (ada w) id (read_from "%PDF-1.7 others") text);
   refused w id "representation-anchored-text-type"
     [ ("type", anchored) ]
     "its media type, for a file that is none"
@@ -335,11 +455,19 @@ let tests implementations =
       case "of the same bytes is recorded again when anything else of it is new"
         the_same_bytes;
       case
-        "is refused, and changes nothing, when the resource has another than \
+        "is refused, and changes nothing, when its content has another than \
          the one it names"
         another_is_there;
       case
-        "is refused for other content, for a display with none, and at a place \
-         its sender names"
+        "is its own content's when the display has had other content since: it \
+         is recorded, and shown once that content is back"
+        of_an_earlier_content;
+      case
+        "is what its log says of it, though a display or a text was taken out \
+         by hand"
+        by_hand;
+      case
+        "is refused for content the display never had, for a display with \
+         none, and at a place its sender names"
         not_taken;
     ]

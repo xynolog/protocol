@@ -842,7 +842,8 @@ let run t id run =
     (conversation_path id ^ "/runs/" ^ Protocol.uri_component run)
 
 (* The places the Archivist chooses, as storage URIs: a message's, a text's given
-   to a model, and the anchored text's of a resource. *)
+   to a model, and that of the anchored text of a resource that was read from
+   the content of [read_from]. *)
 let message_place t ~conversation resource_id =
   let file = (layout ()).chosen_files.message in
   "file://"
@@ -855,10 +856,12 @@ let given_place t checksum =
   "file://"
   ^ in_tree t (placed t file.tree file.path [ ("{contentChecksum}", checksum) ])
 
-let anchored_text_place t id =
+let anchored_text_place t id ~read_from =
   let file = (layout ()).chosen_files.anchored_text in
   "file://"
-  ^ in_tree t (placed t file.tree file.path ~key:id [ ("{resourceId}", id) ])
+  ^ in_tree t
+      (placed t file.tree file.path ~key:id
+         [ ("{resourceId}", id); ("{contentChecksum}", read_from) ])
 
 (* A resource's bytes: its display's, or those of the representation
    [checksum] names, asked for with [headers]. *)
@@ -898,8 +901,13 @@ let extracted t id =
   | Ok outcome -> outcome
   | Error _ -> failwith ("the resource " ^ id ^ " has no anchored text")
 
-(* The checksum of the anchored text the resource [id] has, whatever bytes it
-   was read from. *)
+(* The checksum of the content the resource [id] has. *)
+let content_checksum t id =
+  match Protocol.display (descriptor t id) with
+  | Some display -> string_member "checksum" display
+  | None -> failwith (id ^ " has no display")
+
+(* The checksum of the anchored text the resource [id] shows. *)
 let anchored_text_checksum t id =
   List.find_map
     (fun representation ->
@@ -909,27 +917,29 @@ let anchored_text_checksum t id =
     (Yojson.Safe.Util.to_list
        (Check.at (descriptor t id) [ "representations" ]))
 
-(* Give the resource [id] the anchored text [text], as [principal], read from
-   the content it has and in place of the one it has: its checksum, once the
-   record holds it. *)
-let read_as t ?instrument principal id text =
-  let content_checksum =
-    match Protocol.display (descriptor t id) with
-    | Some display -> string_member "checksum" display
-    | None -> failwith (id ^ " has no display to have been read")
-  in
-  let reply =
-    add t principal id
-      (Page_anchored_text.stated
-         ?replaces:(anchored_text_checksum t id)
-         ?instrument content_checksum)
-      text
-  in
+(* Add [text], stated as [fields] say, to the resource [id] as [principal]: its
+   checksum, once the record holds it. *)
+let add_text t principal id fields text =
+  let reply = add t principal id fields text in
   if reply.status <> 200 then
     failwith
       (Printf.sprintf "the anchored text was not added: %d %s" reply.status
          reply.text);
   sha256 text
+
+(* Give the resource [id] the anchored text [text], as [principal], read from
+   the content it has and in place of the one it has. *)
+let read_as t ?instrument principal id text =
+  add_text t principal id
+    (Page_anchored_text.stated
+       ?replaces:(anchored_text_checksum t id)
+       ?instrument (content_checksum t id))
+    text
+
+(* Give it one read from the content of [read_from], which it had before and
+   which has none. *)
+let read_late_as t principal id ~read_from text =
+  add_text t principal id (Page_anchored_text.stated read_from) text
 
 (* Every stream the log holds, as the Archivist lists them, each with the
    sequence number of its last event. *)
