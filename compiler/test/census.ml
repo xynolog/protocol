@@ -3506,8 +3506,10 @@ let () =
     "dispatcher/look-cases.json"
     (looking (fun (case : Tables.Dispatcher_look_cases.cases_item) ->
          List.for_all
-           (fun (event : Tables.Dispatcher_look_cases.log_item) ->
-             event.failure_class <> Some Withheld)
+           (function
+             | Tables.Dispatcher_look_cases.Job_event event ->
+                 event.failure_class <> Some Withheld
+             | Given _ -> true)
            case.log))
     "/cases: the cases have a last failure of the class \
      [deterministic,none,transient], and one is of \

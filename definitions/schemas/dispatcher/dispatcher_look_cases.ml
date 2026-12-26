@@ -27,7 +27,7 @@ let came_to =
     ~ref_:(Author.ref_at Anchored_text_job_done.v "/properties/anchoredText")
     ~description:"What a job that completed said became of the text." ()
 
-(* One of several outcomes, each told by the one member it always has. *)
+(* One of several, each told by the one member it always has. *)
 let outcome title ?(beside = []) name value description =
   closed ~title ~description ((name, value) :: beside) [ name ]
 
@@ -74,8 +74,8 @@ let queued =
     ]
     [ "job"; "status" ]
 
-let recorded =
-  closed ~description:"An event of the resource's log that tells of a job."
+let of_a_job =
+  closed ~title:"JobEvent" ~description:"An event that tells of a job."
     [
       ("job", job);
       ( "event",
@@ -83,6 +83,7 @@ let recorded =
           ~enum:
             [
               String_literal "job:assigned";
+              String_literal "job:started";
               String_literal "job:completed";
               String_literal "job:failed";
               String_literal "job:cancelled";
@@ -97,6 +98,13 @@ let recorded =
       ("anchoredText", came_to);
     ]
     [ "job"; "event"; "at" ]
+
+let of_the_bytes =
+  outcome "Given" "given"
+    (instant "When it was recorded.")
+    "An event that gives the display its present bytes, a `yield:updated` or \
+     an added display with their checksum. The resource's first event is not \
+     stated."
 
 let v =
   Author.table_schema "dispatcher" "look-cases"
@@ -125,7 +133,10 @@ let v =
                       ( "log",
                         Author.schema
                           ~description:"In the order they were recorded."
-                          ~type_:[ Array ] ~items:recorded () );
+                          ~type_:[ Array ]
+                          ~items:
+                            (Author.schema ~one_of:[ of_a_job; of_the_bytes ] ())
+                          () );
                       ( "rule",
                         Author.schema
                           ~description:"What the rule for texts has it do."

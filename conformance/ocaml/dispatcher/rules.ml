@@ -145,6 +145,32 @@ let new_bytes w =
   D.tell w (Record_standin.updated pdf before);
   only w pdf [ first; second ]
 
+(* A worker finds the display to have other bytes than those the job is for, and
+   these come back before it has said so. *)
+let bytes_come_back w =
+  let pdf = D.recorded w (D.person w "owner") in
+  let before = pdf.display.checksum and first = D.rules_job pdf in
+  let worker, ref = taken w pdf in
+  ignore
+    (Record_standin.append pdf "job:started"
+       [
+         ("jobId", str ref.job_id);
+         ("jobType", str "yield");
+         ("yields", str "anchored-text");
+       ]
+      : Yojson.Safe.t);
+  D.tell w (Record_standin.updated pdf other_bytes);
+  asked_for_its_bytes w pdf;
+  let others = D.rules_job pdf in
+  D.tell w (Record_standin.updated pdf before);
+  only w pdf [ first; others ];
+  D.complete worker ref
+    ~result:(`Assoc [ ("anchoredText", str "other-content") ]);
+  let again = asked ~number:2 w pdf in
+  Check.equal "the bytes it is for" (str before)
+    (Check.at again [ "params"; "contentChecksum" ]);
+  only w pdf [ first; others; D.rules_job ~number:2 pdf ]
+
 let states_no_rule w =
   refused_at_door (D.person w "creator") "job:create"
     (`Assoc
@@ -233,47 +259,60 @@ let made_elsewhere w =
 
 (* ── What became of what it asked for ──────────────────────────────── *)
 
-(* A PDF whose log holds [events], each its type, how long ago it was, and
-   what it says beside the job, for the rule's first job; and which everyone
-   is then told of. *)
+(* A PDF whose log holds [events], each its type, how long ago it was and what
+   it says, by the PDF; and which everyone is then told of. *)
 let with_log w events =
   let owner = D.person w "owner" in
   let pdf =
     D.recorded w owner ~told:false ~created:(Record_standin.ago (30 * day))
   in
   List.iter
-    (fun (number, type_, ago, said) ->
+    (fun event ->
+      let type_, ago, said = event pdf in
       ignore
-        (Record_standin.append pdf type_ ~at:(Record_standin.ago ago)
-           ([
-              ("jobId", str (D.rules_job ~number pdf)); ("jobType", str "yield");
-            ]
-           @ said)
+        (Record_standin.append pdf type_ ~at:(Record_standin.ago ago) said
           : Yojson.Safe.t))
     events;
   D.tell w (Record_standin.unarchived pdf);
   pdf
 
-let assigned number ago =
-  ( number,
-    "job:assigned",
+(* An event of the rule's job [number] for the PDF's bytes. *)
+let of_job number type_ ago said pdf =
+  ( type_,
     ago,
+    [ ("jobId", str (D.rules_job ~number pdf)); ("jobType", str "yield") ]
+    @ said )
+
+(* The PDF's bytes are given to it. *)
+let given ago (pdf : Record_standin.resource) =
+  ("yield:updated", ago, [ ("contentChecksum", str pdf.display.checksum) ])
+
+let started number ago =
+  of_job number "job:started" ago [ ("yields", str "anchored-text") ]
+
+(* The job ended with [word] of the text, or with nothing said of it. *)
+let completed ?word number ago =
+  of_job number "job:completed" ago
+    (match word with
+    | Some word -> [ ("result", `Assoc [ ("anchoredText", str word) ]) ]
+    | None -> [])
+
+let assigned number ago =
+  of_job number "job:assigned" ago
     [
       ("yields", str "anchored-text");
       ("resourceId", str "res-elsewhere");
       ("holder", str "did:web:record.example:agents:reader");
       ("requester", str "did:web:record.example:users:someone");
-    ] )
+    ]
 
 let failed ?failure_class number ago =
-  ( number,
-    "job:failed",
-    ago,
-    [ ("error", str "it broke"); ("willRetry", `Bool false) ]
+  of_job number "job:failed" ago
+    ([ ("error", str "it broke"); ("willRetry", `Bool false) ]
     @
     match failure_class with
     | Some said -> [ ("failureClass", str said) ]
-    | None -> [] )
+    | None -> [])
 
 let not_again (what, events) =
   case
@@ -289,13 +328,19 @@ let given_up =
     ( "once the answer to a job for it was withheld",
       [ assigned 1 long_ago; failed 1 long_ago ~failure_class:"withheld" ] );
     ( "once a job for it completed and left none",
-      [ assigned 1 long_ago; (1, "job:completed", long_ago, []) ] );
+      [ assigned 1 long_ago; completed 1 long_ago ] );
+    ( "once a job found the file to be another one, and no event has given it \
+       these bytes since",
+      [
+        given (long_ago + 60);
+        assigned 1 long_ago;
+        started 1 long_ago;
+        completed 1 long_ago ~word:"content-unrecorded";
+      ] );
     ( "once a job for it was cancelled before a worker had it",
       [
-        ( 1,
-          "job:cancelled",
-          long_ago,
-          [ ("requester", str "did:web:record.example:users:someone") ] );
+        of_job 1 "job:cancelled" long_ago
+          [ ("requester", str "did:web:record.example:users:someone") ];
       ] );
     ( "within a day of a failure for a passing reason",
       [ assigned 1 day; failed 1 (day - 60) ~failure_class:"transient" ] );
@@ -322,6 +367,15 @@ let asked_again =
       2 );
     ( "a day after a failure of no class",
       [ assigned 1 (2 * day); failed 1 (day + 60) ],
+      2 );
+    ( "at once where the file was another one when a worker looked, and an \
+       event gave it these bytes after the job had started",
+      [
+        assigned 1 180;
+        started 1 170;
+        given 160;
+        completed 1 150 ~word:"content-unrecorded";
+      ],
       2 );
     ( "at once where a worker had a job the queue no longer has",
       [ assigned 1 60 ],
@@ -506,6 +560,10 @@ let tests implementations =
           "asks for the text of new bytes, naming none it is to replace, and \
            for nothing when bytes that had a text come back"
           new_bytes;
+        case
+          "asks again for the text of bytes that come back once the job for it \
+           has found other bytes in their place"
+          bytes_come_back;
         case
           "is the one that says a rule asked: the gateway refuses a job:create \
            that states one"

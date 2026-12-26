@@ -839,13 +839,21 @@ The first of these that holds of a resource says what the dispatcher does:
    | That job | Then |
    |---|---|
    | nothing is known of it | it is asked for |
-   | completed, and left no text; was cancelled; or failed as `deterministic` or `withheld` | the text is not asked for again, for these bytes |
+   | completed as `other-content` or `content-unrecorded`, and an event of the log has given the display these bytes since the job last started | the next number, at once. The file was another one when the worker looked, so nobody has read these bytes. This is no failure, and is not counted as one |
+   | completed otherwise, and left no text; was cancelled; or failed as `deterministic` or `withheld` | the text is not asked for again, for these bytes |
    | failed as `transient`, or with no class | the next number, once `askAgainMs` has passed since it ended. After `failuresCount` such failures the text is not asked for again, for these bytes |
    | a worker had it, the log has no last end of it, and the queue does not have it | the next number, at once. The queue was lost while the worker had the job. The Archivist takes a job's text from the worker its log first names and no other, so the job cannot be given to a second under the same id. This is no failure, and is not counted as one |
 
 A job that was still waiting when the queue was lost is one nothing is known of, and is asked for again
 under the same id. New bytes are a new thing: a job for the bytes before them is not waited for, and what
 became of one says nothing. Bytes that the display had before, and has again, have the text they had.
+
+**An event gives the display its bytes** when it is a `yield:updated` whose `contentChecksum` is theirs, or adds
+a display whose `checksum` is. It is held against the job's last `job:started`, and not against its end, since
+the bytes can come back between the worker's look and the job's end. The log alone tells of both. Each new ask needs such an event after the
+start of the job before it. So a file that somebody changed by hand, which no event tells of, is not asked for
+again.
+
 Whoever wants a text that the rule has given up on asks for it, as for any job.
 
 [`definitions/tables/dispatcher/look_cases.ml`](../definitions/tables/dispatcher/look_cases.ml) has each of
