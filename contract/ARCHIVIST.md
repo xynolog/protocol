@@ -362,8 +362,9 @@ a place by its URI's path alone.
 
 **A resource keeps the places of its files.** From when the record says that a resource holds a file,
 the [storage-uri index](#the-views) has an entry for its place, and no other resource is given that
-place, by whatever name: not when the resource is archived, and not when the file is gone. An entry that
-could not be written is the exception ([Known defects](#known-defects)). Only a `yield:moved` or a
+place, by whatever name: not when the resource is archived, and not when the file is gone. There are two
+exceptions: an entry that could not be written ([Known defects](#known-defects)), and the places of a
+resource whose stream and view could both not be read at the last start. Only a `yield:moved` or a
 `yield:representation-removed` gives a place up, and no command records either yet. Files are taken into
 the record at one place one at a time, however they come: when two are sent to it at once, or one for
 two resources, only one is recorded, and the other is refused. The same message, or the same text given to
@@ -1130,9 +1131,11 @@ The Archivist boots in this order, and a failure at any step ends the process wi
    projections, each begun empty; then, with the storage-uri index begun empty, for every resource's
    stream, build the view from its events and write it, and give the index an entry for the path of
    each of the view's representations. A stream that fails is logged and skipped, and the rest are
-   rebuilt. A directory of the log that is not a stream is noted and passed over: step 3 has seen that
-   it holds no event file. Then **reap:** delete every view whose resource has no stream. When the view
-   files cannot be listed, none is deleted, which is logged, and the Archivist starts.
+   rebuilt. The view its resource has is kept, and the index has an entry for the path of each of that
+   view's representations, unless another resource, whose stream was read, has the place. A directory of
+   the log that is not a stream is noted and passed over: step 3 has seen that it holds no event file.
+   Then **reap:** delete every view whose resource has no stream. When the view files cannot be listed,
+   none is deleted, which is logged, and the Archivist starts.
 8. **Seed the vocabulary:** for each default entity type the vocabulary's stream has not recorded,
    in the order [`definitions/tables/archivist/default_entity_types.ml`](../definitions/tables/archivist/default_entity_types.ml)
    lists them, add it, as the knowledge base itself (`did:web:<domain>`).
@@ -1200,7 +1203,9 @@ implementation need not reproduce any of it.
 **Views and projections**
 
 - The log may have two resources at one storage URI, as when the index had no entry for the first one's
-  file (above). The one the index names after a rebuild is the one whose stream is read last.
+  file (above). The one the index names after a rebuild is the one whose stream is read last. When that
+  one leaves the place, the index has no entry for it until the next rebuild, though the other still
+  has it.
 
 **The working tree and staging**
 
