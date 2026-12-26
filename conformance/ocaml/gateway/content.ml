@@ -202,6 +202,7 @@ let addition_whole { world = w; _ } =
   Check.that "the Archivist was sent every byte" (sent.added_file = every_byte);
   Check.that "the addition is the adder's"
     (sent.added_by = World.person_did w "adder");
+  Check.that "a person's addition carries no roles" (sent.added_as = None);
   Check.that "the Archivist was sent the key as it came" (sent.added_under = key);
   Check.that "the gateway called the Archivist as itself"
     (azp
@@ -300,6 +301,54 @@ let anchored_text_added { world = w; _ } =
         "representation-text-replaced",
         [ ("checksum", checksum (Page_anchored_text.saying "a fox")) ] );
     ]
+
+(* A worker's text goes to the Archivist with the job it cites and the roles its
+   account holds, by which it is judged there. *)
+let anchored_text_of_a_worker { world = w; _ } =
+  let id = "res-" ^ Fresh.uuid () in
+  store w id "application/pdf";
+  let roles = Protocol.worker_roles () in
+  let token, did = World.agent w ~roles "reads-files" in
+  let reply =
+    World.add w token id
+      (form
+         ~file:(Page_anchored_text.saying "a fox", Page_anchored_text.media_type)
+         (("jobId", "job-2") :: Page_anchored_text.stated (checksum every_byte)))
+  in
+  status "a worker's anchored text" 202 reply;
+  conforms "POST" added reply;
+  let sent =
+    Dynarray.get w.archivist.additions
+      (Dynarray.length w.archivist.additions - 1)
+  in
+  Check.that "the addition is the worker's" (sent.added_by = did);
+  Check.equal "the roles the Archivist is told of"
+    (`String (String.concat "," roles))
+    (match sent.added_as with Some roles -> `String roles | None -> `Null);
+  Check.that "the job it cites goes with it"
+    (List.assoc_opt "jobId" sent.added_fields = Some "job-2");
+  let refusal = Protocol.archivist_error "representation-text-uncited" in
+  let words =
+    Yojson.Safe.Util.to_string
+      (Check.at
+         (Protocol.archivist_error_body "representation-text-uncited" [])
+         [ "error" ])
+  in
+  with_mode
+    ~set:(fun () ->
+      w.archivist.mode.refuse_additions <- Some (refusal.status, words))
+    ~reset:(fun () -> w.archivist.mode.refuse_additions <- None)
+    (fun () ->
+      let reply =
+        World.add w token id
+          (form
+             ~file:
+               (Page_anchored_text.saying "a fox", Page_anchored_text.media_type)
+             (Page_anchored_text.stated (checksum every_byte)))
+      in
+      status "one the Archivist finds cites no job" 403 reply;
+      conforms "POST" added reply;
+      Check.equal "the error" (`String words) (`String (error_of reply)))
 
 let media_token (w : World.t) token id checksum =
   text_member "token"
@@ -951,6 +1000,10 @@ let tests implementations =
         "an anchored text goes to the Archivist as any representation does, \
          and one it does not take is refused in its words"
         anchored_text_added;
+      case
+        "a worker's anchored text carries its roles and the job it cites to \
+         the Archivist, whose refusal of one is a 403 in its words"
+        anchored_text_of_a_worker;
       case
         "an upload carries its uploader's roles to the record, be it one, as a \
          worker's, or two, and a token carrying no name publishes no profile"

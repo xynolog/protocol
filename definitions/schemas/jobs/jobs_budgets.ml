@@ -4,8 +4,8 @@ let v =
   Author.table_schema "jobs" "budgets"
     (Author.schema
        ~description:
-         "definitions/tables/jobs/budgets.ml: the retry budget of each job \
-          type."
+         "definitions/tables/jobs/budgets.ml: the retry budget of each kind of \
+          job."
        ~type_:[ Object ]
        ~properties:
          [
@@ -14,7 +14,7 @@ let v =
                ~ref_:(Author.ref_at Case_table.v "/properties/$comment")
                () );
            ( "budgets",
-             Author.schema ~description:"One row for each job type."
+             Author.schema ~description:"One row for each kind of job."
                ~type_:[ Array ]
                ~items:
                  (Author.schema ~type_:[ Object ]
@@ -22,11 +22,12 @@ let v =
                       [
                         ( "jobType",
                           Author.schema ~ref_:(Author.ref Job_type.v) () );
+                        Yielded.beside_job_type;
                         ( "maxRetries",
                           Author.schema
                             ~description:
                               "How many times a failed attempt of a job of \
-                               this type may be retried: its record's \
+                               this kind may be retried: its record's \
                                `metadata.maxRetries`."
                             ~type_:[ Integer ] ~minimum:0.
                             ~maximum:9007199254740991. () );

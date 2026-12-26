@@ -47,6 +47,14 @@ let v =
                ~type_:[ String ]
                ~pattern:("^" ^ Representation.checksum ^ "$")
                () );
+           ( "jobId",
+             Author.schema ~ref_:(Author.ref Job_id.v)
+               ~description:
+                 "The job this text is added for: one that yields it, or the \
+                  one that made the resource. The knowledge base records it, \
+                  holds the upload to that job, and refuses a worker-role \
+                  upload that cites none. Absent for a person's own."
+               () );
            as_any_file "language";
            as_any_file "instrument";
          ]

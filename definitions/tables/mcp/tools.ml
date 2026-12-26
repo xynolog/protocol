@@ -1077,6 +1077,7 @@ let v =
              application's own state." );
           ("yield.representation", "Not yet asked for.");
           ("yield.anchoredText", "Not yet asked for.");
+          ("yield.delegateAnchoredText", "Not yet asked for.");
           ( "yield.message",
             "The application a conversation is held in records it, not the \
              model it asks." );

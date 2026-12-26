@@ -147,7 +147,7 @@ let recorded_on_each (w : A.t) =
         in_the_vocabulary,
         [ "frame:tag-schema-added" ] );
     ]
-  (* What a worker says of its job, which nothing answers. *)
+  (* What a worker says of its mark job, which nothing answers. *)
   and reports =
     [
       ("job:start", [], "job:started");

@@ -418,6 +418,26 @@ let mistaken =
       names = None;
     };
     {
+      why = "a text asked for in place of what is no checksum";
+      channel = "job:create";
+      payload =
+        (fun params ->
+          `Assoc
+            [
+              ("jobType", `String "yield");
+              ("resourceId", `String "res-1");
+              ("params", params);
+            ]);
+      at = "/params";
+      part =
+        Dispatcher_world.text_of_a_pdf
+          ~extra:[ ("replaces", `String "the last one") ]
+          ();
+      shape = "AnchoredTextJobParams";
+      fault = "/replaces";
+      names = None;
+    };
+    {
       why = "a comment on a quotation that is a number";
       channel = "mark:create-request";
       payload = (fun selector -> commented ~selector words);
@@ -499,6 +519,22 @@ let shapeless =
       ],
       "/params/motivation",
       "motivation" );
+    ( "a yield job asked for with what no job yields",
+      "job:create",
+      [
+        ("jobType", `String "yield");
+        ("params", fields [ ("yields", "thumbnail") ]);
+      ],
+      "/params/yields",
+      "yields" );
+    ( "a text asked for of no resource",
+      "job:create",
+      [
+        ("jobType", `String "yield");
+        ("params", Dispatcher_world.text_of_a_pdf ());
+      ],
+      "root",
+      "resourceId" );
     ( "a completion that is counts and a decline at once",
       completion,
       completed "mark"
@@ -924,11 +960,7 @@ let job_request (w : World.t) =
   status "the claim" 202
     (World.emit w token
        (body "job:claim"
-          ~payload:
-            (`Assoc
-               [
-                 ("accepts", `List [ `Assoc [ ("jobType", `String "yield") ] ]);
-               ])
+          ~payload:(`Assoc [ ("accepts", `List [ Dispatcher_world.yields ]) ])
           ~correlation_id ~client_id));
   (* The only answer is the gateway saying nobody is there to give one. *)
   let frame =

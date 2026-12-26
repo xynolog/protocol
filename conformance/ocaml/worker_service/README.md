@@ -65,7 +65,8 @@ second beside it, another case of that table. Each knowledge base has:
 - a real gateway, on the in-process plane, with the harness's stand-in
   Archivist ([harness/archivist_standin.ml](../harness/archivist_standin.ml))
   behind it for a resource's bytes, those of a PDF's anchored text among
-  them, and for uploads;
+  them, and for what the service uploads: resources, and the texts it adds to
+  them;
 - a recording proxy in front of the gateway
   ([harness/client_proxy.ml](../harness/client_proxy.ml)), which that
   knowledge base's `gatewayUrl` names in the service's document: everything
@@ -81,8 +82,7 @@ second beside it, another case of that table. Each knowledge base has:
   with that knowledge base's domain, or as a case scripts it (another domain,
   `browse:kb-failed`, or no answer until the case lets it give one), and
   `browse:resource-requested`, `mark:commit` (an annotation is recorded once,
-  by its id) and `browse:annotation-requested`. It says
-  `yield:representation-added` of a resource a case adds an anchored text to.
+  by its id) and `browse:annotation-requested`.
 
 Beside them, shared by every knowledge base's engines:
 
@@ -188,7 +188,7 @@ What the files share is [`support.ml`](support.ml).
 
 | Case | File | Rules of WORKER-SERVICE.md |
 |---|---|---|
-| `boot` | [`boot.ml`](boot.ml) | B1 to B7, R5 |
+| `boot` | [`boot.ml`](boot.ml) | B1 to B9, R5 |
 | `started` | [`started.ml`](started.ml) | G1 to G6, H1 |
 | `knowledge_bases` | [`knowledge_bases.ml`](knowledge_bases.ml) | G1, G4 to G6, H1, R1 to R4 |
 | `limits` | [`limits.ml`](limits.ml) | M1 to M3, M5 |
@@ -207,8 +207,9 @@ What the files share is [`support.ml`](support.ml).
 | `halved` | [`halved.ml`](halved.ml) | F6 |
 | `resume` | [`resume.ml`](resume.ml) | D13 to D15, D18, U1 to U3 |
 | `cancel` | [`cancel.ml`](cancel.ml) | Q1 to Q5 |
+| `text` | [`text.ml`](text.ml) | W1 to W4, W8 to W12, Q6 |
 | `yield` | [`yield.ml`](yield.ml) | G6, J3, Y1 to Y8, F4, F16 |
-| `yield_pdf` | [`yield_pdf.ml`](yield_pdf.ml) | Y8, Y10 to Y13, Y15 to Y20, Q3 |
+| `yield_pdf` | [`yield_pdf.ml`](yield_pdf.ml) | Y8, Y10 to Y13, Y15 to Y20, W8, W9, Q3 |
 | `exported` | [`exported.ml`](exported.ml) | T1 to T4 |
 | `environment` | [`environment.ml`](environment.ml) | E1 to E11 |
 | `output` | [`output.ml`](output.ml) | O1 |
@@ -229,7 +230,10 @@ hide.
 | The `temperature` that an engine of Google, OpenAI or Together says its job was done at (G6) | Those engines are not played, and the driver's cases hold what is asked of a provider, not what the service says of a job |
 | A stream that is ended as a whole one is, with its message not at its end | Not written: `on_anthropic.ml` holds one whose connection ends partway |
 | A wait of two minutes that is waited, and a wait stated as a date (F11) | A case cannot wait two minutes. `on_anthropic.ml` holds a wait of two seconds as waited, and one of two minutes and a second as not waited, by `retry-after` and by `retry-after-ms`. The edge and the date are `askings` of [`definitions/tables/inference/driver_cases.ml`](../../../definitions/tables/inference/driver_cases.ml), which each driver's own tests run, on a clock they move |
-| Whether the anchored text somebody makes of a made PDF is the one `yield_pdf.ml` gives it (Y15, Y16) | The case states the text and its places: the words and the rectangles once read out of that PDF, as the `typst` 0.15.1 of the service's image laid it out. A service with another `typst` may lay it out otherwise, and then the case is measured again |
+| Where on the page a citation is that is placed by the text the service read itself (Y15, Y16) | Readers differ in where a word's edges fall, so that case holds the page and the words. The rectangles are held by the text a case adds first: the words and the places once read out of that PDF, as the `typst` 0.15.1 of the service's image laid it out. A service with another `typst` may lay it out otherwise, and then the case is measured again |
+| A display that is too large (W3) | Not written: the gateway would have to serve over 209715200 bytes. Every implementation's own tests run [`definitions/tables/worker/extraction_cases.ml`](../../../definitions/tables/worker/extraction_cases.ml), which has one |
+| That a file is read in a program apart, which is told nothing and reaches nothing (W5), that one that ends or takes too long is started once more (W6), and that one image is read at a time (W7) | Nothing outside a service sees the programs it starts, and no file ends a reader that is correct. `boot.ml` holds that the OCR engine is looked for on the `PATH` |
+| A cancellation that comes between two pages (Q6), and a last report that is said again while a page is read (W11) | A case cannot hold a page while it is read. `text.ml` holds a cancellation that comes before the first |
 | That the annotations a generation's citations name are asked for together (Y7) | Not written: the suite answers each as it is asked, so asking in turn looks the same |
 | A cited annotation the knowledge base does not answer for within `busRequestTimeoutMs` (Y7) | It is thirty seconds, which a case cannot shorten. `yield.ml` holds one that is not there |
 | That a PDF's citation of an annotation names its passage, and when that annotation is read (Y7) | Not written: no source `yield_pdf.ml` scripts cites one |

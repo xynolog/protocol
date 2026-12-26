@@ -33,6 +33,11 @@ let words =
     "PutAnchoredTextRequest";
     "put-anchored-text";
     "content-add-anchored-text";
+    (* A job that yields one, what came of it, and how a client asks for it. *)
+    "AnchoredTextJobParams";
+    "AnchoredTextJobDone";
+    "yield.delegateAnchoredText";
+    "delegateAnchoredText";
     (* Which one a point of the index was made from. *)
     "anchoredTextChecksum";
   ]

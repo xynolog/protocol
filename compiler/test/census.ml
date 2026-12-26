@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 416
+let classified_on_the_model = 425
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3188,6 +3188,62 @@ let () =
     "/properties/params: job:queued carries \
      https://xynolog.org/protocol/GenerationJobParams.json of a mark job, and \
      it is created with https://xynolog.org/protocol/MarkJobParams.json";
+  refuses ~why:"has a yield job yield what no parameters are stated for"
+    "components/schemas/YieldJobParams.json"
+    (schema "components/schemas/YieldJobParams.json" (fun s ->
+         {
+           s with
+           discriminator =
+             some "discriminator"
+               (fun (d : Schema.discriminator) ->
+                 {
+                   d with
+                   mapping =
+                     some "mapping"
+                       (List.remove_assoc "anchored-text")
+                       d.mapping;
+                 })
+               s.discriminator;
+         }))
+    "/discriminator/mapping: YieldJobParams is told apart by [resource], \
+     Yielded is [resource,anchored-text]";
+  refuses ~why:"has job:queued leave out what a text job is asked for"
+    "components/schemas/YieldJobRequest.json"
+    (schema "components/schemas/YieldJobRequest.json" (fun s ->
+         {
+           s with
+           discriminator =
+             some "discriminator"
+               (fun (d : Schema.discriminator) ->
+                 {
+                   d with
+                   mapping =
+                     some "mapping"
+                       (List.remove_assoc "anchored-text")
+                       d.mapping;
+                 })
+               s.discriminator;
+         }))
+    "/discriminator/mapping: YieldJobRequest is told apart by [resource], \
+     Yielded is [resource,anchored-text]";
+  refuses ~why:"opens a text job's parameters"
+    "components/schemas/AnchoredTextJobParams.json"
+    (schema "components/schemas/AnchoredTextJobParams.json" (fun s ->
+         { s with additional_properties = None }))
+    "/: a text job's parameters are open: a parameter it does not take would \
+     be accepted";
+  refuses ~why:"has a text job of a file nobody derives a text from"
+    "components/schemas/DerivedTextMediaType.json"
+    (schema "components/schemas/DerivedTextMediaType.json" (fun s ->
+         {
+           s with
+           enum =
+             some "enum"
+               (fun types -> types @ [ Schema.String_literal "text/markdown" ])
+               s.enum;
+         }))
+    "/enum: the types are [application/pdf,text/markdown], and the types whose \
+     text media-types/registry.json calls derived are [application/pdf]";
   refuses ~why:"states a yield job's parameters in three parts"
     "components/schemas/GenerationJobParams.json"
     (schema "components/schemas/GenerationJobParams.json" (fun s ->
@@ -3233,6 +3289,18 @@ let () =
     (schema "components/schemas/MarkJobFilter.json"
        (property "params" (fun p -> { p with required = Some [] })))
     "/properties/params: a mark filter does not always state its motivation";
+  refuses ~why:"lets a yield filter leave out what is yielded"
+    "components/schemas/YieldJobFilter.json"
+    (schema "components/schemas/YieldJobFilter.json"
+       (property "params" (fun p -> { p with required = Some [] })))
+    "/properties/params: a yield filter does not always state what is yielded";
+  refuses ~why:"has a yield filter name a parameter no yield job has"
+    "components/schemas/YieldJobFilter.json"
+    (schema "components/schemas/YieldJobFilter.json"
+       (property "params"
+          (properties (fun m -> m @ [ ("nowhere", string_schema) ]))))
+    "/properties/params/properties/nowhere: a yield filter names \
+     params.nowhere, which a yield job does not have";
   refuses ~why:"gives JobResult a discriminant"
     "components/schemas/JobResult.json"
     (schema "components/schemas/JobResult.json" (fun s ->
@@ -3304,9 +3372,9 @@ let () =
                s.one_of;
          }))
     "/oneOf: the verbs report \
-     [https://xynolog.org/protocol/JobDeclined.json,https://xynolog.org/protocol/MarkJobDone.json,https://xynolog.org/protocol/YieldJobDone.json], \
+     [https://xynolog.org/protocol/AnchoredTextJobDone.json,https://xynolog.org/protocol/JobDeclined.json,https://xynolog.org/protocol/MarkJobDone.json,https://xynolog.org/protocol/YieldJobDone.json], \
      JobResult is \
-     [https://xynolog.org/protocol/MarkJobDone.json,https://xynolog.org/protocol/YieldJobDone.json,https://xynolog.org/protocol/JobDeclined.json,https://xynolog.org/protocol/JobPending.json]";
+     [https://xynolog.org/protocol/MarkJobDone.json,https://xynolog.org/protocol/YieldJobDone.json,https://xynolog.org/protocol/AnchoredTextJobDone.json,https://xynolog.org/protocol/JobDeclined.json,https://xynolog.org/protocol/JobPending.json]";
   refuses ~why:"names a storage record that is no schema" "jobs/storage.json"
     (tables (fun (t : Tables.t) ->
          {
@@ -3331,7 +3399,25 @@ let () =
                  | [] -> failwith "no budgets");
              };
          }))
-    "/budgets: the budgets are of [mark], and JobType is [mark,yield]";
+    "/budgets: the budgets are of [mark], and a job is one of \
+     [mark,yield/anchored-text,yield/resource]";
+  refuses ~why:"leaves what a yield job yields without a retry budget"
+    "jobs/budgets.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           jobs_budgets =
+             {
+               t.jobs_budgets with
+               budgets =
+                 List.filter
+                   (fun (row : Tables.Jobs_budgets.budgets_item) ->
+                     row.yields <> Some Anchored_text)
+                   t.jobs_budgets.budgets;
+             };
+         }))
+    "/budgets: the budgets are of [mark,yield/resource], and a job is one of \
+     [mark,yield/anchored-text,yield/resource]";
   refuses ~why:"has the dispatcher refuse an operation it does not answer"
     "dispatcher/messages.json"
     (tables (fun (t : Tables.t) ->
@@ -4217,6 +4303,16 @@ let () =
            required = some "required" (List.filter (( <> ) "port")) s.required;
          }))
     "/properties/port: WorkerConfig leaves port optional";
+  refuses ~why:"has one kind of engine leave a field optional"
+    "worker/WorkerModelEngineConfig.json"
+    (schema "worker/WorkerModelEngineConfig.json" (fun s ->
+         {
+           s with
+           required =
+             some "required" (List.filter (( <> ) "baseUrl")) s.required;
+         }))
+    "/properties/baseUrl: WorkerConfig leaves \
+     knowledgeBases[].engines[].baseUrl optional";
   refuses ~why:"keeps a schema of what the Archivist keeps elsewhere"
     "archivist/ProfilesProjection.json"
     (fun (spec : Spec.t) ->
@@ -4252,6 +4348,13 @@ let () =
        (property "jobs" (properties (List.remove_assoc "yield"))))
     "/properties/jobs: the engines' job types are [mark], JobType is \
      [mark,yield]";
+  refuses ~why:"gives the Archivist no engine for a resource"
+    "components/schemas/ArchivistEngines.json"
+    (schema "components/schemas/ArchivistEngines.json"
+       (property "jobs"
+          (property "yield" (properties (List.remove_assoc "resource")))))
+    "/properties/jobs/properties/yield: the engines' yields are [], and a \
+     model makes [resource]";
   refuses ~why:"gives the Archivist no tagging engine"
     "components/schemas/ArchivistEngines.json"
     (schema "components/schemas/ArchivistEngines.json"

@@ -114,7 +114,8 @@ let shortest x =
    before it sends the next, and has no reply to wait on, waits. *)
 let settle ?(seconds = 0.5) () = Run.sleep seconds
 
-(* A claim's filter for mark jobs of one motivation, and for yield jobs. *)
+(* A claim's filter for mark jobs of one motivation, and for yield jobs that
+   yield a resource. *)
 let marks motivation =
   `Assoc
     [
@@ -122,7 +123,12 @@ let marks motivation =
       ("params", `Assoc [ ("motivation", `String motivation) ]);
     ]
 
-let yields = `Assoc [ ("jobType", `String "yield") ]
+let yields =
+  `Assoc
+    [
+      ("jobType", `String "yield");
+      ("params", `Assoc [ ("yields", `String "resource") ]);
+    ]
 
 (* The motivations a mark job has: those the spec tells MarkJobParams apart
    by. *)
@@ -134,8 +140,32 @@ let motivations () =
   | Some (`Assoc mapping) -> List.map fst mapping
   | _ -> failwith "MarkJobParams states no discriminator mapping"
 
+(* A claim's filter for yield jobs that yield the anchored text of a file of
+   [media_type]. *)
+let texts media_type =
+  `Assoc
+    [
+      ("jobType", `String "yield");
+      ( "params",
+        `Assoc
+          [
+            ("yields", `String "anchored-text");
+            ("mediaType", `String media_type);
+          ] );
+    ]
+
+(* The media types whose text is an anchored text a job yields. *)
+let text_types () =
+  match Protocol.json_of "components/schemas/DerivedTextMediaType.json" with
+  | Some schema ->
+      List.map Yojson.Safe.Util.to_string (Check.list schema [ "enum" ])
+  | None -> failwith "the protocol has no DerivedTextMediaType"
+
+(* Filters that between them take every job an engine with a model does. *)
+let every_job_of_a_model () = List.map marks (motivations ()) @ [ yields ]
+
 (* Filters that between them take every job. *)
-let every_job () = List.map marks (motivations ()) @ [ yields ]
+let every_job () = every_job_of_a_model () @ List.map texts (text_types ())
 
 let text json path =
   match Check.at json path with
@@ -145,12 +175,16 @@ let text json path =
         (Printf.sprintf "%s at %s is not text" (Check.shown other)
            (String.concat "." path))
 
-(* The filter that takes jobs like [job]: its type, and for a mark job its
-   motivation. *)
+(* The filter that takes jobs like [job]: its type, and what tells jobs of that
+   type apart. *)
 let filter_of job =
+  let param name = text job [ "params"; name ] in
   match text job [ "metadata"; "type" ] with
-  | "mark" -> marks (text job [ "params"; "motivation" ])
-  | _ -> yields
+  | "mark" -> marks (param "motivation")
+  | _ -> (
+      match param "yields" with
+      | "anchored-text" -> texts (param "mediaType")
+      | _ -> yields)
 
 (* A reply to a correlated request. *)
 type answer = { ok : bool; channel : string; payload : Yojson.Safe.t }
@@ -437,6 +471,7 @@ let context_of focus =
 let generation ?(extra = []) resource_id =
   let given =
     [
+      ("yields", `String "resource");
       ("title", `String "A generated resource");
       ( "storageUri",
         `String (Printf.sprintf "file://generated/%s.md" (Fresh.uuid ())) );
@@ -451,9 +486,22 @@ let generation ?(extra = []) resource_id =
   in
   `Assoc (List.filter (fun (k, _) -> not (List.mem_assoc k extra)) given @ extra)
 
+(* The params of a yield job that yields the anchored text of a PDF whose bytes
+   have [checksum], with [extra] over them. *)
+let text_of_a_pdf ?(checksum = String.make 64 'c') ?(extra = []) () =
+  let given =
+    [
+      ("yields", `String "anchored-text");
+      ("mediaType", `String "application/pdf");
+      ("contentChecksum", `String checksum);
+    ]
+  in
+  `Assoc (List.filter (fun (k, _) -> not (List.mem_assoc k extra)) given @ extra)
+
 (* A job a case has running: a mark job of [params], which name its
-   motivation, or a yield job. *)
-type job = Mark of (string * Yojson.Safe.t) list | Yield
+   motivation, a yield job that yields a resource, or one that yields a PDF's
+   anchored text. *)
+type job = Mark of (string * Yojson.Safe.t) list | Yield | Text
 
 let highlighting = Mark [ ("motivation", `String "highlighting") ]
 
@@ -611,13 +659,14 @@ let reads t channel =
   Option.value ~default:0 (Hashtbl.find_opt t.browser_reads channel)
 
 (* A job created by a person and claimed by a worker: the worker holds it,
-   running. A mark job is created on a fresh resource; a yield job on a
-   context focusing one. *)
+   running. A mark job and one that yields a text are created on a fresh
+   resource; a yield job that yields a resource on a context focusing one. *)
 let running ?(job = highlighting) t =
   let creator = person t "creator" in
   let filter, worker_name =
     match job with
     | Yield -> (yields, "worker-yield")
+    | Text -> (texts "application/pdf", "worker-text")
     | Mark params ->
         let motivation =
           match List.assoc_opt "motivation" params with
@@ -630,6 +679,8 @@ let running ?(job = highlighting) t =
   let job_id =
     match job with
     | Yield -> created creator "yield" (generation (resource_id ()))
+    | Text ->
+        created ~resource_id:(resource_id ()) creator "yield" (text_of_a_pdf ())
     | Mark params ->
         created ~resource_id:(resource_id ()) creator "mark" (`Assoc params)
   in

@@ -52,7 +52,7 @@ let rec made path =
 (* A root that holds a copy of ROOT's directory of the fixtures alone. *)
 let copied () =
   let copied = Filename.temp_dir "checkout" "" in
-  let fixtures = spec.tables.smelter_extraction_cases.fixtures in
+  let fixtures = spec.tables.worker_extraction_cases.fixtures in
   made (Filename.dirname (Filename.concat copied fixtures));
   copy (Filename.concat root fixtures) (Filename.concat copied fixtures);
   copied
@@ -80,36 +80,36 @@ let () =
       fail "A copy of ROOT's fixtures was refused with [%s]"
         (String.concat "; " (List.map Decode.error_to_string errors)));
   laid_out ~why:"holds a fixture the extraction table does not name"
-    (written "definitions/tables/smelter/fixtures/stray.pdf" "")
-    "definitions/tables/smelter/fixtures/stray.pdf: /: a file the model does \
+    (written "definitions/tables/worker/fixtures/stray.pdf" "")
+    "definitions/tables/worker/fixtures/stray.pdf: /: a file the model does \
      not know";
   laid_out ~why:"lacks a fixture held beside the table"
     (fun copied ->
       Sys.remove
         (Filename.concat copied
-           "definitions/tables/smelter/fixtures/encrypted.pdf"))
-    "smelter/extraction-cases.json: /heldBeside/encrypted: names the fixture \
-     definitions/tables/smelter/fixtures/encrypted.pdf, which Protocol does \
-     not have";
+           "definitions/tables/worker/fixtures/encrypted.pdf"))
+    "worker/extraction-cases.json: /heldBeside/encrypted: names the fixture \
+     definitions/tables/worker/fixtures/encrypted.pdf, which Protocol does not \
+     have";
   laid_out ~why:"holds a fixture not named in kebab case"
-    (written "definitions/tables/smelter/fixtures/Stray.pdf" "")
-    "definitions/tables/smelter/fixtures/Stray.pdf: /: is named Stray, and a \
+    (written "definitions/tables/worker/fixtures/Stray.pdf" "")
+    "definitions/tables/worker/fixtures/Stray.pdf: /: is named Stray, and a \
      fixture is named in kebab case";
   laid_out ~why:"holds a directory among the fixtures"
     (fun copied ->
-      made (Filename.concat copied "definitions/tables/smelter/fixtures/held");
-      written "definitions/tables/smelter/fixtures/held/form.pdf" "" copied)
-    "definitions/tables/smelter/fixtures/held: /: is a directory, and the \
+      made (Filename.concat copied "definitions/tables/worker/fixtures/held");
+      written "definitions/tables/worker/fixtures/held/form.pdf" "" copied)
+    "definitions/tables/worker/fixtures/held: /: is a directory, and the \
      directory of the fixtures holds files alone"
 
 (* The model, with the extraction table changed by [change]: the directory of
    the fixtures is refused with [expected] alone. *)
 let tabled ~why change expected =
-  let extraction = spec.tables.smelter_extraction_cases in
+  let extraction = spec.tables.worker_extraction_cases in
   let changed =
     {
       spec with
-      tables = { spec.tables with smelter_extraction_cases = change extraction };
+      tables = { spec.tables with worker_extraction_cases = change extraction };
     }
   in
   match
@@ -128,15 +128,15 @@ let () =
         extraction with
         held_beside = { extraction.held_beside with encrypted = "form.pdf" };
       })
-    "smelter/extraction-cases.json: /heldBeside/encrypted: names the fixture \
+    "worker/extraction-cases.json: /heldBeside/encrypted: names the fixture \
      form.pdf, which a case names, and no case names a fixture held beside the \
      table";
   tabled ~why:"names the fixtures' directory in specs/src"
     (fun extraction ->
-      { extraction with fixtures = "specs/src/smelter/fixtures" })
-    "smelter/extraction-cases.json: /fixtures: names \
-     specs/src/smelter/fixtures, and the fixtures are kept beside the table's \
-     module, in definitions/tables/smelter/fixtures"
+      { extraction with fixtures = "specs/src/worker/fixtures" })
+    "worker/extraction-cases.json: /fixtures: names specs/src/worker/fixtures, \
+     and the fixtures are kept beside the table's module, in \
+     definitions/tables/worker/fixtures"
 
 (* A root that holds [files] alone, each a path from it and its text. *)
 let rooted files =
@@ -224,7 +224,7 @@ let () =
       ( "contract/X.md",
         "[codes](../definitions/tables/errors/codes.ml)\n\
          [specs](../specs/README.md) \
-         [fixture](../definitions/tables/smelter/fixtures/a.pdf)\n\
+         [fixture](../definitions/tables/worker/fixtures/a.pdf)\n\
          [printed](../specs/) \
          [web](https://example.org/specs/src/errors/codes.json)\n\
          [anchor](#x) [itself](X.md#y)\n\
@@ -232,7 +232,7 @@ let () =
          [codes](../specs/src/errors/codes.json)\n\
          ```\n" );
       ("definitions/tables/errors/codes.ml", "");
-      ("definitions/tables/smelter/fixtures/a.pdf", "");
+      ("definitions/tables/worker/fixtures/a.pdf", "");
       ("specs/README.md", "");
       ("specs/src/errors/codes.json", "{}\n");
     ]

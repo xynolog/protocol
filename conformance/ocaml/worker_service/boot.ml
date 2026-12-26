@@ -113,7 +113,7 @@ let dialling_nothing w refuse =
 
 let launch = W.launch
 
-let refused ?settings ?env ?verbatim ?args w =
+let refused ?settings ?env ?verbatim ?args ?path w =
   let l = launch w in
   let refusal =
     W.refused
@@ -123,6 +123,7 @@ let refused ?settings ?env ?verbatim ?args w =
         env = Option.value env ~default:l.env;
         verbatim;
         args;
+        path;
       }
   in
   exits_refused refusal;
@@ -242,6 +243,17 @@ let wrong =
         (Edit.set_at [ "engine" ]
            (`Assoc [ ("provider", str "mistral"); ("model", str "m") ])),
       "knowledgeBases.engines.engine.provider" );
+    ( "an engine that reads files at a provider's address",
+      in_first_engine (fun _ ->
+          Edit.set_at [ "baseUrl" ] (str "http://provider")
+            (W.reader [ "application/pdf" ])),
+      "knowledgeBases.engines.baseUrl" );
+    ( "an engine that reads files of a type whose text is its own bytes",
+      in_first_engine (fun _ -> W.reader [ "text/markdown" ]),
+      "knowledgeBases.engines.reads" );
+    ( "an engine that reads files of no type",
+      in_first_engine (fun _ -> W.reader []),
+      "knowledgeBases.engines.reads" );
     ("a port that is not one", Edit.set_at [ "port" ] (`Int 70_000), "port");
     ( "a member the schema does not have",
       Edit.set_at [ "dispatcherUrl" ] (str "http://dispatcher"),
@@ -330,6 +342,42 @@ let key_value_for_name w =
         [ ("knowledgeBase", "0"); ("engine", "0") ]
         refusal;
       not_said "the key" refusal value)
+
+let text_by_a_model w =
+  dialling_nothing w (fun () ->
+      says_once "text-by-a-model"
+        [ ("knowledgeBase", "0"); ("engine", "0"); ("filter", "1") ]
+        (refused w
+           ~settings:
+             (in_first_engine
+                (Edit.set_at [ "jobs" ]
+                   (`List
+                      [
+                        Dispatcher_world.yields;
+                        Dispatcher_world.texts "application/pdf";
+                      ]))
+                (settings_of w))))
+
+(* A PATH on which no program is found. *)
+let no_ocr_engine w =
+  dialling_nothing w (fun () ->
+      let empty = Filename.temp_dir "conformance-no-programs-" "" in
+      Fun.protect
+        ~finally:(fun () -> Gateway.remove empty)
+        (fun () ->
+          says_once "reader-unready"
+            [
+              ("knowledgeBase", "0"); ("engine", "1"); ("program", "tesseract");
+            ]
+            (refused w ~path:empty
+               ~settings:
+                 (in_first_kb
+                    (fun kb ->
+                      Edit.set_at [ "engines" ]
+                        (`List
+                           (engines_of kb @ [ W.reader [ "application/pdf" ] ]))
+                        kb)
+                    (settings_of w)))))
 
 let without_key w =
   dialling_nothing w (fun () ->
@@ -532,6 +580,14 @@ let tests implementations =
           "refuses a document that has a key's value where the name of its \
            variable belongs, and does not repeat it"
           key_value_for_name;
+        case
+          "refuses a document that has an engine with a model give a resource \
+           its text, naming the filter"
+          text_by_a_model;
+        case
+          "refuses to start when an engine reads files and the OCR engine is \
+           not on its PATH, naming the program"
+          no_ocr_engine;
         case
           "refuses to start without XYNOLOG_OIDC_CLIENT_KEY, or with it empty"
           without_key;

@@ -15,6 +15,7 @@ let v =
            ("resourceId", Author.schema ~ref_:(Author.ref Resource_id.v) ());
            ("jobId", Author.schema ~ref_:(Author.ref Job_id.v) ());
            ("jobType", Author.schema ~ref_:(Author.ref Job_type.v) ());
+           Yielded.beside_job_type;
            ( "annotationId",
              Author.schema
                ~ref_:(Author.ref Annotation_id.v)
@@ -38,4 +39,4 @@ let v =
                ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991. () );
          ]
        ~required:[ "resourceId"; "jobId"; "jobType" ]
-       ())
+       ~one_of:Yielded.of_a_yield_job ())

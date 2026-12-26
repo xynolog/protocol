@@ -702,7 +702,8 @@ among them, is dropped, as one with no `_userId` is.
 
 **`job:start`**, **`job:assign`**, **`job:complete`**, **`job:fail`** and **`job:conclude`** record
 the lifecycle of a job in the stream of the resource it runs on. Payloads: `job:started` `{jobId,
-jobType, annotationId?}`; `job:assigned` `{jobId, jobType, resourceId, holder, requester}`;
+jobType, yields?, annotationId?}`; `job:assigned` `{jobId, jobType, yields?, resourceId, holder,
+requester}`, each with `yields` where it is a `yield` job's;
 `job:completed` `{jobId, jobType, annotationId?, result, attempt?}`; `job:failed` `{jobId, jobType,
 annotationId?, error, attempt?, failureClass?, willRetry?}`; `job:cancelled` `{jobId, jobType,
 requester, cancelledBy?}`. A member the command's schema does not name is read past and not recorded,
@@ -717,7 +718,9 @@ with no `cancelledBy` when it has none; one whose `outcome` is `failed`, the dea
 A completion is its verb's. A `job:complete` whose `jobType` is not the one the stream records for
 that job, in the first `job:assigned` or `job:started` that names it, is not recorded: the
 Archivist logs `job:complete of another verb than the job's`, the words the dispatcher logs for the
-same completion. A completion of a job the stream records neither of is recorded.
+same completion. Nor is a `yield` job's whose `result` is of another thing than that event says the job
+`yields`, and of that it logs `job:complete of another thing than the job yields`. A decline, or no
+`result`, is of either. A completion of a job the stream records neither of is recorded.
 
 ### Clone tokens
 
@@ -767,12 +770,13 @@ log holds it.
 
 **The engines.** The answer lists each engine once, in the order it first appears: for a `mark`
 job of each motivation (`highlighting`, `commenting`, `assessing`, `linking`, `tagging`), for a
-`yield` job, then for the actors `gatherer`, `matcher`. An entry is
+`yield` job of each thing one yields that has an engine (`resource`), then for the actors `gatherer`,
+`matcher`. An entry is
 [`{engine, jobs?}`](../definitions/schemas/components/schemas/engine_entry.ml): the engine is
 `{provider, model}`, with no identity of its own, and `jobs` lists the jobs it is used for, each a
 [`JobFilter`](../definitions/schemas/components/schemas/job_filter.ml) as a claim would name it
-(`{jobType: "mark", params: {motivation}}` or `{jobType: "yield"}`), absent for an engine only
-actors ask.
+(`{jobType: "mark", params: {motivation}}` or `{jobType: "yield", params: {yields}}`), absent for an
+engine only actors ask.
 
 ## Enrichment
 
@@ -960,34 +964,45 @@ text of a content of the resource's display, with the place of each word, or a d
 none. Each content the display has had has at most one, and the resource shows
 [its present content's](#how-each-event-changes-the-views). There is one only where the display's text is
 derived. A display whose bytes are its text, as Markdown's are, has none. Whoever may add a file may add
-one. After steps 1 to 3 above, whose schema refuses a `storageUri`:
+one, and a worker adds one for a job. After steps 1 to 3 above, whose schema refuses a `storageUri`:
 
-1. Bytes that do not unpack: `400` `{"error":"The file is not an anchored text: <why>"}`. What unpacks, and
+1. **A job that is cited is one that gives this resource its text.** `Xynolog-Roles` lists the
+   principal's roles, as for `POST /resources`. A principal holding the worker role whose upload has no
+   `jobId`: `403` `{"error":"A worker cites the job an anchored text is for"}`. A `jobId` is checked as
+   [a command's](#attribution) is, against the log of this resource. A job the log holds no
+   `job:assigned` of, and that did not make the resource: `403`
+   `{"error":"The log of <resourceId> holds no assignment of job <id>, and the job did not make it"}`. One
+   that somebody else holds: `403` `{"error":"Job <id>'s recorded holder is <did>, not <did>"}`. One whose
+   `job:assigned` does not say that it `yields` an anchored text: `403`
+   `{"error":"Job <id> yields no anchored text"}`. This comes first, so that a worker is told that a job
+   is not its own before it is told anything of the resource's text.
+2. Bytes that do not unpack: `400` `{"error":"The file is not an anchored text: <why>"}`. What unpacks, and
    to what, is in
    [`definitions/tables/text/unpack_cases.ml`](../definitions/tables/text/unpack_cases.ml).
-2. The `textSource` of the display's media type, in the
+3. The `textSource` of the display's media type, in the
    [media-type table](../definitions/tables/media_types/registry.ml), is not `derived`, or the resource
    has no display: `400` `{"error":"This resource's text is not derived: <the display's media type, or no display>"}`.
-3. `contentChecksum` names no content the display has had: it is neither the display's checksum nor one
+4. `contentChecksum` names no content the display has had: it is neither the display's checksum nor one
    that a `yield:created`, `yield:cloned`, `yield:updated` or added display of the resource's stream
    gave it: `400` `{"error":"This text was read from content the resource never had"}`. A text that was read
    while the resource was given new content is taken, as that of the content it was read from.
-4. **It is the one that content has:** the same bytes and `language`, from the same principal with
+5. **It is the one that content has:** the same bytes and `language`, from the same principal with
    [the same `instrument`](#what-it-was-done-with). Its file is put right if it is not those
    bytes, nothing is recorded, and the answer, once the file is [on the disk](#the-working-tree), is `200`
    with that representation. `replaces` is not read, so an upload may be sent again.
-5. **It takes the place of the one it names.** `replaces` is not the checksum of the anchored text that
+6. **It takes the place of the one it names.** `replaces` is not the checksum of the anchored text that
    content has, or is there where it has none, or is not there where it has one: `409`
    `{"error":"This content has another anchored text: <its checksum, or none>"}`. So a text that took long
    to read does not write over one that was added meanwhile. Nothing is stored. The text of another
    content is never in the way, and never written over. No other refusal of an anchored text is a `409`,
    so its sender knows this one by its status.
-6. The file is stored at [its place](#the-working-tree) and staged, and `yield:representation-added` is
-   recorded, with the principal as its sender and the upload's `instrument`. Its `representation` is
+7. The file is stored at [its place](#the-working-tree) and staged, and `yield:representation-added` is
+   recorded, with the principal as its sender, the upload's `instrument`, and the `jobId` it cites, when it
+   cites one. Its `representation` is
    `mediaType` (the `format`), `checksum`, `byteSize`, `rel`, `contentChecksum`, `language` when given,
    `storageUri`, and `conformsTo`, the `$id` of the schema the bytes are. That is so for the bytes that
-   content has already too, where anything else step 4 compares is not the same.
-7. `200` and `500` as above. A text the resource does not show is answered as its view would hold it.
+   content has already too, where anything else step 5 compares is not the same.
+8. `200` and `500` as above. A text the resource does not show is answered as its view would hold it.
 
 The one that was there is a version: the log says what it was, and git has its file where it was
 committed. New content for the display writes over none: the old one's text keeps its file, and is shown

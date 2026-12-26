@@ -1,8 +1,9 @@
 (* What workers are woken with (JOBS.md § job:queued): a pending job's
    description less its input, which is what a claim is matched against. A
-   mark job's is every parameter it was created with; a yield job's is what
-   it is asked to make, without the context it is made from. It holds nothing
-   the dispatcher adds to the job it keeps. *)
+   mark job's is every parameter it was created with, and so is that of a yield
+   job that yields a text; one that yields a resource has what it is asked to
+   make, without the context it is made from. It holds nothing the dispatcher
+   adds to the job it keeps. *)
 
 open Xynolog_conformance
 open Support
@@ -63,6 +64,7 @@ let yield_job w =
   let resource_id = D.resource_id () in
   let asked =
     [
+      ("yields", str "resource");
       ("title", str "Ouranos");
       ("storageUri", str "file://generated/ouranos.md");
       ("prompt", str "in one page");
@@ -96,6 +98,22 @@ let yield_job w =
   let held = D.claimed worker [ D.yields ] in
   has "the claimed job" held [ "params"; "context" ];
   has "the claimed job" held [ "params"; "annotationId" ]
+
+let text w =
+  let creator = D.person w "creator" in
+  let resource_id = D.resource_id () in
+  let params =
+    D.text_of_a_pdf ~extra:[ ("replaces", str (String.make 64 'a')) ] ()
+  in
+  let job_id = D.created ~resource_id creator "yield" params in
+  Check.matching "the wake-up"
+    [
+      ("jobId", str job_id);
+      ("jobType", str "yield");
+      ("resourceId", str resource_id);
+      ("params", params);
+    ]
+    (woken w job_id)
 
 let retried w =
   let r =
@@ -132,5 +150,9 @@ let tests implementations =
         "wakes workers for a yield job with what it is asked to make, without \
          its context or the annotation the dispatcher read there"
         yield_job;
+      case
+        "wakes workers for a job that yields a text with every parameter it \
+         was created with"
+        text;
       case "wakes workers for a retried job as it did the first time" retried;
     ]

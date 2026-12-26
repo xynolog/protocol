@@ -45,6 +45,15 @@ let v =
                                           Author.schema
                                             ~ref_:(Author.ref Motivation.v) ()
                                         );
+                                        ( "yields",
+                                          Author.schema
+                                            ~ref_:(Author.ref Yielded.v) () );
+                                        ( "mediaType",
+                                          Author.schema
+                                            ~ref_:
+                                              (Author.ref
+                                                 Derived_text_media_type.v)
+                                            () );
                                         ( "schemaId",
                                           Author.schema ~type_:[ String ] () );
                                         ( "categories",

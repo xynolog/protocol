@@ -1083,12 +1083,18 @@ let v =
                                     [
                                       ( "yield",
                                         `Assoc
-                                          [ ("provider", `String "mistral") ] );
+                                          [
+                                            ( "resource",
+                                              `Assoc
+                                                [
+                                                  ("provider", `String "mistral");
+                                                ] );
+                                          ] );
                                     ] );
                               ] );
                         ] );
                   ];
-              at = "/spec/engines/jobs/yield/provider";
+              at = "/spec/engines/jobs/yield/resource/provider";
               reason = Not_allowed;
             };
           Patch_refused

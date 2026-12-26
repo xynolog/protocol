@@ -82,7 +82,7 @@ A job is one record, keyed by its id.
 | `metadata.created` | always | ISO-8601 time of admission |
 | `metadata.revision` | always | how many times the record has been written: `1` at admission, and one more at every write after it |
 | `metadata.retryCount` | always | attempts re-queued so far; `0` at admission |
-| `metadata.maxRetries` | always | the retry budget, by type: [`definitions/tables/jobs/budgets.ml`](../definitions/tables/jobs/budgets.ml) |
+| `metadata.maxRetries` | always | the retry budget of its kind of job: [`definitions/tables/jobs/budgets.ml`](../definitions/tables/jobs/budgets.ml) |
 | `metadata.completedUnits` | after a checkpoint | units finished by any attempt ([Checkpoints](#checkpoints)) |
 | `metadata.unitCursors` | after a checkpoint that states a cursor | the furthest each unit begun got, and what it had counted there ([Checkpoints](#checkpoints)) |
 | `params` | always | the job's params as the dispatcher holds them ([Admission](#jobcreate)) |
@@ -201,12 +201,21 @@ Admits a new job. Reads the job description and `_userId`
 ([`JobCreateCommand`](../definitions/schemas/components/schemas/job_create_command.ml)).
 
 **A job description is its `jobType` and its params.** `jobType` is the verb that asks for the job:
-`mark` annotates a resource, `yield` makes one.
+`mark` annotates a resource, `yield` makes one, or makes the anchored text of one. What a `yield` job
+makes is in its params, as `yields`.
 
 | `jobType` | Its resource | `params` |
 |---|---|---|
 | `mark` | the command's `resourceId` | [`MarkJobParams`](../definitions/schemas/components/schemas/mark_job_params.ml): one of five schemas, told apart by `motivation` (`highlighting`, `commenting`, `assessing`, `linking`, `tagging`). Each motivation takes its own params and no others; [Mark](flows/MARK.md#delegation) lists them |
-| `yield` | none of its own: the one its context focuses on | [`GenerationJobParams`](../definitions/schemas/components/schemas/generation_job_params.ml): what to make, and the gathered `context` to make it from. `title`, `storageUri` and `context` are required |
+| `yield`, whose `yields` is `resource` | none of its own: the one its context focuses on | [`GenerationJobParams`](../definitions/schemas/components/schemas/generation_job_params.ml): what to make, and the gathered `context` to make it from. `title`, `storageUri` and `context` are required |
+| `yield`, whose `yields` is `anchored-text` | the command's `resourceId`: the one whose text it is | [`AnchoredTextJobParams`](../definitions/schemas/components/schemas/anchored_text_job_params.ml): `mediaType` and `contentChecksum`, the type of the resource's display, without its parameters and in lower case, and its checksum, which are required, and `replaces`, the checksum of the anchored text this one is to take the place of |
+
+**A job for a text names the file it is for:** its type, so that it goes to a worker that reads that type,
+and the checksum of its bytes, since a text belongs to the bytes it was read from. Whoever asks for the job
+read both from the resource's description. Where the display has other bytes by the time a worker begins, the
+job adds nothing, and where it is given other bytes after that, the job goes on and adds the text of those
+it read ([WORKER-SERVICE.md](./WORKER-SERVICE.md#giving-a-resource-its-text)). The dispatcher compares
+neither with anything: it reads no resource.
 
 **The gateway refuses what is not a job description,** with `400`, in the schema check every channel
 gets. So the dispatcher is never sent:
@@ -216,11 +225,14 @@ gets. So the dispatcher is never sent:
   motivation does not take;
 - a linking job whose `entityTypes` is absent or empty, or a tagging job whose `schemaId` or
   `categories` is;
-- a `yield` job that names a `resourceId` beside its params, one whose `title` or `storageUri` is
-  absent or empty, or one whose `context` is absent or has no focus the focus rule reads.
+- a `yield` job that does not say what it `yields`, or says what no job yields;
+- a job for a resource that names a `resourceId` beside its params, one whose `title` or `storageUri`
+  is absent or empty, or one whose `context` is absent or has no focus the focus rule reads;
+- a job for an anchored text with no `resourceId`, with no `mediaType` or one whose text is not
+  derived, with no `contentChecksum`, or with a param it does not take.
 
-A param a `yield` job does not take passes the gateway, because the schema of those params is open.
-The dispatcher refuses it (check 4).
+A param that a job for a resource does not take passes the gateway, because the schema of those params
+is open. The dispatcher refuses it (check 4).
 
 **Admission.** The checks run in this order; the first that fails is the reply,
 `job:create-failed` with the refusal below, whose message
@@ -233,16 +245,16 @@ states every refusal the dispatcher makes itself. Only a refusal because a read 
 | 1 | all | `_userId` is present | `create-without-user` |
 | 2 | `mark`, linking | every member of `params.entityTypes` is a registered entity type (**read 1**) | `entity-type-not-registered`, naming the unregistered members |
 | 3 | `mark`, tagging | `params.schemaId` names a registered tag schema (**read 2**) | `tag-schema-not-registered` |
-| 4 | `yield` | every param is one `GenerationJobParams` names | `yield-parameter`, naming the params it does not take |
-| 5 | `yield` | when `params.entityTypes` is present and not empty: every member is a registered entity type (**read 1**) | `entity-type-not-registered` |
+| 4 | `yield`, a resource | every param is one `GenerationJobParams` names | `yield-parameter`, naming the params it does not take |
+| 5 | `yield`, a resource | when `params.entityTypes` is present and not empty: every member is a registered entity type (**read 1**) | `entity-type-not-registered` |
 | 6 | all | the store accepts the new record | the store's error message |
 
-**The focus rule** derives a `yield` job's resource from its gathered context,
+**The focus rule** derives the resource of a job that yields one from its gathered context,
 `params.context.focus`: when `focus.kind` is `"resource"`, the resource is `focus.resource["@id"]`;
 when it is `"annotation"`, it is `focus.sourceResource["@id"]`, the resource the focal annotation is
 on. A focus of any other kind, or an `@id` that is not a
-[`ResourceId`](../definitions/schemas/components/schemas/resource_id.ml), is not a `JobCreateCommand`. For a
-`mark` job the resource is the command's `resourceId`.
+[`ResourceId`](../definitions/schemas/components/schemas/resource_id.ml), is not a
+`JobCreateCommand`. For any other job the resource is the command's `resourceId`.
 
 **The two reads** ask the Archivist over the bus, as the dispatcher's own requests:
 `browse:entity-types-requested` (read 1) and `browse:tag-schemas-requested` (read 2), each with an
@@ -255,8 +267,8 @@ at once. A job that triggers
 neither read is admitted without the Archivist.
 
 **The record.** On admission the dispatcher builds the record — a new id, `revision: 1`,
-`retryCount: 0`, `maxRetries` by type, `created` now, `userId` the requester — and holds the job's
-params as they came, with what it adds
+`retryCount: 0`, `maxRetries` by the kind of job, `created` now, `userId` the requester —
+and holds the job's params as they came, with what it adds
 ([`JobParams`](../definitions/schemas/components/schemas/job_params.ml)):
 
 - `resourceId`, the resource derived above;
@@ -284,16 +296,18 @@ Hands the caller the next pending job its claim matches. Reads `accepts`, `_role
 2. **The claim names the jobs it takes, and is atomic.** `accepts` is a list of
    [`JobFilter`](../definitions/schemas/components/schemas/job_filter.ml), at least one. A filter is a
    partial job description: `{ jobType: "mark", params: { motivation } }` for the `mark` jobs of one
-   motivation, or `{ jobType: "yield" }`. A job matches a filter when every field the filter states
+   motivation, `{ jobType: "yield", params: { yields: "resource" } }` for the jobs that yield a
+   resource, or `{ jobType: "yield", params: { yields: "anchored-text", mediaType } }` for the jobs
+   that yield the text of a file of one type. A job matches a filter when every field the filter states
    equals the job's at the same path; what the filter leaves out is not compared. The job is compared
    as [`job:queued`](#jobqueued) gives it, and
-   [`definitions/tables/jobs/filter_cases.ml`](../definitions/tables/jobs/filter_cases.ml) is the table every implementation
-   answers alike. The gateway refuses a claim with no filter, a `mark` filter with no motivation, and
-   a filter that states any other field. The dispatcher moves one pending job that matches any of the
-   filters to `running`. Of any
-   number of simultaneous claims, exactly one wins each pending job. No order among matching pending
-   jobs is promised: this dispatcher tries first the jobs whose delivery it holds, in the order
-   it received them, then every other stored record.
+   [`definitions/tables/jobs/filter_cases.ml`](../definitions/tables/jobs/filter_cases.ml) is the table
+   every implementation answers alike. The gateway refuses a claim with no filter, a `mark` filter with
+   no motivation, a `yield` filter that does not say what is yielded, one for texts that names no type,
+   and a filter that states any other field. The dispatcher moves one pending job that matches any of
+   the filters to `running`. Of any number of simultaneous claims, exactly one wins each pending job.
+   No order among matching pending jobs is promised: this dispatcher tries first the jobs whose
+   delivery it holds, in the order it received them, then every other stored record.
 3. **Nothing to claim is a decline, not an error:** `job:claim-failed`, the refusal
    `none-pending`, with `code: "none-pending"`.
 4. **After the transition,** one check runs before the reply: `_userId` is present, else the
@@ -325,20 +339,28 @@ each carries the result its verb reports:
 | `jobType` | `result` |
 |---|---|
 | `mark` | [`MarkJobResult`](../definitions/schemas/components/schemas/mark_job_result.ml): the job's counts (`found`, `persisted`, and `errors` when some of what was proposed could not be anchored in the text), or a decline |
-| `yield` | [`YieldJobResult`](../definitions/schemas/components/schemas/yield_job_result.ml): the resource the job made, or a decline |
+| `yield` | [`YieldJobResult`](../definitions/schemas/components/schemas/yield_job_result.ml): the resource the job made ([`YieldJobDone`](../definitions/schemas/components/schemas/yield_job_done.ml)), what became of the text it was to add ([`AnchoredTextJobDone`](../definitions/schemas/components/schemas/anchored_text_job_done.ml)), or a decline |
 
 The gateway refuses, with `400`, a completion whose result is the other verb's: it is not the
 schema. A completion that is well formed for one verb and names a running job of the other has no
 effect: the dispatcher logs `job:complete of another verb than the job's`, and the job stays
 `running`. The Archivist records no `job:completed` for it, and logs the same words, when the
 resource's stream holds the job's `job:assigned` or `job:started`
-([ARCHIVIST.md](ARCHIVIST.md#vocabulary-profiles-and-jobs)). A `yield` completion may name
-`annotationId`, the annotation its context was focused on; a `mark` completion names none.
+([ARCHIVIST.md](ARCHIVIST.md#vocabulary-profiles-and-jobs)).
+
+**And it is of what the job yields.** The resource a job made completes one that yields a resource, and
+what became of a text completes one that yields an anchored text. A decline, or no `result`, completes
+either. A completion of a running `yield` job that tells of the other has no effect either: the
+dispatcher logs `job:complete of another thing than the job yields`, the job stays `running`, and the
+Archivist does as above, in the same words.
+
+A `yield` completion may name `annotationId`, the annotation its context was focused on; a `mark`
+completion names none.
 
 **What is stored is any verb's.** The job moves to `complete`, and its record holds the result as a
-[`JobResult`](../definitions/schemas/components/schemas/job_result.ml): one of the three, with no field
-that says which. The record's `metadata.type` says which job it answers, and the three share no
-member. `result` absent is stored as `{}`. `resourceId`, `attempt`, `annotationId`, `instrument`
+[`JobResult`](../definitions/schemas/components/schemas/job_result.ml): one of the four, with no field
+that says which. The record's `metadata.type` and `params` say which job it answers, and the four share
+no member. `result` absent is stored as `{}`. `resourceId`, `attempt`, `annotationId`, `instrument`
 and `_userId` are not read. No reply: the end is announced
 ([`job:announce`](#jobannounce)).
 
@@ -500,8 +522,8 @@ what a `job:fail` does not name, and otherwise an end as `job.failed`, with its 
 ([`compiler/lib/jobs_rules.ml`](../compiler/lib/jobs_rules.ml) holds that it is one).
 *Held by `sdk/live/job-failed`, `sdk/live/job-failed-unheard`, `sdk/live/job-cancelled`, `sdk/live/job-cancelled-unheard`, `sdk/live/job-swept`.*
 
-A follower of a `yield` job gives up on one that runs and says nothing for its stall deadline: it asks
-for that job to be cancelled and ends as `job.stalled`. The deadline is
+A follower of a job that yields a resource gives up on one that runs and says nothing for its stall
+deadline: it asks for that job to be cancelled and ends as `job.stalled`. The deadline is
 `generationStallFloorMs`, or `generationStallPerTokenMs` for each token asked for when that is
 longer, unless its caller states one. **It runs only while the job does:** from a later copy of the job
 that says `running` until a setback, or a later copy that says `pending`. While it runs, each later copy
@@ -602,9 +624,9 @@ from the one it was woken for, and workers may be woken for one job any number o
 
 Payload ([`JobQueuedEvent`](../definitions/schemas/components/schemas/job_queued_event.ml)): `jobId`,
 `jobType`, `resourceId` (the job's `params.resourceId`), `userId`, the requester, and `params`: the
-job description less the job's input. A `mark` job's params are given whole, as it was created. A
-`yield` job's are given without its `context`
-([`GenerationJobRequest`](../definitions/schemas/components/schemas/generation_job_request.ml)). Nothing the
+job description less the job's input. A `mark` job's params are given whole, as it was created, and so
+are those of a job for an anchored text. Those of a job for a resource are given without its `context`
+([`YieldJobRequest`](../definitions/schemas/components/schemas/yield_job_request.ml)). Nothing the
 dispatcher added to the params is given, so a tagging job's carry no `schema` and a `yield` job's no
 `annotationId`. A claim's filters are compared with this description, so the first-party worker
 checks it against its own claim and asks only when it would be handed something. Registry kind
@@ -625,10 +647,11 @@ is what un-parks it.
 
 The dispatcher's own record of an accepted claim, emitted immediately after each `job:claimed`,
 under the dispatcher's identity. Payload
-([`JobAssignCommand`](../definitions/schemas/components/schemas/job_assign_command.ml)): `jobId`, `jobType`,
-`resourceId` (the job's `params.resourceId`), `holder` (the claimant's `_userId`) and `requester`
-(the record's `metadata.userId`). Registry kind `command`, audience `declared`. The Stower records it
-as `job:assigned` on the resource's log, which is what lets a later write citing the job be checked
+([`JobAssignCommand`](../definitions/schemas/components/schemas/job_assign_command.ml)): `jobId`,
+`jobType`, `yields` (the job's `params.yields`, on a `yield` job and no other), `resourceId` (the
+job's `params.resourceId`), `holder` (the claimant's `_userId`) and `requester` (the record's
+`metadata.userId`). Registry kind `command`, audience `declared`. The Stower records it as
+`job:assigned` on the resource's log, which is what lets a later write citing the job be checked
 against its holder and attributed to its requester. It is emitted for every claim, a retry's
 included, and carries no attempt number.
 
@@ -815,8 +838,9 @@ the record it claimed, to set `willRetry` on its `job:fail`: `willRetryAfter` in
 ([`claims.rs`](https://github.com/xynolog/sdk/tree/main/rust/sdk/src/claims.rs)) and the Python SDK
 ([`claims.py`](https://github.com/xynolog/sdk/tree/main/python/sdk/src/xynolog/claims.py)), which a held job's `fail` applies. The
 dispatcher's own is the Rust SDK's. Every implementation answers
-[`definitions/tables/jobs/retry_cases.ml`](../definitions/tables/jobs/retry_cases.ml) alike. With the budgets set at admission, a `yield` job is never retried and a
-`mark` job is retried at most once.
+[`definitions/tables/jobs/retry_cases.ml`](../definitions/tables/jobs/retry_cases.ml) alike. With the budgets
+set at admission, a job that yields a resource is never retried, since a second run makes another resource. A
+`mark` job, and a job that yields an anchored text, are retried at most once.
 
 A retried job is `pending` again with `retryCount` one higher, its checkpoint merged, and no
 `startedAt`, `progress`, `cancelRequestedBy` ([Known defects](#known-defects)) or error. It is redelivered at once, with no delay, so workers are woken for it again. A
@@ -890,7 +914,7 @@ protocol.
   `running` with nobody working on it; so does the refusal `job:claim` makes after the transition.
   Only the dead-worker sweep recovers it, 30 minutes later, and the recovery spends its retry.
 - **No attempt fencing.** `job:complete` and `job:fail` are checked against the job being
-  `running`, a `job:complete` against the job's verb as well, and neither against the attempt. A late `job:complete` or `job:fail` from an attempt the sweep gave up on concludes the
+  `running`, a `job:complete` against the job's verb and what it yields as well, and neither against the attempt. A late `job:complete` or `job:fail` from an attempt the sweep gave up on concludes the
   next attempt's record. `attempt` is on the wire and ignored.
 - **`job:cancel` ignores its checkpoint and cancels pending jobs.** The `completedUnits` and
   `unitCursors` its schema says are recorded are dropped. Because it accepts a `pending` job, a late

@@ -22,6 +22,7 @@ let v =
                   ( "params",
                     `Assoc
                       [
+                        ("yields", `String "resource");
                         ("title", `String "A summary");
                         ("storageUri", `String "file://a-summary.md");
                         ( "context",

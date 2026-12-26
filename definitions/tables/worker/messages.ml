@@ -169,6 +169,35 @@ let v =
             };
           Own_boot_refusal
             {
+              name = "text-by-a-model";
+              situation =
+                "An engine with a model whose `jobs` name one that yields an \
+                 anchored text: `{knowledgeBase}` is the index of its \
+                 knowledge base in `knowledgeBases`, `{engine}` its index in \
+                 that one's `engines`, and `{filter}` that of the first such \
+                 filter in its `jobs`, each in decimal digits.";
+              refusal =
+                "knowledgeBases[{knowledgeBase}].engines[{engine}].jobs[{filter}] \
+                 is for an anchored text, which is read from a file and not \
+                 asked of a model: an engine that `reads` that type of file \
+                 gives it";
+            };
+          Own_boot_refusal
+            {
+              name = "reader-unready";
+              situation =
+                "An engine that reads files, where a program the service reads \
+                 them with cannot be run or does not say its version: \
+                 `{knowledgeBase}` is the index of its knowledge base in \
+                 `knowledgeBases`, and `{engine}` its index in that one's \
+                 `engines`, each in decimal digits, `{program}` the program's \
+                 name, and `{why}` the system's reason, which varies.";
+              refusal =
+                "knowledgeBases[{knowledgeBase}].engines[{engine}] reads files \
+                 with {program}, which cannot be run: {why}";
+            };
+          Own_boot_refusal
+            {
               name = "none-admits";
               situation =
                 "Every knowledge base refused the service before any was \
@@ -187,7 +216,7 @@ let v =
               refusal = "Cannot listen on port {port}: {why}";
             };
         ];
-      job = { mark = "mark ({motivation})"; yield = "yield" };
+      job = { mark = "mark ({motivation})"; yield = "yield ({yields})" };
       errors =
         [
           {
@@ -221,9 +250,32 @@ let v =
                replaced while the job was reading it";
           };
           {
+            name = "reader-unstarted";
+            situation =
+              "A job for a resource's anchored text, where a program that \
+               reads the file cannot be started (WORKER-SERVICE.md W6): \
+               `{resourceId}` is the resource, `{program}` the program's name, \
+               and `{why}` the system's reason, which varies.";
+            error =
+              "Cannot run {job} on resource {resourceId}: {program} could not \
+               be started: {why}";
+          };
+          {
+            name = "reader-ended-again";
+            situation =
+              "A job for a resource's anchored text, where a program that \
+               reads the file ended before its answer was whole, or was ended, \
+               and so did the one started after it (WORKER-SERVICE.md W6): \
+               `{resourceId}` is the resource, `{program}` the program's name, \
+               and `{why}` how the second ended, which varies.";
+            error =
+              "Cannot run {job} on resource {resourceId}: {program} ended \
+               twice before its answer was whole: {why}";
+          };
+          {
             name = "not-served";
             situation =
-              "A job of a motivation the engine that took it does not serve.";
+              "A job the filters of the engine that took it do not take.";
             error = "Worker not configured for job: {job}";
           };
           {
@@ -1099,9 +1151,9 @@ let v =
               "A PDF the job made whose text is not to be had, so that none of \
                its citations is made (Y15): `{jobId}` is the job, \
                `{resourceId}` the PDF's resource, and `{citations}` how many \
-               there were, in decimal digits. `reason` says why: the answer's \
-               `declined`, or its `kind` where it states none, or the \
-               failure's words where the read failed.";
+               there were, in decimal digits. `reason` says why: the \
+               decline's, or `other-content`, or the failure's words where the \
+               text could not be made, added or read.";
             message =
               "PDF citations dropped — the generated artifact's text is not to \
                be had";
@@ -1112,6 +1164,23 @@ let v =
                 ("citations", "{citations}");
               ];
             carries = [ "reason" ];
+          };
+          {
+            name = "reader-ended";
+            level = Warn;
+            situation =
+              "A program that reads a file for its text ended before its \
+               answer was whole, or was ended, and is started again \
+               (WORKER-SERVICE.md W6): `{program}` is its name, `{jobId}` the \
+               job, and `{resourceId}` the resource. `error` is how it ended.";
+            message = "The program reading a file ended: it is started again";
+            fields =
+              [
+                ("program", "{program}");
+                ("jobId", "{jobId}");
+                ("resourceId", "{resourceId}");
+              ];
+            carries = [ "error" ];
           };
           {
             name = "citation-unfound";

@@ -4,12 +4,21 @@ let v =
   Author.component "GenerationJobRequest"
     (Author.schema
        ~description:
-         "What a `yield` job is asked to make: every parameter of \
-          GenerationJobParams but its `context`, the input the resource is \
-          made from. It is what `job:queued` carries of the job's parameters."
+         "What a `yield` job that yields a resource is asked to make: every \
+          parameter of GenerationJobParams but its `context`, the input the \
+          resource is made from. It is what `job:queued` carries of the job's \
+          parameters."
        ~type_:[ Object ]
        ~properties:
          [
+           ( "yields",
+             Author.schema
+               ~description:
+                 "What the job yields: a resource. A job that yields a \
+                  resource's anchored text takes other parameters."
+               ~type_:[ String ]
+               ~enum:[ String_literal Yielded.resource ]
+               () );
            ( "title",
              Author.schema
                ~description:
@@ -123,4 +132,5 @@ let v =
                   exactly the words each token cites."
                ~type_:[ Boolean ] () );
          ]
-       ~required:[ "title"; "storageUri" ] ())
+       ~required:[ "yields"; "title"; "storageUri" ]
+       ())

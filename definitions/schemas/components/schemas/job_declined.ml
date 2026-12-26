@@ -8,7 +8,9 @@ let v =
           resource could not be read. Distinct from a failure: nothing went \
           wrong, there was simply no text to work with — an encrypted or \
           damaged PDF, a scan whose text could not be recognized, or a \
-          document that yielded nothing. The reasons are the extraction \
+          document that yielded nothing. A job that was to add a resource's \
+          anchored text completes so when there is none to add, and the \
+          decline is added in its place. The reasons are the extraction \
           vocabulary the Smelter reports on `smelt:settled`, MINUS \
           `no-extractor`: a media type that can never yield text (a zip, an \
           image) is a bad request rather than a decline, so a worker asked to \

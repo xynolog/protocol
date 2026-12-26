@@ -601,7 +601,8 @@ exception Unread of string
 
 (* The payloads component [schema] allows, each by the component that states it
    and its members with their schemas: an object's own, those of each part of
-   an [allOf] together, or those of each alternative of a [oneOf]. *)
+   an [allOf] together, or those of each alternative of a [oneOf]. A [oneOf]
+   beside an object's own members that names no other only narrows them. *)
 let payloads ~read_json schema =
   let rec stated schema =
     match read_json ("components/schemas/" ^ schema ^ ".json") with
@@ -611,6 +612,18 @@ let payloads ~read_json schema =
     | `Assoc [ ("$ref", `String ref) ] ->
         stated (Filename.remove_extension (Filename.basename ref))
     | json -> allowed schema json
+  and narrows members = function
+    | `Assoc keywords ->
+        List.for_all
+          (function
+            | "properties", `Assoc named ->
+                List.for_all
+                  (fun (name, _) -> List.mem_assoc name members)
+                  named
+            | ("required" | "not"), _ -> true
+            | _ -> false)
+          keywords
+    | _ -> false
   and allowed schema json =
     let own name = Yojson.Safe.Util.member name json in
     match (own "allOf", own "oneOf", own "type", own "properties") with
@@ -627,6 +640,9 @@ let payloads ~read_json schema =
     | `Null, `List alternatives, `Null, `Null ->
         List.concat_map (part schema) alternatives
     | `Null, `Null, `String "object", `Assoc members -> [ (schema, members) ]
+    | `Null, `List alternatives, `String "object", `Assoc members
+      when List.for_all (narrows members) alternatives ->
+        [ (schema, members) ]
     | `Null, `Null, `String "object", `Null -> [ (schema, []) ]
     | _ -> raise (Unread schema)
   in

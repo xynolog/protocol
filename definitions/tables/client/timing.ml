@@ -474,19 +474,6 @@ let v =
                nothing sooner. After a `bus.timeout` nothing more is waited.";
           };
           {
-            name = "generatedTextWaitMs";
-            value = Integer 120000;
-            record = None;
-            member = None;
-            docs =
-              "How long a worker waits for the anchored text of a PDF it has \
-               just yielded (WORKER-SERVICE.md J4 and Y15) before it gives up \
-               on anchoring that PDF's citations. Nobody can have begun to \
-               read the PDF before the job made it. The PDF is there by then, \
-               so a worker whose wait is over completes the job with the \
-               resource and without the citations.";
-          };
-          {
             name = "pdfCompileTimeoutMs";
             value = Integer 30000;
             record = None;
@@ -500,6 +487,19 @@ let v =
                model can write one that runs for days. A source of 64000 \
                tokens of prose compiles in under a fifth of a second, so one \
                that reaches this is at fault, and is not only long.";
+          };
+          {
+            name = "pageReadTimeoutMs";
+            value = Integer 120000;
+            record = None;
+            member = None;
+            docs =
+              "How long a worker lets a program take over one page of a file \
+               it reads for its text: what the page says, or the words in its \
+               pixels (WORKER-SERVICE.md W6). One still running here is ended. \
+               A page of a scan takes about three seconds, and the largest \
+               image that is read many times that, so one that reaches this is \
+               at fault, and is not only large.";
           };
           {
             name = "inferenceTimeoutMs";
@@ -526,9 +526,9 @@ let v =
               "How often a worker says again where a job stands \
                (`job:report-progress`) while a detection awaits a generation \
                (WORKER-SERVICE.md F9), while a commit of a job's annotations \
-               awaits the record's answer (F16), and while it waits for the \
-               text of a PDF it made (Y15). A text that is one piece crosses \
-               no boundary between pieces, so a job on it would otherwise say \
+               awaits the record's answer (F16), and while a file is read for \
+               its text (W11, Y15). A text that is one piece crosses no \
+               boundary between pieces, so a job on it would otherwise say \
                nothing from its first asking to its last, and whoever follows \
                it would take minutes of silence for a job that died \
                (`delegateSilenceMs`, `heldJobStallMs`).";

@@ -70,6 +70,18 @@ let v =
                     };
                   Inline
                     {
+                      name = "Xynolog-Roles";
+                      in_ = Header;
+                      required = false;
+                      description =
+                        Some
+                          "That caller's roles, comma-separated; absent when \
+                           it has none. A worker's `xynolog-worker` is what \
+                           obliges an anchored text of its own to cite a job.";
+                      schema = Author.schema ~type_:[ String ] ();
+                    };
+                  Inline
+                    {
                       name = "Idempotency-Key";
                       in_ = Header;
                       required = true;
@@ -121,6 +133,12 @@ let v =
                      or was read from bytes the display never had. The message \
                      names what is wrong." );
                 ("401", Ref (Author.file_ref Archivist_unauthorized.v));
+                ( "403",
+                  refuses
+                    "An anchored text of a worker's that cites no job, or one \
+                     that cites a job that is not the caller's or does not \
+                     give this resource its text. Nothing is stored or \
+                     recorded." );
                 ( "404",
                   refuses
                     "The record holds no such resource, or the path's `{id}` \

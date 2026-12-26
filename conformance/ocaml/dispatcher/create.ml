@@ -33,7 +33,7 @@ let records_requester w =
       ("type", str "yield");
       ("userId", str creator.did);
       ("retryCount", `Int 0);
-      ("maxRetries", max_retries "yield");
+      ("maxRetries", max_retries ~yields:"resource" "yield");
     ]
     (Check.at yielded [ "metadata" ]);
   Check.that "the two jobs' ids differ" (yield_id <> mark_id);
@@ -142,8 +142,70 @@ let yield_under_focus w =
   Check.equal "the job's resource" (str resource_id)
     (Check.at job [ "params"; "resourceId" ]);
   lacks "the job" job [ "params"; "annotationId" ];
-  Check.equal "the assignment's resource" (str resource_id)
-    (Check.at (D.assigned w job_id).payload [ "resourceId" ])
+  Check.matching "the assignment"
+    [ ("resourceId", str resource_id); ("yields", str "resource") ]
+    (D.assigned w job_id).payload
+
+(* A job that yields a text is about the resource it names, and is given
+   nothing by the dispatcher but that. *)
+let text_of_its_resource w =
+  let creator = D.person w "creator" in
+  let worker = D.worker w "reader" in
+  let resource_id = D.resource_id () in
+  let before = both_reads w in
+  let params = D.text_of_a_pdf () in
+  let job_id = D.created ~resource_id creator "yield" params in
+  let job = D.claimed worker [ D.texts "application/pdf" ] in
+  Check.matching "the job's metadata"
+    [
+      ("id", str job_id);
+      ("type", str "yield");
+      ("userId", str creator.did);
+      ("maxRetries", max_retries ~yields:"anchored-text" "yield");
+    ]
+    (Check.at job [ "metadata" ]);
+  Check.equal "the job's params"
+    (`Assoc (("resourceId", str resource_id) :: Yojson.Safe.Util.to_assoc params))
+    (Check.at job [ "params" ]);
+  Check.matching "the assignment"
+    [
+      ("jobType", str "yield");
+      ("yields", str "anchored-text");
+      ("resourceId", str resource_id);
+    ]
+    (D.assigned w job_id).payload;
+  Check.equal "the vocabulary reads" (`Int before) (`Int (both_reads w))
+
+(* A job for a text broken as a case means it: whether it names its resource,
+   and a change to its params. *)
+let text_broken =
+  [
+    ("naming no resource", false, Fun.id);
+    ( "with no word of the file's media type",
+      true,
+      Edit.remove_at [ "mediaType" ] );
+    ( "of a file whose text is its own bytes",
+      true,
+      Edit.set_at [ "mediaType" ] (str "text/markdown") );
+    ( "with no word of the bytes whose text is wanted",
+      true,
+      Edit.remove_at [ "contentChecksum" ] );
+    ( "of what is no checksum",
+      true,
+      Edit.set_at [ "contentChecksum" ] (str "the last one") );
+    ( "to replace what is no checksum",
+      true,
+      Edit.set_at [ "replaces" ] (str "the last one") );
+    ("given a title", true, Edit.set_at [ "title" ] (str "A generated resource"));
+  ]
+
+let refuses_text (names, change) w =
+  let creator = D.person w "creator" in
+  refused_at_door creator "job:create"
+    (`Assoc
+       ([ ("jobType", str "yield"); ("params", change (D.text_of_a_pdf ())) ]
+       @ if names then [ ("resourceId", str (D.resource_id ())) ] else []));
+  nothing_queued w
 
 let yield_under_annotation w =
   let creator = D.person w "creator" in
@@ -165,6 +227,8 @@ let yield_broken =
     ( "a resourceId beside the context",
       [ ("resourceId", str "res-caller") ],
       Fun.id );
+    ("no word of what it yields", [], Edit.remove_at [ "yields" ]);
+    ("what no job yields", [], Edit.set_at [ "yields" ] (str "thumbnail"));
     ("an empty storageUri", [], Edit.set_at [ "storageUri" ] (str ""));
     ("an empty title", [], Edit.set_at [ "title" ] (str ""));
     ("no title", [], Edit.remove_at [ "title" ]);
@@ -408,7 +472,20 @@ let tests implementations =
           "records a yield job focused on an annotation under the resource the \
            annotation is on"
           yield_under_annotation;
+        case
+          "records a job that yields a text under the resource it names, with \
+           a budget of its own, and reads no vocabulary for it"
+          text_of_its_resource;
       ]
+    @ List.map
+        (fun (what, names, change) ->
+          case
+            (Printf.sprintf
+               "refuses at the door a job that yields a text %s, and queues \
+                nothing"
+               what)
+            (refuses_text (names, change)))
+        text_broken
     @ List.map
         (fun (what, envelope, change) ->
           case

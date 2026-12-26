@@ -18,7 +18,15 @@ let v =
             {
               let_ =
                 [
-                  ("accepts", `List [ `Assoc [ ("jobType", `String "yield") ] ]);
+                  ( "accepts",
+                    `List
+                      [
+                        `Assoc
+                          [
+                            ("jobType", `String "yield");
+                            ("params", `Assoc [ ("yields", `String "resource") ]);
+                          ];
+                      ] );
                 ];
             };
           Let
@@ -84,6 +92,7 @@ let v =
                     `Assoc
                       [
                         ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                        ("yields", `String "resource");
                         ("title", `String "The reference, written out");
                         ("storageUri", `String "file://generated/anchored.md");
                         ("context", `Assoc [ ("$var", `String "context") ]);
@@ -231,6 +240,7 @@ let v =
                     ( "description",
                       `Assoc
                         [
+                          ("yields", `String "resource");
                           ("title", `String "The reference, written out");
                           ("storageUri", `String "file://generated/anchored.md");
                           ("context", `Assoc [ ("$var", `String "context") ]);
@@ -262,6 +272,7 @@ let v =
                              ("resourceId", `Assoc [ ("$var", `String "r1") ]);
                              ("jobId", `String "job-1");
                              ("jobType", `String "yield");
+                             ("yields", `String "resource");
                              ("annotationId", `String "ann-7");
                              ("attempt", `Int 1);
                            ] );

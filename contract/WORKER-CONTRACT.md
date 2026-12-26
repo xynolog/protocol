@@ -125,7 +125,7 @@ matches one of them, or with `none-pending`.
 - **R3.** A claimed job whose `params` are not its job type's is never run:
   [`MarkJobParams`](../definitions/schemas/components/schemas/mark_job_params.ml)
   for `mark`,
-  [`GenerationJobParams`](../definitions/schemas/components/schemas/generation_job_params.ml)
+  [`YieldJobParams`](../definitions/schemas/components/schemas/yield_job_params.ml)
   for `yield`, with what the dispatcher adds read as
   [`JobParams`](../definitions/schemas/components/schemas/job_params.ml) states it
   (`resourceId`, and a tagging job's `schema`). The worker hands it to no
@@ -148,27 +148,27 @@ matches one of them, or with `none-pending`.
   ([definitions/tables/client/surface.ml](../definitions/tables/client/surface.ml)'s `heldJob`).
   Whoever holds it reads them there, and does not read `params` again.
   *Held by `worker/malformed-params`, `worker/claim-on-start`,
-  `worker/lifecycle`, `worker/anchored-job`.*
+  `worker/lifecycle`, `worker/anchored-job`, `worker/text-job`.*
 
 ## The lifecycle
 
 - **L1.** `job:start` is emitted once, after the claim and before any other
-  lifecycle message, with `resourceId`, `jobId`, `jobType` and `attempt`,
-  and `annotationId` when the job is anchored to one: a `yield` job whose
-  context is focused on an annotation. Every lifecycle message the job sends
-  after it names that annotation too: its progress, the progress record it
-  carries, and its settling.
-  *Held by `worker/lifecycle`, `worker/anchored-job`.*
+  lifecycle message, with `resourceId`, `jobId`, `jobType` and `attempt`, what
+  the job `yields` when it is a `yield` job, and `annotationId` when the job is
+  anchored to one: a `yield` job whose context is focused on an annotation.
+  Every lifecycle message the job sends after it names that annotation too: its
+  progress, the progress record it carries, and its settling.
+  *Held by `worker/lifecycle`, `worker/anchored-job`, `worker/text-job`.*
 - **L2.** While it works a worker may emit `job:report-progress` and
   `job:checkpoint`, any number of each. A progress report carries what
-  `job:start` carried, but for its `instrument` ([L9](#the-lifecycle)). A
-  checkpoint carries `jobId`, the units finished, and
-  a cursor for each unit begun. A checkpoint that names a unit finished
+  `job:start` carried, but for `yields` and its `instrument`
+  ([L9](#the-lifecycle)). A checkpoint carries `jobId`, the units finished,
+  and a cursor for each unit begun. A checkpoint that names a unit finished
   carries that unit's cursor, where it ended: the dispatcher keeps it
   ([JOBS.md § Checkpoints](./JOBS.md#checkpoints)), and it is what a later
   attempt counts the unit by. Each one emitted counts as activity
   ([Liveness](#liveness)).
-  *Held by `worker/lifecycle`, `worker/stall`, `worker/anchored-job`.*
+  *Held by `worker/lifecycle`, `worker/stall`, `worker/anchored-job`, `worker/text-job`.*
 - **L3.** A worker settles each job it claimed exactly once, with one of
   `job:complete`, `job:fail` or `job:cancel`.
   *Held by `worker/lifecycle`.*
@@ -187,10 +187,11 @@ matches one of them, or with `none-pending`.
 - **L6.** After it settles, a worker is idle ([C1](#claiming)).
   *Held by `worker/lifecycle`.*
 - **L7.** `job:complete` states the job's `jobType` and a result that is that
-  verb's: a `mark` job's counts or a decline, a `yield` job's resource or a
-  decline. The gateway refuses any other, and the record passes over a
-  completion of another verb than the job's.
-  *Held by `worker/lifecycle`, `dispatcher/conclude`, `archivist/jobs`, the compiler's `Jobs_rules`.*
+  verb's: a `mark` job's counts or a decline; a `yield` job's resource, what
+  became of the anchored text it was to add, or a decline. The gateway refuses
+  any other, and the record passes over a completion of another verb than the
+  job's, or of another thing than the job yields.
+  *Held by `worker/lifecycle`, `worker/text-job`, `dispatcher/conclude`, `archivist/jobs`, the compiler's `Jobs_rules`.*
 - **L8.** A worker that stops while it holds a job fails the job first:
   `job:fail`, with an error saying that the worker stopped, no failure class,
   and `willRetry` as [L4](#the-lifecycle) states it. The queue then retries
@@ -199,9 +200,10 @@ matches one of them, or with `none-pending`.
   running jobs concludes it ([JOBS.md § Periodic work](./JOBS.md#periodic-work)).
   *Held by `worker/stop-while-held`.*
 - **L9.** What a worker did a job with it says itself, as an `instrument`
-  ([ARCHIVIST.md § What it was done with](./ARCHIVIST.md#what-it-was-done-with)):
-  on `job:start`, on each `mark:commit`, on the upload of what a `yield` job
-  made, and on the `job:complete` or `job:fail` that settles the job. Each
+  ([ARCHIVIST.md § What it was done
+  with](./ARCHIVIST.md#what-it-was-done-with)): on `job:start`, on each
+  `mark:commit`, on the upload of what a `yield` job made, a resource or a
+  text, and on the `job:complete` or `job:fail` that settles the job. Each
   carries what the worker's code gave that call, and nothing where it gave
   none: a held job keeps none from one call for the next. So the `job:fail`
   an SDK sends of itself ([R3](#the-claimed-record), [L8](#the-lifecycle))

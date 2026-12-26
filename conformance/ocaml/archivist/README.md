@@ -176,12 +176,13 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   and not what its source was, carrying no address it came from, and refused.
 - **Jobs** ([`jobs.ml`](jobs.ml)): the lifecycle recorded in a resource's
   stream, no completion recorded of another verb than the stream records
-  for its job, a member no schema names left out of what is recorded, what
+  for its job, or of another thing than it records the job to yield, a member no schema names left out of what is recorded, what
   somebody deleted since a job was first assigned not brought back by that
   job's commits, a worker's writes attributed to whoever the job was assigned
   for, with the worker as who made them, whatever it says of itself in an
-  upload, and every refusal of a write that cites no job or the wrong one, or
-  whose annotation names who made it.
+  upload, an anchored text added to a resource for the job that yields it or
+  the job that made the resource, and every refusal of a write that cites no
+  job or the wrong one, or whose annotation names who made it.
 - **Conversations** ([`conversations.ml`](conversations.ml)): a message, a
   tool call and an answer recorded as they happen, each text a resource at its
   place, with the id

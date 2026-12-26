@@ -20,8 +20,13 @@ let job ?(verb = Mark) ?id ?(resource = "res-1") ?(retries = 0) status n
   let id = Option.value id ~default:(numbered n) in
   let type_, asked =
     match verb with
-    | Mark -> ("mark", ("motivation", `String "highlighting"))
-    | Yield -> ("yield", ("title", `String "A generated resource"))
+    | Mark -> ("mark", [ ("motivation", `String "highlighting") ])
+    | Yield ->
+        ( "yield",
+          [
+            ("yields", `String "resource");
+            ("title", `String "A generated resource");
+          ] )
   in
   ( id,
     `Assoc
@@ -38,7 +43,7 @@ let job ?(verb = Mark) ?id ?(resource = "res-1") ?(retries = 0) status n
                ("retryCount", `Int retries);
                ("maxRetries", `Int 1);
              ] );
-         ("params", `Assoc [ ("resourceId", `String resource); asked ]);
+         ("params", `Assoc (("resourceId", `String resource) :: asked));
        ]
       @ state) )
 
@@ -1198,6 +1203,7 @@ let v =
           generation =
             `Assoc
               [
+                ("yields", `String "resource");
                 ("title", `String "A title");
                 ("storageUri", `String "file://generated.md");
                 ("context", `Assoc [ ("$fixture", `String "context") ]);
@@ -3562,6 +3568,7 @@ let v =
                         ( "params",
                           `Assoc
                             [
+                              ("yields", `String "resource");
                               ("title", `String "A title");
                               ("storageUri", `String "file://generated.md");
                               ( "context",
@@ -3580,6 +3587,7 @@ let v =
                         ( "params",
                           `Assoc
                             [
+                              ("yields", `String "resource");
                               ("title", `String "A title");
                               ("storageUri", `String "file://generated.md");
                               ( "context",
@@ -3618,6 +3626,7 @@ let v =
                                   ( "params",
                                     `Assoc
                                       [
+                                        ("yields", `String "resource");
                                         ("title", `String "A title");
                                         ( "storageUri",
                                           `String "file://generated.md" );

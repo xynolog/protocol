@@ -36,6 +36,7 @@ let names_as_the_spec (_ : W.t) =
             (Check.at (schema "MarkJobParams") [ "discriminator"; "mapping" ])))
   in
   let job_types = Check.at (schema "JobType") [ "enum" ] in
+  let yielded = Check.at (schema "Yielded") [ "enum" ] in
   let providers = Check.at (schema "InferenceProvider") [ "enum" ] in
   let span_row name =
     match
@@ -56,7 +57,9 @@ let names_as_the_spec (_ : W.t) =
       Check.equal (name ^ "'s job types") job_types
         (values_listed name attributes "job.type");
       Check.equal (name ^ "'s motivations") motivations
-        (values_listed name attributes "job.motivation"))
+        (values_listed name attributes "job.motivation");
+      Check.equal (name ^ "'s yields") yielded
+        (values_listed name attributes "job.yields"))
     [
       span_row job_span;
       metric_row "xynolog.job.outcome";
@@ -92,7 +95,8 @@ let pdf_job (w : W.t) =
 (* One job of each motivation, a generation, a job on a PDF, and each way a
    job ends that a case can make: failed by its provider, declined, cut off
    twice, kept though its count says it missed mentions, and cancelled. They
-   are queued in this order and run one at a time. *)
+   are queued in this order and run one at a time, but for the job for a text,
+   which an engine of its own does beside them. *)
 let traffic otlp (w : W.t) =
   let job name params = mark_job w.own ("telemetry-" ^ name) params in
   let highlighted = job "highlighting" (motivated "highlighting") in
@@ -175,7 +179,16 @@ let traffic otlp (w : W.t) =
       proposed [ mention "Charles Babbage" "Person" ];
       counting 1;
     ];
-  let served = W.start ~env:(exporting otlp) w in
+  let unread = "res-ws-telemetry-unread" in
+  let page = Pdf.of_pages [ [ "A page to read" ] ] in
+  W.pdf ~bytes:page w.own unread;
+  let read = text_job w.own unread page in
+  let served =
+    W.start
+      ~engines:(W.everything w @ [ W.reader [ "application/pdf" ] ])
+      ~env:(exporting otlp) w
+  in
+  ignore (settled_text served read : Yojson.Safe.t);
   List.iter
     (fun (channel, job) -> ignore (settled ~channel served job : Yojson.Safe.t))
     [
@@ -199,6 +212,7 @@ let traffic otlp (w : W.t) =
     ("failed", failed);
     ("linking", linked);
     ("yield", yielded);
+    ("text", read);
   ]
 
 (* What a job metric carried under [key], each value once, in order. *)
@@ -247,14 +261,16 @@ let exports_the_table otlp (w : W.t) =
         [ ("job.type", "mark"); ("job.motivation", "highlighting") ] );
       ("failed", [ ("job.type", "mark"); ("job.motivation", "highlighting") ]);
       ("linking", [ ("job.type", "mark"); ("job.motivation", "linking") ]);
-      ("yield", [ ("job.type", "yield") ]);
+      ("yield", [ ("job.type", "yield"); ("job.yields", "resource") ]);
+      ("text", [ ("job.type", "yield"); ("job.yields", "anchored-text") ]);
     ];
-  (* Its jobs counted and timed by how they ended: nine completed, the two
+  (* Its jobs counted and timed by how they ended: ten completed, the two
      declined among them, two failed, and one cancelled. *)
   List.iter
     (fun metric ->
       let seen =
-        Run.eventually (metric ^ " with every outcome and every motivation")
+        Run.eventually
+          (metric ^ " with every outcome, every motivation and all it yields")
           15.0 (fun () ->
             match Otlp.metric otlp (Protocol.metric_name metric) with
             | Some got
@@ -264,8 +280,10 @@ let exports_the_table otlp (w : W.t) =
                        | Some values ->
                            List.length (List.sort_uniq compare values)
                        | None -> 0)
-                     [ "job.outcome"; "job.motivation"; "job.type" ]
-                   = [ 3; 5; 2 ] ->
+                     [
+                       "job.outcome"; "job.motivation"; "job.type"; "job.yields";
+                     ]
+                   = [ 3; 5; 2; 2 ] ->
                 Some got
             | _ -> None)
       in
