@@ -1,7 +1,7 @@
 # Job Protocol
 
 This document specifies the job protocol as the dispatcher implements it: the job record and its
-states, the ten `job:*` channels the dispatcher answers, the four it emits on its own, its
+states, the eleven `job:*` channels the dispatcher answers, the four it emits on its own, its
 periodic work, and how it reports health. It describes current behaviour. Behaviour that is a known defect is
 not stated as a rule anywhere below; it is listed under [Known defects](#known-defects), and a rule
 section that touches one says what happens and links there.
@@ -19,7 +19,9 @@ dispatcher against this document.
 
 **The dispatcher is the knowledge base's job control plane.** It holds the queue, admits new jobs,
 hands each one to a worker that claims it, and records how it ended. Ids, job types, parameters and
-status flow through it. Content never does: a worker reads a resource's bytes on the gateway and
+status flow through it. It asks for no job itself, and reads nothing of the record's resources: what a
+resource lacks is the [Steward](STEWARD.md)'s to see, which asks for it over the bus.
+Content never flows through it: a worker reads a resource's bytes on the gateway and
 writes its annotations back through the bus, and the dispatcher sees neither.
 
 It is not:
@@ -31,7 +33,7 @@ It is not:
   `job:cancelled` — are written by the Stower from `job:start`, `job:assign`, `job:complete`,
   `job:fail` and `job:conclude`. The dispatcher emits none of the five past-tense events.
 - **reachable directly.** Its only bus connection is a client of the gateway: an SSE subscription to
-  its ten channels (plus the replies to the two reads `job:create` makes) and `POST /bus/emit` for
+  its eleven channels (plus the replies to the two reads an [admission](#jobcreate) makes) and `POST /bus/emit` for
   what it sends. It signs in as its service account, an agent, so everything it emits carries
   that account's DID as `_userId`. Apart from `/health` it has no HTTP surface. It connects to the
   messaging broker for its queue storage only; workers never touch that storage.
@@ -65,8 +67,9 @@ status 1, having said which address did not answer. Starting it again is left to
 supervises it.
 
 **Who may emit a job channel is the bus registry's `mayEmit`.** Any authenticated principal may
-send the five requests. Only a principal whose token carries `xynolog-worker` may emit the five
-one-way channels, and the gateway refuses anyone else 403. The dispatcher admits a `job:claim` only
+send five of the six requests, and only one whose token carries `xynolog-service` the sixth,
+[`job:ask`](#jobask). Only a principal whose token carries `xynolog-worker` may emit the five
+one-way channels. The gateway refuses anyone else 403. The dispatcher admits a `job:claim` only
 from a worker, and acts on the job a one-way frame names. See [RBAC.md](RBAC.md).
 
 ## The job record
@@ -76,9 +79,10 @@ A job is one record, keyed by its id.
 | Field | Present | Value |
 |---|---|---|
 | `status` | always | `pending`, `running`, `complete`, `failed` or `cancelled` |
-| `metadata.id` | always | `job-` followed by 32 lowercase hexadecimal digits, minted at admission |
+| `metadata.id` | always | `job-` followed by 32 lowercase hexadecimal digits: a random UUID's, made at admission, or, on a job a rule asked for, those its [`job:ask`](#jobask) states |
 | `metadata.type` | always | the [`JobType`](../definitions/schemas/components/schemas/job_type.ml): `mark` or `yield` |
-| `metadata.userId` | always | the requester: the `_userId` the gateway stamped on the `job:create` |
+| `metadata.userId` | always | the requester, whom the job is for: the `_userId` the gateway stamped on the `job:create`, or the `requester` of the `job:ask` |
+| `metadata.rule` | on a job a rule asked for | the rule's name, the `rule` of the `job:ask` ([`JobRule`](../definitions/schemas/components/schemas/job_rule.ml)). A job without one was asked for by its requester |
 | `metadata.created` | always | ISO-8601 time of admission |
 | `metadata.revision` | always | how many times the record has been written: `1` at admission, and one more at every write after it |
 | `metadata.retryCount` | always | attempts re-queued so far; `0` at admission |
@@ -108,13 +112,14 @@ across channels there is no order ([TRANSPORT-CONTRACT.md](TRANSPORT-CONTRACT.md
 record's own count, and not the revision the broker gives the key ([Storage](#storage)).
 
 There are exactly five states. There is no `claimed`, `retrying` or `declined` state: a claim is
-`pending → running`, and a retry is `running → pending` with `retryCount` one higher.
+`pending → running`, and a retry is `running → pending` with `retryCount` one higher. Nor is there one for
+a job that [waits for a text](#what-a-claim-passes-over): it is `pending`, and nothing in its record says so.
 
 ### The state machine
 
 | From | To | Trigger | Recorded | Emitted, beside `job:announce` |
 |---|---|---|---|---|
-| — | `pending` | `job:create`, admitted | a new record | `job:created` (reply); `job:queued` when the job is delivered ([below](#jobqueued)) |
+| — | `pending` | `job:create` or `job:ask`, admitted | a new record, with `rule` on a `job:ask` | `job:created` or `job:ask-ok` (reply); `job:queued` when the job is delivered ([below](#jobqueued)) |
 | `pending` | `running` | `job:claim` | `startedAt`, `progress: {}` | `job:claimed` (reply), then `job:assign` |
 | `running` | `running` | `job:report-progress`, when it is recorded ([below](#jobreport-progress)) | `progress` replaced whole | nothing |
 | `running` | `running` | `job:checkpoint` | `completedUnits` and `unitCursors` merged | nothing, and it is not announced |
@@ -143,12 +148,13 @@ dispatcher says each of those with [`job:conclude`](#jobconclude) as well, which
 
 ## Channels
 
-The dispatcher answers ten channels. Five are registry **operations** (one request, one correlated
+The dispatcher answers eleven channels. Six are registry **operations** (one request, one correlated
 reply on the result or the failure channel); five are one-way and never replied to.
 
 | Channel | Registry kind | Audience | Reply |
 |---|---|---|---|
 | `job:create` | operation | — | `job:created` / `job:create-failed` |
+| `job:ask` | operation | — | `job:ask-ok` / `job:ask-failed` |
 | `job:claim` | operation | — | `job:claimed` / `job:claim-failed` |
 | `job:cancel-requested` | operation | — | `job:cancel-ok` / `job:cancel-failed` |
 | `job:status-requested` | operation | — | `job:status-result` / `job:status-failed` |
@@ -159,7 +165,7 @@ reply on the result or the failure channel); five are one-way and never replied 
 | `job:checkpoint` | command | declared | none |
 | `job:cancel` | command | declared | none |
 
-What holds for all ten:
+What holds for all eleven:
 
 - **The gateway checks the payload first.** A payload that does not match the channel's schema is
   refused to its emitter with `400` and never reaches the dispatcher. The gateway replaces any
@@ -171,17 +177,17 @@ What holds for all ten:
   [`UserId`](../definitions/schemas/components/schemas/user_id.ml),
   [`AnnotationId`](../definitions/schemas/components/schemas/annotation_id.ml)), an empty one included.
   The dispatcher decodes a frame before it reads any of it, so such a frame is never acted on in
-  part. For the five operations the reply is the failure channel, with no code and the message
+  part. For the six operations the reply is the failure channel, with no code and the message
   `a <channel> that is not a <payload schema>: <what did not decode>`, before the queue is
   consulted. A one-way command is dropped: nothing is answered, and the dispatcher logs
   `A command that does not decode` with the channel and the reason. An id that is absent is not this
   case: the sections below say what each channel does without one. Nor is a member the schema does not
   name, which is read past: workers of earlier releases send `durability` with `job:complete` and
   `job:fail`.
-- **All ten are emitted globally,** never resource-scoped. `job:complete`, `job:fail` and
+- **All eleven are emitted globally,** never resource-scoped. `job:complete`, `job:fail` and
   `job:report-progress` reach every client (`audience: everyone`): the dispatcher applies them to the
   queue by `jobId`, a caller that created the job filters by `jobId`, and a resource's viewers filter
-  by `resourceId`. A resource-scoped emit of any of the ten reaches only clients joined to that
+  by `resourceId`. A resource-scoped emit of any of the eleven reaches only clients joined to that
   resource's scope for that channel, which the dispatcher never is, so the queue does not see it.
 - **An operation request that no dispatcher hears is answered by the gateway,** on the operation's
   failure channel with `code: "peer-unavailable"` and the message
@@ -229,7 +235,8 @@ gets. So the dispatcher is never sent:
 - a job for a resource that names a `resourceId` beside its params, one whose `title` or `storageUri`
   is absent or empty, or one whose `context` is absent or has no focus the focus rule reads;
 - a job for an anchored text with no `resourceId`, with no `mediaType` or one whose text is not
-  derived, with no `contentChecksum`, or with a param it does not take.
+  derived, with no `contentChecksum`, or with a param it does not take;
+- a job that states a `rule`: only a [`job:ask`](#jobask) says that a rule asked.
 
 A param that a job for a resource does not take passes the gateway, because the schema of those params
 is open. The dispatcher refuses it (check 4).
@@ -284,6 +291,29 @@ Nothing the caller sent is changed or removed: `schemaId` stays beside `schema`.
 reply is sent. `job:announce` for the new job is emitted when it is stored and `job:queued` when the
 store delivers it, each independently of the reply, so the order of the three is not fixed.
 
+### `job:ask`
+
+Admits a job that a rule asks for: the [Steward](STEWARD.md)'s command, which only a service may send.
+Reads `jobId`, `requester`, `rule` and `job`
+([`JobAskCommand`](../definitions/schemas/components/schemas/job_ask_command.ml)).
+
+**It says of a job what a `job:create` leaves to the dispatcher.** `job` is the job description, as a
+[`job:create`](#jobcreate) states it, and is admitted by the same checks. Beside it:
+
+- `jobId` is the id the job is to have. Its sender derives it from what is asked for
+  ([The id of a job](STEWARD.md#the-id-of-a-job));
+- `requester` is whom the job is for, and becomes its `metadata.userId`. The sender is recorded nowhere;
+- `rule` becomes its `metadata.rule`.
+
+**An ask that is said twice is one job.** Where the queue has a job of that id, in whatever state, nothing
+is created or changed, nothing is announced, and the reply is as for a new one. Admission creates the record
+or fails because the id exists ([Storage](#storage)), so that is so of two that come at once.
+
+**Reply:** `job:ask-ok` with `{ response: { jobId } }`: the queue has the job. Otherwise `job:ask-failed`,
+with the refusal the same `job:create` would have. In all else the job is like any other: it is announced,
+claimed, retried, cancelled and let go of as any. What tells it apart is [its turn](#in-what-order).
+*Held by `dispatcher/ask`.*
+
 ### `job:claim`
 
 Hands the caller the next pending job its claim matches. Reads `accepts`, `_roles` and
@@ -305,9 +335,9 @@ Hands the caller the next pending job its claim matches. Reads `accepts`, `_role
    every implementation answers alike. The gateway refuses a claim with no filter, a `mark` filter with
    no motivation, a `yield` filter that does not say what is yielded, one for texts that names no type,
    and a filter that states any other field. The dispatcher moves one pending job that matches any of
-   the filters to `running`. Of any number of simultaneous claims, exactly one wins each pending job.
-   No order among matching pending jobs is promised: this dispatcher tries first the jobs whose
-   delivery it holds, in the order it received them, then every other stored record.
+   the filters to `running`: the first of them [in order](#in-what-order), of those it does not
+   [pass over](#what-a-claim-passes-over). Of any number of simultaneous claims, exactly one wins each
+   pending job.
 3. **Nothing to claim is a decline, not an error:** `job:claim-failed`, the refusal
    `none-pending`, with `code: "none-pending"`.
 4. **After the transition,** one check runs before the reply: `_userId` is present, else the
@@ -320,13 +350,62 @@ Hands the caller the next pending job its claim matches. Reads `accepts`, `_role
 | Field | Value |
 |---|---|
 | `status` | `"running"` |
-| `metadata` | `id`, `type`, `userId` (the requester), `created`, `revision`, `retryCount`, `maxRetries`, and `completedUnits` / `unitCursors` when a previous attempt checkpointed |
+| `metadata` | `id`, `type`, `userId` (the requester), `rule` on a job a rule asked for, `created`, `revision`, `retryCount`, `maxRetries`, and `completedUnits` / `unitCursors` when a previous attempt checkpointed |
 | `params` | as stored at admission |
 | `startedAt` | the time of this claim |
 | `progress` | `{}` |
 
 A worker reads the job's identity, parameters, retry budget and checkpoint from it. A retried job's
 claim carries the checkpoint its earlier attempts left, which is how a retry resumes.
+
+#### What a claim passes over
+
+**A `mark` job waits while its resource's text is being made.** The queue passes it over while the job for that
+text that was asked for last is open: `pending` or `running`, and not asked to stop. A job for a resource's
+text is one that yields an `anchored-text` of the same `resourceId`. That is all the queue knows of what one
+kind of job is to another: a text comes before the annotations that are anchored in it. Whoever asks for the
+annotations asks once, and whoever asked for the text may be anyone.
+
+- **It goes by its own records,** at each claim. It reads nothing of the resource, writes nothing of the wait,
+  and is the same after a restart. Whether the resource has a text is not its to know: a `mark` job that
+  waits for no job is given out, and a worker that finds no text says so
+  ([WORKER-SERVICE.md](WORKER-SERVICE.md#declines)).
+- **Of several, only the one asked for last counts,** the last by `metadata.created`, and by id among equals.
+  An earlier one can be for bytes the resource no longer has, or be held by a worker that is gone. The queue
+  knows neither, but it knows which was asked for last. So where the resource has new bytes, or somebody asks
+  again, what waits goes on as soon as that text is made. For this the queue
+  [keeps](#periodic-work) that job once it has ended, for as long as an earlier one is `pending` or `running`.
+- **A job that states a `replaces` is none of them,** and holds nothing back: the resource has a text while the
+  next is made.
+- **One that was asked to stop holds nothing back,** the record of which has a `cancelRequestedBy`: whoever
+  has it may never end it.
+
+**The job waits as any pending job does.** It is announced, listed and cancelled as one, and no worker is
+[woken for it](#jobqueued) meanwhile. When the job it waits for ends, however it ended, or is asked to stop,
+workers are woken for it at once.
+
+#### In what order
+
+**What people asked for comes first, as they asked for it. Then what rules asked for, the newest first.**
+Of the pending jobs a claim matches and does not pass over, it takes:
+
+1. of those that have no `rule`, the one with the oldest `metadata.created`, and by id among equals;
+2. where there is none, of those that have one, the one with the newest `metadata.created`, and by id
+   among equals.
+
+A job that was put back to `pending` keeps its `created`, and so its place. The order is by the records
+alone, and not by what the broker delivered when, so a restart changes nothing of it.
+
+**A text that another job waits for has that job's place,** where that is before its own: the place of the
+first of them, if there are more. Once none waits for it, it stands where it stood.
+
+**A job that waits changes when a text is made, and never whom it is for.** The job for the text keeps its
+`requester` and its `rule`, and nothing records why its turn came when it did. Whoever asks for the text itself
+has a job of their own for it, in their name.
+
+[`definitions/tables/jobs/turn_cases.ml`](../definitions/tables/jobs/turn_cases.ml) has both, case by case:
+which of the pending jobs may be given out, and in what order.
+*Held by `dispatcher/waits`, `dispatcher/order`.*
 
 ### `job:complete`
 
@@ -637,7 +716,15 @@ It is emitted:
 - each time the store delivers the job to the dispatcher while the job is `pending` — after
   admission, after a retry, and when a restarted dispatcher receives the deliveries its predecessor
   held ([Storage](#storage));
-- on each [wake-up tick](#periodic-work), for every pending job whose delivery the dispatcher holds.
+- for a job that waited for a text, once [it waits no longer](#what-a-claim-passes-over);
+- on each [wake-up tick](#periodic-work), for one pending job of each kind that waits.
+
+None is emitted for a job that a claim [passes over](#what-a-claim-passes-over).
+
+**A kind, for the tick, is what a claim can name:** a `mark` job's motivation, a `yield` job's `yields`, and
+beside it the `mediaType` of one for an anchored text. One wake-up of a kind is enough, however many of its
+jobs wait, since a worker that is woken goes on claiming until it is declined. It is for the job of that
+kind that a claim would be given.
 
 Workers do not depend on it to find work: a worker claims whenever it is idle — at start, after
 finishing a job, on reconnect — and parks only when the claim is declined `none-pending`. `job:queued`
@@ -649,8 +736,8 @@ The dispatcher's own record of an accepted claim, emitted immediately after each
 under the dispatcher's identity. Payload
 ([`JobAssignCommand`](../definitions/schemas/components/schemas/job_assign_command.ml)): `jobId`,
 `jobType`, `yields` (the job's `params.yields`, on a `yield` job and no other), `resourceId` (the
-job's `params.resourceId`), `holder` (the claimant's `_userId`) and `requester` (the record's
-`metadata.userId`). Registry kind `command`, audience `declared`. The Stower records it as
+job's `params.resourceId`), `holder` (the claimant's `_userId`), `requester` (the record's
+`metadata.userId`) and `rule`, the record's, on a job a rule asked for. Registry kind `command`, audience `declared`. The Stower records it as
 `job:assigned` on the resource's log, which is what lets a later write citing the job be checked
 against its holder and attributed to its requester. It is emitted for every claim, a retry's
 included, and carries no attempt number.
@@ -666,7 +753,7 @@ says so. It is emitted once the transition is written, under the dispatcher's id
 
 | `outcome` | Emitted when | Also carries |
 |---|---|---|
-| `cancelled` | a job moves to `cancelled`: a pending one on `job:cancel-requested` or `job:cancel`, a running one on `job:cancel` | `cancelledBy`, the record's, when it has one |
+| `cancelled` | a job moves to `cancelled`: a pending one on `job:cancel-requested` or `job:cancel`, a running one on `job:cancel` | `cancelledBy`, the record's, when it has one; `rule`, the record's, on a job a rule asked for |
 | `failed` | the [dead-worker sweep](#periodic-work) concludes a running job, retried or not | `attempt`, the one concluded; `error` and `failureClass`, the sweep's; `willRetry`, whether it was put back to `pending` |
 
 Registry kind `event`, audience `everyone`: a client following a job hears its end however it came,
@@ -721,16 +808,17 @@ The intervals below are the document's `timing`; the values shown are the ones t
 
 | Work | Every | What it does |
 |---|---|---|
-| Wake-up tick | 30 s | emits `job:queued` for each pending job whose delivery the dispatcher holds |
+| Wake-up tick | 30 s | emits `job:queued` for one job of [each kind](#jobqueued) that waits |
 | Dead-worker sweep | the same tick, after the wake-ups | concludes each `running` job whose liveness time is 30 minutes or more in the past |
-| Retention | 1 h | lets go of each job whose `completedAt` is more than 24 hours in the past, and of each record that does not decode whose last write is: announces it, then deletes the record |
+| Retention | 1 h | lets go of each job whose `completedAt` is more than 24 hours in the past, but for [some for a text](#periodic-work), and of each record that does not decode whose last write is: announces it, then deletes the record |
 
 A tick that is still running when the next one is due is skipped.
 
 **The wake-up tick is insurance, not dispatch.** A worker claims at every idle moment, so a job
 admitted while every worker is busy is claimed when one finishes, whether or not one was woken for it.
 What the tick covers is a wake-up lost on its way to a worker that was already parked and so has
-nothing else to wake it. On a healthy stack it changes nothing.
+nothing else to wake it. On a healthy stack it changes nothing. A job that waited for a text does not wait
+for the tick either: its workers are woken as the text's job ends.
 
 **The dead-worker sweep** treats a running job with no write for `staleRunningMs` as abandoned by a
 worker that died. It concludes the job exactly as a `job:fail` would, with the error
@@ -747,6 +835,10 @@ has taken the announcement. So a dispatcher that stops between the two announces
 who hears it can list the job afterwards. A pass sends one announcement at a time, and ends at the first
 the gateway does not take: what is left is the next pass's. A terminal record whose `completedAt` does
 not parse as a time is one the queue keeps no longer.
+
+**A job for a text is kept past the day while one for the same resource that was asked for before it is
+`pending` or `running`,** and is listed as ever. By it the queue knows that the earlier one is
+[waited for by none](#what-a-claim-passes-over).
 
 **A record that does not decode** ([Storage](#storage)) says neither what state its job is in nor
 when that began, so retention goes by when the broker holds the record was last written, and lets go of
@@ -856,7 +948,9 @@ the record holds: the dispatcher reads the record, checks the state the
 transition needs, and writes only if nobody wrote in between; on a conflict it reads again, up to 20
 times, and then fails the operation with `Job <jobId> transition failed after 20 CAS attempts`.
 Admission is the one write that is not a compare-and-swap: it creates the record, failing if the id
-exists, and then publishes the job's message, on the subject of its type. The exact layout — bucket, stream, subjects, consumer
+exists, and then publishes the job's message, on the subject of its type. The dispatcher creates the bucket, the stream and
+the consumer where they are missing, and at each start changes a consumer that is not as it would have made
+it. The exact layout — bucket, stream, subjects, consumer
 and record encoding — is specified machine-readably in [`definitions/tables/jobs/storage.ml`](../definitions/tables/jobs/storage.ml).
 
 **A stored record that does not decode** — not a
@@ -874,9 +968,11 @@ job or given it.
 message, extends every lease every 7.5 seconds, and settles a lease when the job has ended and its end
 has been announced: acknowledged on `complete`, terminated on `failed` or `cancelled`. On a retry it
 returns the message for immediate redelivery, or, when it holds no delivery for the job, publishes a
-new one. A delivery for a job with no record is terminated. Any other has the job announced, unless
+new one. **The broker holds none back for want of an acknowledgement,** as the consumer's
+`maxAckPending` says, so any number of jobs may wait, and a new one is delivered however many do. A
+delivery for a job with no record is terminated. Any other has the job announced, unless
 this dispatcher has announced it as it stands ([`job:announce`](#jobannounce)). One for a pending job
-is held, and wakes workers ([`job:queued`](#jobqueued)); one for a running job is held; and one for a
+is held, and wakes workers unless a claim would pass it over ([`job:queued`](#jobqueued)); one for a running job is held; and one for a
 terminal job is acknowledged, its end once announced. If the dispatcher stops, it settles nothing,
 and after 30 seconds without an extension the broker redelivers its messages to the next dispatcher.
 This recovers from a dispatcher's death; a worker's death is the dead-worker sweep's.
@@ -892,7 +988,7 @@ other path, and a request of `/health` by any other method, is answered `404` wi
 
 It begins answering only after its boot has done everything else, in this order: authenticate as its
 service account, connect the queue (within `timing.bootDeadlineMs`, 60 seconds as deployed, or exit
-with status 1 so its supervisor restarts it), register the ten handlers, and attach its bus
+with status 1 so its supervisor restarts it), register the eleven handlers, and attach its bus
 connection's inbound and outbound paths. A `200` therefore means the queue connected and the
 handlers are attached; it does not wait for the SSE subscription to open. The body does not change
 while the process runs.
@@ -922,8 +1018,8 @@ protocol.
 - **Admission writes the record, then publishes.** When the publish fails, the reply is
   `job:create-failed` while a claimable `pending` job exists; having no message, it has no worker
   woken for it, and an announcement of it that the gateway does not take is not sent again.
-- **Broker objects are created if missing but never updated.** A changed stream, consumer or bucket
-  setting — the 30-second acknowledgement window among them — takes effect only on a fresh broker.
+- **The stream and the bucket are created if missing but never updated.** A changed setting of either
+  takes effect only on a fresh broker.
 - **`/health` is static.** It never reports a lost broker connection, while the launcher reads
   `queue` as live. The launcher waits 30 seconds for it; the
   dispatcher allows itself 60 seconds to connect the queue.
@@ -941,4 +1037,5 @@ alone: it is never told that the job is `running`, so it does not give up on one
 - **Outside the dispatcher: the Stower honours only the first assignment.** It checks a write against
   the first `job:assigned` for the job, so when a retry is claimed by a different worker, that
   worker's writes are refused. The dispatcher's `job:assign` for the retry is recorded but not
-  consulted.
+  consulted. The Steward goes by this: a job that was lost with the queue while a worker had it is
+  [asked for under another id](./STEWARD.md#what-it-does-about-what-is-lacking).

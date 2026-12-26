@@ -540,6 +540,7 @@ let tests _env =
   @ Process_cases.tests @ Boot_refusals_cases.tests @ Bindings_cases.tests
   @ Instruments_cases.tests @ Byte_range_cases.tests @ Query_cases.tests
   @ Upload_form_cases.tests @ Anchored_text_added_cases.tests
+  @ Record_standin_cases.tests
 
 let () =
   Suite.main ~project:"xynolog-conformance-harness" ~workers:4 ~argv:Sys.argv

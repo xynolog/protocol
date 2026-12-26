@@ -13,6 +13,24 @@ let tick_wakes w =
   let job_id = mark (D.person w "creator") [ motivation "highlighting" ] in
   ignore (D.woken ~n:3 ~timeout:5.0 w job_id : Bus_stream.frame)
 
+(* One wake-up of a kind is enough, for the job a claim of that kind is given:
+   the one that was asked for first. *)
+let one_of_each_kind w =
+  let creator = D.person w "creator" in
+  let first = mark creator [ motivation "highlighting" ] in
+  let second = mark creator [ motivation "highlighting" ] in
+  let other = mark creator [ motivation "commenting" ] in
+  let text =
+    D.created ~resource_id:(D.resource_id ()) creator "yield"
+      (D.text_of_a_pdf ())
+  in
+  List.iter
+    (fun job_id ->
+      ignore (D.woken ~n:4 ~timeout:10.0 w job_id : Bus_stream.frame))
+    [ first; other; text ];
+  Check.equal "the times workers were woken for the second of a kind" (`Int 1)
+    (`Int (List.length (D.wake_ups w second)))
+
 (* The error and failure class the sweep concludes a job with. *)
 let presumed_dead w =
   let presumed = D.error_row "presumed-dead" in
@@ -148,6 +166,37 @@ let let_go w reader job_id =
 let stop c job_id =
   Check.that "the cancellation is answered true"
     (D.cancelled (D.cancel_request c (named job_id)))
+
+(* Two jobs for one resource's text, of which the last asked for has ended and
+   the first has not. The queue keeps the last past the window, and so gives out
+   a mark job, which would wait for the first if that were all it knew of. Both
+   go once the first has ended as well. *)
+let ended_beside_an_earlier w =
+  let resource_id = D.resource_id () in
+  let creator = D.person w "creator" in
+  let worker = D.worker w "reader" in
+  let taken checksum =
+    let job_id =
+      D.created ~resource_id creator "yield" (D.text_of_a_pdf ~checksum ())
+    in
+    let job = D.claimed worker [ D.texts "application/pdf" ] in
+    Check.equal "the text's job claimed" (str job_id) (str (D.id_of job));
+    D.ref_of job
+  in
+  let first = taken (String.make 64 'd') in
+  let last = taken (String.make 64 'e') in
+  let completes ref =
+    D.complete worker ref ~result:(`Assoc [ ("anchoredText", str "added") ])
+  in
+  completes last;
+  D.settle ~seconds:2.5 ();
+  Check.equal "the status of the job asked for last" (str "complete")
+    (Check.at (D.status_of creator last.job_id) [ "status" ]);
+  let job_id = mark ~resource_id creator [ motivation "highlighting" ] in
+  Check.equal "the job claimed" (str job_id)
+    (str (D.id_of (D.claimed (D.worker w "marker") [ D.marks "highlighting" ])));
+  completes first;
+  List.iter (let_go w creator) [ first.job_id; last.job_id ]
 
 let retention w =
   let creator = D.person w "creator" in
@@ -332,6 +381,8 @@ let tests implementations =
     [
       case "wakes workers for an unclaimed pending job again at every tick"
         tick_wakes;
+      case "wakes workers at a tick for one job of each kind that waits"
+        one_of_each_kind;
       case
         "re-queues a job whose worker went silent, when its budget allows: \
          concluded as retried, announced, workers woken for it again, and \
@@ -363,6 +414,10 @@ let tests implementations =
           "lets go of finished jobs past the window, saying so of each once, \
            and keeps pending and running ones"
           retention;
+        case
+          "keeps a finished job for a text while one asked for before it is \
+           open, and lets go of both once that has finished"
+          ended_beside_an_earlier;
         case "goes on listing from a place whose job it has let go of since"
           place_outlives_its_job;
         case

@@ -18,9 +18,7 @@ let v =
                ~description:"The resource the job is about." () );
            ( "userId",
              Author.schema ~ref_:(Author.ref User_id.v)
-               ~description:
-                 "The DID of the principal whose `job:create` created the job."
-               () );
+               ~description:Job_rule.requester () );
            ("params", Author.schema ~ref_:(Author.ref Mark_job_params.v) ());
          ]
        ~required:[ "jobId"; "jobType"; "resourceId"; "userId"; "params" ]

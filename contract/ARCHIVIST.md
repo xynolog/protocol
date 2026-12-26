@@ -483,9 +483,10 @@ dropped when its channel has no reply.
 
 ### Attribution
 
-Every recorded resource and annotation says who is behind it. The **requester** is who asked; the
-**executor** is who sent the command, a person or software alike. They differ when a command is sent
-to fulfil a job: the requester is then whoever the job was assigned for.
+Every recorded resource and annotation says who is behind it. The **requester** is whom it was done for;
+the **executor** is who sent the command, a person or software alike. They differ when a command is sent
+to fulfil a job: the requester is then whoever the job was assigned for, who asked for it, or, where a
+[rule](STEWARD.md#the-rules) did, whom that rule says it is for.
 
 - `creator` is the requester, as an agent.
 - `generator` is the executor, as an agent: who made it.
@@ -703,10 +704,11 @@ among them, is dropped, as one with no `_userId` is.
 **`job:start`**, **`job:assign`**, **`job:complete`**, **`job:fail`** and **`job:conclude`** record
 the lifecycle of a job in the stream of the resource it runs on. Payloads: `job:started` `{jobId,
 jobType, yields?, annotationId?}`; `job:assigned` `{jobId, jobType, yields?, resourceId, holder,
-requester}`, each with `yields` where it is a `yield` job's;
+requester, rule?}`, each with `yields` where it is a `yield` job's;
 `job:completed` `{jobId, jobType, annotationId?, result, attempt?}`; `job:failed` `{jobId, jobType,
 annotationId?, error, attempt?, failureClass?, willRetry?}`; `job:cancelled` `{jobId, jobType,
-requester, cancelledBy?}`. A member the command's schema does not name is read past and not recorded,
+requester, rule?, cancelledBy?}`. A `rule` is recorded where the command has one: a rule asked for the job,
+and not its requester. A member the command's schema does not name is read past and not recorded,
 `durability` too, which workers of earlier releases send with `job:complete` and `job:fail`. An event
 that was recorded with it is served as it was recorded.
 
