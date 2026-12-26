@@ -280,7 +280,14 @@ let refused_without_a_source w =
   Sys.remove (A.content_path w uri);
   Check.equal "a token for a resource whose content is gone"
     (str (refusal "clone-content-not-found" []))
-    (str (A.refused cloner "yield:clone-token-requested" (on gone)))
+    (str (A.refused cloner "yield:clone-token-requested" (on gone)));
+  (* A link to itself leads nowhere: whether the file is there cannot be told,
+     and nobody is told that it is not. *)
+  let path = A.content_path w uri in
+  Unix.symlink (Filename.basename path) path;
+  Check.that "a token for a resource whose content cannot be looked at"
+    (A.refused cloner "yield:clone-token-requested" (on gone)
+    <> refusal "clone-content-not-found" [])
 
 let tests implementations =
   with_archivist implementations "a clone"
