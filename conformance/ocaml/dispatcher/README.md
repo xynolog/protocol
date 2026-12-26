@@ -90,11 +90,13 @@ job type's retry budget from
   hands out; `job:assign`.
 - **The rule for texts** ([`rules.ml`](rules.ml)): what the dispatcher asks
   for itself, for whom, under which id and in the rule's name; what it asks
-  nothing for; whom it waits for; what became of a job that has it ask again,
+  nothing for; whom it waits for, and that it waits for no job for bytes the
+  resource had before; what became of a job that has it ask again,
   and when, or not; what it finds with no event to tell it, after a restart, and
   when the queue or the Archivist was gone; and when it pauses.
 - **What a job needs** ([`needs.ml`](needs.ml)): a `mark` job is kept back
-  until its resource has its text, and wakes a worker at once then; it is ended,
+  until its resource has the text of its present bytes, whatever comes of those
+  before, and wakes a worker at once then; it is ended,
   and why, where no text will come; nothing is handed out on a guess while the
   Archivist is away; and the record is asked for nothing again while a job waits,
   nor does a slow answer from it hold up another job.
