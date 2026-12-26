@@ -505,19 +505,6 @@ let v =
                nothing sooner. After a `bus.timeout` nothing more is waited.";
           };
           {
-            name = "markTextWaitMs";
-            value = Integer 15000;
-            record = None;
-            member = None;
-            docs =
-              "How long a worker's mark job waits for the anchored text of a \
-               resource whose text is derived and has none yet \
-               (WORKER-SERVICE.md J4), before the attempt fails. A file is \
-               often annotated the moment it is added, and its text is not \
-               there yet; a job is tried again once at most, and at once, so \
-               an attempt that did not wait would spend them both on nothing.";
-          };
-          {
             name = "generatedTextWaitMs";
             value = Integer 120000;
             record = None;

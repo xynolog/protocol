@@ -203,9 +203,9 @@ let v =
           {
             name = "text-not-yet";
             situation =
-              "A mark job on a resource whose text is derived, and that still \
-               had no text read from its display's bytes when the job's wait \
-               for one was over: `{resourceId}` is the resource.";
+              "A mark job on a resource whose text is derived, and that has no \
+               text read from its display's bytes: `{resourceId}` is the \
+               resource.";
             error =
               "Cannot run {job} on resource {resourceId}: it has no anchored \
                text yet";

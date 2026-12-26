@@ -392,15 +392,15 @@ each of its models can take.
   need is read once the resource is made: the passages they cite
   ([Y7](#generation)), and a PDF's text ([Y15](#to-pdf)).
   *Held by `worker-service/yield`.*
-- **J4.** Where a resource whose text is derived has no text read from its
-  display's bytes yet (`not-yet`), the service waits for one. It follows the
-  resource before it looks, so that no text is added unheard, and looks again
-  at each `yield:representation-added` it hears of the resource, until there is
-  such a text or the wait is over. A `mark` job waits `markTextWaitMs`, and a
-  `yield` job, for the text of the PDF it made, `generatedTextWaitMs`, both in
-  [`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml).
-  It does not matter who adds the text.
-  *Held by `worker-service/on_pdf`, `worker-service/yield_pdf`.*
+- **J4.** A `yield` job waits for the text of the PDF it made, where the PDF
+  has none read from its bytes yet (`not-yet`). It follows the resource before
+  it looks, so that no text is added unheard, and looks again at each
+  `yield:representation-added` it hears of the resource, until there is such a
+  text or `generatedTextWaitMs`
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
+  is over. It does not matter who adds the text. A `mark` job waits for no text
+  ([N4](#declines)).
+  *Held by `worker-service/yield_pdf`, and by `worker-service/on_pdf`, for a `mark` job.*
 
 ## Detection
 
@@ -855,9 +855,9 @@ deterministic, so that no attempt is spent on them again.
 - **N3.** A `mark` job on a resource whose media type has no text fails as
   deterministic, `unextractable`. No bytes are read.
   *Held by `worker-service/declines`.*
-- **N4.** A `mark` job on a PDF that still has no text read from its bytes
-  when its wait is over ([J4](#what-a-job-reads)) fails with no class,
-  `text-not-yet`, so that a later attempt may find one.
+- **N4.** A `mark` job on a PDF that has no text read from its bytes
+  (`not-yet`) fails at once, with no class, `text-not-yet`, so that a later
+  attempt may find one.
   *Held by `worker-service/on_pdf`.*
 - **N5.** A `mark` job on a resource whose display was a PDF by the
   description the job read first, and has no derived text by a later one

@@ -1,8 +1,8 @@
 (* A mark job on a PDF (WORKER-SERVICE.md § What a job reads, § Anchoring,
    § Declines): the text is the resource's anchored text, read as an SDK reads
    it, and the worker reads none of the PDF's own bytes; a span is anchored by
-   where its text is on the page; a job whose PDF has no text yet waits for
-   one; and each end but a text's is a job's own. *)
+   where its text is on the page; a job whose PDF has no text yet fails at
+   once; and each end but a text's is a job's own. *)
 
 open Xynolog_conformance
 open Support
@@ -70,6 +70,18 @@ let reads (job : W.job) text =
     look;
     look;
     W.text_read job.resource_id text;
+  ]
+
+(* What a job on a PDF asks when the second description names no text it can
+   take. *)
+let found_none =
+  [
+    "emit job:claim";
+    "emit job:start";
+    look;
+    look;
+    "emit job:fail";
+    "emit job:claim";
   ]
 
 (* Wait until the worker has been told what the record says of the resource it
@@ -196,65 +208,30 @@ let declined text reason (w : W.t) =
 (* What the PDF's bytes were before it was given new content. *)
 let earlier = Archivist_standin.sha256 "the PDF as it was"
 
-(* The PDF has the text of what it was, and is given its own once the worker
-   has looked and found none. *)
-let comes_late (w : W.t) =
-  let job = pdf_job w "pdf-late" in
-  ignore
-    (W.give_text ~read_from:earlier w.own job.resource_id
-       (extracted "The text of what it was."
-          [ line ~y:700 [ (72, 240, 0, 24) ] ])
-      : Yojson.Safe.t);
-  Ollama.script w.ollama [ proposed [ exact "Ada Lovelace" ] ];
-  let served = W.start w in
-  told served 2;
-  let text = extracted pdf_text lines in
-  W.add_text w.own job.resource_id text;
-  let completion = settled served job in
-  expect_waited served
-    [
-      "emit job:claim";
-      "emit job:start";
-      look;
-      W.text_read job.resource_id text;
-      "emit mark:commit";
-      "emit job:checkpoint";
-      "emit job:complete";
-      "emit job:claim";
-    ];
-  Check.equal "its completion"
-    (completed job [ ("found", `Int 1); ("persisted", `Int 1) ])
-    completion
-
-(* Hold that the job waited for its text and then failed: with no class, so
-   that it may be tried again. *)
-let never_comes (w : W.t) =
+(* Hold that the job failed as soon as it had looked and found no text of the
+   PDF's bytes: with no class, so that it may be tried again. *)
+let has_none given (w : W.t) =
   let job = pdf_job w "pdf-not-yet" in
+  given w job;
   let served = W.start w in
   told served 2;
-  let looked = Run.steady () in
-  let wait = seconds "markTextWaitMs" in
   ignore
-    (W.emitted ~timeout:(wait +. 10.) ~matches:(about_job job) served "job:fail"
+    (W.emitted ~timeout:5. ~matches:(about_job job) served "job:fail"
       : W.emitted);
-  let waited = Run.steady () -. looked in
-  Check.that
-    (Printf.sprintf "it failed %.1f s after it found no text" waited)
-    (waited >= wait -. 0.5);
   let failure, said = failure_of (settled ~channel:"job:fail" served job) in
   Check.equal "its failure" (failed ~will_retry:true job) failure;
   says "its error" said
     (error "text-not-yet"
        [ ("job", mark_named "highlighting"); ("resourceId", job.resource_id) ]);
-  expect_waited served
-    [
-      "emit job:claim";
-      "emit job:start";
-      look;
-      "emit job:fail";
-      "emit job:claim";
-    ];
+  expect_sequence served found_none;
   expect_generations_count w 0
+
+let text_of_what_it_was (w : W.t) (job : W.job) =
+  ignore
+    (W.give_text ~read_from:earlier w.own job.resource_id
+       (extracted "The text of what it was."
+          [ line ~y:700 [ (72, 240, 0, 24) ] ])
+      : Yojson.Safe.t)
 
 (* The PDF becomes an image after the worker has read that it is a PDF. *)
 let becomes_an_image (w : W.t) =
@@ -276,14 +253,7 @@ let becomes_an_image (w : W.t) =
   says "its error" said
     (error "display-changed"
        [ ("job", mark_named "highlighting"); ("resourceId", job.resource_id) ]);
-  expect_waited served
-    [
-      "emit job:claim";
-      "emit job:start";
-      look;
-      "emit job:fail";
-      "emit job:claim";
-    ];
+  expect_sequence served found_none;
   expect_generations_count w 0
 
 let tests implementations =
@@ -309,13 +279,11 @@ let tests implementations =
         ]
     @ [
         case
-          "waits for the text of a PDF that has only the text of what it was, \
-           and goes on when one is added"
-          comes_late;
-        case
-          "fails, with no class, a job on a PDF that has no text by the end of \
-           its wait: a later attempt may find one"
-          never_comes;
+          "fails at once, with no class, a job on a PDF that has no text: a \
+           later attempt may find one"
+          (has_none (fun _ _ -> ()));
+        case "fails so too a job on a PDF that has only the text of what it was"
+          (has_none text_of_what_it_was);
         case
           "fails, with no class, a job on a PDF that is replaced with an image \
            while the job reads it"
