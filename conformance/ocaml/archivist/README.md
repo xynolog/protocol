@@ -225,7 +225,8 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   with an empty list has no `body`. A view that cannot be read, cut
   short, something else or leading nowhere, is answered from the log, logged by
   its path and written again at the next event; and where the views cannot be
-  listed, no list of resources is answered. And a line cut short, between two letters or
+  listed, a list of resources, or of a folder's files, has every resource in it
+  or is refused and logged. And a line cut short, between two letters or
   inside one, in a resource's stream or in the vocabulary's, or left as
   zeros: ended before the next event, by the process whose write failed and by
   one started since, skipped as no event, and every other event kept. And an

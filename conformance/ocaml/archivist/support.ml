@@ -435,13 +435,15 @@ let carried_by_no_header =
     "text/markdown; title=\"a\x7fb\"";
   ]
 
-(* Wait until the Archivist has logged a line that names [path]. The words around
-   it are its own. *)
-let logs_naming (w : A.t) path =
+(* How many lines the Archivist has logged that name [path]. *)
+let lines_naming (w : A.t) path =
+  List.length (List.filter (Re.execp (Re.compile (Re.str path))) (A.output w))
+
+(* Wait until the Archivist has logged a line that names [path], beyond the
+   [already] there were. The words around it are its own. *)
+let logs_naming ?(already = 0) (w : A.t) path =
   Run.eventually ("a line of the log naming " ^ path) 5.0 (fun () ->
-      if List.exists (Re.execp (Re.compile (Re.str path))) (A.output w) then
-        Some ()
-      else None)
+      if lines_naming w path > already then Some () else None)
 
 (* Fail unless [output] holds the Archivist's own boot refusal [name] in
    the line definitions/tables/service_environment/boot_refusals.ml states,

@@ -231,7 +231,8 @@ whole document or none.
 or that lacks a member a `ResourceView` requires, is logged, with its path, and read as missing: the
 view is built from the log for whoever asked, one resource or a list of them. The file is
 left in place for the next write to replace. When the log cannot be read either, or the view files
-cannot be listed, the read fails and why is logged: it is never answered as if there were nothing.
+cannot be listed when they have to be read, the read fails and why is logged: it is never answered as
+if there were nothing.
 
 **Three projections hold what the vocabulary's stream and the principals' add up to,** in
 `projections/` in the state directory, each JSON indented by two spaces:
