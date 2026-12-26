@@ -86,7 +86,7 @@ the client:
   the client is pointed at it instead of the gateway. It records every
   request and every event each stream carried, and can end the client's
   connections, refuse new ones, keep a request waiting, answer one itself
-  with a refusal the case scripted, close one unanswered, pass one on and
+  as the case scripted, close one unanswered, pass one on and
   keep the gateway's answer from the client, and pass a stream on a byte at
   a time;
 - a **participant**: a software agent the suite plays in place of the
@@ -166,7 +166,7 @@ before it. Frames and failures are sequences: every one, in order.
 | `conversation` | `conversation` | the conversation the gateway answered |
 | `conversation-run` | `conversation`, `run` | the run the gateway answered |
 | `health`, `status`, `current-user`, `protected-resource-metadata` | | what the gateway answered |
-| `media-token` | `resource` | what the gateway answered |
+| `media-url` | `resource`, `checksum` | `{"url": "...", "expiresInSeconds": n}` |
 | `sync` | | `null`, after everything the transport reported before it |
 
 One driver holds one client: a second `open` is misuse.
@@ -397,7 +397,8 @@ no other.
 | `conversation-run` | `conversation`, `run`, `answer` | the Archivist answers this for the conversation's run |
 | `uploaded` | `resource`, `fields`, `bytes`, `representations` | the Archivist recorded this upload, of a resource, a message or a text a model is given, for the case's principal. `fields` is a value the step expects: each field's text, by its name. `representations` is the bytes of each of the resource's further files, in order; without it, the upload brought none. A field said twice, or a file the route does not take, fails the step |
 | `added` | `resource`, `fields`, `bytes` | the Archivist added this file to the resource, and no other, for the case's principal, and was sent it with these fields and bytes each time. `fields` is as for `uploaded`, and so is what fails the step |
-| `refuse` | `wire`, `status`, `retryAfter`, `headers` (any other header the refusal declares, such as a 401's `WWW-Authenticate`), `body`, `times` | the proxy answers the next `times` such requests itself, as the spec lets a gateway answer |
+| `address-opened` | `url`, `mediaType`, `bytes` | a player, given `url` and no credential, reads it and is answered these bytes with this media type. `url` is under the client's base URL, so the read goes through the proxy, and a `wire` step reads it as it reads a request of the client's |
+| `refuse` | `wire`, `status`, `retryAfter`, `headers` (any other header the answer declares, such as a 401's `WWW-Authenticate`), `body`, `times` | the proxy answers the next `times` such requests itself, as the spec lets a gateway answer |
 | `unanswered` | `wire`, `times` | the proxy reads the next `times` such requests whole and closes each one's connection with nothing written |
 | `answer-lost` | `wire`, `times` | the proxy passes the next `times` such requests on, records the gateway's answer to each, and closes each one's connection with none of it written |
 | `hold` | `wire` | the proxy keeps such requests waiting |

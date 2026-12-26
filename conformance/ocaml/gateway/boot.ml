@@ -394,15 +394,20 @@ let held_until_confirmed shared =
 
 let key_ring shared =
   let old_key = Fresh.hex 32 and new_key = Fresh.hex 32 in
-  let resource = "res-ring" in
+  let resource = "res-ring" and bytes = "ring bytes" in
+  let checksum = Archivist_standin.sha256 bytes in
   Hashtbl.replace shared.archivist.resources resource
     (Archivist_standin.display ("file://" ^ resource) "text/plain");
-  Hashtbl.replace shared.archivist.content ("file://" ^ resource) "ring bytes";
+  Hashtbl.replace shared.archivist.content ("file://" ^ resource) bytes;
   let person = Issuer.person shared.issuer "ring-viewer" in
   let mint origin =
     let reply =
       Call.call ~token:person
-        ~json:(`Assoc [ ("resourceId", `String resource) ])
+        ~json:
+          (`Assoc
+             [
+               ("resourceId", `String resource); ("checksum", `String checksum);
+             ])
         origin "POST"
         (Protocol.path Gateway "POST" "/api/tokens/media")
     in
@@ -412,7 +417,7 @@ let key_ring shared =
     (Call.call origin "GET"
        (Protocol.path_of Gateway "GET" "/api/resources/{id}"
           [ ("id", resource) ]
-       ^ "?token=" ^ media))
+       ^ "?token=" ^ media ^ "&checksum=" ^ checksum))
       .status = 200
   in
   let keyed ring = env ~changes:[ ("JWT_SECRET", Some ring) ] shared in
