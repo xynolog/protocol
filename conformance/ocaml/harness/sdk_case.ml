@@ -1226,10 +1226,11 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
       allowed [ "bytes" ];
       Client_proxy.rechunk run.proxy (count "bytes")
   | Carry -> (
-      allowed [ "frame" ];
+      allowed [ "frame"; "id" ];
+      let id = Option.map Bindings.text_of (List.assoc_opt "id" args) in
       match List.assoc_opt "frame" args with
       | Some frame -> (
-          Client_proxy.carry run.proxy (json frame);
+          Client_proxy.carry ?id run.proxy (json frame);
           let payload = member "payload" frame in
           match
             ( string_member "channel" frame,
