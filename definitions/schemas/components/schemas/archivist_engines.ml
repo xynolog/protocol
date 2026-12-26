@@ -1,5 +1,30 @@
 open Xynolog_protocol_schema
 
+let jobs ?title () =
+  Author.schema ?title
+    ~description:
+      "The engine each job is done with when software does it, keyed as a job \
+       description is: by `jobType`, and for `mark` by motivation."
+    ~type_:[ Object ]
+    ~properties:
+      [
+        ( "mark",
+          Author.schema
+            ~description:"The engine for `mark` jobs of each motivation."
+            ~type_:[ Object ]
+            ~properties:
+              [
+                ("highlighting", Author.schema ~ref_:(Author.ref Engine.v) ());
+                ("commenting", Author.schema ~ref_:(Author.ref Engine.v) ());
+                ("assessing", Author.schema ~ref_:(Author.ref Engine.v) ());
+                ("linking", Author.schema ~ref_:(Author.ref Engine.v) ());
+                ("tagging", Author.schema ~ref_:(Author.ref Engine.v) ());
+              ]
+            ~additional_properties:(Boolean_schema false) () );
+        ("yield", Author.schema ~ref_:(Author.ref Engine.v) ());
+      ]
+    ~additional_properties:(Boolean_schema false) ()
+
 let v =
   Author.component "ArchivistEngines"
     (Author.schema
@@ -11,37 +36,7 @@ let v =
        ~type_:[ Object ]
        ~properties:
          [
-           ( "jobs",
-             Author.schema
-               ~description:
-                 "The engine each job is done with when software does it, \
-                  keyed as a job description is: by `jobType`, and for `mark` \
-                  by motivation."
-               ~type_:[ Object ]
-               ~properties:
-                 [
-                   ( "mark",
-                     Author.schema
-                       ~description:
-                         "The engine for `mark` jobs of each motivation."
-                       ~type_:[ Object ]
-                       ~properties:
-                         [
-                           ( "highlighting",
-                             Author.schema ~ref_:(Author.ref Engine.v) () );
-                           ( "commenting",
-                             Author.schema ~ref_:(Author.ref Engine.v) () );
-                           ( "assessing",
-                             Author.schema ~ref_:(Author.ref Engine.v) () );
-                           ( "linking",
-                             Author.schema ~ref_:(Author.ref Engine.v) () );
-                           ( "tagging",
-                             Author.schema ~ref_:(Author.ref Engine.v) () );
-                         ]
-                       ~additional_properties:(Boolean_schema false) () );
-                   ("yield", Author.schema ~ref_:(Author.ref Engine.v) ());
-                 ]
-               ~additional_properties:(Boolean_schema false) () );
+           ("jobs", jobs ());
            ( "actors",
              Author.schema
                ~description:

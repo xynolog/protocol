@@ -5,22 +5,22 @@ let v =
     (Author.schema
        ~description:
          "Everything a worker reads at boot: nothing in it is defaulted by the \
-          worker. The launcher writes it for the machine's worker, from the \
-          knowledge bases on that worker's list: each local knowledge base as \
-          its start places it, from its stack documents, and each added by \
-          `xynolog worker kb add`, offered the engines of the local one it was \
-          added from. The worker reads it from the path its `--config` flag \
-          names (its image passes `/etc/xynolog/worker.json`). Whoever starts \
-          a worker another way writes the same document: this schema is the \
-          contract, and a worker needs no launcher. Started without \
-          `--config`, or with a path that names no file, the worker refuses to \
-          start and says which. No secret is a value here: a provider's key is \
-          named by the environment variable that holds it, and the key the \
-          worker signs in with at every knowledge base is \
-          `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; \
-          each knowledge base names the client that holds its public half \
-          there. A document that is not this schema's is refused at boot, by \
-          its first fault \
+          worker. The launcher writes one for each worker of the machine, from \
+          the knowledge bases that worker is switched on for: each local one \
+          as its start places it, from its stack documents, and each added by \
+          `xynolog worker kb add`. The engines are the worker's own where the \
+          machine defines it, and the knowledge base's where that does. The \
+          worker reads it from the path its `--config` flag names (its image \
+          passes `/etc/xynolog/worker.json`). Whoever starts a worker another \
+          way writes the same document: this schema is the contract, and a \
+          worker needs no launcher. Started without `--config`, or with a path \
+          that names no file, the worker refuses to start and says which. No \
+          secret is a value here: a provider's key is named by the environment \
+          variable that holds it, and the key the worker signs in with at \
+          every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its \
+          environment, an RSA private key; each knowledge base names the \
+          client that holds its public half there. A document that is not this \
+          schema's is refused at boot, by its first fault \
           (definitions/tables/service_environment/boot_refusals.ml's \
           `invalid`)."
        ~type_:[ Object ]

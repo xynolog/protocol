@@ -37,7 +37,7 @@ the file is what runs.
 | Kind | Schema | File | Holds |
 |---|---|---|---|
 | `Browser` | [`definitions/schemas/stack/browser.ml`](browser.ml) | `stack/browser.yaml` | the Browser: its image, its memory, and the port it is published on, on this computer's loopback |
-| `WorkerPool` | [`definitions/schemas/stack/worker_pool.ml`](worker_pool.ml) | `stack/workers.yaml` | the worker: its image, its memory and its log level. A knowledge base's jobs are done when its Inference document gives a job an engine |
+| `WorkerPool` | [`definitions/schemas/stack/worker_pool.ml`](worker_pool.ml) | `stack/workers.yaml` | how each worker on this machine runs (its image, its memory and its log level), and the workers the machine itself provides, each with its name, its providers and its engines. A knowledge base's Inference documents define the others |
 | `Issuer` | [`definitions/schemas/stack/issuer.ml`](issuer.ml) | `stack/issuer.yaml` | the issuer the launcher runs for every knowledge base that names `shared`, with a realm for each: its image, its memory, the port it is published on, and the database it keeps the realms in |
 | `VectorStore` | [`definitions/schemas/stack/vector_store.ml`](vector_store.ml) | `stack/vectors.yaml` | the vector store the launcher runs for every knowledge base that names `shared`, each knowledge base's index in collections of its own: its image, its memory, and the port it is published on |
 

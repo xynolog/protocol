@@ -26,6 +26,12 @@ let v =
                  "Just this service's container, as --service names it. \
                   Absent: each Xynolog service the stack runs."
                ~type_:[ String ] ~min_length:1 () );
+           ( "worker",
+             Author.schema ~ref_:(Author.ref Worker_name.v)
+               ~description:
+                 "Just this one worker, as --worker names it. Refused beside \
+                  service, whose worker is every worker."
+               () );
          ]
        ~required:[ "apiVersion" ] ~additional_properties:(Boolean_schema false)
        ())
