@@ -426,6 +426,23 @@ let logged name =
         ("definitions/tables/archivist/messages.ml states no logged message "
        ^ name)
 
+(* A media type that Xynolog knows, each with what no header may hold after it,
+   so that no `Content-Type` carries it. *)
+let carried_by_no_header =
+  [
+    "text/markdown\n";
+    "text/markdown; title=\"a\rb\"";
+    "text/markdown; title=\"a\x7fb\"";
+  ]
+
+(* Wait until the Archivist has logged a line that names [path]. The words around
+   it are its own. *)
+let logs_naming (w : A.t) path =
+  Run.eventually ("a line of the log naming " ^ path) 5.0 (fun () ->
+      if List.exists (Re.execp (Re.compile (Re.str path))) (A.output w) then
+        Some ()
+      else None)
+
 (* Fail unless [output] holds the Archivist's own boot refusal [name] in
    the line definitions/tables/service_environment/boot_refusals.ml states,
    each hole [fill] gives filled and any other some text on its line. *)

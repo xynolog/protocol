@@ -206,11 +206,14 @@ the next event takes the number the cut one would have had, and what was refused
 line that lacks its newline alone is an event.
 
 **Reading.** A stream is read file by file in file-number order. Blank lines are skipped. A line is
-an event when it is a JSON object with a string `type` at its top level. A line that is anything
-else is logged and skipped: it is in no view, in no replay, and its sequence number, if it carries
-one, is not counted. One that is not UTF-8, as a line cut inside a letter is not, is skipped the same
-way: the lines around it are read, its stream is served and appended to, and the Archivist starts. A
-read that fails for any reason but a missing file reports the path it was reading.
+an event when it is a JSON object that has each member a
+[`StoredEventResponse`](../definitions/schemas/components/schemas/stored_event_response.ml) requires,
+as its schema says that member is. What else the line holds, and what is in its `payload`, does not
+decide it. A line that is anything else is logged and skipped: it is in no view, in no replay, in no
+history, and its sequence number, if it carries one, is not counted. One that is not UTF-8, as a line
+cut inside a letter is not, is skipped the same way: the lines around it are read, its stream is served
+and appended to, and the Archivist starts. A read that fails for any reason but a missing file reports
+the path it was reading.
 
 A line that is no event is logged only when the views are rebuilt ([Boot and shutdown](#boot-and-shutdown)),
 and not by any other read that skips it.
@@ -222,8 +225,13 @@ and not by any other read that skips it.
 its annotations (a [`ResourceAnnotations`](../definitions/schemas/components/schemas/resource_annotations.ml)),
 and `lastSequence`, the sequence number of the last event applied. It is written as JSON indented by
 two spaces, to a temporary file beside it that is then renamed onto the path, so a reader sees a
-whole document or none. A view file that is not JSON is logged and read as missing; it is left in
-place for the next write to replace.
+whole document or none.
+
+**A view that cannot be read is never an answer.** A view file that cannot be read, that is not JSON,
+or that lacks a member a `ResourceView` requires, is logged, with its path, and read as missing: the
+view is built from the log for whoever asked, one resource or a list of them. The file is
+left in place for the next write to replace. When the log cannot be read either, or the view files
+cannot be listed, the read fails and why is logged: it is never answered as if there were nothing.
 
 **Three projections hold what the vocabulary's stream and the principals' add up to,** in
 `projections/` in the state directory, each JSON indented by two spaces:
@@ -290,7 +298,7 @@ theirs.
 | `yield:representation-removed` | Every representation with the payload's `checksum` is removed, and with each the storage-uri entry for its `storageUri` when that entry names this resource |
 | `mark:added` | The payload's annotation is added to the annotations, with the event's `instrument`, unless one with its `id` is held: the first recorded stands |
 | `mark:removed` | The annotation with the payload's `annotationId` is removed |
-| `mark:body-updated` | The named annotation's `body` becomes a list, and each operation is applied in order: `add` changes nothing when an item matches the one added; otherwise it puts a `SpecificResource` in place of the `SpecificResource` the body holds, and appends it when the body holds none, so the link last added is the body's link, and it appends any other item; `remove` takes out the first item that matches; `replace` puts `newItem` in place of the first item matching `oldItem`. `modified` becomes the event's timestamp. Two items match when they have the same `type` and the same `source` (a `SpecificResource`) or `value` (a `TextualBody`), and the same `purpose` when the item asked for names one. An annotation the view does not hold is left alone |
+| `mark:body-updated` | The named annotation's `body` is taken as a list, empty where it has none, and each operation is applied in order: `add` changes nothing when an item matches the one added; otherwise it puts a `SpecificResource` in place of the `SpecificResource` the body holds, and appends it when the body holds none, so the link last added is the body's link, and it appends any other item; `remove` takes out the first item that matches; `replace` puts `newItem` in place of the first item matching `oldItem`. `modified` becomes the event's timestamp. Two items match when they have the same `type` and the same `source` (a `SpecificResource`) or `value` (a `TextualBody`), and the same `purpose` when the item asked for names one. The `body` is then that list, and an annotation whose list is empty has no `body`, as one has none that an older log adds with an empty list. An annotation the view does not hold is left alone |
 | `mark:entity-tag-added` | The payload's `entityType` is added to the descriptor's `entityTypes`, once |
 | `mark:entity-tag-removed` | It is removed |
 | `mark:archived` | `archived` becomes `true`. The storage-uri entry stays |
@@ -305,8 +313,9 @@ theirs.
 event if its type calls for it ([Enrichment](#enrichment)); queue its fact for publishing
 ([Facts](#facts)). The changes to one resource's view are applied one event at a time.
 
-When a resource has no view, the view is built from every event of its stream, in sequence order.
-A read that builds a view this way does not write it.
+When a resource has no view, the view is built from every event of its stream, in sequence order, by
+whatever asks for it. A read that builds a view this way does not write it. So a resource without a
+view, below, is one whose stream holds no event.
 
 ### The working tree
 
@@ -405,10 +414,14 @@ syncs git, that is the git index; when it does not, nothing is staged and no git
   log file after each append. Of a new conversation it is the first event file, and not the directory,
   which may hold the temporary file of a message that is being stored. A content file is given to git by
   its path with no link on the way to it: git refuses a path that goes through one, and its whole batch
-  with it. Each path is given as a name and not as a pattern, so that a file with a `*`,
-  a `?` or a `[` in its name brings in no other that the name would match.
-- **A batch that fails is a degradation, not an error:** it is logged and counted, and nothing is
-  told to the caller. A batch that failed because git's index was locked is queued again.
+  with it until that path is out of it. Each path is given as a name and not as a pattern, so that a
+  file with a `*`, a `?` or a `[` in its name brings in no other that the name would match.
+- **A path that git refuses costs no other its place.** git stages nothing of a command with such a
+  path in it, so the rest of the batch is given to git again without it. git refuses a file that it does
+  not hold yet and that is gone by then, and one that a link leads to outside the working tree.
+- **What is not staged is a degradation, not an error:** it is logged and counted, and nothing is told
+  to the caller. A path refused alone is named in the log. What was not staged because git's index was
+  locked is queued again.
 - **git runs one command at a time per repository.** A command that finds the index locked is tried
   again after 50, 100, 200, 400, 800 and 1600 milliseconds.
 - **A move waits for everything pending,** then renames the file, then tells git: it unstages the old
@@ -550,6 +563,10 @@ gateway verified. Of this the record says only that they said it.
 - The place is no resource's yet, [by whatever name](#the-working-tree): otherwise `Another resource is
   at this storage URI: <uri>`, whether or not its file is still there, and before what is there is
   looked at.
+- The `format` is one that a `Content-Type` can carry, since that is what
+  [a read of the file](#the-http-surface) answers it as: it holds no ASCII control character but a tab. A
+  `format` that holds one, as a line break is, is refused, naming the field, before the content is looked
+  at.
 - The content is registered against the command's checksum.
 - The event's payload is `name`, `format`, `contentChecksum`, `contentByteSize`, `storageUri`,
   `entityTypes` (empty when none), `language` when given, `isDraft` (`false` when not given),
@@ -735,7 +752,7 @@ lowercase hex digits, and is kept in memory: a restart forgets every token.
 
 | Command | Does | Refusals | Appends |
 |---|---|---|---|
-| `yield:clone-token-requested` `{resourceId}` | Issues a token for a resource whose content is in the working tree. Replies `yield:clone-token-generated` `{token, expiresAt, resource}` | `Resource not found`; `Resource content not found` | none |
+| `yield:clone-token-requested` `{resourceId}` | Issues a token for a resource whose content is in the working tree. Replies `yield:clone-token-generated` `{token, expiresAt, resource}` | `Resource not found`; `Resource content not found`, for a file that is not there. Where that cannot be told, the failure says why | none |
 | `yield:clone-resource-requested` `{token}` | Replies `yield:clone-resource-result` `{sourceResource, expiresAt}`. The token stays valid | `Invalid or expired token`; `Token expired`; `Source resource not found` | none |
 | `yield:clone-create` | Records the copy as `yield:clone-persist` does, with the source's entity types, then archives the source when `archiveOriginal` is set and it is not archived. Replies `yield:clone-created` `{resourceId}`. The token is spent | Those of `yield:clone-resource-requested`, and those of `yield:clone-persist` | `yield:cloned`, then `mark:archived` when it archives the source |
 
@@ -821,7 +838,7 @@ token was presented, `Bearer` when none was.
 | `GET` `/health` | `200` an [`ArchivistHealth`](../definitions/schemas/archivist/archivist_health.ml), `{"status":"ok","actors":["stower","browser","cloneTokenManager"]}`, its actors in the order the schema lists them. It answers once the Archivist has booted |
 | `GET` `/events` | `200` `{"streams":[{"name":…,"lastSequence":n},…]}`: every stream of the log that has an event, of whatever kind, by [its name](#the-event-log), with the sequence number of its last event, in no order. A failed read: `500` `{"error":"stream listing failed"}` |
 | `GET` `/events/resources/{resourceId}`, `GET` `/events/vocabulary`, `GET` `/events/principals/{principalDid}` and `GET` `/events/conversations/{conversationId}`, with `?fromSequence=N` | One stream, at `/events/` and its name. `200` `{"events":[…],"lastSequence":n}`: the stream's stored events from sequence `N` on, in log order, at most the operation's `x-xynolog-limits.maxEvents` of them, and the sequence number of the stream's last event (0 for a stream with none). A reader that wants more asks again from the sequence after the last event it was given, until it has the last. A stream that is not there has no events. Only the files that hold events from `N` on are read. A DID is one segment, percent-encoded once, so the `%` of its own escapes is sent as `%25`. `N` must be an integer of at least 1, in decimal digits, and the id one of its kind: `400` `{"error":"<id> path segment and integer fromSequence >= 1 are required"}`, where `<id>` is `resourceId`, `principalDid` or `conversationId`, or for the vocabulary `{"error":"integer fromSequence >= 1 is required"}`. A failed read: `500` `{"error":"event read failed"}` |
-| `GET` `/resources/{id}/content`, with `?checksum=` | `200` with the display's bytes streamed, or those of the representation `checksum` names (the display, where another has the same one): the file's, as it is when it is opened, whatever checksum and size are recorded. `Content-Type` is the media type recorded for it, and `Content-Length` how many bytes the answer carries. With a `Range`, `206` with that range of them, `416` `{"error":"Range not satisfiable: the representation holds <length> bytes"}`, or the whole, as [TRANSPORT-HTTP.md § A range of a resource's bytes](./TRANSPORT-HTTP.md#a-range-of-a-resources-bytes) says; only the range is read from the file. A file missing from the tree: `500` `{"error":"content read failed"}`. No view: `404` `{"error":"Resource not found: <id>","code":"resource"}`. A view with no display, or one with no storage URI: `404` `{"error":"Resource representation not found: no storageUri for <id>","code":"representation"}`. A `checksum` no representation of the resource has, one that is no checksum or is empty among them: `404` `{"error":"Resource representation not found: <id> holds none with checksum <checksum>","code":"representation"}` |
+| `GET` `/resources/{id}/content`, with `?checksum=` | `200` with the display's bytes streamed, or those of the representation `checksum` names (the display, where another has the same one): the file's, as it is when it is opened, whatever checksum and size are recorded. `Content-Type` is the media type recorded for it, and `Content-Length` how many bytes the answer carries. With a `Range`, `206` with that range of them, `416` `{"error":"Range not satisfiable: the representation holds <length> bytes"}`, or the whole, as [TRANSPORT-HTTP.md § A range of a resource's bytes](./TRANSPORT-HTTP.md#a-range-of-a-resources-bytes) says; only the range is read from the file. A file missing from the tree, or a view that can be read neither from its file nor from the log: `500` `{"error":"content read failed"}`, and the reason is logged. No view: `404` `{"error":"Resource not found: <id>","code":"resource"}`. A view with no display, or one with no storage URI: `404` `{"error":"Resource representation not found: no storageUri for <id>","code":"representation"}`. A `checksum` no representation of the resource has, one that is no checksum or is empty among them: `404` `{"error":"Resource representation not found: <id> holds none with checksum <checksum>","code":"representation"}` |
 | `GET` `/resources/{id}/jsonld` | `200`, `Content-Type: application/ld+json; charset=utf-8`: `{resource, annotations}` from the view, built from the log if there is none, principals named. A resource with no events: `404` `{"error":"Resource not found"}` |
 | `GET` `/resources/{id}/annotations` | `200`, `Content-Type: application/json`: `{annotations, total}` in the view's order, principals named. No view, or an id that is not one: `404` `{"error":"Resource not found"}` |
 | `GET` `/resources/{id}/anchored-text` | `200`, `Content-Type: application/json`: the resource's anchored text, or why there is none; see below. A failed read: `500` `{"error":"anchored-text read failed"}` |
@@ -916,7 +933,8 @@ themselves.
    that are not such a list, or are not as many as the `representation` parts: `400`, whose `error`
    names the field. A further file
    that step 3 of the next section refuses: `400`, as there, for the whole upload, so a bad
-   `instrument` of its own is named and not only `representationFields`.
+   `instrument` of its own is named and not only `representationFields`. A `format` that
+   [no `Content-Type` carries](#resources): `400`, whose `error` names the field.
 4. **The key names the resource.** Its id is the first 32 hex digits of the SHA-256 of the JSON
    array `[principal, key]`, so the same key from two principals names two resources. An upload
    for a resource already being recorded waits for it. A resource whose stream holds events was
@@ -980,7 +998,8 @@ takes `multipart/form-data` with a `file` part and the fields of a
    `POST /resources`. The schema refuses a `rel` of `display`: a
    resource has one, which it was created with. It refuses `anchored-text` too, which no upload adds.
    A `storageUri` that [The working tree](#the-working-tree) refuses: `400`
-   `{"error":"<the refusal>"}`.
+   `{"error":"<the refusal>"}`. A `format` that no `Content-Type` carries: `400`, as
+   for `POST /resources`.
 4. **A resource holds the same bytes once.** One of the resource's representations, the display among
    them, has the file's checksum: `200` with that representation, and nothing is stored or recorded.
    Its `rel`, `storageUri` and `instrument` are the ones it has, whatever this upload said.
@@ -1020,6 +1039,7 @@ the two ids are the upload's name.
    `instrument` that is not what it must be and a `format` whose media type is not one Xynolog knows are
    refused, each as for `POST /resources`. An id of the path that is not one:
    `400` `{"error":"<conversationId or turnId> is not an id"}`.
+   A `format` that no `Content-Type` carries: `400`, as for `POST /resources`.
 2. **The conversation has a turn under this id.** When the same principal sent it with the same fields and
    the same bytes, its file is put right if it is not those bytes, nothing is recorded, and the answer,
    once the file is [on the disk](#the-working-tree), is `200` `{"resourceId":"<id>"}`. Its `instrument` is
@@ -1110,7 +1130,8 @@ The Archivist boots in this order, and a failure at any step ends the process wi
    stream, build the view from its events and write it, and give the index an entry for the path of
    each of the view's representations. A stream that fails is logged and skipped, and the rest are
    rebuilt. A directory of the log that is not a stream is noted and passed over: step 3 has seen that
-   it holds no event file. Then **reap:** delete every view whose resource has no stream.
+   it holds no event file. Then **reap:** delete every view whose resource has no stream. When the view
+   files cannot be listed, none is deleted, which is logged, and the Archivist starts.
 8. **Seed the vocabulary:** for each default entity type the vocabulary's stream has not recorded,
    in the order [`definitions/tables/archivist/default_entity_types.ml`](../definitions/tables/archivist/default_entity_types.ml)
    lists them, add it, as the knowledge base itself (`did:web:<domain>`).
@@ -1149,9 +1170,8 @@ implementation need not reproduce any of it.
   the command is answered as failed. The event stays in the log, and is not published. Where it is the
   views that could not be changed, it is not staged either until another event is written to its file.
   A view that was held may count later events without it until the next rebuild. A resource whose
-  first event it was may have no view until its next event or a rebuild, either of which builds it
-  from the log: till then its content and its annotations are `404`, and so is
-  `POST /resources/{id}/representations`, though its descriptor is answered. Until the next rebuild
+  first event it was may have no view file until its next event or a rebuild: till then it is answered
+  from the log when it is asked for by its id, and is in no list of resources. Until the next rebuild
   the storage-uri index may have no entry for the event's file, so that another resource may be given
   its place. An upload sent again is answered `200` all the same, and what was to follow the event is
   not done: the resource a copy was made of is not archived nor its clone token spent, and an
@@ -1217,9 +1237,8 @@ implementation need not reproduce any of it.
 - A name that some system keeps for itself, as Windows does `con` and `aux`, is not refused in a storage
   URI. A knowledge base that holds one cannot be checked out there.
 - A refused upload leaves the directories it made for its files.
-- When git refuses one path, nothing of its batch is staged, and no content file of it is staged again.
-  It refuses a file that it does not hold yet and that is gone by then, and one that a link leads to
-  outside the working tree. A path the checkout ignores is left out alone.
+- A content file that git refused is not staged once it is put right: only when content is next
+  recorded at its place.
 - A stop waits for a request that is still arriving, and for an answer that is still being read, for as
   long as the caller takes.
 - The upload is held in memory whole before it is written. No size is refused, nor any number of files,
