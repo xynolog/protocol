@@ -47,13 +47,12 @@ let v =
            ( "creator",
              Author.schema ~ref_:(Author.ref Agent.v)
                ~description:
-                 "Web Annotation creator — who requested the annotation. \
+                 "Web Annotation creator — whom the annotation was made for. \
                   DERIVED by the knowledge base at write time, never accepted \
                   from an emitter (a payload carrying it is refused): the \
                   verified emitter of the write, or, when the write cites a \
-                  job, the verified emitter of the job:create that produced \
-                  it. A Person for human-requested work; a Software peer for \
-                  autonomous-agent work."
+                  job, whoever that job was for. A Person for human-requested \
+                  work; a Software peer for autonomous-agent work."
                () );
            ( "created",
              Author.schema

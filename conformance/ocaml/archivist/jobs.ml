@@ -241,6 +241,59 @@ let conclusions w =
     (scoped_fact follower "the scoped cancellation" "job:cancelled" id
       : Bus_stream.message * Bus_stream.frame)
 
+(* What the dispatcher says beyond a claim and a worker's failure (JOBS.md §
+   What the dispatcher asks for itself, § What a job needs): that a rule asked
+   for a job, and that one ended which no worker had. *)
+let by_a_rule w =
+  let dispatcher = A.sidecar w "dispatcher" in
+  let worker = A.worker w "ruled" in
+  let requester = A.person w "requester" in
+  let id = to_work_on w requester in
+  let ruled = Fresh.job_id () and kept_back = Fresh.job_id () in
+  let rule = ("rule", str (Rule_jobs.name ())) in
+  assign ~does:(rule :: yields "anchored-text") w worker requester id ruled;
+  A.emit dispatcher "job:conclude"
+    (job_frame id ruled "yield"
+       [ ("outcome", str "cancelled"); ("requester", str requester.did); rule ]);
+  let failure =
+    [
+      ("error", str "the resource has no text");
+      ("failureClass", str "deterministic");
+      ("willRetry", `Bool false);
+    ]
+  in
+  A.emit dispatcher "job:conclude"
+    (job_frame id kept_back "mark"
+       ([ ("outcome", str "failed"); ("requester", str requester.did) ]
+       @ failure));
+  recorded w (Resource id) "the end of a job no worker had"
+    (of_type "job:failed");
+  Check.equal "what is recorded of each"
+    (`List
+       [
+         `Assoc
+           ([
+              ("jobId", str ruled);
+              ("resourceId", str id);
+              ("holder", str worker.did);
+              ("requester", str requester.did);
+              rule;
+            ]
+           @ yields "anchored-text");
+         `Assoc
+           [
+             ("jobId", str ruled);
+             ("jobType", str "yield");
+             ("requester", str requester.did);
+             rule;
+           ];
+         `Assoc ([ ("jobId", str kept_back); ("jobType", str "mark") ] @ failure);
+       ])
+    (`List
+       (List.map
+          (fun event -> Check.at event [ "payload" ])
+          (List.tl (A.stored w (Resource id)))))
+
 let counts = `Assoc [ ("found", `Int 2); ("persisted", `Int 2) ]
 
 let made =
@@ -824,6 +877,10 @@ let tests implementations =
          "has the ends the dispatcher concludes itself recorded as the facts \
           they are: a cancellation as job:cancelled, the sweep's as job:failed"
          conclusions;
+       case
+         "has it recorded that a rule asked for a job, with its assignment and \
+          its cancellation, and the end of one no worker had with no attempt"
+         by_a_rule;
        case
          "is recorded as failed or completed when its worker states a member \
           no schema names, and that member is not"

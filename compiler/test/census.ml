@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 427
+let classified_on_the_model = 435
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3426,6 +3426,100 @@ let () =
          }))
     "/budgets: the budgets are of [mark,yield/resource], and a job is one of \
      [mark,yield/anchored-text,yield/resource]";
+  let needing change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          jobs_needs = { t.jobs_needs with needs = change t.jobs_needs.needs };
+        })
+  in
+  refuses ~why:"does not say what a kind of job needs" "jobs/needs.json"
+    (needing
+       (List.filter (fun (row : Tables.Jobs_needs.needs_item) ->
+            row.yields <> Some Resource)))
+    "/needs: the needs are of [mark,yield/anchored-text], and a job is one of \
+     [mark,yield/anchored-text,yield/resource]";
+  refuses ~why:"has the job that makes a text need one" "jobs/needs.json"
+    (needing
+       (List.map (fun (row : Tables.Jobs_needs.needs_item) ->
+            if row.yields = Some Anchored_text then { row with of_ = [ () ] }
+            else row)))
+    "/needs/2/of: a yield/anchored-text job needs what takes another \
+     yield/anchored-text job to make";
+  let ruling change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          dispatcher_rules =
+            { t.dispatcher_rules with rules = change t.dispatcher_rules.rules };
+        })
+  in
+  refuses ~why:"states a rule twice" "dispatcher/rules.json"
+    (ruling (fun rules -> rules @ rules))
+    "/rules: the rules are [resource-text,resource-text], and JobRule names \
+     [resource-text]";
+  refuses ~why:"has a rule ask for a kind of job there is none of"
+    "dispatcher/rules.json"
+    (ruling
+       (List.map (fun (rule : Tables.Dispatcher_rules.rules_item) ->
+            { rule with job = { rule.job with yields = None } })))
+    "/rules/0/job: asks for yield, and a job is one of \
+     [mark,yield/anchored-text,yield/resource]";
+  let erring change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          dispatcher_messages =
+            {
+              t.dispatcher_messages with
+              errors = change t.dispatcher_messages.errors;
+            };
+        })
+  in
+  refuses ~why:"has the dispatcher end a job with an error it does not have"
+    "dispatcher/look-cases.json"
+    (erring
+       (List.filter (fun (row : Tables.Dispatcher_messages.errors_item) ->
+            row.name <> "text-not-left")))
+    "/cases/20/mark/ended: text-not-left is no error the dispatcher ends a \
+     pending job with";
+  refuses ~why:"has an error of the dispatcher's that no case ends a job with"
+    "dispatcher/look-cases.json"
+    (erring
+       (List.concat_map (fun (row : Tables.Dispatcher_messages.errors_item) ->
+            if row.name = "text-failed" then
+              [ row; { row with name = "text-elsewhere" } ]
+            else [ row ])))
+    "/cases: no case ends a job with text-elsewhere";
+  let looking change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          dispatcher_look_cases =
+            {
+              t.dispatcher_look_cases with
+              cases = List.filter change t.dispatcher_look_cases.cases;
+            };
+        })
+  in
+  refuses ~why:"has no look at a resource that never has a text"
+    "dispatcher/look-cases.json"
+    (looking (fun (case : Tables.Dispatcher_look_cases.cases_item) ->
+         match case.resource with
+         | Some resource -> resource.text_source <> "none"
+         | None -> true))
+    "/cases: the cases are of a textSource of [decode,derived], and the \
+     registry's are [decode,derived,none]";
+  refuses ~why:"has no look after a failure of one class"
+    "dispatcher/look-cases.json"
+    (looking (fun (case : Tables.Dispatcher_look_cases.cases_item) ->
+         List.for_all
+           (fun (event : Tables.Dispatcher_look_cases.log_item) ->
+             event.failure_class <> Some Withheld)
+           case.log))
+    "/cases: the cases have a last failure of the class \
+     [deterministic,none,transient], and one is of \
+     [deterministic,none,transient,withheld]";
   refuses ~why:"has the dispatcher refuse an operation it does not answer"
     "dispatcher/messages.json"
     (tables (fun (t : Tables.t) ->
@@ -4512,12 +4606,12 @@ let () =
          {
            t with
            metrics =
-             nth 27
+             nth 29
                (fun (m : Tables.Service_telemetry_telemetry.metrics_item) ->
                  { m with attributes = nth 1 drop_last_value m.attributes })
                t.metrics;
          }))
-    "/metrics/27/attributes/1/values: lists anchor.method values \
+    "/metrics/29/attributes/1/values: lists anchor.method values \
      [\"unique-match\",\"context-recovered\",\"first-of-many\"], not \
      AnchorMethod's \
      [\"unique-match\",\"context-recovered\",\"first-of-many\",\"fuzzy-match\"]";

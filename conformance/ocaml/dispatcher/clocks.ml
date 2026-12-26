@@ -13,6 +13,28 @@ let tick_wakes w =
   let job_id = mark (D.person w "creator") [ motivation "highlighting" ] in
   ignore (D.woken ~n:3 ~timeout:5.0 w job_id : Bus_stream.frame)
 
+(* One wake-up of a kind is enough, for the job a claim of that kind is given:
+   the one that was asked for first. *)
+let one_of_each_kind w =
+  let creator = D.person w "creator" in
+  let first = mark creator [ motivation "highlighting" ] in
+  let second = mark creator [ motivation "highlighting" ] in
+  let other = mark creator [ motivation "commenting" ] in
+  let text =
+    D.created ~resource_id:(D.resource_id ()) creator "yield"
+      (D.text_of_a_pdf ())
+  in
+  List.iter
+    (fun job_id ->
+      ignore (D.woken ~n:4 ~timeout:10.0 w job_id : Bus_stream.frame))
+    [ first; other; text ];
+  let times = List.length (D.wake_ups w second) in
+  (* Its delivery, and no more than one tick that came before it was known that
+     the first might be handed out. *)
+  Check.that
+    (Printf.sprintf "the second of a kind was woken for %d times" times)
+    (times <= 2)
+
 (* The error and failure class the sweep concludes a job with. *)
 let presumed_dead w =
   let presumed = D.error_row "presumed-dead" in
@@ -332,6 +354,8 @@ let tests implementations =
     [
       case "wakes workers for an unclaimed pending job again at every tick"
         tick_wakes;
+      case "wakes workers at a tick for one job of each kind that waits"
+        one_of_each_kind;
       case
         "re-queues a job whose worker went silent, when its budget allows: \
          concluded as retried, announced, workers woken for it again, and \

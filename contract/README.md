@@ -140,7 +140,7 @@ For product framing and getting a knowledge base running, see the **[docs README
 | [EVENT-BUS.md](EVENT-BUS.md) | The bus: channel naming, identity stamped by the gateway, correlation, scoping, what is recorded |
 | [CHANNELS.md](CHANNELS.md) | The channel inventory, by class |
 | [ARCHIVIST.md](ARCHIVIST.md) | The record: the event log, the views and the other files the Archivist keeps, the commands it records, the reads and the HTTP surface it answers, the facts it publishes |
-| [JOBS.md](JOBS.md) | Delegated work: the job record and its states, the `job:*` channels the dispatcher answers, claims, checkpoints, retries, cancellation |
+| [JOBS.md](JOBS.md) | Delegated work: the job record and its states, the `job:*` channels the dispatcher answers, claims, checkpoints, retries, cancellation; what the dispatcher asks for itself, and what it keeps back |
 | [WORKER-CONTRACT.md](WORKER-CONTRACT.md) | What every worker promises, in any language: when it claims, the lifecycle it reports, cancellation, liveness |
 | [WORKER-SERVICE.md](WORKER-SERVICE.md) | The Worker service, the process a worker image runs: its configuration document and what it refuses to start on, its agents, what it reads for a job, what it asks its model and does with the answer, what it commits and reports, how it stops |
 | [WEAVER.md](WEAVER.md) | The Weaver, the process a weaver image runs: the events it follows and what each does to the graph, what the graph holds, how far it says it has applied, and how it repairs the graph when it starts and when it is asked |

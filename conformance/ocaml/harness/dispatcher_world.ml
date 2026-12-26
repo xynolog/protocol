@@ -4,7 +4,7 @@
    a JetStream broker for its queue, fresh for every world, so the clocks a
    case sets are the ones the broker's objects are made with; and the
    Archivist's Browser, answering the two vocabulary reads job:create makes
-   over the bus.
+   over the bus, and those the dispatcher makes of the record's resources.
 
    Cases meet the dispatcher as the bus does: as people, workers and
    sidecars emitting through the gateway and reading replies off their
@@ -216,7 +216,7 @@ let message_of answer = Protocol.at answer.payload [ "message" ]
 
 type t = {
   world : World.t;
-  broker : Nats.broker;
+  mutable broker : Nats.broker;
   env : (string * string) list;
       (** The dispatcher's environment: its service account, the broker's
           credentials when named, and what the world was given. *)
@@ -227,7 +227,12 @@ type t = {
       (** Every job:queued, job:assign, job:conclude and job:announce the bus
           carried. *)
   browser_reads : (string, int) Hashtbl.t;
-      (** How many times the Browser was asked each vocabulary read. *)
+      (** How many times the Browser was asked each of its reads. *)
+  mutable browser : World.responder option;
+      (** Absent while the Archivist is. *)
+  record : Record_standin.t;  (** The resources the Browser answers with. *)
+  mutable held : (string * unit Eio.Promise.t) option;
+      (** A resource whose description is answered late, and when. *)
   unfinished : (string, unit) Hashtbl.t;
       (** The jobs this world's cases created that are not known to be over. *)
 }
@@ -544,18 +549,57 @@ let start_browser t vocabulary =
           ] );
     ]
   in
+  let of_the_record =
+    Record_standin.[ resource_read; resources_read; events_read ]
+  in
   let responder =
-    World.responder t.world (List.map fst reads) (fun frame ->
+    World.responder t.world
+      (List.map fst reads @ of_the_record)
+      (fun frame ->
         Hashtbl.replace t.browser_reads frame.channel
           (1
           + Option.value ~default:0
               (Hashtbl.find_opt t.browser_reads frame.channel));
-        Option.map
-          (fun payload ->
-            ((Protocol.operation_for frame.channel).result, payload))
-          (List.assoc_opt frame.channel reads))
+        match List.assoc_opt frame.channel reads with
+        | Some payload ->
+            Some ((Protocol.operation_for frame.channel).result, payload)
+        | None ->
+            let answer = Record_standin.answer t.record frame in
+            (match t.held with
+            | Some (resource_id, released)
+              when frame.channel = Record_standin.resource_read
+                   && Protocol.at frame.payload [ "resourceId" ]
+                      = Some (`String resource_id) ->
+                Eio.Promise.await released
+            | _ -> ());
+            answer)
   in
-  Bus_stream.hold_to_registry responder.stream
+  Bus_stream.hold_to_registry responder.stream;
+  t.browser <- Some responder
+
+(* Take the Archivist off the bus, until [start_browser]: whoever asks it is
+   told that nobody answers. *)
+let stop_browser t =
+  match t.browser with
+  | None -> failwith "the Archivist is away already"
+  | Some responder ->
+      Bus_stream.close responder.stream;
+      t.browser <- None;
+      let asker = sidecar t "asker" in
+      Run.eventually "the Archivist to be gone from the bus" 10.0 (fun () ->
+          let operation = Protocol.operation_for entity_types_read in
+          let correlation_id = Fresh.uuid () in
+          let answers = client t asker.token asker.did [ operation.failure ] in
+          emit ~correlation_id answers entity_types_read (`Assoc []);
+          match
+            Bus_stream.next ~timeout:1.0 answers.stream
+              "a refusal of the Archivist's read" (fun m ->
+                match m.frame with
+                | Some f -> f.correlation_id = Some correlation_id
+                | None -> false)
+          with
+          | _ -> Some ()
+          | exception _ -> None)
 
 (* [timing] changes the dispatcher's clocks over the quiet ones.
    [vocabulary] is what the Browser answers; None runs no Browser, so the
@@ -646,7 +690,10 @@ let start ~gateway ~command ?(timing = []) ?(vocabulary = Some vocabulary)
       dispatcher;
       proxy;
       observer;
-      browser_reads = Hashtbl.create 2;
+      browser_reads = Hashtbl.create 8;
+      browser = None;
+      record = Record_standin.make ();
+      held = None;
       unfinished = Hashtbl.create 64;
     }
   in
@@ -656,6 +703,84 @@ let start ~gateway ~command ?(timing = []) ?(vocabulary = Some vocabulary)
 
 let reads t channel =
   Option.value ~default:0 (Hashtbl.find_opt t.browser_reads channel)
+
+(* ── What the record holds ─────────────────────────────────────────── *)
+
+(* Tell everyone of [event], as the Archivist does once it is recorded. *)
+let tell t event =
+  let token, _ = World.agent t.world "archivist" in
+  let reply =
+    World.emit t.world token
+      (`Assoc
+         [ ("channel", `String (text event [ "type" ])); ("payload", event) ])
+  in
+  if reply.status <> 202 then
+    failwith
+      (Printf.sprintf "the gateway refused the record's event: %d %s"
+         reply.status (Call.shown reply.text))
+
+(* A resource of the record, a PDF unless [media_type] says otherwise, that
+   [creator] is behind. Everyone is told of it unless [told] is false. *)
+let recorded ?(told = true) ?media_type ?checksum ?created ?read_from ?archived
+    ?made_by ?copied_from ?(id = resource_id ()) t (creator : client) =
+  let resource, event =
+    Record_standin.put t.record ?media_type ?checksum ?created ?read_from
+      ?archived ?made_by ?copied_from ~creator:creator.did id
+  in
+  if told then tell t event;
+  resource
+
+(* An event of [resource]'s log, which changes it as [change] does first. *)
+let happens ?(told = true) ?at ?(change = Fun.id) t
+    (resource : Record_standin.resource) type_ payload =
+  change ();
+  let event = Record_standin.append ?at resource type_ payload in
+  if told then tell t event
+
+(* [resource] is given a text of the bytes its display has now. *)
+let text_added ?told t (resource : Record_standin.resource) =
+  let checksum = resource.display.checksum in
+  happens ?told t resource "yield:representation-added"
+    ~change:(fun () -> resource.read_from <- Some checksum)
+    [
+      ( "representation",
+        `Assoc
+          [
+            ("mediaType", `String Page_anchored_text.media_type);
+            ("rel", `String Page_anchored_text.rel);
+            ("contentChecksum", `String checksum);
+          ] );
+    ]
+
+(* Have the record's answers about [resource] come late: each says what was so
+   when it was asked for, and is given once [body] is over. [body] is given what
+   waits until the dispatcher has asked. *)
+let answering_late t (resource : Record_standin.resource) body =
+  let asked () =
+    Option.value ~default:0
+      (Hashtbl.find_opt t.browser_reads Record_standin.resource_read)
+  in
+  let before = asked () in
+  let released, release = Eio.Promise.create () in
+  t.held <- Some (resource.id, released);
+  Fun.protect
+    ~finally:(fun () ->
+      t.held <- None;
+      Eio.Promise.resolve release ())
+    (fun () ->
+      body (fun () ->
+          Run.eventually "the dispatcher to read the resource" 10.0 (fun () ->
+              if asked () > before then Some () else None)))
+
+(* The id of the [number]th job the rule for texts asks for, for a text of the
+   bytes [resource]'s display has now. *)
+let rules_job ?(number = 1) (resource : Record_standin.resource) =
+  Rule_jobs.derived ~resource_id:resource.id ~checksum:resource.display.checksum
+    number
+
+(* The jobs the queue has for [resource], as a list gives them. *)
+let jobs_of c (resource : Record_standin.resource) =
+  Check.list (listed ~resource_id:resource.id c ~limit:200) [ "jobs" ]
 
 (* A job created by a person and claimed by a worker: the worker holds it,
    running. A mark job and one that yields a text are created on a fresh
@@ -830,6 +955,26 @@ let crash_and_restart ?(change = Fun.id) t =
   Dispatcher.crash t.dispatcher;
   start_again t (change (settings t))
 
+(* Start the dispatcher again on a broker that holds nothing, as it is when
+   the queue's store is lost. *)
+let with_a_new_queue t =
+  let lost = t.broker in
+  t.broker <- Nats.start_broker ();
+  let servers = ("servers", `String t.broker.url) in
+  restart_dispatcher t ~change:(function
+    | `Assoc document ->
+        `Assoc
+          (List.map
+             (function
+               | "queue", `Assoc queue ->
+                   ( "queue",
+                     `Assoc (servers :: List.remove_assoc "servers" queue) )
+               | member -> member)
+             document)
+    | other -> failwith (Check.shown other ^ " is no dispatcher's document"));
+  Hashtbl.reset t.unfinished;
+  Nats.stop_broker lost
+
 (* Keep the dispatcher from its gateway while [body] runs, though everyone
    else still reaches it: every connection it holds is ended, and every new
    one refused. Then wait until it answers on the bus again. The world is one
@@ -844,9 +989,25 @@ let without_gateway t body =
    that no case's jobs are claimable by the next: a claim names jobs by what
    they are, not by id. A job the dispatcher did not act on is over, and is
    not asked about again; one it did act on may be running, and is asked
-   about after every case until it is over. *)
+   about after every case until it is over. The record is emptied first, so
+   that no rule asks for more. *)
 let clear_pending t =
+  Hashtbl.reset t.record;
   let sweeper = sidecar t "sweeper" in
+  let rec asked_by_a_rule after =
+    let page = listed ?after sweeper ~limit:200 in
+    List.iter
+      (fun job ->
+        if
+          Protocol.at job [ "metadata"; "rule" ] <> None
+          && status_word job = "pending"
+        then Hashtbl.replace t.unfinished (id_of job) ())
+      (Check.list page [ "jobs" ]);
+    match Protocol.at page [ "next" ] with
+    | Some _ as next -> asked_by_a_rule next
+    | None -> ()
+  in
+  asked_by_a_rule None;
   List.iter
     (fun job_id ->
       let answer =

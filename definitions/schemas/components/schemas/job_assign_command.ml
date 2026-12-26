@@ -8,7 +8,7 @@ let v =
           immediately after it accepts a job:claim — the correlated \
           job:claimed reply is unchanged. The Stower persists it as \
           job:assigned. It is the one fact only the dispatcher can vouch for: \
-          which holder took which job, and who requested it. A later write \
+          which holder took which job, and whom it is for. A later write \
           citing `jobId` is checked against the holder and its `creator` \
           derived from the requester by reading the resource's own log, with \
           nothing outside the record."
@@ -40,11 +40,8 @@ let v =
                () );
            ( "requester",
              Author.schema ~ref_:(Author.ref User_id.v)
-               ~description:
-                 "DID of the emitter of the job:create that produced this job \
-                  — the `_userId` the gateway stamped on that create, restated \
-                  by the dispatcher."
-               () );
+               ~description:Job_rule.requester () );
+           Job_rule.beside_requester;
          ]
        ~required:[ "jobId"; "jobType"; "resourceId"; "holder"; "requester" ]
        ~one_of:Yielded.of_a_yield_job ())

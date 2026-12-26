@@ -22,6 +22,37 @@ let with_timing changes document =
     (fun d (name, ms) -> Edit.set_at [ "timing"; name ] (`Int ms) d)
     document changes
 
+(* However many jobs wait, a worker is woken for the next: the broker holds
+   none back until another is settled. Nor does one whose consumer was made to,
+   as a dispatcher's before this rule was. *)
+let any_number_waits w =
+  let durable = (Protocol.tables ()).jobs_storage.consumer.durable_name
+  and stream = (Protocol.tables ()).jobs_storage.stream.name in
+  let consumer = Printf.sprintf "%s.%s" stream durable in
+  let broker = Nats.connect w.D.broker.port in
+  Fun.protect ~finally:broker.close @@ fun () ->
+  let limit () =
+    Check.at
+      (Nats.jetstream broker ("CONSUMER.INFO." ^ consumer) (`Assoc []))
+      [ "config" ]
+  in
+  let config = limit () in
+  let limited = Edit.set_at [ "max_ack_pending" ] (`Int 1) config in
+  ignore
+    (Nats.jetstream broker
+       ("CONSUMER.DURABLE.CREATE." ^ consumer)
+       (`Assoc [ ("stream_name", str stream); ("config", limited) ])
+      : Yojson.Safe.t);
+  Check.equal "the limit the consumer was given" (`Int 1)
+    (Check.at (limit ()) [ "max_ack_pending" ]);
+  D.restart_dispatcher w;
+  Check.equal "the limit the next dispatcher left it"
+    (`Int (Protocol.tables ()).jobs_storage.consumer.max_ack_pending)
+    (Check.at (limit ()) [ "max_ack_pending" ]);
+  let creator = D.person w "creator" in
+  let jobs = List.init 3 (fun _ -> mark creator [ motivation "commenting" ]) in
+  List.iter (fun job_id -> ignore (D.woken w job_id : Bus_stream.frame)) jobs
+
 let stop (w : D.t) = ignore (Dispatcher.stop w.dispatcher : int option)
 
 (* Start the dispatcher after one that has stopped, longer after than the
@@ -208,6 +239,13 @@ let tests implementations =
          dead-worker sweep of the next"
         dead_dispatcher_recovered;
     ]
+  @ with_dispatcher implementations "how many jobs may wait"
+      [
+        case
+          "wakes a worker for each, however many wait, also on a broker whose \
+           consumer was made to hold them back"
+          any_number_waits;
+      ]
   @ with_dispatcher implementations "the queue's broker restarting"
       [
         case

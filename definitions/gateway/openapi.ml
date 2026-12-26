@@ -776,6 +776,7 @@ let v =
               ("JobCancelled", Author.ref Definitions_schemas.Job_cancelled.v);
               ("Job", Author.ref Definitions_schemas.Job.v);
               ("JobRecord", Author.ref Definitions_schemas.Job_record.v);
+              ("JobRule", Author.ref Definitions_schemas.Job_rule.v);
               ( "JobClaimedResult",
                 Author.ref Definitions_schemas.Job_claimed_result.v );
               ("LogLevel", Author.ref Definitions_schemas.Log_level.v);

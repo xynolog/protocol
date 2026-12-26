@@ -131,5 +131,48 @@ let v =
               "worker presumed dead — no progress within {minutes} minutes";
             failure_class = Transient;
           };
+          {
+            name = "text-failed";
+            situation =
+              "A pending job that needs its resource's text, where the job \
+               that was to make the text failed, and none is asked for again \
+               now: `{jobId}` is that job, and `{error}` its error.";
+            error =
+              "The resource has no text: job {jobId}, which was to make it, \
+               failed: {error}";
+            failure_class = Deterministic;
+          };
+          {
+            name = "text-cancelled";
+            situation =
+              "A pending job that needs its resource's text, where the job \
+               that was to make the text was cancelled: `{jobId}` is that job.";
+            error =
+              "The resource has no text: job {jobId}, which was to make it, \
+               was cancelled";
+            failure_class = Deterministic;
+          };
+          {
+            name = "text-not-left";
+            situation =
+              "A pending job that needs its resource's text, where the job \
+               that was to make the text completed, and the resource has \
+               neither a text of its display's bytes nor a decline: `{jobId}` \
+               is that job.";
+            error =
+              "The resource has no text: job {jobId}, which was to make it, \
+               completed and left none";
+            failure_class = Deterministic;
+          };
+          {
+            name = "text-archived";
+            situation =
+              "A pending job that needs its resource's text, where the \
+               resource is archived, has none, and no job for one is open.";
+            error =
+              "The resource has no text, and is archived: none is made for an \
+               archived resource";
+            failure_class = Deterministic;
+          };
         ];
     }

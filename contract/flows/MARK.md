@@ -46,11 +46,13 @@ An annotation's `motivation` says why it was made, and decides its body:
 
 ## Rules
 
-**The emitter never names itself.** The knowledge base derives an annotation's `creator`, who asked for it, and its `generator`, who made it, from the verified identity of the request. For an annotation somebody makes for themselves they are the same. For a delegated annotation the creator is whoever asked for the job, and the generator is the agent that did it. `wasAttributedTo` lists both.
+**The emitter never names itself.** The knowledge base derives an annotation's `creator`, who asked for it, and its `generator`, who made it, from the verified identity of the request. For an annotation somebody makes for themselves they are the same. For a delegated annotation the creator is whoever the job was for, and the generator is the agent that did it. `wasAttributedTo` lists both.
 
 **What it was made with is the emitter's to say.** Each of these requests but `job:create` can carry an `instrument`: a model and its settings, an application, a pen. It is recorded on the event as the emitter's own word, and an annotation shows the one it was made with. What a later change was made with is in the annotation's history. A delegation makes no annotation itself: what those of its job were made with is the worker's to say, on its `mark:commit`. See [What it was done with](../ARCHIVIST.md#what-it-was-done-with).
 
 **A worker's commit must cite its job.** A commit from a worker that names no job, or a job that worker does not hold, is refused.
+
+**A delegation may be asked for before the resource has its text.** The job is accepted, and is kept back until the text is there. Nobody has to ask again: the job then goes to a worker, or, where no text will come, ends as failed and says why. While it waits it is `pending`, as any job no worker has yet. See [What a job needs](../JOBS.md#what-a-job-needs).
 
 **A target is fixed at creation.** No event changes what an annotation points at. What an annotation can point at depends on the resource's media type: characters in text, a region on a page or an image, a span of a recording's time. See [W3C Selectors](../W3C-SELECTORS.md).
 

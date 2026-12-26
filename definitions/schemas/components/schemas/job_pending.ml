@@ -2,7 +2,10 @@ open Xynolog_protocol_schema
 
 let v =
   Author.component "JobPending"
-    (Author.schema ~description:"A job waiting for a worker to claim it."
+    (Author.schema
+       ~description:
+         "A job waiting for a worker to claim it, or for its resource to have \
+          what the job needs."
        ~type_:[ Object ]
        ~properties:
          [

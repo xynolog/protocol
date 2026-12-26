@@ -4065,8 +4065,8 @@ let v =
               {
                 why =
                   "It is the dispatcher's account of what became of a job. The \
-                   dispatcher does none of the job's work, and who asked for \
-                   it, held it or cancelled it is in the payload.";
+                   dispatcher does none of the job's work, and whom it is for, \
+                   who held it and who cancelled it is in the payload.";
                 channels = [ "job:announce"; "job:assign"; "job:conclude" ];
               };
               {

@@ -19,10 +19,13 @@ let suite : Xynolog_conformance.Suite.t =
             Create.tests;
             Environment.tests;
             Lifecycle.tests;
+            Needs.tests;
             Observability.tests;
+            Order.tests;
             Progress.tests;
             Queued.tests;
             Restart.tests;
+            Rules.tests;
             Status.tests;
           ]);
   }
