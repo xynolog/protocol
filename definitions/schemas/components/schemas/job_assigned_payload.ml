@@ -23,10 +23,13 @@ let of_the_job =
 let holder description =
   ("holder", Author.schema ~ref_:(Author.ref User_id.v) ~description ())
 
-let requester =
-  ( "requester",
-    Author.schema ~ref_:(Author.ref User_id.v)
-      ~description:"The DID of whoever the job is for." () )
+let for_whom =
+  [
+    ( "requester",
+      Author.schema ~ref_:(Author.ref User_id.v) ~description:Job_rule.requester
+        () );
+    Job_rule.beside_requester;
+  ]
 
 let asked_of =
   ( "askedOf",
@@ -55,8 +58,7 @@ let v =
          @ [
              Job_attempt.member "The attempt that begins here.";
              holder "The DID of whoever took the job.";
-             requester;
-             asked_of;
-           ])
+           ]
+         @ for_whom @ [ asked_of ])
        ~required:[ "jobId"; "jobType"; "attempt"; "holder"; "requester" ]
        ~one_of:Yielded.of_a_yield_job ())

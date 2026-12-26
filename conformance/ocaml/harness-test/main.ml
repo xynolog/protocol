@@ -283,19 +283,59 @@ let rechunked () =
       failwith
         (Printf.sprintf "it recorded %d events, not 2" (List.length events))
 
-let cut_is_abrupt () =
+(* [body] run on a proxy in front of a stand-in whose streams carry one ping
+   and stay open. *)
+let behind_open_streams body =
   let never, _ = Eio.Promise.create () in
-  behind (fun _ ->
+  behind
+    (fun _ ->
       events_stream (fun write ->
           write "event: ping\ndata: {}\n\n";
           Eio.Promise.await never))
-  @@ fun proxy ->
-  Eio.Switch.run @@ fun sw ->
+    body
+
+let asked_for ~sw proxy path =
   let flow =
     Eio.Net.connect ~sw (Run.net ())
       (`Tcp (Eio.Net.Ipaddr.V4.loopback, port_of proxy))
   in
-  Eio.Flow.copy_string "GET /events HTTP/1.1\r\nhost: x\r\n\r\n" flow;
+  Eio.Flow.copy_string
+    (Printf.sprintf "GET %s HTTP/1.1\r\nhost: x\r\n\r\n" path)
+    flow;
+  flow
+
+let carries_onto_streams () =
+  behind_open_streams @@ fun proxy ->
+  Eio.Switch.run @@ fun sw ->
+  let opened path =
+    ignore (asked_for ~sw proxy path);
+    let stream =
+      Client_proxy.next proxy path (fun (r : Client_proxy.request) ->
+          r.path = path)
+    in
+    Client_proxy.until proxy (path ^ " to carry its ping") (fun () ->
+        if Dynarray.is_empty stream.events then None else Some stream)
+  in
+  let old = opened "/old" in
+  let new_ = opened "/new" in
+  Client_proxy.carry ~id:"e-1" proxy {|{"payload":1}|};
+  Client_proxy.carry proxy {|{"payload":2}|};
+  let carried (stream : Client_proxy.request) =
+    Dynarray.to_list stream.events
+    |> List.filter_map (fun (e : Client_proxy.event) ->
+        if e.event = "bus-event" then Some (e.id, e.data) else None)
+  in
+  let under_its_id = (Some "e-1", {|{"payload":1}|}) in
+  check
+    "a frame with an id is on both streams, under it, and one without is not"
+    (carried old = [ under_its_id ]);
+  check "a frame without an id is on the stream opened last, with none"
+    (carried new_ = [ under_its_id; (None, {|{"payload":2}|}) ])
+
+let cut_is_abrupt () =
+  behind_open_streams @@ fun proxy ->
+  Eio.Switch.run @@ fun sw ->
+  let flow = asked_for ~sw proxy "/events" in
   let input = Eio.Buf_read.of_flow ~max_size:max_int flow in
   let rec until_event () =
     if Eio.Buf_read.line input <> "event: ping" then until_event ()
@@ -470,6 +510,10 @@ let tests _env =
         "passes a stream on a byte at a time, and records each event" rechunked;
       Testo.create ~category:[ "client proxy" ]
         "ends a stream it cuts with no last chunk" cut_is_abrupt;
+      Testo.create ~category:[ "client proxy" ]
+        "carries a frame with an id onto every open stream, and one without \
+         onto the last"
+        carries_onto_streams;
       Testo.create ~category:[ "runner" ] ~max_duration:2.0
         ~expected_outcome:(Should_fail "it sleeps past its bound")
         "is stopped when it outlives its bound" outlives_its_bound;
@@ -496,6 +540,7 @@ let tests _env =
   @ Process_cases.tests @ Boot_refusals_cases.tests @ Bindings_cases.tests
   @ Instruments_cases.tests @ Byte_range_cases.tests @ Query_cases.tests
   @ Upload_form_cases.tests @ Anchored_text_added_cases.tests
+  @ Record_standin_cases.tests
 
 let () =
   Suite.main ~project:"xynolog-conformance-harness" ~workers:4 ~argv:Sys.argv

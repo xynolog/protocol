@@ -1009,6 +1009,67 @@ let ordered w =
     (ints (1 :: List.init 20 (fun i -> i + 2)))
     (ints (List.map sequence_of (A.stored w (Resource id))))
 
+(* The Steward's stream names the events it follows and no resource
+   (STEWARD.md § When it looks), and it hears of each. *)
+let to_a_service_that_names_them w =
+  let followed = (Protocol.tables ()).steward_followed.events in
+  let service = A.sidecar w "follower" in
+  let owner = A.person w "owner" in
+  let uri = "file://docs/followed.md" and copied = "file://docs/copied.md" in
+  let id =
+    A.created w owner.did
+      [ ("name", "Followed"); ("storageUri", uri) ]
+      "followed\n"
+  in
+  renewed w owner id uri "new bytes\n";
+  let source =
+    [
+      ("storageUri", "file://docs/followed.txt");
+      ("format", "text/plain");
+      ("rel", "source");
+    ]
+  in
+  Check.equal "the answer to what is added" (`Int 201)
+    (`Int (A.add w owner.did id source "beside it\n").status);
+  List.iter
+    (fun operation -> ignore (A.ask owner operation (on id) : Yojson.Safe.t))
+    [ "mark:archive"; "mark:unarchive" ];
+  A.write w copied "a copy\n";
+  let copy =
+    A.string_member "resourceId"
+      (A.ask owner "yield:clone-persist"
+         (`Assoc
+            [
+              ("parentResourceId", str id);
+              ("name", str "Copied");
+              ("storageUri", str copied);
+              ("contentChecksum", str (A.sha256 "a copy\n"));
+              ("byteSize", `Int 7);
+              ("format", str "text/markdown");
+            ]))
+  in
+  let stored = A.stored w (Resource id) @ A.stored w (Resource copy) in
+  let ids events = List.map (fun e -> Check.at e [ "id" ]) events in
+  let heard () =
+    List.filter
+      (fun fact -> List.mem (Check.at fact [ "id" ]) (ids stored))
+      (A.facts service)
+  in
+  ignore
+    (Run.eventually "every event of the two" 10.0 (fun () ->
+         if List.length (heard ()) >= List.length stored then Some () else None)
+      : unit);
+  Check.equal "what a service heard, each once"
+    (`List (List.sort compare (ids stored)))
+    (`List (List.sort compare (ids (heard ()))));
+  (* No command takes a representation from a resource. *)
+  Check.equal "the events the Steward follows that were not among them"
+    (strs [ "yield:representation-removed" ])
+    (strs
+       (List.filter
+          (fun type_ -> not (List.exists (of_type type_) stored))
+          followed))
+
 let tests implementations =
   with_archivist implementations "a resource"
     [
@@ -1094,4 +1155,8 @@ let tests implementations =
           "are published in the order their events were appended, to each \
            scope and to none"
           ordered;
+        case
+          "reach a service that names them and no resource, each once: every \
+           one the Steward follows that a command records"
+          to_a_service_that_names_them;
       ]

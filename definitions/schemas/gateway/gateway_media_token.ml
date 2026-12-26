@@ -45,8 +45,12 @@ let v =
                      Author.schema ~type_:[ String ]
                        ~enum:[ String_literal "{resourceId}" ]
                        () );
+                   ( "checksum",
+                     Author.schema ~type_:[ String ]
+                       ~enum:[ String_literal "{checksum}" ]
+                       () );
                  ]
-               ~required:[ "purpose"; "iss"; "sub" ]
+               ~required:[ "purpose"; "iss"; "sub"; "checksum" ]
                ~additional_properties:(Boolean_schema false) () );
            ( "lifetimeSeconds",
              Author.schema ~description:"`exp` less `iat`." ~type_:[ Integer ]

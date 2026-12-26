@@ -178,6 +178,35 @@ let cancelled_unheld w =
           (fun e -> Check.at e [ "id" ])
           (Check.list answer [ "events" ])))
 
+(* That a rule asked for a job, and not whoever it is for (JOBS.md § job:ask),
+   as the dispatcher says it of the taking and of the cancelling. *)
+let by_a_rule w =
+  let worker = A.worker w "ruled" in
+  let requester = A.person w "requester" in
+  let job = a_job ~does:(J.yields "anchored-text") w requester in
+  let for_whom =
+    [ ("requester", str requester.did); ("rule", str (Rule_jobs.name ())) ]
+  in
+  let events =
+    [
+      ("job:assigned", J.of_attempt worker 1 @ for_whom);
+      ( "job:cancelled",
+        J.of_attempt worker 1 @ for_whom
+        @ [ ("cancelRequestedBy", str requester.did) ] );
+    ]
+  in
+  List.iter
+    (fun (type_, members) ->
+      ignore (J.appended job type_ members : Yojson.Safe.t))
+    events;
+  Check.equal "what is recorded of the job"
+    (`List
+       (List.map
+          (fun (_, members) -> `Assoc (J.described job @ members))
+          events))
+    (`List
+       (List.map (fun event -> Check.at event [ "payload" ]) (events_of w job)))
+
 (* Appended only where the log has as many of the job's events as the command
    says, whichever way it is wrong; and the answer tells what it did not know. *)
 let only_as_known w =
@@ -1173,6 +1202,10 @@ let tests implementations =
          and each end says what was made"
         lifecycle;
       case "that nobody held is cancelled in no attempt" cancelled_unheld;
+      case
+        "has it recorded that a rule asked for it, where it is taken and where \
+         it is cancelled"
+        by_a_rule;
       case
         "has an event appended only by who knows how many it has, and tells \
          the others"

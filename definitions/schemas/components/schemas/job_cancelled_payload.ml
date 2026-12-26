@@ -13,7 +13,9 @@ let v =
          @ [
              Job_attempt.member "The attempt that is over, if one was open.";
              Job_assigned_payload.holder "The DID of whoever let go of the job.";
-             Job_assigned_payload.requester;
+           ]
+         @ Job_assigned_payload.for_whom
+         @ [
              Job_assigned_payload.asked_of;
              Job_assigned_payload.cancel_requested_by;
              Job_made.on_event;

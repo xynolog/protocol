@@ -52,7 +52,7 @@ let last_call (w : World.t) matches =
   | Some call -> call
   | None -> failwith "the gateway made no such call of the Archivist"
 
-let checksum bytes = Digestif.SHA256.(to_hex (digest_string bytes))
+let checksum = Archivist_standin.sha256
 
 let last_upload (w : World.t) =
   Dynarray.get w.archivist.uploads (Dynarray.length w.archivist.uploads - 1)
@@ -240,6 +240,14 @@ let get ?token (w : World.t) template id =
   Call.call ?token (World.origin w) "GET"
     (Protocol.path_of Gateway "GET" template [ ("id", id) ])
 
+(* [path], asked [query]. *)
+let asking path = function
+  | [] -> path
+  | query ->
+      path ^ "?"
+      ^ Uri.encoded_of_query
+          (List.map (fun (name, value) -> (name, [ value ])) query)
+
 let store ?(bytes = every_byte) (w : World.t) id media_type =
   Hashtbl.replace w.archivist.resources id
     (Archivist_standin.display ("file://" ^ id) media_type);
@@ -337,41 +345,54 @@ let anchored_text_for_a_job { world = w; _ } =
       conforms "POST" added reply;
       Check.equal "the error" (`String words) (`String (error_of reply)))
 
-let media_token (w : World.t) token id =
+let media_token (w : World.t) token id checksum =
   text_member "token"
     (Call.call ~token
-       ~json:(`Assoc [ ("resourceId", `String id) ])
+       ~json:
+         (`Assoc [ ("resourceId", `String id); ("checksum", `String checksum) ])
        (World.origin w) "POST"
        (Protocol.path Gateway "POST" "/api/tokens/media"))
 
-(* Each way the bytes of the resource [id] are read: by each route, and by
-   the alias with a media token alone. The route, and a read by it that
-   carries [headers] and asks for [query]. *)
-let ways_to_read (w : World.t) id =
+let media_alias = "/api/resources/{id}"
+
+(* Each way a bearer reads the bytes of the resource [id]: by the pipe, and by
+   its alias. The route, and a read by it that carries [headers] and asks for
+   [query]. *)
+let ways_by_bearer (w : World.t) id =
   let token = World.person w "reader" in
-  let media = media_token w token id in
   List.map
-    (fun (template, token, own) ->
+    (fun template ->
       ( template,
         fun ~headers query ->
-          let query =
-            List.map (fun (name, value) -> (name, [ value ])) (query @ own)
-          in
-          Call.call ?token ~headers (World.origin w) "GET"
-            (Protocol.path_of Gateway "GET" template [ ("id", id) ]
-            ^ if query = [] then "" else "?" ^ Uri.encoded_of_query query) ))
-    [
-      ("/resources/{id}", Some token, []);
-      ("/api/resources/{id}", Some token, []);
-      ("/api/resources/{id}", None, [ ("token", media) ]);
-    ]
+          Call.call ~token ~headers (World.origin w) "GET"
+            (asking
+               (Protocol.path_of Gateway "GET" template [ ("id", id) ])
+               query) ))
+    [ "/resources/{id}"; media_alias ]
+
+(* And each way there is, a media token alone among them. Its read names the
+   file the token is minted for: the one the query names, or [linked]. *)
+let ways_to_read (w : World.t) id ~linked =
+  let token = World.person w "reader" in
+  let by_media_token ~headers query =
+    let query =
+      if List.mem_assoc "checksum" query then query
+      else ("checksum", linked) :: query
+    in
+    let media = media_token w token id (List.assoc "checksum" query) in
+    Call.call ~headers (World.origin w) "GET"
+      (asking
+         (Protocol.path_of Gateway "GET" media_alias [ ("id", id) ])
+         (("token", media) :: query))
+  in
+  ways_by_bearer w id @ [ (media_alias, by_media_token) ]
 
 let calls_since (w : World.t) asked =
   List.filteri (fun at _ -> at >= asked) (Dynarray.to_list w.archivist.calls)
 
-(* Each way to read the bytes of [id], asked for with [headers] and [query],
-   is a 404 that says [message]. *)
-let not_found_each_way what ?(headers = []) w id query message =
+(* Each of [ways] to read a resource's bytes, asked for with [headers] and
+   [query], is a 404 that says [message]. *)
+let not_found_each_way what ?(headers = []) ways query message =
   List.iter
     (fun (template, read) ->
       let what = Printf.sprintf "%s: %s" template what in
@@ -381,7 +402,7 @@ let not_found_each_way what ?(headers = []) w id query message =
       Check.equal what
         (`String (Protocol.message_text message))
         (`String (error_of reply)))
-    (ways_to_read w id)
+    ways
 
 let small_upload ?(extra = []) () =
   form ~file:("x", "text/plain")
@@ -550,20 +571,22 @@ let pipe_by_checksum { world = w; _ } =
           (what ^ ": its content type")
           (`String content_type)
           (`String (required_header "content-type" reply)))
-      (ways_to_read w id)
+      (ways_to_read w id ~linked:(checksum bytes))
   in
   serves "the display, by its checksum" every_byte "image/png";
   serves "the source, by its checksum" source "text/plain";
+  let other = checksum "other bytes" in
+  not_found_each_way "a checksum no representation has"
+    (ways_to_read w id ~linked:other)
+    [ ("checksum", other) ]
+    "representation-not-found";
+  (* No media token is minted for what is not a checksum. *)
   List.iter
     (fun (what, asked) ->
-      not_found_each_way what w id
+      not_found_each_way what (ways_by_bearer w id)
         [ ("checksum", asked) ]
         "representation-not-found")
-    [
-      ("a checksum no representation has", checksum "other bytes");
-      ("what is no checksum", "strokes & more");
-      ("an empty checksum", "");
-    ]
+    [ ("what is no checksum", "strokes & more"); ("an empty checksum", "") ]
 
 let pipe_for_an_agent { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
@@ -587,11 +610,13 @@ let pipe_not_found { world = w; _ } =
   let without_bytes = "res-" ^ Fresh.uuid () in
   Hashtbl.replace w.archivist.resources without_bytes
     (Archivist_standin.display ("file://" ^ without_bytes) "text/plain");
-  not_found_each_way "no such resource" w
-    ("res-" ^ Fresh.uuid ())
+  let linked = checksum every_byte in
+  not_found_each_way "no such resource"
+    (ways_to_read w ("res-" ^ Fresh.uuid ()) ~linked)
     [] "resource-not-found";
-  not_found_each_way "a resource with no bytes" w without_bytes []
-    "representation-not-found"
+  not_found_each_way "a resource with no bytes"
+    (ways_to_read w without_bytes ~linked)
+    [] "representation-not-found"
 
 let every_read =
   [ "/resources/{id}"; "/resources/{id}/jsonld"; "/resources/{id}/annotations" ]
@@ -752,7 +777,7 @@ let ranges { world = w; _ } =
                 (Printf.sprintf "%s: the Archivist was asked %d times" what
                    (List.length calls)))
         Byte_range.cases)
-    (ways_to_read w id)
+    (ways_to_read w id ~linked:(checksum Byte_range.bytes))
 
 let large_ranges { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
@@ -768,17 +793,19 @@ let large_ranges { world = w; _ } =
             (Printf.sprintf "%s: %s" template why)
             ~media_type:"video/mp4" ~bytes answer reply)
         Byte_range.large_cases)
-    (ways_to_read w id)
+    (ways_to_read w id ~linked:(checksum bytes))
 
 let refused_whole { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
   store w id "video/mp4";
   let headers = [ ("range", "bytes=5000-") ] in
-  not_found_each_way "no such resource" ~headers w
-    ("res-" ^ Fresh.uuid ())
+  let other = checksum "other bytes" in
+  not_found_each_way "no such resource" ~headers
+    (ways_to_read w ("res-" ^ Fresh.uuid ()) ~linked:other)
     [] "resource-not-found";
-  not_found_each_way "a checksum it has none of" ~headers w id
-    [ ("checksum", checksum "other bytes") ]
+  not_found_each_way "a checksum it has none of" ~headers
+    (ways_to_read w id ~linked:other)
+    [ ("checksum", other) ]
     "representation-not-found";
   let asked = Dynarray.length w.archivist.calls in
   List.iter
@@ -799,14 +826,15 @@ let range_of_one_content { world = w; _ } =
   store ~bytes w id media_type;
   let headers = [ ("range", "bytes=512-") ]
   and named = [ ("checksum", checksum bytes) ] in
+  let ways = ways_to_read w id ~linked:(checksum bytes) in
   List.iter
     (fun (template, read) ->
       Byte_range.holds template ~media_type ~bytes
         (Part (512, 1023))
         (read ~headers named))
-    (ways_to_read w id);
+    ways;
   store w id media_type;
-  not_found_each_way "the content it had" ~headers w id named
+  not_found_each_way "the content it had" ~headers ways named
     "representation-not-found"
 
 (* A player that goes to another place leaves the read it was making. *)

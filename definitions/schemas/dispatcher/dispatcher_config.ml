@@ -79,9 +79,10 @@ let v =
                      Author.schema
                        ~description:
                          "How often the queue wakes workers again for its \
-                          pending jobs and sweeps for dead workers. Waking \
-                          them again is insurance against a lost wake-up, not \
-                          dispatch."
+                          pending jobs and sweeps for dead workers, and how \
+                          soon the Steward asks again for what it could not \
+                          read or ask for. Waking workers again is insurance \
+                          against a lost wake-up, not dispatch."
                        ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
                        () );
                    ( "staleRunningMs",
@@ -112,7 +113,8 @@ let v =
                      Author.schema
                        ~description:
                          "How often the jobs and records past `retentionMs` \
-                          are announced as let go of, and deleted."
+                          are announced as let go of, and deleted, and how \
+                          often the Steward looks at every resource."
                        ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
                        () );
                    ( "progressWriteIntervalMs",

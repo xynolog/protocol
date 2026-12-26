@@ -14,15 +14,16 @@ let v =
            ( "id",
              Author.schema ~ref_:(Author.ref Job_id.v)
                ~description:
-                 "The job's id: `job-` followed by a version 4 UUID written as \
-                  32 lowercase hex digits, without dashes."
+                 "The job's id: `job-` followed by 32 lowercase hex digits. \
+                  They are a version 4 UUID's, without dashes, where somebody \
+                  asked for the job. Where a `rule` did, they are derived from \
+                  what is asked for (definitions/tables/steward/id_cases.ml)."
                () );
            ("type", Author.schema ~ref_:(Author.ref Job_type.v) ());
            ( "userId",
              Author.schema ~ref_:(Author.ref User_id.v)
-               ~description:
-                 "The DID of the principal whose `job:create` created the job."
-               () );
+               ~description:Job_rule.requester () );
+           Job_rule.beside_requester;
            ( "created",
              Author.schema
                ~description:

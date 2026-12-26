@@ -1064,6 +1064,10 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
       tables.identifiers_link_cases tables.follower_follow_cases
   in
   let jobs_rules = Jobs_rules.refusals ~ids ~read_json in
+  let steward_rules =
+    Steward_rules.refusals ~read_json tables.steward_words tables.steward_rules
+      tables.steward_rule_cases tables.steward_pause_cases
+  in
   let archivist_rules = Archivist_rules.refusals ~ids ~read_json in
   let smelter_rules = Smelter_rules.refusals ~read_json in
   let telemetry_rules = Telemetry_rules.refusals ~read_json in
@@ -1221,7 +1225,7 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
    @ directory_names @ listed_names @ shared_responses @ empty_services
    @ validation @ public_api @ leaves_discovery @ client_surface @ mcp_rules
    @ reply_bounds @ offset_units @ registry_rules @ followed_rules
-   @ stream_rules @ jobs_rules @ archivist_rules @ smelter_rules
+   @ stream_rules @ jobs_rules @ steward_rules @ archivist_rules @ smelter_rules
    @ identifiers_rules @ client_types_rules @ protocol_rules @ control_rules
    @ retry_rules @ binary_rules @ worker_rules @ librarian_rules @ graph_rules
    @ shape_rules @ codes_rules @ telemetry_rules @ logged_rules @ boot_rules

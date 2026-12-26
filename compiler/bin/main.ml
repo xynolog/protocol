@@ -35,6 +35,7 @@ let () =
             Archivist_rules.contract ~root ~archivist:spec.archivist
               ~table_files:spec.table_files ~modules:Definitions.modules
               spec.tables.bus_registry
+            @ Steward_rules.contract ~root spec.tables.steward_rules
             @ Corpus.refusals spec cases
             @ Links.refusals ~root Definitions.modules
             @

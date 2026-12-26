@@ -1,0 +1,5 @@
+; The Steward suite's cases, on the OCaml harness.
+(library
+ (name steward_suite)
+ (package xynolog-conformance)
+ (libraries xynolog_conformance xynolog-protocol yojson testo))

@@ -299,9 +299,8 @@ let v =
              getBinary, getBinaryStream, getResourceGraph, getAnnotations, \
              getConversation or getConversationRun.";
           gateway =
-            "One of the gateway's own operations: getCurrentUser, \
-             getMediaToken, getProtectedResourceMetadata, healthCheck or \
-             getStatus.";
+            "One of the gateway's own operations: getCurrentUser, getMediaUrl, \
+             getProtectedResourceMetadata, healthCheck or getStatus.";
           observes =
             "The channel of the client's own bus whose frames an `events` row \
              gives.";
@@ -5728,9 +5727,9 @@ let v =
                     ];
                 };
                 {
-                  method_ = "mediaToken";
+                  method_ = "mediaUrl";
                   shape = Promise;
-                  via = Gateway { gateway = "getMediaToken" };
+                  via = Gateway { gateway = "getMediaUrl" };
                   parameters =
                     [
                       Value
@@ -5749,22 +5748,53 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      Value
+                        {
+                          parameter = "checksum";
+                          schema =
+                            Some
+                              (Reference
+                                 {
+                                   ref =
+                                     Author.ref_at
+                                       Definitions_schemas.Representation.v
+                                       "/properties/checksum";
+                                   type_arguments = None;
+                                 });
+                          required = true;
+                          absent = None;
+                          refused = None;
+                        };
                     ];
                   returns =
                     Some
                       (Reference
                          {
-                           ref =
-                             Author.ref
-                               Definitions_schemas.Media_token_response.v;
+                           ref = Author.ref Definitions_schemas.Media_url.v;
                            type_arguments = None;
                          });
                   cases =
                     [
                       {
                         why = None;
-                        args = `Assoc [ ("resourceId", `String "res-1") ];
-                        sends = `Assoc [ ("resourceId", `String "res-1") ];
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "checksum",
+                                `String
+                                  "19e95faba16b7003dff32e73267061023ba8ab9b97ade4e0c1664c063a5448ac"
+                              );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "checksum",
+                                `String
+                                  "19e95faba16b7003dff32e73267061023ba8ab9b97ade4e0c1664c063a5448ac"
+                              );
+                            ];
                         answers = None;
                         then_ = None;
                         correlation_id = None;

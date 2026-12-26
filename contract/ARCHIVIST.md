@@ -483,9 +483,10 @@ message `Resource not found`. That is looked at in the step that appends, so not
 
 ### Attribution
 
-Every recorded resource and annotation says who is behind it. The **requester** is who asked; the
-**executor** is who sent the command, a person or software alike. They differ when a command is sent
-for a job: the requester is then whoever the job is for.
+Every recorded resource and annotation says who is behind it. The **requester** is whom it was done for;
+the **executor** is who sent the command, a person or software alike. They differ when a command is sent
+for a job: the requester is then whoever the job is for, who asked for it, or, where a
+[rule](STEWARD.md#the-rules) did, whom that rule says it is for.
 
 - `creator` is the requester, as an agent.
 - `generator` is the executor, as an agent: who made it.
@@ -736,12 +737,12 @@ knows of a job what that log says, and keeps nothing else.
 
 | Event | Says, beside `jobId`, `jobType`, `yields` for a `yield` job, `annotationId` for one about an annotation, and `instrument` |
 |---|---|
-| `job:assigned` | `attempt`, `holder`, `requester`, and `askedOf` when it was asked of somebody by name |
+| `job:assigned` | `attempt`, `holder`, `requester`, `rule` when a rule asked for the job and not its requester, and `askedOf` when it was asked of somebody by name |
 | `job:cancel-accepted` | `attempt`, `holder`, `cancelRequestedBy` |
 | `job:released` | `attempt`, `holder` |
 | `job:completed` | `attempt`, `holder`, `result` when the holder gave one, `made` |
 | `job:failed` | `attempt`, `holder`, `error`, `failureClass` when it was judged, `willRetry`, `made` |
-| `job:cancelled` | `requester`, `askedOf`, `cancelRequestedBy`, `made`, and `attempt` and `holder`, both or neither: neither when nobody held the job |
+| `job:cancelled` | `requester`, `rule` and `askedOf` as they are above, `cancelRequestedBy`, `made`, and `attempt` and `holder`, both or neither: neither when nobody held the job |
 
 An **attempt** is one time that somebody took the job. It is open from its `job:assigned` until a
 `job:released`, `job:completed`, `job:failed` or `job:cancelled`, whichever comes first. A

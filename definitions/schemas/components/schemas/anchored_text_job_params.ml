@@ -31,14 +31,18 @@ let v =
                   display's, when the job is asked for. Where the display has \
                   other bytes once a worker begins, nothing is added: their \
                   text is another job's."
-               ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" () );
+               ~type_:[ String ]
+               ~pattern:("^" ^ Representation.checksum ^ "$")
+               () );
            ( "replaces",
              Author.schema
                ~description:
                  "The checksum of the anchored text this one is to take the \
                   place of, which was read from the same bytes. Where those \
                   have a text that is not named here, nothing is added."
-               ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" () );
+               ~type_:[ String ]
+               ~pattern:("^" ^ Representation.checksum ^ "$")
+               () );
          ]
        ~required:[ "yields"; "mediaType"; "contentChecksum" ]
        ~additional_properties:(Boolean_schema false) ())

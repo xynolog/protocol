@@ -56,6 +56,25 @@
  (action
   (run %{test} %{project_root})))
 
+; The rules, carried out, lack what the cases of them say.
+(test
+ (name steward_rule_cases)
+ (modules steward_rule_cases)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries definitions xynolog_protocol yojson))
+
+; contract/STEWARD.md shows the Steward's rules as they are printed.
+(test
+ (name steward_contract)
+ (modules steward_contract)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries definitions xynolog_protocol re)
+ (deps %{project_root}/contract/STEWARD.md)
+ (action
+  (run %{test} %{project_root})))
+
 (test
  (name repository)
  (modules repository)

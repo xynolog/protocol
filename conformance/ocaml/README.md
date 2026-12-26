@@ -9,6 +9,7 @@ The conformance harness in OCaml, on Protocol's compiler (`xynolog_protocol`). I
 | `harness-test/` | The harness's own cases: each census gate, stream flushing, abrupt closes, large bodies, the client proxy, OTLP decoding in either encoding, the two Neo4j reads, the runner's bound, git run by hand beside an Archivist that holds the index, the range a read asks for, the implementations manifest and the command line that names it, the issuer's grants, the ports handed out, values held to their schemas and telemetry rows, the instruments the suites send held to the spec's, and JSON text compared by its value. |
 | `gateway/` | The gateway suite: [its README](gateway/README.md) says what it checks and what it needs. |
 | `dispatcher/` | The dispatcher suite: [its README](dispatcher/README.md) says what it checks and what it needs. |
+| `steward/` | The Steward suite: [its README](steward/README.md) says what it checks and what it needs. |
 | `archivist/` | The archivist suite: [its README](archivist/README.md) says what it checks and what it needs. |
 | `librarian/` | The librarian suite: [its README](librarian/README.md) says what it checks and what it needs. |
 | `smelter/` | The smelter suite: [its README](smelter/README.md) says what it checks and what it needs. |
