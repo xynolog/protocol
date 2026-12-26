@@ -4165,6 +4165,7 @@ let v =
                               ( "params",
                                 `Assoc
                                   [
+                                    ("yields", `String "resource");
                                     ("title", `String "A summary");
                                     ("storageUri", `String "file://a-summary.md");
                                     ( "context",
@@ -4179,6 +4180,7 @@ let v =
                               ( "params",
                                 `Assoc
                                   [
+                                    ("yields", `String "resource");
                                     ("title", `String "A summary");
                                     ("storageUri", `String "file://a-summary.md");
                                     ( "context",
@@ -4202,6 +4204,7 @@ let v =
                               ( "params",
                                 `Assoc
                                   [
+                                    ("yields", `String "resource");
                                     ("title", `String "A summary");
                                     ("storageUri", `String "file://a-summary.md");
                                     ("prompt", `String "in one line");
@@ -4219,6 +4222,7 @@ let v =
                               ( "params",
                                 `Assoc
                                   [
+                                    ("yields", `String "resource");
                                     ("title", `String "A summary");
                                     ("storageUri", `String "file://a-summary.md");
                                     ("prompt", `String "in one line");
@@ -4951,6 +4955,7 @@ let v =
                               ( "params",
                                 `Assoc
                                   [
+                                    ("yields", `String "resource");
                                     ("title", `String "A summary");
                                     ("storageUri", `String "file://a-summary.md");
                                   ] );
@@ -5472,7 +5477,15 @@ let v =
                                                   ] );
                                             ];
                                           `Assoc
-                                            [ ("jobType", `String "yield") ];
+                                            [
+                                              ("jobType", `String "yield");
+                                              ( "params",
+                                                `Assoc
+                                                  [
+                                                    ( "yields",
+                                                      `String "resource" );
+                                                  ] );
+                                            ];
                                         ] );
                                   ] );
                             ];
@@ -5491,7 +5504,14 @@ let v =
                                               ("motivation", `String "tagging");
                                             ] );
                                       ];
-                                    `Assoc [ ("jobType", `String "yield") ];
+                                    `Assoc
+                                      [
+                                        ("jobType", `String "yield");
+                                        ( "params",
+                                          `Assoc
+                                            [ ("yields", `String "resource") ]
+                                        );
+                                      ];
                                   ] );
                             ];
                         answers = None;

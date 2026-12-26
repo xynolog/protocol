@@ -27,6 +27,7 @@ let v =
                         ( "params",
                           `Assoc
                             [
+                              ("yields", `String "resource");
                               ("title", `String "A generated page");
                               ( "storageUri",
                                 `String "file://generated/a-page.md" );

@@ -898,6 +898,7 @@ let titled_yield kb ~source name =
   yield_job ~stored_as:name kb ~source
     (`Assoc
        [
+         ("yields", str "resource");
          ("title", str "The Analytical Engine");
          ( "context",
            `Assoc

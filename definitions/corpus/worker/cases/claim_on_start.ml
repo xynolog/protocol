@@ -30,7 +30,11 @@ let v =
                               `Assoc [ ("motivation", `String "highlighting") ]
                             );
                           ];
-                        `Assoc [ ("jobType", `String "yield") ];
+                        `Assoc
+                          [
+                            ("jobType", `String "yield");
+                            ("params", `Assoc [ ("yields", `String "resource") ]);
+                          ];
                       ] );
                 ];
             };

@@ -523,6 +523,7 @@ let unsupported_format (w : W.t) =
     yield_job w.own ~source:case_source
       (`Assoc
          [
+           ("yields", str "resource");
            ("title", str "A page");
            ("storageUri", str "file://generated/page.html");
            ("outputMediaType", str "text/html");

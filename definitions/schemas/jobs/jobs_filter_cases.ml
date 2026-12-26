@@ -45,6 +45,9 @@ let v =
                                           Author.schema
                                             ~ref_:(Author.ref Motivation.v) ()
                                         );
+                                        ( "yields",
+                                          Author.schema
+                                            ~ref_:(Author.ref Yielded.v) () );
                                         ( "schemaId",
                                           Author.schema ~type_:[ String ] () );
                                         ( "categories",

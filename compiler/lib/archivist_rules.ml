@@ -5,8 +5,9 @@
      a component, and so does each part of its configuration.
    - ArchivistConfig defaults nothing, and leaves optional only a job's or an
      actor's engine, which is absent when it has none.
-   - The engines' job types are exactly JobType, and their mark motivations
-     exactly Motivation.
+   - The engines' job types are exactly JobType, their mark motivations
+     exactly Motivation, and what their yield engines yield is what a model
+     makes: all Yielded names but an anchored text, which is read.
    - Each refusal of archivist/messages.json is of operations the registry
      says the Archivist answers, and each route's error is of an operation
      of the Archivist's API. Its refusal of an entity type not registered
@@ -29,6 +30,9 @@ let record_schemas =
 
 let config_schemas = [ "ArchivistConfig"; "ArchivistEngines"; "Engine" ]
 let protocol = "contract/ARCHIVIST.md"
+
+(* What a yield job yields with no model: it is read from the resource. *)
+let read_not_made = "anchored-text"
 let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
 
 let resolve ids file target =
@@ -100,7 +104,12 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
               everything_stated file pointer property_at
                 ~optional_allowed:
                   (List.mem property_at
-                     [ "engines.jobs"; "engines.jobs.mark"; "engines.actors" ])
+                     [
+                       "engines.jobs";
+                       "engines.jobs.mark";
+                       "engines.jobs.yield";
+                       "engines.actors";
+                     ])
                 property)
             (keys (at "/properties" node))
       in
@@ -119,7 +128,15 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
       then
         refuse engines_file "/properties/jobs/properties/mark"
           "the engines' mark motivations are %s, Motivation is %s"
-          (shown engine_motivations) (shown motivations)
+          (shown engine_motivations) (shown motivations);
+      let engine_yields =
+        keys (at "/properties/jobs/properties/yield/properties" engines)
+      in
+      let made = List.filter (( <> ) read_not_made) (enum "Yielded") in
+      if List.sort compare engine_yields <> List.sort compare made then
+        refuse engines_file "/properties/jobs/properties/yield"
+          "the engines' yields are %s, and a model makes %s"
+          (shown engine_yields) (shown made)
   | _ -> ());
   let messages = "archivist/messages.json" in
   let rows section =

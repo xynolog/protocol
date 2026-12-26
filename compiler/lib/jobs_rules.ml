@@ -11,8 +11,8 @@
      Motivation, each member stating the one value that selects it; and a
      motivation's parameters are closed;
    - a job:queued carries the description less the job's input;
-   - a filter is closed and names fields the job description has, and a mark
-     filter always states its motivation;
+   - a filter is closed and names fields the job description has, a mark
+     filter always states its motivation, and a yield filter what is yielded;
    - JobResult has no discriminant, and its members are closed, state no
      kind and share no required member, so none is mistaken for another; the
      results the verbs report are, together, exactly its members;
@@ -242,6 +242,28 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
         refuse file "/properties/params"
           "a mark filter does not always state its motivation"
   | None -> ());
+  (match (List.assoc_opt "yield" filters, params_ref queued "yield") with
+  | Some (file, filter), Some asked ->
+      let asked_for =
+        keys
+          (at "/properties"
+             (schema (resolve ids (component "YieldJobQueuedEvent") asked)))
+      in
+      List.iter
+        (fun name ->
+          if not (List.mem name asked_for) then
+            refuse file
+              ("/properties/params/properties" / name)
+              "a yield filter names params.%s, which a yield job does not have"
+              name)
+        (keys (at "/properties/params/properties" filter));
+      if
+        not
+          (same (texts (at "/properties/params/required" filter)) [ "yields" ])
+      then
+        refuse file "/properties/params"
+          "a yield filter does not always state what is yielded"
+  | _ -> ());
   (* A result has no discriminant, so its members are told apart by what each
      alone carries: closed, with no required member in common. *)
   let results_file = component "JobResult" in

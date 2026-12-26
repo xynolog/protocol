@@ -30,6 +30,7 @@ let v =
                 params =
                   {
                     motivation = Some Tagging;
+                    yields = None;
                     schema_id = Some "irac";
                     categories = Some [ "Issue" ];
                     title = None;
@@ -57,6 +58,7 @@ let v =
                 params =
                   {
                     motivation = Some Highlighting;
+                    yields = None;
                     schema_id = None;
                     categories = None;
                     title = None;
@@ -84,6 +86,7 @@ let v =
                 params =
                   {
                     motivation = None;
+                    yields = Some Resource;
                     schema_id = None;
                     categories = None;
                     title = Some "Ouranos";
@@ -99,15 +102,21 @@ let v =
           };
           {
             why =
-              "a yield filter takes every yield job, whatever it is asked to \
-               make";
-            filter = `Assoc [ ("jobType", `String "yield") ];
+              "a yield filter takes a yield job that yields what it names, \
+               whatever else that is asked to make";
+            filter =
+              `Assoc
+                [
+                  ("jobType", `String "yield");
+                  ("params", `Assoc [ ("yields", `String "resource") ]);
+                ];
             job =
               {
                 job_type = Yield;
                 params =
                   {
                     motivation = None;
+                    yields = Some Resource;
                     schema_id = None;
                     categories = None;
                     title = Some "Ouranos";
@@ -123,13 +132,19 @@ let v =
           };
           {
             why = "a yield filter takes no mark job";
-            filter = `Assoc [ ("jobType", `String "yield") ];
+            filter =
+              `Assoc
+                [
+                  ("jobType", `String "yield");
+                  ("params", `Assoc [ ("yields", `String "resource") ]);
+                ];
             job =
               {
                 job_type = Mark;
                 params =
                   {
                     motivation = Some Commenting;
+                    yields = None;
                     schema_id = None;
                     categories = None;
                     title = None;
@@ -157,6 +172,7 @@ let v =
                 params =
                   {
                     motivation = None;
+                    yields = None;
                     schema_id = None;
                     categories = None;
                     title = None;
@@ -184,6 +200,7 @@ let v =
                 params =
                   {
                     motivation = Some Commenting;
+                    yields = None;
                     schema_id = None;
                     categories = None;
                     title = None;
@@ -211,6 +228,7 @@ let v =
                 params =
                   {
                     motivation = Some Linking;
+                    yields = None;
                     schema_id = None;
                     categories = None;
                     title = None;

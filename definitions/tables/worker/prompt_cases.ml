@@ -3594,6 +3594,7 @@ let v =
               params =
                 `Assoc
                   [
+                    ("yields", `String "resource");
                     ("title", `String "The Analytical Engine");
                     ( "storageUri",
                       `String "file://generated/analytical-engine.md" );
@@ -3747,6 +3748,7 @@ let v =
               params =
                 `Assoc
                   [
+                    ("yields", `String "resource");
                     ("title", `String "The Analytical Engine");
                     ( "storageUri",
                       `String "file://generated/anthropic-yield-whole.md" );
@@ -3880,6 +3882,7 @@ let v =
               params =
                 `Assoc
                   [
+                    ("yields", `String "resource");
                     ("title", `String "The Analytical Engine");
                     ( "storageUri",
                       `String "file://generated/anthropic-yield-streamed.md" );
@@ -4013,6 +4016,7 @@ let v =
               params =
                 `Assoc
                   [
+                    ("yields", `String "resource");
                     ("title", `String "Charles Babbage");
                     ("storageUri", `String "file://generated/babbage.txt");
                     ("language", `String "de");
@@ -4161,6 +4165,7 @@ let v =
               params =
                 `Assoc
                   [
+                    ("yields", `String "resource");
                     ("title", `String "The Analytical Engine");
                     ( "storageUri",
                       `String "file://generated/analytical-engine.pdf" );
@@ -4302,6 +4307,7 @@ let v =
               params =
                 `Assoc
                   [
+                    ("yields", `String "resource");
                     ("title", `String "The Analytical Engine");
                     ( "storageUri",
                       `String "file://generated/analytical-engine.pdf" );
@@ -4465,6 +4471,7 @@ let v =
               params =
                 `Assoc
                   [
+                    ("yields", `String "resource");
                     ("title", `String "The engine");
                     ("storageUri", `String "file://generated/engine.md");
                     ("task", `String "resource");
@@ -4552,6 +4559,7 @@ let v =
               params =
                 `Assoc
                   [
+                    ("yields", `String "resource");
                     ("title", `String "Who designed the engine?");
                     ("storageUri", `String "file://generated/engine-answer.md");
                     ("task", `String "answer");
@@ -4641,6 +4649,7 @@ let v =
               params =
                 `Assoc
                   [
+                    ("yields", `String "resource");
                     ("title", `String "Notes on the engine");
                     ("storageUri", `String "file://generated/engine-summary.md");
                     ("task", `String "summary");

@@ -10,6 +10,14 @@ let v =
        ~type_:[ Object ]
        ~properties:
          [
+           ( "yields",
+             Author.schema
+               ~description:
+                 "What the job yields: a resource. A job that yields a \
+                  resource's anchored text takes other parameters."
+               ~type_:[ String ]
+               ~enum:[ String_literal Yielded.resource ]
+               () );
            ( "title",
              Author.schema
                ~description:
@@ -123,4 +131,5 @@ let v =
                   exactly the words each token cites."
                ~type_:[ Boolean ] () );
          ]
-       ~required:[ "title"; "storageUri" ] ())
+       ~required:[ "yields"; "title"; "storageUri" ]
+       ())

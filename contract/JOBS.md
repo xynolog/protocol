@@ -206,7 +206,7 @@ Admits a new job. Reads the job description and `_userId`
 | `jobType` | Its resource | `params` |
 |---|---|---|
 | `mark` | the command's `resourceId` | [`MarkJobParams`](../definitions/schemas/components/schemas/mark_job_params.ml): one of five schemas, told apart by `motivation` (`highlighting`, `commenting`, `assessing`, `linking`, `tagging`). Each motivation takes its own params and no others; [Mark](flows/MARK.md#delegation) lists them |
-| `yield` | none of its own: the one its context focuses on | [`GenerationJobParams`](../definitions/schemas/components/schemas/generation_job_params.ml): what to make, and the gathered `context` to make it from. `title`, `storageUri` and `context` are required |
+| `yield` | none of its own: the one its context focuses on | [`GenerationJobParams`](../definitions/schemas/components/schemas/generation_job_params.ml): what to make, and the gathered `context` to make it from. `yields`, `title`, `storageUri` and `context` are required, and `yields` is `resource` |
 
 **The gateway refuses what is not a job description,** with `400`, in the schema check every channel
 gets. So the dispatcher is never sent:
@@ -216,6 +216,7 @@ gets. So the dispatcher is never sent:
   motivation does not take;
 - a linking job whose `entityTypes` is absent or empty, or a tagging job whose `schemaId` or
   `categories` is;
+- a `yield` job that does not say what it `yields`, or says what no job yields;
 - a `yield` job that names a `resourceId` beside its params, one whose `title` or `storageUri` is
   absent or empty, or one whose `context` is absent or has no focus the focus rule reads.
 
@@ -284,12 +285,13 @@ Hands the caller the next pending job its claim matches. Reads `accepts`, `_role
 2. **The claim names the jobs it takes, and is atomic.** `accepts` is a list of
    [`JobFilter`](../definitions/schemas/components/schemas/job_filter.ml), at least one. A filter is a
    partial job description: `{ jobType: "mark", params: { motivation } }` for the `mark` jobs of one
-   motivation, or `{ jobType: "yield" }`. A job matches a filter when every field the filter states
+   motivation, or `{ jobType: "yield", params: { yields } }` for the `yield` jobs that yield one
+   thing. A job matches a filter when every field the filter states
    equals the job's at the same path; what the filter leaves out is not compared. The job is compared
    as [`job:queued`](#jobqueued) gives it, and
    [`definitions/tables/jobs/filter_cases.ml`](../definitions/tables/jobs/filter_cases.ml) is the table every implementation
-   answers alike. The gateway refuses a claim with no filter, a `mark` filter with no motivation, and
-   a filter that states any other field. The dispatcher moves one pending job that matches any of the
+   answers alike. The gateway refuses a claim with no filter, a `mark` filter with no motivation, a
+   `yield` filter that does not say what is yielded, and a filter that states any other field. The dispatcher moves one pending job that matches any of the
    filters to `running`. Of any
    number of simultaneous claims, exactly one wins each pending job. No order among matching pending
    jobs is promised: this dispatcher tries first the jobs whose delivery it holds, in the order

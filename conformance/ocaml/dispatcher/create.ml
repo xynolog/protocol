@@ -165,6 +165,8 @@ let yield_broken =
     ( "a resourceId beside the context",
       [ ("resourceId", str "res-caller") ],
       Fun.id );
+    ("no word of what it yields", [], Edit.remove_at [ "yields" ]);
+    ("what no job yields", [], Edit.set_at [ "yields" ] (str "thumbnail"));
     ("an empty storageUri", [], Edit.set_at [ "storageUri" ] (str ""));
     ("an empty title", [], Edit.set_at [ "title" ] (str ""));
     ("no title", [], Edit.remove_at [ "title" ]);

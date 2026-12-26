@@ -755,12 +755,13 @@ log holds it.
 
 **The engines.** The answer lists each engine once, in the order it first appears: for a `mark`
 job of each motivation (`highlighting`, `commenting`, `assessing`, `linking`, `tagging`), for a
-`yield` job, then for the actors `gatherer`, `matcher`. An entry is
+`yield` job of each thing one yields that has an engine (`resource`), then for the actors `gatherer`,
+`matcher`. An entry is
 [`{engine, jobs?}`](../definitions/schemas/components/schemas/engine_entry.ml): the engine is
 `{provider, model}`, with no identity of its own, and `jobs` lists the jobs it is used for, each a
 [`JobFilter`](../definitions/schemas/components/schemas/job_filter.ml) as a claim would name it
-(`{jobType: "mark", params: {motivation}}` or `{jobType: "yield"}`), absent for an engine only
-actors ask.
+(`{jobType: "mark", params: {motivation}}` or `{jobType: "yield", params: {yields}}`), absent for an
+engine only actors ask.
 
 ## Enrichment
 

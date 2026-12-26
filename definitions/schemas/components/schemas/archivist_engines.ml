@@ -15,8 +15,8 @@ let v =
              Author.schema
                ~description:
                  "The engine each job is done with when software does it, \
-                  keyed as a job description is: by `jobType`, and for `mark` \
-                  by motivation."
+                  keyed as a job description is: by `jobType`, for `mark` by \
+                  motivation, and for `yield` by what is yielded."
                ~type_:[ Object ]
                ~properties:
                  [
@@ -39,7 +39,18 @@ let v =
                              Author.schema ~ref_:(Author.ref Engine.v) () );
                          ]
                        ~additional_properties:(Boolean_schema false) () );
-                   ("yield", Author.schema ~ref_:(Author.ref Engine.v) ());
+                   ( "yield",
+                     Author.schema
+                       ~description:
+                         "The engine for `yield` jobs of each thing a model \
+                          yields."
+                       ~type_:[ Object ]
+                       ~properties:
+                         [
+                           ( Yielded.resource,
+                             Author.schema ~ref_:(Author.ref Engine.v) () );
+                         ]
+                       ~additional_properties:(Boolean_schema false) () );
                  ]
                ~additional_properties:(Boolean_schema false) () );
            ( "actors",

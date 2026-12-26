@@ -100,13 +100,17 @@ type job = {
   running : Yojson.Safe.t;
 }
 
-(* Whether a claim's filter takes [job]: its type, and for a mark job its
-   motivation. *)
+(* Whether a claim's filter takes [job]: its type, and each parameter the
+   filter states. *)
 let takes filter job =
   member "jobType" filter = str job.job_type
-  && (job.job_type <> "mark"
-     || member "motivation" (member "params" filter)
-        = member "motivation" (member "params" job.running))
+  &&
+  match member "params" filter with
+  | `Assoc stated ->
+      List.for_all
+        (fun (name, value) -> member name (member "params" job.running) = value)
+        stated
+  | _ -> false
 
 (* ── What a knowledge base was asked ─────────────────────────────────── *)
 

@@ -760,6 +760,7 @@ let v =
           generation =
             `Assoc
               [
+                ("yields", `String "resource");
                 ("title", `String "A title");
                 ("storageUri", `String "file://generated.md");
                 ("context", `Assoc [ ("$fixture", `String "context") ]);
@@ -3124,6 +3125,7 @@ let v =
                         ( "params",
                           `Assoc
                             [
+                              ("yields", `String "resource");
                               ("title", `String "A title");
                               ("storageUri", `String "file://generated.md");
                               ( "context",
@@ -3142,6 +3144,7 @@ let v =
                         ( "params",
                           `Assoc
                             [
+                              ("yields", `String "resource");
                               ("title", `String "A title");
                               ("storageUri", `String "file://generated.md");
                               ( "context",
@@ -3180,6 +3183,7 @@ let v =
                                   ( "params",
                                     `Assoc
                                       [
+                                        ("yields", `String "resource");
                                         ("title", `String "A title");
                                         ( "storageUri",
                                           `String "file://generated.md" );
@@ -3740,6 +3744,7 @@ let v =
                             `Assoc
                               [
                                 ("resourceId", `String "res-1");
+                                ("yields", `String "resource");
                                 ("title", `String "A generated resource");
                               ] );
                           ("completedAt", `String "2026-10-01T00:00:05.000Z");
@@ -3862,6 +3867,7 @@ let v =
                             `Assoc
                               [
                                 ("resourceId", `String "res-1");
+                                ("yields", `String "resource");
                                 ("title", `String "A generated resource");
                               ] );
                           ("completedAt", `String "2026-10-01T00:00:05.000Z");

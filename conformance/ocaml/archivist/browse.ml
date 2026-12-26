@@ -20,7 +20,8 @@ let engines =
       ( "jobs",
         `Assoc
           [
-            ("yield", engine "anthropic" "claude-sonnet-4-5");
+            ( "yield",
+              `Assoc [ ("resource", engine "anthropic" "claude-sonnet-4-5") ] );
             ( "mark",
               `Assoc
                 [
@@ -593,13 +594,16 @@ let answer_too_large (w : A.t) =
 
 let lists_engines (w : A.t) =
   let reader = A.person w "reader" in
-  let job ?motivation type_ =
+  let marks motivation =
     `Assoc
-      (("jobType", str type_)
-      ::
-      (match motivation with
-      | Some m -> [ ("params", `Assoc [ ("motivation", str m) ]) ]
-      | None -> []))
+      [
+        ("jobType", str "mark");
+        ("params", `Assoc [ ("motivation", str motivation) ]);
+      ]
+  in
+  let yields what =
+    `Assoc
+      [ ("jobType", str "yield"); ("params", `Assoc [ ("yields", str what) ]) ]
   in
   Check.equal "the engines"
     (`Assoc
@@ -610,22 +614,17 @@ let lists_engines (w : A.t) =
                `Assoc
                  [
                    ("engine", engine "anthropic" "claude-haiku-4-5");
-                   ( "jobs",
-                     `List
-                       [
-                         job ~motivation:"highlighting" "mark";
-                         job ~motivation:"linking" "mark";
-                       ] );
+                   ("jobs", `List [ marks "highlighting"; marks "linking" ]);
                  ];
                `Assoc
                  [
                    ("engine", engine "ollama" "gemma2:27b");
-                   ("jobs", `List [ job ~motivation:"tagging" "mark" ]);
+                   ("jobs", `List [ marks "tagging" ]);
                  ];
                `Assoc
                  [
                    ("engine", engine "anthropic" "claude-sonnet-4-5");
-                   ("jobs", `List [ job "yield" ]);
+                   ("jobs", `List [ yields "resource" ]);
                  ];
                `Assoc [ ("engine", engine "ollama" "llama3") ];
              ] );

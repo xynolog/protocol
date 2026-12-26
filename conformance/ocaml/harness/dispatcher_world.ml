@@ -114,7 +114,8 @@ let shortest x =
    before it sends the next, and has no reply to wait on, waits. *)
 let settle ?(seconds = 0.5) () = Run.sleep seconds
 
-(* A claim's filter for mark jobs of one motivation, and for yield jobs. *)
+(* A claim's filter for mark jobs of one motivation, and for yield jobs that
+   yield a resource. *)
 let marks motivation =
   `Assoc
     [
@@ -122,7 +123,12 @@ let marks motivation =
       ("params", `Assoc [ ("motivation", `String motivation) ]);
     ]
 
-let yields = `Assoc [ ("jobType", `String "yield") ]
+let yields =
+  `Assoc
+    [
+      ("jobType", `String "yield");
+      ("params", `Assoc [ ("yields", `String "resource") ]);
+    ]
 
 (* The motivations a mark job has: those the spec tells MarkJobParams apart
    by. *)
@@ -437,6 +443,7 @@ let context_of focus =
 let generation ?(extra = []) resource_id =
   let given =
     [
+      ("yields", `String "resource");
       ("title", `String "A generated resource");
       ( "storageUri",
         `String (Printf.sprintf "file://generated/%s.md" (Fresh.uuid ())) );

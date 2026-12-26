@@ -157,14 +157,27 @@ let at_the_door =
     ( "names a motivation that is none",
       `Assoc
         [ ("accepts", `List [ filter "mark" [ motivation "unheard-of" ] ]) ] );
+    ( "names yield jobs without what they yield",
+      `Assoc [ ("accepts", `List [ `Assoc [ ("jobType", str "yield") ] ]) ] );
+    ( "names what no job yields",
+      `Assoc
+        [
+          ("accepts", `List [ filter "yield" [ ("yields", str "thumbnail") ] ]);
+        ] );
     ( "names jobs by a type alone, as claims once did",
       `Assoc [ ("types", `List [ str "mark" ]) ] );
     ( "states a field no filter states",
       `Assoc
         [
           ( "accepts",
-            `List [ filter "yield" [ ("title", str "A generated resource") ] ]
-          );
+            `List
+              [
+                filter "yield"
+                  [
+                    ("yields", str "resource");
+                    ("title", str "A generated resource");
+                  ];
+              ] );
         ] );
   ]
 

@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 418
+let classified_on_the_model = 421
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3241,6 +3241,18 @@ let () =
     (schema "components/schemas/MarkJobFilter.json"
        (property "params" (fun p -> { p with required = Some [] })))
     "/properties/params: a mark filter does not always state its motivation";
+  refuses ~why:"lets a yield filter leave out what is yielded"
+    "components/schemas/YieldJobFilter.json"
+    (schema "components/schemas/YieldJobFilter.json"
+       (property "params" (fun p -> { p with required = Some [] })))
+    "/properties/params: a yield filter does not always state what is yielded";
+  refuses ~why:"has a yield filter name a parameter no yield job has"
+    "components/schemas/YieldJobFilter.json"
+    (schema "components/schemas/YieldJobFilter.json"
+       (property "params"
+          (properties (fun m -> m @ [ ("nowhere", string_schema) ]))))
+    "/properties/params/properties/nowhere: a yield filter names \
+     params.nowhere, which a yield job does not have";
   refuses ~why:"gives JobResult a discriminant"
     "components/schemas/JobResult.json"
     (schema "components/schemas/JobResult.json" (fun s ->
@@ -4260,6 +4272,13 @@ let () =
        (property "jobs" (properties (List.remove_assoc "yield"))))
     "/properties/jobs: the engines' job types are [mark], JobType is \
      [mark,yield]";
+  refuses ~why:"gives the Archivist no engine for a resource"
+    "components/schemas/ArchivistEngines.json"
+    (schema "components/schemas/ArchivistEngines.json"
+       (property "jobs"
+          (property "yield" (properties (List.remove_assoc "resource")))))
+    "/properties/jobs/properties/yield: the engines' yields are [], and a \
+     model makes [resource]";
   refuses ~why:"gives the Archivist no tagging engine"
     "components/schemas/ArchivistEngines.json"
     (schema "components/schemas/ArchivistEngines.json"

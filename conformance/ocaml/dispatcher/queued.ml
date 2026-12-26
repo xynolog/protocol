@@ -63,6 +63,7 @@ let yield_job w =
   let resource_id = D.resource_id () in
   let asked =
     [
+      ("yields", str "resource");
       ("title", str "Ouranos");
       ("storageUri", str "file://generated/ouranos.md");
       ("prompt", str "in one page");
