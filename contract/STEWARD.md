@@ -42,29 +42,36 @@ how often it looks at everything.
 **A rule is an implication, and the job that makes its conclusion so.** The rules are built in, and
 [`definitions/tables/steward/rules.ml`](../definitions/tables/steward/rules.ml) states them. There is one:
 
+```lean
+def resourceText : Prop :=
+  ∀ r c, resource r ∧ ¬ archived r ∧ content r c ∧ textual c → text r c
+```
+
 ```
 resource-text
-  resource(r) ∧ ¬archived(r) ∧ content(r, c) ∧ textual(c)  ⇒  text(r, c)
   make   yield(anchored-text, r, c)
   for    creator(r)
   retry  3 per 1d
 ```
 
-It is printed here from that table, and a page that shows it otherwise is refused.
+The implication is in Lean's notation. That is a way to write it down and no more: nothing gives it to Lean
+to check. Beside it, under the rule's name, is what is no logic. Both are printed here from that table, and
+a page that shows a rule otherwise, or one there is not, is refused.
 
 | Part | What it says |
 |---|---|
-| the name | what each job it asks for carries as its `rule` ([`JobRule`](../definitions/schemas/components/schemas/job_rule.ml)) |
-| left of `⇒` | which cases it is about: each way to give the variables values that makes all of it so. The order of the parts says nothing |
-| right of `⇒` | what must then be so |
+| the name, above `make` | what each job it asks for carries as its `rule` ([`JobRule`](../definitions/schemas/components/schemas/job_rule.ml)) |
+| after `∀` | the rule's variables |
+| left of `→` | which cases it is about: each way to give the variables values that makes all of it so. The order of the parts says nothing |
+| right of `→` | what must then be so |
 | `make` | the job that makes it so, where it isn't |
 | `for` | whom that job is for |
 | `retry` | how many of its jobs for one thing may fail for a passing reason, and how long after each it is asked for again |
 
-**A case is lacking where the left side is so and the right side isn't.** Every variable has its value from a
-part of the left side that isn't denied, so a rule is always about something the record has, and what it asks
-for is always known. The compiler refuses a rule of which that isn't so, one whose job doesn't make its
-conclusion so, and one that gives a word what it doesn't take.
+**A case is lacking where the left side is so and the right side isn't.** Every variable is in a part of the
+left side that isn't denied, so a rule is always about something the record has, and what it asks for is
+always known. The compiler refuses a rule of which that isn't so, one whose job doesn't make its conclusion
+so, and one that gives a word what it doesn't take.
 
 **A rule is whole, and knows of no other.** The Steward carries out what a rule says and knows none by its
 name. Each has its own jobs, its own count of what failed, and its own [pause](#when-a-rule-pauses). Two
@@ -82,11 +89,11 @@ no code. A new word is a change of this protocol, with its cases.
 
 | Word | Is so when | Made so by |
 |---|---|---|
-| `resource(r)` | the record has the resource `r` | |
-| `archived(r)` | `r` is archived | |
-| `content(r, c)` | `c` is what `r`'s display holds now: its bytes, by their checksum, and its media type. A resource with no display has none | |
-| `textual(c)` | a file of `c`'s media type has a text: the `textSource` of its row in [`definitions/tables/media_types/registry.ml`](../definitions/tables/media_types/registry.ml) is `decode` or `derived` | |
-| `text(r, c)` | `r` has the text of `c`. Where the `textSource` is `decode`, `c` is its own text. Where it is `derived`, `r` has an [anchored text](ARCHIVIST.md#the-http-surface) whose `contentChecksum` is `c`'s, whoever added it and with whatever it was read. A decline is one: it says why there are no words | `yield(anchored-text, r, c)` |
+| `resource r` | the record has the resource `r` | |
+| `archived r` | `r` is archived | |
+| `content r c` | `c` is what `r`'s display holds now: its bytes, by their checksum, and its media type. A resource with no display has none | |
+| `textual c` | a file of `c`'s media type has a text: the `textSource` of its row in [`definitions/tables/media_types/registry.ml`](../definitions/tables/media_types/registry.ml) is `decode` or `derived` | |
+| `text r c` | `r` has the text of `c`. Where the `textSource` is `decode`, `c` is its own text. Where it is `derived`, `r` has an [anchored text](ARCHIVIST.md#the-http-surface) whose `contentChecksum` is `c`'s, whoever added it and with whatever it was read. A decline is one: it says why there are no words | `yield(anchored-text, r, c)` |
 
 `creator(r)` is whoever is behind `r`: the `creator` of the first event of its log, its `yield:created` or
 its `yield:cloned`.
@@ -113,11 +120,11 @@ queue that is away is asked once it is back.
 
 ## When it looks
 
-**It acts on what is so, and never on having seen something happen.** It *looks at a resource*: it takes
-each rule's cases of that resource, and does [what is to be done](#what-it-does-about-what-is-lacking) about
-each that is lacking. An event is a reason to look at the resource it names, and nothing it says is acted
-on. So a resource that was uploaded, copied, brought in by git, taken out of the archive, or there before
-there was such a rule is one case.
+**It acts on what is so, and never on having seen something happen.** It *looks at a resource*: it finds
+what that resource lacks by each rule, and does [what is to be done](#what-it-does-about-what-is-lacking)
+about it. An event is a reason to look at the resource it names, and nothing it says is acted on. So a
+resource that was uploaded, copied, brought in by git, taken out of the archive, or there before there was
+such a rule is one case.
 
 | It looks | When |
 |---|---|
@@ -125,11 +132,9 @@ there was such a rule is one case.
 | at every resource | when its stream has opened, the first time and each time after; every `retentionSweepMs`, for what it was never told of; and when a rule [goes on](#when-a-rule-pauses) |
 
 **A look at everything** reads the list of the resources, 200 at a time, and the log of no resource but one
-that lacks something. Where every rule says the same of `archived(r)` the list is asked for by it, today with
-`archived` `false`: that follows from the rules, and is no more than they say. It asks for what the oldest
-resource lacks first, so that the newest resource has the newest job, which is
-[handed out first](./JOBS.md#in-what-order). A job is as old as its admission, and the queue takes two asks
-in any order, so each is answered, or given up on, before the next is sent.
+that lacks something. It asks for what the oldest resource lacks first, so that the newest resource has the
+newest job, which is [handed out first](./JOBS.md#in-what-order). A job is as old as its admission, and the
+queue takes two asks in any order, so each is answered, or given up on, before the next is sent.
 
 **It holds every job the queue has,** as [Following every job](./JOBS.md#following-every-job) has any client
 do: it lists them once its stream has opened, and is told of each change by `job:announce`. It learns of the

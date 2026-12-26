@@ -1,15 +1,17 @@
 (* steward_contract.exe ROOT: contract/STEWARD.md, under Protocol's ROOT, shows
    each rule as it is printed from definitions/, and a copy of it that shows
-   one otherwise, or one there is not, is refused. *)
+   one otherwise, or one there is not, however it is written, is refused. *)
 
 let root = Sys.argv.(1)
 
-let rules =
+let tables =
   match Definitions.spec with
-  | Ok spec -> spec.tables.steward_rules
+  | Ok spec -> spec.tables
   | Error errors ->
       List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
       exit 1
+
+let rules = tables.steward_rules
 
 let prose =
   In_channel.with_open_bin
@@ -46,15 +48,36 @@ let changed term by =
   Some (Re.replace_string term ~by prose)
 
 let printed =
-  "resource-text\n\
-  \  resource(r) ∧ ¬archived(r) ∧ content(r, c) ∧ textual(c)  ⇒  text(r, c)\n\
+  "```lean\n\
+   def resourceText : Prop :=\n\
+  \  ∀ r c, resource r ∧ ¬ archived r ∧ content r c ∧ textual c → text r c\n\
+   ```\n\n\
+   ```\n\
+   resource-text\n\
   \  make   yield(anchored-text, r, c)\n\
   \  for    creator(r)\n\
-  \  retry  3 per 1d"
+  \  retry  3 per 1d\n\
+   ```"
+
+(* The cases' own, which is in no contract page. *)
+let printed_of_the_cases =
+  "```lean\n\
+   def archivedText : Prop :=\n\
+  \  ∀ b x, textual b ∧ content x b ∧ archived x ∧ resource x → text x b\n\
+   ```\n\n\
+   ```\n\
+   archived-text\n\
+  \  make   yield(anchored-text, x, b)\n\
+  \  for    creator(x)\n\
+  \  retry  2 per 1h\n\
+   ```"
 
 let () =
-  (match List.map Steward_rules.print rules.rules with
-  | [ text ] when text = printed -> ()
+  (match
+     List.map Steward_rules.print
+       (rules.rules @ Steward_rules.own tables.steward_rule_cases)
+   with
+  | found when found = [ printed; printed_of_the_cases ] -> ()
   | found ->
       prerr_endline "The rules are printed as:";
       List.iter prerr_endline found;
@@ -71,11 +94,32 @@ let () =
     (changed "3 per 1d" "4 per 1d")
     not_shown;
   refused ~why:"shows a rule without one of its parts"
-    (changed " ∧ ¬archived(r)" "")
+    (changed " ∧ ¬ archived r" "")
     not_shown;
-  refused ~why:"shows a rule there is not"
-    (Some (prose ^ "\n```\n  archived(r)  ⇒  text(r, c)\n```\n"))
-    "shows what no rule says:   archived(r)  ⇒  text(r, c)";
+  let planted ~why text line =
+    refused ~why
+      (Some (prose ^ "\n" ^ text ^ "\n"))
+      ("shows what no rule says: " ^ line)
+  in
+  planted ~why:"shows a rule there is not"
+    "```lean\ndef archivedText : Prop :=\n  ∀ r c, archived r → text r c\n```"
+    "  ∀ r c, archived r → text r c";
+  planted ~why:"shows a rule there is not, by the name of one there is"
+    "```lean\ndef resourceText : Prop :=\n  ∀ r c, archived r → text r c\n```"
+    "def resourceText : Prop :=";
+  planted ~why:"shows a rule there is not, broken over lines"
+    "```lean\n\
+     def archivedText : Prop :=\n\
+    \  ∀ r c, archived r →\n\
+    \    text r c\n\
+     ```"
+    "  ∀ r c, archived r →";
+  planted ~why:"shows a rule there is not, in other signs"
+    "```\n  archived(r)  ⇒  text(r, c)\n```" "  archived(r)  ⇒  text(r, c)";
+  planted ~why:"shows a rule there is not, in a line of its text"
+    "So `archived r → text r c` holds." "So `archived r → text r c` holds.";
+  planted ~why:"says beside a rule what it does not say"
+    "```\nresource-text\n  retry  4 per 1d\n```" "  retry  4 per 1d";
   print_endline
     "STEWARD.md shows every rule as it is printed, and a copy that shows one \
      otherwise is refused"
