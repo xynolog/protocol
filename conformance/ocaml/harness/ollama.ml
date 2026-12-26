@@ -177,10 +177,10 @@ let prompts t =
 
 (* Wait until [count] generations have arrived. *)
 let asked ?(timeout = 15.0) t count =
-  let deadline = Run.now () +. timeout in
+  let deadline = Run.steady () +. timeout in
   let rec wait () =
     if Dynarray.length t.generations < count then (
-      let remaining = deadline -. Run.now () in
+      let remaining = deadline -. Run.steady () in
       if remaining <= 0.0 then
         raise
           (Run.Timed_out
@@ -190,7 +190,7 @@ let asked ?(timeout = 15.0) t count =
                 timeout count
                 (Dynarray.length t.generations)));
       ignore
-        (Eio.Time.with_timeout (Run.clock ()) remaining (fun () ->
+        (Eio.Time.Timeout.run (Run.within remaining) (fun () ->
              Ok (Eio.Condition.await_no_mutex t.arrived)));
       wait ())
   in

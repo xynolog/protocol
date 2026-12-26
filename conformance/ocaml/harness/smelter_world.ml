@@ -446,7 +446,7 @@ let settled ?(nth = 1) ?(timeout = 20.0) t resource_id =
    signalled within [within] seconds. It watches for that long, and fails at
    once when the decision comes. *)
 let unsettled ?(nth = 1) ?(within = 3.0) t resource_id =
-  let deadline = Run.now () +. within in
+  let deadline = Run.steady () +. within in
   let rec watch () =
     match List.nth_opt (settled_signals ~resource_id t) (nth - 1) with
     | Some signal ->
@@ -455,7 +455,7 @@ let unsettled ?(nth = 1) ?(within = 3.0) t resource_id =
              "expected no smelt:settled number %d of %s within %g s, and got %s"
              nth resource_id within
              (Yojson.Safe.to_string signal))
-    | None when Run.now () > deadline -> ()
+    | None when Run.steady () > deadline -> ()
     | None ->
         Run.sleep 0.025;
         watch ()

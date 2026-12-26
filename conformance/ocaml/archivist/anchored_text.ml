@@ -60,12 +60,12 @@ let read_back w =
      once. *)
   let unread = "%PDF-1.4 never derived\n" in
   let never = scan w "Never derived" "file://scans/never.pdf" unread in
-  let asked = Run.now () in
+  let asked = Run.steady () in
   status "the entry of bytes never derived"
     (http_status "anchored-text-no-entry")
     (A.stored_anchored_text w never (Some (A.sha256 unread)));
   Check.that "the entry of bytes never derived is answered within 5 s"
-    (Run.now () -. asked < 5.0);
+    (Run.steady () -. asked < 5.0);
   (* Read with a checksum the resource's content does not have: refused,
      naming the one it has. *)
   let stale = A.stored_anchored_text w id (Some (A.sha256 unread)) in

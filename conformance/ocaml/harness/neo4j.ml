@@ -60,9 +60,7 @@ let connect ~host ~password ~database =
     Driver.connect ~uri
       ~auth:
         (Neodriver_eio.Conn.basic_auth ~principal:user ~credentials:password ())
-      (Run.net ())
-      (Eio.Stdenv.mono_clock (Run.env ()))
-      (Run.sw ())
+      (Run.net ()) (Run.mono_clock ()) (Run.sw ())
   with
   | Ok driver -> { host; user; password; database; driver }
   | Error error -> failed ("connecting to " ^ uri) error
