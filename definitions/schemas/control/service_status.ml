@@ -94,12 +94,11 @@ let v =
            ( "page",
              Author.schema
                ~description:
-                 "The page a person opens: the Browser, the interfaces of \
-                  Neo4j, Qdrant, Jaeger and Prometheus, the collector's \
-                  metrics readout. Present only when the service answers. The \
-                  collector's OTLP receiver is never one. It carries no \
-                  secret: a page that asks for a password or a key asks the \
-                  person."
+                 "The page a person opens: the interfaces of Neo4j, Qdrant, \
+                  Jaeger and Prometheus, the collector's metrics readout. \
+                  Present only when the service answers. The collector's OTLP \
+                  receiver is never one. It carries no secret: a page that \
+                  asks for a password or a key asks the person."
                ~type_:[ String ] () );
            ( "realm",
              Author.schema

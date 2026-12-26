@@ -6,8 +6,9 @@
    sends is one the table states, from the launcher.
 
    control/RunService.json, the services a run runs, names the seven
-   service-telemetry/telemetry.json names, in its order: the control schemas
-   name no schema outside control/, so the list is stated twice and held so.
+   service-telemetry/telemetry.json names, in its order. That list is in the
+   table's schema, which no control schema refers to, so it is stated twice
+   and held so.
 
    control/service-groups.json states each service role's group. Its groups,
    in order, are control/ServiceGroup.json's, and its roles, read in order,

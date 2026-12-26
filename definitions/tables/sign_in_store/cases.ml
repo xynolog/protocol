@@ -7,28 +7,28 @@ let v =
       comment =
         "Three tables, which each SDK that reads the store runs. `cases`: \
          where the launcher's state home is: the directory that holds \
-         tokens.json (and the launcher's own stack.json and \
-         discovery/kbs.json). Every program that finds those files computes it \
-         the same way. `os` is the System the state home is on: `macos`, \
-         `windows`, or `other`, any other system; `home` is the home directory \
-         (HOME, or USERPROFILE on Windows), `xdgStateHome` is XDG_STATE_HOME, \
-         null when it is not set, and `localAppData` is LOCALAPPDATA, left out \
-         when it is not set. `dir` null means there is no state home, and \
-         nothing is read or written. `dir` is written with the system's own \
-         separator, whatever system computes it: a backslash on Windows, a \
-         slash elsewhere. Each SDK runs every case against its reader of the \
-         state home, which is given what the environment says and reads none \
-         itself: a program that finds its state home through an SDK's reads \
-         the environment for it. `renewals`: what a renewal of a kept sign-in \
-         writes and gives, when other programs renew the same stack and sign \
-         it out (definitions/schemas/sign_in_store/README.md, Renewing it). A \
-         row's store holds `kept` for the stack when the row begins, and its \
-         renewer holds the access token `holding`, null for none: the one the \
-         gateway refused, the one due, or the one found expired at a session's \
-         start (definitions/tables/session/cases.ml). `meanwhile` is what \
-         another program does to the stack's sign-in, null for nothing: it \
-         `renews` (its own renewal, or a sign-in again), leaving `theirs`, or \
-         it `signs-out`; `before` the renewal reads the store, or `during` the \
+         tokens.json (and the launcher's own stack.json). Every program that \
+         finds those files computes it the same way. `os` is the System the \
+         state home is on: `macos`, `windows`, or `other`, any other system; \
+         `home` is the home directory (HOME, or USERPROFILE on Windows), \
+         `xdgStateHome` is XDG_STATE_HOME, null when it is not set, and \
+         `localAppData` is LOCALAPPDATA, left out when it is not set. `dir` \
+         null means there is no state home, and nothing is read or written. \
+         `dir` is written with the system's own separator, whatever system \
+         computes it: a backslash on Windows, a slash elsewhere. Each SDK runs \
+         every case against its reader of the state home, which is given what \
+         the environment says and reads none itself: a program that finds its \
+         state home through an SDK's reads the environment for it. `renewals`: \
+         what a renewal of a kept sign-in writes and gives, when other \
+         programs renew the same stack and sign it out \
+         (definitions/schemas/sign_in_store/README.md, Renewing it). A row's \
+         store holds `kept` for the stack when the row begins, and its renewer \
+         holds the access token `holding`, null for none: the one the gateway \
+         refused, the one due, or the one found expired at a session's start \
+         (definitions/tables/session/cases.ml). `meanwhile` is what another \
+         program does to the stack's sign-in, null for nothing: it `renews` \
+         (its own renewal, or a sign-in again), leaving `theirs`, or it \
+         `signs-out`; `before` the renewal reads the store, or `during` the \
          renewal's grant, after its read and before its write. The issuer \
          answers a grant with `issues`, which has no `refreshToken` when the \
          issuer rotates none. `spends` is the refresh token the renewal's \

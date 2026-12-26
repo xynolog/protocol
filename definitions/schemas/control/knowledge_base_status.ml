@@ -56,8 +56,10 @@ let v =
              Author.schema
                ~ref_:(Author.ref Discovered_kb.v)
                ~description:
-                 "The knowledge base as the discovery document publishes it, \
-                  when it does."
+                 "The knowledge base at its address on this machine. Absent \
+                  when no stack of it is recorded, when it has no identity, \
+                  when a codespace's is not forwarded here, and when another \
+                  stack holds the address."
                () );
            ( "runtime",
              Author.schema ~ref_:(Author.ref Runtime.v)

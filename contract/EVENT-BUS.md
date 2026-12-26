@@ -64,7 +64,7 @@ Every channel is `verb:action` or `verb:action-state`. The prefix is one of the 
 | `principal:`, `session:` | `principal:profiled`, `session:joined` | What a principal is called; who is connected |
 | `smelt:`, `weave:` | `smelt:settled`, `weave:applied` | The vector and graph projections reporting what they have applied |
 | `bus:` | `bus:resume-gap` | The stream itself |
-| `panel:`, `tabs:`, `nav:`, `shell:`, `settings:` | `panel:toggle`, `nav:push` | The Browser's interface; never on the wire |
+| `panel:`, `tabs:`, `nav:`, `shell:`, `settings:` | `panel:toggle`, `nav:push` | A viewer's interface; never on the wire |
 
 State suffixes follow a small vocabulary:
 
@@ -310,7 +310,7 @@ Six operations, all logged at transport-contract choke points (not in the SDK's 
 
 The full capture API and per-test fixture are in **[../../images/e2e/docs/bus-logging.md](https://github.com/xynolog/images/tree/main/e2e/docs/bus-logging.md)**.
 
-A clean round-trip across the wire shows a contiguous EMIT → EMIT → SSE → RECV pattern. Missing lines diagnose with surgical precision: no gateway `EMIT` means the request never reached the server (auth, CORS, network); no gateway `SSE` means the handler never produced a result; no Browser `RECV` means the SSE bytes never parsed.
+A clean round-trip across the wire shows a contiguous EMIT → EMIT → SSE → RECV pattern. Missing lines diagnose with surgical precision: no gateway `EMIT` means the request never reached the server (auth, CORS, network); no gateway `SSE` means the handler never produced a result; no client `RECV` means the SSE bytes never parsed.
 
 ## How the SDK shapes the protocol
 

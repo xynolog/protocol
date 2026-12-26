@@ -58,10 +58,6 @@ let v =
          that answers `job:claim` with one job, claimed at the case's start; \
          the job reports nothing but what `act` reports, a progress report of \
          that job; it counts the stalls the claims' `stalled` says. \
-         `discovery`: `subscribeDiscovery` given `discoveryIntervalMs` as its \
-         interval, over a discovery transport that answers its first read with \
-         one managed knowledge base and every read after it as unchanged, \
-         whose changes are read as they come; it counts reads. \
          `invalidationWindow`: a client observing the `events` query of one \
          resource (definitions/tables/client/refresh.ml), whose every \
          `browse:events-requested` is answered; `act` delivers from the wire a \
@@ -746,41 +742,6 @@ let v =
                 Counted { counted = 0 };
                 Pass { pass = Integer 1 };
                 Counted { counted = 1 };
-              ];
-            given = None;
-          };
-          {
-            subject = Discovery;
-            case =
-              "the discovery document is read at once, and again after each \
-               interval";
-            steps =
-              [
-                Counted { counted = 1 };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "discoveryIntervalMs";
-                          times = None;
-                          plus_ms = Some (-1);
-                        };
-                  };
-                Counted { counted = 1 };
-                Pass { pass = Integer 1 };
-                Counted { counted = 2 };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "discoveryIntervalMs";
-                          times = None;
-                          plus_ms = None;
-                        };
-                  };
-                Counted { counted = 3 };
               ];
             given = None;
           };

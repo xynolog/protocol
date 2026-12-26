@@ -1,13 +1,13 @@
 open Xynolog_protocol_schema
 
 let v =
-  Author.schema_file "discovery" "DiscoveredKB"
+  Author.schema_file "control" "DiscoveredKB"
     (Author.schema ~title:"DiscoveredKB"
        ~description:
-         "One knowledge base the Xynolog launcher manages on this machine, as \
-          published in the discovery document (see DiscoveryDocument). \
-          Endpoints and identity only — never credentials; login remains the \
-          consumer's per-KB business."
+         "One knowledge base the Xynolog launcher manages on this machine: the \
+          address it is reached at, and which it is. Endpoints and identity \
+          only — never credentials; login remains the consumer's per-KB \
+          business."
        ~type_:[ Object ]
        ~properties:
          [
@@ -20,10 +20,11 @@ let v =
                ~type_:[ String ] () );
            ( "port",
              Author.schema
+               ~ref_:(Author.ref_at Http_endpoint.v "/properties/port")
                ~description:
                  "Local TCP port of the KB's API (the gateway port for a local \
                   stack; the allocated forward port for a codespace stack)"
-               ~type_:[ Integer ] ~minimum:1. ~maximum:65535. () );
+               () );
            ( "placement",
              Author.schema
                ~ref_:(Author.ref Kb_placement.v)
@@ -45,15 +46,15 @@ let v =
                   .xynolog/config.yaml — \"did:web:\" + its site.domain, \
                   verbatim. REQUIRED: a KB that declares no domain has no \
                   identity to publish, and the launcher refuses to start it \
-                  rather than inventing or defaulting one. NOT unique within a \
-                  document: a did names the knowledge base, not a running copy \
+                  rather than inventing or defaulting one. NOT unique on a \
+                  machine: a did names the knowledge base, not a running copy \
                   of it, so a local clone and a codespace of the same repo \
-                  legitimately share one and both are published. host:port is \
-                  the unique field (at most one entry per address), so \
-                  consumers look up by ADDRESS and use the did to VERIFY that \
-                  the copy they reached is the KB they meant — an address \
-                  alone cannot say which KB is which, and an identity alone \
-                  cannot say which copy."
+                  legitimately share one and both are listed. host:port is the \
+                  unique field (at most one entry per address), so consumers \
+                  look up by ADDRESS and use the did to VERIFY that the copy \
+                  they reached is the KB they meant — an address alone cannot \
+                  say which KB is which, and an identity alone cannot say \
+                  which copy."
                () );
            ( "siteName",
              Author.schema
@@ -65,10 +66,7 @@ let v =
              Author.schema
                ~description:
                  "The agent that owns this entry's lifecycle (the launcher \
-                  writes \"xynolog-launcher\"). Consumers treat managed \
-                  entries as authoritative for themselves — upsert on \
-                  appearance, remove on disappearance — and never touch \
-                  entries they did not write."
+                  writes \"xynolog-launcher\")."
                ~type_:[ String ] () );
          ]
        ~required:[ "host"; "port"; "placement"; "did"; "managedBy" ]
