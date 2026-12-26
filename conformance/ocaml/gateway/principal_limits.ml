@@ -59,7 +59,7 @@ let unlimited roles what =
       Check.that
         (Printf.sprintf "%s: %s is unlimited" what role)
         (List.assoc_opt role roles = Some Openapi.Unlimited))
-    [ Protocol.service_role (); Protocol.worker_role () ]
+    [ Protocol.service_role () ]
 
 let emit_bucket (w : World.t) =
   let burst_size, _ = emit_limit () in
@@ -144,9 +144,9 @@ let role_holders (w : World.t) prefix =
     ( "a person holding the service role",
       World.person w
         ~claims:[ ("roles", `List [ `String (Protocol.service_role ()) ]) ]
-        (unique (prefix ^ "-service-")) );
-    ( "an agent holding the worker role",
-      fst (World.worker w (unique (prefix ^ "-worker-"))) );
+        (unique (prefix ^ "-person-")) );
+    ( "an agent holding the service role",
+      fst (World.agent w (unique (prefix ^ "-agent-"))) );
   ]
 
 let unlimited_streams (w : World.t) =

@@ -36,7 +36,7 @@ let oldest_asked_first w =
   let worker = D.worker w "reader" in
   Check.equal "the texts, by how new their resources are"
     (units (List.map (fun nth -> D.rules_job (List.nth pdfs nth)) [ 2; 0; 1 ]))
-    (units (List.map (fun _ -> D.id_of (D.claimed worker [ texts ])) pdfs))
+    (units (List.map (fun _ -> (D.claimed worker [ texts ]).id) pdfs))
 
 (* The queue has a person's job for the text before the Steward is there. *)
 let what_the_queue_had w =
@@ -74,8 +74,7 @@ let nobody_again_and_again w =
     D.rules_job pdf
   in
   fails_for_good w (ask ());
-  Check.that "the cancellation is answered true"
-    (D.cancelled (D.cancel_request owner (named (ask ()))));
+  ignore (D.stopped owner (ask ()) : Yojson.Safe.t);
   ignore (ask () : string);
   let read () =
     `Assoc
@@ -83,27 +82,27 @@ let nobody_again_and_again w =
          (fun channel -> (channel, `Int (D.reads w channel)))
          Record_standin.[ resources_read; resource_read; events_read ])
   in
-  let ticks n = D.settle ~seconds:(n *. D.timing w "tickMs") () in
-  ticks 3.0;
+  let wait times = D.pause ~seconds:(times *. D.timing w "askAgainMs") () in
+  wait 3.0;
   let before = read () in
-  ticks 6.0;
+  wait 6.0;
   Check.equal "how often the record was read" before (read ())
 
 (* ── What it could not read, or ask for ────────────────────────────── *)
 
 let archivist_away w =
   let owner = D.person w "owner" in
-  D.stop_browser w;
+  D.stop_archivist w;
   let pdf = D.recorded w owner in
   only w pdf [];
-  D.start_browser w D.vocabulary;
+  D.start_archivist w D.vocabulary;
   ignore (asked w pdf : Yojson.Safe.t)
 
 let queue_away w =
   let owner = D.person w "owner" in
   Nats.down w.D.broker;
   let pdf = D.recorded w owner in
-  D.settle ~seconds:(3.0 *. D.timing w "tickMs") ();
+  D.pause ~seconds:(3.0 *. D.timing w "askAgainMs") ();
   Nats.up w.broker;
   ignore (asked ~timeout:30.0 w pdf : Yojson.Safe.t);
   only w pdf [ D.rules_job pdf ]
@@ -123,21 +122,11 @@ let queue_lost_while_waiting w =
   Run.eventually "the job to be asked for again" 10.0 (fun () ->
       if ids_for w pdf = [ str (D.rules_job pdf) ] then Some () else None)
 
-let queue_lost_while_running w =
+(* The log says that somebody had it, and that their attempt is over where they
+   gave it back. *)
+let queue_lost_once_taken ends w =
   let pdf = D.recorded w (D.person w "owner") in
-  let worker, ref = taken w pdf in
-  ignore
-    (Record_standin.append pdf "job:assigned"
-       [
-         ("jobId", str ref.job_id);
-         ("jobType", str "yield");
-         ("yields", str "anchored-text");
-         ("resourceId", str pdf.id);
-         ("holder", str worker.did);
-         ("requester", str pdf.creator);
-         ("rule", str (Rule_jobs.name ()));
-       ]
-      : Yojson.Safe.t);
+  ends (taken w pdf);
   D.with_a_new_queue w;
   ignore (asked ~number:2 w pdf : Yojson.Safe.t);
   only w pdf [ D.rules_job ~number:2 pdf ]
@@ -167,7 +156,12 @@ let tests implementations =
       case
         "asks again under the next number when the queue is lost while a \
          worker has the job"
-        queue_lost_while_running;
+        (queue_lost_once_taken ignore);
+      case
+        "asks again under the next number when the queue is lost once a worker \
+         has given the job back"
+        (queue_lost_once_taken (fun held ->
+             is_job "the job, given back" "pending" (D.release held)));
     ]
   @ with_steward implementations
       ~timing:[ ("retentionSweepMs", 1_000) ]
@@ -179,7 +173,7 @@ let tests implementations =
           once_its_stream_opens_again;
       ]
   @ with_steward implementations
-      ~timing:[ ("tickMs", 500) ]
+      ~timing:[ ("askAgainMs", 500) ]
       "what it could not read or ask for"
       [
         case
@@ -187,7 +181,7 @@ let tests implementations =
           archivist_away;
         case "asks again once the queue takes jobs again" queue_away;
         case
-          "reads nothing of the record at a tick, whatever it waits for, asks \
-           for later or has given up on"
+          "reads nothing of the record again and again, whatever it waits for, \
+           asks for later or has given up on"
           nobody_again_and_again;
       ]

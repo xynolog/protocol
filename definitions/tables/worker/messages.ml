@@ -240,6 +240,34 @@ let v =
                text yet";
           };
           {
+            name = "text-not-made";
+            situation =
+              "Such a job, where the job for that text that ended last has \
+               failed (WORKER-SERVICE.md N4): `{resourceId}` is the resource, \
+               and `{why}` that job's `error`.";
+            error =
+              "Cannot run {job} on resource {resourceId}: its text could not \
+               be made: {why}";
+          };
+          {
+            name = "job-stalled";
+            situation =
+              "A job a worker held that showed no activity for \
+               `heldJobStallMs` of definitions/tables/client/timing.ml \
+               (WORKER-SERVICE.md R3): `{minutes}` is that, in minutes, in \
+               decimal digits.";
+            error =
+              "The job stalled: nothing was heard of it for {minutes} minutes";
+          };
+          {
+            name = "base-in-trouble";
+            situation =
+              "A job a worker held when its work at the knowledge base ended \
+               for any other trouble (WORKER-SERVICE.md R3): `{why}` is what \
+               the trouble was.";
+            error = "The worker had to start again while it did the job: {why}";
+          };
+          {
             name = "display-changed";
             situation =
               "A mark job on a resource whose text was derived by the \
@@ -1058,11 +1086,11 @@ let v =
             name = "limits-unlearned";
             level = Debug;
             situation =
-              "An engine left out of a limits answer because its limits could \
-               not be learned (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): \
-               `{provider}` is its provider and `{model}` its model. `reason` \
-               is the failure's words.";
-            message = "Limits report: consult failed — engine left out";
+              "An engine whose limits could not be learned, and are not stated \
+               (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is \
+               its provider and `{model}` its model. `reason` is the failure's \
+               words.";
+            message = "Limits could not be learned — the engine is without them";
             fields = [ ("engine", "{provider} {model}") ];
             carries = [ "reason" ];
           };
@@ -1071,9 +1099,9 @@ let v =
             level = Debug;
             situation =
               "An engine left out of a limits answer because its limits were \
-               not learned in time (WORKER-SERVICE.md M4, LIBRARIAN.md § \
-               Limits): `{provider}` is its provider and `{model}` its model, \
-               and `{budgetMs}` is `inferenceLimitsTimeoutMs` of \
+               not learned in time (LIBRARIAN.md § Limits): `{provider}` is \
+               its provider and `{model}` its model, and `{budgetMs}` is \
+               `inferenceLimitsTimeoutMs` of \
                definitions/tables/client/timing.ml, in decimal digits.";
             message = "Limits report: consult exceeded budget — engine left out";
             fields =
@@ -1085,10 +1113,10 @@ let v =
             level = Warn;
             situation =
               "Requests a service never read, because it fell behind the \
-               stream that carries them, where it answers limits \
-               (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{missed}` is \
-               how many, in decimal digits. Which they were is not known, so \
-               none is answered, and each asker's own wait ends its request.";
+               stream that carries them, where it answers limits (LIBRARIAN.md \
+               § Limits): `{missed}` is how many, in decimal digits. Which \
+               they were is not known, so none is answered, and each asker's \
+               own wait ends its request.";
             message = "Limits report fell behind the requests for limits";
             fields = [ ("missed", "{missed}") ];
             carries = [];
@@ -1099,8 +1127,8 @@ let v =
             situation =
               "A limits answer the bus did not take, after which the service \
                goes on answering: `{operation}` is the request's channel, \
-               `job:limits-requested`, `match:limits-requested` or \
-               `gather:limits-requested`. `error` is the failure's words.";
+               `match:limits-requested` or `gather:limits-requested`. `error` \
+               is the failure's words.";
             message = "Limits report could not be sent";
             fields = [ ("operation", "{operation}") ];
             carries = [ "error" ];
@@ -1208,12 +1236,11 @@ let v =
             name = "claim-declined";
             level = Warn;
             situation =
-              "A claim refused for any reason but `unauthorized`, after which \
-               the engine claims again at its next idle moment (P3): \
-               `{domain}` is the knowledge base's domain. `code` is the \
-               refusal's code as the SDK says it, or null where the refusal \
-               was the worker's own, and `refusal` what it said.";
-            message = "Claim declined; parked until the next wake-up";
+              "A claim, or a list of the workers, refused for any reason but \
+               `none-pending` (P3): `{domain}` is the knowledge base's domain. \
+               `code` is the refusal's code as the SDK says it, or null where \
+               the refusal was the worker's own, and `refusal` what it said.";
+            message = "Claim declined";
             fields = [ ("domain", "{domain}") ];
             carries = [ "code"; "refusal" ];
           };
@@ -1221,11 +1248,11 @@ let v =
             name = "cancel-requested";
             level = Info;
             situation =
-              "A cancellation that names the job an engine holds, as it \
-               arrives (Q4): `{jobId}` is the job.";
+              "A stop asked for of the job an engine holds, as the engine \
+               hears of it (Q4): `{jobId}` is the job.";
             message =
-              "Cancel requested for active job — stopping at its next stopping \
-               place";
+              "Stop asked for of the active job — stopping at its next \
+               stopping place";
             fields = [ ("jobId", "{jobId}") ];
             carries = [];
           };
@@ -1244,9 +1271,10 @@ let v =
             name = "failure-unsent";
             level = Error;
             situation =
-              "A `job:fail` the bus did not take (F1): `{jobId}` is the job. \
-               `error` is why, in words.";
-            message = "Job failure could not be reported";
+              "An end of a job that the dispatcher did not take, or that \
+               nobody answered while the client was open (F1): `{jobId}` is \
+               the job. `error` is why, in words.";
+            message = "The end of a job could not be reported";
             fields = [ ("jobId", "{jobId}") ];
             carries = [ "error" ];
           };

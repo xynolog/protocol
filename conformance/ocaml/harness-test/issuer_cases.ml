@@ -43,7 +43,7 @@ let started () =
         ( client,
           {
             Issuer.proof = Key (Mirage_crypto_pk.Rsa.pub_of_priv key);
-            roles = Protocol.worker_roles ();
+            roles = [ Protocol.service_role () ];
             called = Some called;
           } );
       ]
@@ -106,7 +106,7 @@ let grants_by_key () =
     (Yojson.Safe.Util.member "azp" body = `String client);
   check "and carries its roles"
     (Yojson.Safe.Util.member "roles" body
-    = `List (List.map (fun role -> `String role) (Protocol.worker_roles ())));
+    = `List [ `String (Protocol.service_role ()) ]);
   check "and what the issuer calls it"
     (Yojson.Safe.Util.member "name" body = `String called);
   check "the grant is counted" (Issuer.granted issuer.grants client = 1)

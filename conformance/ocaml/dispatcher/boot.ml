@@ -109,8 +109,8 @@ let unstarted =
 let broken =
   [
     ( "missing a clock",
-      Edit.remove_at [ "timing"; "tickMs" ],
-      Boot_refusals.lacks "timing.tickMs" );
+      Edit.remove_at [ "timing"; "askAgainMs" ],
+      Boot_refusals.lacks "timing.askAgainMs" );
     ( "missing the broker",
       Edit.remove_at [ "queue"; "servers" ],
       Boot_refusals.lacks "queue.servers" );

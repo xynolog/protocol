@@ -113,18 +113,18 @@ let decides (w : World.t) =
             channel (emit w every channel))
     (decided ())
 
-(* Every channel, emitted by a service's account and by a worker's, neither of
-   which holds the other's role. Each is admitted where any principal is and
-   where its own role is, and refused everywhere else: a worker, an event of
-   the record, a service's reply and what only the dispatcher says; a service,
-   what becomes of a job and what a worker answers. *)
+(* Every channel, emitted by a service's account and by one that holds no role,
+   as a worker's does. Each is admitted where any principal is and where its own
+   role is, and refused everywhere else: the one with no role, an event of the
+   record, a service's reply, and what only the dispatcher says of a job or a
+   rule asks of it. *)
 let by_each_account (w : World.t) =
   List.iter
-    (fun (whose, roles) ->
-      let token, _ = World.agent w ~roles ("only-a-" ^ whose) in
+    (fun (who, named, roles) ->
+      let token, _ = World.agent w ~roles named in
       List.iter
         (fun channel ->
-          let what = Printf.sprintf "%s, by a %s" channel whose in
+          let what = Printf.sprintf "%s, by %s" channel who in
           let reply = emit w token channel in
           match Protocol.may_emit channel with
           | May_emit.Role role when not (List.mem role roles) ->
@@ -133,8 +133,8 @@ let by_each_account (w : World.t) =
           | Nobody -> not_emitted what channel reply)
         (Protocol.tables ()).bus_registry.channel_order.event_map)
     [
-      ("service", [ Protocol.service_role () ]);
-      ("worker", Protocol.worker_roles ());
+      ("a service", "only-a-service", [ Protocol.service_role () ]);
+      ("an account with no role", "only-an-account", []);
     ]
 
 let not_held (w : World.t) =
@@ -165,9 +165,9 @@ let tests implementations =
          (definitions/tables/bus/registry.ml's mayEmit)"
         decides;
       case
-        "a worker is no service, and a service is no worker: of every channel, \
-         an account of either may emit those any principal may and those of \
-         its own role, and no other"
+        "of every channel, a service's account may emit those any principal \
+         may and those of its role, and an account with no role those any \
+         principal may, and no other"
         by_each_account;
       case
         "a 403 holds no Idempotency-Key: once its principal holds the role, \

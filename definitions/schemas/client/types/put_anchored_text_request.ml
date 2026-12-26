@@ -15,18 +15,22 @@ let v =
             Author.schema ~ref_:(Author.ref Byte_source.v)
               ~description:"The bytes, opened for each sending of the upload."
               () )
-         :: ( "instrument",
-              Author.schema
-                ~ref_:(Author.ref_at Representation.v "/properties/instrument")
-                () )
-         :: List.map
-              (fun name ->
-                ( name,
-                  Author.schema
-                    ~ref_:
-                      (Author.ref_at Anchored_text_fields.v
-                         ("/properties/" ^ name))
-                    () ))
-              [ "contentChecksum"; "replaces"; "language" ])
+          :: ( "instrument",
+               Author.schema
+                 ~ref_:(Author.ref_at Representation.v "/properties/instrument")
+                 () )
+          :: Job_attempt.cited
+               "The job this text is made for: one that yields it, or the one \
+                that made the resource. Absent when it is added on its \
+                uploader's own account."
+         @ List.map
+             (fun name ->
+               ( name,
+                 Author.schema
+                   ~ref_:
+                     (Author.ref_at Anchored_text_fields.v
+                        ("/properties/" ^ name))
+                   () ))
+             [ "contentChecksum"; "replaces"; "language" ])
        ~required:[ "file"; "contentChecksum" ]
        ~additional_properties:(Boolean_schema false) ())

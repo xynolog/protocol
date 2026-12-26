@@ -21,13 +21,13 @@ let v =
                file by. One that is refused, or cannot be stored, refuses the \
                upload whole. The Archivist answers once every file is \
                recorded. An upload whose `Idempotency-Key` the Archivist holds \
-               for the same principal makes no new resource: with the same \
-               fields and bytes of the display it is answered with the \
-               resource that key made, once each further file it carries that \
-               the resource does not hold is added, and with others it is \
-               refused 422. One that arrives while the first is still being \
-               recorded waits for it. The Archivist holds a key as long as the \
-               resource it made.";
+               for the same principal makes no new resource, and nor does a \
+               second upload for one job: with the same fields and bytes of \
+               the display it is answered with the resource there is, once \
+               each further file it carries that the resource does not hold is \
+               added, and with others it is refused 422. One that arrives \
+               while the first is still being recorded waits for it. The \
+               Archivist holds a key as long as the resource it made.";
             tags = None;
             security = [ [ ("serviceAccount", []) ] ];
             parameters =
@@ -45,18 +45,6 @@ let v =
                            because only one of the knowledge base's own \
                            services can call this route.";
                       schema = Author.schema ~type_:[ String ] ~min_length:1 ();
-                    };
-                  Inline
-                    {
-                      name = "Xynolog-Roles";
-                      in_ = Header;
-                      required = false;
-                      description =
-                        Some
-                          "That caller's roles, comma-separated; absent when \
-                           it has none. A worker's `xynolog-worker` is what \
-                           obliges its upload to cite a job.";
-                      schema = Author.schema ~type_:[ String ] ();
                     };
                   Inline
                     {
@@ -127,8 +115,11 @@ let v =
                          not what it must be; or `representationFields` is \
                          not, does not describe each `representation` part, or \
                          gives one a bad `instrument` or a place no file may \
-                         be added at. The message names what is wrong. Nothing \
-                         is stored or recorded.";
+                         be added at; or the upload names one of `jobId` and \
+                         `attempt` without the other, a job and no resource it \
+                         was made from, or a job that is not for it. The \
+                         message names what is wrong. Nothing is stored or \
+                         recorded.";
                       headers = None;
                       content =
                         Some
@@ -145,6 +136,28 @@ let v =
                           ];
                     } );
                 ("401", Ref (Author.file_ref Archivist_unauthorized.v));
+                ( "404",
+                  Inline
+                    {
+                      description =
+                        "The upload names an annotation it was made for, on a \
+                         resource that the record does not hold. Nothing is \
+                         stored or recorded.";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas.Error_response.v)
+                                    ();
+                              } );
+                          ];
+                    } );
                 ( "409",
                   Inline
                     {
@@ -168,13 +181,36 @@ let v =
                               } );
                           ];
                     } );
+                ( "412",
+                  Inline
+                    {
+                      description =
+                        "The upload is for a job in an attempt that the caller \
+                         does not hold, or that is over. Nothing is stored or \
+                         recorded.";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas.Error_response.v)
+                                    ();
+                              } );
+                          ];
+                    } );
                 ( "422",
                   Inline
                     {
                       description =
                         "The `Idempotency-Key` names a resource its principal \
-                         recorded from other fields or other bytes of the \
-                         display. Nothing is stored or recorded.";
+                         recorded, or the job has made its resource, from \
+                         other fields or other bytes of the display. Nothing \
+                         is stored or recorded.";
                       headers = None;
                       content =
                         Some

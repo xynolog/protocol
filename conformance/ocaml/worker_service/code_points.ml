@@ -132,7 +132,6 @@ let by_code_points (w : W.t) =
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "emit browse:resource-requested";
       "GET /resources/" ^ resource_id;
       "emit mark:commit";
@@ -143,7 +142,7 @@ let by_code_points (w : W.t) =
       "emit job:checkpoint";
       "emit mark:commit";
       "emit job:checkpoint";
-      "emit job:complete";
+      "emit job:settle";
       "emit job:claim";
     ];
   (* A selector's offsets count code points from the start of the text, and
@@ -239,8 +238,7 @@ let by_code_points (w : W.t) =
   (* Eight proposed, the repeat among them; six recorded; one that is
      nowhere in the text. *)
   Check.equal "its completion"
-    (completed job
-       [ ("found", `Int 8); ("persisted", `Int 6); ("errors", `Int 1) ])
+    (completed job [ ("found", `Int 8); ("errors", `Int 1) ])
     completion
 
 let comments_by_code_points (w : W.t) =
@@ -355,8 +353,7 @@ let comments_by_code_points (w : W.t) =
       complete_created job "commenting" 3;
     ];
   Check.equal "its completion"
-    (completed job
-       [ ("found", `Int 4); ("persisted", `Int 3); ("errors", `Int 1) ])
+    (completed job [ ("found", `Int 4); ("errors", `Int 1) ])
     completion
 
 let tests implementations =

@@ -81,3 +81,27 @@ let v =
          ]
        ~required:[ "next"; "size"; "found"; "emitted"; "errors" ]
        ())
+
+(* How far a job's holder got, wherever a message says it. *)
+let checkpoint =
+  [
+    ( "completedUnits",
+      Author.schema
+        ~description:
+          "The units whose annotations are all recorded. A later attempt skips \
+           them. The queue adds them to those it has."
+        ~type_:[ Array ]
+        ~items:(Author.schema ~type_:[ String ] ())
+        () );
+    ( "unitCursors",
+      Author.schema
+        ~description:
+          "The furthest each unit begun got, keyed by unit, with what it had \
+           counted there. A unit named in `completedUnits` is stated here too, \
+           by the cursor it ended at. A cursor never says a unit is finished; \
+           only `completedUnits` does. The queue keeps the furthest of each \
+           unit, so one that is said late moves none backward."
+        ~type_:[ Object ]
+        ~additional_properties:(Author.schema ~ref_:(Author.ref v) ())
+        () );
+  ]

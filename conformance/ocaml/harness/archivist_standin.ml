@@ -33,7 +33,6 @@ type upload = {
   further : string list;
   strays : string list;
   principal : string;
-  roles : string option;
   key : string;
   resource_id : string;
 }
@@ -46,7 +45,6 @@ type addition = {
   added_strays : string list;
       (** What its form said that the route does not take. *)
   added_by : string;
-  added_as : string option;  (** The roles the gateway said they hold. *)
   added_under : string;  (** The key the gateway forwarded. *)
   added_anew : bool;  (** Whether the resource did not have it already. *)
 }
@@ -237,6 +235,9 @@ type mode = {
   mutable once_read : (string -> unit) option;
       (** Told of each read of a resource's bytes, once the answer's are in
           hand: what happens to the resource while they are on their way. *)
+  mutable once_uploaded : (string -> unit) option;
+      (** Told of each resource an upload made, before the upload is answered:
+          what happens while whoever sent it waits. *)
 }
 
 type t = {
@@ -476,6 +477,7 @@ let start (issuer : Issuer.t) =
       answered_in_part = Hashtbl.create 4;
       answered_slowly = Hashtbl.create 4;
       once_read = None;
+      once_uploaded = None;
     }
   in
   let events_per_answer =
@@ -765,7 +767,6 @@ let start (issuer : Issuer.t) =
                                               further;
                                               strays;
                                               principal;
-                                              roles = header "xynolog-roles";
                                               key;
                                               resource_id;
                                             }
@@ -773,6 +774,9 @@ let start (issuer : Issuer.t) =
                                           Dynarray.add_last uploads recorded;
                                           Hashtbl.replace keyed (principal, key)
                                             recorded;
+                                          Option.iter
+                                            (fun told -> told resource_id)
+                                            mode.once_uploaded;
                                           if
                                             Hashtbl.mem mode.records_unanswered
                                               storage_uri
@@ -831,7 +835,6 @@ let start (issuer : Issuer.t) =
                                   added_file = file;
                                   added_strays = strays;
                                   added_by = principal;
-                                  added_as = header "xynolog-roles";
                                   added_under = key;
                                   added_anew = anew;
                                 };

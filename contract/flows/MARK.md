@@ -15,7 +15,7 @@ Mark also records what a [conversation](YIELD.md#conversations) is called, which
 | `mark.archive`, `mark.unarchive` | nothing | `mark:archive`, `mark:unarchive` | the archivist |
 | `mark.updateEntityTypes` | nothing | `mark:update-entity-types` | the archivist |
 | `mark.nameConversation` | nothing | `mark:name-conversation` | the archivist |
-| `mark.delegate` | a delegation: the job's events, then its completion | `job:create`, with job type `mark` | the dispatcher admits it; a worker runs it |
+| `mark.delegate` | a delegation: the job, each time it changes, until it has ended | `job:create`, with job type `mark` | the dispatcher admits it; whoever takes it does it |
 
 A worker commits what it detected with `mark:commit`, one request carrying a batch of annotations and the job they were made for.
 
@@ -50,7 +50,7 @@ An annotation's `motivation` says why it was made, and decides its body:
 
 **What it was made with is the emitter's to say.** Each of these requests but `job:create` can carry an `instrument`: a model and its settings, an application, a pen. It is recorded on the event as the emitter's own word, and an annotation shows the one it was made with. What a later change was made with is in the annotation's history. A delegation makes no annotation itself: what those of its job were made with is the worker's to say, on its `mark:commit`. See [What it was done with](../ARCHIVIST.md#what-it-was-done-with).
 
-**A worker's commit must cite its job.** A commit from a worker that names no job, or a job that worker does not hold, is refused.
+**What is made for a job cites the job, and the attempt at it.** A commit that names a job its sender does not hold, or an attempt that is over, [is refused](../ARCHIVIST.md#attribution).
 
 **A delegation may be asked for before the resource has its text.** The job is accepted. While a job is making the text it waits for that one, as `pending`, and nobody has to ask again. Where none is yet, or none will be, a worker finds that there is no text: the job is tried once more, and then fails, and says why. See [What a claim passes over](../JOBS.md#what-a-claim-passes-over).
 
@@ -68,7 +68,7 @@ An annotation's `motivation` says why it was made, and decides its body:
 
 **A conversation has a title before it has a name.** Until it is named it is called what its first turn's message is. The name it has already is not recorded again.
 
-**Delegation is a job.** `mark.delegate` has no channel of its own. Progress and the outcome arrive on the job channels, matched by the job's id, and the annotations arrive as `mark:added` like any others. See [Jobs](../JOBS.md).
+**Delegation is a job.** `mark.delegate` has no channel of its own. How the job stands arrives on `job:announce`, matched by the job's id, and the annotations arrive as `mark:added` like any others. See [Jobs](../JOBS.md).
 
 ## Delegation
 
@@ -121,7 +121,7 @@ xynolog.mark.delegate(resourceId, {
   motivation: 'linking',
   entityTypes: ['Person', 'Organization'],
 }).subscribe({
-  next: (event) => console.log(event.kind, event),
+  next: (job) => console.log(job.status, job.progress),
   complete: () => console.log('Done'),
 });
 ```
@@ -130,7 +130,7 @@ From the launcher: `xynolog mark --delegate <resourceId> --motivation linking --
 
 ## Local signals
 
-`mark.request`, `mark.submit` and `mark.reportDeleteError` publish on the client's own bus and nowhere else. They coordinate one viewer's annotation interface and are not part of the wire protocol; a request and a submission name their resource, so only that resource's mark unit acts on them. A delegation, a cancel and a dismissal are asked of the resource's mark unit itself: `requestDelegate(params)`, `cancelPending()` and `dismissProgress()`. See [react-ui's events](https://github.com/xynolog/docs/blob/main/builder/react-ui/EVENTS.md).
+`mark.request`, `mark.submit` and `mark.reportDeleteError` publish on the client's own bus and nowhere else. They coordinate one viewer's annotation interface and are not part of the wire protocol; a request and a submission name their resource, so only that resource's mark unit acts on them. A delegation, a cancel and a dismissal are asked of the resource's mark unit itself: `requestDelegate(params)`, `cancelPending()` and `dismissJob()`. See [react-ui's events](https://github.com/xynolog/docs/blob/main/builder/react-ui/EVENTS.md).
 
 ## Where it is implemented
 

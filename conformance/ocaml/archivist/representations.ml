@@ -1032,14 +1032,20 @@ let refused_before_it_is_stored w =
   let uri = directory ^ "/strokes.drawing" in
   let job = Fresh.job_id () in
   let refused_create = refusal ~channel:"yield:create" in
-  let by_a_worker =
+  let cited = [ ("jobId", job); ("attempt", "1") ] in
+  let for_a_job =
     [
-      ("that cites no job", [], refused_create "uncited-worker" []);
-      ( "that names no source",
-        [ ("jobId", job) ],
-        refused_create "sourceless-create" [] );
-      ( "that cites a job never assigned",
+      ( "that names no attempt",
         [ ("jobId", job); ("sourceResourceId", source) ],
+        "upload-job-not-for-this",
+        refused_create "job-half-cited" [] );
+      ( "that names no source",
+        cited,
+        "upload-job-not-for-this",
+        refused_create "sourceless-create" [] );
+      ( "that nobody has taken",
+        ("sourceResourceId", source) :: cited,
+        "upload-job-not-held",
         refused_create "unassigned-job"
           [ ("jobId", job); ("resourceId", source) ] );
     ]
@@ -1047,13 +1053,13 @@ let refused_before_it_is_stored w =
   List.iter
     (fun uri ->
       List.iter
-        (fun (what, cited, refusal) ->
-          holds_http_error ("a worker's " ^ what) "upload-refused"
+        (fun (what, cited, error, refusal) ->
+          holds_http_error ("one for a job " ^ what) error
             [ ("refusal", refusal) ]
-            (A.upload w ~roles:(Protocol.worker_roles ()) (ada w)
+            (A.upload w (ada w)
                ((("format", drawing) :: fields "Refused" uri) @ cited)
                strokes))
-        by_a_worker;
+        for_a_job;
       holds_http_error "a copy nobody was given the token of" "upload-refused"
         [ ("refusal", refusal "invalid-token" []) ]
         (shown ~token:"nobody-was-given-this-one" w uri strokes))
@@ -1338,7 +1344,7 @@ let completed w =
   let id = A.recorded_id (A.upload w ~key (ada w) sent picture) in
   (* Its parts the other way round: they come in any order. *)
   let again =
-    A.forwarded w ~route:"/resources" ~roles:[] ~key (ada w)
+    A.forwarded w ~route:"/resources" ~key (ada w)
       (List.rev (A.upload_parts ~further:[ (source, strokes) ] sent picture))
       "/resources"
   in
@@ -1547,13 +1553,13 @@ let refused_whole w =
         (upload ~shown:unstorable [ good ]))
     (unstorable @ [ too_long_in "refused-whole-shown" ]);
   let by_the_record = "file://refused-by-the-record" in
-  holds_http_error "a resource that is refused" "upload-refused"
-    [ ("refusal", refusal ~channel:"yield:create" "uncited-worker" []) ]
-    (A.upload w ~roles:(Protocol.worker_roles ())
+  holds_http_error "a resource that is refused" "upload-job-not-for-this"
+    [ ("refusal", refusal ~channel:"yield:create" "job-half-cited" []) ]
+    (A.upload w
        ~further:[ good; (stated taken, "others") ]
        (ada w)
-       (("format", png)
-       :: fields "Refused by the record" (by_the_record ^ "/it.png"))
+       ([ ("format", png); ("jobId", Fresh.job_id ()) ]
+       @ fields "Refused by the record" (by_the_record ^ "/it.png"))
        picture);
   holds_http_error "a copy that is refused" "upload-refused"
     [ ("refusal", refusal "invalid-token" []) ]
@@ -1613,7 +1619,7 @@ let refused_whole w =
     [ ("type", unknown) ]
     (upload [ (stated ~format:unknown beside, strokes) ]);
   let described fields parts =
-    A.forwarded w ~route:"/resources" ~roles:[] ~key:(Fresh.uuid ()) (ada w)
+    A.forwarded w ~route:"/resources" ~key:(Fresh.uuid ()) (ada w)
       (A.text_parts (sent @ fields)
       @ A.file_part "file" picture
         :: List.map (A.file_part "representation") parts)

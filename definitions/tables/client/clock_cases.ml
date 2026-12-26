@@ -55,15 +55,16 @@ let v =
          each ask of its token endpoint with the next of `given.answers`, as \
          an `error` beside a 400, the last repeating; it counts asks of the \
          token endpoint. `heldJobStall`: a worker's claims, over a transport \
-         that answers `job:claim` with one job, claimed at the case's start; \
-         the job reports nothing but what `act` reports, a progress report of \
-         that job; it counts the stalls the claims' `stalled` says. \
-         `discovery`: `subscribeDiscovery` given `discoveryIntervalMs` as its \
-         interval, over a discovery transport that answers its first read with \
-         one managed knowledge base and every read after it as unchanged, \
-         whose changes are read as they come; it counts reads. \
-         `invalidationWindow`: a client observing the `events` query of one \
-         resource (definitions/tables/client/refresh.ml), whose every \
+         that answers `job:register-workers` with nothing held and `job:claim` \
+         with one job, claimed at the case's start; the job reports nothing \
+         but what `act` reports, a progress report of that job; it counts the \
+         stalls the claims' `stalled` says. `discovery`: `subscribeDiscovery` \
+         given `discoveryIntervalMs` as its interval, over a discovery \
+         transport that answers its first read with one managed knowledge base \
+         and every read after it as unchanged, whose changes are read as they \
+         come; it counts reads. `invalidationWindow`: a client observing the \
+         `events` query of one resource \
+         (definitions/tables/client/refresh.ml), whose every \
          `browse:events-requested` is answered; `act` delivers from the wire a \
          `mark:added` frame of that resource, which refetches the key; it \
          counts `browse:events-requested` requests sent. `saveDebounce`: a \

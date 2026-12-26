@@ -4,9 +4,8 @@ let v =
   Author.component "JobStoredProgress"
     (Author.schema
        ~description:
-         "A running job's progress as the dispatcher stores it: the last \
-          JobProgress its worker reported with `job:report-progress`, or an \
-          empty object before the first report."
+         "How far an attempt at a job got: the last JobProgress its holder \
+          reported, or an empty object where they reported none."
        ~any_of:
          [
            Author.schema ~ref_:(Author.ref Job_progress.v) ();

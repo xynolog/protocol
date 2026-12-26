@@ -40,6 +40,11 @@ let v =
                the first is still being recorded waits for it. A key is its \
                uploader's: another principal's key of the same text is another \
                key.\n\n\
+               **A job.** An upload made for a job names it, as `jobId`, with \
+               the `attempt` of it that the caller holds, and the resource the \
+               job is made from. A job makes one resource, which a second \
+               upload for it is answered with as one sent again under a key \
+               is.\n\n\
                Bytes travel on this HTTP request, never on the bus.";
             tags = Some [ "Resources" ];
             security = [ [ ("bearerAuth", []) ] ];
@@ -116,10 +121,12 @@ let v =
                          or `originatedFrom` is not what it must be; \
                          `representationFields` is not, does not describe each \
                          `representation` part, or gives one a bad \
-                         `instrument` or a place no file may be added at; or \
-                         the upload carries no `Idempotency-Key`, or one that \
-                         is not 1 to 255 characters. The message names what is \
-                         wrong.";
+                         `instrument` or a place no file may be added at; the \
+                         upload names one of `jobId` and `attempt` without the \
+                         other, a job and no resource it was made from, or a \
+                         job that is not for it; or the upload carries no \
+                         `Idempotency-Key`, or one that is not 1 to 255 \
+                         characters. The message names what is wrong.";
                       headers = None;
                       content =
                         Some
@@ -136,6 +143,28 @@ let v =
                           ];
                     } );
                 ("401", Ref (Author.file_ref Unauthorized.v));
+                ( "404",
+                  Inline
+                    {
+                      description =
+                        "The upload names an annotation it was made for, on a \
+                         resource that the record does not hold. Nothing is \
+                         stored or recorded. Final.";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas.Error_response.v)
+                                    ();
+                              } );
+                          ];
+                    } );
                 ( "409",
                   Inline
                     {
@@ -160,14 +189,37 @@ let v =
                               } );
                           ];
                     } );
+                ( "412",
+                  Inline
+                    {
+                      description =
+                        "The upload is for a job in an attempt that the caller \
+                         does not hold, or that is over. Nothing is stored or \
+                         recorded. Final.";
+                      headers = None;
+                      content =
+                        Some
+                          [
+                            ( "application/json",
+                              {
+                                schema =
+                                  Author.schema
+                                    ~ref_:
+                                      (Author.ref
+                                         Definitions_schemas.Error_response.v)
+                                    ();
+                              } );
+                          ];
+                    } );
                 ( "422",
                   Inline
                     {
                       description =
                         "The `Idempotency-Key` names an upload the Archivist \
                          recorded with other fields or other bytes of the \
-                         display: a key used for two different uploads. \
-                         Nothing is stored or recorded. Final.";
+                         display: a key used for two different uploads, or a \
+                         job that has made its resource. Nothing is stored or \
+                         recorded. Final.";
                       headers = None;
                       content =
                         Some

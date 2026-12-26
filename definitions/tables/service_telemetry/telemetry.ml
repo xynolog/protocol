@@ -235,8 +235,8 @@ let v =
             kind = Consumer;
             when_ = Traffic;
             meaning =
-              "A job a worker held, from the claim that handed it over to its \
-               conclusion.";
+              "A job a worker held, from the claim that handed it over to the \
+               end of its attempt.";
             attributes =
               [
                 {
@@ -647,7 +647,8 @@ let v =
                open. `later`: it is asked for again, by the rule's `retry` or \
                once the rule goes on. `gives-up`: it is not asked for again, \
                which is the number to watch. `unread`: what the rule wants to \
-               know of it could not be read, and is read again at each tick.";
+               know of it could not be read, and is read again after \
+               `askAgainMs`.";
             attributes =
               [
                 { key = "job.rule"; only = None; values = None };
@@ -734,7 +735,7 @@ let v =
             unit = None;
             when_ = Traffic;
             planes = None;
-            meaning = "The jobs a worker concluded, by how.";
+            meaning = "The attempts a worker ended, by how.";
             attributes =
               [
                 {
@@ -765,9 +766,7 @@ let v =
                   only = None;
                   values =
                     Some
-                      [
-                        String "completed"; String "failed"; String "cancelled";
-                      ];
+                      [ String "completed"; String "failed"; String "released" ];
                 };
                 { key = "xynolog.kb"; only = None; values = None };
               ];
@@ -810,9 +809,7 @@ let v =
                   only = None;
                   values =
                     Some
-                      [
-                        String "completed"; String "failed"; String "cancelled";
-                      ];
+                      [ String "completed"; String "failed"; String "released" ];
                 };
                 { key = "xynolog.kb"; only = None; values = None };
               ];

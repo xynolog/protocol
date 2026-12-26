@@ -20,9 +20,15 @@ let said_once what event =
 
 (* ── Recorded ─────────────────────────────────────────────────────── *)
 
+(* What becomes of a job says so too, in what the dispatcher asks to have
+   appended (jobs.ml). *)
+let answered_by_the_archivist channel =
+  match (Protocol.operation_for channel).answered_by with
+  | Archivist -> true
+  | _ -> false
+
 let recorded_on_each (w : A.t) =
   let ada = A.person w "ada" in
-  let worker = A.worker w "acts" in
   let kind = List.nth (entity_types 3) in
   let uri name = Printf.sprintf "file://acts/%s.md" name in
   let upload name stated =
@@ -147,32 +153,13 @@ let recorded_on_each (w : A.t) =
         in_the_vocabulary,
         [ "frame:tag-schema-added" ] );
     ]
-  (* What a worker says of its mark job, which nothing answers. *)
-  and reports =
-    [
-      ("job:start", [], "job:started");
-      ( "job:fail",
-        [
-          ("error", str "the model was unavailable");
-          ("attempt", `Int 1);
-          ("failureClass", str "transient");
-          ("willRetry", `Bool true);
-        ],
-        "job:failed" );
-      ( "job:complete",
-        [
-          ("attempt", `Int 2);
-          ("result", `Assoc [ ("found", `Int 0); ("persisted", `Int 0) ]);
-        ],
-        "job:completed" );
-    ]
   in
   Check.equal "the commands that may say what they were sent with"
-    (strs (sorted (Protocol.tables ()).bus_registry.instrument.takes))
     (strs
        (sorted
-          (List.map (fun (channel, _, _, _) -> channel) commands
-          @ List.map (fun (channel, _, _) -> channel) reports)));
+          (List.filter answered_by_the_archivist
+             (Protocol.tables ()).bus_registry.instrument.takes)))
+    (strs (sorted (List.map (fun (channel, _, _, _) -> channel) commands)));
   (* Each says it was sent with a thing of its own name, so the events that
      say so are the events it appended. *)
   let appended channel (sender : A.client) streams types =
@@ -194,15 +181,7 @@ let recorded_on_each (w : A.t) =
     (fun (channel, payload, streams, types) ->
       let answer = A.ask ada channel (said_with (made_with channel) payload) in
       appended channel ada (streams answer) types)
-    commands;
-  let job = [ ("jobId", str (Fresh.job_id ())); ("jobType", str "mark") ] in
-  List.iter
-    (fun (channel, members, type_) ->
-      A.emit worker channel
-        (said_with (made_with channel) (of_it (job @ members)));
-      recorded w (Resource id) ("what " ^ channel ^ " appends") (of_type type_);
-      appended channel worker [ Resource id ] [ type_ ])
-    reports
+    commands
 
 (* ── Shown ────────────────────────────────────────────────────────── *)
 

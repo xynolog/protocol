@@ -3,8 +3,9 @@
    a text layer, of a scan, and of one with no text to read; the four ways it
    ends with nothing added; how it stands to a text that is there, to one that
    somebody adds while it reads, and to other content that the resource is
-   given; how it fails; and what it does with a cancellation. The worker of these cases runs one engine, which reads files,
-   and none with a model: a generation asked for would fail the case.
+   given; how it fails; and what it does when it is asked to stop. The worker of
+   these cases runs one engine, which reads files, and none with a model: a
+   generation asked for would fail the case.
 
    What each kind of PDF comes to is definitions/tables/worker/extraction_cases.ml,
    which every implementation runs through its own reader. The documents here
@@ -39,10 +40,8 @@ let start (w : W.t) = W.start ~engines:[ W.reader [ "application/pdf" ] ] w
 
 (* What a job for a text asks of the gateway, in order: the resource's
    description, [then_], and what settles it. *)
-let asked ?(settles = "emit job:complete") then_ =
-  [ "emit job:claim"; "emit job:start"; look ]
-  @ then_
-  @ [ settles; "emit job:claim" ]
+let asked then_ =
+  [ "emit job:claim"; look ] @ then_ @ [ "emit job:settle"; "emit job:claim" ]
 
 let bytes_of (job : W.job) = "GET /resources/" ^ job.resource_id
 
@@ -347,32 +346,30 @@ let cannot_be_added (w : W.t) =
   mode.refuse_additions <- Some (500, words);
   Fun.protect ~finally:(fun () -> mode.refuse_additions <- None) @@ fun () ->
   let served = start w in
-  let rest, error = failure_of (settled_text ~channel:"job:fail" served job) in
-  expect_sequence served
-    (asked ~settles:"emit job:fail" [ bytes_of job; added_to job.resource_id ]);
-  Check.equal "its failure" (failed ~will_retry:true job) rest;
+  let rest, error = failure_of (settled_text ~outcome:"failed" served job) in
+  expect_sequence served (asked [ bytes_of job; added_to job.resource_id ]);
+  Check.equal "its failure" (failed job) rest;
   says "its error" error words
 
 let unknown_resource (w : W.t) =
   let job = text_job w.own "res-ws-text-unknown" birds in
   let served = start w in
-  let rest, error = failure_of (settled_text ~channel:"job:fail" served job) in
-  expect_sequence served (asked ~settles:"emit job:fail" []);
+  let rest, error = failure_of (settled_text ~outcome:"failed" served job) in
+  expect_sequence served (asked []);
   expect_progress served job [];
-  Check.equal "its failure" (failed ~will_retry:true job) rest;
+  Check.equal "its failure" (failed job) rest;
   says "its error" error "Resource not found"
 
-(* The cancellation is asked for before the record has said what the resource
-   is, and so before a page is read. *)
-let cancelled (w : W.t) =
-  let job = job_on w "cancelled" birds in
-  as_it_looks w ~first:(fun () -> cancel_requested w.own job) ~then_:ignore;
+(* The stop is asked for before the record has said what the resource is, and so
+   before a page is read. *)
+let asked_to_stop_as_it_looks (w : W.t) =
+  let job = job_on w "stopped" birds in
+  as_it_looks w ~first:(fun () -> W.ask_to_stop w.own job) ~then_:ignore;
   let served = start w in
-  let cancel = settled_text ~channel:"job:cancel" served job in
-  Check.equal "its cancel" (cancel_of job) cancel;
+  let last_word = settled_text ~outcome:"released" served job in
+  Check.equal "its last word" (released job) last_word;
   Check.equal "how many texts it added" (`Int 0)
-    (`Int (List.length (additions w)));
-  said_nothing served [ "job:complete"; "job:fail" ]
+    (`Int (List.length (additions w)))
 
 let tests implementations =
   in_world implementations "text" ~category:[ "a job for a text" ]
@@ -417,7 +414,8 @@ let tests implementations =
            then"
           replaced_meanwhile;
         case "fails on a resource the record does not have" unknown_resource;
-        case "stops at a cancellation, and adds nothing" cancelled;
+        case "stops when it is asked to, and adds nothing"
+          asked_to_stop_as_it_looks;
       ])
   (* The gateway refuses the text of each of these jobs. *)
   @ in_world ~allow_refused:true implementations "text-refused"

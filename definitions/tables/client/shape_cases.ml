@@ -241,15 +241,13 @@ let v =
           Shape_accepted
             {
               why = "an attempt is counted from 1: a first run's, 1, is read";
-              schema = "JobFailCommand";
+              schema = "JobReportProgressCommand";
               value =
                 `Assoc
                   [
-                    ("resourceId", `String "res-1");
                     ("jobId", `String "job-1");
-                    ("jobType", `String "mark");
                     ("attempt", `Int 1);
-                    ("error", `String "the provider is gone");
+                    ("progress", `Assoc [ ("percentage", `Int 40) ]);
                   ];
             };
           Shape_refused
@@ -257,15 +255,13 @@ let v =
               why =
                 "an attempt is counted from 1: an attempt of 0 is below its \
                  least, and is malformed";
-              schema = "JobFailCommand";
+              schema = "JobReportProgressCommand";
               value =
                 `Assoc
                   [
-                    ("resourceId", `String "res-1");
                     ("jobId", `String "job-1");
-                    ("jobType", `String "mark");
                     ("attempt", `Int 0);
-                    ("error", `String "the provider is gone");
+                    ("progress", `Assoc [ ("percentage", `Int 40) ]);
                   ];
               member = "attempt";
               reason = Malformed;

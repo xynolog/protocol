@@ -29,15 +29,20 @@ Each file runs its cases in a world of its own
 - a JetStream broker for the queue ([harness/nats.ml](../harness/nats.ml)),
   fresh for every world, so the clocks a file sets are the ones the broker's
   objects are made with;
-- the Archivist's Browser, answering the two vocabulary reads `job:create`
-  makes over the bus, or absent, for the cases that need it gone. The program
-  holds the Steward too, whose reads it answers for a record with nothing in it,
-  so the queue has no job but those a case asks for;
+- an Archivist, stood in for by the harness
+  ([harness/record_standin.ml](../harness/record_standin.ml)). It answers the
+  two vocabulary reads `job:create` makes over the bus. It keeps the log of each
+  job's resource and answers `job:append` from it, as
+  [ARCHIVIST.md](../../../contract/ARCHIVIST.md#a-job) has it, or refuses, or
+  writes and does not say so, or says nothing, where a case wants that. It is
+  absent for the cases that need it gone. The program holds the Steward too,
+  whose reads it answers for a record with nothing in it, so the queue has no job
+  but those a case asks for;
 - the dispatcher ([harness/dispatcher.ml](../harness/dispatcher.ml)),
   started with `--config` and a
   [`DispatcherConfig`](../../../definitions/schemas/dispatcher/dispatcher_config.ml)
   document held to its schema, its clocks shrunk where a case needs them to
-  act within a second. The harness refuses to start it with an environment
+  act within a second or so. The harness refuses to start it with an environment
   variable that
   [`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
   does not list for it and the document does not name;
@@ -54,8 +59,8 @@ otherwise, whatever it was about. After every case the world cancels
 whatever is still pending, because a claim names jobs by what they are, not
 by id, and would otherwise hand one case's job to the next.
 
-Every text a case holds is Protocol's: the dispatcher's refusals and the
-error its sweep records from
+Every text a case holds is Protocol's: the dispatcher's refusals, and the
+error it records of a job given back once its resource was made, from
 [`definitions/tables/dispatcher/messages.ml`](../../../definitions/tables/dispatcher/messages.ml),
 the refusals to start from
 [`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml)
@@ -68,56 +73,67 @@ job type's retry budget from
 
 ## What it checks
 
-- **A job's life** ([`lifecycle.ml`](lifecycle.ml)): admitted, workers woken
-  for it, claimed and recorded, completed, and read back, end to end.
+- **A job's life** ([`lifecycle.ml`](lifecycle.ml)): asked for, claimed, done
+  and read back, end to end, with the log of its resource beside it.
 - **Admission** ([`create.ml`](create.ml)): what the gateway refuses at its
-  door because it is not a job description (a parameter a job does not
-  take, a value a job needs left out or empty), every check `job:create`
-  makes and its refusal, the resource a job is recorded under, one that yields
-  a text among them, the two reads, and a refusal that carries `peer-unavailable` when the Archivist is
-  gone.
-- **Announcements** ([`announce.ml`](announce.ml)): each change of a job is
-  announced to everyone as the job's status is answered, with the revision
-  that counts its writes; what is not announced; and one the gateway refuses,
-  sent again.
-- **Wake-ups** ([`queued.ml`](queued.ml)): workers are woken for a pending job
-  with its description less its input, a job for a text with all of it, and
-  with nothing the dispatcher added to it.
+  door because it is not an ask for a job (no key, a parameter a job does not
+  take, a value a job needs left out or empty), every check `job:create` makes
+  and its refusal, the id a job has, whom it is asked of, the resource it is
+  recorded under, the two reads, and a refusal that carries `peer-unavailable`
+  when the Archivist is gone.
 - **What a rule asks for** ([`ask.ml`](ask.ml)): `job:ask` makes the job under
   the id it states, for whom and by which rule it says, once however often it is
   said; by the checks of a `job:create`; and from a service alone.
-- **Claims** ([`claim.ml`](claim.ml)): only a worker may claim; a claim
-  takes a job that matches one of its filters, each a partial job
-  description, one for texts by the media type they are read from, and is atomic under simultaneous claims; the record a claim
-  hands out; `job:assign`.
+- **Taking a job by its id** ([`take.ml`](take.ml)): who is given it, who is told
+  that they are not and why, and that a copy of the request that comes late takes
+  nothing.
+- **What it was done with** ([`instrument.ml`](instrument.ml)): each request that
+  may say so has it recorded with its event.
+- **An account's workers** ([`workers.ml`](workers.ml)): the list each account
+  registers, whole each time, the jobs they hold in the answer, and what the
+  gateway refuses of one.
+- **Claims** ([`claim.ml`](claim.ml)): only a worker its account has registered
+  is given a job; it is one that matches what the worker takes; one job goes to
+  one of many claims at once; and a worker that has one is given that again.
 - **What a claim passes over** ([`waits.ml`](waits.ml)): a `mark` job while its
-  resource's text waits to be made or is being made, whoever asked for it, and of
-  two such jobs only for the one asked for last; how
-  each end of that lets it go, and wakes a worker at once; what it does not wait
-  for; and that it is a pending job like any other meanwhile, after a restart as
-  well.
-- **The order of a claim** ([`order.ml`](order.ml)): what people asked for, as
-  they asked for it, and then a rule's jobs, the newest first; and a text that
-  somebody's job waits for in that job's place, and still for whom it was asked.
-- **Concluding an attempt** ([`conclude.ml`](conclude.ml)), **progress and
-  checkpoints** ([`progress.ml`](progress.ml)), **cancellation**
-  ([`cancel.ml`](cancel.ml)) and **status** ([`status.ml`](status.ml)): each
-  transition, its merge rules, and no effect on a job not in the state it
-  needs; a cancellation's record of who asked, and its `job:conclude`; and
-  every job the queue has listed, a page at a time, each page as large as a
-  message may be.
-- **The clocks** ([`clocks.ml`](clocks.ml)): the wake-up tick, once for each
-  kind of job that waits, the
-  dead-worker sweep, the error it records, its `job:conclude` and its
-  announcement, how often progress is written, and retention: a finished job,
-  and a record the dispatcher cannot read, let go of and said to be, last of
-  all that is said of it, and no longer listed or known from the end of its
-  window; and one for a text kept past it, while an earlier one is open.
+  resource's text waits to be made or a worker makes it, whoever asked for it,
+  and of two such jobs only for the one asked for last; how each end of that lets
+  it go, and wakes a worker at once; what it does not wait for; and that it is a
+  pending job like any other meanwhile, after a restart as well.
+- **The order of a claim** ([`order.ml`](order.ml)): what was asked of the
+  claiming account by name, then what people asked for, as they asked for it, and
+  then a rule's jobs, the newest first; and a text that somebody's job waits for
+  in that job's place, and still for whom it was asked.
+- **The end of an attempt** ([`settle.ml`](settle.ml)): that it is its holder's to
+  say, for the attempt that is open; and what each of the three ends comes to, by
+  the retries that are left, a stop that was asked for, and what was made for the
+  job.
+- **The record comes first** ([`record.ml`](record.ml)): when the Archivist does
+  not answer, cannot write, has written and was not heard, or has no such
+  resource, each request comes to what the log says once it is sent again.
+- **What is said twice** ([`again.ml`](again.ml)): an end, a stop and an ask are
+  so once, however often they are said and however the job stands by then.
+- **Cancellation** ([`cancel.ml`](cancel.ml)), **progress and checkpoints**
+  ([`progress.ml`](progress.ml)) and **status** ([`status.ml`](status.ml)): who
+  may, what it changes, and what it leaves as it was; and every job the queue has
+  listed, a page at a time, each page as large as a message may be.
+- **Announcements** ([`announce.ml`](announce.ml)): each change of a job is
+  announced to everyone as the job's status is answered, with the revision
+  that counts its writes; what is not announced; a job that the queue does not
+  have, said to be let go of when somebody names it; and an announcement the
+  gateway refuses, sent again.
+- **The clocks** ([`clocks.ml`](clocks.ml)): how often progress is written, and
+  retention: a job that has ended, and a record the dispatcher cannot read, let go
+  of and said to be, last of all that is said of it, and no longer listed or known
+  from the end of its window; and one for a text kept past it, while an earlier
+  one is open. No clock takes a job from its holder.
 - **Restarts, the broker and the gateway** ([`restart.ml`](restart.ml)): the
-  queue outlives its dispatcher, the next one announces how each job stands,
-  and the dispatcher rides out its broker restarting, but not a change of
-  credentials, and its gateway going away. Any number of jobs may wait, whatever
-  the broker's consumer was made to hold back.
+  queue outlives its dispatcher, a job is still its holder's, and the next one
+  announces how each job stands that has not ended, however many wait and
+  whatever the broker's consumer was made to hold back. The dispatcher rides out
+  its broker restarting, but not a change of credentials, and its gateway going
+  away. A queue that is lost is not made again, and whoever names a job of it is
+  told so.
 - **Boot** ([`boot.ml`](boot.ml)): every refusal to start, in the table's
   words and its line, the health answer, given to `GET /health` alone and
   `404` with no body to anything else, and a clean stop.

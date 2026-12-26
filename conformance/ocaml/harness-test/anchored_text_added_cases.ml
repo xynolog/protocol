@@ -113,7 +113,6 @@ let contents_given () =
       further = [];
       strays = [];
       principal = "did:web:a:users:ada";
-      roles = None;
       key = "key";
       resource_id;
     }

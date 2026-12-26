@@ -64,7 +64,6 @@ let v =
                                       [
                                         String_literal "refuses";
                                         String_literal "never";
-                                        String_literal "jobs";
                                       ]
                                     () );
                                 ( "replies",

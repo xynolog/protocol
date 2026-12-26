@@ -4,10 +4,11 @@
    on a client of its own; a real gateway, with the harness's stand-in
    Archivist behind it for bytes, for uploads and for the anchored text a
    case gives a PDF; and the suite itself on the gateway's bus, playing the
-   two parties a worker asks things of there. As the dispatcher it answers
-   job:claim from the jobs a case queued. As the record it answers
-   browse:kb-requested, browse:resource-requested, mark:commit and
-   browse:annotation-requested. Beside them are a stand-in Ollama and a
+   two parties a worker asks things of there. As the dispatcher it is told who
+   works there, and answers a claim from the jobs a case queued, the end of an
+   attempt, and what it has. As the record it answers browse:kb-requested,
+   browse:resource-requested, mark:commit and browse:annotation-requested.
+   Beside them are a stand-in Ollama and a
    stand-in Anthropic, the providers every knowledge base's engines share.
 
    A case's worker serves the world's own knowledge base, and, in a case
@@ -39,6 +40,20 @@ let refused_by_archivist name =
       failwith
         ("definitions/tables/archivist/messages.ml states no refusal " ^ name
        ^ " with a code")
+
+(* The payload of the dispatcher's refusal [name], one that
+   definitions/tables/dispatcher/messages.ml gives no fill. *)
+let refused_by_dispatcher name =
+  let refusal = Dispatcher_world.refusal name in
+  `Assoc
+    [
+      ("message", str (Dispatcher_world.refusal_text name));
+      ( "code",
+        match refusal.code with
+        | Some code -> str (Dispatcher_world.code_word code)
+        | None -> failwith ("the dispatcher's refusal " ^ name ^ " has no code")
+      );
+    ]
 
 (* The client the world's own knowledge base's issuer holds the worker's key
    on: the worker's account there; and what that issuer calls it. *)
@@ -90,17 +105,21 @@ let anthropic_engines =
 
 (* ── Jobs ───────────────────────────────────────────────────────────── *)
 
-(* A job as the dispatcher hands it to whoever claims it: the JobRunning,
-   and what a case reads of it. *)
+(* A job a case queued, and what a case reads of it. *)
 type job = {
   id : string;
   job_type : string;
   resource_id : string;
-  retry_count : int;
+  attempt : int;  (** The attempt it is claimed in. *)
+  context : Yojson.Safe.t option;
+      (** What its resource is to be made from, which its holder is given beside
+          the job. *)
   running : Yojson.Safe.t;
+      (** The JobRunning, as whoever claims it is given it, but for which of
+          their workers that is. *)
 }
 
-(* Whether a claim's filter takes [job]: its type, and each parameter the
+(* Whether a worker's filter takes [job]: its type, and each parameter the
    filter states. *)
 let takes filter job =
   member "jobType" filter = str job.job_type
@@ -118,19 +137,23 @@ let takes filter job =
 type commit = {
   committed_to : string;  (** The resource. *)
   committed_job : Yojson.Safe.t;
+  committed_attempt : Yojson.Safe.t;
   annotations : Yojson.Safe.t list;
   committed_with : Yojson.Safe.t;  (** The instrument the worker states. *)
   committed_by : Yojson.Safe.t;  (** The DID the gateway stamped it with. *)
 }
 
-(* One job:claim the dispatcher received: who claimed, with what filters,
-   and the job it was answered with. *)
+(* One job:claim the dispatcher received: who claimed, for which of their
+   workers, and the job it was answered with. *)
 type claim = {
   claimed_by : Yojson.Safe.t;
-  roles : Yojson.Safe.t;
-  accepts : Yojson.Safe.t list;
+  worker : string;
   mutable answered : string option;
 }
+
+(* A job that a worker of the service holds: the one of the queue, which
+   worker, and in which attempt. *)
+type holding = { held : job; by_worker : string }
 
 (* How a knowledge base answers a worker that asks which it is, when a case
    says otherwise than its plain answer: with another domain, with
@@ -140,7 +163,8 @@ type confirmation = Domain of string | Kb_failed of string | Unanswered
 (* What a case has the suite's parties do instead of their plain answer.
    [claim] answers a claim with a refusal: its code, when it has one, and
    its message. [hand_any_job] answers a claim with the next job whatever the
-   claim's filters: what no dispatcher does. [commit] runs when a batch
+   worker takes: what no dispatcher does. [listed] runs when the queue is asked
+   for its jobs, before it answers. [commit] runs when a batch
    arrives and before it is acknowledged, and may refuse it with a reason.
    [described] runs when a resource's description is asked for and before it
    is answered. [confirm] runs when the worker asks which knowledge base this
@@ -149,6 +173,7 @@ type confirmation = Domain of string | Kb_failed of string | Unanswered
 type hooks = {
   claim : (unit -> (string option * string) option) option;
   hand_any_job : bool;
+  listed : (unit -> unit) option;
   commit : (commit -> string option) option;
   described : (string -> unit) option;
   confirm : (unit -> confirmation option) option;
@@ -158,6 +183,7 @@ let no_hooks =
   {
     claim = None;
     hand_any_job = false;
+    listed = None;
     commit = None;
     described = None;
     confirm = None;
@@ -172,8 +198,14 @@ type kb = {
   called : string;  (** What the issuer calls that account. *)
   queue : job Dynarray.t;
       (** Jobs waiting to be claimed, in order. A claim is answered with the
-          first its filters take. *)
+          first that its worker takes. *)
+  registrations : Yojson.Safe.t Dynarray.t;
+      (** Each job:register-workers, in order. Who works here is what the last
+          one says. *)
   claims : claim Dynarray.t;
+  holdings : (string, holding) Hashtbl.t;  (** By the job's id. *)
+  standing : (string, Yojson.Safe.t) Hashtbl.t;
+      (** Every job the queue has, as it stands: a Job, by its id. *)
   profiles : Yojson.Safe.t Dynarray.t;
       (** What the record was told principals are called: each
           principal:profile, in order. *)
@@ -195,7 +227,11 @@ type kb = {
 let heard_channels =
   [
     "principal:profile";
+    "job:register-workers";
     "job:claim";
+    "job:settle";
+    "job:status-requested";
+    "job:list-requested";
     "browse:kb-requested";
     "browse:resource-requested";
     "mark:commit";
@@ -275,8 +311,7 @@ let instrument ?(engine = List.hd ollama_engines) job =
       [
         ( "maxTokens",
           stated "maxTokens"
-            (`Int (Protocol.client_timing "generationStallAssumedTokensCount"))
-        );
+            (`Int (Protocol.client_timing "generationTokensCount")) );
       ]
   in
   `List
@@ -414,66 +449,197 @@ let text_read id text =
   Printf.sprintf "GET /resources/%s?checksum=%s" id
     (Archivist_standin.sha256 (anchored_text_bytes text))
 
-(* A job as the dispatcher hands it to whoever claims it, queued for the
-   next claim that takes it. [metadata] are members a case sets over the
-   plain ones. *)
-let queued ?(metadata = []) kb job_type params =
-  let id = Fresh.job_id () in
-  let plain =
-    [
-      ("id", str id);
-      ("type", str job_type);
-      ("userId", str (World.person_did kb.world "requester"));
-      ("created", str "2026-01-01T00:00:00.000Z");
-      ("revision", `Int 2);
-      ("retryCount", `Int 0);
-      ("maxRetries", `Int 3);
-    ]
+(* ── The queue ───────────────────────────────────────────────────────── *)
+
+let members_of = function
+  | `Assoc members -> members
+  | other -> failwith ("not an object: " ^ Check.shown other)
+
+(* [json] with [members] in place of those of their names. *)
+let with_members members json =
+  `Assoc
+    (List.filter
+       (fun (name, _) -> not (List.mem_assoc name members))
+       (members_of json)
+    @ members)
+
+let only names json =
+  List.filter (fun (name, _) -> List.mem name names) (members_of json)
+
+let instant = "2026-01-01T00:00:01.000Z"
+
+(* The queue has [job] as it stands from now on: a Job, one write after it was
+   last written. *)
+let stands kb id job =
+  let revision =
+    match Hashtbl.find_opt kb.standing id with
+    | Some before -> (
+        match Protocol.at before [ "metadata"; "revision" ] with
+        | Some (`Int n) -> n + 1
+        | _ -> failwith (id ^ " has no revision"))
+    | None -> 1
   in
-  let running =
-    `Assoc
-      [
-        ("status", str "running");
-        ( "metadata",
-          `Assoc
-            (List.filter (fun (k, _) -> not (List.mem_assoc k metadata)) plain
-            @ metadata) );
-        ("params", params);
-        ("startedAt", str "2026-01-01T00:00:01.000Z");
-        ("progress", `Assoc []);
-      ]
+  let metadata =
+    with_members [ ("revision", `Int revision) ] (member "metadata" job)
   in
-  (match
-     Protocol.against "JobClaimedResult" (`Assoc [ ("response", running) ])
-   with
+  let job = with_members [ ("metadata", metadata) ] job in
+  (match Protocol.against "Job" job with
   | [] -> ()
   | refusals ->
       failwith
-        (Printf.sprintf
-           "the case queued a job a dispatcher could not hand out (%s)"
-           (String.concat "; " refusals)));
+        ("the suite's queue would have what is no Job: "
+        ^ String.concat "; " refusals));
+  Hashtbl.replace kb.standing id job;
+  job
+
+(* A job of [params], as whoever asks for it states them and with what the
+   dispatcher adds, queued for the next claim that takes it. [metadata] are
+   members a case sets over the plain ones: one with a [retryCount] is claimed
+   in the attempt after so many. *)
+let queued ?(metadata = []) kb job_type params =
+  let id = Fresh.job_id () in
+  let metadata =
+    with_members metadata
+      (`Assoc
+         [
+           ("id", str id);
+           ("type", str job_type);
+           ("userId", str (World.person_did kb.world "requester"));
+           ("created", str "2026-01-01T00:00:00.000Z");
+           ("retryCount", `Int 0);
+           ("maxRetries", `Int 3);
+         ])
+  in
+  let context = List.assoc_opt "context" (members_of params) in
+  let annotation =
+    Option.bind context (fun context ->
+        Protocol.at context [ "focus"; "annotation"; "id" ])
+  in
+  let params =
+    `Assoc
+      (List.remove_assoc "context" (members_of params)
+      @ match annotation with Some id -> [ ("annotationId", id) ] | None -> [])
+  in
+  let attempt = Yojson.Safe.Util.to_int (member "retryCount" metadata) + 1 in
+  let waiting =
+    stands kb id
+      (`Assoc
+         [
+           ("status", str "pending"); ("metadata", metadata); ("params", params);
+         ])
+  in
   let job =
     {
       id;
       job_type;
       resource_id = Yojson.Safe.Util.to_string (member "resourceId" params);
-      retry_count =
-        Yojson.Safe.Util.to_int
-          (member "retryCount" (member "metadata" running));
-      running;
+      attempt;
+      context;
+      running =
+        with_members
+          [
+            ("status", str "running");
+            ("attempt", `Int attempt);
+            ("holder", str (did kb));
+            ("startedAt", str instant);
+            ("heardAt", str instant);
+            ("progress", `Assoc []);
+          ]
+          waiting;
     }
   in
   Dynarray.add_last kb.queue job;
   job
+
+(* The queue has a job of somebody else's, [job], a Job that no claim is
+   given. *)
+let has_beside kb job =
+  let id = Yojson.Safe.Util.to_string (Check.at job [ "metadata"; "id" ]) in
+  ignore (stands kb id job : Yojson.Safe.t)
+
+(* What [worker] takes by the last word of who works here, if it is of that. *)
+let accepts kb worker =
+  match Dynarray.find_last kb.registrations with
+  | None -> None
+  | Some registration ->
+      List.find_map
+        (fun listed ->
+          if member "id" listed = str worker then
+            Some (Check.list listed [ "accepts" ])
+          else None)
+        (Check.list registration [ "workers" ])
+
+(* [worker] is given [job]: the reply to its claim. *)
+let hand_over kb worker job =
+  Hashtbl.replace kb.holdings job.id { held = job; by_worker = worker };
+  let running =
+    stands kb job.id (with_members [ ("worker", str worker) ] job.running)
+  in
+  `Assoc
+    (("job", running)
+    ::
+    (match job.context with
+    | Some context -> [ ("context", context) ]
+    | None -> []))
+
+(* How [job], which is held, stands once its holder has said [payload]. One
+   that is to be tried again waits by what the queue says of it, and is given to
+   no claim: a case that wants its next attempt queues that. *)
+let ended kb (job : job) payload =
+  let running = Hashtbl.find kb.standing job.id in
+  let stated names = only names running in
+  let described = stated [ "params" ] in
+  let attempted =
+    stated [ "attempt"; "holder"; "startedAt"; "progress"; "cancelRequested" ]
+  in
+  let failure = only [ "error"; "failureClass" ] payload in
+  let over = ("completedAt", str instant) in
+  let as_ status ?(metadata = []) members =
+    `Assoc
+      ([
+         ("status", str status);
+         ("metadata", with_members metadata (member "metadata" running));
+       ]
+      @ described @ members)
+  in
+  let waits_again ?metadata () =
+    as_ "pending" ?metadata
+      [
+        ( "lastAttempt",
+          `Assoc
+            (stated [ "attempt"; "holder" ]
+            @ (("endedAt", str instant) :: failure)) );
+      ]
+  in
+  let asked_to_stop = List.mem_assoc "cancelRequested" attempted in
+  let number name =
+    Yojson.Safe.Util.to_int (Check.at running [ "metadata"; name ])
+  in
+  let retries = number "retryCount" in
+  match member "outcome" payload with
+  | `String "completed" ->
+      as_ "complete" (attempted @ (over :: only [ "result" ] payload))
+  | `String "released" when asked_to_stop ->
+      as_ "cancelled" (attempted @ [ over ])
+  | `String "released" -> waits_again ()
+  | `String "failed"
+    when retries < number "maxRetries"
+         && (not asked_to_stop)
+         && not
+              (List.mem
+                 (member "failureClass" payload)
+                 [ str "deterministic"; str "withheld" ]) ->
+      waits_again ~metadata:[ ("retryCount", `Int (retries + 1)) ] ()
+  | `String "failed" -> as_ "failed" (attempted @ (over :: failure))
+  | other -> failwith (Check.shown other ^ " is no end of an attempt")
 
 let peer kb =
   match kb.peer with
   | Some peer -> peer
   | None -> failwith "the suite is not on this knowledge base's bus"
 
-(* Emit as a party on the bus: the dispatcher's announcements, a
-   cancellation, a request of the worker, the record's word of a resource, on
-   its [scope]. *)
+(* Emit as a party on the bus: the dispatcher's announcements, and the record's
+   word of a resource, on its [scope]. *)
 let emit ?correlation_id ?scope kb channel payload =
   let peer = peer kb in
   match
@@ -495,27 +661,24 @@ let emit ?correlation_id ?scope kb channel payload =
         (Printf.sprintf "the gateway refused the suite's %s: %d %s" channel
            reply.status reply.text)
 
-(* Announce [job] as the dispatcher announces one it has queued: job:queued,
-   with the description and none of what the dispatcher adds. *)
+(* Tell everyone how [job] stands, as the dispatcher does. *)
 let announce kb job =
-  let description =
-    match member "params" job.running with
-    | `Assoc members ->
-        `Assoc
-          (List.filter
-             (fun (k, _) -> k <> "resourceId" && k <> "schema")
-             members)
-    | other -> other
-  in
-  emit kb "job:queued"
-    (`Assoc
-       [
-         ("jobId", str job.id);
-         ("jobType", str job.job_type);
-         ("resourceId", str job.resource_id);
-         ("userId", member "userId" (member "metadata" job.running));
-         ("params", description);
-       ])
+  emit kb "job:announce"
+    (`Assoc [ ("jobId", str job.id); ("job", Hashtbl.find kb.standing job.id) ])
+
+(* Somebody asks for [job], which is held, to be stopped: it says so from then
+   on, and everyone is told. *)
+let ask_to_stop kb job =
+  let by = World.person_did kb.world "asks-for-the-stop" in
+  ignore
+    (stands kb job.id
+       (with_members
+          [
+            ("cancelRequested", `Assoc [ ("by", str by); ("at", str instant) ]);
+          ]
+          (Hashtbl.find kb.standing job.id))
+      : Yojson.Safe.t);
+  announce kb job
 
 type listener = { stream : Bus_stream.t; client_id : string; token : string }
 
@@ -549,22 +712,49 @@ let answer kb (frame : Bus_stream.frame) =
   | "principal:profile" ->
       Dynarray.add_last kb.profiles payload;
       None
-  | "job:claim" -> (
-      let accepts =
-        match member "accepts" payload with `List filters -> filters | _ -> []
+  | "job:register-workers" ->
+      Dynarray.add_last kb.registrations payload;
+      let held =
+        Hashtbl.fold
+          (fun id { held; by_worker } all ->
+            `Assoc
+              [
+                ("jobId", str id);
+                ("worker", str by_worker);
+                ("attempt", `Int held.attempt);
+              ]
+            :: all)
+          kb.holdings []
       in
+      Some
+        ("job:register-workers-ok", response (`Assoc [ ("held", `List held) ]))
+  | "job:claim" -> (
+      let worker = Yojson.Safe.Util.to_string (member "worker" payload) in
       let claim =
-        {
-          claimed_by = member "_userId" payload;
-          roles = member "_roles" payload;
-          accepts;
-          answered = None;
-        }
+        { claimed_by = member "_userId" payload; worker; answered = None }
       in
       Dynarray.add_last kb.claims claim;
-      match Option.bind kb.hooks.claim (fun refuse -> refuse ()) with
-      | Some (code, message) -> Some ("job:claim-failed", failed ?code message)
-      | None -> (
+      let given job =
+        claim.answered <- Some job.id;
+        Some ("job:claimed", response (hand_over kb worker job))
+      in
+      let has_one =
+        Hashtbl.fold
+          (fun _ { held; by_worker } found ->
+            if by_worker = worker then Some held else found)
+          kb.holdings None
+      in
+      match
+        ( Option.bind kb.hooks.claim (fun refuse -> refuse ()),
+          accepts kb worker,
+          has_one )
+      with
+      | Some (code, message), _, _ ->
+          Some ("job:claim-failed", failed ?code message)
+      | None, None, _ ->
+          Some ("job:claim-failed", refused_by_dispatcher "not-registered")
+      | None, Some _, Some job -> given job
+      | None, Some accepts, None -> (
           let jobs = Dynarray.to_list kb.queue in
           let chosen =
             if kb.hooks.hand_any_job then List.nth_opt jobs 0
@@ -576,15 +766,66 @@ let answer kb (frame : Bus_stream.frame) =
           in
           match chosen with
           | None ->
-              Some
-                ( "job:claim-failed",
-                  failed ~code:"none-pending" "No pending job matches" )
+              Some ("job:claim-failed", refused_by_dispatcher "none-pending")
           | Some job ->
               let left = List.filter (fun j -> j != job) jobs in
               Dynarray.clear kb.queue;
               List.iter (Dynarray.add_last kb.queue) left;
-              claim.answered <- Some job.id;
-              Some ("job:claimed", response job.running)))
+              given job))
+  | "job:settle" -> (
+      let id = Yojson.Safe.Util.to_string (member "jobId" payload) in
+      match
+        (Hashtbl.find_opt kb.standing id, Hashtbl.find_opt kb.holdings id)
+      with
+      | None, _ ->
+          Some ("job:settle-failed", refused_by_dispatcher "job-not-found")
+      | Some _, Some { held; _ }
+        when member "attempt" payload = `Int held.attempt ->
+          Hashtbl.remove kb.holdings id;
+          let job = stands kb id (ended kb held payload) in
+          Some
+            ( "job:settle-ok",
+              response (`Assoc [ ("accepted", `Bool true); ("job", job) ]) )
+      | Some job, _ ->
+          Some
+            ( "job:settle-ok",
+              response (`Assoc [ ("accepted", `Bool false); ("job", job) ]) ))
+  | "job:status-requested" -> (
+      match
+        Hashtbl.find_opt kb.standing
+          (Yojson.Safe.Util.to_string (member "jobId" payload))
+      with
+      | Some job -> Some ("job:status-result", response job)
+      | None -> Some ("job:status-failed", refused_by_dispatcher "job-not-found")
+      )
+  | "job:list-requested" ->
+      Option.iter (fun happen -> happen ()) kb.hooks.listed;
+      let jobs =
+        Hashtbl.fold
+          (fun _ job all ->
+            if
+              List.mem
+                (Protocol.at payload [ "resourceId" ])
+                [ None; Protocol.at job [ "params"; "resourceId" ] ]
+            then job :: all
+            else all)
+          kb.standing []
+        |> List.sort (fun a b ->
+            let place job =
+              ( member "created" (member "metadata" job),
+                member "id" (member "metadata" job) )
+            in
+            compare (place a) (place b))
+      in
+      Some
+        ( "job:list-result",
+          response
+            (`Assoc
+               [
+                 ("jobs", `List jobs);
+                 ("total", `Int (List.length jobs));
+                 ("limit", member "limit" payload);
+               ]) )
   | "browse:kb-requested" -> (
       match Option.bind kb.hooks.confirm (fun confirm -> confirm ()) with
       | Some Unanswered -> None
@@ -622,6 +863,7 @@ let answer kb (frame : Bus_stream.frame) =
         {
           committed_to = resource_id;
           committed_job = member "jobId" payload;
+          committed_attempt = member "attempt" payload;
           annotations;
           committed_with = member "instrument" payload;
           committed_by = member "_userId" payload;
@@ -688,11 +930,8 @@ let stand_in ~gateway identity ~client ~called public_key =
       ~accounts:
         [
           ( client,
-            {
-              Issuer.proof = Key public_key;
-              roles = Protocol.worker_roles ();
-              called = Some called;
-            } );
+            { Issuer.proof = Key public_key; roles = []; called = Some called }
+          );
         ]
       In_process
   in
@@ -702,7 +941,10 @@ let stand_in ~gateway identity ~client ~called public_key =
       client;
       called;
       queue = Dynarray.create ();
+      registrations = Dynarray.create ();
       claims = Dynarray.create ();
+      holdings = Hashtbl.create 4;
+      standing = Hashtbl.create 8;
       profiles = Dynarray.create ();
       descriptors = Hashtbl.create 8;
       descriptor_reads = Dynarray.create ();
@@ -726,6 +968,7 @@ let kb_account kb =
          [
            ("resourceId", str c.committed_to);
            ("jobId", c.committed_job);
+           ("attempt", c.committed_attempt);
            ("annotations", `List c.annotations);
            ("instrument", c.committed_with);
            ("by", c.committed_by);
@@ -736,14 +979,17 @@ let kb_account kb =
       (`Assoc
          [
            ("by", c.claimed_by);
-           ("roles", c.roles);
-           ("accepts", `List c.accepts);
+           ("worker", str c.worker);
            ( "answered",
              match c.answered with Some id -> str id | None -> `Null );
          ])
   in
   [ Printf.sprintf "  %s's record was committed:" (domain kb) ]
   @ List.map (fun c -> "    " ^ commit c) (Dynarray.to_list kb.commits)
+  @ [ Printf.sprintf "  %s's dispatcher was told who works there:" (domain kb) ]
+  @ List.map
+      (fun registration -> "    " ^ Yojson.Safe.to_string registration)
+      (Dynarray.to_list kb.registrations)
   @ [ Printf.sprintf "  %s's dispatcher was claimed from:" (domain kb) ]
   @ List.map (fun c -> "    " ^ claim c) (Dynarray.to_list kb.claims)
   @ [ Printf.sprintf "  %s's gateway wrote:" (domain kb) ]
@@ -779,7 +1025,10 @@ let forget kb =
         ]
   in
   Dynarray.clear kb.queue;
+  Dynarray.clear kb.registrations;
   Dynarray.clear kb.claims;
+  Hashtbl.reset kb.holdings;
+  Hashtbl.reset kb.standing;
   Dynarray.clear kb.profiles;
   Hashtbl.reset kb.descriptors;
   Dynarray.clear kb.descriptor_reads;
@@ -787,6 +1036,7 @@ let forget kb =
   Hashtbl.reset kb.recorded;
   kb.hooks <- no_hooks;
   let archivist = kb.world.archivist in
+  archivist.mode.once_uploaded <- None;
   Dynarray.clear archivist.uploads;
   Dynarray.clear archivist.calls;
   Hashtbl.reset archivist.beside;
@@ -943,12 +1193,14 @@ let emitted ?(matches = fun _ -> true) ?(count = 1) ?(timeout = 20.0) served
            (emits ~channel served))
         (count - 1))
 
-(* What the worker asked of the gateway, in order, by name: emit <channel>,
-   GET <path>, POST <path>. Progress reports are left out: a worker does not
-   wait for the gateway to take one before it goes on, so where they fall
-   among the rest is not fixed. Sign-ins, streams and the question of which
-   knowledge base this is are left out too: what a worker does as it
-   starts. *)
+(* What it asked of this knowledge base's gateway, in the order asked. The
+   reports of progress are left out: a worker does not wait for the gateway to
+   take one before it goes on, so where they fall among the rest is not fixed.
+   Nor is where it says who works there, which it says again once it knows a
+   model's limits. Each such list that is answered is a moment its idle workers
+   claim at, so claims with nothing between them are given as one. Sign-ins,
+   streams and the question of which knowledge base this is are left out too:
+   what a worker does as it starts. *)
 let sequence served =
   List.filter_map
     (fun (r : Client_proxy.request) ->
@@ -957,19 +1209,30 @@ let sequence served =
         match emit_of served r with
         | Some e ->
             if
-              e.channel = "browse:kb-requested"
-              || e.channel = "job:report-progress"
+              List.mem e.channel
+                [
+                  "browse:kb-requested";
+                  "job:register-workers";
+                  "job:report-progress";
+                ]
             then None
             else Some ("emit " ^ e.channel)
         | None -> Some (r.meth ^ " " ^ r.path))
     (requests served)
+  |> List.fold_left
+       (fun asked next ->
+         match asked with
+         | last :: _ when last = next && next = "emit job:claim" -> asked
+         | _ -> next :: asked)
+       []
+  |> List.rev
 
 (* Progress reports in a fixed order: by percentage, then by what they
    say. *)
 let sorted_progress reports =
   let key p =
     let percentage =
-      match member "percentage" p with
+      match Check.at p [ "progress"; "percentage" ] with
       | `Int n -> string_of_int n
       | other -> Yojson.Safe.to_string other
     in

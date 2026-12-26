@@ -23,8 +23,7 @@ type t = { process : Process.t; origin : string; dir : string; launch : launch }
    enough never to act inside a case. *)
 let quiet_timing =
   [
-    ("tickMs", 60_000);
-    ("staleRunningMs", 30 * 60_000);
+    ("askAgainMs", 60_000);
     ("ackWaitMs", 30_000);
     ("retentionMs", 24 * 60 * 60_000);
     ("retentionSweepMs", 60 * 60_000);

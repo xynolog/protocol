@@ -40,7 +40,6 @@ let piece_by_piece (w : W.t) =
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "emit browse:resource-requested";
       "GET /resources/" ^ resource_id;
       "emit mark:commit";
@@ -50,7 +49,7 @@ let piece_by_piece (w : W.t) =
       "emit mark:commit";
       "emit job:checkpoint";
       "emit job:checkpoint";
-      "emit job:complete";
+      "emit job:settle";
       "emit job:claim";
     ];
   Check.equal "what it committed"
@@ -103,8 +102,7 @@ let piece_by_piece (w : W.t) =
   (* Six proposed, the repeat among them; four recorded; one that is nowhere
      in the text. *)
   Check.equal "its completion"
-    (completed job
-       [ ("found", `Int 6); ("persisted", `Int 4); ("errors", `Int 1) ])
+    (completed job [ ("found", `Int 6); ("errors", `Int 1) ])
     completion
 
 let tests implementations =

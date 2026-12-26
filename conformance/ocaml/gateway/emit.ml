@@ -18,16 +18,21 @@ let broadcast = "beckon:focus"
 (* A channel the registry says writes. *)
 let write = "frame:add-entity-type"
 
-(* A channel whose payloads have two shapes, a completion of each verb. *)
-let completion = "job:complete"
+(* A channel whose payloads have a shape for each way a job's attempt ends. *)
+let ending = "job:settle"
 
-let completed ?(job = "job-1") verb members =
+let ended ?(job = "job-1") ?(attempt = 1) outcome members =
   [
-    ("resourceId", `String "res-1");
     ("jobId", `String job);
-    ("jobType", `String verb);
+    ("attempt", `Int attempt);
+    ("outcome", `String outcome);
   ]
   @ members
+
+let error = ("error", `String "the model was unavailable")
+
+(* The payload of a job:create that asks for [job]. *)
+let asked_for job = `Assoc [ ("key", `String "ask-1"); ("job", `Assoc job) ]
 
 (* Unvalidated, so its payload can be any size. *)
 let unvalidated = "mark:added"
@@ -100,12 +105,9 @@ let stamped (w : World.t) =
   let stamps = (Protocol.tables ()).bus_registry.stamps in
   let watcher = watch w [ broadcast ] in
   let person = World.person w "stamped" in
-  let worker, worker_did = World.worker w "stamp-model" in
+  let agent, agent_did = World.agent w ~roles:[] "stamp-model" in
   let forged =
-    [
-      (stamps.emitter, `String "did:web:forged.example:users:mallory");
-      (stamps.roles, `List [ `String "xynolog-admin" ]);
-    ]
+    [ (stamps.emitter, `String "did:web:forged.example:users:mallory") ]
   in
   let emitted token =
     let marker = Fresh.uuid () in
@@ -126,28 +128,9 @@ let stamped (w : World.t) =
   Check.equal "the person's stamp"
     (`String (World.person_did w "stamped"))
     (Check.at from_person.payload [ stamps.emitter ]);
-  Check.that "a person's token with no roles is stamped with none"
-    (member from_person stamps.roles = None);
-  let from_worker = emitted worker in
-  Check.equal "the worker's stamp" (`String worker_did)
-    (Check.at from_worker.payload [ stamps.emitter ]);
-  (* The roles its account holds, as its token carries them. *)
-  Check.equal "the worker's roles"
-    (`List (List.map (fun role -> `String role) (Protocol.worker_roles ())))
-    (Check.at from_worker.payload [ stamps.roles ]);
-  (* A person may hold a role as an agent may, and more than one; the
-     issuer's token carries them. *)
-  let two_roles =
-    `List
-      [ `String (Protocol.service_role ()); `String (Protocol.worker_role ()) ]
-  in
-  let roled = World.person w ~claims:[ ("roles", two_roles) ] "stamped-roled" in
-  let from_roled = emitted roled in
-  Check.equal "the roled person's stamp"
-    (`String (World.person_did w "stamped-roled"))
-    (Check.at from_roled.payload [ stamps.emitter ]);
-  Check.equal "the roled person's roles" two_roles
-    (Check.at from_roled.payload [ stamps.roles ])
+  let from_agent = emitted agent in
+  Check.equal "the agent's stamp" (`String agent_did)
+    (Check.at from_agent.payload [ stamps.emitter ])
 
 let concurrent (w : World.t) =
   let watcher = watch w [ broadcast ] in
@@ -278,20 +261,19 @@ let out_of_bound (w : World.t) =
    name among it, and nothing of it is relayed. *)
 let done_with (w : World.t) =
   let token = World.person w "emitter" in
-  let worker, _ =
-    World.agent w ~roles:[ Protocol.worker_role () ] "does-with"
-  in
-  let watcher = watch w [ write; completion ] in
+  let worker, _ = World.worker w "does-with" in
+  let watcher = watch w [ write; ending ] in
   let mark = Fresh.uuid () in
   let emit instrument =
     World.emit w token
       (body write
          ~payload:(`Assoc [ ("tag", `String mark); ("instrument", instrument) ]))
-  and complete verb instrument =
+  and ends outcome members instrument =
     World.emit w worker
-      (body completion
+      (body ending
          ~payload:
-           (`Assoc (completed ~job:mark verb [ ("instrument", instrument) ])))
+           (`Assoc
+              (ended ~job:mark outcome (("instrument", instrument) :: members))))
   in
   List.iter
     (fun (way, send) ->
@@ -304,8 +286,8 @@ let done_with (w : World.t) =
         (Instruments.refused ()))
     [
       ("a write", emit);
-      ("a mark job's completion", complete "mark");
-      ("a yield job's completion", complete "yield");
+      ("a job done", ends "completed" []);
+      ("a job that failed", ends "failed" [ error ]);
     ];
   List.iter
     (fun (channel, named, send) ->
@@ -319,7 +301,7 @@ let done_with (w : World.t) =
         ("the first relayed on " ^ channel)
         Instruments.allowed
         (Check.at first.payload [ "instrument" ]))
-    [ (write, "tag", emit); (completion, "jobId", complete "mark") ]
+    [ (write, "tag", emit); (ending, "jobId", ends "completed" []) ]
 
 (* A payload with one mistake in it, in a part that is one of several shapes
    and says which: by a member, or by being a list or not. *)
@@ -353,13 +335,13 @@ let commented
 
 let words = fields [ ("type", "TextualBody"); ("value", "Words.") ]
 
-(* A completion that reports [result]. *)
-let reporting result = `Assoc (completed "mark" [ ("result", result) ])
+(* A job done, of which its holder says [result]. *)
+let reporting result = `Assoc (ended "completed" [ ("result", result) ])
 
 (* A resource to be made from an annotation, which its context holds whole. *)
 let made_from annotation =
   let source = "res-1" in
-  `Assoc
+  asked_for
     [
       ("jobType", `String "yield");
       ( "params",
@@ -380,23 +362,24 @@ let made_from annotation =
 let mistaken =
   [
     {
-      why = "a mark job's completion after no attempt";
-      channel = completion;
+      why = "a job done in no attempt";
+      channel = ending;
       payload = Fun.id;
       at = "";
-      part = `Assoc (completed "mark" [ ("attempt", `Int 0) ]);
-      shape = "MarkJobCompleteCommand";
+      part = `Assoc (ended ~attempt:0 "completed" []);
+      shape = "CompletedJobSettleCommand";
       fault = "/attempt";
       names = None;
     };
     {
-      why = "a yield job's completion for what is no annotation's id";
-      channel = completion;
+      why = "a job that failed in a way there is not";
+      channel = ending;
       payload = Fun.id;
       at = "";
-      part = `Assoc (completed "yield" [ ("annotationId", `String "") ]);
-      shape = "YieldJobCompleteCommand";
-      fault = "/annotationId";
+      part =
+        `Assoc (ended "failed" [ error; ("failureClass", `String "unlucky") ]);
+      shape = "FailedJobSettleCommand";
+      fault = "/failureClass";
       names = None;
     };
     {
@@ -404,13 +387,13 @@ let mistaken =
       channel = "job:create";
       payload =
         (fun params ->
-          `Assoc
+          asked_for
             [
               ("jobType", `String "mark");
               ("resourceId", `String "res-1");
               ("params", params);
             ]);
-      at = "/params";
+      at = "/job/params";
       part =
         `Assoc [ ("motivation", `String "linking"); ("entityTypes", `List []) ];
       shape = "LinkingJobParams";
@@ -422,13 +405,13 @@ let mistaken =
       channel = "job:create";
       payload =
         (fun params ->
-          `Assoc
+          asked_for
             [
               ("jobType", `String "yield");
               ("resourceId", `String "res-1");
               ("params", params);
             ]);
-      at = "/params";
+      at = "/job/params";
       part =
         Dispatcher_world.text_of_a_pdf
           ~extra:[ ("replaces", `String "the last one") ]
@@ -458,11 +441,11 @@ let mistaken =
       names = Some "source";
     };
     {
-      why = "a completion that found less than nothing";
-      channel = completion;
+      why = "a job done that found less than nothing";
+      channel = ending;
       payload = reporting;
       at = "/result";
-      part = `Assoc [ ("found", `Int (-1)); ("persisted", `Int 0) ];
+      part = `Assoc [ ("found", `Int (-1)) ];
       shape = "MarkJobDone";
       fault = "/found";
       names = None;
@@ -471,7 +454,7 @@ let mistaken =
       why = "a resource asked for from an annotation whose maker names a model";
       channel = "job:create";
       payload = made_from;
-      at = "/params/context/focus/annotation";
+      at = "/job/params/context/focus/annotation";
       part =
         `Assoc
           [
@@ -500,54 +483,53 @@ let mistaken =
    names. *)
 let shapeless =
   [
-    ( "a completion of no verb there is",
-      completion,
-      completed "translate" [],
-      "/jobType",
-      "jobType" );
-    ( "a completion that says no verb",
-      completion,
-      List.remove_assoc "jobType" (completed "mark" []),
+    ( "an attempt that ended in no way there is",
+      ending,
+      `Assoc (ended "translated" []),
+      "/outcome",
+      "outcome" );
+    ( "an attempt that ended, and not how",
+      ending,
+      `Assoc (List.remove_assoc "outcome" (ended "completed" [])),
       "root",
-      "jobType" );
+      "outcome" );
     ( "a mark job asked for with a motivation no job has",
       "job:create",
-      [
-        ("jobType", `String "mark");
-        ("resourceId", `String "res-1");
-        ("params", fields [ ("motivation", "bookmarking") ]);
-      ],
-      "/params/motivation",
+      asked_for
+        [
+          ("jobType", `String "mark");
+          ("resourceId", `String "res-1");
+          ("params", fields [ ("motivation", "bookmarking") ]);
+        ],
+      "/job/params/motivation",
       "motivation" );
     ( "a yield job asked for with what no job yields",
       "job:create",
-      [
-        ("jobType", `String "yield");
-        ("params", fields [ ("yields", "thumbnail") ]);
-      ],
-      "/params/yields",
+      asked_for
+        [
+          ("jobType", `String "yield");
+          ("params", fields [ ("yields", "thumbnail") ]);
+        ],
+      "/job/params/yields",
       "yields" );
     ( "a text asked for of no resource",
       "job:create",
-      [
-        ("jobType", `String "yield");
-        ("params", Dispatcher_world.text_of_a_pdf ());
-      ],
-      "root",
-      "resourceId" );
-    ( "a completion that is counts and a decline at once",
-      completion,
-      completed "mark"
+      asked_for
         [
-          ( "result",
-            `Assoc
-              [
-                ("found", `Int (-1));
-                ("persisted", `Int 0);
-                ("declined", `Bool true);
-                ("reason", `String "no reason there is");
-              ] );
+          ("jobType", `String "yield");
+          ("params", Dispatcher_world.text_of_a_pdf ());
         ],
+      "/job",
+      "resourceId" );
+    ( "a job done whose result is counts and a decline at once",
+      ending,
+      reporting
+        (`Assoc
+           [
+             ("found", `Int (-1));
+             ("declined", `Bool true);
+             ("reason", `String "no reason there is");
+           ]),
       "/result",
       "result" );
   ]
@@ -573,9 +555,7 @@ let faults channel error =
            [ "/"; "root: " ])
 
 let told_of_the_shape_it_says_it_is (w : World.t) =
-  let worker, _ =
-    World.agent w ~roles:[ Protocol.worker_role () ] "tells-its-shape"
-  in
+  let worker, _ = World.worker w "tells-its-shape" in
   (* Fail unless [payload] is refused for a fault at each of [places] and for
      none elsewhere, and the reason names [names]. *)
   let refused why channel payload places names =
@@ -615,19 +595,12 @@ let told_of_the_shape_it_says_it_is (w : World.t) =
         names)
     mistaken;
   List.iter
-    (fun (why, channel, members, place, names) ->
-      refused why channel (`Assoc members) [ place ] (Some names))
+    (fun (why, channel, payload, place, names) ->
+      refused why channel payload [ place ] (Some names))
     shapeless;
-  refused "a completion with two mistakes" completion
-    (`Assoc
-       [
-         ("resourceId", `String "");
-         ("jobId", `String "job-1");
-         ("jobType", `String "mark");
-         ("attempt", `Int 0);
-       ])
-    [ "/attempt"; "/resourceId" ]
-    None
+  refused "a job done, with two mistakes" ending
+    (`Assoc (ended ~job:"" ~attempt:0 "completed" []))
+    [ "/attempt"; "/jobId" ] None
 
 let taken_and_refused (w : World.t) kind emit_with =
   let token = World.person w "emitter" in
@@ -801,11 +774,7 @@ let agent_write_named (w : World.t) =
       in
       Check.equal (who ^ "'s name") (`String called)
         (Check.at profile.payload [ "name" ]))
-    [
-      ("agent", Some []);
-      ("worker", Some (Protocol.worker_roles ()));
-      ("service", None);
-    ]
+    [ ("agent", Some []); ("service", None) ]
 
 let no_profile (w : World.t) =
   let watcher = watch w [ "principal:profile" ] in
@@ -894,8 +863,6 @@ let reaches_nobody (w : World.t) =
     (match member frame "message" with Some (`String _) -> true | _ -> false);
   Check.that "the failure carries no emitter's stamp"
     (member frame (Protocol.tables ()).bus_registry.stamps.emitter = None);
-  Check.that "the failure carries no roles"
-    (member frame (Protocol.tables ()).bus_registry.stamps.roles = None);
   Bus_stream.quiet other_client failure 0.5;
   (* A request with no correlationId has nobody to answer. *)
   status "an uncorrelated request" 202
@@ -1049,9 +1016,8 @@ let tests implementations =
           whole, on either plane"
          largest;
        case
-         "the gateway stamps the verified emitter as _userId and its token's \
-          roles as _roles, whoever issued the token, over whatever the caller \
-          wrote"
+         "the gateway stamps the verified emitter as _userId, whoever issued \
+          the token, over whatever the caller wrote"
          stamped;
        case
          "concurrent emits by different principals are each stamped with their \

@@ -57,7 +57,7 @@ second beside it, another case of that table. Each knowledge base has:
 
 - the trusted issuer, which holds the public half of the service's key on a
   client of that knowledge base's own (the two clients are named apart),
-  grants that account the worker role alone, marks it an agent's, and calls it
+  grants that account no role, marks it an agent's, and calls it
   by a name of its own: the gateway names the service by that account, as one
   agent there, whatever engines it runs, and tells the record that name. A
   case can have it fail a grant first, answered 503 or its connection ended
@@ -125,10 +125,10 @@ Whatever a case is about, it also fails a service that:
   rules;
 - asks a provider for a generation the case did not script, or for any path
   but the two of Ollama's and the two of Anthropic's above;
-- starts a job, commits under it or ends it, done or failed, with anything but
+- commits under a job or ends it, done or failed, with anything but
   the `instrument` that
   [G6](../../../contract/WORKER-SERVICE.md#the-agent) has that message carry:
-  the job's own, and none on the `job:fail` of a service that stops;
+  the job's own, and none on what a service that stops gives back;
 - asks the stand-in Anthropic for anything without the key, or about a model
   the case has not described, or for a generation that carries
   `temperature`, `top_p` or `top_k`;
@@ -155,7 +155,7 @@ is held to the Archivist's spec.
   learns of only as it runs, so a case works their ids out from what they are,
   by the rule of
   [`definitions/tables/annotations/id_cases.ml`](../../../definitions/tables/annotations/id_cases.ml).
-- **Messages a service waits on** (the claim, `job:start`, each read of the
+- **Messages a service waits on** (the claim, each read of the
   description, the read of the resource's bytes or of its anchored text's, each commit and each
   checkpoint, the settle, the next claim) are compared in the order the
   gateway received them. What a service says at a knowledge base as it
@@ -172,10 +172,9 @@ is held to the Archivist's spec.
   `definitions/tables/worker/messages.ml` or
   `definitions/tables/service_telemetry/messages.ml`, filled as the case fills
   it.
-- **A cancellation** is asked for while the provider's answer is held, and
-  the answer is let go only when the service has had the cancellation: its
-  stream carries frames in the order they were sent, so its answer to a
-  request sent after the cancellation says the cancellation has arrived.
+- **A stop of a job** is asked for while the provider's answer is held, and
+  the answer is let go only when the service has heard of the stop, as its log
+  then says (Q4).
 - **Text** in most fixtures is of the Basic Multilingual Plane, with
   characters outside ASCII ahead of most spans: an offset counted in bytes
   fails. The texts of `code_points` have characters outside that plane ahead
@@ -233,7 +232,7 @@ hide.
 | Where on the page a citation is that is placed by the text the service read itself (Y15, Y16) | Readers differ in where a word's edges fall, so that case holds the page and the words. The rectangles are held by the text a case adds first: the words and the places once read out of that PDF, as the `typst` 0.15.1 of the service's image laid it out. A service with another `typst` may lay it out otherwise, and then the case is measured again |
 | A display that is too large (W3) | Not written: the gateway would have to serve over 209715200 bytes. Every implementation's own tests run [`definitions/tables/worker/extraction_cases.ml`](../../../definitions/tables/worker/extraction_cases.ml), which has one |
 | That a file is read in a program apart, which is told nothing and reaches nothing (W5), that one that ends or takes too long is started once more (W6), and that one image is read at a time (W7) | Nothing outside a service sees the programs it starts, and no file ends a reader that is correct. `boot.ml` holds that the OCR engine is looked for on the `PATH` |
-| A cancellation that comes between two pages (Q6), and a last report that is said again while a page is read (W11) | A case cannot hold a page while it is read. `text.ml` holds a cancellation that comes before the first |
+| A stop that is asked for between two pages (Q6), and a last report that is said again while a page is read (W11) | A case cannot hold a page while it is read. `text.ml` holds one that is asked for before the first |
 | That the annotations a generation's citations name are asked for together (Y7) | Not written: the suite answers each as it is asked, so asking in turn looks the same |
 | A cited annotation the knowledge base does not answer for within `busRequestTimeoutMs` (Y7) | It is thirty seconds, which a case cannot shorten. `yield.ml` holds one that is not there |
 | That a PDF's citation of an annotation names its passage, and when that annotation is read (Y7) | Not written: no source `yield_pdf.ml` scripts cites one |

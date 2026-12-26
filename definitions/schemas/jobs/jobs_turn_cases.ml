@@ -22,9 +22,28 @@ let job =
             ~description:"Its `metadata.created`, an ISO 8601 instant."
             ~type_:[ String ] () );
         ("rule", flag "Stated where a rule asked for it.");
+        ( "askedOf",
+          Author.schema
+            ~description:
+              "Its `metadata.askedOf`, by whether that is the account that \
+               claims. Absent where the job was asked of nobody by name."
+            ~type_:[ String ]
+            ~enum:[ String_literal "claimant"; String_literal "another" ]
+            () );
+        ( "byHand",
+          flag
+            "Stated where it is `running` and has no `worker`: somebody took \
+             it by its id." );
+        ( "makes",
+          Author.schema ~ref_:(Author.ref Resource_id.v)
+            ~description:
+              "On a job that yields a resource whose `outputMediaType` is one \
+               whose text is derived (DerivedTextMediaType): the id that the \
+               resource it makes has, which comes from the job's (ARCHIVIST.md \
+               § Resources)."
+            () );
         ("replaces", flag "Stated where its params state a `replaces`.");
-        ( "stopAsked",
-          flag "Stated where its record holds a `cancelRequestedBy`." );
+        ("stopAsked", flag "Stated where it has a `cancelRequested`.");
       ]
     ~required:[ "id"; "jobType"; "resourceId"; "status"; "created" ]
     ~additional_properties:(Boolean_schema false) ()

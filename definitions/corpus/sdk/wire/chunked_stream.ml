@@ -137,8 +137,6 @@ let v =
                           ("annotationId", `String "a-1");
                           ("resourceId", `String "res-1");
                           ("_userId", `Assoc [ ("$var", `String "participant") ]);
-                          ( "_roles",
-                            `Assoc [ ("$var", `String "participantRoles") ] );
                         ] );
                   ];
             };

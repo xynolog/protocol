@@ -24,10 +24,10 @@ let v =
                before its payload is read. Whether a request is then granted \
                is the service's that answers it.\n\n\
                **Identity.** The verified holder's DID is written to the \
-               payload as `_userId` and the token's roles as `_roles`, \
-               replacing anything the caller put there. `_userId` is the only \
-               identity fact an event carries: who requested a piece of work \
-               is derived by the knowledge base from the job a write cites.\n\n\
+               payload as `_userId`, replacing anything the caller put there. \
+               It is the only identity fact an event carries: who requested a \
+               piece of work is derived by the knowledge base from the job a \
+               write cites.\n\n\
                **Profile.** When the channel is one whose registry `effect` \
                writes, and the holder's token carries `name`, a person's or an \
                agent's, the gateway also publishes `principal:profile` \
@@ -281,12 +281,7 @@ let v =
                           Limits
                             [ ("perSecond", Count 100); ("burst", Count 500) ]
                         );
-                        ( "roles",
-                          Limits
-                            [
-                              ("xynolog-service", Unlimited);
-                              ("xynolog-worker", Unlimited);
-                            ] );
+                        ("roles", Limits [ ("xynolog-service", Unlimited) ]);
                       ] );
                 ];
           };

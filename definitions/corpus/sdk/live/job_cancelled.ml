@@ -1,128 +1,20 @@
-open Xynolog_protocol_schema
-open Xynolog_protocol.Corpus.Case
+open Definitions_examples
+open A_follower
 
 let v =
-  Author.case Places.Live "job-cancelled"
-    {
-      about =
-        "a job somebody cancels: the dispatcher says so with job:conclude, and \
-         its follower ends on it, under the code every SDK reports it by, \
-         without asking for the job's status";
-      source =
-        "contract/JOBS.md § Following a job, § job:conclude; \
-         definitions/tables/errors/codes.ml job";
-      planes = None;
-      tier = Some Parity;
-      telemetry = None;
-      steps =
-        [
-          Backend
-            {
-              backend = Listen;
-              with_ =
-                Some
-                  [
-                    ( "channels",
-                      `List
-                        [ `String "job:create"; `String "job:status-requested" ]
-                    );
-                  ];
-              turned_away = None;
-            };
-          Driver
-            {
-              driver = "open";
-              with_ =
-                Some
-                  [
-                    ( "timing",
-                      `Assoc
-                        [
-                          ("busRequestTimeoutMs", `Int 5000);
-                          ("invalidationWindowMs", `Int 100);
-                          ("reconnectMs", `Int 50);
-                          ("lazyRemoveMs", `Int 50);
-                          ("lingerMs", `Int 50);
-                        ] );
-                  ];
-              returns = None;
-              fails = None;
-              as_ = None;
-            };
-          State { state = Open };
-          Driver
-            {
-              driver = "markDelegate";
-              with_ =
-                Some
-                  [
-                    ("observer", `String "job");
-                    ("resource", `Assoc [ ("$var", `String "r1") ]);
-                    ("params", `Assoc [ ("motivation", `String "highlighting") ]);
-                  ];
-              returns = None;
-              fails = None;
-              as_ = None;
-            };
-          Bus_fetch
-            {
-              fetch = "job:create";
-              payload =
-                Some
-                  (`Assoc
-                     [
-                       ("jobType", `String "mark");
-                       ("resourceId", `Assoc [ ("$var", `String "r1") ]);
-                       ( "params",
-                         `Assoc [ ("motivation", `String "highlighting") ] );
-                     ]);
-              as_ = "c1";
-            };
-          Backend
-            {
-              backend = Emit;
-              with_ =
-                Some
-                  [
-                    ("channel", `String "job:created");
-                    ("correlationId", `Assoc [ ("$var", `String "c1") ]);
-                    ( "payload",
-                      `Assoc
-                        [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ]
-                    );
-                  ];
-              turned_away = None;
-            };
-          Backend
-            {
-              backend = Emit;
-              with_ =
-                Some
-                  [
-                    ("channel", `String "job:conclude");
-                    ( "payload",
-                      `Assoc
-                        [
-                          ("resourceId", `Assoc [ ("$var", `String "r1") ]);
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("outcome", `String "cancelled");
-                          ("requester", `Assoc [ ("$var", `String "client") ]);
-                          ("cancelledBy", `Assoc [ ("$var", `String "client") ]);
-                        ] );
-                  ];
-              turned_away = None;
-            };
-          Reaches
-            {
-              reaches = "job";
-              state =
-                `Assoc
-                  [
-                    ("status", `String "failed");
-                    ("error", `Assoc [ ("code", `String "job.cancelled") ]);
-                  ];
-            };
-          Quiet { quiet = 300 };
-        ];
-    }
+  case "job-cancelled"
+    ~about:
+      "a job somebody cancels ends its follower as it is announced, under the \
+       code every SDK reports it by, and the follower asks for nothing"
+    ~source:
+      "contract/JOBS.md § Following a job; definitions/tables/errors/codes.ml \
+       job"
+    ~listening:[ "job:status-requested" ]
+    (marks
+    @ [
+        queued waiting;
+        given waiting;
+        announced (cancelled 1 ~revision:2);
+        failed_as "job.cancelled";
+        asks_nothing;
+      ])

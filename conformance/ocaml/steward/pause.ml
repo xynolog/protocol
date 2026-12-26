@@ -68,7 +68,7 @@ let none_beside_an_open_one w =
   paused w;
   let older, newer = two_more w in
   ignore (asked w newer : Yojson.Safe.t);
-  D.settle ~seconds:(2.5 *. D.timing w "retentionSweepMs") ();
+  D.pause ~seconds:(2.5 *. D.timing w "retentionSweepMs") ();
   only w older [];
   (* It fails as those before it did, so the next look asks for one more. *)
   fails_for_good w (D.rules_job newer);
@@ -79,10 +79,10 @@ let goes_on w =
   paused w;
   let older, newer = two_more w in
   D.restart_dispatcher w;
-  let worker, ref = taken w newer in
+  let held = taken w newer in
   only w older [];
   D.text_added w newer;
-  D.complete worker ref ~result:added;
+  reads held;
   ignore (asked w older : Yojson.Safe.t);
   D.logged w [ "A rule goes on"; Rule_jobs.name () ]
 
@@ -94,9 +94,9 @@ let goes_on_once_they_are_let_go_of w =
 let begins_the_count_again w =
   broken_times w (failures_in_a_row () - 1);
   let read = D.recorded w (D.person w "owner") in
-  let worker, ref = taken w read in
+  let held = taken w read in
   D.text_added w read;
-  D.complete worker ref ~result:added;
+  reads held;
   ignore (broken w : Record_standin.resource);
   ignore (asked w (D.recorded w (D.person w "owner")) : Yojson.Safe.t)
 
@@ -105,8 +105,7 @@ let a_cancelled_one_says_nothing w =
   let owner = D.person w "owner" in
   let pdf = D.recorded w owner in
   ignore (asked w pdf : Yojson.Safe.t);
-  Check.that "the cancellation is answered true"
-    (D.cancelled (D.cancel_request owner (named (D.rules_job pdf))));
+  ignore (D.stopped owner (D.rules_job pdf) : Yojson.Safe.t);
   ignore (broken w : Record_standin.resource);
   only w (D.recorded w owner) []
 

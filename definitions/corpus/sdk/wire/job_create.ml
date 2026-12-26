@@ -1,13 +1,18 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
+let the_job =
+  snd
+    (Definitions_examples.A_job.pending 1 ~verb:Yield
+       ~resource:(`String "res-one") ~revision:1)
+
 let v =
   Author.case Places.Wire "job-create"
     {
       about =
-        "creating a job resolves with the id the dispatcher gave it, and a job \
-         the dispatcher refuses fails with that refusal rather than passing in \
-         silence";
+        "asking for a job resolves with the job as the dispatcher made it, and \
+         one the dispatcher refuses fails with that refusal rather than \
+         passing in silence";
       source =
         "contract/TRANSPORT-CONTRACT.md § Requests; contract/JOBS.md § \
          job:create; definitions/tables/bus/registry.ml operations";
@@ -20,43 +25,50 @@ let v =
             {
               let_ =
                 [
-                  ( "job",
+                  ( "asked",
                     `Assoc
                       [
-                        ("jobType", `String "yield");
-                        ( "params",
+                        ("key", `String "asked-1");
+                        ( "job",
                           `Assoc
                             [
-                              ("yields", `String "resource");
-                              ("title", `String "A generated page");
-                              ( "storageUri",
-                                `String "file://generated/a-page.md" );
-                              ("entityTypes", `List [ `String "Unicorn" ]);
-                              ( "context",
+                              ("jobType", `String "yield");
+                              ( "params",
                                 `Assoc
                                   [
-                                    ( "focus",
+                                    ("yields", `String "resource");
+                                    ("title", `String "A generated page");
+                                    ( "storageUri",
+                                      `String "file://generated/a-page.md" );
+                                    ("entityTypes", `List [ `String "Unicorn" ]);
+                                    ( "context",
                                       `Assoc
                                         [
-                                          ("kind", `String "resource");
-                                          ( "resource",
+                                          ( "focus",
                                             `Assoc
                                               [
-                                                ( "@context",
-                                                  `String "https://schema.org/"
-                                                );
-                                                ("@id", `String "res-one");
-                                                ("name", `String "one");
-                                                ("representations", `List []);
+                                                ("kind", `String "resource");
+                                                ( "resource",
+                                                  `Assoc
+                                                    [
+                                                      ( "@context",
+                                                        `String
+                                                          "https://schema.org/"
+                                                      );
+                                                      ("@id", `String "res-one");
+                                                      ("name", `String "one");
+                                                      ( "representations",
+                                                        `List [] );
+                                                    ] );
                                               ] );
+                                          ( "graph",
+                                            `Assoc
+                                              [
+                                                ("nodes", `List []);
+                                                ("edges", `List []);
+                                              ] );
+                                          ("metadata", `Assoc []);
                                         ] );
-                                    ( "graph",
-                                      `Assoc
-                                        [
-                                          ("nodes", `List []);
-                                          ("edges", `List []);
-                                        ] );
-                                    ("metadata", `Assoc []);
                                   ] );
                             ] );
                       ] );
@@ -121,7 +133,7 @@ let v =
                 Some
                   [
                     ("operation", `String "job:create");
-                    ("payload", `Assoc [ ("$var", `String "job") ]);
+                    ("payload", `Assoc [ ("$var", `String "asked") ]);
                     ("timeoutMs", `Int 10000);
                   ];
               returns = None;
@@ -139,7 +151,7 @@ let v =
                   (`Assoc
                      [
                        ("channel", `String "job:create");
-                       ("payload", `Assoc [ ("$var", `String "job") ]);
+                       ("payload", `Assoc [ ("$var", `String "asked") ]);
                        ("correlationId", `Assoc [ ("$var", `String "jobCid1") ]);
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                      ]);
@@ -158,20 +170,14 @@ let v =
                   [
                     ("channel", `String "job:created");
                     ("correlationId", `Assoc [ ("$var", `String "jobCid1") ]);
-                    ( "payload",
-                      `Assoc
-                        [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ]
-                    );
+                    ("payload", `Assoc [ ("response", the_job) ]);
                   ];
               turned_away = None;
             };
           Settles
             {
               settles = "job1";
-              returns =
-                Some
-                  (`Assoc
-                     [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ]);
+              returns = Some (`Assoc [ ("response", the_job) ]);
               fails = None;
               abandoned = None;
             };
@@ -182,7 +188,7 @@ let v =
                 Some
                   [
                     ("operation", `String "job:create");
-                    ("payload", `Assoc [ ("$var", `String "job") ]);
+                    ("payload", `Assoc [ ("$var", `String "asked") ]);
                     ("timeoutMs", `Int 10000);
                   ];
               returns = None;
@@ -200,7 +206,7 @@ let v =
                   (`Assoc
                      [
                        ("channel", `String "job:create");
-                       ("payload", `Assoc [ ("$var", `String "job") ]);
+                       ("payload", `Assoc [ ("$var", `String "asked") ]);
                        ("correlationId", `Assoc [ ("$var", `String "jobCid2") ]);
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                      ]);
@@ -242,7 +248,7 @@ let v =
                 Some
                   [
                     ("operation", `String "job:create");
-                    ("payload", `Assoc [ ("$var", `String "job") ]);
+                    ("payload", `Assoc [ ("$var", `String "asked") ]);
                     ("timeoutMs", `Int 10000);
                   ];
               returns = None;
@@ -260,7 +266,7 @@ let v =
                   (`Assoc
                      [
                        ("channel", `String "job:create");
-                       ("payload", `Assoc [ ("$var", `String "job") ]);
+                       ("payload", `Assoc [ ("$var", `String "asked") ]);
                        ("correlationId", `Assoc [ ("$var", `String "jobCid3") ]);
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
                      ]);

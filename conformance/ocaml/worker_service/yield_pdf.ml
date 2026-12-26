@@ -202,24 +202,15 @@ let never_built =
 let pdf_job (w : W.t) = yield_job w.own ~source:case_source (params "yield-pdf")
 
 (* Have [described] run once the job's PDF is made, with the PDF. That is
-   before its link from the source is acknowledged, and the job adds the PDF's
-   text after that. *)
+   before its upload is answered, and the job adds the PDF's text after
+   that. *)
 let once_made (w : W.t) described =
   let archivist = w.own.world.archivist in
-  w.own.hooks <-
-    {
-      w.own.hooks with
-      commit =
-        Some
-          (fun _ ->
-            Dynarray.iter
-              (fun (u : Archivist_standin.upload) ->
-                if not (Hashtbl.mem w.own.descriptors u.resource_id) then (
-                  W.describe_made w.own u;
-                  described u.resource_id))
-              archivist.uploads;
-            None);
-    }
+  archivist.mode.once_uploaded <-
+    Some
+      (fun id ->
+        W.describe_made w.own (Dynarray.get_last archivist.uploads);
+        described id)
 
 (* Somebody else gives the PDF [text] as soon as it is made. The gateway
    refuses the job's own then, so a case of this is one that allows a refusal.
@@ -227,20 +218,14 @@ let once_made (w : W.t) described =
 let reads_as (w : W.t) text =
   once_made w (fun id -> ignore (W.give_text w.own id text : Yojson.Safe.t))
 
-(* What a job asks of the gateway: its upload, its link, the text of what it
+(* What a job asks of the gateway: its upload, the text of what it
    uploaded, [reads], what it asks to read the text that was there first, its
    citations, where it [cites], and then what settles it. *)
 let asked ?(cites = true) (upload : Archivist_standin.upload) reads =
-  [
-    "emit job:claim";
-    "emit job:start";
-    "POST /resources";
-    "emit mark:commit";
-    added_to upload.resource_id;
-  ]
+  [ "emit job:claim"; "POST /resources"; added_to upload.resource_id ]
   @ reads
   @ (if cites then [ "emit mark:commit" ] else [])
-  @ [ "emit job:complete"; "emit job:claim" ]
+  @ [ "emit job:settle"; "emit job:claim" ]
 
 (* The read of [text], which the job's PDF has. *)
 let read_once (upload : Archivist_standin.upload) text =
@@ -272,8 +257,8 @@ let between what ~before ~after text =
    generations, and that nothing was uploaded: the error's words but for
    [fill]. What the compiler said, in their `{said}`, is returned. *)
 let fails (w : W.t) served (job : W.job) ~asks name fill =
-  let failure, said = failure_of (settled ~channel:"job:fail" served job) in
-  Check.equal "its failure" (failed ~will_retry:true job) failure;
+  let failure, said = failure_of (settled ~outcome:"failed" served job) in
+  Check.equal "its failure" (failed job) failure;
   let before, after =
     match
       String.split_on_char '\000' (error name (("said", "\000") :: fill))
@@ -350,7 +335,7 @@ let expect_citation yielded claim annotation =
          ("type", str "Annotation");
          ( "id",
            str
-             (annotation_id_of ~body:cited yielded "linking"
+             (Annotation_id.derived ~body:cited yielded "linking"
                 (str
                    (Printf.sprintf "%d:%d:%s" claim.start claim.stop claim.exact)))
          );
@@ -383,26 +368,17 @@ let expect_citation yielded claim annotation =
           @ [ ("quotes", `List quotes) ])
     | other -> other)
 
-(* Hold the two batches of a job that cites: its link from the source, and
-   the citations of [claims], in that order, on what it made. *)
+(* Hold the one batch of a job that cites: the citations of [claims], in that
+   order, on what it made. *)
 let expect_cited (w : W.t) served claims =
   let yielded = (upload_of w).resource_id in
   match batches served with
-  | `List [ `List [ link ]; `List citations ] ->
-      Check.equal "what its link links to"
-        (`Assoc
-           [
-             ("type", str "SpecificResource");
-             ("source", str yielded);
-             ("purpose", str "linking");
-           ])
-        (member "body" link);
+  | `List [ `List citations ] ->
       Check.equal "how many citations it made"
         (`Int (List.length claims))
         (`Int (List.length citations));
       List.iter2 (expect_citation yielded) claims citations
-  | other ->
-      failwith ("not a link and a batch of citations: " ^ Check.shown other)
+  | other -> failwith ("not one batch of citations: " ^ Check.shown other)
 
 (* ── The cases ──────────────────────────────────────────────────────── *)
 
@@ -430,6 +406,7 @@ let end_to_end (w : W.t) =
   Check.equal "its upload's fields"
     (`Assoc
        [
+         ("attempt", str "1");
          ("name", str "The Analytical Engine");
          ("format", str "application/pdf");
          ("storageUri", str "file://generated/analytical-engine.pdf");
@@ -447,7 +424,7 @@ let end_to_end (w : W.t) =
   expect_cited w served [ first_program; source_name; two_lines; never_built ];
   expect_progress served job (reports job);
   Check.equal "its completion"
-    (generated job upload ~cited:4 ~dropped:1 ~truncated:false)
+    (generated job ~cited:4 ~dropped:1 ~truncated:false)
     completion
 
 (* A source that compiles, and cites nothing. *)
@@ -462,8 +439,7 @@ let cites_nothing (w : W.t) =
   ignore (settled served second : Yojson.Safe.t);
   Check.equal "the descriptions it asked for" (`List [])
     (`List (W.payloads served "browse:resource-requested"));
-  (* The link from the source of each, and nothing on what was made. *)
-  expect_commits_count w 2;
+  expect_commits_count w 0;
   match (uploads w, additions w) with
   | [ one; other ], [ text; its_text ] ->
       Check.that "one source is one PDF, to the last byte"
@@ -508,7 +484,7 @@ let by_its_own_text ?(meanwhile = fun _ _ -> ()) (w : W.t) =
     (`Assoc [ ("kind", str "extracted"); ("method", str "pdf-text-layer") ])
     (outcome_of addition);
   (match batches served with
-  | `List [ `List [ _link ]; `List citations ] ->
+  | `List [ `List citations ] ->
       let words text =
         List.filter (( <> ) "") (Re.split (Re.Perl.compile_pat {|\s+|}) text)
       in
@@ -541,11 +517,10 @@ let by_its_own_text ?(meanwhile = fun _ _ -> ()) (w : W.t) =
                  && fst (rectangle_of (text_of (member "value" s))) = 1)
                (selectors citation)))
         citations
-  | other ->
-      failwith ("not a link and a batch of citations: " ^ Check.shown other));
+  | other -> failwith ("not one batch of citations: " ^ Check.shown other));
   expect_progress served job (reports job);
   Check.equal "its completion"
-    (generated job upload ~cited:4 ~dropped:1 ~truncated:false)
+    (generated job ~cited:4 ~dropped:1 ~truncated:false)
     completion
 
 (* A source the compiler refuses: a bracket that is never closed. *)
@@ -600,7 +575,7 @@ let repaired (w : W.t) =
       : Yojson.Safe.t list);
   expect_progress served job (reports job);
   Check.equal "its completion"
-    (generated job (upload_of w) ~cited:4 ~dropped:1 ~truncated:false)
+    (generated job ~cited:4 ~dropped:1 ~truncated:false)
     completion
 
 let given_up (w : W.t) =
@@ -635,8 +610,8 @@ let endless =
    Tea is hot."
 
 (* A source that runs past the time a compile has is refused in the stated
-   words, and not before that time; and while it runs the service answers
-   for its limits, which are no part of the job. *)
+   words, and not before that time; and while it runs the service answers for
+   its health, which is no part of the job. *)
 let runs_too_long (w : W.t) =
   let bound = Protocol.client_timing "pdfCompileTimeoutMs" / 1000 in
   let job = pdf_job w in
@@ -648,7 +623,7 @@ let runs_too_long (w : W.t) =
   Ollama.release w.ollama endless;
   (* Long enough for the answer to be read, and its compile begun. *)
   Run.sleep 2.0;
-  ignore (limits_asked w.own : Bus_stream.message);
+  ignore (health served.worker : Yojson.Safe.t);
   expect_generations_count w 1;
   Ollama.asked ~timeout:(float_of_int bound +. 15.0) w.ollama 2;
   let took = Run.steady () -. began in
@@ -663,9 +638,7 @@ let runs_too_long (w : W.t) =
   ignore
     (expect_logged served "pdf-repaired" [ [ ("attempt", "1") ] ]
       : Yojson.Safe.t list);
-  Check.equal "its completion"
-    (generated job (upload_of w) ~truncated:false)
-    completion
+  Check.equal "its completion" (generated job ~truncated:false) completion
 
 (* A source that reads a file outside its directory, and one that names a
    package to be fetched, each refused though the service's environment says
@@ -695,26 +668,23 @@ let reaches_nothing (w : W.t) =
     [ reads; fetches ];
   Check.equal "what was asked of the service's proxy" (`List [])
     (strs (Dynarray.to_list asked));
-  Check.equal "its completion"
-    (generated job (upload_of w) ~truncated:false)
-    completion
+  Check.equal "its completion" (generated job ~truncated:false) completion
 
-(* The cancellation arrives while the model has a source to repair: what it
+(* The stop is asked for while the model has a source to repair: what it
    answers is not compiled into anything uploaded. *)
-let cancelled_at_a_repair (w : W.t) =
+let asked_to_stop_at_a_repair (w : W.t) =
   let job = pdf_job w in
   Ollama.script w.ollama [ answer broken; Hold ];
   let served = W.start w in
   Ollama.asked w.ollama 2;
-  cancel_requested w.own job;
+  asked_to_stop served w.own job;
   Ollama.release w.ollama written;
-  Check.equal "its cancel" (cancel_of job)
-    (settled ~channel:"job:cancel" served job);
+  Check.equal "its last word" (released job)
+    (settled ~outcome:"released" served job);
   expect_generations_count w 2;
   Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
   expect_commits_count w 0;
-  expect_progress served job [ report job 5 (code "generating-resource") ];
-  said_nothing served [ "job:complete"; "job:fail" ]
+  expect_progress served job [ report job 5 (code "generating-resource") ]
 
 let cut_off_and_refused (w : W.t) =
   let job = pdf_job w in
@@ -734,7 +704,7 @@ let cut_off_and_whole (w : W.t) =
   let upload = upload_of w in
   expect_sequence served (asked ~cites:false upload []);
   expect_progress served job (reports ~truncated:true job);
-  Check.equal "its completion" (generated job upload ~truncated:true) completion
+  Check.equal "its completion" (generated job ~truncated:true) completion
 
 (* What the log says of a PDF whose text is not to be had. *)
 let drops_for served (job : W.job) (upload : Archivist_standin.upload) =
@@ -755,9 +725,9 @@ let drops_for served (job : W.job) (upload : Archivist_standin.upload) =
    and that its log says why; what it says is returned. *)
 let without_citations (w : W.t) served job completion =
   let upload = upload_of w in
-  expect_commits_count w 1;
+  expect_commits_count w 0;
   Check.equal "its completion"
-    (generated job upload ~dropped:5 ~truncated:false)
+    (generated job ~dropped:5 ~truncated:false)
     completion;
   drops_for served job upload
 
@@ -858,7 +828,7 @@ let elsewhere (w : W.t) =
        ])
     (`List (List.map (member "exactPreview") lines));
   Check.equal "its completion"
-    (generated job upload ~cited:2 ~dropped:3 ~truncated:false)
+    (generated job ~cited:2 ~dropped:3 ~truncated:false)
     completion
 
 (* Hold that a job whose citations were dropped before its upload completes
@@ -873,7 +843,7 @@ let placed_nothing (w : W.t) source =
     (String.starts_with ~prefix:"%PDF-" upload.file);
   expect_sequence served (asked ~cites:false upload []);
   Check.equal "its completion"
-    (generated job upload ~dropped:1 ~truncated:false)
+    (generated job ~dropped:1 ~truncated:false)
     completion;
   served
 
@@ -924,9 +894,9 @@ let tests implementations =
           names a package to be fetched"
          reaches_nothing;
        case
-         "stops a job that is cancelled while its model repairs a source, and \
+         "stops a job that is asked to while its model repairs a source, and \
           uploads nothing"
-         cancelled_at_a_repair;
+         asked_to_stop_at_a_repair;
        case
          "fails, with no class and no repair, a job whose model was cut off in \
           a source the compiler refuses"

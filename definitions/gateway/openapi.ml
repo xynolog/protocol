@@ -122,16 +122,15 @@ let v =
                          holder, a person or an agent: one whose token has \
                          never carried a name has none there. Capabilities \
                          ride a flat `roles` array: `xynolog-service` marks a \
-                         service's account, and `xynolog-worker` grants the \
-                         right to claim jobs. \
+                         service's account. \
                          definitions/tables/principals/roles.ml states the \
                          claims and the roles. A token whose claims do not \
                          make a `UserId` names no principal and is refused. \
                          Whatever route it reaches, the verified holder's DID \
-                         is what `POST /bus/emit` stamps as `_userId`, and the \
-                         token's `roles` what it stamps as `_roles`. How every \
-                         name here is formed — the encoding exactly, with \
-                         cases — is definitions/tables/principals/cases.ml.\n\n\
+                         is what `POST /bus/emit` stamps as `_userId`. How \
+                         every name here is formed — the encoding exactly, \
+                         with cases — is \
+                         definitions/tables/principals/cases.ml.\n\n\
                          **Refused requests.** A request whose credential is \
                          refused is counted against the holder its token \
                          names, read without verifying it: the claim the \
@@ -455,22 +454,14 @@ let v =
               ("GraphCiter", Author.ref Definitions_schemas.Graph_citer.v);
               ( "JobCancelRequest",
                 Author.ref Definitions_schemas.Job_cancel_request.v );
-              ( "JobCancelCommand",
-                Author.ref Definitions_schemas.Job_cancel_command.v );
               ( "JobClaimCommand",
                 Author.ref Definitions_schemas.Job_claim_command.v );
-              ( "JobCompleteCommand",
-                Author.ref Definitions_schemas.Job_complete_command.v );
               ( "JobCompletedPayload",
                 Author.ref Definitions_schemas.Job_completed_payload.v );
               ( "JobCreateCommand",
                 Author.ref Definitions_schemas.Job_create_command.v );
               ( "JobCreatedResult",
                 Author.ref Definitions_schemas.Job_created_result.v );
-              ( "JobCreatedResultResponse",
-                Author.ref Definitions_schemas.Job_created_result_response.v );
-              ( "JobFailCommand",
-                Author.ref Definitions_schemas.Job_fail_command.v );
               ( "JobCheckpointCommand",
                 Author.ref Definitions_schemas.Job_checkpoint_command.v );
               ("ResourceId", Author.ref Definitions_schemas.Resource_id.v);
@@ -511,28 +502,87 @@ let v =
                   Definitions_schemas.Job_progress_generating_resource.v );
               ( "JobProgressLoading",
                 Author.ref Definitions_schemas.Job_progress_loading.v );
-              ( "JobQueuedEvent",
-                Author.ref Definitions_schemas.Job_queued_event.v );
-              ("JobConclusion", Author.ref Definitions_schemas.Job_conclusion.v);
               ( "JobAnnouncement",
                 Author.ref Definitions_schemas.Job_announcement.v );
-              ( "CancelledJobConclusion",
-                Author.ref Definitions_schemas.Cancelled_job_conclusion.v );
-              ( "FailedJobConclusion",
-                Author.ref Definitions_schemas.Failed_job_conclusion.v );
               ("MarkJobDone", Author.ref Definitions_schemas.Mark_job_done.v);
               ( "JobReportProgressCommand",
                 Author.ref Definitions_schemas.Job_report_progress_command.v );
               ("JobResult", Author.ref Definitions_schemas.Job_result.v);
-              ( "JobStartCommand",
-                Author.ref Definitions_schemas.Job_start_command.v );
               ("JobAskCommand", Author.ref Definitions_schemas.Job_ask_command.v);
-              ( "JobAssignCommand",
-                Author.ref Definitions_schemas.Job_assign_command.v );
-              ( "JobStartedPayload",
-                Author.ref Definitions_schemas.Job_started_payload.v );
               ( "JobAssignedPayload",
                 Author.ref Definitions_schemas.Job_assigned_payload.v );
+              ("JobAttempt", Author.ref Definitions_schemas.Job_attempt.v);
+              ( "JobCancelAcceptedPayload",
+                Author.ref Definitions_schemas.Job_cancel_accepted_payload.v );
+              ( "JobReleasedPayload",
+                Author.ref Definitions_schemas.Job_released_payload.v );
+              ("JobMade", Author.ref Definitions_schemas.Job_made.v);
+              ( "CompletedJobSettleCommand",
+                Author.ref Definitions_schemas.Completed_job_settle_command.v );
+              ( "FailedJobSettleCommand",
+                Author.ref Definitions_schemas.Failed_job_settle_command.v );
+              ("JobClaimReply", Author.ref Definitions_schemas.Job_claim_reply.v);
+              ( "JobDescription",
+                Author.ref Definitions_schemas.Job_description.v );
+              ("JobError", Author.ref Definitions_schemas.Job_error.v);
+              ("JobHeld", Author.ref Definitions_schemas.Job_held.v);
+              ( "JobLastAttempt",
+                Author.ref Definitions_schemas.Job_last_attempt.v );
+              ( "JobRegisterWorkersCommand",
+                Author.ref Definitions_schemas.Job_register_workers_command.v );
+              ( "JobRegisterWorkersResult",
+                Author.ref Definitions_schemas.Job_register_workers_result.v );
+              ("JobReply", Author.ref Definitions_schemas.Job_reply.v);
+              ( "JobSettleCommand",
+                Author.ref Definitions_schemas.Job_settle_command.v );
+              ( "JobSettleResult",
+                Author.ref Definitions_schemas.Job_settle_result.v );
+              ( "JobStopRequested",
+                Author.ref Definitions_schemas.Job_stop_requested.v );
+              ( "JobTakeCommand",
+                Author.ref Definitions_schemas.Job_take_command.v );
+              ("JobTakeReply", Author.ref Definitions_schemas.Job_take_reply.v);
+              ("JobTakeResult", Author.ref Definitions_schemas.Job_take_result.v);
+              ("JobWorker", Author.ref Definitions_schemas.Job_worker.v);
+              ("JobWorkerId", Author.ref Definitions_schemas.Job_worker_id.v);
+              ( "JobWorkersOfAccount",
+                Author.ref Definitions_schemas.Job_workers_of_account.v );
+              ( "JobWorkersRecord",
+                Author.ref Definitions_schemas.Job_workers_record.v );
+              ( "JobWorkersRequest",
+                Author.ref Definitions_schemas.Job_workers_request.v );
+              ( "JobWorkersResult",
+                Author.ref Definitions_schemas.Job_workers_result.v );
+              ( "MarkJobDescription",
+                Author.ref Definitions_schemas.Mark_job_description.v );
+              ( "ReleasedJobSettleCommand",
+                Author.ref Definitions_schemas.Released_job_settle_command.v );
+              ( "YieldJobDescription",
+                Author.ref Definitions_schemas.Yield_job_description.v );
+              ( "AnnotationsMade",
+                Author.ref Definitions_schemas.Annotations_made.v );
+              ("ResourceMade", Author.ref Definitions_schemas.Resource_made.v);
+              ( "AnchoredTextMade",
+                Author.ref Definitions_schemas.Anchored_text_made.v );
+              ( "JobAppendCommand",
+                Author.ref Definitions_schemas.Job_append_command.v );
+              ( "JobAppendEvent",
+                Author.ref Definitions_schemas.Job_append_event.v );
+              ( "AssignedJobAppend",
+                Author.ref Definitions_schemas.Assigned_job_append.v );
+              ( "CancelAcceptedJobAppend",
+                Author.ref Definitions_schemas.Cancel_accepted_job_append.v );
+              ( "ReleasedJobAppend",
+                Author.ref Definitions_schemas.Released_job_append.v );
+              ( "CompletedJobAppend",
+                Author.ref Definitions_schemas.Completed_job_append.v );
+              ( "FailedJobAppend",
+                Author.ref Definitions_schemas.Failed_job_append.v );
+              ( "CancelledJobAppend",
+                Author.ref Definitions_schemas.Cancelled_job_append.v );
+              ("JobAppendOk", Author.ref Definitions_schemas.Job_append_ok.v);
+              ( "JobAppendOkResponse",
+                Author.ref Definitions_schemas.Job_append_ok_response.v );
               ( "PrincipalProfileCommand",
                 Author.ref Definitions_schemas.Principal_profile_command.v );
               ( "PrincipalProfiledPayload",
@@ -737,8 +787,6 @@ let v =
                 Author.ref Definitions_schemas.Tagging_job_params.v );
               ( "GenerationJobRequest",
                 Author.ref Definitions_schemas.Generation_job_request.v );
-              ( "MarkJobCreateCommand",
-                Author.ref Definitions_schemas.Mark_job_create_command.v );
               ("Yielded", Author.ref Definitions_schemas.Yielded.v);
               ( "DerivedTextMediaType",
                 Author.ref Definitions_schemas.Derived_text_media_type.v );
@@ -750,19 +798,9 @@ let v =
                 Author.ref Definitions_schemas.Yield_job_request.v );
               ( "AnchoredTextJobDone",
                 Author.ref Definitions_schemas.Anchored_text_job_done.v );
-              ( "YieldJobCreateCommand",
-                Author.ref Definitions_schemas.Yield_job_create_command.v );
-              ( "MarkJobQueuedEvent",
-                Author.ref Definitions_schemas.Mark_job_queued_event.v );
-              ( "YieldJobQueuedEvent",
-                Author.ref Definitions_schemas.Yield_job_queued_event.v );
               ("MarkJobResult", Author.ref Definitions_schemas.Mark_job_result.v);
               ( "YieldJobResult",
                 Author.ref Definitions_schemas.Yield_job_result.v );
-              ( "MarkJobCompleteCommand",
-                Author.ref Definitions_schemas.Mark_job_complete_command.v );
-              ( "YieldJobCompleteCommand",
-                Author.ref Definitions_schemas.Yield_job_complete_command.v );
               ("JobFilter", Author.ref Definitions_schemas.Job_filter.v);
               ("MarkJobFilter", Author.ref Definitions_schemas.Mark_job_filter.v);
               ( "YieldJobFilter",
@@ -770,8 +808,6 @@ let v =
               ("JobPending", Author.ref Definitions_schemas.Job_pending.v);
               ( "JobStoredProgress",
                 Author.ref Definitions_schemas.Job_stored_progress.v );
-              ( "JobStoredResult",
-                Author.ref Definitions_schemas.Job_stored_result.v );
               ("JobRunning", Author.ref Definitions_schemas.Job_running.v);
               ("JobComplete", Author.ref Definitions_schemas.Job_complete.v);
               ("JobFailed", Author.ref Definitions_schemas.Job_failed.v);
@@ -810,8 +846,6 @@ let v =
                 Author.ref Definitions_schemas.Gather_resource_failed.v );
               ( "BrowseDirectoryFailed",
                 Author.ref Definitions_schemas.Browse_directory_failed.v );
-              ( "MarkDelegateTimeoutEvent",
-                Author.ref Definitions_schemas.Mark_delegate_timeout_event.v );
               ( "ResourceErrorEvent",
                 Author.ref Definitions_schemas.Resource_error_event.v );
               ( "JobCancelResult",

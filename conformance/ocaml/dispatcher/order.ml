@@ -1,6 +1,7 @@
-(* In what order pending jobs are handed out (JOBS.md § In what order): what
-   people asked for as they asked for it, then what a rule asked for, the
-   newest first; and a text that another job waits for in that job's place. *)
+(* In what order pending jobs are handed out (JOBS.md § In what order): what was
+   asked of the claiming account by name, what people asked for as they asked for
+   it, then what a rule asked for, the newest first; and a text that another job
+   waits for in that job's place. *)
 
 open Xynolog_conformance
 open Support
@@ -17,7 +18,7 @@ let asked_by c =
 
 let handed_out_as what worker expected =
   Check.equal what (units expected)
-    (units (List.map (fun _ -> D.id_of (next worker)) expected))
+    (units (List.map (fun _ -> (next worker).id) expected))
 
 (* Two jobs of a rule's, and two that people asked for after them, in the order
    they are to be handed out. *)
@@ -44,10 +45,8 @@ let keeps_its_place w =
   let first = asked_by c in
   let second = asked_by c in
   let held = next worker in
-  Check.equal "the first job" (str first) (str (D.id_of held));
-  D.fail worker (D.ref_of held) "it broke";
-  ignore
-    (D.until_status c first "the job to be put back" "pending" : Yojson.Safe.t);
+  Check.equal "the first job" (str first) (str held.id);
+  ignore (D.fail held "it broke" : Yojson.Safe.t);
   handed_out_as "the jobs, as they are handed out" worker [ first; second ]
 
 (* Its turn is the asker's, and it is still the owner's. *)
@@ -68,10 +67,10 @@ let in_the_place_of_who_waits w =
   let theirs who =
     [ (who, str owner.did); ("rule", str (Rule_jobs.name ())) ]
   in
-  Check.matching "the assignment of the text's job" (theirs "requester")
-    (D.assigned w older).payload;
+  let text = D.status_of owner older in
+  last_event w text "job:assigned" (theirs "requester");
   Check.matching "the text's job" (theirs "userId")
-    (Check.at (D.status_of owner older) [ "metadata" ])
+    (Check.at text [ "metadata" ])
 
 let once_nobody_waits w =
   let asker = D.person w "asker" in
@@ -79,10 +78,26 @@ let once_nobody_waits w =
   let older = asked_by_a_rule w ~resource_id in
   let newer = asked_by_a_rule w in
   let waits = mark ~resource_id asker [ motivation "highlighting" ] in
-  Check.that "the cancellation is answered true"
-    (D.cancelled (D.cancel_request asker (named waits)));
+  ignore (D.stopped asker waits : Yojson.Safe.t);
   handed_out_as "the jobs, as they are handed out" (D.worker w "reader")
     [ newer; older ]
+
+(* What is asked of somebody by name is theirs before anything else, and no
+   other claim is given it. *)
+let by_name_first w =
+  let asker = D.person w "asker" in
+  let named = D.worker w "named" and other = D.worker w "other" in
+  let asked ?asked_of () =
+    D.created ?asked_of ~resource_id:(D.resource_id ()) asker "yield"
+      (D.text_of_a_pdf ())
+  in
+  let anybodys = asked () in
+  let first = asked ~asked_of:named.did () in
+  let second = asked ~asked_of:named.did () in
+  let later = asked () in
+  handed_out_as "the jobs, as another is given them" other [ anybodys ];
+  handed_out_as "the jobs, as they are given them" named
+    [ first; second; later ]
 
 let tests implementations =
   with_dispatcher implementations "the order of a claim"
@@ -91,8 +106,12 @@ let tests implementations =
         "hands out what people asked for first, as they asked for it, and then \
          what a rule asked for, the newest first"
         people_first;
+      case
+        "hands out what was asked of the claiming account by name before that, \
+         as it was asked for"
+        by_name_first;
       case "hands them out in the same order after a restart" after_a_restart;
-      case "gives a job that was put back its old place" keeps_its_place;
+      case "gives a job that is tried again its old place" keeps_its_place;
       case
         "hands out a text that somebody's job waits for where that job stands, \
          and still for whom it was asked"

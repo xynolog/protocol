@@ -70,18 +70,6 @@ let v =
                     };
                   Inline
                     {
-                      name = "Xynolog-Roles";
-                      in_ = Header;
-                      required = false;
-                      description =
-                        Some
-                          "That caller's roles, comma-separated; absent when \
-                           it has none. A worker's `xynolog-worker` is what \
-                           obliges an anchored text of its own to cite a job.";
-                      schema = Author.schema ~type_:[ String ] ();
-                    };
-                  Inline
-                    {
                       name = "Idempotency-Key";
                       in_ = Header;
                       required = true;
@@ -130,15 +118,11 @@ let v =
                      is not supported; `storageUri` names no place a file may \
                      be added at; or an anchored text does not unpack, names a \
                      `storageUri`, is for a display whose text is not derived, \
-                     or was read from bytes the display never had. The message \
+                     was read from bytes the display never had, names one of \
+                     `jobId` and `attempt` without the other, or names a job \
+                     that is not for the text of this resource. The message \
                      names what is wrong." );
                 ("401", Ref (Author.file_ref Archivist_unauthorized.v));
-                ( "403",
-                  refuses
-                    "An anchored text of a worker's that cites no job, or one \
-                     that cites a job that is not the caller's or does not \
-                     give this resource its text. Nothing is stored or \
-                     recorded." );
                 ( "404",
                   refuses
                     "The record holds no such resource, or the path's `{id}` \
@@ -151,6 +135,11 @@ let v =
                      gone. Or the bytes an anchored text was read from have \
                      another than the one it `replaces`. Nothing is stored or \
                      recorded." );
+                ( "412",
+                  refuses
+                    "The anchored text is for a job in an attempt that the \
+                     caller does not hold, or that is over. Nothing is stored \
+                     or recorded." );
                 ( "500",
                   refuses
                     "The bytes could not be stored, or the representation \

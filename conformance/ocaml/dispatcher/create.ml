@@ -14,7 +14,7 @@ let records_requester w =
   let creator = D.person w "creator" in
   let worker = D.worker w "creation" in
   let mark_id = mark creator [ motivation "commenting" ] in
-  let marked = D.claimed worker [ D.marks "commenting" ] in
+  let marked = (D.claimed worker [ D.marks "commenting" ]).job in
   Check.matching "the mark job's metadata"
     [
       ("id", str mark_id);
@@ -26,7 +26,7 @@ let records_requester w =
     (Check.at marked [ "metadata" ]);
   is_time "the mark job's creation" marked [ "metadata"; "created" ];
   let yield_id = D.created creator "yield" (D.generation (D.resource_id ())) in
-  let yielded = D.claimed worker [ D.yields ] in
+  let yielded = (D.claimed worker [ D.yields ]).job in
   Check.matching "the yield job's metadata"
     [
       ("id", str yield_id);
@@ -39,8 +39,48 @@ let records_requester w =
   Check.that "the two jobs' ids differ" (yield_id <> mark_id);
   Check.equal "the mark job's status's requester" (str creator.did)
     (Check.at (D.status_of creator mark_id) [ "metadata"; "userId" ]);
-  Check.equal "the yield job's assignment's requester" (str creator.did)
-    (Check.at (D.assigned w yield_id).payload [ "requester" ])
+  last_event w yielded "job:assigned" [ ("requester", str creator.did) ]
+
+(* The id is the ask's, and not the queue's to choose: whoever asks can work it
+   out, and nobody else's ask has it. *)
+let id_of_the_ask w =
+  let key = Fresh.uuid () and resource_id = D.resource_id () in
+  let asked (c : D.client) =
+    let id =
+      D.created ~key ~resource_id c "mark" (`Assoc [ motivation "commenting" ])
+    in
+    Check.equal "the job's id"
+      (str (Asked_jobs.id ~requester:c.did ~resource_id ~key))
+      (str id);
+    id
+  in
+  Check.that "two who ask under one key have a job each"
+    (asked (D.person w "one") <> asked (D.person w "another"))
+
+let asked_of_somebody w =
+  let creator = D.person w "creator" and named = D.person w "named" in
+  let job =
+    D.asked_for ~asked_of:named.did ~resource_id:(D.resource_id ()) creator
+      "mark"
+      (`Assoc [ motivation "commenting" ])
+  in
+  is_job "the job asked for" "pending" job;
+  Check.matching "its metadata"
+    [ ("userId", str creator.did); ("askedOf", str named.did) ]
+    (Check.at job [ "metadata" ])
+
+(* It could be told of as it is asked for, and not once it had ended. *)
+let too_large w =
+  let creator = D.person w "creator" in
+  let most = Protocol.limit Gateway "POST" "/bus/emit" "maxBodyBytes" in
+  refused "job:create" "job-too-large"
+    (D.create ~resource_id:(D.resource_id ()) creator "mark"
+       (`Assoc
+          [
+            motivation "commenting";
+            ("instructions", str (String.make (most - 2_000) 'i'));
+          ]));
+  nothing_queued w
 
 (* A mark job, and a parameter beside its own that it does not take. *)
 let not_taken =
@@ -74,18 +114,14 @@ let refuses_not_taken (params, extra) w =
   let worker = D.worker w "taker" in
   let resource_id = D.resource_id () in
   refused_at_door creator "job:create"
-    (`Assoc
-       [
-         ("jobType", str "mark");
-         ("resourceId", str resource_id);
-         ("params", `Assoc (params @ [ extra ]));
-       ]);
+    (asking_for
+       (D.description ~resource_id "mark" (`Assoc (params @ [ extra ]))));
   nothing_queued w;
   (* The same job without it is one. *)
   let job_id = mark ~resource_id creator params in
   let m = D.text (`Assoc params) [ "motivation" ] in
   Check.equal "the job claimed" (str job_id)
-    (str (D.id_of (D.claimed worker [ D.marks m ])))
+    (str (D.claimed worker [ D.marks m ]).id)
 
 let not_stated =
   [
@@ -112,39 +148,47 @@ let refuses_not_stated params w =
   let creator = D.person w "creator" in
   let before = both_reads w in
   refused_at_door creator "job:create"
-    (`Assoc
-       [
-         ("jobType", str "mark");
-         ("resourceId", str (D.resource_id ()));
-         ("params", `Assoc params);
-       ]);
+    (asking_for
+       (D.description ~resource_id:(D.resource_id ()) "mark" (`Assoc params)));
   Check.equal "the vocabulary reads" (`Int before) (`Int (both_reads w));
   nothing_queued w
 
 let refuses_no_resource w =
   let creator = D.person w "creator" in
   refused_at_door creator "job:create"
-    (`Assoc
-       [
-         ("jobType", str "mark");
-         ("params", `Assoc [ motivation "highlighting" ]);
-       ]);
+    (asking_for (D.description "mark" (`Assoc [ motivation "highlighting" ])));
+  nothing_queued w
+
+(* An ask whose key is left out, or is none. *)
+let refuses_no_key w =
+  let creator = D.person w "creator" in
+  let job =
+    D.description ~resource_id:(D.resource_id ()) "mark"
+      (`Assoc [ motivation "highlighting" ])
+  in
+  List.iter
+    (fun key ->
+      refused_at_door creator "job:create" (`Assoc (key @ [ ("job", job) ])))
+    [
+      [];
+      [ ("key", str "") ];
+      [ ("key", str "two words") ];
+      [ ("key", str (String.make 65 'k')) ];
+    ];
   nothing_queued w
 
 let yield_under_focus w =
   let creator = D.person w "creator" in
   let worker = D.worker w "generator" in
   let resource_id = D.resource_id () in
-  let job_id = D.created creator "yield" (D.generation resource_id) in
-  Check.equal "the wake-up's resource" (str resource_id)
-    (Check.at (D.woken w job_id).payload [ "resourceId" ]);
-  let job = D.claimed worker [ D.yields ] in
+  let asked = D.asked_for creator "yield" (D.generation resource_id) in
+  Check.equal "the resource of the job asked for" (str resource_id)
+    (Check.at asked [ "params"; "resourceId" ]);
+  let job = (D.claimed worker [ D.yields ]).job in
   Check.equal "the job's resource" (str resource_id)
     (Check.at job [ "params"; "resourceId" ]);
   lacks "the job" job [ "params"; "annotationId" ];
-  Check.matching "the assignment"
-    [ ("resourceId", str resource_id); ("yields", str "resource") ]
-    (D.assigned w job_id).payload
+  last_event w job "job:assigned" [ ("yields", str "resource") ]
 
 (* A job that yields a text is about the resource it names, and is given
    nothing by the dispatcher but that. *)
@@ -155,7 +199,7 @@ let text_of_its_resource w =
   let before = both_reads w in
   let params = D.text_of_a_pdf () in
   let job_id = D.created ~resource_id creator "yield" params in
-  let job = D.claimed worker [ D.texts "application/pdf" ] in
+  let job = (D.claimed worker [ D.texts "application/pdf" ]).job in
   Check.matching "the job's metadata"
     [
       ("id", str job_id);
@@ -167,13 +211,8 @@ let text_of_its_resource w =
   Check.equal "the job's params"
     (`Assoc (("resourceId", str resource_id) :: Yojson.Safe.Util.to_assoc params))
     (Check.at job [ "params" ]);
-  Check.matching "the assignment"
-    [
-      ("jobType", str "yield");
-      ("yields", str "anchored-text");
-      ("resourceId", str resource_id);
-    ]
-    (D.assigned w job_id).payload;
+  last_event w job "job:assigned"
+    [ ("jobType", str "yield"); ("yields", str "anchored-text") ];
   Check.equal "the vocabulary reads" (`Int before) (`Int (both_reads w))
 
 (* A job for a text broken as a case means it: whether it names its resource,
@@ -201,10 +240,10 @@ let text_broken =
 
 let refuses_text (names, change) w =
   let creator = D.person w "creator" in
+  let resource_id = if names then Some (D.resource_id ()) else None in
   refused_at_door creator "job:create"
-    (`Assoc
-       ([ ("jobType", str "yield"); ("params", change (D.text_of_a_pdf ())) ]
-       @ if names then [ ("resourceId", str (D.resource_id ())) ] else []));
+    (asking_for
+       (D.description ?resource_id "yield" (change (D.text_of_a_pdf ()))));
   nothing_queued w
 
 let yield_under_annotation w =
@@ -218,32 +257,30 @@ let yield_under_annotation w =
   ignore (D.created creator "yield" params : string);
   Check.matching "the job's params"
     [ ("resourceId", str source_resource); ("annotationId", str annotation_id) ]
-    (Check.at (D.claimed worker [ D.yields ]) [ "params" ])
+    (Check.at (D.claimed worker [ D.yields ]).job [ "params" ])
 
-(* A yield job broken as a case means it: a member beside its params, and
-   a change to its params. *)
+(* A yield job broken as a case means it: the resource it names beside its
+   params, and a change to its params. *)
 let yield_broken =
   [
-    ( "a resourceId beside the context",
-      [ ("resourceId", str "res-caller") ],
-      Fun.id );
-    ("no word of what it yields", [], Edit.remove_at [ "yields" ]);
-    ("what no job yields", [], Edit.set_at [ "yields" ] (str "thumbnail"));
-    ("an empty storageUri", [], Edit.set_at [ "storageUri" ] (str ""));
-    ("an empty title", [], Edit.set_at [ "title" ] (str ""));
-    ("no title", [], Edit.remove_at [ "title" ]);
-    ("no context", [], Edit.remove_at [ "context" ]);
+    ("a resourceId beside the context", Some "res-caller", Fun.id);
+    ("no word of what it yields", None, Edit.remove_at [ "yields" ]);
+    ("what no job yields", None, Edit.set_at [ "yields" ] (str "thumbnail"));
+    ("an empty storageUri", None, Edit.set_at [ "storageUri" ] (str ""));
+    ("an empty title", None, Edit.set_at [ "title" ] (str ""));
+    ("no title", None, Edit.remove_at [ "title" ]);
+    ("no context", None, Edit.remove_at [ "context" ]);
     ( "a context with no usable focus",
-      [],
+      None,
       Edit.set_at [ "context" ]
         (D.context_of (`Assoc [ ("kind", str "nothing") ])) );
   ]
 
-let refuses_yield (envelope, change) w =
+let refuses_yield (resource_id, change) w =
   let creator = D.person w "creator" in
   let params = change (D.generation (D.resource_id ())) in
   refused_at_door creator "job:create"
-    (`Assoc ([ ("jobType", str "yield"); ("params", params) ] @ envelope));
+    (asking_for (D.description ?resource_id "yield" params));
   nothing_queued w
 
 let yield_extras =
@@ -256,17 +293,9 @@ let yield_extras =
 
 let refuses_yield_parameter extra w =
   let creator = D.person w "creator" in
-  let answer =
-    D.create creator "yield" (D.generation (D.resource_id ()) ~extra)
-  in
-  Check.equal "the reply's channel" (str "job:create-failed")
-    (str answer.channel);
-  member_is "the reply's message"
-    (Some
-       (str
-          (D.refusal_text "yield-parameter"
-             ~fill:[ ("params", String.concat ", " (List.map fst extra)) ])))
-    (D.message_of answer);
+  refused "job:create" "yield-parameter"
+    ~fill:[ ("params", String.concat ", " (List.map fst extra)) ]
+    (D.create creator "yield" (D.generation (D.resource_id ()) ~extra));
   nothing_queued w
 
 let admits_registered w =
@@ -297,26 +326,17 @@ let refuses_unregistered w =
            ("entityTypes", strings [ "Person"; "Unicorn"; "Dragon" ]);
          ])
   in
-  Check.equal "the linking job's reply" (str "job:create-failed")
-    (str linking.channel);
-  member_is "the linking job's message"
-    (Some
-       (str
-          (D.refusal_text "entity-type-not-registered"
-             ~fill:[ ("types", "Unicorn, Dragon") ])))
-    (D.message_of linking);
-  lacks "the linking job's refusal" linking.payload [ "code" ];
+  refused "job:create" "entity-type-not-registered"
+    ~fill:[ ("types", "Unicorn, Dragon") ]
+    linking;
   let yielded =
     D.create creator "yield"
       (D.generation (D.resource_id ())
          ~extra:[ ("entityTypes", strings [ "UnknownThing" ]) ])
   in
-  member_is "the yield job's message"
-    (Some
-       (str
-          (D.refusal_text "entity-type-not-registered"
-             ~fill:[ ("types", "UnknownThing") ])))
-    (D.message_of yielded);
+  refused "job:create" "entity-type-not-registered"
+    ~fill:[ ("types", "UnknownThing") ]
+    yielded;
   nothing_queued w
 
 let reads_none_unnamed w =
@@ -344,7 +364,7 @@ let resolves_schema w =
     ]
   in
   ignore (mark ~resource_id creator params : string);
-  let job = D.claimed worker [ D.marks "tagging" ] in
+  let job = (D.claimed worker [ D.marks "tagging" ]).job in
   Check.equal "the job's params"
     (`Assoc
        ((("resourceId", str resource_id) :: params)
@@ -363,19 +383,13 @@ let refuses_unregistered_schema w =
            ("categories", strings [ "Issue" ]);
          ])
   in
-  Check.equal "the reply's channel" (str "job:create-failed")
-    (str unknown.channel);
-  member_is "the reply's message"
-    (Some
-       (str
-          (D.refusal_text "tag-schema-not-registered"
-             ~fill:[ ("schemaId", "nope") ])))
-    (D.message_of unknown);
+  refused "job:create" "tag-schema-not-registered"
+    ~fill:[ ("schemaId", "nope") ]
+    unknown;
   Check.equal "the tag-schema reads"
     (`Int (before + 1))
     (`Int (D.reads w D.tag_schemas_read));
-  declined "the code of a claim for tagging jobs"
-    (D.claim (D.worker w "idle") [ D.marks "tagging" ])
+  declined (D.claim (D.worker w "idle") [ D.marks "tagging" ])
 
 let holds_as_given w =
   let creator = D.person w "creator" in
@@ -393,7 +407,7 @@ let holds_as_given w =
   ignore (mark ~resource_id creator params : string);
   Check.equal "the job's params"
     (`Assoc (("resourceId", str resource_id) :: params))
-    (Check.at (D.claimed worker [ D.marks "assessing" ]) [ "params" ]);
+    (Check.at (D.claimed worker [ D.marks "assessing" ]).job [ "params" ]);
   Check.equal "the tag-schema reads" (`Int before)
     (`Int (D.reads w D.tag_schemas_read))
 
@@ -439,9 +453,19 @@ let tests implementations =
   with_dispatcher implementations "job:create"
     ([
        case
-         "records the requester, a fresh id, no retries yet and a budget by \
-          type"
+         "records the requester, an id for each ask, no retries yet and a \
+          budget by type"
          records_requester;
+       case
+         "gives a job the id that comes from who asks, its resource and the \
+          key of the ask"
+         id_of_the_ask;
+       case "records whom a job is asked of by name" asked_of_somebody;
+       case
+         "refuses a job too large to be told of with all it can gain by its \
+          end, and queues nothing"
+         too_large;
+       case "refuses at the door an ask without a key" refuses_no_key;
      ]
     @ List.map
         (fun (what, params, extra) ->
@@ -487,12 +511,12 @@ let tests implementations =
             (refuses_text (names, change)))
         text_broken
     @ List.map
-        (fun (what, envelope, change) ->
+        (fun (what, resource_id, change) ->
           case
             (Printf.sprintf
                "refuses at the door a yield job with %s, and queues nothing"
                what)
-            (refuses_yield (envelope, change)))
+            (refuses_yield (resource_id, change)))
         yield_broken
     @ List.map
         (fun (what, extra) ->

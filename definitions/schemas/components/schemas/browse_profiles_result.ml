@@ -4,8 +4,8 @@ let v =
   Author.component "BrowseProfilesResult"
     (Author.schema
        ~description:
-         "The profiles of the principals asked after: each that has one, keyed \
-          by DID. A DID with no profile is absent, and is named by no one."
+         "The principals asked after, or everybody, each with the name the \
+          knowledge base knows them by. One it knows no name of is absent."
        ~type_:[ Object ]
        ~properties:
          [
@@ -14,10 +14,12 @@ let v =
                ~properties:
                  [
                    ( "profiles",
-                     Author.schema ~description:"Each profile, keyed by DID."
-                       ~type_:[ Object ]
-                       ~additional_properties:
-                         (Author.schema ~ref_:(Author.ref Profile.v) ())
+                     Author.schema
+                       ~description:
+                         "Each a person or a program, in the order of their \
+                          DIDs' bytes."
+                       ~type_:[ Array ]
+                       ~items:(Author.schema ~ref_:(Author.ref Agent.v) ())
                        () );
                  ]
                ~required:[ "profiles" ]

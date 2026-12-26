@@ -4,11 +4,9 @@ let v =
   Author.component "JobProgressCompleteGenerated"
     (Author.schema
        ~description:
-         "Generation's terminal success. Deliberately generic — the client \
-          already holds the title it typed, and the outcome (name + resource \
-          link) travels on job:complete, not on progress. `truncated` \
-          qualifies the completion: the same bit `YieldJobDone.truncated` \
-          carries, so the two surfaces cannot drift."
+         "That a generation is written. Which resource it is, the job says \
+          once it is complete. `truncated` is the same bit \
+          `YieldJobDone.truncated` carries."
        ~type_:[ Object ]
        ~properties:
          [

@@ -4,24 +4,21 @@ let v =
   Author.component "JobCancelledPayload"
     (Author.schema
        ~description:
-         "Payload for the job:cancelled domain event: the dispatcher's \
-          `job:conclude` of a cancellation, recorded in the job's resource's \
-          stream."
+         "Payload for job:cancelled: the job stopped, because somebody asked. \
+          Its holder let go of it after that, or nobody held it and it ended \
+          at once, without `attempt` and `holder`."
        ~type_:[ Object ]
        ~properties:
-         [
-           ("jobId", Author.schema ~ref_:(Author.ref Job_id.v) ());
-           ("jobType", Author.schema ~ref_:(Author.ref Job_type.v) ());
-           ( "requester",
-             Author.schema ~ref_:(Author.ref User_id.v)
-               ~description:Job_rule.requester () );
-           Job_rule.beside_requester;
-           ( "cancelledBy",
-             Author.schema ~ref_:(Author.ref User_id.v)
-               ~description:
-                 "The DID of the principal who asked for the cancellation. \
-                  Absent when the `job:conclude` names nobody."
-               () );
-         ]
-       ~required:[ "jobId"; "jobType"; "requester" ]
-       ())
+         (Job_assigned_payload.of_the_job
+         @ [
+             Job_attempt.member "The attempt that is over, if one was open.";
+             Job_assigned_payload.holder "The DID of whoever let go of the job.";
+           ]
+         @ Job_assigned_payload.for_whom
+         @ [
+             Job_assigned_payload.asked_of;
+             Job_assigned_payload.cancel_requested_by;
+             Job_made.on_event;
+           ])
+       ~required:[ "jobId"; "jobType"; "requester"; "cancelRequestedBy" ]
+       ~one_of:Yielded.of_a_yield_job ())

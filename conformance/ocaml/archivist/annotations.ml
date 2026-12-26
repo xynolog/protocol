@@ -186,6 +186,30 @@ let unheld_target (w : A.t) =
     (refusal_body ~channel "resource-not-found" [])
     answer.payload
 
+(* An annotation is in the log of the resource it targets, whichever command
+   brings it. *)
+let targets_its_own_resource w =
+  let grace = A.person w "grace" in
+  let id = resource w "Named" and source = resource w "Targeted" in
+  List.iter
+    (fun (channel, payload) ->
+      Check.equal channel
+        (str
+           (refusal ~channel "annotation-elsewhere"
+              [ ("source", source); ("resourceId", id) ]))
+        (str (A.refused grace channel payload)))
+    [
+      ("mark:commit", commit id [ whole id "quick"; whole source "fox" ]);
+      ( "mark:create-request",
+        `Assoc
+          [ ("resourceId", str id); ("request", highlight source "fox" 16) ] );
+    ];
+  List.iter
+    (fun id ->
+      Check.equal ("the events of " ^ id) (strs [ "yield:created" ])
+        (types_of (A.stored w (Resource id))))
+    [ id; source ]
+
 let read_back w =
   let id = resource w "Read back" in
   let grace = A.person w "grace" in
@@ -436,6 +460,65 @@ let tagging value =
       ("purpose", str "tagging");
     ]
 
+(* A resource nobody recorded has no log, and none is begun for it by a command
+   that would record something of it. *)
+let unheld_commands (w : A.t) =
+  let grace = A.person w "grace" in
+  let on_annotation members id =
+    `Assoc
+      ([ ("resourceId", str id); ("annotationId", str (Fresh.hex 16)) ]
+      @ members)
+  in
+  let commands =
+    [
+      ("mark:commit", fun id -> commit id [ whole id "fox" ]);
+      ("mark:delete", on_annotation []);
+      ("mark:archive", on);
+      ("mark:unarchive", on);
+      ( "mark:update-entity-types",
+        fun id ->
+          `Assoc
+            [
+              ("resourceId", str id);
+              ("currentEntityTypes", `List []);
+              ("updatedEntityTypes", strs (entity_types 1));
+            ] );
+      ( "bind:update-body",
+        on_annotation
+          [ ("operations", `List [ op "add" [ ("item", tagging "Fox") ] ]) ] );
+    ]
+  in
+  let tried = "mark:create-request" :: List.map fst commands in
+  Check.equal "the commands that record something of a resource they name"
+    (strs
+       (sorted
+          (List.filter (( <> ) "job:append")
+             (List.concat_map
+                (fun (r : M.refusals_item) ->
+                  if r.name = "resource-not-found" then
+                    List.filter
+                      (fun operation ->
+                        not
+                          (String.starts_with ~prefix:"browse:" operation
+                          || operation = "yield:create"))
+                      r.operations
+                  else [])
+                (messages ()).refusals))))
+    (strs (sorted tried));
+  List.iter
+    (fun id ->
+      List.iter
+        (fun (channel, payload) ->
+          let answer = A.request grace channel (payload id) in
+          Check.that (channel ^ " is refused") (not answer.ok);
+          Check.equal channel
+            (refusal_body ~channel "resource-not-found" [])
+            answer.payload)
+        commands;
+      Check.that (id ^ " has no log")
+        (not (List.mem id (A.recorded_resources w))))
+    unused_ids
+
 let body_changed w =
   let id = resource w "Bound" in
   let target = resource w "Linked to" in
@@ -645,6 +728,12 @@ let tests implementations =
         by_media_type;
       case "is refused on a resource the knowledge base does not hold"
         unheld_target;
+      case
+        "is recorded, changed and removed on no resource the knowledge base \
+         does not hold, as nothing else is that names one"
+        unheld_commands;
+      case "is recorded on the resource it targets, and by no other's name"
+        targets_its_own_resource;
       case
         "reads back alone, with its resource, and among its resource's \
          annotations"

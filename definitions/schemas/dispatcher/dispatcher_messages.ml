@@ -27,14 +27,17 @@ let v =
                           Author.schema ~description:"The situation's name."
                             ~type_:[ String ] ~min_length:1
                             ~pattern:"^[a-z][a-z-]*[a-z]$" () );
-                        ( "operation",
+                        ( "operations",
                           Author.schema
                             ~description:
-                              "The operation it refuses: a request of \
+                              "The operations it refuses: requests of \
                                definitions/tables/bus/registry.ml's operations \
                                that the dispatcher answers."
-                            ~type_:[ String ] ~pattern:"^job:[a-z][a-z-]*[a-z]$"
-                            () );
+                            ~type_:[ Array ]
+                            ~items:
+                              (Author.schema ~type_:[ String ]
+                                 ~pattern:"^job:[a-z][a-z-]*[a-z]$" ())
+                            ~min_items:1 ~unique_items:true () );
                         ( "code",
                           Author.schema
                             ~ref_:
@@ -54,14 +57,14 @@ let v =
                                and nothing else in it varies."
                             ~type_:[ String ] ~min_length:1 () );
                       ]
-                    ~required:[ "name"; "operation"; "situation"; "message" ]
+                    ~required:[ "name"; "operations"; "situation"; "message" ]
                     ~additional_properties:(Boolean_schema false) ())
                ~min_items:1 () );
            ( "errors",
              Author.schema
                ~description:
-                 "Each error the dispatcher writes into a job on its own, as a \
-                  `job:fail` would."
+                 "Each error the dispatcher ends a job with in words of its \
+                  own."
                ~type_:[ Array ]
                ~items:
                  (Author.schema ~type_:[ Object ]

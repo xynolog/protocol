@@ -25,10 +25,9 @@ let as_it_says w =
     ]
     (Check.at job [ "metadata" ]);
   is_time "its creation" job [ "metadata"; "created" ];
-  Check.matching "the wake-up"
-    [ ("resourceId", str resource_id); ("userId", str owner.did) ]
-    (D.woken w id).payload;
-  let held = D.claimed (D.worker w "reader") [ texts ] in
+  Check.equal "the job, as it is announced" job
+    (D.announced w id "as it was asked for" (revision_is 1));
+  let held = (D.claimed (D.worker w "reader") [ texts ]).job in
   Check.matching "the job, as it is handed out"
     [
       ("id", str id);
@@ -45,41 +44,32 @@ let as_it_says w =
          ("resourceId", str resource_id);
        ])
     (Check.at held [ "params" ]);
-  Check.matching "the assignment"
+  last_event w held "job:assigned"
     [
       ("requester", str owner.did);
       ("rule", str (Rule_jobs.name ()));
       ("yields", str "anchored-text");
     ]
-    (D.assigned w id).payload
 
-(* Ask again for what [id] is, and fail unless the queue still has it as [job],
-   and woke nobody more. *)
+(* Ask again for what [id] is, and fail unless the queue still has it as
+   [job]. *)
 let the_same w resource_id id job =
-  let woken = List.length (D.wake_ups w id) in
   Check.equal "the job it answers with" (str id)
     (str
        (asked_by_a_rule w ~resource_id ~requester:"did:web:elsewhere.example"));
-  D.settle ();
   let reader = D.person w "reader" in
   Check.equal "the job, which was asked for again" job (D.status_of reader id);
-  Check.equal "the times workers were woken for it" (`Int woken)
-    (`Int (List.length (D.wake_ups w id)));
   Check.equal "how many jobs the resource has" (`Int 1)
     (Check.at (D.listed ~resource_id reader ~limit:10) [ "total" ])
 
 let said_twice w =
   let resource_id = D.resource_id () in
   let id = asked_by_a_rule w ~resource_id in
-  ignore (D.woken w id : Bus_stream.frame);
   let reader = D.person w "reader" and worker = D.worker w "reader" in
   the_same w resource_id id (D.status_of reader id);
   let held = D.claimed worker [ texts ] in
-  the_same w resource_id id held;
-  D.complete worker (D.ref_of held)
-    ~result:(`Assoc [ ("anchoredText", str "added") ]);
-  the_same w resource_id id
-    (D.until_status reader id "the job to have completed" "complete");
+  the_same w resource_id id held.job;
+  the_same w resource_id id (D.complete held ~result:added);
   nothing_queued w
 
 let said_at_once w =
@@ -92,7 +82,7 @@ let said_at_once w =
   let worker = D.worker w "reader" in
   Check.equal "the job handed out"
     (str (List.hd ids))
-    (str (D.id_of (D.claimed worker [ texts ])));
+    (str (D.claimed worker [ texts ]).id);
   nothing_queued w
 
 let only_a_service w =
@@ -140,45 +130,31 @@ let same_checks w =
     D.ask asker ~job_id:(Fresh.job_id ())
       ~requester:"did:web:record.example:users:somebody"
       ~rule:(Rule_jobs.name ())
-      (`Assoc
-         [
-           ("jobType", str "mark");
-           ("resourceId", str (D.resource_id ()));
-           ( "params",
-             `Assoc
-               [
-                 motivation "linking"; ("entityTypes", `List [ str "Unicorn" ]);
-               ] );
-         ])
+      (D.description ~resource_id:(D.resource_id ()) "mark"
+         (`Assoc
+            [ motivation "linking"; ("entityTypes", `List [ str "Unicorn" ]) ]))
   in
-  Check.equal "the reply" (str "job:ask-failed") (str answer.channel);
-  member_is "its message"
-    (Some
-       (str
-          (D.refusal_text "entity-type-not-registered"
-             ~fill:[ ("types", "Unicorn") ])))
-    (D.message_of answer);
+  refused "job:ask" "entity-type-not-registered"
+    ~fill:[ ("types", "Unicorn") ]
+    answer;
   nothing_queued w
 
 let states_a_rule w =
   match for_a_text (D.resource_id ()) with
   | `Assoc job ->
       refused_at_door (D.sidecar w "asker") "job:create"
-        (`Assoc (("rule", str (Rule_jobs.name ())) :: job));
+        (asking_for (`Assoc (("rule", str (Rule_jobs.name ())) :: job)));
       nothing_queued w
   | _ -> failwith "a job description is an object"
 
 let cancelled w =
   let owner = D.person w "owner" and other = D.person w "other" in
   let id = asked_by_a_rule w ~requester:owner.did in
-  Check.that "the cancellation is answered true"
-    (D.cancelled (D.cancel_request other (named id)));
-  concluded w id
+  last_event w (D.stopped other id) "job:cancelled"
     [
-      ("outcome", str "cancelled");
       ("requester", str owner.did);
       ("rule", str (Rule_jobs.name ()));
-      ("cancelledBy", str other.did);
+      ("cancelRequestedBy", str other.did);
     ]
 
 let tests implementations =
@@ -205,5 +181,5 @@ let tests implementations =
         "is what says that a rule asked: a job:create that states one is \
          refused at the gateway"
         states_a_rule;
-      case "has the cancellation of its job concluded with the rule" cancelled;
+      case "has the cancellation of its job recorded with the rule" cancelled;
     ]

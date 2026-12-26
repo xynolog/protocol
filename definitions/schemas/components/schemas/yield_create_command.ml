@@ -10,77 +10,64 @@ let v =
           verified emitter and the cited job."
        ~type_:[ Object ]
        ~properties:
-         [
-           ( "_userId",
-             Author.schema ~ref_:(Author.ref User_id.v)
-               ~description:
-                 "Authenticated user's DID, injected by the /bus/emit gateway. \
-                  Clients do not set this."
-               () );
-           ( "_roles",
-             Author.schema
-               ~description:
-                 "The emitter's capabilities (the token's `roles`), injected \
-                  by the /bus/emit gateway. Clients do not set this. An \
-                  emitter carrying the worker role must cite the job this \
-                  resource fulfils in `jobId`; the Stower refuses the create \
-                  otherwise."
-               ~type_:[ Array ]
-               ~items:(Author.schema ~type_:[ String ] ())
-               () );
-           Instrument.on_command;
-           ( "jobId",
-             Author.schema ~ref_:(Author.ref Job_id.v)
-               ~description:
-                 "The job this resource fulfils. Required when the emitter \
-                  carries the worker role; absent for self-initiated work (a \
-                  person, or an agent acting on its own). The knowledge base \
-                  derives who requested this resource from the cited job's own \
-                  events — the emitter never says who the work was for."
-               () );
-           ("name", Author.schema ~type_:[ String ] ());
-           ( "storageUri",
-             Author.schema
-               ~description:
-                 "The caller's instruction for WHERE the bytes are — not a \
-                  copy of the stored fact. The stored location lives on the \
-                  resource's display (`Representation.storageUri`), which is \
-                  its single home; this field is the message that puts it \
-                  there. It names a file that is there already and that no \
-                  resource holds, by whatever name of the place, though the \
-                  file be gone. Working-tree URI, only file:// is supported \
-                  (e.g. file://docs/overview.md)."
-               ~type_:[ String ] () );
-           ("contentChecksum", Author.schema ~type_:[ String ] ());
-           ( "byteSize",
-             Author.schema ~type_:[ Integer ] ~minimum:0.
-               ~maximum:9007199254740991. () );
-           ("format", Author.schema ~ref_:(Author.ref Content_format.v) ());
-           ("language", Author.schema ~type_:[ String ] ());
-           ( "entityTypes",
-             Author.schema ~type_:[ Array ]
-               ~items:(Author.schema ~type_:[ String ] ())
-               () );
-           ("isDraft", Author.schema ~type_:[ Boolean ] ());
-           ( "generatedFrom",
-             Author.schema ~type_:[ Object ]
-               ~properties:
-                 [
-                   ( "resourceId",
-                     Author.schema ~ref_:(Author.ref Resource_id.v) () );
-                   ( "annotationId",
-                     Author.schema ~ref_:(Author.ref Annotation_id.v) () );
-                 ]
-               () );
-           ("generationPrompt", Author.schema ~type_:[ String ] ());
-           ( "originatedFrom",
-             Author.schema
-               ~ref_:(Author.ref Resource_origin.v)
-               ~description:
-                 "The address the content came from and how it was learned. \
-                  Absent when the emitter knows none."
-               () );
-         ]
+         ([
+            ( "_userId",
+              Author.schema ~ref_:(Author.ref User_id.v)
+                ~description:
+                  "Authenticated user's DID, injected by the /bus/emit \
+                   gateway. Clients do not set this."
+                () );
+            Instrument.on_command;
+          ]
+         @ Job_attempt.cited
+             "The job this resource is made for, of which it is the one \
+              resource. The knowledge base takes it from the job's holder \
+              alone, and records whoever the job is for as who asked for it. \
+              Absent when the sender makes it on their own account."
+         @ [
+             ("name", Author.schema ~type_:[ String ] ());
+             ( "storageUri",
+               Author.schema
+                 ~description:
+                   "The caller's instruction for WHERE the bytes are — not a \
+                    copy of the stored fact. The stored location lives on the \
+                    resource's display (`Representation.storageUri`), which is \
+                    its single home; this field is the message that puts it \
+                    there. It names a file that is there already and that no \
+                    resource holds, by whatever name of the place, though the \
+                    file be gone. Working-tree URI, only file:// is supported \
+                    (e.g. file://docs/overview.md)."
+                 ~type_:[ String ] () );
+             ("contentChecksum", Author.schema ~type_:[ String ] ());
+             ( "byteSize",
+               Author.schema ~type_:[ Integer ] ~minimum:0.
+                 ~maximum:9007199254740991. () );
+             ("format", Author.schema ~ref_:(Author.ref Content_format.v) ());
+             ("language", Author.schema ~type_:[ String ] ());
+             ( "entityTypes",
+               Author.schema ~type_:[ Array ]
+                 ~items:(Author.schema ~type_:[ String ] ())
+                 () );
+             ("isDraft", Author.schema ~type_:[ Boolean ] ());
+             ( "generatedFrom",
+               Author.schema ~type_:[ Object ]
+                 ~properties:
+                   [
+                     ( "resourceId",
+                       Author.schema ~ref_:(Author.ref Resource_id.v) () );
+                     ( "annotationId",
+                       Author.schema ~ref_:(Author.ref Annotation_id.v) () );
+                   ]
+                 () );
+             ("generationPrompt", Author.schema ~type_:[ String ] ());
+             ( "originatedFrom",
+               Author.schema
+                 ~ref_:(Author.ref Resource_origin.v)
+                 ~description:
+                   "The address the content came from and how it was learned. \
+                    Absent when the emitter knows none."
+                 () );
+           ])
        ~required:
          [ "name"; "storageUri"; "contentChecksum"; "byteSize"; "format" ]
        ())

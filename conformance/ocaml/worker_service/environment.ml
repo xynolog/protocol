@@ -15,7 +15,7 @@ open Case
 
 let claim = "job:claim"
 let nothing_pending = "job:claim-failed"
-let queued = "job:queued"
+let announced = "job:announce"
 
 (* The span kinds the cases name, as OTLP numbers them. *)
 let producer = Protocol.otlp_kind Producer
@@ -109,13 +109,7 @@ let service_name (w : W.t) =
 
 (* The channels a job sends one message of each on, and nothing else. *)
 let a_job_sends =
-  [
-    "job:start";
-    "browse:resource-requested";
-    "mark:commit";
-    "job:checkpoint";
-    "job:complete";
-  ]
+  [ "browse:resource-requested"; "mark:commit"; "job:checkpoint"; "job:settle" ]
 
 let job_span (otlp : Otlp.t) (job : W.job) =
   span ("the span of " ^ job.id) otlp (fun s ->
@@ -283,8 +277,8 @@ let span_delay (w : W.t) =
     ~engines:[ W.entry w (List.hd W.ollama_engines) highlighting_only ]
     (fun otlp -> [ endpoint otlp; ("OTEL_BSP_SCHEDULE_DELAY", Some "100") ])
     (fun _ otlp ->
-      (* An announcement the worker hears and does not claim: its filters do
-         not take the job. *)
+      (* An announcement the worker hears and does not claim for: it takes no
+         such job. *)
       let unclaimed =
         W.queued w.own "mark"
           (`Assoc
@@ -295,8 +289,9 @@ let span_delay (w : W.t) =
       in
       W.announce w.own unclaimed;
       ignore
-        (Run.eventually (Printf.sprintf "the %s it received, within 2 s" queued)
-           2.0 (fun () -> Dynarray.find_opt (got queued) otlp.spans)
+        (Run.eventually
+           (Printf.sprintf "the %s it received, within 2 s" announced) 2.0
+           (fun () -> Dynarray.find_opt (got announced) otlp.spans)
           : Otlp.span))
 
 let bus_log (w : W.t) =

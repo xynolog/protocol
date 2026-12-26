@@ -48,23 +48,17 @@ let says holds announced =
 (* Whether [announced] says that the queue has let go of its job. *)
 let lets_go announced = Protocol.at announced [ "job" ] = None
 
-(* A job of [resource_id] that [c] asked for and cancelled as it waited, as
-   its status is answered. *)
+(* A job of [resource_id] that [c] asked for and had stopped as it waited. *)
 let cancelled_job ~resource_id c =
-  let job_id = mark ~resource_id c [ motivation "commenting" ] in
-  Check.that "the cancellation is answered true"
-    (D.cancelled (D.cancel_request c (named job_id)));
-  D.status_of c job_id
+  D.stopped c (mark ~resource_id c [ motivation "commenting" ])
 
 (* A job for the text of a PDF of the resource [resource_id], as a job:create
    says it. [extra] is over its params. *)
 let for_a_text ?extra resource_id =
-  `Assoc
-    [
-      ("jobType", str "yield");
-      ("resourceId", str resource_id);
-      ("params", D.text_of_a_pdf ?extra ());
-    ]
+  D.description ~resource_id "yield" (D.text_of_a_pdf ?extra ())
+
+(* A job:create of [job], under a key of its own. *)
+let asking_for job = `Assoc [ ("key", str (Fresh.uuid ())); ("job", job) ]
 
 (* What a rule says of the job it asks for, for the text of [resource_id]: its
    id. *)
@@ -83,7 +77,8 @@ let asked_by_a_rule ?extra ?(resource_id = D.resource_id ())
       (for_a_text ?extra resource_id)
   in
   if not answer.ok then D.refused_with "job:ask" answer;
-  Check.equal "the job the queue has" (str job_id) (str (D.job_id_of answer));
+  Check.equal "the job the queue has" (str job_id)
+    (str (D.id_of (D.response answer [])));
   job_id
 
 (* Put [record] in the queue's bucket itself, under [key]: one that no frame
@@ -146,18 +141,48 @@ let cursor next size found emitted errors =
       ("errors", `Int errors);
     ]
 
-(* Nothing is pending: a claim that takes every job is told so. *)
-let nothing_queued w =
-  declined "the code of a claim for every job"
-    (D.claim (D.worker w "idle") (D.every_job ()))
+(* Nothing waits: a claim that takes every job is told so. *)
+let nothing_queued w = declined (D.claim (D.worker w "idle") (D.every_job ()))
 
-(* Fail unless the dispatcher concluded [job_id] with no job:conclude. *)
-let unconcluded w job_id =
-  D.settle ();
-  Check.equal
-    ("the conclusions of " ^ job_id)
-    (`List [])
-    (`List
-       (List.map
-          (fun (f : Bus_stream.frame) -> f.payload)
-          (D.conclusions w job_id)))
+(* What was asked is not so, and nothing was changed: the job says how it
+   stands. *)
+let not_so what (answer : D.answer) =
+  if not answer.ok then D.refused_with what answer;
+  Check.that (what ^ " is not so") (not (D.accepted answer));
+  D.job_in answer
+
+(* The job stands as [job] says, and is announced no more than that. *)
+let unchanged w reader job =
+  let id = D.id_of job in
+  Check.equal "the job, which nothing changed" job (D.status_of reader id);
+  D.pause ();
+  Check.that "no later copy of it is announced"
+    (List.for_all
+       (fun announced -> revision_of announced <= revision_of job)
+       (D.announcements w id))
+
+(* The last attempt at a job that waits, as the job says it. *)
+let last_attempt_of job =
+  match Protocol.at job [ "lastAttempt"; "attempt" ] with
+  | Some (`Int n) -> n
+  | _ -> 0
+
+(* What a mark job's holder says of the work, a resource's, and a text's. *)
+let counts = `Assoc [ ("found", `Int 4); ("errors", `Int 1) ]
+
+let written =
+  `Assoc
+    [
+      ("truncated", `Bool false);
+      ("citations", `Int 12);
+      ("citationsDropped", `Int 1);
+    ]
+
+let added = `Assoc [ ("anchoredText", str "added") ]
+
+(* What the record says was made of each. *)
+let annotations n = `Assoc [ ("annotations", `Int n) ]
+
+let a_resource () =
+  `Assoc
+    [ ("resourceId", str (D.resource_id ())); ("resourceName", str "Made") ]

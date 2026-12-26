@@ -7,15 +7,6 @@ open Xynolog_conformance
 open Support
 open Case
 
-(* What every lifecycle message of [job] carries, said of attempt [n], with
-   [members] after it. *)
-let of_attempt n job members =
-  `Assoc
-    (List.map
-       (fun (k, v) -> if k = "attempt" then (k, `Int n) else (k, v))
-       (identity_members job)
-    @ members)
-
 (* The entity types of the linking jobs here. *)
 let types = [ "Person"; "Place" ]
 let on_place job = detecting ~types job "Place"
@@ -37,19 +28,6 @@ let london_after_engine resource_id id =
     ~body:(entity "Place") "London"
 
 let first_london = mention "London" "Place" ~prefix:"engine in " ~suffix:", but"
-
-let completion_of ?(errors = []) n job ~found ~persisted =
-  of_attempt n job
-    [
-      ( "result",
-        `Assoc
-          ([ ("found", `Int found); ("persisted", `Int persisted) ] @ errors) );
-    ]
-
-let expect_start served n job =
-  Check.equal "its start"
-    (`List [ of_attempt n job [ done_with job ] ])
-    (`List (W.payloads served "job:start"))
 
 let at_cursor (w : W.t) =
   w.ollama.show <- Ollama.Context small_context_length;
@@ -76,7 +54,6 @@ let at_cursor (w : W.t) =
   let served = W.start w in
   let completion = settled served job in
   (* It says which attempt this is. *)
-  expect_start served 2 job;
   (* Nothing before the cursor is asked for again, and the pieces are smaller
      than the attempt that died cut them: seven tenths the size. *)
   expect_generations w.ollama
@@ -126,9 +103,7 @@ let at_cursor (w : W.t) =
     ];
   (* The counts are the whole text's: the earlier attempt's four and three,
      and this one's two. *)
-  Check.equal "its completion"
-    (completion_of 2 job ~found:6 ~persisted:5)
-    completion
+  Check.equal "its completion" (completed job [ ("found", `Int 6) ]) completion
 
 let finished_not_again (w : W.t) =
   let job =
@@ -139,7 +114,6 @@ let finished_not_again (w : W.t) =
   Ollama.script w.ollama [ proposed [ first_london ]; counting 1 ];
   let served = W.start w in
   let completion = settled served job in
-  expect_start served 3 job;
   (* Only the unfinished type is asked for: its extraction, and its count. *)
   expect_generations w.ollama (place_asked ());
   let commits = Check.list (batches served) [] in
@@ -183,17 +157,15 @@ let finished_not_again (w : W.t) =
   let place_item = finished_type "Place" ~found:1 ~persisted:1 in
   expect_progress served job
     [
-      report job 10 (code "loading") ~extra:[ echoed_entity_types types ];
+      report job 10 (code "loading");
       on_place job 50 ~processed:1 ~found:0 ~emitted:0 [];
       on_place job 50 ~expected:1 ~processed:1 ~found:0 ~emitted:0 [];
       on_place job 50 ~expected:1 ~processed:1 ~found:1 ~emitted:1 [];
       on_place job 80 ~expected:1 ~processed:2 ~found:1 ~emitted:1
         [ place_item ];
-      linking_complete ~types job ~count:1 ~expected:1 [ place_item ];
+      linking_complete job ~count:1 ~expected:1 [ place_item ];
     ];
-  Check.equal "its completion"
-    (completion_of 3 job ~found:1 ~persisted:1)
-    completion
+  Check.equal "its completion" (completed job [ ("found", `Int 1) ]) completion
 
 let finished_by_cursor (w : W.t) =
   (* The earlier attempt finished Person: three proposed, two recorded, one
@@ -224,7 +196,6 @@ let finished_by_cursor (w : W.t) =
     ];
   let served = W.start w in
   let completion = settled served job in
-  expect_start served 2 job;
   (* The finished type is not asked about again. *)
   expect_generations w.ollama (place_asked ());
   Check.equal "what it committed"
@@ -270,7 +241,7 @@ let finished_by_cursor (w : W.t) =
   let place_item = finished_type "Place" ~found:3 ~persisted:3 in
   expect_progress served job
     [
-      report job 10 (code "loading") ~extra:[ echoed_entity_types types ];
+      report job 10 (code "loading");
       on_place job 50 ~processed:1 ~found:3 ~emitted:2 [ person_item ];
       on_place job 50 ~expected:3 ~processed:1 ~found:3 ~emitted:2
         [ person_item ];
@@ -278,13 +249,12 @@ let finished_by_cursor (w : W.t) =
         [ person_item ];
       on_place job 80 ~expected:3 ~processed:2 ~found:6 ~emitted:5
         [ person_item; place_item ];
-      linking_complete ~types job ~count:5 ~expected:3
-        [ person_item; place_item ];
+      linking_complete job ~count:5 ~expected:3 [ person_item; place_item ];
     ];
   (* The counts are the whole job's: the finished type's three, two and one,
      and this attempt's three and three. *)
   Check.equal "its completion"
-    (completion_of ~errors:[ ("errors", `Int 1) ] 2 job ~found:6 ~persisted:5)
+    (completed job [ ("found", `Int 6); ("errors", `Int 1) ])
     completion
 
 let ended_named_finished (w : W.t) =
@@ -328,7 +298,7 @@ let ended_named_finished (w : W.t) =
   let on_person = detecting ~types job "Person" in
   expect_progress served job
     [
-      report job 10 (code "loading") ~extra:[ echoed_entity_types types ];
+      report job 10 (code "loading");
       (* Person: begun, and finished. No piece was asked about, so none was
          counted and none committed. *)
       on_person 20 ~processed:0 ~found:2 ~emitted:2 [];
@@ -340,12 +310,9 @@ let ended_named_finished (w : W.t) =
         [ person_item ];
       on_place job 80 ~expected:1 ~processed:2 ~found:3 ~emitted:3
         [ person_item; place_item ];
-      linking_complete ~types job ~count:3 ~expected:1
-        [ person_item; place_item ];
+      linking_complete job ~count:3 ~expected:1 [ person_item; place_item ];
     ];
-  Check.equal "its completion"
-    (completion_of 2 job ~found:3 ~persisted:3)
-    completion
+  Check.equal "its completion" (completed job [ ("found", `Int 3) ]) completion
 
 let unit_at_end (w : W.t) =
   (* The earlier attempt asked about Claim to the end of the text, and never
@@ -413,13 +380,12 @@ let unit_at_end (w : W.t) =
   (* The counts are the whole job's, by category as in all: the earlier
      attempt's two for Claim, and this one's for Evidence. *)
   Check.equal "its completion"
-    (completion_of
-       ~errors:
-         [
-           ("errors", `Int 1);
-           ("byCategory", `Assoc [ ("Claim", `Int 2); ("Evidence", `Int 1) ]);
-         ]
-       2 job ~found:4 ~persisted:3)
+    (completed job
+       [
+         ("found", `Int 4);
+         ("errors", `Int 1);
+         ("byCategory", `Assoc [ ("Claim", `Int 2); ("Evidence", `Int 1) ]);
+       ])
     completion
 
 let tests implementations =

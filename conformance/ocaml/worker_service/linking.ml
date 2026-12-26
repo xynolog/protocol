@@ -46,7 +46,6 @@ let each_type_in_turn (w : W.t) =
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "emit browse:resource-requested";
       "GET /resources/" ^ resource_id;
       "emit mark:commit";
@@ -55,7 +54,7 @@ let each_type_in_turn (w : W.t) =
       "emit mark:commit";
       "emit job:checkpoint";
       "emit job:checkpoint";
-      "emit job:complete";
+      "emit job:settle";
       "emit job:claim";
     ];
   Check.equal "what it committed"
@@ -141,7 +140,7 @@ let each_type_in_turn (w : W.t) =
   let standing = detecting ~types job in
   expect_progress served job
     [
-      report job 10 (code "loading") ~extra:[ echoed_entity_types types ];
+      report job 10 (code "loading");
       (* Person: begun, counted, committed, finished. *)
       standing "Person" 20 ~processed:0 ~found:0 ~emitted:0 [];
       standing "Person" 20 ~processed:0 ~found:0 ~expected:2 ~emitted:0 [];
@@ -157,11 +156,9 @@ let each_type_in_turn (w : W.t) =
         [ person ];
       standing "Place" 80 ~processed:2 ~found:5 ~expected:5 ~emitted:5
         [ person; place ];
-      linking_complete ~types job ~count:5 ~expected:5 [ person; place ];
+      linking_complete job ~count:5 ~expected:5 [ person; place ];
     ];
-  Check.equal "its completion"
-    (completed job [ ("found", `Int 5); ("persisted", `Int 5) ])
-    completion
+  Check.equal "its completion" (completed job [ ("found", `Int 5) ]) completion
 
 let other_type (w : W.t) =
   let job = mark_job w.own "linking-other-type" (params "linking-person") in
@@ -208,8 +205,7 @@ let other_type (w : W.t) =
     (checkpoints served);
   (* Three proposed, one recorded, two that made nothing. *)
   Check.equal "its completion"
-    (completed job
-       [ ("found", `Int 3); ("persisted", `Int 1); ("errors", `Int 2) ])
+    (completed job [ ("found", `Int 3); ("errors", `Int 2) ])
     completion
 
 let unchecked (w : W.t) =
@@ -232,7 +228,8 @@ let unchecked (w : W.t) =
   let finished =
     match
       List.filter
-        (fun p -> canonical (member "percentage" p) = canonical (`Int 100))
+        (fun p ->
+          Check.canonical (member "percentage" p) = Check.canonical (`Int 100))
         (W.progress served job.id)
     with
     | [ one ] -> member "progress" one
@@ -250,8 +247,7 @@ let unchecked (w : W.t) =
     (`List [ finished_type "Place" ~found:1 ~persisted:1 ])
     (Check.at finished [ "completedItems" ]);
   Check.equal "its completion"
-    (completed job
-       [ ("found", `Int 1); ("persisted", `Int 1); ("uncheckedPieces", `Int 1) ])
+    (completed job [ ("found", `Int 1); ("uncheckedPieces", `Int 1) ])
     completion
 
 let under_reported (w : W.t) =
@@ -279,20 +275,15 @@ let under_reported (w : W.t) =
   in
   expect_progress served job
     [
-      report job 10 (code "loading") ~extra:[ echoed_entity_types types ];
+      report job 10 (code "loading");
       standing 20 ~processed:0 ~found:0 [];
       standing 20 ~processed:0 ~found:0 ~expected:9 [];
       standing 20 ~processed:0 ~found:1 ~expected:9 [];
       standing 80 ~processed:1 ~found:1 ~expected:9 [ place ];
-      linking_complete ~types job ~count:1 ~expected:9 [ place ];
+      linking_complete job ~count:1 ~expected:9 [ place ];
     ];
   Check.equal "its completion"
-    (completed job
-       [
-         ("found", `Int 1);
-         ("persisted", `Int 1);
-         ("underReportedPieces", `Int 1);
-       ])
+    (completed job [ ("found", `Int 1); ("underReportedPieces", `Int 1) ])
     completion
 
 let at_the_boundary (w : W.t) =
@@ -316,7 +307,6 @@ let at_the_boundary (w : W.t) =
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "emit browse:resource-requested";
       "GET /resources/" ^ resource_id;
       "emit mark:commit";
@@ -324,7 +314,7 @@ let at_the_boundary (w : W.t) =
       "emit mark:commit";
       "emit job:checkpoint";
       "emit job:checkpoint";
-      "emit job:complete";
+      "emit job:settle";
       "emit job:claim";
     ];
   Check.equal "the sizes of its batches"
@@ -352,7 +342,7 @@ let at_the_boundary (w : W.t) =
   in
   expect_progress served job
     [
-      report job 10 (code "loading") ~extra:[ echoed_entity_types types ];
+      report job 10 (code "loading");
       standing 20 ~processed:0 ~found:0 [];
       (* The first piece: counted, and committed. *)
       standing 20 ~processed:0 ~found:0 ~expected:2 [];
@@ -365,11 +355,9 @@ let at_the_boundary (w : W.t) =
       standing 20 ~processed:0 ~found:2 ~expected:3 [];
       standing 20 ~processed:0 ~found:3 ~expected:3 [];
       standing 80 ~processed:1 ~found:3 ~expected:3 [ person ];
-      linking_complete ~types job ~count:3 ~expected:3 [ person ];
+      linking_complete job ~count:3 ~expected:3 [ person ];
     ];
-  Check.equal "its completion"
-    (completed job [ ("found", `Int 3); ("persisted", `Int 3) ])
-    completion
+  Check.equal "its completion" (completed job [ ("found", `Int 3) ]) completion
 
 let tests implementations =
   in_world implementations "linking" ~category:[ "a linking job" ]

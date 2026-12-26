@@ -29,11 +29,11 @@ let v =
                multipart/form-data: the drawing a picture was made from, the \
                Markdown behind a PDF. The gateway forwards the upload \
                untouched to the Archivist, which stores the bytes and records \
-               the representation for the caller the gateway verified, whose \
-               roles it is told. Anyone who may upload a resource may add to \
-               one. The representation comes back with 202, as the resource \
-               now holds it. What follows from it settles afterwards, \
-               announced by `yield:representation-added` on the bus.\n\n\
+               the representation for the caller the gateway verified. Anyone \
+               who may upload a resource may add to one. The representation \
+               comes back with 202, as the resource now holds it. What follows \
+               from it settles afterwards, announced by \
+               `yield:representation-added` on the bus.\n\n\
                A resource's display is the file it was created with, so an \
                added file's `rel` is never `display`.\n\n\
                **An anchored text** (`rel` `anchored-text`) is the display's \
@@ -42,10 +42,11 @@ let v =
                AnchoredTextFields. It names no place, since the Archivist \
                chooses it, and says what bytes it was read from. Those have at \
                most one: a newer one takes the place of the one its `replaces` \
-               names. A worker's cites, as `jobId`, the job it is for. The \
-               resource shows the one of its display's present bytes. One read \
-               from bytes the display had before is kept as theirs, and \
-               answered so, and the resource shows it if they come back.\n\n\
+               names. One made for a job names it, as `jobId`, and the \
+               `attempt` of it that the caller holds. The resource shows the \
+               one of its display's present bytes. One read from bytes the \
+               display had before is kept as theirs, and answered so, and the \
+               resource shows it if they come back.\n\n\
                **A repeat.** A resource holds the same bytes once. An upload \
                of bytes the resource holds stores and records nothing, and is \
                answered with the representation that holds them, so an upload \
@@ -121,17 +122,13 @@ let v =
                      media type is not a SupportedMediaType; `storageUri` \
                      names no place a file may be added at; an anchored text \
                      does not unpack, names a `storageUri`, is for a display \
-                     whose text is not derived, or was read from bytes the \
-                     display never had; or the upload carries no \
+                     whose text is not derived, was read from bytes the \
+                     display never had, names one of `jobId` and `attempt` \
+                     without the other, or names a job that is not for the \
+                     text of this resource; or the upload carries no \
                      `Idempotency-Key`, or one that is not 1 to 255 \
                      characters. The message names what is wrong." );
                 ("401", Ref (Author.file_ref Unauthorized.v));
-                ( "403",
-                  refuses
-                    "An anchored text of a worker's that cites no job, or one \
-                     that cites a job that is not the caller's or does not \
-                     give this resource its text. Nothing is stored or \
-                     recorded. Final." );
                 ( "404",
                   refuses
                     "`Resource not found`: the knowledge base has no such \
@@ -144,6 +141,11 @@ let v =
                      gone. An addition replaces no file. Or the bytes an \
                      anchored text was read from have another than the one it \
                      `replaces`. Nothing is stored or recorded. Final." );
+                ( "412",
+                  refuses
+                    "The anchored text is for a job in an attempt that the \
+                     caller does not hold, or that is over. Nothing is stored \
+                     or recorded. Final." );
                 ("429", Ref (Author.file_ref Too_many_requests.v));
                 ( "500",
                   refuses

@@ -6,6 +6,7 @@
 ;   parameters and its responses;
 ; - tables/: every table, its rows of the types Tables gives;
 ; - corpus/: every case of the conformance corpus.
+; examples/ holds what tables and cases are written with, and no value.
 ; This library lowers them all: Spec, and the corpus's cases. Its index is
 ; written from the libraries' files, so a value no index lists cannot be
 ; written.

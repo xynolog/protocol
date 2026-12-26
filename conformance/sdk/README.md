@@ -198,7 +198,7 @@ closed client for something. Its operations:
 | `addEntityTypes` | `types`: the client adds the entity types | `{"value": ...}`: those that were new |
 | `addTagSchema` | `schema`: the client adds the tag schema | `{"value": ...}`: whether the vocabulary changed |
 | `markDelegate` | `observer`, `resource`, `params` (what a `mark` job is created with, its motivation among them): the client creates the job and the observer follows it to its end | `null` |
-| `yieldDelegate` | `observer`, `params` (what a `yield` job is created with, its context among them), `stallDeadlineMs`: the client creates the job and the observer follows it, giving up on it after that long with nothing heard | `null` |
+| `yieldDelegate` | `observer`, `params` (what a `yield` job is created with, its context among them): the client creates the job and the observer follows it | `null` |
 | `sync` | | `null`, after everything the client reported before it |
 
 A `query` names what is observed: `{"query": "resource", "resource": id}`, and
@@ -213,8 +213,8 @@ definitions/tables/client/refresh.ml, by its name there. An observer of
 (definitions/tables/client/surface.ml): the list of a resource's annotations,
 not the `GetAnnotationsResponse` the cache holds it in.
 
-A job's follower is reported as an observer is: each event it is given is a
-`ready` state whose value is the event, its failure a `failed` state, and
+A job's follower is reported as an observer is: each copy of the job it is given is a
+`ready` state whose value is the job, its failure a `failed` state, and
 its end a completion.
 
 It writes, as they happen:
@@ -373,7 +373,6 @@ names for a value of its own:
 | `token`, `token2` | two credentials of the case's own principal, a person no other case uses |
 | `client` | that principal's DID |
 | `participant` | the DID of the participant the suite plays |
-| `participantRoles` | the roles its token carries, which the gateway stamps on what it emits (`_roles`) |
 | `r1`, `r2`, `r3` | three resource ids no other case uses, in name order |
 | `a1`, `a2` | two annotation ids no other case uses |
 | `talk1`, `talk2` | two conversation ids no other case uses |

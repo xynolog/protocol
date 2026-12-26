@@ -36,6 +36,7 @@ let words =
     (* A job that yields one, what came of it, and how a client asks for it. *)
     "AnchoredTextJobParams";
     "AnchoredTextJobDone";
+    "AnchoredTextMade";
     "yield.delegateAnchoredText";
     "delegateAnchoredText";
     (* Which one a point of the index was made from. *)

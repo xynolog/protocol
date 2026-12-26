@@ -15,8 +15,7 @@ let job =
       );
       ("status", Job.status);
       ( "stopAsked",
-        Author.schema
-          ~description:"Stated where it holds a `cancelRequestedBy`."
+        Author.schema ~description:"Stated where it has a `cancelRequested`."
           ~type_:[ Boolean ] ~enum:[ Bool_literal true ] () );
       ( "completedAt",
         Author.schema

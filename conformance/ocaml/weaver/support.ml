@@ -156,38 +156,24 @@ let instrument =
         ];
     ]
 
-(* Work [requester] asked [worker] for: the dispatcher records the job as
-   the worker's, and the worker commits [annotation] citing it, made with
-   [instrument]. The worker sends the write; the record says who asked. *)
+(* Work [requester] asked for and [worker] took: the worker commits [annotation]
+   for the job, made with [instrument]. The worker sends the write; the record
+   says who asked. *)
 let delegated (w : W.t) (requester : Archivist_world.client)
     (worker : Archivist_world.client) resource_id annotation =
-  let job_id = Fresh.job_id () in
-  let dispatcher = Archivist_world.sidecar w.kb "dispatcher" in
-  Archivist_world.emit dispatcher "job:assign"
-    (`Assoc
-       [
-         ("jobId", str job_id);
-         ("jobType", str "mark");
-         ("resourceId", str resource_id);
-         ("holder", str worker.did);
-         ("requester", str requester.did);
-       ]);
-  ignore
-    (Run.eventually "the assignment to be recorded" 10.0 (fun () ->
-         List.find_opt
-           (fun event ->
-             Protocol.at event [ "payload"; "jobId" ] = Some (str job_id))
-           (W.recorded w resource_id "job:assigned"))
-      : Yojson.Safe.t);
+  let job =
+    Job_log.asked
+      (Archivist_world.sidecar w.kb "dispatcher")
+      ~requester:requester.did resource_id
+  in
+  let attempt = Job_log.taken job worker in
   ignore
     (Archivist_world.ask worker "mark:commit"
        (`Assoc
-          [
-            ("resourceId", str resource_id);
-            ("jobId", str job_id);
-            ("instrument", instrument);
-            ("annotations", `List [ annotation ]);
-          ])
+          (("resourceId", str resource_id)
+          :: ("instrument", instrument)
+          :: ("annotations", `List [ annotation ])
+          :: Job_log.cited job attempt))
       : Yojson.Safe.t)
 
 (* ── The graph against the record ───────────────────────────────────── *)

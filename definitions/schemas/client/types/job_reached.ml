@@ -4,22 +4,22 @@ let v =
   Author.schema_file "client/types" "JobReached"
     (Author.schema ~title:"JobReached"
        ~description:
-         "What a held job that stops on a cancellation states it had reached \
-          (`job:cancel`): the units finished, and the furthest each unit begun \
-          got."
+         "What whoever gives a job back states they had reached: the units \
+          finished, and the furthest each unit begun got."
        ~type_:[ Object ]
        ~properties:
          [
            ( "completedUnits",
              Author.schema
                ~ref_:
-                 (Author.ref_at Job_cancel_command.v
+                 (Author.ref_at Released_job_settle_command.v
                     "/properties/completedUnits")
                () );
            ( "unitCursors",
              Author.schema
                ~ref_:
-                 (Author.ref_at Job_cancel_command.v "/properties/unitCursors")
+                 (Author.ref_at Released_job_settle_command.v
+                    "/properties/unitCursors")
                () );
          ]
        ~additional_properties:(Boolean_schema false) ())

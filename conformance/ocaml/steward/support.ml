@@ -25,24 +25,30 @@ let ids_for w resource =
 (* Fail unless the queue comes to have the jobs [ids] for [resource], and no
    other once there has been time for it. *)
 let only w resource ids =
-  D.settle ~seconds:1.0 ();
+  D.pause ~seconds:1.0 ();
   Check.equal
     ("the jobs for " ^ resource.Record_standin.id)
     (units (List.sort compare ids))
     (sorted (`List (ids_for w resource)))
 
-(* A worker takes the job the rule asked for, and it is that one. *)
+(* A worker claims the job [id], and is given that one. *)
+let claimed w id =
+  let held = D.claimed (D.worker w "reader") [ texts ] in
+  Check.equal "the job claimed" (str id) (str held.id);
+  held
+
+(* A worker is given the job the rule asked for. *)
 let taken ?number w resource =
-  let worker = D.worker w "reader" in
   ignore (asked ?number w resource : Yojson.Safe.t);
-  let job = D.claimed worker [ texts ] in
-  Check.equal "the job claimed"
-    (str (D.rules_job ?number resource))
-    (str (D.id_of job));
-  (worker, D.ref_of job)
+  claimed w (D.rules_job ?number resource)
+
+(* Whoever has a job for a text says that it is made. *)
+let reads (held : D.held) =
+  ignore
+    (D.complete held ~result:(`Assoc [ ("anchoredText", str "added") ])
+      : Yojson.Safe.t)
 
 let other_bytes = Record_standin.sha256 "other bytes"
-let added = `Assoc [ ("anchoredText", str "added") ]
 let transient = [ ("failureClass", str "transient") ]
 
 (* A person asks for [resource] to be annotated: who, and the job's id. *)
@@ -53,18 +59,11 @@ let to_be_marked w (resource : Record_standin.resource) =
 (* The rule's jobs, which a worker takes one after the other: [id]'s fails for a
    passing reason each time it is tried, until it has failed for good. *)
 let fails_for_good w id =
-  let worker = D.worker w "reader" in
-  let rec attempt left =
-    let job = D.claimed worker [ texts ] in
-    Check.equal "the job claimed" (str id) (str (D.id_of job));
-    D.fail worker (D.ref_of job) "the engine is gone" ~extra:transient;
-    if left > 0 then (
-      ignore
-        (D.until_status worker id "the job to be put back" "pending"
-          : Yojson.Safe.t);
-      attempt (left - 1))
+  let budget =
+    Yojson.Safe.Util.to_int (max_retries ~yields:"anchored-text" "yield")
   in
-  attempt
-    (Yojson.Safe.Util.to_int (max_retries ~yields:"anchored-text" "yield"));
-  ignore
-    (D.until_status worker id "the job to have failed" "failed" : Yojson.Safe.t)
+  for tried = 0 to budget do
+    is_job "the job, once it has failed"
+      (if tried < budget then "pending" else "failed")
+      (D.fail (claimed w id) "the engine is gone" ~extra:transient)
+  done
