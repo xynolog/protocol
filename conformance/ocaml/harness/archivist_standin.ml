@@ -217,6 +217,9 @@ type mode = {
   answered_slowly : (string, float) Hashtbl.t;
       (** A read of the bytes of a resource id here is answered in three parts,
           each this many seconds after the one before. *)
+  mutable once_read : (string -> unit) option;
+      (** Told of each read of a resource's bytes, once the answer's are in
+          hand: what happens to the resource while they are on their way. *)
 }
 
 type t = {
@@ -462,6 +465,7 @@ let start (issuer : Issuer.t) =
       unanswered = Hashtbl.create 4;
       answered_in_part = Hashtbl.create 4;
       answered_slowly = Hashtbl.create 4;
+      once_read = None;
     }
   in
   let events_per_answer =
@@ -865,6 +869,7 @@ let start (issuer : Issuer.t) =
                           error ~code:"representation" 404
                             ("Resource representation not found: " ^ id ())
                       | Some (stored, bytes) -> (
+                          Option.iter (fun told -> told (id ())) mode.once_read;
                           let length = String.length bytes in
                           let served status headers body =
                             let reply : Serve.reply =
@@ -1001,7 +1006,7 @@ let recorded_upload t resource_id =
         (Dynarray.find_opt (fun said -> said.said_id = resource_id) t.said)
 
 (* A persisted event as the record stores it, for replay. *)
-let stored_event type_ resource_id sequence =
+let stored_event ?(payload = []) type_ resource_id sequence =
   `Assoc
     [
       ("id", `String (Printf.sprintf "evt-%s-%d" resource_id sequence));
@@ -1010,6 +1015,6 @@ let stored_event type_ resource_id sequence =
       ("userId", `String "did:web:record.example:users:someone");
       ("resourceId", `String resource_id);
       ("version", `Int 1);
-      ("payload", `Assoc []);
+      ("payload", `Assoc payload);
       ("metadata", `Assoc [ ("sequenceNumber", `Int sequence) ]);
     ]
