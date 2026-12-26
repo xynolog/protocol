@@ -331,7 +331,7 @@ let far_into_a_file (w : A.t) =
   let within = float_of_int (Protocol.document_limit Archivist "readSeconds") in
   let holds range ~first part =
     match
-      Eio.Time.with_timeout (Run.clock ()) within (fun () ->
+      Eio.Time.Timeout.run (Run.within within) (fun () ->
           Ok (A.content w ~at_most:(1 lsl 20) ~headers:[ ("range", range) ] id))
     with
     | Ok reply -> Byte_range.is_part range ~media_type ~length ~first part reply

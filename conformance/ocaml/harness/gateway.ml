@@ -151,7 +151,7 @@ let health_path () = Protocol.path Gateway "GET" "/api/health"
 
 let start_launch (l : launch) =
   held_to "GatewayConfig" l.document;
-  let spawned = Run.now () in
+  let spawned = Run.steady () in
   let process, dir = spawn l in
   let port = Yojson.Safe.Util.(member "port" l.document |> to_int) in
   let origin = Printf.sprintf "http://127.0.0.1:%d" port in
@@ -169,7 +169,7 @@ let start_launch (l : launch) =
     port;
     dir;
     launch = l;
-    served_after = Run.now () -. spawned;
+    served_after = Run.steady () -. spawned;
   }
 
 let start ~command ~document env =

@@ -13,7 +13,7 @@ let log_of w stream =
   A.in_tree w (A.stream_dir w stream // A.first_event_file ())
 
 let new_resource (w : A.t) =
-  let started = Run.now () in
+  let started = Run.steady () in
   let uri = "file://staged/new.md" in
   let id =
     A.created w (World.person_did w.world "ada") (fields "Staged" uri) "new\n"
@@ -22,7 +22,7 @@ let new_resource (w : A.t) =
   A.until_indexed w content;
   A.until_indexed w log;
   Check.that "staged within the bound"
-    (Run.now () -. started < A.max_wait w +. 5.0);
+    (Run.steady () -. started < A.max_wait w +. 5.0);
   List.iter
     (fun path -> Check.that (path ^ " is staged") (List.mem path (A.staged w)))
     [ content; log ]

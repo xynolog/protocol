@@ -188,7 +188,7 @@ let with_raw origin body =
       framed = true;
       next = 0;
       answers = Dynarray.create ();
-      opened = Run.now ();
+      opened = Run.steady ();
       closed;
       health =
         Printf.sprintf "GET %s HTTP/1.1\r\nHost: %s:%d\r\n"
@@ -211,7 +211,7 @@ let with_raw origin body =
             | exception (End_of_file | Eio.Io _) -> ()
           in
           read ();
-          Eio.Promise.resolve close (Run.now ())));
+          Eio.Promise.resolve close (Run.steady ())));
   Fun.protect
     ~finally:(fun () -> Eio.Promise.resolve stop ())
     (fun () -> body raw)
@@ -223,7 +223,7 @@ let ask raw = Eio.Flow.copy_string (raw.health ^ "\r\n") raw.socket
    it; say when. *)
 let begin_head raw =
   Eio.Flow.copy_string raw.health raw.socket;
-  Run.now ()
+  Run.steady ()
 
 (* The [n]th answer, counted from 1, once it has come whole. *)
 let answer raw n =

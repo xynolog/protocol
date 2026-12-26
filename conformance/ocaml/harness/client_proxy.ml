@@ -138,7 +138,7 @@ let media_type headers =
 
 let answered_now t r retry_after =
   r.answered <- Some (tick t);
-  r.answered_at <- Some (Run.now ());
+  r.answered_at <- Some (Run.steady ());
   r.retry_after <-
     Option.bind retry_after (fun text ->
         Option.bind
@@ -479,7 +479,7 @@ let record t (request : Http.Request.t) body =
       status = None;
       arrived = tick t;
       answered = None;
-      arrived_at = Run.now ();
+      arrived_at = Run.steady ();
       answered_at = None;
       retry_after = None;
       answer = None;

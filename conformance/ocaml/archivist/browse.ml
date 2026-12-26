@@ -703,11 +703,11 @@ let no_map_at_once (w : A.t) =
   in
 
   (* Asked with nothing stored for either and no signal sent for either. *)
-  let asked = Run.now () in
+  let asked = Run.steady () in
   Check.equal "the image" no_map (A.anchored_text w image);
   Check.equal "the markdown" no_map (A.anchored_text w markdown);
   (* Neither of these was held. *)
-  Check.that "neither was held" (Run.now () -. asked < unheld ())
+  Check.that "neither was held" (Run.steady () -. asked < unheld ())
 
 let no_map_beside_entry (w : A.t) =
   let reader = World.person_did w.world "reader" in
@@ -766,7 +766,7 @@ let stopped (w : A.t) =
 
   (* Asked with nothing stored and nothing settled, so the read waits; told
      to stop while it does. *)
-  let asked = Run.now () in
+  let asked = Run.steady () in
   Fun.protect ~finally:(fun () -> A.restart w) @@ fun () ->
   let answer, code =
     Eio.Fiber.pair
@@ -779,7 +779,7 @@ let stopped (w : A.t) =
   Check.equal "its exit code" (`Int 0)
     (match code with Some c -> `Int c | None -> `Null);
   (* The stop ended this one: it did not wait the read out. *)
-  Check.that "the read was not waited out" (Run.now () -. asked < unheld ())
+  Check.that "the read was not waited out" (Run.steady () -. asked < unheld ())
 
 let whole (w : A.t) =
   let content = "%PDF-1.4 a long document\n" in
