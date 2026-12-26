@@ -7,8 +7,9 @@ let v =
       about =
         "a frame of a job's lifecycle that the follower's reading refuses is \
          reported, once the job has its id, as a refusal naming the channel, \
-         the member and the reason, and the follower goes on following: a \
-         later completion ends it";
+         the member and the reason; the follower asks for the job's status, \
+         which says that the job runs, and goes on following: a later \
+         completion ends it";
       source =
         "contract/JOBS.md § Following a job; \
          definitions/tables/bus/frame_cases.ml";
@@ -20,7 +21,14 @@ let v =
           Backend
             {
               backend = Listen;
-              with_ = Some [ ("channels", `List [ `String "job:create" ]) ];
+              with_ =
+                Some
+                  [
+                    ( "channels",
+                      `List
+                        [ `String "job:create"; `String "job:status-requested" ]
+                    );
+                  ];
               turned_away = None;
             };
           Driver
@@ -37,8 +45,6 @@ let v =
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
                           ("lingerMs", `Int 50);
-                          ("jobSilenceMs", `Int 60000);
-                          ("jobStatusPollMs", `Int 60000);
                         ] );
                   ];
               returns = None;
@@ -146,6 +152,54 @@ let v =
                               ] );
                         ] );
                   ];
+            };
+          Bus_fetch
+            {
+              fetch = "job:status-requested";
+              payload = Some (`Assoc [ ("jobId", `String "job-1") ]);
+              as_ = "s1";
+            };
+          Backend
+            {
+              backend = Emit;
+              with_ =
+                Some
+                  [
+                    ("channel", `String "job:status-result");
+                    ("correlationId", `Assoc [ ("$var", `String "s1") ]);
+                    ( "payload",
+                      `Assoc
+                        [
+                          ( "response",
+                            `Assoc
+                              [
+                                ("status", `String "running");
+                                ( "metadata",
+                                  `Assoc
+                                    [
+                                      ("id", `String "job-1");
+                                      ("type", `String "mark");
+                                      ( "userId",
+                                        `Assoc [ ("$var", `String "client") ] );
+                                      ( "created",
+                                        `String "2026-01-01T00:00:00.000Z" );
+                                      ("revision", `Int 2);
+                                      ("retryCount", `Int 0);
+                                      ("maxRetries", `Int 1);
+                                    ] );
+                                ( "params",
+                                  `Assoc
+                                    [
+                                      ( "resourceId",
+                                        `Assoc [ ("$var", `String "r1") ] );
+                                      ("motivation", `String "highlighting");
+                                    ] );
+                                ("startedAt", `String "2026-01-01T00:00:01.000Z");
+                                ("progress", `Assoc []);
+                              ] );
+                        ] );
+                  ];
+              turned_away = None;
             };
           Backend
             {

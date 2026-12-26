@@ -119,7 +119,7 @@ let v =
                                        Author.schema
                                          ~ref_:
                                            (Author.local
-                                              "/properties/cases/items/properties/steps/items/oneOf/6/properties/pass")
+                                              "/properties/cases/items/properties/steps/items/oneOf/5/properties/pass")
                                          () );
                                      ( "debounceMs",
                                        Author.schema
@@ -272,34 +272,6 @@ let v =
                                          ]
                                        ~required:
                                          [ "answer"; "nth"; "reply"; "payload" ]
-                                       ~additional_properties:
-                                         (Boolean_schema false) ();
-                                     Author.schema ~title:"QueueReply"
-                                       ~description:
-                                         "Queues the next response to an \
-                                          operation."
-                                       ~type_:[ Object ]
-                                       ~properties:
-                                         [
-                                           ( "queueReply",
-                                             Author.schema
-                                               ~ref_:
-                                                 (Author.ref_at Bus_frame.v
-                                                    "/properties/channel")
-                                               () );
-                                           ( "response",
-                                             Author.schema
-                                               ~comment:
-                                                 "The response. As the wire \
-                                                  writes it, with the table's \
-                                                  special forms (`{\"$has\": \
-                                                  …}`, \
-                                                  `{\"code\"}`/`{\"message\"}` \
-                                                  and `{\"$fixture\": name}`): \
-                                                  JSON, as it is given."
-                                               () );
-                                         ]
-                                       ~required:[ "queueReply"; "response" ]
                                        ~additional_properties:
                                          (Boolean_schema false) ();
                                      Author.schema ~title:"Invoke"

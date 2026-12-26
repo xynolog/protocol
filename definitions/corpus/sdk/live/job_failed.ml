@@ -7,13 +7,11 @@ let v =
       about =
         "a job's failure reaches the client that follows it as a frame: one \
          the queue will try again is a setback the follower reports and \
-         follows past, and it does not ask for the status of the attempt that \
-         died however long the next takes to begin; one that is final ends the \
-         follower as failed, under the code every SDK reports it by and with \
-         the class its worker gave it";
+         follows past, asking for nothing; one that is final ends the follower \
+         as failed, under the code every SDK reports it by and with the class \
+         its worker gave it";
       source =
         "contract/JOBS.md § Following a job; \
-         definitions/tables/client/timing.ml jobSilenceMs; \
          definitions/tables/errors/codes.ml job";
       planes = None;
       tier = Some Parity;
@@ -47,8 +45,6 @@ let v =
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
                           ("lingerMs", `Int 50);
-                          ("jobSilenceMs", `Int 1000);
-                          ("jobStatusPollMs", `Int 60000);
                         ] );
                   ];
               returns = None;
@@ -144,7 +140,7 @@ let v =
                         ] );
                   ];
             };
-          Quiet { quiet = 2000 };
+          Quiet { quiet = 300 };
           Backend
             {
               backend = Emit;
