@@ -381,22 +381,33 @@ let annotated t resource_id annotation_id =
             ("annotationId", `String annotation_id);
           ]))
 
-(* Upload [content] as a resource: its id, once the record holds it. *)
-let created t ?(name = "A resource") ?(format = "text/plain") ?(by = person_sub)
-    content =
-  let resource_id =
-    Archivist_world.created t.kb (person_did t ~sub:by ())
-      [
-        ("name", name);
-        ("storageUri", "file://librarian/" ^ Fresh.uuid ());
-        ("format", format);
-      ]
-      content
-  in
+(* A resource a case made with [content]: its id, once the world knows what it
+   holds and the stand-in answers its anchored text. *)
+let made t content resource_id =
   Hashtbl.replace t.contents resource_id content;
   Hashtbl.replace t.kb.world.archivist.anchored_texts resource_id (fun () ->
       Archivist_world.anchored_text t.kb resource_id);
   resource_id
+
+(* Upload [content] as a resource: its id, once the record holds it. *)
+let created t ?(name = "A resource") ?(format = "text/plain") ?(by = person_sub)
+    content =
+  made t content
+    (Archivist_world.created t.kb (person_did t ~sub:by ())
+       [
+         ("name", name);
+         ("storageUri", "file://librarian/" ^ Fresh.uuid ());
+         ("format", format);
+       ]
+       content)
+
+(* Add [content] to a conversation as the message of a turn: its resource's id,
+   once the record holds it. *)
+let said t ?prior ?run conversation_id turn name content =
+  made t content
+    (Conversing.said t.kb ~did:(person_did t ()) conversation_id turn
+       (Conversing.message ?prior ?run name)
+       content)
 
 (* How many code points [text] holds: a selector counts in them. *)
 let code_points text =
