@@ -547,6 +547,51 @@ let rebound w =
   Check.equal "the body unbound" (`List [ tag ])
     (changed [ op "remove" [ ("item", identifying) ] ])
 
+(* An annotation whose body has lost its last item has no `body`, wherever it is
+   read, and by a view built again from the log. There is no empty list
+   (definitions/schemas/components/schemas/annotation_bodies.ml). *)
+let left_with_nothing (w : A.t) =
+  let id = resource w "Unbound" in
+  let target = resource w "Linked to, once" in
+  let grace = A.person ~scopes:[ id ] w "grace" in
+  let annotation_id = marked grace id (linking (highlight id "fox" 16)) in
+  let changed name =
+    ignore
+      (update_body grace id annotation_id
+         [ op name [ ("item", link_to target) ] ]
+        : Yojson.Safe.t)
+  in
+  changed "add";
+  Check.equal "the body bound"
+    (`List [ link_to target ])
+    (Check.at (first_annotation w id) [ "body" ]);
+  changed "remove";
+  let fact =
+    A.fact grace "mark:body-updated" ~matches:(fun e ->
+        Protocol.at e [ "metadata"; "sequenceNumber" ] = Some (`Int 4))
+  in
+  lacks "the fact" fact [ "annotation"; "body" ];
+  let read_by reader whence =
+    let has_none what annotation =
+      let what = what ^ whence in
+      Check.equal (what ^ ": its id") (str annotation_id)
+        (Check.at annotation [ "id" ]);
+      lacks what annotation [ "body" ]
+    in
+    has_none "the view's annotation" (first_annotation w id);
+    has_none "the annotation over HTTP"
+      (nth "the annotations" (Check.list (listed w id) [ "annotations" ]) 0);
+    has_none "the annotation read alone"
+      (Check.at
+         (A.ask reader "browse:annotation-requested"
+            (`Assoc
+               [ ("resourceId", str id); ("annotationId", str annotation_id) ]))
+         [ "annotation" ])
+  in
+  read_by grace "";
+  A.restart w;
+  read_by (A.person w "grace") ", after a restart"
+
 (* The last event of [id]'s stream is the link from [annotation_id] to
    [generated], recorded as [grace], and the annotation's body is that
    link. *)
@@ -666,6 +711,7 @@ let tests implementations =
         "holds one link: one added takes the place of the one it holds, and \
          removing it leaves none"
         rebound;
+      case "has no body once the last item of it is removed" left_with_nothing;
       case
         "has linked a generated resource from the annotation it was generated \
          for when it answers the upload"

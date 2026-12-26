@@ -44,7 +44,7 @@ type t = {
       (** The grants the token endpoint fails before it grants again, in the
           order they are asked for. *)
   met : (grant_failure * float) Dynarray.t;
-      (** Each grant it failed, and when, on [Run.now]'s clock. *)
+      (** Each grant it failed, and when, on [Run.steady]'s clock. *)
   server : Serve.t;
 }
 
@@ -287,7 +287,7 @@ let start audience accounts =
         in
         match Queue.take_opt failing with
         | Some failure -> (
-            Dynarray.add_last met (failure, Run.now ());
+            Dynarray.add_last met (failure, Run.steady ());
             match failure with
             | Unanswered -> Serve.Dropped
             | Unavailable ->

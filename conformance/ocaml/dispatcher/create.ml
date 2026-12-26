@@ -338,11 +338,11 @@ let absent_refuses w =
   let peer = Protocol.failure "peer-unavailable" in
   List.iter
     (fun (params, read) ->
-      let started = Run.now () in
+      let started = Run.steady () in
       let answer =
         D.create ~resource_id:(D.resource_id ()) creator "mark" (`Assoc params)
       in
-      let took = Run.now () -. started in
+      let took = Run.steady () -. started in
       Check.that
         (Printf.sprintf "the refusal took %g s, not under 5" took)
         (took < 5.0);

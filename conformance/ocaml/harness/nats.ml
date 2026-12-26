@@ -158,7 +158,7 @@ let request ?(timeout = 10.0) client subject payload =
        ~reply_to:(client.inbox ^ "." ^ token)
        (Yojson.Safe.to_string payload));
   match
-    Eio.Time.with_timeout (Run.clock ()) timeout (fun () ->
+    Eio.Time.Timeout.run (Run.within timeout) (fun () ->
         Ok (Eio.Promise.await answer))
   with
   | Ok text -> Yojson.Safe.from_string text

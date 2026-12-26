@@ -91,11 +91,11 @@ let slow_upload origin token storage_uri =
     Eio.Flow.copy_string piece socket
   done;
   Eio.Flow.copy_string tail socket;
-  let last_byte = Run.now () in
+  let last_byte = Run.steady () in
   let input = Eio.Buf_read.of_flow ~max_size:max_int socket in
   match Wire.Response_io.read input with
   | `Ok response ->
-      let answered = Run.now () in
+      let answered = Run.steady () in
       let reader = Wire.Response_io.make_body_reader response input in
       ignore
         (Call.body_of (fun () -> Wire.Response_io.read_body_chunk reader)
@@ -155,7 +155,7 @@ let framed_read origin token ~headers path =
   let input = Eio.Buf_read.of_flow ~max_size:max_int socket in
   match Wire.Response_io.read input with
   | `Ok response ->
-      let headed = Run.now () in
+      let headed = Run.steady () in
       let rest =
         match Eio.Buf_read.take_all input with
         | rest -> Some rest
@@ -198,10 +198,10 @@ let stops_answering (w : World.t) =
     let id = "res-" ^ Fresh.uuid () in
     stored id;
     Hashtbl.replace w.archivist.mode.unanswered id ();
-    let started = Run.now () in
+    let started = Run.steady () in
     let reply = Call.call ~token (World.origin w) "GET" (bytes_path id) in
     waited_out "a read never answered"
-      (Run.now () -. started)
+      (Run.steady () -. started)
       (answer_begins ());
     status "a read never answered" 503 reply;
     conforms "GET" "/resources/{id}" reply;
@@ -224,7 +224,7 @@ let stops_answering (w : World.t) =
       framed_read (World.origin w) token ~headers (bytes_path id)
     in
     Check.equal (what ^ ": its status") (`Int expected) (`Int status);
-    waited_out what (Run.now () -. headed) (read ());
+    waited_out what (Run.steady () -. headed) (read ());
     Check.equal (what ^ ": its body") (`String "cut short") (`String body)
   in
   let answered_slowly (what, headers, expected) () =
@@ -234,7 +234,7 @@ let stops_answering (w : World.t) =
     let status, headed, body =
       framed_read (World.origin w) token ~headers (bytes_path id)
     in
-    let elapsed = Run.now () -. headed in
+    let elapsed = Run.steady () -. headed in
     Check.equal (what ^ ": its status") (`Int expected) (`Int status);
     Check.equal (what ^ ": its body") (`String "whole") (`String body);
     Check.that
@@ -282,10 +282,10 @@ let stops_answering (w : World.t) =
         (Dynarray.to_list w.archivist.uploads)
     in
     Hashtbl.replace w.archivist.mode.records_unanswered storage_uri ();
-    let started = Run.now () in
+    let started = Run.steady () in
     let lost = World.upload w token (form ()) ~key in
     waited_out "an upload recorded and never answered"
-      (Run.now () -. started)
+      (Run.steady () -. started)
       (read ());
     status "an upload recorded and never answered" 503 lost;
     conforms "POST" "/resources" lost;

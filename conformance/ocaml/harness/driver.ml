@@ -210,7 +210,7 @@ let stop t =
     if Process.running t.process then Process.close_input t.process);
   let code =
     match
-      Eio.Time.with_timeout (Run.clock ()) 10.0 (fun () ->
+      Eio.Time.Timeout.run (Run.within 10.0) (fun () ->
           Ok (Eio.Promise.await t.process.exited))
     with
     | Ok code -> code

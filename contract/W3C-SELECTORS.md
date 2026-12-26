@@ -120,7 +120,7 @@ Because the stored selectors already agree, the renderer trusts them and re-anch
 ### The text of a resource
 
 An offset is counted in a text and a quote is found in one, so every reader of
-a resource makes the same text of the same bytes: the Browser that renders it,
+a resource makes the same text of the same bytes: the viewer that renders it,
 the worker that marks it, the service that gathers the context around a mark.
 What that text is, is what a browser makes of the bytes: the
 [MIME Sniffing Standard](https://mimesniff.spec.whatwg.org/#parsing-a-mime-type)'s

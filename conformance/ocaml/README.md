@@ -6,7 +6,7 @@ The conformance harness in OCaml, on Protocol's compiler (`xynolog_protocol`). I
 |---|---|
 | `bin/` | The program, `xynolog-conformance`, which every suite is linked into. |
 | `harness/` | The library: stand-ins, stores, processes, the bus-stream client, the broker and its proxy, OTLP, the census gates and the runner's glue. |
-| `harness-test/` | The harness's own cases: each census gate, stream flushing, abrupt closes, large bodies, the client proxy, OTLP decoding in either encoding, the two Neo4j reads, the runner's bound, git run by hand beside an Archivist that holds the index, the range a read asks for, the implementations manifest and the command line that names it, the issuer's grants, the ports handed out, values held to their schemas and telemetry rows, the instruments the suites send held to the spec's, and JSON text compared by its value. |
+| `harness-test/` | The harness's own cases: each census gate, stream flushing, abrupt closes, large bodies, the client proxy, OTLP decoding in either encoding, the two Neo4j reads, the runner's bound, git run by hand beside an Archivist that holds the index, the range a read asks for, the implementations manifest and the command line that names it, the issuer's grants, the ports handed out, values held to their schemas and telemetry rows, the instruments the suites send held to the spec's, and the commands they are sent with to every one that may say one, and JSON text compared by its value. |
 | `gateway/` | The gateway suite: [its README](gateway/README.md) says what it checks and what it needs. |
 | `dispatcher/` | The dispatcher suite: [its README](dispatcher/README.md) says what it checks and what it needs. |
 | `archivist/` | The archivist suite: [its README](archivist/README.md) says what it checks and what it needs. |
@@ -30,7 +30,7 @@ dune build --root conformance/ocaml
 
 The repository's root has a `dune-workspace` too, and dune takes the outermost as the workspace, so every dune command here names `--root conformance/ocaml`. Run the program from the repository's root, where the contract and the harness's fixtures are. testo's own arguments follow the manifest: `-s <text>` selects cases, `-j <n>` sets the workers, and `status` and `approve` are its subcommands, as in `... --implementations <manifest> status -a`.
 
-The weaver and librarian suites read the Neo4j named by `NEO4J_HOST` and `NEO4J_PASSWORD`, and the smelter and librarian suites the Qdrant named by `QDRANT_HOST` and `QDRANT_API_KEY`; each suite's README says what it does to them and how many workers it runs. The Neo4j case of `harness-test` reads `NEO4J_HOST` and `NEO4J_PASSWORD` too. That Neo4j starts with the suites' database as its default, which the program prints, from Protocol's tables, given no suite and no manifest:
+The weaver and librarian suites read the Neo4j named by `NEO4J_HOST` and `NEO4J_PASSWORD`, and the smelter and librarian suites the Qdrant named by `QDRANT_HOST` and `QDRANT_API_KEY`; each suite's README says what it does to them and how many workers it runs. The Neo4j cases of `harness-test` read `NEO4J_HOST` and `NEO4J_PASSWORD` too. That Neo4j starts with the suites' database as its default, which the program prints, from Protocol's tables, given no suite and no manifest:
 
 ```bash
 ./conformance/ocaml/_build/default/bin/main.exe suite-database

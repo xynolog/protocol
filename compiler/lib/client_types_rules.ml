@@ -7,9 +7,6 @@
      each, in order.
    - The driver line's emission states are told apart by CacheStatus's
      words, one each, in order.
-   - discovery/DiscoveredKB.json's port is bounded as HttpEndpoint's is: the
-     gateway's document refers to whole files only, so the bounds are stated
-     twice, and held so.
    - Every object of client/types is closed: by [additionalProperties], or,
      where it is composed, by [unevaluatedProperties] at or around it. A
      [$defs] entry holds open members, and whatever names one closes it.
@@ -39,8 +36,6 @@
      schema is.
    - client/connection-states.json states each of ConnectionState's values
      once, in its order, and each row's moves in that order.
-   - client/discovery-absent.json states each of DiscoveryAbsentReason's
-     values once, in its order.
    - CacheState's branches are told apart by CacheStatus's words, one each,
      in order.
    - JobEvent's branches are told apart by JobEventKind's words, one each,
@@ -128,20 +123,6 @@ let refusals ~ids ~files ~(read_json : string -> Yojson.Safe.t option) =
              order, AnchorMethod's %s"
             (shown (`List tags))
             (shown (`List methods))
-    | _ -> ());
-  let discovered_kb = "discovery/DiscoveredKB.json" in
-  let http_endpoint = "components/schemas/HttpEndpoint.json" in
-  with_files [ discovered_kb; http_endpoint ] (function
-    | [ kb; endpoint ] ->
-        List.iter
-          (fun bound ->
-            let pointer = "/properties/port/" ^ bound in
-            if at pointer kb <> at pointer endpoint then
-              refuse discovered_kb pointer "is %s, where %s states %s"
-                (Option.fold ~none:"nothing" ~some:shown (at pointer kb))
-                http_endpoint
-                (Option.fold ~none:"nothing" ~some:shown (at pointer endpoint)))
-          [ "type"; "minimum"; "maximum" ]
     | _ -> ());
   let cache_status = "client/types/CacheStatus.json" in
   let driver_line = "conformance/ConformanceDriverLine.json" in
@@ -590,15 +571,6 @@ let refusals ~ids ~files ~(read_json : string -> Yojson.Safe.t option) =
                 "lists %s, not in ConnectionState's order (%s)" (words moves)
                 (words ordered))
           rows
-    | _ -> ());
-  let discovery_absent_reason = "client/types/DiscoveryAbsentReason.json" in
-  let discovery_absent = "client/discovery-absent.json" in
-  with_files [ discovery_absent_reason; discovery_absent ] (function
-    | [ reason; table ] ->
-        each_once_in_order ~vocabulary:reason ~name:"DiscoveryAbsentReason"
-          discovery_absent
-          ~rows:(items (at "/reasons" table))
-          ~key:"reason"
     | _ -> ());
   let registry = "bus/registry.json" in
   let named_by_registry = function

@@ -20,63 +20,63 @@ let said_once what event =
 
 (* ── Recorded ─────────────────────────────────────────────────────── *)
 
-let recorded_on_each (w : A.t) =
-  let ada = A.person w "ada" in
-  let worker = A.worker w "acts" in
-  let kind = List.nth (entity_types 3) in
-  let uri name = Printf.sprintf "file://acts/%s.md" name in
-  let upload name stated =
-    A.created w ada.did (fields name (uri name) @ stated) text
-  in
-  let id =
-    upload "acted-on"
-      [ ("entityTypes", Yojson.Safe.to_string (strs [ kind 0 ])) ]
-  in
-  let copied = upload "copied" [] in
-  let token =
-    A.string_member "token"
-      (A.ask ada "yield:clone-token-requested" (on copied))
-  in
-  let reference =
-    whole text id "thing" ~extra:[ ("motivation", str "linking") ]
-  in
-  ignore (A.ask ada "mark:commit" (commit id [ reference ]) : Yojson.Safe.t);
-  let stored name bytes =
-    A.write w (uri name) bytes;
-    [
-      ("storageUri", str (uri name));
-      ("contentChecksum", str (A.sha256 bytes));
-      ("byteSize", `Int (String.length bytes));
-    ]
-  in
-  let of_it members = `Assoc (("resourceId", str id) :: members) in
-  let of_reference members =
-    of_it (("annotationId", str (id_of reference)) :: members)
-  in
-  let anew name members =
-    `Assoc
-      ([ ("name", str name); ("format", str "text/markdown") ]
-      @ stored name text @ members)
-  in
-  (* The streams a command writes in: the resource's, the vocabulary's, or
-     that of the resource its answer names and one other. *)
-  let there _ = [ A.Resource id ]
-  and in_the_vocabulary _ = [ A.Vocabulary ]
-  and in_the_new others answer =
-    A.Resource (A.string_member "resourceId" answer) :: others
-  in
-  let commands =
-    [
-      ( "mark:create-request",
-        of_it [ ("request", highlight id "shows" 8) ],
-        there,
-        [ "mark:added" ] );
-      ( "mark:commit",
-        commit id [ whole text id "what"; whole text id "made" ],
-        there,
-        [ "mark:added"; "mark:added" ] );
-      ( "bind:update-body",
-        of_reference
+(* What the commands below act on, as the Archivist of [w] recorded it. *)
+type scene = {
+  w : A.t;
+  id : string;  (** The resource most of them act on. *)
+  reference : Yojson.Safe.t;  (** An annotation of it. *)
+  copied : string;  (** The resource the copy is made of, by its [token]. *)
+  token : string;
+  conversation : string;  (** A conversation nothing is said in yet. *)
+}
+
+let kind n = List.nth (entity_types 3) n
+let uri name = Printf.sprintf "file://acts/%s.md" name
+
+(* The members of a command that takes the file [name], which is written. *)
+let stored scene name bytes =
+  A.write scene.w (uri name) bytes;
+  [
+    ("storageUri", str (uri name));
+    ("contentChecksum", str (A.sha256 bytes));
+    ("byteSize", `Int (String.length bytes));
+  ]
+
+let of_it scene members = `Assoc (("resourceId", str scene.id) :: members)
+
+let of_reference scene members =
+  of_it scene (("annotationId", str (id_of scene.reference)) :: members)
+
+let anew scene name members =
+  `Assoc
+    ([ ("name", str name); ("format", str "text/markdown") ]
+    @ stored scene name text @ members)
+
+(* The streams a command writes in: the resource's, the vocabulary's, the
+   conversation's, or that of the resource its answer names and others. *)
+let there scene _ = [ A.Resource scene.id ]
+let in_the_vocabulary _ _ = [ A.Vocabulary ]
+let in_the_conversation scene _ = [ A.Conversation scene.conversation ]
+
+let in_the_new others answer =
+  A.Resource (A.string_member "resourceId" answer) :: others
+
+(* Each command that may say what it was sent with, in the order they are
+   sent, and that is answered: what it says, the streams it writes in, and
+   the type of each event it appends. *)
+let commands =
+  [
+    ( "mark:create-request",
+      (fun s -> of_it s [ ("request", highlight s.id "shows" 8) ]),
+      there,
+      [ "mark:added" ] );
+    ( "mark:commit",
+      (fun s -> commit s.id [ whole text s.id "what"; whole text s.id "made" ]),
+      there,
+      [ "mark:added"; "mark:added" ] );
+    ( "bind:update-body",
+      (fun s ->
+        of_reference s
           [
             ( "operations",
               `List
@@ -93,45 +93,49 @@ let recorded_on_each (w : A.t) =
                           ] );
                     ];
                 ] );
-          ],
-        there,
-        [ "mark:body-updated" ] );
-      ( "yield:create",
-        anew "made-from-it" [ ("generatedFrom", of_reference []) ],
-        in_the_new [ Resource id ],
-        [ "yield:created"; "mark:body-updated" ] );
-      ("mark:delete", of_reference [], there, [ "mark:removed" ]);
-      ( "mark:update-entity-types",
-        of_it
+          ]),
+      there,
+      [ "mark:body-updated" ] );
+    ( "yield:create",
+      (fun s -> anew s "made-from-it" [ ("generatedFrom", of_reference s []) ]),
+      (fun s -> in_the_new [ Resource s.id ]),
+      [ "yield:created"; "mark:body-updated" ] );
+    ("mark:delete", (fun s -> of_reference s []), there, [ "mark:removed" ]);
+    ( "mark:update-entity-types",
+      (fun s ->
+        of_it s
           [
             ("currentEntityTypes", strs [ kind 0 ]);
             ("updatedEntityTypes", strs [ kind 1; kind 2 ]);
-          ],
-        there,
-        [
-          "mark:entity-tag-added";
-          "mark:entity-tag-added";
-          "mark:entity-tag-removed";
-        ] );
-      ( "yield:update",
-        of_it (stored "acted-on" "New bytes.\n"),
-        there,
-        [ "yield:updated" ] );
-      ("mark:archive", of_it [], there, [ "mark:archived" ]);
-      ("mark:unarchive", of_it [], there, [ "mark:unarchived" ]);
-      ( "yield:clone-create",
-        anew "copy" [ ("token", str token); ("archiveOriginal", `Bool true) ],
-        in_the_new [ Resource copied ],
-        [ "yield:cloned"; "mark:archived" ] );
-      ( "yield:clone-persist",
-        anew "another-copy" [ ("parentResourceId", str id) ],
-        in_the_new [],
-        [ "yield:cloned" ] );
-      ( "frame:add-entity-type",
-        `Assoc [ ("tag", str "Acted") ],
-        in_the_vocabulary,
-        [ "frame:entity-type-added" ] );
-      ( "frame:add-tag-schema",
+          ]),
+      there,
+      [
+        "mark:entity-tag-added";
+        "mark:entity-tag-added";
+        "mark:entity-tag-removed";
+      ] );
+    ( "yield:update",
+      (fun s -> of_it s (stored s "acted-on" "New bytes.\n")),
+      there,
+      [ "yield:updated" ] );
+    ("mark:archive", (fun s -> of_it s []), there, [ "mark:archived" ]);
+    ("mark:unarchive", (fun s -> of_it s []), there, [ "mark:unarchived" ]);
+    ( "yield:clone-create",
+      (fun s ->
+        anew s "copy"
+          [ ("token", str s.token); ("archiveOriginal", `Bool true) ]),
+      (fun s -> in_the_new [ Resource s.copied ]),
+      [ "yield:cloned"; "mark:archived" ] );
+    ( "yield:clone-persist",
+      (fun s -> anew s "another-copy" [ ("parentResourceId", str s.id) ]),
+      (fun _ -> in_the_new []),
+      [ "yield:cloned" ] );
+    ( "frame:add-entity-type",
+      (fun _ -> `Assoc [ ("tag", str "Acted") ]),
+      in_the_vocabulary,
+      [ "frame:entity-type-added" ] );
+    ( "frame:add-tag-schema",
+      (fun _ ->
         `Assoc
           [
             ( "schema",
@@ -143,36 +147,84 @@ let recorded_on_each (w : A.t) =
                   ("domain", str "general");
                   ("tags", `List []);
                 ] );
-          ],
-        in_the_vocabulary,
-        [ "frame:tag-schema-added" ] );
-    ]
-  (* What a worker says of its job, which nothing answers. *)
-  and reports =
-    [
-      ("job:start", [], "job:started");
-      ( "job:fail",
-        [
-          ("error", str "the model was unavailable");
-          ("attempt", `Int 1);
-          ("failureClass", str "transient");
-          ("willRetry", `Bool true);
-        ],
-        "job:failed" );
-      ( "job:complete",
-        [
-          ("attempt", `Int 2);
-          ("result", `Assoc [ ("found", `Int 0); ("persisted", `Int 0) ]);
-        ],
-        "job:completed" );
-    ]
+          ]),
+      in_the_vocabulary,
+      [ "frame:tag-schema-added" ] );
+    ( "yield:add-turn",
+      (fun s -> Conversations.turn s.conversation "q" s.id),
+      in_the_conversation,
+      [ "yield:turn-added" ] );
+    ( "mark:name-conversation",
+      (fun s -> Conversations.called s.conversation "Acts"),
+      in_the_conversation,
+      [ "mark:conversation-named" ] );
+    ( "conversation:start-run",
+      (fun s -> Conversing.start s.conversation "r"),
+      in_the_conversation,
+      [ "conversation:run-started" ] );
+    ( "conversation:call-tools",
+      (fun s ->
+        Conversations.calls s.conversation "r" [ Conversations.call "k" ]),
+      in_the_conversation,
+      [ "conversation:tools-called" ] );
+    ( "conversation:return-tool",
+      (fun s -> Conversations.result s.conversation "r" "k"),
+      in_the_conversation,
+      [ "conversation:tool-returned" ] );
+    ( "conversation:end-run",
+      (fun s -> Conversations.finish s.conversation "r"),
+      in_the_conversation,
+      [ "conversation:run-ended" ] );
+  ]
+
+(* What a worker says of its job, which nothing answers. *)
+let reports =
+  [
+    ("job:start", [], "job:started");
+    ( "job:fail",
+      [
+        ("error", str "the model was unavailable");
+        ("attempt", `Int 1);
+        ("failureClass", str "transient");
+        ("willRetry", `Bool true);
+      ],
+      "job:failed" );
+    ( "job:complete",
+      [
+        ("attempt", `Int 2);
+        ("result", `Assoc [ ("found", `Int 0); ("persisted", `Int 0) ]);
+      ],
+      "job:completed" );
+  ]
+
+(* Every command that says what it was sent with here, which harness-test holds
+   to those that may. *)
+let channels =
+  List.map (fun (channel, _, _, _) -> channel) commands
+  @ List.map (fun (channel, _, _) -> channel) reports
+
+let recorded_on_each (w : A.t) =
+  let ada = A.person w "ada" in
+  let worker = A.worker w "acts" in
+  let upload name stated =
+    A.created w ada.did (fields name (uri name) @ stated) text
   in
-  Check.equal "the commands that may say what they were sent with"
-    (strs (sorted (Protocol.tables ()).bus_registry.instrument.takes))
-    (strs
-       (sorted
-          (List.map (fun (channel, _, _, _) -> channel) commands
-          @ List.map (fun (channel, _, _) -> channel) reports)));
+  let id =
+    upload "acted-on"
+      [ ("entityTypes", Yojson.Safe.to_string (strs [ kind 0 ])) ]
+  in
+  let copied = upload "copied" [] in
+  let token =
+    A.string_member "token"
+      (A.ask ada "yield:clone-token-requested" (on copied))
+  in
+  let reference =
+    whole text id "thing" ~extra:[ ("motivation", str "linking") ]
+  in
+  ignore (A.ask ada "mark:commit" (commit id [ reference ]) : Yojson.Safe.t);
+  let scene =
+    { w; id; reference; copied; token; conversation = Fresh.uuid () }
+  in
   (* Each says it was sent with a thing of its own name, so the events that
      say so are the events it appended. *)
   let appended channel (sender : A.client) streams types =
@@ -192,14 +244,14 @@ let recorded_on_each (w : A.t) =
   in
   List.iter
     (fun (channel, payload, streams, types) ->
-      let answer = A.ask ada channel (said_with (made_with channel) payload) in
-      appended channel ada (streams answer) types)
+      let said = said_with (made_with channel) (payload scene) in
+      appended channel ada (streams scene (A.ask ada channel said)) types)
     commands;
   let job = [ ("jobId", str (Fresh.job_id ())); ("jobType", str "mark") ] in
   List.iter
     (fun (channel, members, type_) ->
       A.emit worker channel
-        (said_with (made_with channel) (of_it (job @ members)));
+        (said_with (made_with channel) (of_it scene (job @ members)));
       recorded w (Resource id) ("what " ^ channel ^ " appends") (of_type type_);
       appended channel worker [ Resource id ] [ type_ ])
     reports
