@@ -542,7 +542,7 @@ let jobs_cases =
 (* A unit's delegation, whose job the queue answers with job-1, and its
    follower. Nothing is answered but by a step. *)
 
-let delegation_case ?(listen = None) ?(locale = "en") unit case steps =
+let delegation_case ?(locale = "en") unit case steps =
   {
     unit;
     case;
@@ -558,7 +558,7 @@ let delegation_case ?(listen = None) ?(locale = "en") unit case steps =
             initial_query = None;
           } );
       ];
-    listen;
+    listen = None;
     steps;
   }
 
@@ -582,10 +582,7 @@ let marks_asked_for motivation = delegate [ ("params", motivated motivation) ]
 let marks_asked = marks_asked_for "highlighting"
 let generate args = Invoke { invoke = "generate"; of_ = "unit"; args }
 let the_generation = ("params", `Assoc [ ("$fixture", `String "generation") ])
-
-(* A generation that may say nothing for five seconds. *)
-let generation_asked =
-  generate [ the_generation; ("stallDeadlineMs", `Int 5000) ]
+let generation_asked = generate [ the_generation ]
 
 (* The queue's answer to the [nth] job asked for. *)
 let queued ?(nth = 0) (_, job) =
@@ -664,37 +661,7 @@ let status_unanswered nth =
 
 let not_found nth = status_refused nth ~code:"not-found" "Job not found"
 let not_given_up = Sent_count { sent = "job:cancel-requested"; count = 0 }
-
-let given_up =
-  Sent_payloads
-    {
-      sent = "job:cancel-requested";
-      payloads = [ `Assoc [ ("jobId", `String (numbered 1)) ] ];
-    }
-
 let after ms = Pass { pass = Integer ms }
-
-(* A mark unit's notice that nothing is heard of its job. *)
-let went_quiet motivation =
-  Heard
-    {
-      heard =
-        [
-          {
-            channel = "mark:delegate-timeout";
-            correlation_id = None;
-            payload =
-              `Assoc
-                [
-                  ("resourceId", `String "res-1");
-                  ("motivation", `String motivation);
-                ];
-          };
-        ];
-    }
-
-let quiet_heard = Some [ "mark:delegate-timeout" ]
-let nothing_heard = Heard { heard = [] }
 let jobs_asked_for payloads = Sent_payloads { sent = "job:create"; payloads }
 
 (* What a delegation sends, whose key is of its client's making. *)
@@ -828,14 +795,6 @@ let yield_cases =
           generates None;
         ]);
     delegation_case "yield"
-      "stops generating when nothing is heard of its job, and holds that"
-      (generation_followed
-      @ [
-          announced (running 1 ~revision:2);
-          after 5000;
-          generated ~code:"job.stalled" (Some (running 1 ~revision:2));
-        ]);
-    delegation_case "yield"
       "disposed, is inert, and leaves the client's bus alone"
       (generation_followed
       @ [
@@ -957,56 +916,6 @@ let mark_cases =
         String;
         marks_over ~code:"bus.rejected" None;
       ];
-    delegation_case "mark" ~listen:quiet_heard
-      "says once that nothing is heard of its job, which it keeps following"
-      (marks_followed
-      @ [
-          passes "delegateSilenceMs" ~plus_ms:(-1000);
-          nothing_heard;
-          after 2000;
-          went_quiet "highlighting";
-          marks (Some waiting);
-          passes "delegateSilenceMs" ~times:3.;
-          nothing_heard;
-          announced (complete 1 ~revision:3);
-          String;
-          marks_over (Some (complete 1 ~revision:3));
-        ]);
-    delegation_case "mark" ~listen:quiet_heard
-      "counts its job's silence from the last change of it, and says it again \
-       only after another"
-      (marks_followed
-      @ List.concat_map
-          (fun revision ->
-            [
-              passes "delegateSilenceMs" ~plus_ms:(-10000);
-              announced (running 1 ~revision ~percentage:(`Int (revision * 10)));
-              String;
-            ])
-          [ 2; 3; 4 ]
-      @ [
-          nothing_heard;
-          passes "delegateSilenceMs" ~plus_ms:1000;
-          went_quiet "highlighting";
-          marks (Some (running 1 ~revision:4 ~percentage:(`Int 40)));
-          announced (running 1 ~revision:5 ~percentage:(`Int 50));
-          passes "delegateSilenceMs" ~plus_ms:1000;
-          went_quiet "highlighting";
-        ]);
-    delegation_case "mark" ~listen:quiet_heard
-      "counts its job's silence past an announcement it cannot read"
-      (marks_followed
-      @ [
-          passes "delegateSilenceMs" ~times:0.5;
-          announced_unreadably;
-          String;
-          nothing_heard;
-          marks (Some waiting);
-          passes "delegateSilenceMs" ~times:0.5 ~plus_ms:(-1);
-          nothing_heard;
-          after 1;
-          went_quiet "highlighting";
-        ]);
     {
       unit = "mark";
       case =
@@ -1115,10 +1024,8 @@ let mark_cases =
   ]
   @ List.map
       (fun motivation ->
-        delegation_case "mark" ~listen:quiet_heard
-          (Printf.sprintf
-             "delegates a %s job, and says that motivation when nothing is \
-              heard of it"
+        delegation_case "mark"
+          (Printf.sprintf "delegates a %s job, and holds that motivation"
              motivation)
           [
             marks_asked_for motivation;
@@ -1128,8 +1035,6 @@ let mark_cases =
               [
                 having [ ("job", having [ ("params", motivated motivation) ]) ];
               ];
-            passes "delegateSilenceMs" ~plus_ms:1000;
-            went_quiet motivation;
           ])
       [ "highlighting"; "commenting"; "assessing"; "linking"; "tagging" ]
 
@@ -1147,6 +1052,21 @@ let followed_cases =
           after 600000;
           marks (Some (running 1 ~revision:2));
           status_asked 0;
+        ]);
+    delegation_case "yield"
+      "gives up on no job by itself, however long that waits, runs and says \
+       nothing"
+      (generation_followed
+      @ [
+          after 600000;
+          generates (Some generation_waiting);
+          announced (running_generation 1 ~revision:2);
+          after 600000;
+          generates (Some (running_generation 1 ~revision:2));
+          not_given_up;
+          announced (generation_done 1 ~revision:3);
+          String;
+          generated (Some (generation_done 1 ~revision:3));
         ]);
     delegation_case "mark"
       "ends with its own job, as that is announced, and asks for nothing"
@@ -1313,81 +1233,6 @@ let followed_cases =
           Reopen;
           String;
           status_asked 1;
-        ]);
-    delegation_case "yield"
-      "gives up on no generation that waits its turn, and lets one that runs \
-       say nothing for the whole of its deadline, from when it is announced to \
-       run and from each later change of it"
-      (generation_followed
-      @ [
-          after 60000;
-          generates (Some generation_waiting);
-          not_given_up;
-          announced (running_generation 1 ~revision:2);
-          after 4999;
-          announced (running_generation 1 ~revision:3 ~percentage:(`Int 40));
-          after 4999;
-          not_given_up;
-          after 1;
-          generated ~code:"job.stalled"
-            (Some (running_generation 1 ~revision:3 ~percentage:(`Int 40)));
-          given_up;
-          status_asked 0;
-        ]);
-    delegation_case "yield"
-      "gives up on no generation that waits to be tried again, and gives the \
-       attempt that follows the whole deadline"
-      (generation_followed
-      @ [
-          announced (running_generation 1 ~revision:2);
-          after 4000;
-          announced (pending 1 ~verb:Yield ~revision:3 ~retries:1);
-          after 60000;
-          not_given_up;
-          announced (running_generation 1 ~revision:4 ~retries:1);
-          after 4999;
-          not_given_up;
-          after 1;
-          given_up;
-        ]);
-    delegation_case "yield"
-      "takes no announcement for news that is no later than what it was told"
-      (generation_followed
-      @ [
-          announced (pending 1 ~verb:Yield ~revision:4 ~retries:1);
-          announced (running_generation 1 ~revision:3);
-          after 60000;
-          not_given_up;
-          announced (running_generation 1 ~revision:5 ~retries:1);
-          after 4000;
-          announced (running_generation 1 ~revision:5 ~retries:1);
-          announced (pending 1 ~verb:Yield ~revision:4 ~retries:1);
-          after 999;
-          not_given_up;
-          after 1;
-          given_up;
-        ]);
-    delegation_case "yield"
-      "counts its deadline while a status says that its generation runs, and \
-       not while one says that it waits, where no announcement did"
-      (generation_followed
-      @ [
-          Reopen;
-          String;
-          status 0 (running_generation 1 ~revision:2);
-          after 4000;
-          Reopen;
-          String;
-          status 1 (pending 1 ~verb:Yield ~revision:3 ~retries:1);
-          after 60000;
-          not_given_up;
-          Reopen;
-          String;
-          status 2 (running_generation 1 ~revision:4 ~retries:1);
-          after 4999;
-          not_given_up;
-          after 1;
-          given_up;
         ]);
   ]
 
@@ -4405,7 +4250,7 @@ let v =
                     initial_query = None;
                   } );
               ];
-            listen = Some [ "mark:delegate-timeout"; "mark:create-error" ];
+            listen = Some [ "mark:create-error" ];
             steps =
               [
                 Invoke
@@ -4475,16 +4320,7 @@ let v =
                           `Assoc [ ("motivation", `String "highlighting") ] );
                       ];
                   };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = Some 2.;
-                          plus_ms = None;
-                        };
-                  };
+                Pass { pass = Integer 600000 };
                 Ended
                   {
                     ended =

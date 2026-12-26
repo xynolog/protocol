@@ -18,7 +18,7 @@ let v =
        again, and as it is done, with the resource that was made"
     ~source:"contract/JOBS.md § Following a job" ~lets:[ what_is_to_be_made ]
     ~listening:[ "job:status-requested"; "job:cancel-requested" ]
-    (generation ~stall_deadline:60000
+    (generation
     @ [
         queued waiting;
         announced (running 1 ~revision:2);

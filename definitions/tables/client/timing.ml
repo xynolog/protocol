@@ -364,51 +364,14 @@ let v =
                contract/WORKER-CONTRACT.md).";
           };
           {
-            name = "generationStallFloorMs";
-            value = Integer 120000;
-            record = None;
-            member = None;
-            docs =
-              "The shortest a client waits, with a generation it follows \
-               running and saying nothing, before it asks for the job to be \
-               cancelled and gives up on it. The time a job waits for a worker \
-               is not counted. A floor, so a job that says nothing at all once \
-               it runs is caught whatever its size.";
-          };
-          {
-            name = "generationStallPerTokenMs";
-            value = Integer 75;
-            record = None;
-            member = None;
-            docs =
-              "How long a followed generation that runs may be silent for each \
-               token it was asked for. A generation says nothing while its \
-               model writes, so the wait grows with the length of what was \
-               asked: four thousand tokens allow five minutes. The floor \
-               applies below it.";
-          };
-          {
-            name = "generationStallAssumedTokensCount";
+            name = "generationTokensCount";
             value = Integer 500;
             record = None;
             member = None;
             docs =
-              "The length assumed of a generation whose request states no \
-               `maxTokens`: the worker's own ceiling for one. At this length \
-               the floor decides the wait.";
-          };
-          {
-            name = "delegateSilenceMs";
-            value = Integer 180000;
-            record = None;
-            member = None;
-            docs =
-              "How long nothing may be announced of a delegated job a client's \
-               state is following before that state says the job has gone \
-               quiet (`mark:delegate-timeout`). Not a deadline on the job: the \
-               job goes on, the state keeps following it, and a completion \
-               that arrives later still ends it. Above `inferenceHeartbeatMs`, \
-               so reaching it means silence and not a long call.";
+              "The length of a generation whose request states no `maxTokens`: \
+               what its worker asks of its model (contract/WORKER-SERVICE.md \
+               Y2).";
           };
           {
             name = "jobClaimTimeoutMs";
@@ -533,9 +496,9 @@ let v =
                awaits the record's answer (F16), and while a file is read for \
                its text (W11, Y15). A text that is one piece crosses no \
                boundary between pieces, so a job on it would otherwise say \
-               nothing from its first asking to its last, and whoever follows \
-               it would take minutes of silence for a job that died \
-               (`delegateSilenceMs`, `heldJobStallMs`).";
+               nothing from its first asking to its last: whoever follows it \
+               would not see that anybody is at work, and its own worker would \
+               take it for a job that stalled (`heldJobStallMs`).";
           };
           {
             name = "hoverDelayMs";

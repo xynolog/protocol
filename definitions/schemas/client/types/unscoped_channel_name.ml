@@ -64,7 +64,6 @@ let v =
            String_literal "mark:body-update-failed";
            String_literal "mark:requested";
            String_literal "mark:submit";
-           String_literal "mark:delegate-timeout";
            String_literal "mark:create-error";
            String_literal "mark:delete-error";
            String_literal "bind:body-error";

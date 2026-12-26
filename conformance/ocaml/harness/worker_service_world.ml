@@ -311,8 +311,7 @@ let instrument ?(engine = List.hd ollama_engines) job =
       [
         ( "maxTokens",
           stated "maxTokens"
-            (`Int (Protocol.client_timing "generationStallAssumedTokensCount"))
-        );
+            (`Int (Protocol.client_timing "generationTokensCount")) );
       ]
   in
   `List

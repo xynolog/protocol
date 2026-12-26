@@ -106,8 +106,7 @@ let marks =
       [ ("jobType", `String "mark"); ("resourceId", resource); highlighting ];
   ]
 
-(* The client asks for a resource to be made, and gives up on whoever makes it
-   after [stall_deadline] milliseconds without a word. *)
+(* The client asks for a resource to be made. *)
 let what_is_to_be_made =
   Let
     {
@@ -143,14 +142,10 @@ let what_is_to_be_made =
         ];
     }
 
-let generation ~stall_deadline =
+let generation =
   [
     driven "yieldDelegate"
-      [
-        ("observer", `String "job");
-        ("params", variable "params");
-        ("stallDeadlineMs", `Int stall_deadline);
-      ];
+      [ ("observer", `String "job"); ("params", variable "params") ];
     asks_for [ ("jobType", `String "yield"); ("params", variable "params") ];
   ]
 

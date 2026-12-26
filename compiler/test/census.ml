@@ -2774,12 +2774,37 @@ let () =
      be answered";
   refuses ~why:"gives an argument below its scalar's minimum"
     "client/surface.json"
-    (method_case 6 6 1 (fun c ->
+    (method_ 6 6 (fun m ->
          {
-           c with
-           args = update [ "stallDeadlineMs" ] (fun _ -> `Int (-1)) c.args;
+           m with
+           parameters =
+             m.parameters
+             @ [
+                 Value
+                   {
+                     parameter = "atMost";
+                     schema =
+                       Some
+                         (Scalar
+                            {
+                              type_ = Integer;
+                              minimum = Some 0;
+                              maximum = Some 9007199254740991;
+                              format = None;
+                              description = "How many at most.";
+                            });
+                     required = false;
+                     absent = None;
+                     refused = None;
+                   };
+               ];
+           cases =
+             nth 0
+               (fun (c : Surface.cases_item) ->
+                 { c with args = `Assoc [ ("atMost", `Int (-1)) ] })
+               m.cases;
          }))
-    "/namespaces/6/methods/6/cases/1/args/stallDeadlineMs: is less than 0";
+    "/namespaces/6/methods/6/cases/0/args/atMost: is less than 0";
   refuses ~why:"has a fixture name itself through another"
     "client/state-units.json"
     (tables (fun (t : Tables.t) ->
@@ -2799,7 +2824,7 @@ let () =
      which names itself";
   refuses ~why:"answers a request with what its reply does not carry"
     "client/state-units.json"
-    (state_units_step 71 3 (function
+    (state_units_step 67 3 (function
       | Answer a ->
           Answer
             {
@@ -2808,20 +2833,20 @@ let () =
                 update [ "response"; "total" ] (fun _ -> `Int (-1)) a.payload;
             }
       | _ -> failwith "no answer"))
-    "/cases/71/steps/3/payload/response/total: is less than 0";
+    "/cases/67/steps/3/payload/response/total: is less than 0";
   refuses ~why:"answers what is no operation's request"
     "client/state-units.json"
-    (state_units_step 71 3 (function
+    (state_units_step 67 3 (function
       | Answer a -> Answer { a with answer = "job:announce" }
       | _ -> failwith "no answer"))
-    "/cases/71/steps/3/answer: names job:announce, which is no operation's \
+    "/cases/67/steps/3/answer: names job:announce, which is no operation's \
      request";
   refuses ~why:"answers a request on a channel that is none of its replies"
     "client/state-units.json"
-    (state_units_step 71 3 (function
+    (state_units_step 67 3 (function
       | Answer a -> Answer { a with reply = "job:status-result" }
       | _ -> failwith "no answer"))
-    "/cases/71/steps/3/reply: names job:status-result, which does not answer \
+    "/cases/67/steps/3/reply: names job:status-result, which does not answer \
      job:list-requested";
   refuses ~why:"invokes a unit's member with an argument it does not take"
     "client/state-units.json"
@@ -5444,17 +5469,17 @@ let () =
      own or a body and declares no 4xx";
   refuses ~why:"lets a client type's member be overridden that it lacks"
     "client/timing.json"
-    (timing_row 28 (fun r -> { r with member = Some "ClaimOptions.nowhere" }))
-    "/timing/28/member: nowhere is no member of the client type ClaimOptions";
+    (timing_row 25 (fun r -> { r with member = Some "ClaimOptions.nowhere" }))
+    "/timing/25/member: nowhere is no member of the client type ClaimOptions";
   refuses ~why:"lets an owner be overridden that surface.json lacks"
     "client/timing.json"
-    (timing_row 37 (fun r -> { r with member = Some "nowhereUnit.delay" }))
-    "/timing/37/member: names nowhereUnit, which is no client type, state unit \
+    (timing_row 34 (fun r -> { r with member = Some "nowhereUnit.delay" }))
+    "/timing/34/member: names nowhereUnit, which is no client type, state unit \
      or function of client/surface.json";
   refuses ~why:"lets two rows be overridden at one place" "client/timing.json"
-    (timing_row 29 (fun r ->
+    (timing_row 26 (fun r ->
          { r with member = Some "ClaimOptions.jobClaimTimeoutMs" }))
-    "/timing/29/member: heldJobStallMs is overridden where jobClaimTimeoutMs \
+    "/timing/26/member: heldJobStallMs is overridden where jobClaimTimeoutMs \
      is: ClaimOptions.jobClaimTimeoutMs";
   (* The streams of the record: what the registry says of an event's, the
      layout of each kind, and everything that names one. *)

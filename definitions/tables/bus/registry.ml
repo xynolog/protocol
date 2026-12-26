@@ -97,7 +97,6 @@ let v =
               "mark:body-update-failed";
               "mark:requested";
               "mark:submit";
-              "mark:delegate-timeout";
               "mark:create-error";
               "mark:delete-error";
               "bind:body-error";
@@ -336,7 +335,6 @@ let v =
               "principal:profile";
               "mark:requested";
               "mark:submit";
-              "mark:delegate-timeout";
               "mark:create-error";
               "mark:delete-error";
               "bind:body-error";
@@ -1218,37 +1216,6 @@ let v =
               validate = Some "MarkSubmitEvent";
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
-            };
-          Schema
-            {
-              channel = "mark:delegate-timeout";
-              schema = "MarkDelegateTimeoutEvent";
-              validate = None;
-              docs =
-                {
-                  lead =
-                    [
-                      Comment
-                        {
-                          comment =
-                            [
-                              String
-                                "Client-local: no change of a delegated job \
-                                 was announced past its deadline. Emitted by \
-                                 mark-state-unit so the outcome-notification \
-                                 layer can tell the user; a job that failed is \
-                                 announced, and never produces this.";
-                            ];
-                        };
-                    ];
-                  trailing = "";
-                };
-              schema_docs =
-                {
-                  lead = [];
-                  trailing =
-                    "{ resourceId; motivation } — client-local UI signal";
-                };
             };
           Schema
             {
@@ -3673,7 +3640,6 @@ let v =
               "yield:clone";
               "mark:requested";
               "mark:submit";
-              "mark:delegate-timeout";
               "mark:create-error";
               "mark:delete-error";
               "bind:body-error";

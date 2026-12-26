@@ -198,7 +198,7 @@ closed client for something. Its operations:
 | `addEntityTypes` | `types`: the client adds the entity types | `{"value": ...}`: those that were new |
 | `addTagSchema` | `schema`: the client adds the tag schema | `{"value": ...}`: whether the vocabulary changed |
 | `markDelegate` | `observer`, `resource`, `params` (what a `mark` job is created with, its motivation among them): the client creates the job and the observer follows it to its end | `null` |
-| `yieldDelegate` | `observer`, `params` (what a `yield` job is created with, its context among them), `stallDeadlineMs`: the client creates the job and the observer follows it, giving up on it after that long with nothing heard | `null` |
+| `yieldDelegate` | `observer`, `params` (what a `yield` job is created with, its context among them): the client creates the job and the observer follows it | `null` |
 | `sync` | | `null`, after everything the client reported before it |
 
 A `query` names what is observed: `{"query": "resource", "resource": id}`, and

@@ -189,12 +189,6 @@ let v =
                 code = "job.cancelled";
                 docs = "The job stopped before it was done, as somebody asked.";
               };
-              {
-                code = "job.stalled";
-                docs =
-                  "The job ran and said nothing for longer than its follower \
-                   allows. The follower has asked for that job to be stopped.";
-              };
             ];
         };
       session =

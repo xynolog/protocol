@@ -664,7 +664,8 @@ reply among it. The job names itself, so its caller has the id from then on: for
 (`holder`, `attempt`), how far they are (`progress`), that an attempt is over and why (`lastAttempt`), that a stop
 is asked for (`cancelRequested`), and how it ended. So a caller who missed one copy has missed nothing that the
 next does not say, but for a step of the progress.
-*Held by `sdk/live/job-announced`, `sdk/live/job-given-back`, `definitions/tables/client/state_units.ml`.*
+*Held by `sdk/live/job-announced`, `sdk/live/job-given-back`, `sdk/live/job-asked-to-stop`,
+`definitions/tables/client/state_units.ml`.*
 
 **It ends with its job.** `complete` is given, and the follower is done. A job that ended as `failed` is given, and
 then the follower fails as `job.failed`, with the job's `error`; one that was `cancelled` is given, and then it
@@ -704,13 +705,11 @@ cannot mend it, and a follower that asked forever would never say so. A record d
 retention is such a failure. The job is not cancelled: the follower is what ends.
 *Held by `definitions/tables/retry/cases.ml`, `definitions/tables/client/state_units.ml`.*
 
-A follower of a job that yields a resource gives up on one that nothing is announced of for its stall
-deadline: it asks for that job to be stopped and ends as `job.stalled`. The deadline is
-`generationStallFloorMs`, or `generationStallPerTokenMs` for each token asked for when that is
-longer, unless its caller states one. **It runs only while the job does:** from a copy that says `running` until
-one that says anything else, and each later copy starts it over. A job that waits for somebody, the first time or
-again, is not given up on however long it waits.
-*Held by `sdk/live/job-stalled`, `sdk/live/generation-retried`, `definitions/tables/client/state_units.ml`.*
+**A follower gives up on no job by itself,** and asks for none to be stopped, however long nothing is announced of
+it. Whoever has the job may be a person, who may need days for it, and one that waits may wait as long for somebody
+to take it. A client says since when instead: since when a job waits (`created`), and when its holder was last
+heard of (`heardAt`). Somebody who would rather not wait asks for the job to be [stopped](#cancellation).
+*Held by `definitions/tables/client/state_units.ml`.*
 
 #### Following every job
 

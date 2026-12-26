@@ -4225,30 +4225,6 @@ let v =
                           absent = None;
                           refused = None;
                         };
-                      Value
-                        {
-                          parameter = "stallDeadlineMs";
-                          schema =
-                            Some
-                              (Scalar
-                                 {
-                                   type_ = Integer;
-                                   minimum = Some 0;
-                                   maximum = Some 9007199254740991;
-                                   format = None;
-                                   description =
-                                     "How long the followed generation may say \
-                                      nothing while it runs, in milliseconds, \
-                                      before it is given up on. The follower's \
-                                      own, never sent: left out, it grows with \
-                                      the generation's `maxTokens` as \
-                                      definitions/tables/client/timing.ml's \
-                                      generationStall timings say.";
-                                 });
-                          required = false;
-                          absent = None;
-                          refused = None;
-                        };
                       asked_of;
                     ];
                   returns =
@@ -4290,58 +4266,6 @@ let v =
                                           ("title", `String "A summary");
                                           ( "storageUri",
                                             `String "file://a-summary.md" );
-                                          ( "context",
-                                            `Assoc
-                                              [
-                                                ("$fixture", `String "context");
-                                              ] );
-                                        ] );
-                                  ] );
-                            ];
-                        answers = None;
-                        then_ = None;
-                        correlation_id = None;
-                      };
-                      {
-                        why =
-                          Some
-                            "how long the follower waits is the client's own: \
-                             it is given beside the job's parameters, and is \
-                             not sent";
-                        args =
-                          `Assoc
-                            [
-                              ( "params",
-                                `Assoc
-                                  [
-                                    ("yields", `String "resource");
-                                    ("title", `String "A summary");
-                                    ("storageUri", `String "file://a-summary.md");
-                                    ("prompt", `String "in one line");
-                                    ("maxTokens", `Int 200);
-                                    ( "context",
-                                      `Assoc [ ("$fixture", `String "context") ]
-                                    );
-                                  ] );
-                              ("stallDeadlineMs", `Int 5000);
-                            ];
-                        sends =
-                          `Assoc
-                            [
-                              made_key;
-                              ( "job",
-                                `Assoc
-                                  [
-                                    ("jobType", `String "yield");
-                                    ( "params",
-                                      `Assoc
-                                        [
-                                          ("yields", `String "resource");
-                                          ("title", `String "A summary");
-                                          ( "storageUri",
-                                            `String "file://a-summary.md" );
-                                          ("prompt", `String "in one line");
-                                          ("maxTokens", `Int 200);
                                           ( "context",
                                             `Assoc
                                               [
@@ -6824,33 +6748,6 @@ let v =
                                     (Author.ref
                                        Definitions_schemas.Generation_job_params
                                        .v);
-                                  Value
-                                    {
-                                      parameter = "stallDeadlineMs";
-                                      schema =
-                                        Some
-                                          (Scalar
-                                             {
-                                               type_ = Integer;
-                                               minimum = Some 0;
-                                               maximum = Some 9007199254740991;
-                                               format = None;
-                                               description =
-                                                 "How long the followed \
-                                                  generation may say nothing \
-                                                  while it runs, in \
-                                                  milliseconds, before it is \
-                                                  given up on. The follower's \
-                                                  own, never sent: left out, \
-                                                  it grows with the \
-                                                  generation's `maxTokens` as \
-                                                  definitions/tables/client/timing.ml's \
-                                                  generationStall timings say.";
-                                             });
-                                      required = false;
-                                      absent = None;
-                                      refused = None;
-                                    };
                                   asked_of;
                                 ];
                               returns = None;
