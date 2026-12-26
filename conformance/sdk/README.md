@@ -16,7 +16,7 @@ how each of the SDK's drivers is started.
 | Layer | Holds an SDK to | Cases |
 |---|---|---|
 | wire | the transport: the stream, emits, requests, content, the gateway's own operations | [definitions/corpus/sdk/wire/](../../definitions/corpus/sdk/wire/) |
-| live | the client's live queries and their cache: what an observer is given, and what each observation costs on the wire ([CACHE-SEMANTICS](../../contract/CACHE-SEMANTICS.md)); the jobs it follows; and what adding to the vocabulary gives its caller ([FRAME](../../contract/flows/FRAME.md)) | [definitions/corpus/sdk/live/](../../definitions/corpus/sdk/live/) |
+| live | the client's live queries and their cache: what an observer is given, and what each observation costs on the wire ([CACHE-SEMANTICS](../../contract/CACHE-SEMANTICS.md)); the jobs it follows; what adding to the vocabulary gives its caller ([FRAME](../../contract/flows/FRAME.md)); and how it reads a resource's anchored text ([W3C-SELECTORS](../../contract/W3C-SELECTORS.md#the-anchored-text-of-a-resource)) | [definitions/corpus/sdk/live/](../../definitions/corpus/sdk/live/) |
 
 The suite runs on the OCaml harness: [ocaml/sdk](../ocaml/sdk/sdk_suite.ml)
 puts every SDK through both layers.
@@ -156,11 +156,11 @@ before it. Frames and failures are sequences: every one, in order.
 | `upload-held` | as `upload`, and `file`: a name for a file the driver writes its `bytes` to and keeps, given as a held source, the handle to that file its SDK takes (`ByteSource`) | `{"resourceId": "..."}` |
 | `resize-held` | `file`, named by an `upload-held`; `bytes` (base64): the driver writes these in place of what that file holds | `null` |
 | `put-representation` | `resource`, the one the file is added to; `format`, `rel`, `storageUri`, `bytes` (base64), given as a source that states its length, and `language` and `instrument` when it has one | what the gateway answered |
+| `put-anchored-text` | `resource`, the one it is the text of; `contentChecksum`, `bytes` (base64), given as a source that states its length, and `replaces`, `language` and `instrument` when it has one | what the gateway answered |
 | `get` | `resource`, and `checksum` when given: that of the representation to read | `{"contentType": "...", "bytes": "<base64>"}` |
 | `get-stream` | as `get`: read as a stream, to its end | the same |
 | `graph` | `resource` | the description the gateway answered |
 | `annotations` | `resource` | the annotations the gateway answered |
-| `anchored-text` | `resource` | what the gateway answered |
 | `put-message` | `conversation`, `turn`, `name`, `format`, `bytes` (base64), and any of `priorTurnId`, `runId`, `instrument` | `{"resourceId": "..."}` |
 | `put-given-text` | `madeAs`, `bytes` (base64) | `{"resourceId": "..."}` |
 | `conversation` | `conversation` | the conversation the gateway answered |
@@ -192,6 +192,7 @@ closed client for something. Its operations:
 | `unobserve` | `observer`: it stops | `null` |
 | `fresh` | `query`: a one-shot read | `{"value": ...}` |
 | `invalidate` | `query`: the caller says the key is out of date | `null` |
+| `anchoredText` | `resource`: a one-shot read of its anchored text | `{"value": ...}`: what `browse.resourceAnchoredText` gives |
 | `delete` | `resource`, `annotation`: the client deletes the annotation | `null` |
 | `addEntityType` | `type`: the client adds the entity type | `{"value": ...}`: whether it was new |
 | `addEntityTypes` | `types`: the client adds the entity types | `{"value": ...}`: those that were new |
@@ -326,7 +327,7 @@ A live case uses these in place of `wire` and `carried`:
 | `{"holds": "a", "state": {...}}` | the state it holds now is this one |
 | `{"completes": "a"}` | its live query completes |
 | `{"fetch": "browse:resource-requested", "payload": {...}, "as": "f1"}` | the client's next request of a service is this one; `f1` is its correlation id, for the backend to answer |
-| `{"fetch": "GET /resources/{id}/annotations", "params": {...}}` | its next request of a service is this read over HTTP, which the stand-in Archivist answers from what the case gave it |
+| `{"fetch": "GET /resources/{id}/annotations", "params": {...}}` | its next request of a service is this read over HTTP, which the stand-in Archivist answers from what the case gave it: with a 200, or with the `status` the step states |
 | `{"fetches": [ ... ]}` | its next requests are these, in whatever order it makes them |
 | `{"scopes": ["..."]}` | the client comes to hold one stream, naming exactly these scopes, that has caught up |
 
@@ -390,9 +391,9 @@ no other.
 | `record` | `resource`, `channel`, `sequence`, `count`, `live`, `payload`, `enriched`, `unscoped` | a persisted event, with `payload` when given, enters the resource's record, or `count` of them at the sequence numbers from `sequence` on; with `live`, each is also published, with the fields of `enriched` added, on the resource's scope, or to every client with `unscoped` |
 | `archivist` | `replayFails` | the Archivist fails, or stops failing, the gateway's reads of a record |
 | `content` | `resource`, `mediaType`, `bytes` | the Archivist holds these bytes for the resource |
+| `representation` | `resource`, `mediaType`, `rel`, `bytes`, `written` | the Archivist holds these bytes as a file of the resource beside its display. With `written`, the file has been written over: a read by the checksum of `bytes` is answered with `written` |
 | `description` | `resource`, `graph` | the Archivist holds this description of the resource |
 | `annotations` | `resource`, `annotations` | the Archivist holds these annotations of the resource |
-| `anchored-text` | `resource`, `answer` | the Archivist answers this for the resource's anchored text |
 | `conversation` | `conversation`, `answer` | the Archivist answers this for the conversation |
 | `conversation-run` | `conversation`, `run`, `answer` | the Archivist answers this for the conversation's run |
 | `uploaded` | `resource`, `fields`, `bytes`, `representations` | the Archivist recorded this upload, of a resource, a message or a text a model is given, for the case's principal. `fields` is a value the step expects: each field's text, by its name. `representations` is the bytes of each of the resource's further files, in order; without it, the upload brought none. A field said twice, or a file the route does not take, fails the step |

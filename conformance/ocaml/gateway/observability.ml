@@ -233,8 +233,6 @@ let content_spans { world = w; otlp } =
   status "the annotations" 200 (get ~path:"/resources/{id}/annotations" listed);
   kind "archivist.resources.annotations" client
     (traced_span "archivist.resources.annotations" listed);
-  Hashtbl.replace w.archivist.anchored_texts id (fun () ->
-      `Assoc [ ("kind", `String "no-map") ]);
   let conversation = "/conversations/{conversationId}" in
   Hashtbl.replace w.archivist.conversations "c-1"
     (fst (Conversations.held (World.person_did w "speaker")));
@@ -247,15 +245,6 @@ let content_spans { world = w; otlp } =
           [ ("conversationId", "c-1") ]));
   kind "archivist.conversations.get" client
     (traced_span "archivist.conversations.get" read);
-  let anchored = traceparent () in
-  status "the anchored text" 200
-    (get ~path:"/resources/{id}/anchored-text" anchored);
-  let anchored_span =
-    traced_span "archivist.resources.anchored_text" anchored
-  in
-  kind "archivist.resources.anchored_text" client anchored_span;
-  Check.that "the anchored-text span names the Archivist"
-    (attribute "peer.service" anchored_span = text "archivist");
   let scope = "res-" ^ Fresh.uuid () in
   Hashtbl.replace w.archivist.events scope
     [ Archivist_standin.stored_event "mark:added" scope 2 ];
@@ -489,8 +478,9 @@ let tests implementations =
         "a reply delivered to its requester is an sse.deliver producer span"
         reply_delivered;
       case ~solo:in_order
-        "content reads and writes, descriptions, anchored texts and replay \
-         reads, are server spans with an archivist client span beneath"
+        "content reads and writes, descriptions, annotations, conversations \
+         and replay reads, are server spans with an archivist client span \
+         beneath"
         content_spans;
       case ~solo:in_order
         "exports the bus and subscriber metrics, with the attributes \

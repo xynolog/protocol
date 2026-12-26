@@ -1,77 +1,101 @@
 (* A mark job on a PDF (WORKER-SERVICE.md § What a job reads, § Anchoring,
-   § Declines): the text is the Smelter's, asked of the gateway, and the
-   worker reads no bytes; a span is anchored by where its text is on the
-   page; and each answer the Smelter can give that is not a text ends the job
-   its own way. *)
+   § Declines): the text is the resource's anchored text, read as an SDK reads
+   it, and the worker reads none of the PDF's own bytes; a span is anchored by
+   where its text is on the page; a job whose PDF has no text yet fails at
+   once; and each end but a text's is a job's own. *)
 
 open Xynolog_conformance
 open Support
 open Case
 
-(* The text the Smelter read out of the PDF, and each run of it on the page:
-   two lines of one page. *)
+(* The PDF's text, and each run of it on the page: two lines of one page. *)
 let pdf_text =
   "Ada Lovelace published the first program. Charles Babbage designed the \
    engine."
 
-let item ~start ~stop ~y ~width =
+let line ~y runs =
   `Assoc
     [
-      ("start", `Int start);
-      ("end", `Int stop);
-      ("page", `Int 1);
-      ("x", `Int 72);
+      ("p", `Int 1);
       ("y", `Int y);
-      ("width", `Int width);
-      ("height", `Int 12);
+      ("h", `Int 12);
+      ( "words",
+        `List
+          (List.map
+             (fun (x, width, start, stop) ->
+               `List [ `Int x; `Int width; `Int start; `Int stop ])
+             runs) );
     ]
 
-let items =
-  `List
-    [
-      (* "Ada Lovelace published the first program." and the space after it,
-         on the upper line. *)
-      item ~start:0 ~stop:42 ~y:700 ~width:420;
-      (* "Charles Babbage designed the engine." on the lower. *)
-      item ~start:42 ~stop:78 ~y:680 ~width:360;
-    ]
+let lines =
+  [
+    (* "Ada Lovelace published the first program." and the space after it, on
+       the upper line. *)
+    line ~y:700 [ (72, 420, 0, 42) ];
+    (* "Charles Babbage designed the engine." on the lower. *)
+    line ~y:680 [ (72, 360, 42, 78) ];
+  ]
 
-let extracted text items =
+let extracted text lines =
   `Assoc
     [
-      ("kind", str "extracted");
-      ("method", str "pdf-text-layer");
       ("text", str text);
-      ("items", items);
+      ("lines", `List lines);
+      ("method", str "pdf-text-layer");
     ]
 
-(* A highlighting job on a PDF, queued. [answer] is what the Archivist
-   answers the gateway for its anchored text; a resource it is given no
-   answer for, it does not know. *)
-let pdf_job (w : W.t) name answer =
+let declined_for reason = `Assoc [ ("declined", str reason) ]
+
+(* A highlighting job on a PDF with no text yet, queued. *)
+let pdf_job (w : W.t) name =
   let resource_id = "res-ws-" ^ name in
-  W.describe w.own resource_id "application/pdf";
-  Option.iter
-    (fun answer ->
-      Hashtbl.replace w.own.world.archivist.anchored_texts resource_id
-        (fun () -> answer))
-    answer;
+  W.pdf w.own resource_id;
   W.queued w.own "mark"
     (`Assoc
        [ ("resourceId", str resource_id); ("motivation", str "highlighting") ])
 
-(* What a job on a PDF asks before it has its text: the description on the
-   bus, the text of the gateway, and no bytes. *)
-let reads_no_bytes (job : W.job) =
+(* A highlighting job on a PDF that has [text], queued. *)
+let job_on (w : W.t) name text =
+  let job = pdf_job w name in
+  ignore (W.give_text w.own job.resource_id text : Yojson.Safe.t);
+  job
+
+(* What a job on a PDF asks before it has [text]: the description, for the
+   media type; the description again, for the text; the text, by its checksum;
+   and never the PDF. *)
+let reads (job : W.job) text =
   [
     "emit job:claim";
     "emit job:start";
-    "emit browse:resource-requested";
-    "GET /resources/" ^ job.resource_id ^ "/anchored-text";
+    look;
+    look;
+    W.text_read job.resource_id text;
   ]
 
+(* What a job on a PDF asks when the second description names no text it can
+   take. *)
+let found_none =
+  [
+    "emit job:claim";
+    "emit job:start";
+    look;
+    look;
+    "emit job:fail";
+    "emit job:claim";
+  ]
+
+(* Wait until the worker has been told what the record says of the resource it
+   is at, [count] times. *)
+let told served count =
+  Client_proxy.until ~timeout:20. served.W.proxy
+    (Printf.sprintf "description %d" count) (fun () ->
+      if List.length (W.carried served "browse:resource-result") >= count then
+        Some ()
+      else None)
+
 let anchored (w : W.t) =
-  let job = pdf_job w "pdf" (Some (extracted pdf_text items)) in
+  let text = extracted pdf_text lines in
+  let job = job_on w "pdf" text in
   let resource_id = job.resource_id in
   Ollama.script w.ollama
     [
@@ -81,23 +105,14 @@ let anchored (w : W.t) =
   let served = W.start w in
   let completion = settled served job in
   expect_sequence served
-    (reads_no_bytes job
+    (reads job text
     @ [
         "emit mark:commit";
         "emit job:checkpoint";
         "emit job:complete";
         "emit job:claim";
       ]);
-  Check.equal "the anchored text it read" (strs [ resource_id ])
-    (strs (W.anchored_text_reads w.own));
-  Check.equal "the bytes the Archivist was asked for" (`List [])
-    (strs
-       (List.filter_map
-          (fun (c : Archivist_standin.call) ->
-            if Re.execp (Re.compile (Re.str "/content")) c.path then Some c.path
-            else None)
-          (Dynarray.to_list w.own.world.archivist.calls)));
-  (* The model is asked about the Smelter's text. *)
+  (* The model is asked about the anchored text. *)
   (match Dynarray.to_list w.ollama.generations with
   | [ (body, _) ] ->
       says "its prompt"
@@ -175,8 +190,8 @@ let anchored (w : W.t) =
     (completed job [ ("found", `Int 2); ("persisted", `Int 2) ])
     completion
 
-let declined answer reason (w : W.t) =
-  let job = pdf_job w "pdf-declined" (Some answer) in
+let declined text reason (w : W.t) =
+  let job = job_on w "pdf-declined" text in
   let served = W.start w in
   let completion = settled served job in
   Check.equal "its completion"
@@ -186,80 +201,95 @@ let declined answer reason (w : W.t) =
        ])
     completion;
   expect_sequence served
-    (reads_no_bytes job @ [ "emit job:complete"; "emit job:claim" ]);
+    (reads job text @ [ "emit job:complete"; "emit job:claim" ]);
   expect_generations_count w 0;
   expect_commits_count w 0
 
-let not_yet (w : W.t) =
-  let job =
-    pdf_job w "pdf-not-yet" (Some (`Assoc [ ("kind", str "not-yet") ]))
-  in
+(* What the PDF's bytes were before it was given new content. *)
+let earlier = Archivist_standin.sha256 "the PDF as it was"
+
+(* Hold that the job failed as soon as it had looked and found no text of the
+   PDF's bytes: with no class, so that it may be tried again. *)
+let has_none given (w : W.t) =
+  let job = pdf_job w "pdf-not-yet" in
+  given w job;
+  let served = W.start w in
+  told served 2;
+  ignore
+    (W.emitted ~timeout:5. ~matches:(about_job job) served "job:fail"
+      : W.emitted);
+  let failure, said = failure_of (settled ~channel:"job:fail" served job) in
+  Check.equal "its failure" (failed ~will_retry:true job) failure;
+  says "its error" said
+    (error "text-not-yet"
+       [ ("job", mark_named "highlighting"); ("resourceId", job.resource_id) ]);
+  expect_sequence served found_none;
+  expect_generations_count w 0
+
+(* The PDF is described with a text of other content, as the Archivist describes
+   none: a reader passes it over all the same. *)
+let text_of_what_it_was (w : W.t) (job : W.job) =
+  ignore
+    (W.give_text ~read_from:earlier w.own job.resource_id
+       (extracted "The text of what it was."
+          [ line ~y:700 [ (72, 240, 0, 24) ] ])
+      : Yojson.Safe.t)
+
+(* The PDF becomes an image after the worker has read that it is a PDF. *)
+let becomes_an_image (w : W.t) =
+  let job = pdf_job w "pdf-replaced" in
+  w.own.hooks <-
+    {
+      w.own.hooks with
+      described =
+        Some
+          (fun id ->
+            if Dynarray.length w.own.descriptor_reads > 1 then
+              W.describe
+                ~checksum:(Archivist_standin.sha256 "an image")
+                w.own id "image/png");
+    };
   let served = W.start w in
   let failure, said = failure_of (settled ~channel:"job:fail" served job) in
   Check.equal "its failure" (failed ~will_retry:true job) failure;
   says "its error" said
-    (error "not-settled" [ ("resourceId", job.resource_id) ]);
-  expect_sequence served
-    (reads_no_bytes job @ [ "emit job:fail"; "emit job:claim" ]);
-  (* It is asked once: the worker does not wait for the text within the
-     attempt. *)
-  Check.equal "how often it read the anchored text" (`Int 1)
-    (`Int (List.length (W.anchored_text_reads w.own)));
+    (error "display-changed"
+       [ ("job", mark_named "highlighting"); ("resourceId", job.resource_id) ]);
+  expect_sequence served found_none;
   expect_generations_count w 0
-
-let absent answer kind (w : W.t) =
-  let job = pdf_job w "pdf-absent" answer in
-  let served = W.start w in
-  let failure, said = failure_of (settled ~channel:"job:fail" served job) in
-  Check.equal "its failure"
-    (failed ~failure_class:"deterministic" ~will_retry:false job)
-    failure;
-  says "its error" said
-    (error "anchored-declined"
-       [
-         ("job", mark_named "highlighting");
-         ("resourceId", job.resource_id);
-         ("declined", kind);
-       ]);
-  expect_generations_count w 0
-
-let declined_kind declined =
-  `Assoc [ ("kind", str "declined"); ("declined", str declined) ]
 
 let tests implementations =
   in_world implementations "pdf" ~category:[ "a job on a PDF" ]
     ([
        case
-         "asks the gateway for the Smelter's text, reads no bytes, and anchors \
+         "reads the PDF's anchored text and none of its bytes, and anchors \
           each span by its place on the page"
          anchored;
      ]
     @ List.map
-        (fun (what, answer, reason) ->
+        (fun (what, text, reason) ->
           case
-            ("completes, declined, a job on a PDF the Smelter says is " ^ what)
-            (declined answer reason))
+            ("completes, declined, a job on a PDF whose anchored text says it \
+              is " ^ what)
+            (declined text reason))
         [
-          ("encrypted", declined_kind "encrypted", "encrypted");
-          ("corrupt", declined_kind "corrupt", "corrupt");
-          ( "without a text layer",
-            declined_kind "no-text-layer",
-            "no-text-layer" );
-          ("too large", declined_kind "too-large", "too-large");
-          ("read, and empty", extracted "  \n " (`List []), "empty");
+          ("encrypted", declined_for "encrypted", "encrypted");
+          ("corrupt", declined_for "corrupt", "corrupt");
+          ("without a text layer", declined_for "no-text-layer", "no-text-layer");
+          ("too large", declined_for "too-large", "too-large");
+          ("empty", extracted "  \n " [], "empty");
         ]
     @ [
         case
-          "fails, with no class, a job on a PDF whose text the Smelter has not \
-           settled yet: a later attempt may find it"
-          not_yet;
-      ]
-    @ List.map
-        (fun (what, answer, kind) ->
-          case
-            ("fails as deterministic a job on a PDF the Smelter " ^ what)
-            (absent answer kind))
-        [
-          ("has no map of", Some (`Assoc [ ("kind", str "no-map") ]), "no-map");
-          ("does not know", None, "unknown");
-        ])
+          "fails at once, with no class, a job on a PDF that has no text: a \
+           later attempt may find one"
+          (has_none (fun _ _ -> ()));
+        case
+          "fails so too a job on a PDF that is described with the text of what \
+           it was, and no other"
+          (has_none text_of_what_it_was);
+        case
+          "fails, with no class, a job on a PDF that is replaced with an image \
+           while the job reads it"
+          becomes_an_image;
+      ])

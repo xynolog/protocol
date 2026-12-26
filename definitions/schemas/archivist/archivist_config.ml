@@ -49,13 +49,6 @@ let v =
                   keeps the knowledge base's views and projections in it, at \
                   its top."
                ~type_:[ String ] ~min_length:1 () );
-           ( "anchoredTextDir",
-             Author.schema
-               ~description:
-                 "The anchored-text store, which only the Archivist mounts: \
-                  the Smelter stores each entry in it over HTTP, and the \
-                  Archivist serves it."
-               ~type_:[ String ] ~min_length:1 () );
            ("engines", Author.schema ~ref_:(Author.ref Archivist_engines.v) ());
            ( "port",
              Author.schema
@@ -105,7 +98,6 @@ let v =
            "identity";
            "root";
            "stateHome";
-           "anchoredTextDir";
            "engines";
            "port";
            "skipRebuild";

@@ -4,8 +4,7 @@ let v =
   Author.component "ExtractionOutcome"
     (Author.schema
        ~description:
-         "The full outcome of text extraction for one representation — the \
-          record the anchored-text store holds and the wire serves. \
+         "The full outcome of text extraction for one representation. \
           Discriminated on `kind`: 'extracted' — the anchored text with its \
           provenance; 'declined' — a named decline. ocrConfidence is \
           extraction quality for operators, deliberately not anchor \

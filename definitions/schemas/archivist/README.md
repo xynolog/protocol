@@ -14,9 +14,9 @@ that differs: the 401 (`specs/src/archivist/responses/ArchivistUnauthorized.json
 resource metadata, because the Archivist publishes none.
 
 What is the Archivist's alone is here, beside its document: its health
-answer, its event streams, the anchored-text store's entries, and its
-configuration document (`ArchivistConfig`). Nothing the gateway serves reaches
-them, so the gateway's document does not list them. The shapes the two
+answer, its event streams, and its configuration document
+(`ArchivistConfig`). Nothing the gateway serves reaches them, so the gateway's
+document does not list them. The shapes the two
 documents share are not repeated: bodies `$ref` the shared
 `specs/src/components/schemas/`, which the gateway's document lists. The upload bodies
 (`ResourceUpload` and `RepresentationUpload`) are each one schema that both documents'
@@ -28,10 +28,8 @@ routes name, because the gateway forwards them untouched.
   hold this document to the same rules as the gateway's: every operation says
   whether it is public, every response has a body schema, every error is an
   `ErrorResponse`, every 401 carries its challenge, every operation declares a
-  500. They also hold this document's waits in order: the hold on a read of
-  anchored text (`settleWaitSeconds`) shorter than `readSeconds`, and
-  `connectSeconds` and `readSeconds` together shorter than a client's
-  `httpRequestTimeoutMs`.
+  500. They also hold this document's waits to a client's: `connectSeconds` and
+  `readSeconds` together shorter than its `httpRequestTimeoutMs`.
 - The Archivist conformance suite (`conformance/ocaml/archivist`): every reply
   it reads from the Archivist's HTTP surface must match its declaration here.
 - The gateway conformance suite's stand-in Archivist

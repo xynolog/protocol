@@ -826,22 +826,6 @@ let v =
             };
           Patch_refused
             {
-              why = "a Smelter that works on no PDF at once";
-              schema = Knowledge_index;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/index.yaml";
-              patch =
-                `Assoc
-                  [
-                    ( "spec",
-                      `Assoc [ ("smelter", `Assoc [ ("pdfsAtOnce", `Int 0) ]) ]
-                    );
-                  ];
-              at = "/spec/smelter/pdfsAtOnce";
-              reason = Not_allowed;
-            };
-          Patch_refused
-            {
               why =
                 "a database name that is no lowercase identifier: PostgreSQL \
                  would fold it, and the issuer would ask for another";

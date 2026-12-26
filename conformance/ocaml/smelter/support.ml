@@ -168,18 +168,6 @@ let logged name =
         ("definitions/tables/smelter/messages.ml states no logged message "
        ^ name)
 
-(* The refusal [name] of definitions/tables/smelter/messages.ml, filled. *)
-let refusal name fill =
-  match
-    List.find_opt
-      (fun (r : M.refusals_item) -> r.name = name)
-      (messages ()).refusals
-  with
-  | Some row -> Protocol.fill_template row.message fill
-  | None ->
-      failwith
-        ("definitions/tables/smelter/messages.ml states no refusal " ^ name)
-
 (* The facts of a line of a Smelter's output that logs [row]'s message: the
    JSON object written after it. None for a line that logs another. *)
 let facts_of (row : M.logged_item) line =
@@ -248,9 +236,25 @@ let logged_line ?(timeout = 10.0) lines name fill =
 
 (* ── What a case records ────────────────────────────────────────────── *)
 
-(* Bytes that are no PDF, to be recorded as one: a Smelter declines them as
-   corrupt. *)
-let not_a_pdf = "not a pdf at all"
+(* Give a resource [text], the bytes of an anchored text, in place of the one it
+   has, as a person, and wait for what the Smelter then decides: the text's
+   checksum, and the decision. *)
+let given_text (w : W.t) id text =
+  let decided = List.length (W.settled_signals ~resource_id:id w) in
+  let checksum = W.read_by_hand w id text in
+  (checksum, W.settled w ~nth:(decided + 1) id)
+
+let resource_points (w : W.t) id = Qdrant.points_of w.index "resources" id
+
+(* The text of each of a resource's points, and the anchored text the point says
+   it was cut from. *)
+let cut_from (w : W.t) id =
+  let named = Qdrant.optional_member "resources" "anchoredTextChecksum" in
+  `List
+    (List.map
+       (fun point ->
+         `List [ str (payload_text point); Check.at (payload point) [ named ] ])
+       (resource_points w id))
 
 (* A decision of [checksum] for [resource_id]: [outcome], and the reason
    when one is given. *)

@@ -22,15 +22,15 @@ let v =
          format comes from, and the two things that follow from it. A format's \
          parameters and its letter case are not part of its type. A type the \
          registry lists answers as its row says: `decode`, its bytes are its \
-         text; `pdf-text-layer`, its text is derived by reading its bytes; \
-         `none`, it has no text. A type the registry does not list is `decode` \
-         when it is a `text/` type, and `none` otherwise. `yieldsGeometry` is \
-         whether that text comes with where each run of it is on a page: a \
-         text derived from a PDF does, and a decoded one does not. \
-         `derivesText` is whether the text is derived from the bytes, and not \
-         decoded from them. Every case states all three: `textSourceOf`, \
-         `yieldsGeometryOf` and `derivesTextOf`, each spelled in its SDK's \
-         convention (`textSourceOf` is text_source_of).";
+         text; `derived`, its text is derived by reading its bytes; `none`, it \
+         has no text. A type the registry does not list is `decode` when it is \
+         a `text/` type, and `none` otherwise. `yieldsGeometry` is whether \
+         that text comes with where each run of it is on a page: a text \
+         derived from a PDF does, and a decoded one does not. `derivesText` is \
+         whether the text is derived from the bytes, and not decoded from \
+         them. Every case states all three: `textSourceOf`, `yieldsGeometryOf` \
+         and `derivesTextOf`, each spelled in its SDK's convention \
+         (`textSourceOf` is text_source_of).";
       clone_format =
         [
           {
@@ -146,7 +146,7 @@ let v =
               "a PDF's text is derived by reading its bytes, and comes with \
                where each run of it is on a page";
             format = "application/pdf";
-            text_source = "pdf-text-layer";
+            text_source = "derived";
             yields_geometry = true;
             derives_text = true;
           };
@@ -165,16 +165,25 @@ let v =
             derives_text = false;
           };
           {
+            why =
+              "nor has an anchored text, which is another's text and has none \
+               of its own";
+            format = "application/vnd.xynolog.anchored-text+json";
+            text_source = "none";
+            yields_geometry = false;
+            derives_text = false;
+          };
+          {
             why = "parameters are not part of the type";
             format = "application/pdf; version=1.7";
-            text_source = "pdf-text-layer";
+            text_source = "derived";
             yields_geometry = true;
             derives_text = true;
           };
           {
             why = "case is not part of the type";
             format = "APPLICATION/PDF";
-            text_source = "pdf-text-layer";
+            text_source = "derived";
             yields_geometry = true;
             derives_text = true;
           };

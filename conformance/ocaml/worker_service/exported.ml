@@ -79,12 +79,13 @@ let names_as_the_spec (_ : W.t) =
 let source = "res-ws-telemetry-source"
 let pdf = "res-ws-telemetry-pdf"
 
-(* A mark job on a PDF the Smelter declined, queued: its text is asked of
-   the gateway, and nothing is asked of the model. *)
+(* A mark job on a PDF whose anchored text is a decline, queued: that is
+   read, and nothing is asked of the model. *)
 let pdf_job (w : W.t) =
-  W.describe w.own pdf "application/pdf";
-  Hashtbl.replace w.own.world.archivist.anchored_texts pdf (fun () ->
-      `Assoc [ ("kind", str "declined"); ("declined", str "no-text-layer") ]);
+  W.pdf w.own pdf;
+  ignore
+    (W.give_text w.own pdf (`Assoc [ ("declined", str "no-text-layer") ])
+      : Yojson.Safe.t);
   W.queued w.own "mark"
     (`Assoc [ ("resourceId", str pdf); ("motivation", str "highlighting") ])
 

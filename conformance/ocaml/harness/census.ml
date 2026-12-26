@@ -14,6 +14,10 @@ let gates =
       fun () -> Lazy.force Graph_codec.cases_checked );
     ( "definitions/tables/bus/event_id_cases.ml",
       fun () -> Lazy.force Bus_stream.ids_checked );
+    ( "definitions/tables/text/unpack_cases.ml",
+      fun () -> Lazy.force Page_anchored_text.cases_checked );
+    ( "definitions/tables/text/anchored_text_cases.ml",
+      fun () -> Lazy.force Page_anchored_text.taking_checked );
     ( "definitions/tables/vectors/payload_cases.ml's qdrantId",
       fun () -> Lazy.force Qdrant.ids_checked );
     ( "definitions/tables/principals/cases.ml",

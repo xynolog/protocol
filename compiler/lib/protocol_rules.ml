@@ -38,9 +38,8 @@
    - a limit is a positive integer, or a baseline with coefficients by role,
      each coefficient [unlimited] or shaped like the baseline, and each role
      one of principals/roles.json's;
-   - a wait ends inside the wait around it: the Archivist's hold on a read
-     of anchored text inside its [readSeconds], and the gateway's call of
-     the Archivist inside a client's [httpRequestTimeoutMs];
+   - a wait ends inside the wait around it: the gateway's call of the
+     Archivist inside a client's [httpRequestTimeoutMs];
    - the gateway holds an emit's key longer than a client's attempts at it
      can last ([idempotencySeconds] against client/timing.json). *)
 
@@ -315,24 +314,13 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
   (* The waits that nest. *)
   Option.iter
     (fun document ->
-      let anchored_text =
-        Option.bind
-          (Option.bind (member "paths" document)
-             (member "/resources/{id}/anchored-text"))
-          (fun item -> Option.map snd (deref archivist item))
-      in
-      let limit node name =
-        Option.bind (member "x-xynolog-limits" node) (member name)
+      let limit name =
+        Option.bind (member "x-xynolog-limits" document) (member name)
       in
       let waits =
         [
-          ( "GET /resources/{id}/anchored-text \
-             x-xynolog-limits.settleWaitSeconds",
-            Option.bind
-              (Option.bind anchored_text (member "get"))
-              (fun get -> limit get "settleWaitSeconds") );
-          ("x-xynolog-limits.connectSeconds", limit document "connectSeconds");
-          ("x-xynolog-limits.readSeconds", limit document "readSeconds");
+          ("x-xynolog-limits.connectSeconds", limit "connectSeconds");
+          ("x-xynolog-limits.readSeconds", limit "readSeconds");
           ( "client/timing.json httpRequestTimeoutMs",
             timing_value "httpRequestTimeoutMs" );
         ]
@@ -351,13 +339,7 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
               (Option.fold ~none:"absent" ~some:shown value))
         waits;
       match stated with
-      | [ hold; connect; read; request_ms ] ->
-          if hold >= read then
-            refuse archivist ""
-              "waits that nest: settleWaitSeconds (%d) is not shorter than \
-               readSeconds (%d): a caller stops waiting before the Archivist \
-               answers a read it holds"
-              hold read;
+      | [ connect; read; request_ms ] ->
           if (connect + read) * 1000 >= request_ms then
             refuse archivist ""
               "waits that nest: connectSeconds (%d) and readSeconds (%d) \

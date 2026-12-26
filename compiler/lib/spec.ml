@@ -77,26 +77,12 @@ let kebab name =
     name;
   Buffer.contents spelled
 
-(* D5: a path item's file is named by its operation's operationId, in kebab
-   case; one of several operations by the name their operationIds share after
-   each one's verb, as getResourceAnchoredText and putResourceAnchoredText
-   share resource-anchored-text. *)
+(* D5: a path item's file is named by its one operation's operationId, in
+   kebab case. *)
 let path_item_name item =
-  let without_verb name =
-    match String.index_opt name '-' with
-    | Some i -> Some (String.sub name (i + 1) (String.length name - i - 1))
-    | None -> None
-  in
-  match
-    List.map
-      (fun (operation : Openapi.operation) -> kebab operation.operation_id)
-      (operations item)
-  with
-  | [ name ] -> Some name
-  | names -> (
-      match List.sort_uniq compare (List.map without_verb names) with
-      | [ Some shared ] -> Some shared
-      | _ -> None)
+  match operations item with
+  | [ operation ] -> Some (kebab operation.operation_id)
+  | _ -> None
 
 let operation_responses item =
   List.concat_map
@@ -1138,9 +1124,8 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
         | None ->
             Some
               (refusal file ""
-                 "holds operations whose operationIds share no name after \
-                  their verbs, and a path item's file is named by the name \
-                  they share"))
+                 "does not hold exactly one operation, and a path item's file \
+                  is named by its operation's operationId"))
       path_items
   in
   (* D5: a file that names a component, a schema, a parameter or a response,

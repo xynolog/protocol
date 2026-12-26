@@ -36,12 +36,10 @@ let v =
         [
           (Dispatcher, [ "bus" ]);
           (Archivist, [ "bus" ]);
-          ( Worker,
-            [ "bus"; "content.put"; "content.get"; "content.get_anchored_text" ]
-          );
+          (Worker, [ "bus"; "content.put"; "content.get" ]);
           (Weaver, [ "bus" ]);
           (Smelter, [ "bus" ]);
-          (Librarian, [ "bus"; "content.get_anchored_text" ]);
+          (Librarian, [ "bus"; "content.get" ]);
         ];
       resource =
         [
@@ -176,21 +174,6 @@ let v =
             kind = Client;
             when_ = Traffic;
             meaning = "A resource's annotations asked of the Archivist.";
-            attributes =
-              [
-                {
-                  key = "peer.service";
-                  only = None;
-                  values = Some [ String "archivist" ];
-                };
-              ];
-          };
-          {
-            name = "archivist.resources.anchored_text";
-            services = [ Gateway ];
-            kind = Client;
-            when_ = Traffic;
-            meaning = "A resource's anchored text asked of the Archivist.";
             attributes =
               [
                 {

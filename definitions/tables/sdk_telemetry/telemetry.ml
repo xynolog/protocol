@@ -149,24 +149,6 @@ let v =
               ];
           };
           {
-            name = "content.get_anchored_text";
-            transport = Content;
-            kind = Client;
-            meaning = "A read of a resource's anchored text.";
-            attributes =
-              [
-                { key = "resource.id"; only = None; values = None };
-                {
-                  key = "thread.id";
-                  only =
-                    Some
-                      "when the host OpenTelemetry API supplies its runtime \
-                       thread identity";
-                  values = None;
-                };
-              ];
-          };
-          {
             name = "content.get_annotations";
             transport = Content;
             kind = Client;

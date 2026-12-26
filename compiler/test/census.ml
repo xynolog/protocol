@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 420
+let classified_on_the_model = 416
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -2095,19 +2095,11 @@ let () =
          }))
     "/: is named get-status, and a path item's file is named by its \
      operationId, get-state";
-  refuses ~why:"has a path item whose operations share no name"
-    "archivist/paths/resource-anchored-text.json"
-    (path_item "archivist/paths/resource-anchored-text.json" (fun item ->
-         {
-           item with
-           put =
-             some "put"
-               (fun (o : Openapi.operation) ->
-                 { o with operation_id = "putAnchoredText" })
-               item.put;
-         }))
-    "/: holds operations whose operationIds share no name after their verbs, \
-     and a path item's file is named by the name they share";
+  refuses ~why:"has a path item of two operations" "paths/get-status.json"
+    (path_item "paths/get-status.json" (fun item ->
+         { item with put = item.get }))
+    "/: does not hold exactly one operation, and a path item's file is named \
+     by its operation's operationId";
   refuses ~why:"lists a component by what is not its file's name" "openapi.json"
     (gateway_schemas
        (List.map (function
@@ -2782,12 +2774,12 @@ let () =
      be answered";
   refuses ~why:"gives an argument below its scalar's minimum"
     "client/surface.json"
-    (method_case 6 5 1 (fun c ->
+    (method_case 6 6 1 (fun c ->
          {
            c with
            args = update [ "stallDeadlineMs" ] (fun _ -> `Int (-1)) c.args;
          }))
-    "/namespaces/6/methods/5/cases/1/args/stallDeadlineMs: is less than 0";
+    "/namespaces/6/methods/6/cases/1/args/stallDeadlineMs: is less than 0";
   refuses ~why:"has a fixture name itself through another"
     "client/state-units.json"
     (tables (fun (t : Tables.t) ->
@@ -3470,23 +3462,6 @@ let () =
              };
          }))
     "/http/0/route: PUT /events is no operation of the Archivist's API";
-  refuses ~why:"has the Smelter refuse an operation it does not answer"
-    "smelter/messages.json"
-    (tables (fun (t : Tables.t) ->
-         {
-           t with
-           smelter_messages =
-             {
-               t.smelter_messages with
-               refusals =
-                 nth 0
-                   (fun (r : Tables.Smelter_messages.refusals_item) ->
-                     { r with operation = "job:create" })
-                   t.smelter_messages.refusals;
-             };
-         }))
-    "/refusals/0/operation: job:create is no operation the registry says the \
-     Smelter answers";
   refuses ~why:"has the worker log a message every service logs"
     "worker/messages.json"
     (worker_messages (fun w ->
@@ -4285,17 +4260,6 @@ let () =
     "/properties/jobs/properties/mark: the engines' mark motivations are \
      [highlighting,commenting,assessing,linking], Motivation is \
      [assessing,commenting,highlighting,linking,tagging]";
-  refuses ~why:"restates an extraction's method otherwise"
-    "archivist/AnchoredTextExtractedEntry.json"
-    (schema "archivist/AnchoredTextExtractedEntry.json"
-       (properties (named "method" (fun _ -> string_schema))))
-    "/properties/method: AnchoredTextEntry's method is not ExtractedText's";
-  refuses ~why:"restates the decline classes otherwise"
-    "archivist/AnchoredTextDeclinedEntry.json"
-    (schema "archivist/AnchoredTextDeclinedEntry.json"
-       (properties (named "declined" (fun _ -> string_schema))))
-    "/properties/declined: AnchoredTextEntry's declined is not \
-     ExtractionDeclined's";
   refuses ~why:"names a kind with no schema" "identifiers/kinds.json"
     (identifier_kind 2 (fun k -> { k with schema = "TaskId" }))
     "/kinds/2/schema: TaskId has no schema: components/schemas/TaskId.json";
@@ -5007,20 +4971,6 @@ let () =
     "/x-xynolog-limits/requestHeadSeconds: the document: \
      x-xynolog-limits.requestHeadSeconds is 0, not a positive integer or a \
      baseline with coefficients by role";
-  refuses ~why:"holds a read longer than its caller waits"
-    "archivist/openapi.json"
-    (path_item "archivist/paths/resource-anchored-text.json"
-       (get (fun o ->
-            {
-              o with
-              limits =
-                some "x-xynolog-limits"
-                  (named "settleWaitSeconds" (fun _ -> Openapi.Count 1000))
-                  o.limits;
-            })))
-    "/: waits that nest: settleWaitSeconds (1000) is not shorter than \
-     readSeconds (20): a caller stops waiting before the Archivist answers a \
-     read it holds";
   refuses ~why:"calls the Archivist longer than a client waits"
     "archivist/openapi.json"
     (fun (spec : Spec.t) ->

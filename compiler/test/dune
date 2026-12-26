@@ -20,6 +20,15 @@
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
  (libraries definitions xynolog_protocol yojson))
 
+; An anchored text is a representation of its resource, and Protocol prints no
+; route, channel, store or setting of its own for it.
+(test
+ (name anchored_text)
+ (modules anchored_text)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries definitions xynolog_protocol yojson re))
+
 ; The walk over the model gives each schema and reference where its file
 ; holds it, and every reference the files hold.
 (test

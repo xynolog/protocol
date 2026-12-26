@@ -2,9 +2,9 @@
 
 A black-box suite for the Smelter: the process a smelter image runs. It starts
 the Smelter from a command and meets it only where the rest of Xynolog does: in
-the vector index and the anchored-text store it writes, on the bus, at its
-embedding provider and at its health port. It checks what the Smelter does
-against [contract/SMELTER.md](../../../contract/SMELTER.md).
+the vector index it writes, on the bus, at its embedding provider and at its
+health port. It checks what the Smelter does against
+[contract/SMELTER.md](../../../contract/SMELTER.md).
 
 The suite imports nothing from a Smelter, and nothing a Smelter is built on.
 What names one is the one entry of `smelterServices` in the run's
@@ -21,9 +21,6 @@ start it with an environment variable that
 [`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
 does not list for it.
 
-Xynolog's Smelter reads a scanned page with the `tesseract` program, which
-must be on `PATH`, with its English data.
-
 The index is read and changed by the suite's own calls to Qdrant's REST
 interface ([harness/qdrant.ml](../harness/qdrant.ml)), and never through the
 store a Smelter writes with. What a point holds is stated by
@@ -36,8 +33,7 @@ minted from it, whose claims are what
 [`definitions/tables/vectors/token_cases.ml`](../../../definitions/tables/vectors/token_cases.ml)
 states.
 
-Every text a case holds is Protocol's: what a Smelter logs and the words of
-a refused rebuild from
+Every text a case holds is Protocol's: what a Smelter logs from
 [`definitions/tables/smelter/messages.ml`](../../../definitions/tables/smelter/messages.ml), the
 words of a refused document from
 [`definitions/tables/service_environment/boot_refusals.ml`](../../../definitions/tables/service_environment/boot_refusals.ml)
@@ -71,11 +67,6 @@ Each file runs its cases in a world of its own
   it is sent, and a case can have it answer 404, as for a model not fetched
   yet, answer any other failing status, or hold a request until the case
   releases it;
-- the anchored-text store, which the Archivist keeps: the Smelter states its
-  stamp and stores its entries on the Archivist's surface and mounts none of
-  it, and the suite reads the Archivist's files where
-  [`definitions/tables/archivist/layout.ml`](../../../definitions/tables/archivist/layout.ml) files
-  them;
 - the Smelter, started with its settings and its environment, which holds
   its service account and its token for the index, its cursors kept in a
   file of its home, and waited for until its start has swept the record.
@@ -139,17 +130,19 @@ case about what happens while the reconcile runs starts the Smelter to
   nothing embedded; an image and a
   blank text skipped, by reason, and logged; and that bytes it cannot read,
   or text it cannot get vectors for, change nothing and stop nothing.
-- **Given a PDF** ([`pdf.ml`](pdf.ml)): that a PDF with text of its own is
-  indexed from it; that a scan whose pixels are words is read by OCR, and every
-  point made from it marked as read from pixels; that what deriving came to is
-  stored under the checksum of the bytes, a decline too, and is what the
-  Archivist then serves; that a resource is indexed though its entry cannot be
-  written; and the rebuild command, naming a resource and naming none: what it
-  derives, that it embeds nothing and deletes nothing, and what it answers when
-  it could not do every resource.
+- **Of a resource whose text is derived** ([`pdf.ml`](pdf.ml)): that a PDF is
+  indexed from the anchored text it is given, and from each one that takes its
+  place, and that the Smelter adds none; that every point made from a text read
+  by OCR is marked so; that one whose text says it was declined is skipped, for
+  each reason there is, and is indexed when it is given another; and that while
+  a PDF has no text of its bytes nothing is signalled and its points stay, those
+  of the bytes it had before too, though a text of earlier bytes is added; and
+  that bytes that come back are indexed from the text they have. The suite gives
+  every text, as a person does.
 - **Starting after things changed** ([`reconcile.ml`](reconcile.ml)): an
-  index and an anchored-text store that were cleared, points taken out,
-  bytes and entity types changed, an entry lost, a resource archived,
+  index that was cleared, points taken out, bytes and entity types changed, a
+  PDF's anchored text added, that text's file gone, a PDF recorded and one given
+  new bytes with no text of them, a resource archived,
   annotations added and removed, and an annotation's body given a tag, each
   while the Smelter was stopped; what its reconcile then mends, what it asks
   of its provider, and what it reports. A text it remembers skipping is not

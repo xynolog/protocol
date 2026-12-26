@@ -6,7 +6,7 @@ let v =
     {
       comment =
         "The signals a Librarian follows (LIBRARIAN.md § What it answers, § \
-         The two waits). Following a signal is naming its channel on the \
+         The waits). Following a signal is naming its channel on the \
          Librarian's stream and noting each frame of it the moment it is \
          delivered, behind no request, as how far another service's store has \
          got for a resource; a signal whose payload is not its channel's is \

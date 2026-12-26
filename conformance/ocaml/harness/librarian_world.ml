@@ -15,12 +15,6 @@
    Smelter, from what a case records through the Archivist. A case stages a
    store that lags by stopping its writer.
 
-   One read does not reach the real Archivist by itself: a Librarian reads a
-   resource's anchored text from the gateway, and the gateway of an
-   Archivist world asks the harness's stand-in Archivist. For every resource
-   a case makes, the world has the stand-in answer what the real Archivist
-   answers.
-
    The operations a Librarian answers are those the registry says it
    answers (answeredBy); nothing here restates them. *)
 
@@ -394,9 +388,14 @@ let created t ?(name = "A resource") ?(format = "text/plain") ?(by = person_sub)
       content
   in
   Hashtbl.replace t.contents resource_id content;
-  Hashtbl.replace t.kb.world.archivist.anchored_texts resource_id (fun () ->
-      Archivist_world.anchored_text t.kb resource_id);
   resource_id
+
+(* Give a resource, as a person, the anchored text that says [words]. *)
+let read_by_hand t resource_id words =
+  ignore
+    (Archivist_world.read_as t.kb (person_did t ()) resource_id
+       (Page_anchored_text.saying words)
+      : string)
 
 (* How many code points [text] holds: a selector counts in them. *)
 let code_points text =
@@ -815,7 +814,6 @@ let assemble (implementations : Implementations.t) =
                    ("vectors", vectors);
                    ( "chunking",
                      `Assoc [ ("chunkSize", `Int 512); ("overlap", `Int 64) ] );
-                   ("pdfsAtOnce", `Int 1);
                    ("cursorsPath", cursors);
                    ("port", `Int Services.smelter_port);
                  ]

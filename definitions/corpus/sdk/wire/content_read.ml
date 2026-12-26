@@ -7,16 +7,13 @@ let v =
       about =
         "a resource's bytes are read unchanged with their media type, whole or \
          as a stream; its description is what the gateway answers; its \
-         annotations are what the gateway answers; its anchored text is what \
-         the gateway answers, the text or that there is none yet; a resource \
-         that is not there fails as not-found; and a read of anchored text the \
-         gateway refuses fails as a refused read of a description does";
+         annotations are what the gateway answers; and a resource that is not \
+         there fails as not-found";
       source =
         "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own \
          operations; definitions/gateway/paths/get_resource_representation.ml, \
          definitions/gateway/paths/get_resource_json_ld.ml, \
-         definitions/gateway/paths/get_resource_annotations.ml, \
-         definitions/gateway/paths/get_resource_anchored_text.ml";
+         definitions/gateway/paths/get_resource_annotations.ml";
       planes = None;
       tier = None;
       telemetry = None;
@@ -72,52 +69,6 @@ let v =
                       ] );
                 ];
             };
-          Let
-            {
-              let_ =
-                [
-                  ( "anchored",
-                    `Assoc
-                      [
-                        ("kind", `String "extracted");
-                        ("method", `String "ocr");
-                        ("pdfClass", `String "C");
-                        ( "ocrConfidence",
-                          `Assoc
-                            [
-                              ("mean", `Float 91.5);
-                              ("lowConfidenceWords", `Int 1);
-                              ("totalWords", `Int 6);
-                            ] );
-                        ("unreadPages", `List [ `Int 2 ]);
-                        ("text", `String "Ada Lovelace wrote the first program.");
-                        ( "items",
-                          `List
-                            [
-                              `Assoc
-                                [
-                                  ("start", `Int 0);
-                                  ("end", `Int 19);
-                                  ("page", `Int 1);
-                                  ("x", `Int 72);
-                                  ("y", `Int 700);
-                                  ("width", `Int 190);
-                                  ("height", `Int 12);
-                                ];
-                              `Assoc
-                                [
-                                  ("start", `Int 19);
-                                  ("end", `Int 37);
-                                  ("page", `Int 1);
-                                  ("x", `Int 72);
-                                  ("y", `Int 680);
-                                  ("width", `Int 180);
-                                  ("height", `Int 12);
-                                ];
-                            ] );
-                      ] );
-                ];
-            };
           Backend
             {
               backend = Content;
@@ -152,28 +103,6 @@ let v =
                   [
                     ("resource", `Assoc [ ("$var", `String "r1") ]);
                     ("annotations", `Assoc [ ("$var", `String "annotations") ]);
-                  ];
-              turned_away = None;
-            };
-          Backend
-            {
-              backend = Anchored_text;
-              with_ =
-                Some
-                  [
-                    ("resource", `Assoc [ ("$var", `String "r1") ]);
-                    ("answer", `Assoc [ ("$var", `String "anchored") ]);
-                  ];
-              turned_away = None;
-            };
-          Backend
-            {
-              backend = Anchored_text;
-              with_ =
-                Some
-                  [
-                    ("resource", `Assoc [ ("$var", `String "r3") ]);
-                    ("answer", `Assoc [ ("kind", `String "not-yet") ]);
                   ];
               turned_away = None;
             };
@@ -328,52 +257,6 @@ let v =
             };
           Driver
             {
-              driver = "anchored-text";
-              with_ = Some [ ("resource", `Assoc [ ("$var", `String "r1") ]) ];
-              returns = Some (`Assoc [ ("$var", `String "anchored") ]);
-              fails = None;
-              as_ = None;
-            };
-          Wire
-            {
-              wire = "GET /resources/{id}/anchored-text";
-              at = None;
-              status = Some 200;
-              params =
-                Some (`Assoc [ ("id", `Assoc [ ("$var", `String "r1") ]) ]);
-              body = None;
-              token = Some (`Assoc [ ("$var", `String "token") ]);
-              headers = None;
-              answer = Some (`Assoc [ ("$var", `String "anchored") ]);
-              as_ = None;
-              follows = None;
-              waited = None;
-            };
-          Driver
-            {
-              driver = "anchored-text";
-              with_ = Some [ ("resource", `Assoc [ ("$var", `String "r3") ]) ];
-              returns = Some (`Assoc [ ("kind", `String "not-yet") ]);
-              fails = None;
-              as_ = None;
-            };
-          Wire
-            {
-              wire = "GET /resources/{id}/anchored-text";
-              at = None;
-              status = Some 200;
-              params =
-                Some (`Assoc [ ("id", `Assoc [ ("$var", `String "r3") ]) ]);
-              body = None;
-              token = None;
-              headers = None;
-              answer = Some (`Assoc [ ("kind", `String "not-yet") ]);
-              as_ = None;
-              follows = None;
-              waited = None;
-            };
-          Driver
-            {
               driver = "get";
               with_ = Some [ ("resource", `Assoc [ ("$var", `String "r2") ]) ];
               returns = None;
@@ -448,50 +331,6 @@ let v =
           Wire
             {
               wire = "GET /resources/{id}/annotations";
-              at = None;
-              status = Some 404;
-              params =
-                Some (`Assoc [ ("id", `Assoc [ ("$var", `String "r2") ]) ]);
-              body = None;
-              token = None;
-              headers = None;
-              answer = None;
-              as_ = None;
-              follows = None;
-              waited = None;
-            };
-          Error
-            {
-              error =
-                `Assoc [ ("code", `String "not-found"); ("status", `Int 404) ];
-            };
-          Backend
-            {
-              backend = Refuse;
-              with_ =
-                Some
-                  [
-                    ("wire", `String "GET /resources/{id}/anchored-text");
-                    ("status", `Int 404);
-                    ("body", `Assoc [ ("error", `String "Resource not found") ]);
-                    ("times", `Int 1);
-                  ];
-              turned_away = None;
-            };
-          Driver
-            {
-              driver = "anchored-text";
-              with_ = Some [ ("resource", `Assoc [ ("$var", `String "r2") ]) ];
-              returns = None;
-              fails =
-                Some
-                  (`Assoc
-                     [ ("code", `String "not-found"); ("status", `Int 404) ]);
-              as_ = None;
-            };
-          Wire
-            {
-              wire = "GET /resources/{id}/anchored-text";
               at = None;
               status = Some 404;
               params =

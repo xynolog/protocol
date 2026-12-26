@@ -21,7 +21,7 @@ Each file runs its cases in a world of its own
 - a knowledge base's working tree, made fresh, with its committed
   `.xynolog/config.yaml`, and a git checkout unless the file is about one
   that is not;
-- a state volume and an anchored-text store beside it;
+- a state volume beside it;
 - the trusted issuer ([harness/issuer.ml](../harness/issuer.ml)), which
   grants the Archivist's service account;
 - a gateway on the in-process plane, the Archivist's only route to the bus;
@@ -33,10 +33,8 @@ Each file runs its cases in a world of its own
   [`definitions/tables/service_environment/variables.ml`](../../../definitions/tables/service_environment/variables.ml)
   does not list for it.
 
-Cases play people, workers and sidecars, and the Smelter as far as the
-Archivist meets it: the stamp it states and the entries it stores, over the
-HTTP surface, and `smelt:settled`. They emit through the gateway and read
-replies and facts off their own streams, call the HTTP surface with a
+Cases play people, workers and sidecars. They emit through the gateway and
+read replies and facts off their own streams, call the HTTP surface with a
 service account's token, and read the log, the views, the projections, the
 index and the git index straight off the disk, each where
 [`definitions/tables/archivist/layout.ml`](../../../definitions/tables/archivist/layout.ml) files it.
@@ -68,8 +66,8 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   and published; the line in the log, the view, the index entry, where each
   is filed; the descriptor `browse:resource` answers, with the sequence
   number of the resource's last event; the content and the description over
-  HTTP, and who is admitted to them, to the event log and to the anchored
-  text; each range of the content
+  HTTP, and who is admitted to them and to the event log; each range of the
+  content
   ([`byte_range.ml`](../harness/byte_range.ml)), of a file somebody has since
   changed, and of one of 1 TiB, from which only the range is read; every
   upload refused, one without an `Idempotency-Key` among them; every upload,
@@ -156,23 +154,23 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   taken on each media type
   [`definitions/tables/media_types/registry.ml`](../../../definitions/tables/media_types/registry.ml)
   has an anchoring for, and refused on every other.
-- **The anchored-text store** ([`anchored_text.ml`](anchored_text.ml)): an
-  entry stored for a resource's content and read by every resource with that
-  content, and replaced by the next; an entry read back by its checksum at
-  once, as stored; the keys listed under the stamp stated and only those; a
-  stamp kept across a restart; a write refused for content the resource does
-  not have, for no resource and for a body that is no write; and each
-  operation admitted only as a service.
+- **A resource's anchored text** ([`anchored_text.ml`](anchored_text.ml)):
+  one is added as a representation, at the place the Archivist chooses, and
+  says what it was read from, who added it and with what; each file of
+  `text/unpack-cases` is taken or refused as its case says; a newer one is
+  written over the one it names, and both are in the log; one sent again
+  records nothing and puts its file right; the same bytes are recorded again
+  when anything else of them is new; one of a content the display had before is
+  recorded as that content's, and shown once the content is back; what is shown
+  is what the log says, though a display or a text was taken out of it by hand;
+  and one is refused when its content has another than the one it names, for
+  content the display never had, for a display with none, and at a place its
+  sender names.
 - **Browse** ([`browse.ml`](browse.ml)): the knowledge base, the vocabulary
   and its seeding, tag schemas, the listing, a resource's events, persons
   named by their profile, the profiles of the principals asked after, a
   directory of the working tree, an answer larger than the largest bus
-  message answered as a failure at once, and the engines; and, over HTTP,
-  anchored text as it is stored, under the stamp its writer states and in
-  the store's version only, `no-map` at once for a media type whose text is
-  not derived, whatever the store holds, a read held until the Smelter has
-  settled the content, `not-yet` for a PDF it settled and stored no entry
-  of, and an answer larger than the largest bus message, whole.
+  message answered as a failure at once, and the engines.
 - **Clone tokens** ([`clone.ml`](clone.ml)): issued, looked up, spent on a
   copy over the bus and by an upload, the copy showing what it was made with
   and not what its source was, carrying no address it came from, and refused.

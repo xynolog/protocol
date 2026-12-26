@@ -64,16 +64,14 @@ second beside it, another case of that table. Each knowledge base has:
   unanswered;
 - a real gateway, on the in-process plane, with the harness's stand-in
   Archivist ([harness/archivist_standin.ml](../harness/archivist_standin.ml))
-  behind it for a resource's bytes, for uploads, and for a resource's
-  anchored text, the text the Smelter read out of a PDF: a case scripts what
-  the Archivist answers a read of it, and a resource it scripts nothing for
-  is one the Archivist does not know;
+  behind it for a resource's bytes, those of a PDF's anchored text among
+  them, and for uploads;
 - a recording proxy in front of the gateway
   ([harness/client_proxy.ml](../harness/client_proxy.ml)), which that
   knowledge base's `gatewayUrl` names in the service's document: everything
   the service sends the gateway is read from it as a transcript, in order
   (its sign-in, the streams it opens and what each carries, each emit, each
-  read of bytes or of anchored text, each upload), and a case can end the
+  read of bytes, each upload), and a case can end the
   service's connections through it, which the service meets as a stream that
   drops;
 - the suite itself on the gateway's bus, as the two parties a worker asks
@@ -83,7 +81,8 @@ second beside it, another case of that table. Each knowledge base has:
   with that knowledge base's domain, or as a case scripts it (another domain,
   `browse:kb-failed`, or no answer until the case lets it give one), and
   `browse:resource-requested`, `mark:commit` (an annotation is recorded once,
-  by its id) and `browse:annotation-requested`.
+  by its id) and `browse:annotation-requested`. It says
+  `yield:representation-added` of a resource a case adds an anchored text to.
 
 Beside them, shared by every knowledge base's engines:
 
@@ -156,8 +155,8 @@ is held to the Archivist's spec.
   learns of only as it runs, so a case works their ids out from what they are,
   by the rule of
   [`definitions/tables/annotations/id_cases.ml`](../../../definitions/tables/annotations/id_cases.ml).
-- **Messages a service waits on** (the claim, `job:start`, the read of the
-  description and of the bytes or the anchored text, each commit and each
+- **Messages a service waits on** (the claim, `job:start`, each read of the
+  description, the read of the resource's bytes or of its anchored text's, each commit and each
   checkpoint, the settle, the next claim) are compared in the order the
   gateway received them. What a service says at a knowledge base as it
   starts there (its sign-in, the question of which knowledge base this is and
@@ -230,7 +229,7 @@ hide.
 | The `temperature` that an engine of Google, OpenAI or Together says its job was done at (G6) | Those engines are not played, and the driver's cases hold what is asked of a provider, not what the service says of a job |
 | A stream that is ended as a whole one is, with its message not at its end | Not written: `on_anthropic.ml` holds one whose connection ends partway |
 | A wait of two minutes that is waited, and a wait stated as a date (F11) | A case cannot wait two minutes. `on_anthropic.ml` holds a wait of two seconds as waited, and one of two minutes and a second as not waited, by `retry-after` and by `retry-after-ms`. The edge and the date are `askings` of [`definitions/tables/inference/driver_cases.ml`](../../../definitions/tables/inference/driver_cases.ml), which each driver's own tests run, on a clock they move |
-| Whether a Smelter reads a made PDF as `yield_pdf.ml` has it read (Y15, Y16) | The case states the Smelter's answer: the words and the rectangles a Smelter read out of that PDF, as the `typst` 0.15.1 of the service's image laid it out. A service with another `typst` may lay it out otherwise, and then the case is measured again |
+| Whether the anchored text somebody makes of a made PDF is the one `yield_pdf.ml` gives it (Y15, Y16) | The case states the text and its places: the words and the rectangles once read out of that PDF, as the `typst` 0.15.1 of the service's image laid it out. A service with another `typst` may lay it out otherwise, and then the case is measured again |
 | That the annotations a generation's citations name are asked for together (Y7) | Not written: the suite answers each as it is asked, so asking in turn looks the same |
 | A cited annotation the knowledge base does not answer for within `busRequestTimeoutMs` (Y7) | It is thirty seconds, which a case cannot shorten. `yield.ml` holds one that is not there |
 | That a PDF's citation of an annotation names its passage, and when that annotation is read (Y7) | Not written: no source `yield_pdf.ml` scripts cites one |

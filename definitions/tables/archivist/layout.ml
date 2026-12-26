@@ -7,37 +7,35 @@ let v =
       comment =
         "Where the Archivist keeps the record on disk (ARCHIVIST.md § The \
          record on disk), as far as a reader of its files needs it: each \
-         file's tree, `root` (the working tree), `stateHome` (the state \
-         directory) or `anchoredTextDir` (the anchored-text store), and its \
-         path in that tree. A path's `{resourceId}` is the resource's id, \
-         `{conversationId}` the conversation's, `{didHash}` the SHA-256 of a \
-         principal's DID, and `{uriHash}` of a storage-uri entry's `uri`, each \
-         of its UTF-8 bytes and in lowercase hex, `{contentChecksum}` a \
-         content checksum, and its `{shard}` the two-level shard, `<ab>/<cd>`, \
-         of the key the file is filed by (the resource id, the conversation's, \
-         the DID, the entry's `uri`, or the checksum), as \
-         definitions/tables/archivist/shard_cases.ml states the arithmetic. \
-         `streams` is each kind of stream: its `name`, whose `{resourceId}` is \
-         the resource's id, whose `{principalDid}` is the principal's DID, as \
-         it is spelled, and whose `{conversationId}` is the conversation's id, \
-         and its directory, at `path`. A stream is the event files of its \
-         directory, named by `eventFile`, numbered from `first` in `digits` \
-         decimal digits, each holding at most `maxEvents` events, the next \
-         event opening the next file; each line of one is a stored event, \
-         compact JSON ended by a single newline, as `storedEvent` names it. A \
-         conversation's directory also holds its messages' files, and no other \
-         stream's holds anything else. `chosenFiles` is where the file of a \
-         resource is when the Archivist chooses its place: a `message`'s, \
-         filed by its conversation's id, and a `givenText`'s, which is not \
-         sharded. A resource's view is JSON indented by two spaces, as \
+         file's tree, `root` (the working tree) or `stateHome` (the state \
+         directory), and its path in that tree. A path's `{resourceId}` is the \
+         resource's id, `{conversationId}` the conversation's, `{didHash}` the \
+         SHA-256 of a principal's DID, and `{uriHash}` of a storage-uri \
+         entry's `uri`, each of its UTF-8 bytes and in lowercase hex, and its \
+         `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is \
+         filed by (the resource id, the conversation's, the DID, or the \
+         entry's `uri`), as definitions/tables/archivist/shard_cases.ml states \
+         the arithmetic. `streams` is each kind of stream: its `name`, whose \
+         `{resourceId}` is the resource's id, whose `{principalDid}` is the \
+         principal's DID, as it is spelled, and whose `{conversationId}` is \
+         the conversation's id, and its directory, at `path`. A stream is the \
+         event files of its directory, named by `eventFile`, numbered from \
+         `first` in `digits` decimal digits, each holding at most `maxEvents` \
+         events, the next event opening the next file; each line of one is a \
+         stored event, compact JSON ended by a single newline, as \
+         `storedEvent` names it. A conversation's directory also holds its \
+         messages' files, and no other stream's holds anything else. \
+         `chosenFiles` is where the file of a resource is when the Archivist \
+         chooses its place: a `message`'s, filed by its conversation's id, a \
+         `givenText`'s, which is not sharded, and an `anchoredText`'s, filed \
+         by the id of the resource it is of and named by the content it was \
+         read from, whose checksum is its `{contentChecksum}`. A given text's \
+         is its own. A resource's view is JSON indented by two spaces, as \
          `view.schema` names it, and so is each of `projections`, what the \
          vocabulary's stream and the principals' add up to, as its `schema` \
          names it, and each entry of the storage-uri index, as \
          `storageUriIndex.schema` names it; a projection file that is absent \
-         reads as empty. An anchored-text entry is compact JSON, as \
-         `anchoredTextEntry.schema` names it. The stamp its entries are taken \
-         under is the file `anchoredTextStamp`: the stamp alone, as \
-         AnchoredTextStamp's `stamp` is, followed by a newline.";
+         reads as empty.";
       streams =
         {
           resource =
@@ -73,6 +71,12 @@ let v =
             {
               tree = Root;
               path = ".xynolog/conversations/given/{contentChecksum}";
+            };
+          anchored_text =
+            {
+              tree = Root;
+              path =
+                ".xynolog/anchored-text/{shard}/{resourceId}/{contentChecksum}.json";
             };
         };
       event_file =
@@ -135,14 +139,4 @@ let v =
               ~ref_:(Author.ref Definitions_schemas.Storage_uri_entry.v)
               ();
         };
-      anchored_text_entry =
-        {
-          tree = Anchored_text_dir;
-          path = "{shard}/{contentChecksum}.json";
-          schema =
-            Author.schema
-              ~ref_:(Author.ref Definitions_schemas.Anchored_text_entry.v)
-              ();
-        };
-      anchored_text_stamp = { tree = Anchored_text_dir; path = "STAMP" };
     }

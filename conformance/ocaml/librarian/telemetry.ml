@@ -145,12 +145,13 @@ let exports_exactly_the_table otlp (w : W.t) =
     (W.answered w "match:resources-requested"
        (`Assoc [ ("search", `String "Eider down lines the nest") ]));
   w.embedder.choose <- None;
-  (* A text that is derived from a resource's bytes is asked of the gateway. *)
+  (* A PDF's text is its anchored text, read as a file of its resource is. *)
   let pdf =
     W.created w
-      (Pdf.of_pages [ [ "A snipe drums over the fen" ] ])
+      (Pdf.of_pages [ [ "What the page itself draws" ] ])
       ~name:"Birds of the fen" ~format:"application/pdf"
   in
+  W.read_by_hand w pdf "A snipe drums over the fen.";
   W.ready w [ pdf ];
   ignore (W.answered w "gather:resource-requested" (resource_gather pdf texts));
   (* A gather the Smelter does not decide in time: answered without similar passages. *)

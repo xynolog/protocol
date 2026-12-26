@@ -1,10 +1,11 @@
 (* What a Librarian does when the graph or the vector
-   index is behind the record (LIBRARIAN.md § The knowledge graph, § The two
+   index is behind the record (LIBRARIAN.md § The knowledge graph, § The
    waits, § Gathering around a resource, § Text search, § Reference search):
    a gather waits for the Weaver, and says the graph is behind when the
    Weaver does not come; a resource a vector hit names is described from its
-   view while the graph does not hold it; a resource gather waits for the
-   Smelter's decision, for no longer than its settle bound; and a Librarian
+   view while the graph does not hold it; a gather waits for the text of a
+   PDF that has none yet, and a resource gather for the Smelter's decision,
+   for no longer than its settle bound; and a Librarian
    that was stopped answers as it did before, for it owns no store.
 
    No case here measures how long a wait is: a suite cannot set the clock of a
@@ -246,6 +247,59 @@ let waits_for_smelter (w : W.t) =
             (passage_of gathered resource = None)
       | None -> failwith "the gather answered no passage of the first copy")
 
+(* A resource gather that asks for the resource's text too. *)
+let gather_text (w : W.t) resource_id =
+  W.answered w ~timeout:60. "gather:resource-requested"
+    (`Assoc
+       [
+         ("resourceId", `String resource_id);
+         ( "options",
+           `Assoc
+             [
+               ("depth", `Int 1);
+               ("maxResources", `Int 1);
+               ("includeContent", `Bool true);
+               ("includeSummary", `Bool false);
+             ] );
+       ])
+
+let text_of gathered =
+  Protocol.at gathered [ "response"; "focus"; "content"; "main" ]
+
+let waits_for_text (w : W.t) =
+  let pdf name =
+    W.created w
+      (Pdf.of_pages [ [ "What the page itself draws" ] ])
+      ~name ~format:"application/pdf"
+  in
+  Eio.Switch.run (fun sw ->
+      let made, asking =
+        without_smelter w (fun () ->
+            let made = pdf "Candles" in
+            let archived = pdf "Arrows" in
+            W.archived w archived;
+            W.woven w [ made; archived ];
+            let asking =
+              Eio.Fiber.fork_promise ~sw (fun () -> gather_text w made)
+            in
+            (* Nothing says that a gather has begun to wait. So ten for a
+               resource that is archived, whose text nobody is to read, are
+               asked after it: each is answered at once, with no text. *)
+            for _ = 1 to 10 do
+              Check.that "an archived PDF with no text is answered without"
+                (text_of (gather_text w archived) = None)
+            done;
+            Check.that "the gather is not answered while the PDF has no text"
+              (Eio.Promise.peek asking = None);
+            W.read_by_hand w made "A chandler dips tallow candles.";
+            (made, asking))
+      in
+      (* The Smelter is running again. *)
+      let gathered = Eio.Promise.await_exn asking in
+      Check.equal "its text, which is its anchored text's"
+        (W.member "text" (Archivist_world.extracted w.kb made))
+        (Option.value (text_of gathered) ~default:`Null))
+
 let skipped (content, format) (w : W.t) =
   let resource = W.created w content ~name:"Skipped" ~format in
   (* Asked before the Smelter is waited for: its decision, that it skips the
@@ -403,6 +457,10 @@ let tests implementations =
       "waits for the Smelter to index a resource that was just made, and then \
        answers with the passages near its own"
       waits_for_smelter;
+    case ~max_duration:180.0
+      "waits for the text of a PDF that was just added, and answers with it, \
+       and does not wait for the text of one that is archived"
+      waits_for_text;
   ]
   @ List.map
       (fun (what, content, format) ->

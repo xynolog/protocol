@@ -61,8 +61,6 @@ let v =
           ("/resources/{id}/jsonld", Author.file_ref Get_resource_json_ld.v);
           ( "/resources/{id}/annotations",
             Author.file_ref Get_resource_annotations.v );
-          ( "/resources/{id}/anchored-text",
-            Author.file_ref Get_resource_anchored_text.v );
           ( "/api/resources/{id}",
             Author.file_ref Get_resource_representation_with_media_token.v );
           ("/conversations/{conversationId}", Author.file_ref Get_conversation.v);
@@ -378,6 +376,12 @@ let v =
                 Author.ref Definitions_schemas.Extraction_declined_reason.v );
               ( "ExtractionOutcome",
                 Author.ref Definitions_schemas.Extraction_outcome.v );
+              ( "PageAnchoredText",
+                Author.ref Definitions_schemas.Page_anchored_text.v );
+              ( "PageAnchoredTextExtracted",
+                Author.ref Definitions_schemas.Page_anchored_text_extracted.v );
+              ( "PageAnchoredTextDeclined",
+                Author.ref Definitions_schemas.Page_anchored_text_declined.v );
               ("FileEntry", Author.ref Definitions_schemas.File_entry.v);
               ( "FragmentSelector",
                 Author.ref Definitions_schemas.Fragment_selector.v );
@@ -612,6 +616,8 @@ let v =
                 Author.ref Definitions_schemas.Added_representation_role.v );
               ( "RepresentationFields",
                 Author.ref Definitions_schemas.Representation_fields.v );
+              ( "AnchoredTextFields",
+                Author.ref Definitions_schemas.Anchored_text_fields.v );
               ( "RepresentationUpload",
                 Author.ref Definitions_schemas.Representation_upload.v );
               ( "RepresentationAddedPayload",
@@ -675,9 +681,6 @@ let v =
               );
               ("UserId", Author.ref Definitions_schemas.User_id.v);
               ("UserResponse", Author.ref Definitions_schemas.User_response.v);
-              ( "SmeltRebuildAnchorsCommand",
-                Author.ref Definitions_schemas.Smelt_rebuild_anchors_command.v
-              );
               ( "WeaveRebuildCommand",
                 Author.ref Definitions_schemas.Weave_rebuild_command.v );
               ( "YieldCloneCreateCommand",

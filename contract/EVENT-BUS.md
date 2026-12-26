@@ -22,7 +22,7 @@ more; a reader refuses one that carries more, and tells the readers its channel 
 its place
 ([TRANSPORT-CONTRACT.md § The transport](./TRANSPORT-CONTRACT.md#the-transport)).
 
-Nine things are deliberately not on the bus. They are the whole list; a tenth is a design change,
+Eight things are deliberately not on the bus. They are the whole list; a ninth is a design change,
 not an oversight.
 
 | path | what | why not the bus |
@@ -31,7 +31,6 @@ not an oversight.
 | `PUT /conversations/:conversationId/turns/:turnId` and `POST /given-texts` (on the Archivist) | an upload of a conversation's: a message with the turn it is, and a text a model is given | Same: bytes, and what they are recorded as, in one call. A turn whose message is a resource already there is a command, `yield:add-turn`. |
 | `GET /resources/:id/content` | byte reads from the Archivist, of a resource's display or of the representation a `checksum` names | Same. |
 | `GET /resources/:id/jsonld` | a resource's linked-data description, for an HTTP client following a content response's `Link: rel="describedby"` | A client dereferencing a link speaks HTTP. `browse:resource-requested` remains the bus-side read for everyone else. |
-| `GET /resources/:id/anchored-text` | a resource's anchored text: the text read out of its content, with where each run of it is on a page | It is as large as the document it was read from, and an emit's body is limited in size. It is content, and content rides HTTP. |
 | `GET /resources/:id/annotations` | a resource's annotations | They grow without a bound, as the document they are on does. `browse:annotation-requested` remains the bus-side read of one. |
 | `GET /conversations/:conversationId` and `GET /conversations/:conversationId/runs/:runId` | a conversation's turns and runs, and one run with each tool it called | A conversation grows without a bound, and what a tool returned is as large as the tool made it. `browse:conversations-requested` remains the bus-side read of the list. |
 | `GET /events`, and `GET /events/…` for one log from one sequence | the record read by position: the `Last-Event-ID` replay behind `/bus/subscribe`, and what a follower of the record catches up from | A bulk backlog read, not an event. `browse:events-requested` remains the bus-side read for ordinary queries — the duplication is accepted and narrow. |
@@ -304,8 +303,8 @@ Six operations, all logged at transport-contract choke points (not in the SDK's 
 | `EMIT` | `HttpTransport.emit()`, gateway `/bus/emit` route |
 | `RECV` | HttpTransport SSE-side fan-in |
 | `SSE` | Gateway `Connection::deliver` in `gateway/src/routes/stream.rs` |
-| `PUT` | `HttpContentTransport.putBinary()`, whose line has the new resource's `name`, `putRepresentation()`, whose line has the `resourceId` it adds to and the file's `rel`, `putMessage()`, whose line has the `conversationId`, the `turnId` and the message's `name`, and `putGivenText()`, whose line has its `madeAs`. Each has `sizeBytes` only when each of the upload's ByteSources states its length: all of them together. The gateway writes none for an upload |
-| `GET` | `HttpContentTransport.getBinary()`, `getBinaryStream()`, `getResourceGraph()`, `getAnchoredText()`, `getConversation()` and `getConversationRun()`; and, for a read of bytes, the matching gateway route. A read of bytes has `checksum` when it names one, and `range`, its `Range` as it came, when it carries one |
+| `PUT` | `HttpContentTransport.putBinary()`, whose line has the new resource's `name`, `putRepresentation()` and `putAnchoredText()`, whose lines have the `resourceId` they add to and the file's `rel`, `putMessage()`, whose line has the `conversationId`, the `turnId` and the message's `name`, and `putGivenText()`, whose line has its `madeAs`. Each has `sizeBytes` only when each of the upload's ByteSources states its length: all of them together. The gateway writes none for an upload |
+| `GET` | `HttpContentTransport.getBinary()`, `getBinaryStream()`, `getResourceGraph()`, `getConversation()` and `getConversationRun()`; and, for a read of bytes, the matching gateway route. A read of bytes has `checksum` when it names one, and `range`, its `Range` as it came, when it carries one |
 | `LINGER` | HttpTransport SSE-side fan-in, after a frame's `RECV`, when the connection it came on is one a handoff retired and is still read for `lingerMs` ([TRANSPORT-HTTP.md § Abort discipline](./TRANSPORT-HTTP.md#abort-discipline)): the channel, and `delivered on superseded connection` in place of the parts and the payload |
 
 The full capture API and per-test fixture are in **[../../images/e2e/docs/bus-logging.md](https://github.com/xynolog/images/tree/main/e2e/docs/bus-logging.md)**.

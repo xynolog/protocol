@@ -65,9 +65,10 @@ let pointed (w : W.t) annotation_ids =
 
 (* A reference on "fox" in a new copy of the fox text, bound to a new
    resource that holds [target]: the three ids, once both stores hold them. *)
-let bound_reference ?format (w : W.t) target ~name =
+let bound_reference ?format ?read_as (w : W.t) target ~name =
   let source = W.created w fox ~name:"A fox and a dog" in
   let linked = W.created w target ~name ?format in
+  Option.iter (W.read_by_hand w linked) read_as;
   let reference = W.referenced w source "fox" ~entity_types:[ "Animal" ] in
   W.bound w source reference linked;
   W.ready w [ source; linked ];
@@ -214,11 +215,9 @@ let bound_reference_target (w : W.t) =
 let pdf_target (w : W.t) =
   let source, linked, reference =
     bound_reference w
-      (Pdf.of_pages
-         [
-           [ "A grebe dives under the jetty"; "and a coot keeps to the reeds" ];
-         ])
+      (Pdf.of_pages [ [ "What the page itself draws" ] ])
       ~name:"Birds of the jetty" ~format:"application/pdf"
+      ~read_as:"A grebe dives under the jetty and a coot keeps to the reeds."
   in
   Ollama.script w.gatherer
     [
@@ -226,13 +225,12 @@ let pdf_target (w : W.t) =
       answer "The passage links to a page about birds.";
     ];
   let reply = gathered w reference source in
-  (* The anchored text the Archivist serves is the text the Smelter stored:
-     no byte of the PDF is read as text. *)
-  let derived = member "text" (Archivist_world.anchored_text w.kb linked) in
+  (* The text is the anchored text the resource has: no byte of the PDF is
+     read as text. *)
+  let read = member "text" (Archivist_world.extracted w.kb linked) in
   let focus = annotation_focus (Check.at reply [ "response" ]) in
   Check.equal "the target's text and summary"
-    (`Assoc
-       [ ("content", derived); ("summary", `String "Two birds by a jetty.") ])
+    (`Assoc [ ("content", read); ("summary", `String "Two birds by a jetty.") ])
     (Check.at focus [ "targetContext" ]);
   let content =
     Yojson.Safe.Util.to_string (Check.at focus [ "targetContext"; "content" ])
@@ -581,10 +579,11 @@ let no_text (w : W.t) =
 let pdf_resource (w : W.t) =
   let pdf =
     W.created w
-      (Pdf.of_pages
-         [ [ "A snipe drums over the fen"; "and a teal sleeps on the mere" ] ])
+      (Pdf.of_pages [ [ "What the page itself draws" ] ])
       ~name:"Birds of the fen" ~format:"application/pdf"
   in
+  W.read_by_hand w pdf
+    "A snipe drums over the fen and a teal sleeps on the mere.";
   W.ready w [ pdf ];
   let reply = resource_gathered w pdf (options []) in
   let main =
@@ -592,8 +591,8 @@ let pdf_resource (w : W.t) =
       (resource_focus (Check.at reply [ "response" ]))
       [ "content"; "main" ]
   in
-  Check.equal "its text, as the Smelter derived it"
-    (member "text" (Archivist_world.anchored_text w.kb pdf))
+  Check.equal "its text, which is its anchored text's"
+    (member "text" (Archivist_world.extracted w.kb pdf))
     main;
   List.iter
     (fun word ->
@@ -1182,9 +1181,7 @@ let tests implementations =
        record holds it, its text, its model's summary of it, and the target as \
        a resource the graph connects"
       bound_reference_target;
-    annotation
-      "reads the text of a target that is a PDF from what the Smelter derived \
-       of it"
+    annotation "reads the text of a target that is a PDF from its anchored text"
       pdf_target;
     annotation
       "states the entity types of the annotation, and how many resources of \
@@ -1248,8 +1245,7 @@ let tests implementations =
         "answers with no text when it is not asked for content: the resource \
          and its graph alone"
         no_text;
-      resource "reads the text of a PDF from what the Smelter derived of it"
-        pdf_resource;
+      resource "reads the text of a PDF from its anchored text" pdf_resource;
       resource
         "asks its model for a summary of the resource and then for \
          suggestions, when it is asked for a summary, and answers with both"

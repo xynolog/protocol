@@ -560,18 +560,10 @@ let media_opens_one_file (w : World.t) =
   let id = "res-media-files" in
   let display = "the picture" and source = "the strokes it was drawn as" in
   holds w id display;
-  let beside = "file://beside-" ^ id in
-  Hashtbl.replace w.archivist.beside id
-    [
-      {
-        storage_uri = beside;
-        media_type = "text/plain";
-        rel = "source";
-        language = None;
-        instrument = None;
-      };
-    ];
-  Hashtbl.replace w.archivist.content beside source;
+  Archivist_standin.hold_beside w.archivist id
+    (Archivist_standin.file_as ~rel:"source" ("file://beside-" ^ id)
+       "text/plain")
+    source;
   let person = World.person w "viewer" in
   List.iter
     (fun (what, bytes, other) ->

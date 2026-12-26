@@ -79,25 +79,22 @@ let v =
                an emit: one of the gateway's own operations (who a token is, a \
                media token, the resource metadata, health, status), the wait \
                for a resource's bytes to begin arriving, a read of a \
-               resource's description or of its anchored text, a request to \
-               the issuer (its discovery, a grant, a revocation), and a read \
-               of a launcher's discovery document. Unanswered here, the \
-               request fails as one that got no answer. It bounds the read of \
-               a refusal's body too, of such a request or of the request that \
-               opens the stream (`streamOpenTimeoutMs`): a body not read by \
-               then is the refusal with none of the gateway's words, refused, \
-               renewed or retried as any refusal is. Without it, a gateway or \
-               an issuer that accepts a connection and never answers holds a \
-               session's start, and every renewal after it, for as long as the \
-               process lives. An upload has no deadline: how long it takes is \
-               how large the resource is. A read of anchored text may be held \
-               by the Archivist while the Smelter reads the content, and the \
-               gateway waits for the Archivist as the Archivist's document \
-               states (definitions/archivist/openapi.ml): this deadline is \
-               longer than its `connectSeconds` and `readSeconds` together, \
-               and the hold is shorter than `readSeconds`, which the \
-               compiler's protocol rules (`compiler/lib/protocol_rules.ml`) \
-               hold.";
+               resource's description, a request to the issuer (its discovery, \
+               a grant, a revocation), and a read of a launcher's discovery \
+               document. Unanswered here, the request fails as one that got no \
+               answer. It bounds the read of a refusal's body too, of such a \
+               request or of the request that opens the stream \
+               (`streamOpenTimeoutMs`): a body not read by then is the refusal \
+               with none of the gateway's words, refused, renewed or retried \
+               as any refusal is. Without it, a gateway or an issuer that \
+               accepts a connection and never answers holds a session's start, \
+               and every renewal after it, for as long as the process lives. \
+               An upload has no deadline: how long it takes is how large the \
+               resource is. The gateway waits for the Archivist as the \
+               Archivist's document states (definitions/archivist/openapi.ml): \
+               this deadline is longer than its `connectSeconds` and \
+               `readSeconds` together, which the compiler's protocol rules \
+               (`compiler/lib/protocol_rules.ml`) hold.";
           };
           {
             name = "requestRetryPauseMs";
@@ -477,20 +474,16 @@ let v =
                nothing sooner. After a `bus.timeout` nothing more is waited.";
           };
           {
-            name = "generatedTextAsksCount";
-            value = Integer 8;
+            name = "generatedTextWaitMs";
+            value = Integer 120000;
             record = None;
             member = None;
             docs =
-              "How many times a worker asks for the anchored text of a PDF it \
-               has just yielded (`GET /resources/{id}/anchored-text`) before \
-               it gives up on anchoring that PDF's citations. The text is the \
-               Smelter's to derive and is not there the moment the resource \
-               is. Each ask is answered at once when the text is stored, and \
-               otherwise waits at the Archivist for the Smelter to say it has \
-               settled the content (`smelt:settled`) before it is answered \
-               that the text is not there yet. So the count bounds the whole \
-               wait, and a worker that reaches it completes the job with the \
+              "How long a worker waits for the anchored text of a PDF it has \
+               just yielded (WORKER-SERVICE.md J4 and Y15) before it gives up \
+               on anchoring that PDF's citations. Nobody can have begun to \
+               read the PDF before the job made it. The PDF is there by then, \
+               so a worker whose wait is over completes the job with the \
                resource and without the citations.";
           };
           {
@@ -532,27 +525,13 @@ let v =
             docs =
               "How often a worker says again where a job stands \
                (`job:report-progress`) while a detection awaits a generation \
-               (WORKER-SERVICE.md F9), and while a commit of a job's \
-               annotations awaits the record's answer (F16). A text that is \
-               one piece crosses no boundary between pieces, so a job on it \
-               would otherwise say nothing from its first asking to its last, \
-               and whoever follows it would take minutes of silence for a job \
-               that died (`delegateSilenceMs`, `heldJobStallMs`).";
-          };
-          {
-            name = "anchoredTextReaskMs";
-            value = Integer 5000;
-            record = None;
-            member = None;
-            docs =
-              "How long a viewer waits before it asks again for a resource's \
-               anchored text (`GET /resources/{id}/anchored-text`), after an \
-               answer that the text is not there yet or an ask that got no \
-               answer. The Archivist holds an ask while the Smelter reads the \
-               content and answers as soon as it has, so this wait is only for \
-               the answers that come at once: a text that is not there and is \
-               not being read, and a failure. A viewer does not annotate a \
-               resource until it holds the resource's text.";
+               (WORKER-SERVICE.md F9), while a commit of a job's annotations \
+               awaits the record's answer (F16), and while it waits for the \
+               text of a PDF it made (Y15). A text that is one piece crosses \
+               no boundary between pieces, so a job on it would otherwise say \
+               nothing from its first asking to its last, and whoever follows \
+               it would take minutes of silence for a job that died \
+               (`delegateSilenceMs`, `heldJobStallMs`).";
           };
           {
             name = "hoverDelayMs";

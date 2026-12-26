@@ -82,15 +82,6 @@ let fields name storage_uri = [ ("name", name); ("storageUri", storage_uri) ]
 let origin address learned =
   `Assoc [ ("address", str address); ("learned", str learned) ]
 
-(* A PDF the reader uploads. *)
-let scan (w : A.t) name storage_uri content =
-  A.created w
-    (World.person_did w.world "reader")
-    [
-      ("name", name); ("storageUri", storage_uri); ("format", "application/pdf");
-    ]
-    content
-
 (* What a command of the vocabulary's is answered with: whether it changed
    anything. *)
 let changed whether = `Assoc [ ("changed", `Bool whether) ]
@@ -188,6 +179,59 @@ let agent type_ did = `Assoc [ ("@type", str type_); ("@id", str did) ]
 let person = agent "Person"
 let software = agent "Software"
 
+(* Start the Archivist again with nothing but the log to build its views from. *)
+let from_the_log (w : A.t) =
+  ignore (Archivist.stop w.archivist : int option);
+  Array.iter
+    (fun entry -> Gateway.remove (w.dirs.state_home // entry))
+    (Sys.readdir w.dirs.state_home);
+  A.restart w
+
+(* The agent the principal [did] is recorded as. *)
+let agent_of did =
+  let agents = Re.compile (Re.str ":agents:") in
+  if Re.execp agents did then software did else person did
+
+(* [representation] without what the Archivist says of its adding. *)
+let as_added = function
+  | `Assoc members ->
+      `Assoc
+        (List.filter
+           (fun (name, _) -> not (List.mem name [ "created"; "generator" ]))
+           members)
+  | other -> failwith (Check.shown other ^ " is no representation")
+
+(* The representations the resource [id] holds, each as it was added. Each but
+   the display says when it was added and by whom, as an event that added its
+   bytes has it. *)
+let representations w id =
+  let added =
+    List.filter
+      (of_type "yield:representation-added")
+      (A.stored w (Resource id))
+  in
+  let checksum_of representation = Protocol.at representation [ "checksum" ] in
+  `List
+    (List.map
+       (fun held ->
+         let adding event =
+           checksum_of (Check.at event [ "payload"; "representation" ])
+           = checksum_of held
+         in
+         let says event =
+           Protocol.at held [ "created" ] = Protocol.at event [ "timestamp" ]
+           && Option.map Check.canonical (Protocol.at held [ "generator" ])
+              = Some
+                  (Check.canonical (agent_of (A.string_member "userId" event)))
+         in
+         if Protocol.at held [ "rel" ] <> Some (str "display") then
+           Check.that
+             (Printf.sprintf "%s says when it was added, and by whom"
+                (Check.shown held))
+             (List.exists (fun event -> adding event && says event) added);
+         as_added held)
+       (Check.list (Check.at (view w id) [ "resource" ]) [ "representations" ]))
+
 (* Who the record says is behind a thing that [requester] asked for and
    [executor] made, each an agent. *)
 let attributed requester executor =
@@ -240,54 +284,6 @@ let highlight resource_id exact start =
                     [ ("type", str "TextQuoteSelector"); ("exact", str exact) ];
                 ] );
           ] );
-    ]
-
-(* How many code points [text] holds. *)
-let code_points text =
-  let rec count at n =
-    if at >= String.length text then n
-    else
-      count
-        (at + Uchar.utf_decode_length (String.get_utf_8_uchar text at))
-        (n + 1)
-  in
-  count 0 0
-
-(* An anchored-text entry's body for [text], one word per line of the page.
-   A word's offsets count code points. *)
-let anchored_entry text =
-  let words = String.split_on_char ' ' text in
-  let _, lines =
-    List.fold_left
-      (fun (offset, lines) (index, word) ->
-        let points = code_points word in
-        ( offset + points + 1,
-          `Assoc
-            [
-              ("p", `Int 1);
-              ("y", `Int (700 - (index * 14)));
-              ("h", `Int 12);
-              ( "words",
-                `List
-                  [
-                    `List
-                      [
-                        `Int 72;
-                        `Int (points * 6);
-                        `Int offset;
-                        `Int (offset + points);
-                      ];
-                  ] );
-            ]
-          :: lines ))
-      (0, [])
-      (List.mapi (fun i w -> (i, w)) words)
-  in
-  `Assoc
-    [
-      ("text", str text);
-      ("lines", `List (List.rev lines));
-      ("method", str "ocr");
     ]
 
 (* The agent [name] adds the entity type [tag], with a token by which its issuer

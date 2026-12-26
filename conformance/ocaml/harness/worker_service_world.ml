@@ -2,8 +2,8 @@
    meets. That is each knowledge base it serves, as the suite stands in for
    one: the trusted issuer, which holds the public half of the worker's key
    on a client of its own; a real gateway, with the harness's stand-in
-   Archivist behind it for bytes, for uploads and for the text the Smelter
-   read out of a PDF; and the suite itself on the gateway's bus, playing the
+   Archivist behind it for bytes, for uploads and for the anchored text a
+   case gives a PDF; and the suite itself on the gateway's bus, playing the
    two parties a worker asks things of there. As the dispatcher it answers
    job:claim from the jobs a case queued. As the record it answers
    browse:kb-requested, browse:resource-requested, mark:commit and
@@ -303,7 +303,7 @@ let storage_uri id = "file://worker-service/" ^ id
 
 (* A resource's description on the bus, with no bytes behind the
    gateway. *)
-let describe ?(name = "A resource") kb id media_type =
+let describe ?(name = "A resource") ?checksum kb id media_type =
   Hashtbl.replace kb.descriptors id
     (`Assoc
        [
@@ -314,11 +314,15 @@ let describe ?(name = "A resource") kb id media_type =
            `List
              [
                `Assoc
-                 [
-                   ("mediaType", str media_type);
-                   ("storageUri", str (storage_uri id));
-                   ("rel", str "display");
-                 ];
+                 ([
+                    ("mediaType", str media_type);
+                    ("storageUri", str (storage_uri id));
+                    ("rel", str "display");
+                  ]
+                 @
+                 match checksum with
+                 | Some checksum -> [ ("checksum", str checksum) ]
+                 | None -> []);
              ] );
        ])
 
@@ -331,18 +335,66 @@ let resource ?(media_type = "text/markdown") ?name kb id text =
   Hashtbl.replace archivist.content (storage_uri id) text;
   describe ?name kb id media_type
 
-(* The resources whose anchored text the gateway asked the Archivist for,
-   one for each read, in order. *)
-let anchored_text_reads kb =
-  let read = Re.Perl.compile_pat "^/resources/([^/?]+)/anchored-text" in
-  List.filter_map
-    (fun (call : Archivist_standin.call) ->
-      if call.meth <> "GET" then None
-      else
-        Option.map
-          (fun group -> Uri.pct_decode (Re.Group.get group 1))
-          (Re.exec_opt read call.path))
-    (Dynarray.to_list kb.world.archivist.calls)
+(* ── A resource's anchored text ──────────────────────────────────────── *)
+
+(* A PDF, by its description and its bytes behind the gateway, and with no
+   anchored text. *)
+let pdf kb id =
+  let bytes = "%PDF- of " ^ id in
+  let archivist = kb.world.archivist in
+  Hashtbl.replace archivist.resources id
+    (Archivist_standin.display (storage_uri id) "application/pdf");
+  Hashtbl.replace archivist.content (storage_uri id) bytes;
+  describe ~checksum:(Archivist_standin.sha256 bytes) kb id "application/pdf"
+
+(* The description of the PDF a job made, once it is made, which the record
+   answers with from then on. *)
+let describe_made kb (upload : Archivist_standin.upload) =
+  describe
+    ~checksum:(Archivist_standin.sha256 upload.file)
+    kb upload.resource_id "application/pdf"
+
+let anchored_text_bytes = Yojson.Safe.to_string
+
+(* The resource [id] has [text] as its anchored text from now on, in place of
+   any it had: read from its display's bytes, or from the bytes of
+   [read_from]. *)
+let give_text ?read_from kb id text =
+  let bytes = anchored_text_bytes text in
+  let description = Hashtbl.find kb.descriptors id in
+  let representations =
+    List.filter
+      (fun r -> member "rel" r <> str Page_anchored_text.rel)
+      (Check.list description [ "representations" ])
+  in
+  let read_from =
+    match (read_from, representations) with
+    | Some checksum, _ -> checksum
+    | None, display :: _ ->
+        Yojson.Safe.Util.to_string (member "checksum" display)
+    | None, [] -> failwith (id ^ " has no display")
+  in
+  let stored = Archivist_standin.anchored_text id read_from in
+  Archivist_standin.hold_beside kb.world.archivist id stored bytes;
+  let representation = Archivist_standin.representation stored bytes in
+  Hashtbl.replace kb.descriptors id
+    (match description with
+    | `Assoc members ->
+        `Assoc
+          (List.map
+             (function
+               | "representations", _ ->
+                   ( "representations",
+                     `List (representations @ [ representation ]) )
+               | other -> other)
+             members)
+    | other -> failwith ("a description is an object: " ^ Check.shown other));
+  representation
+
+(* The read of [text] a worker makes, as [sequence] names it. *)
+let text_read id text =
+  Printf.sprintf "GET /resources/%s?checksum=%s" id
+    (Archivist_standin.sha256 (anchored_text_bytes text))
 
 (* A job as the dispatcher hands it to whoever claims it, queued for the
    next claim that takes it. [metadata] are members a case sets over the
@@ -402,13 +454,17 @@ let peer kb =
   | None -> failwith "the suite is not on this knowledge base's bus"
 
 (* Emit as a party on the bus: the dispatcher's announcements, a
-   cancellation, a request of the worker. *)
-let emit ?correlation_id kb channel payload =
+   cancellation, a request of the worker, the record's word of a resource, on
+   its [scope]. *)
+let emit ?correlation_id ?scope kb channel payload =
   let peer = peer kb in
   match
     World.emit kb.world peer.token
       (`Assoc
          ([ ("channel", str channel); ("payload", payload) ]
+         @ (match scope with
+           | Some scope -> [ ("scope", str scope) ]
+           | None -> [])
          @
          match correlation_id with
          | Some c ->
@@ -420,6 +476,23 @@ let emit ?correlation_id kb channel payload =
       failwith
         (Printf.sprintf "the gateway refused the suite's %s: %d %s" channel
            reply.status reply.text)
+
+(* Add [text] to the resource [id], as [give_text] does, and say so as the
+   record does. *)
+let add_text kb id text =
+  let representation = give_text kb id text in
+  let channel = "yield:representation-added" in
+  emit ~scope:id kb channel
+    (match Archivist_standin.stored_event channel id 2 with
+    | `Assoc members ->
+        `Assoc
+          (List.map
+             (function
+               | "payload", _ ->
+                   ("payload", `Assoc [ ("representation", representation) ])
+               | other -> other)
+             members)
+    | other -> other)
 
 (* Announce [job] as the dispatcher announces one it has queued: job:queued,
    with the description and none of what the dispatcher adds. *)
@@ -715,9 +788,8 @@ let forget kb =
   let archivist = kb.world.archivist in
   Dynarray.clear archivist.uploads;
   Dynarray.clear archivist.calls;
-  Hashtbl.reset archivist.anchored_texts;
+  Hashtbl.reset archivist.beside;
   archivist.mode.refuse_uploads <- None;
-  archivist.mode.anchored_text_fails <- false;
   violations
 
 (* ── A running worker, as one knowledge base it serves meets it ─────── *)

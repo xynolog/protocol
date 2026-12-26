@@ -57,6 +57,45 @@ let case ?why args sends : cases_item =
     correlation_id = None;
   }
 
+(* A paper, and the text that was read from it: the checksum of each. *)
+let paper_checksum =
+  "9a51458454822acedb1b4876223373f5bd269e682b9d8353baa68aba3363535f"
+
+let text_checksum =
+  "ef0eabd592fe4a3676ebd63688b9c7fc0ed61bc64cb839126318d39b448f4404"
+
+let paper : Yojson.Safe.t =
+  `Assoc
+    [
+      ("mediaType", `String "application/pdf");
+      ("rel", `String "display");
+      ("checksum", `String paper_checksum);
+    ]
+
+let anchored_text ~checksum ~read_from : Yojson.Safe.t =
+  `Assoc
+    [
+      ("mediaType", `String Definitions_schemas.Page_anchored_text.media_type);
+      ("rel", `String Definitions_schemas.Anchored_text_fields.role);
+      ("checksum", `String checksum);
+      ("contentChecksum", `String read_from);
+    ]
+
+(* The record's description of a resource that has [representations]. *)
+let described representations : Yojson.Safe.t =
+  `Assoc
+    [
+      ( "resource",
+        `Assoc
+          [
+            ("@context", `String "https://schema.org/");
+            ("@id", `String "res-1");
+            ("name", `String "A paper");
+            ("representations", `List representations);
+          ] );
+      ("lastSequence", `Int 1);
+    ]
+
 (* The conversation, turn and run every case of one names. *)
 let in_conversation = ("conversationId", `String "c-1")
 let the_turn = ("turnId", `String "t-2")
@@ -256,9 +295,9 @@ let v =
           local = "A frame published on the client's own bus and nowhere else.";
           content =
             "An operation of the content transport: putBinary, \
-             putRepresentation, putMessage, putGivenText, getBinary, \
-             getBinaryStream, getResourceGraph, getAnnotations, \
-             getAnchoredText, getConversation or getConversationRun.";
+             putRepresentation, putAnchoredText, putMessage, putGivenText, \
+             getBinary, getBinaryStream, getResourceGraph, getAnnotations, \
+             getConversation or getConversationRun.";
           gateway =
             "One of the gateway's own operations: getCurrentUser, getMediaUrl, \
              getProtectedResourceMetadata, healthCheck or getStatus.";
@@ -1127,44 +1166,57 @@ let v =
                 {
                   method_ = "resourceAnchoredText";
                   shape = Promise;
-                  via = Content { content = "getAnchoredText" };
+                  via = Request { request = "browse:resource-requested" };
                   parameters =
                     [
-                      Value
-                        {
-                          parameter = "resourceId";
-                          schema =
-                            Some
-                              (Reference
-                                 {
-                                   ref =
-                                     Author.ref
-                                       Definitions_schemas.Resource_id.v;
-                                   type_arguments = None;
-                                 });
-                          required = true;
-                          absent = None;
-                          refused = None;
-                        };
+                      taking "resourceId"
+                        (Author.ref Definitions_schemas.Resource_id.v);
                     ];
                   returns =
-                    Some
-                      (Reference
-                         {
-                           ref =
-                             Author.ref
-                               Definitions_schemas.Anchored_text_answer.v;
-                           type_arguments = None;
-                         });
+                    giving
+                      (Author.ref Definitions_schemas.Anchored_text_answer.v);
                   cases =
                     [
                       {
-                        why = None;
-                        args = `Assoc [ ("resourceId", `String "res-1") ];
-                        sends = `Assoc [ ("resourceId", `String "res-1") ];
-                        answers = None;
-                        then_ = None;
-                        correlation_id = None;
+                        (case
+                           ~why:
+                             "the description names a text read from the \
+                              display's bytes, which is read by its checksum"
+                           [ ("resourceId", `String "res-1") ]
+                           [ ("resourceId", `String "res-1") ])
+                        with
+                        answers =
+                          Some
+                            (described
+                               [
+                                 paper;
+                                 anchored_text ~checksum:text_checksum
+                                   ~read_from:paper_checksum;
+                               ]);
+                        then_ =
+                          Some
+                            [
+                              Content
+                                {
+                                  content = "getBinary";
+                                  sends =
+                                    `Assoc
+                                      [
+                                        ("resourceId", `String "res-1");
+                                        ("checksum", `String text_checksum);
+                                      ];
+                                };
+                            ];
+                      };
+                      {
+                        (case
+                           ~why:
+                             "where it names none, there is nothing further to \
+                              read"
+                           [ ("resourceId", `String "res-1") ]
+                           [ ("resourceId", `String "res-1") ])
+                        with
+                        answers = Some (described [ paper ]);
                       };
                     ];
                 };
@@ -3868,6 +3920,66 @@ let v =
                         then_ = None;
                         correlation_id = None;
                       };
+                    ];
+                };
+                {
+                  method_ = "anchoredText";
+                  shape = Upload;
+                  via = Content { content = "putAnchoredText" };
+                  parameters =
+                    [
+                      taking "resourceId"
+                        (Author.ref Definitions_schemas.Resource_id.v);
+                      taking "data"
+                        (Author.ref
+                           Definitions_schemas.Put_anchored_text_request.v);
+                    ];
+                  returns =
+                    giving
+                      (Author.ref
+                         Definitions_schemas.Add_representation_response.v);
+                  cases =
+                    [
+                      case ~why:"the content it was read from has none"
+                        [
+                          ("resourceId", `String "res-1");
+                          ( "data",
+                            `Assoc
+                              [
+                                ("file", `String "the text");
+                                ("contentChecksum", `String paper_checksum);
+                              ] );
+                        ]
+                        [
+                          ("resourceId", `String "res-1");
+                          ("content", `String "the text");
+                          ("contentChecksum", `String paper_checksum);
+                        ];
+                      case
+                        ~why:
+                          "it is in place of the one that content has, and the \
+                           caller says what language it is in and what it was \
+                           made with"
+                        [
+                          ("resourceId", `String "res-1");
+                          ( "data",
+                            `Assoc
+                              [
+                                ("file", `String "the text");
+                                ("contentChecksum", `String paper_checksum);
+                                ("replaces", `String text_checksum);
+                                ("language", `String "en");
+                                ("instrument", stated);
+                              ] );
+                        ]
+                        [
+                          ("resourceId", `String "res-1");
+                          ("content", `String "the text");
+                          ("contentChecksum", `String paper_checksum);
+                          ("replaces", `String text_checksum);
+                          ("language", `String "en");
+                          ("instrument", stated);
+                        ];
                     ];
                 };
                 {

@@ -1076,6 +1076,7 @@ let v =
             "A signal: published on the client's own bus and nowhere else, an \
              application's own state." );
           ("yield.representation", "Not yet asked for.");
+          ("yield.anchoredText", "Not yet asked for.");
           ( "yield.message",
             "The application a conversation is held in records it, not the \
              model it asks." );

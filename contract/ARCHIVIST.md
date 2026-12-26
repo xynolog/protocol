@@ -26,22 +26,21 @@ It is the only process that mounts the knowledge base's working tree, and the on
 log, the content and the views. It dials one thing, the gateway, for the bus. It holds no graph, no
 vector store and no model: finding things is the Librarian's.
 
-The Librarian reads the view files. The Smelter keeps the anchored-text store through the
-Archivist's HTTP surface, and mounts none of it. Those formats are schemas in the spec, named where
-each file is described below.
+The Librarian reads the view files. Their formats are schemas in the spec, named where each file is
+described below.
 
 ## Configuration
 
 **The Archivist reads one document, named by its `--config` flag,** and defaults nothing. The
 document is an [`ArchivistConfig`](../definitions/schemas/archivist/archivist_config.ml): the
-gateway's URL, the issuer, the working tree's root, the state volume, the anchored-text store's
-directory, the engine
-for each job and each actor, the port of its HTTP surface, whether to skip the boot rebuild, the staging
-bounds, and its log level and format. Its image passes `--config /etc/xynolog/archivist.json`, and
-the launcher writes the document there, from the knowledge base's stack documents. Started without
-`--config`, or with a path that names no file, no JSON, or a document the schema refuses, the
-Archivist writes the refusal [`definitions/tables/service_environment/boot_refusals.ml`](../definitions/tables/service_environment/boot_refusals.ml) states to stderr and exits with status 1 before it
-serves.
+gateway's URL, the issuer, the working tree's root, the state volume, the engine for each job and
+each actor, the port of its HTTP surface, whether to skip the boot rebuild, the staging bounds, and
+its log level and format. Its image passes `--config /etc/xynolog/archivist.json`, and the launcher
+writes the document there, from the knowledge base's stack documents. Started without `--config`, or
+with a path that names no file, no JSON, or a document the schema refuses, the Archivist writes the
+refusal
+[`definitions/tables/service_environment/boot_refusals.ml`](../definitions/tables/service_environment/boot_refusals.ml)
+states to stderr and exits with status 1 before it serves.
 
 The document carries no secret. The Archivist's own account at the issuer is the pair
 `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET`; without both it does not start.
@@ -72,15 +71,14 @@ principal: whichever worker claims a job does it, under its own account.
 
 ## The record on disk
 
-Three trees:
+Two trees:
 
 | Tree | Where | Holds |
 |---|---|---|
 | The working tree | `root` | The content, and under `.xynolog/` the event log. Committed by people |
 | The state directory | `stateHome` | The views and projections, at its top: an Archivist serves one knowledge base, so the volume is that knowledge base's alone. Rebuilt from the log; never committed |
-| The anchored-text store | `anchoredTextDir` | Text extracted from content, with where each word is. Written by the Archivist, from what the Smelter stores over HTTP |
 
-[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml) states what each stream of the event log is called and where it is, and where the views, the projections, the storage-uri index, the anchored-text entries and the store's `STAMP` are, as this section says, for a reader of the Archivist's files.
+[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml) states what each stream of the event log is called and where it is, and where the views, the projections and the storage-uri index are, as this section says, for a reader of the Archivist's files.
 
 ### Identifiers and shards
 
@@ -109,8 +107,8 @@ every implementation runs.
 | A principal's event stream | the principal's DID |
 | A conversation's event stream, and its messages' files | the conversation id |
 | A resource's view | the resource id |
+| A resource's anchored texts | the resource id |
 | A storage-uri index entry | the entry's `uri` |
-| An anchored-text entry | the content checksum |
 
 ### The event log
 
@@ -267,6 +265,17 @@ event that makes the resource, and only for one it makes [for a conversation](#c
 and no command states it: a `madeAs` in one is read past, as any member or field its schema does not name
 is. A copy of such a resource is not one, and has none.
 
+**A resource shows the anchored text of its present content, and no other.** An [anchored
+text](#the-http-surface) belongs to the content it was read from, by its `contentChecksum`. The text of
+a content is the one the stream last added for it, as the events since have left it. An event that
+states no `contentChecksum` adds a text of no content, which is never shown; no upload makes such an
+event. After each event the descriptor has the text of the content the display has then, and has none
+where that content has none or there is no display. So new content takes the old one's text out of the
+descriptor, and content that comes back brings its own with it, though no event adds one. A view built
+again from the stream says the same. The view says nothing of the contents there were before, or of
+their texts. Where those are asked for, as by an event that brings a content back or an upload of a text
+read from one, they are read from the stream.
+
 Every event of a resource's stream adds 1 to the view's `annotations.version`, sets
 `annotations.updatedAt` to the event's timestamp, and raises `lastSequence` to the event's sequence
 number. An event type not in this table changes nothing else.
@@ -281,10 +290,10 @@ theirs.
 |---|---|
 | `yield:created` | The descriptor gains `name`, `entityTypes`, `dateCreated` (the event's timestamp), `wasAttributedTo`, `isDraft`, and one representation: `mediaType` (the payload's `format`), `checksum`, `byteSize`, `rel` `display`, `language`, `storageUri`. `wasDerivedFrom` is the source resource when the payload names one; `generator` is the payload's, and `originatedFrom` and `madeAs` when it has them. The descriptor and the representation each gain the event's `instrument`. A storage-uri entry is written for `storageUri` |
 | `yield:cloned` | As `yield:created` for `name`, `entityTypes`, `dateCreated`, `wasAttributedTo`, `generator`, `instrument` and the representation; `sourceResourceId` is the payload's `parentResourceId`. A storage-uri entry is written |
-| `yield:updated` | The display's `checksum` and `byteSize` become the payload's, and its `instrument` the event's, or none; `dateModified` becomes the event's timestamp |
+| `yield:updated` | The display's `checksum` and `byteSize` become the payload's, and its `instrument` the event's, or none; `dateModified` becomes the event's timestamp. The anchored text becomes that of the new content, or none |
 | `yield:moved` | The `storageUri` of the representation that is at `fromUri`, the display or another, becomes `toUri`; `dateModified` becomes the event's timestamp. The storage-uri entry for `fromUri` is removed when it names this resource, and one for `toUri` written |
-| `yield:representation-added` | The payload's representation is added, with the event's `instrument`, and a storage-uri entry written for its `storageUri`, unless one with its `checksum` is held: then neither is done |
-| `yield:representation-removed` | Every representation with the payload's `checksum` is removed, and with each the storage-uri entry for its `storageUri` when that entry names this resource |
+| `yield:representation-added` | The payload's representation is added, with the event's `instrument`, its timestamp as `created` and its sender, as an [agent](#attribution), as `generator`, and a storage-uri entry written for its `storageUri`, unless one with its `checksum` is held: then neither is done. One whose `rel` is `anchored-text` is its content's text from then on, whatever is held, in place of the one that content had. Its storage-uri entry is written, and the descriptor shows it where the content is the display's |
+| `yield:representation-removed` | Every representation with the payload's `checksum` is removed, an anchored text of a content the resource had before among them, and with each the storage-uri entry for its `storageUri` when that entry names this resource |
 | `mark:added` | The payload's annotation is added to the annotations, with the event's `instrument`, unless one with its `id` is held: the first recorded stands |
 | `mark:removed` | The annotation with the payload's `annotationId` is removed |
 | `mark:body-updated` | The named annotation's `body` becomes a list, and each operation is applied in order: `add` changes nothing when an item matches the one added; otherwise it puts a `SpecificResource` in place of the `SpecificResource` the body holds, and appends it when the body holds none, so the link last added is the body's link, and it appends any other item; `remove` takes out the first item that matches; `replace` puts `newItem` in place of the first item matching `oldItem`. `modified` becomes the event's timestamp. Two items match when they have the same `type` and the same `source` (a `SpecificResource`) or `value` (a `TextualBody`), and the same `purpose` when the item asked for names one. An annotation the view does not hold is left alone |
@@ -321,19 +330,23 @@ file and git's own files are in such places. Characters that print nothing, thos
 systems pass over them in a name. The rule is for what is sent: a file the record already holds in a
 hidden place is still served, and its resource can be cloned.
 
-**The Archivist chooses the place of a file it makes a resource of for a conversation.** The place of
-each kind is in `chosenFiles` in [`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml):
+**The Archivist chooses the place of an anchored text, and of a file it makes a resource of for a
+conversation.** The place of each kind is in `chosenFiles` in
+[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml):
 
 | The file | Its place, under `<root>/.xynolog/` | May a new event write over it |
 |---|---|---|
 | A message | `conversations/<ab>/<cd>/<conversationId>/<resourceId>`, in its conversation's directory | No |
 | A text given to a model | `conversations/given/<checksum>` | No |
+| An anchored text | `anchored-text/<ab>/<cd>/<resourceId>/<contentChecksum>.json`, named by the resource and by the content it was read from | Yes: a content has one, and earlier ones are its versions |
 
 - The Archivist fills the place in and records it as the file's `storageUri`. No sender names one.
 - The bytes are stored before they are recorded. So a file at the place whose bytes are not the ones
   recorded for it was left by a crash or changed by hand, and the next upload that is accepted for that
-  place puts it right, even one that records nothing new. No other file is stored over what is there.
+  place puts it right, even one that records nothing new. No other file is stored over what is there,
+  but where the table says that a new event's is.
 - Where such a file is, is read from the record, and never taken from a command.
+- Nothing takes one away. The anchored text of a content the resource had before stays where it is.
 
 A `yield` command is refused for its storage URI, in any of these words, before the place is compared
 with the display's or with those resources hold, and before what is there is looked at.
@@ -366,11 +379,11 @@ A **checksum** is the SHA-256 of the content's bytes, in lowercase hex.
   What somebody saves there in that moment may be ([Known defects](#known-defects)). No hard link is
   made: some file systems have none. A file of the same bytes that is there is left as it is, and
   flushed. Directories above the place are created.
-- **Storing a message or a text given to a model** replaces a file of other bytes, or an empty one, that
-  is at its place, whether the upload is the first of it or is sent again. No sender names such a place, so
-  nobody keeps a file of their own there. No empty file is made: the temporary file is flushed and renamed
-  onto the place, so whoever reads there finds the bytes that were there or the new ones, whole. The rest
-  is as for other content.
+- **Storing a file whose place the Archivist chooses** replaces a file of other bytes, or an empty one,
+  that is at its place, whether the upload is the first of it or is sent again. No sender names such a
+  place, so nobody keeps a file of their own there. No empty file is made: the temporary file is flushed
+  and renamed onto the place, so whoever reads there finds the bytes that were there or the new ones,
+  whole. The rest is as for other content.
 - **Registering** content reads the file already at a URI, hashes it, and refuses it if it is not
   the checksum expected: `Checksum mismatch for <uri>: expected <8 characters>... but got <8
   characters>...`, followed by a second line saying the file differs from the recorded checksum. It
@@ -383,9 +396,10 @@ directories on the way to it. A flush of content that fails refuses the upload o
 write that fails does: nothing has been recorded of it. A directory that the storage cannot flush
 refuses nothing.
 
-The file of a message or a given text that is sent again is named by an event already. It is flushed all
-the same, with its name, before the upload is answered or records anything more, whether it was put right
-or found right. When that flush fails, the upload is refused, and the record stays as it was.
+The file of a message, a given text or an anchored text that is sent again is named by an event already.
+It is flushed all the same, with its name, before the upload is answered or records anything more, whether
+it was put right or found right. When that flush fails, the upload is refused, and the record stays as it
+was.
 
 ### Staging
 
@@ -398,9 +412,10 @@ syncs git, that is the git index; when it does not, nothing is staged and no git
 - **A stage is queued,** and its caller has already succeeded. Pending paths are staged together,
   each once, by one `git add`, after `staging.flushMs` with no new change and never more than
   `staging.maxWaitMs` after the oldest pending change. Staged: a registered content file, a file
-  added to a resource, a message's file and a text's given to a model, a new stream's directory, and the
-  log file after each append. Of a new conversation it is the first event file, and not the directory,
-  which may hold the temporary file of a message that is being stored. A content file is given to git by
+  added to a resource, an anchored text among them, a message's file and a text's given to a model, a
+  new stream's directory, and the log file after each append. Of a new conversation it is the first
+  event file, and not the directory, which may hold the temporary file of a message that is being
+  stored. A content file is given to git by
   its path with no link on the way to it: git refuses a path that goes through one, and its whole batch
   with it. Each path is given as a name and not as a pattern, so that a file with a `*`,
   a `?` or a `[` in its name brings in no other that the name would match.
@@ -415,27 +430,6 @@ syncs git, that is the git index; when it does not, nothing is staged and no git
   sync git, and none in a checkout with no commit.
 
 The views and projections are outside the working tree and are never staged.
-
-### The anchored-text store
-
-The store holds, for content that is not plain text, the text extracted from it and where each word
-is on the page. The Smelter derives it and sends it over the HTTP surface; the Archivist writes it,
-and is the only process that mounts it.
-
-An entry is the file `<ab>/<cd>/<checksum>.json` in the store, keyed by the checksum of the content
-it was extracted from. It is an
-[`AnchoredTextEntry`](../definitions/schemas/archivist/anchored_text_entry.ml), compact JSON with
-`v` and `stamp` first: either the text with its lines and how it was extracted, or a decline naming
-why nothing was extracted. It is written whole, beside its name and moved onto it, and replaces what
-was there.
-
-**The stamp is the Smelter's.** It names the PDF reader and the OCR engine that derived an entry.
-The Smelter states its stamp over the HTTP surface when it starts (`PUT /anchored-text/stamp`), and
-the Archivist keeps it, followed by a newline, in the file `STAMP` at the store's root, where it
-outlasts a restart. An entry is taken only when its `v` is 3 and its `stamp` is the one stated, by
-every read and by the listing. With no stamp stated, with an entry under another stamp, with no
-file, or with a file that is not an entry, the read is a miss. Nothing deletes an entry: those of
-an older stamp stay until the store is cleared.
 
 ## Commands
 
@@ -771,9 +765,6 @@ log holds it.
 | `browse:kb-requested` | `{name, domain, gitBranch?}`, the domain and the branch read when asked |
 | `browse:directory-requested` `{path, sort?}` | `{path, entries}`: the directories and regular files at a path of the working tree, without names that begin `.`. A file a resource holds, by its storage URI, is `tracked` and carries the resource's id, entity types, annotation count and creator. Sorted by `name` in dictionary order (the default), by `mtime` newest first, or by `annotationCount` highest first. A path outside the root: `path escapes project root`. No such path: `path not found` |
 
-**Anchored text** is not read on the bus. An answer is as large as its document, and a frame has a
-size limit, so it is a route of [the HTTP surface](#the-http-surface).
-
 **The engines.** The answer lists each engine once, in the order it first appears: for a `mark`
 job of each motivation (`highlighting`, `commenting`, `assessing`, `linking`, `tagging`), for a
 `yield` job, then for the actors `gatherer`, `matcher`. An entry is
@@ -821,11 +812,6 @@ token was presented, `Bearer` when none was.
 | `GET` `/resources/{id}/content`, with `?checksum=` | `200` with the display's bytes streamed, or those of the representation `checksum` names (the display, where another has the same one): the file's, as it is when it is opened, whatever checksum and size are recorded. `Content-Type` is the media type recorded for it, and `Content-Length` how many bytes the answer carries. With a `Range`, `206` with that range of them, `416` `{"error":"Range not satisfiable: the representation holds <length> bytes"}`, or the whole, as [TRANSPORT-HTTP.md § A range of a resource's bytes](./TRANSPORT-HTTP.md#a-range-of-a-resources-bytes) says; only the range is read from the file. A file missing from the tree: `500` `{"error":"content read failed"}`. No view: `404` `{"error":"Resource not found: <id>","code":"resource"}`. A view with no display, or one with no storage URI: `404` `{"error":"Resource representation not found: no storageUri for <id>","code":"representation"}`. A `checksum` no representation of the resource has, one that is no checksum or is empty among them: `404` `{"error":"Resource representation not found: <id> holds none with checksum <checksum>","code":"representation"}` |
 | `GET` `/resources/{id}/jsonld` | `200`, `Content-Type: application/ld+json; charset=utf-8`: `{resource, annotations}` from the view, built from the log if there is none, principals named. A resource with no events: `404` `{"error":"Resource not found"}` |
 | `GET` `/resources/{id}/annotations` | `200`, `Content-Type: application/json`: `{annotations, total}` in the view's order, principals named. No view, or an id that is not one: `404` `{"error":"Resource not found"}` |
-| `GET` `/resources/{id}/anchored-text` | `200`, `Content-Type: application/json`: the resource's anchored text, or why there is none; see below. A failed read: `500` `{"error":"anchored-text read failed"}` |
-| `PUT` `/resources/{id}/anchored-text` | Stores an entry for the resource's content; see below. The Smelter's |
-| `GET` `/resources/{id}/anchored-text/stored`, with `?contentChecksum=` | `200` with the entry stored for the resource's content, as stored, under the stamp stated, at once and never waiting for the Smelter. A `contentChecksum` missing or not 64 lowercase hex digits: `400`. No view, or an id that is not one: `404` `{"error":"Resource not found"}`. Content of another checksum, or none: `409`, as for the write. No entry: `404` `{"error":"No entry is stored for this content"}`. The Smelter's |
-| `GET` `/anchored-text/entries` | `200` `{"checksums":[…]}`: the checksum of every entry stored under the stamp stated, in no order. The Smelter's |
-| `PUT` `/anchored-text/stamp` | States the stamp, an [`AnchoredTextStamp`](../definitions/schemas/archivist/anchored_text_stamp.ml): `204`. A body that is not one: `400`. The Smelter's |
 | `POST` `/resources` | Stores content and records it; see below |
 | `POST` `/resources/{id}/representations` | Stores a file and adds it to the resource; see below |
 | `GET` `/conversations/{conversationId}` | `200` a [`Conversation`](../definitions/schemas/components/schemas/conversation.ml): its title, its turns, and its runs with how each stands, principals named. No words of a message and no tool call. One that has no turn, or an id that is not one: `404` `{"error":"Conversation not found"}` |
@@ -838,49 +824,6 @@ A body larger than its operation's `x-xynolog-limits.maxBodyBytes` in the
 says so, and otherwise once more than that has arrived.
 
 Any other request is `404` with no body.
-
-**`GET /resources/{id}/anchored-text`** answers one
-[`AnchoredTextAnswer`](../definitions/schemas/components/schemas/anchored_text_answer.ml), and the answer
-is the whole body, with nothing around it. No answer is too large: one larger than the largest
-frame the bus carries is answered whole.
-
-The answer is decided from the resource's display, in this order:
-
-1. `{"kind":"unknown"}` when the resource has no view or no checksum, or when the path's id is not
-   an id. That there is no resource is an answer here, and never a `404`.
-2. `{"kind":"no-map"}` when the media type is not one whose text is derived by reading its
-   content. The [media-type table](../definitions/tables/media_types/registry.ml) says which are: the
-   types whose `textSource` is `pdf-text-layer`. A type whose text is its own bytes decoded
-   (`decode`), one that has no text (`none`) and one the table does not have are each answered
-   `no-map` at once, with nothing read from the store and no wait. Such a resource has no anchored
-   text, and asking again does not change that.
-3. The stored entry for the checksum, when the store has one: the extracted text with each word's
-   place, or the decline.
-4. With no entry, the Archivist waits up to the operation's `x-xynolog-limits.settleWaitSeconds`
-   for the Smelter to say on the bus that it has settled that content (`smelt:settled`, naming the
-   resource and the checksum), and then reads the entry again. If there is still none, or the wait runs out: `{"kind":"not-yet"}`,
-   whether the Smelter said it indexed the content or skipped it. The Smelter stores what deriving
-   a text came to, a decline included, so settled content with no entry is content whose entry was
-   lost, and the Smelter derives it again when it next starts.
-
-**`PUT /resources/{id}/anchored-text`** takes an
-[`AnchoredTextWrite`](../definitions/schemas/archivist/anchored_text_write.ml): the checksum of the
-content the entry was derived from, and the entry. The whole body is read before anything is
-answered.
-
-- A body that is not one: `400` `{"error":"The body is no AnchoredTextWrite: …"}`. One larger than
-  the operation's `maxBodyBytes`: `413`.
-- No view of the resource, or an id that is not one: `404` `{"error":"Resource not found"}`.
-- The resource's display has another checksum, or none: `409`, whose `error` names the
-  checksum it has. Content that changed while the Smelter read it is derived again from what it is.
-- Otherwise the entry is written under the checksum, with `v` and `stamp` first, and the answer is
-  `204`. Every resource with that content has it from then on.
-
-A wait ends when the Archivist is told to stop: every read it is holding is answered
-`{"kind":"not-yet"}` at once, and the process does not wait the reads out before it exits.
-
-The Archivist remembers the latest `smelt:settled` for each resource for five minutes, so a request
-that follows the signal does not wait.
 
 **`POST /resources`** takes `multipart/form-data` with a `file` part, which is the resource's display,
 and the fields of a
@@ -901,7 +844,8 @@ themselves.
    `Idempotency-Key`.
 3. A body that is not multipart: `400` `{"error":"The body is not multipart/form-data"}`. Fields
    the schema refuses: `400` with the schema's reasons. A `format` whose media type is not one
-   Xynolog knows: `400` `{"error":"Unsupported media type: <type>"}`. A `storageUri` that
+   Xynolog knows: `400` `{"error":"Unsupported media type: <type>"}`. One that is an anchored text's:
+   `400` `{"error":"This media type is an anchored text's: <type>"}`. A `storageUri` that
    [The working tree](#the-working-tree) refuses: `400` `{"error":"<the refusal>"}`. `entityTypes`
    must be a JSON list of names, `originatedFrom` a JSON
    [`ResourceOrigin`](../definitions/schemas/components/schemas/resource_origin.ml), and `instrument`
@@ -972,10 +916,12 @@ takes `multipart/form-data` with a `file` part and the fields of a
    there. The Archivist adds for any principal it is sent, and keeps nothing of the key: what makes
    an addition safe to send again is step 4.
 2. No view of the resource, or an id that is not one: `404` `{"error":"Resource not found"}`.
-3. A body that is not multipart, fields the schema refuses, an `instrument` that is not what it must
-   be, and a `format` whose media type is not one Xynolog knows: `400`, each as for
-   `POST /resources`. The schema refuses a `rel` of `display`: a
-   resource has one, which it was created with. It refuses `anchored-text` too, which no upload adds.
+3. A body that is not multipart, fields the schema refuses (those of the shape `rel` says they are, a
+   refusal naming the field), an `instrument` that is not what it must be, and a `format` whose media
+   type is not one Xynolog knows: `400`, each as for `POST /resources`. The schema refuses a `rel` of `display`: a
+   resource has one, which it was created with. A `rel` of `anchored-text` has fields of its own, and
+   goes on as is said of one below. The `format` of an anchored text with any other `rel`: `400`
+   `{"error":"This media type is an anchored text's: <type>"}`.
    A `storageUri` that [The working tree](#the-working-tree) refuses: `400`
    `{"error":"<the refusal>"}`.
 4. **A resource holds the same bytes once.** One of the resource's representations, the display among
@@ -1008,14 +954,54 @@ takes `multipart/form-data` with a `file` part and the fields of a
 Files are added to one resource one at a time, in the order they arrive, so two uploads of the same
 bytes at once record one representation.
 
+**An anchored text** is added by the same route, with the fields of an
+[`AnchoredTextFields`](../definitions/schemas/components/schemas/anchored_text_fields.ml). It is the
+text of a content of the resource's display, with the place of each word, or a decline saying why there is
+none. Each content the display has had has at most one, and the resource shows
+[its present content's](#how-each-event-changes-the-views). There is one only where the display's text is
+derived. A display whose bytes are its text, as Markdown's are, has none. Whoever may add a file may add
+one. After steps 1 to 3 above, whose schema refuses a `storageUri`:
+
+1. Bytes that do not unpack: `400` `{"error":"The file is not an anchored text: <why>"}`. What unpacks, and
+   to what, is in
+   [`definitions/tables/text/unpack_cases.ml`](../definitions/tables/text/unpack_cases.ml).
+2. The `textSource` of the display's media type, in the
+   [media-type table](../definitions/tables/media_types/registry.ml), is not `derived`, or the resource
+   has no display: `400` `{"error":"This resource's text is not derived: <the display's media type, or no display>"}`.
+3. `contentChecksum` names no content the display has had: it is neither the display's checksum nor one
+   that a `yield:created`, `yield:cloned`, `yield:updated` or added display of the resource's stream
+   gave it: `400` `{"error":"This text was read from content the resource never had"}`. A text that was read
+   while the resource was given new content is taken, as that of the content it was read from.
+4. **It is the one that content has:** the same bytes and `language`, from the same principal with
+   [the same `instrument`](#what-it-was-done-with). Its file is put right if it is not those
+   bytes, nothing is recorded, and the answer, once the file is [on the disk](#the-working-tree), is `200`
+   with that representation. `replaces` is not read, so an upload may be sent again.
+5. **It takes the place of the one it names.** `replaces` is not the checksum of the anchored text that
+   content has, or is there where it has none, or is not there where it has one: `409`
+   `{"error":"This content has another anchored text: <its checksum, or none>"}`. So a text that took long
+   to read does not write over one that was added meanwhile. Nothing is stored. The text of another
+   content is never in the way, and never written over. No other refusal of an anchored text is a `409`,
+   so its sender knows this one by its status.
+6. The file is stored at [its place](#the-working-tree) and staged, and `yield:representation-added` is
+   recorded, with the principal as its sender and the upload's `instrument`. Its `representation` is
+   `mediaType` (the `format`), `checksum`, `byteSize`, `rel`, `contentChecksum`, `language` when given,
+   `storageUri`, and `conformsTo`, the `$id` of the schema the bytes are. That is so for the bytes that
+   content has already too, where anything else step 4 compares is not the same.
+7. `200` and `500` as above. A text the resource does not show is answered as its view would hold it.
+
+The one that was there is a version: the log says what it was, and git has its file where it was
+committed. New content for the display writes over none: the old one's text keeps its file, and is shown
+again if that content comes back. Until then no read finds a text the resource does not show, by its
+checksum or without one.
+
 **`PUT /conversations/{conversationId}/turns/{turnId}`** makes a message and adds it to the conversation as
 a turn. It takes `multipart/form-data` with a `file` part and the fields of a
 [`MessageUpload`](../definitions/schemas/components/schemas/message_upload.ml), and no `Idempotency-Key`:
 the two ids are the upload's name.
 
 1. `Xynolog-Principal` is required, and a body that is not multipart, fields the schema refuses, an
-   `instrument` that is not what it must be and a `format` whose media type is not one Xynolog knows are
-   refused, each as for `POST /resources`. An id of the path that is not one:
+   `instrument` that is not what it must be and a `format` whose media type is not one Xynolog knows, or
+   is an anchored text's, are refused, each as for `POST /resources`. An id of the path that is not one:
    `400` `{"error":"<conversationId or turnId> is not an id"}`.
 2. **The conversation has a turn under this id.** When the same principal sent it with the same fields and
    the same bytes, its file is put right if it is not those bytes, nothing is recorded, and the answer,
@@ -1189,7 +1175,13 @@ implementation need not reproduce any of it.
   fails, as when the disk fills. So do all the files of an upload that a crash cuts short before its
   resource is recorded. The same upload sent again records them, unless a place is taken by then, or it
   makes a copy, whose token is forgotten when the Archivist starts again ([Clone
-  tokens](#clone-tokens)). Other bytes are refused at such a place until somebody takes the file away.
+  tokens](#clone-tokens)). Other bytes are refused at such a place until somebody takes the file away, but
+  for an anchored text's, which the next text of its content is written over.
+- An anchored text is written over by a newer one of its content before the event that says so. When the
+  Archivist ends between the two, or the event is refused, the file has the new text and the record
+  names the old one, until the next text of that content is added. A read by the old checksum is
+  answered with the new bytes meanwhile, as is one that comes in that moment of any such upload. A
+  reader that must be sure hashes what it reads.
 - A further file whose record is refused once the resource is recorded, as when the disk fills, is
   answered `500`, and the resource stays without it and those after it, which stay in the working
   tree. The same upload sent again under its key adds them, unless the place of one is taken by then.

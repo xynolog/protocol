@@ -76,17 +76,6 @@ let v =
                   ];
               turned_away = None;
             };
-          Backend
-            {
-              backend = Anchored_text;
-              with_ =
-                Some
-                  [
-                    ("resource", `Assoc [ ("$var", `String "r1") ]);
-                    ("answer", `Assoc [ ("kind", `String "no-map") ]);
-                  ];
-              turned_away = None;
-            };
           Driver
             {
               driver = "open";
@@ -348,28 +337,6 @@ let v =
           Wire
             {
               wire = "GET /resources/{id}/annotations";
-              at = None;
-              status = Some 200;
-              params = None;
-              body = None;
-              token = None;
-              headers = None;
-              answer = None;
-              as_ = None;
-              follows = None;
-              waited = None;
-            };
-          Driver
-            {
-              driver = "anchored-text";
-              with_ = Some [ ("resource", `Assoc [ ("$var", `String "r1") ]) ];
-              returns = None;
-              fails = None;
-              as_ = None;
-            };
-          Wire
-            {
-              wire = "GET /resources/{id}/anchored-text";
               at = None;
               status = Some 200;
               params = None;

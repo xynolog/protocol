@@ -177,22 +177,12 @@ let ask t ?(by = person_sub) operation members =
   Archivist_world.ask (person t by) operation (`Assoc members)
 
 (* Upload [content] as a resource named [name], as a person: its id, once
-   the record holds it. The gateway of an Archivist world reads a
-   resource's annotations from the harness's stand-in Archivist, which
-   answers for this resource what the real Archivist answers when it is
-   asked. *)
+   the record holds it. *)
 let uploaded t ?(by = person_sub) name content =
-  let id =
-    Archivist_world.created t.kb
-      (World.person_did t.kb.world by)
-      [
-        ("name", name); ("storageUri", "file://weaver/" ^ Fresh.uuid () ^ ".md");
-      ]
-      content
-  in
-  Hashtbl.replace t.kb.world.archivist.annotations id (fun () ->
-      Archivist_world.annotations t.kb id);
-  id
+  Archivist_world.created t.kb
+    (World.person_did t.kb.world by)
+    [ ("name", name); ("storageUri", "file://weaver/" ^ Fresh.uuid () ^ ".md") ]
+    content
 
 (* A resource's view, as the record holds it now. *)
 let view t resource_id =
