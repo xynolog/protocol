@@ -82,5 +82,5 @@ From the launcher: `xynolog bind <resourceId> <annotationId> <targetResourceId>`
 ## Where it is implemented
 
 - The SDK namespace: [sdk/typescript/sdk/src/namespaces/bind.ts](https://github.com/xynolog/sdk/tree/main/typescript/sdk/src/namespaces/bind.ts)
-- How body operations are applied: [the Archivist's specification](../ARCHIVIST.md), and [archivist/record/src/view.rs](https://github.com/xynolog/images/tree/main/archivist/record/src/view.rs)
+- How body operations are applied: [the Archivist's specification](../ARCHIVIST.md), and [images/packages/rust/archivist-record/src/view.rs](https://github.com/xynolog/images/tree/main/packages/rust/archivist-record/src/view.rs)
 - The channels and their payloads: [definitions/tables/bus/registry.ml](../../definitions/tables/bus/registry.ml)
