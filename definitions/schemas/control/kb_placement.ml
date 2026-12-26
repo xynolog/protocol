@@ -1,7 +1,7 @@
 open Xynolog_protocol_schema
 
 let v =
-  Author.schema_file "discovery" "KbPlacement"
+  Author.schema_file "control" "KbPlacement"
     (Author.schema ~title:"KbPlacement"
        ~description:
          "Where a knowledge base's stack runs: on this machine (local), or in \

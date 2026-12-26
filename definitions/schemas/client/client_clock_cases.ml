@@ -25,7 +25,6 @@ let v =
                               [
                                 String_literal "degradedStream";
                                 String_literal "deviceGrant";
-                                String_literal "discovery";
                                 String_literal "handoffLinger";
                                 String_literal "heldJobStall";
                                 String_literal "invalidationWindow";
