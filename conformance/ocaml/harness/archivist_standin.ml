@@ -601,7 +601,7 @@ let start (issuer : Issuer.t) =
               match template with
               | "/conversations/{conversationId}/turns/{turnId}" ->
                   said_as "MessageUpload"
-              | "/conversations/given" -> said_as "GivenTextUpload"
+              | "/given-texts" -> said_as "GivenTextUpload"
               | "/conversations/{conversationId}" -> (
                   match Hashtbl.find_opt conversations (id ()) with
                   | Some held -> json 200 held

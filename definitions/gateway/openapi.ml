@@ -68,7 +68,7 @@ let v =
             Author.file_ref Upload_message.v );
           ( "/conversations/{conversationId}/runs/{runId}",
             Author.file_ref Get_conversation_run.v );
-          ("/conversations/given", Author.file_ref Upload_given_text.v);
+          ("/given-texts", Author.file_ref Upload_given_text.v);
         ];
       components =
         {

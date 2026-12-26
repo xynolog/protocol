@@ -9,7 +9,7 @@ open Support
 open Case
 
 let turn_route = "/conversations/{conversationId}/turns/{turnId}"
-let given_route = "/conversations/given"
+let given_route = "/given-texts"
 let conversation_route = "/conversations/{conversationId}"
 let run_route = "/conversations/{conversationId}/runs/{runId}"
 
@@ -194,6 +194,23 @@ let read_through (w : World.t) =
       ("the conversation", conversation_route, [ c "c-1" ], conversation);
       ("the run", run_route, [ c "c-1"; r "r-1" ], run);
     ];
+  (* An id is its beginner's to choose, and none is the address of anything
+     else. *)
+  List.iter
+    (fun id ->
+      let conversation =
+        match conversation with
+        | `Assoc fields ->
+            `Assoc
+              (("conversationId", `String id)
+              :: List.remove_assoc "conversationId" fields)
+      in
+      Hashtbl.replace w.archivist.conversations id conversation;
+      let what = "the conversation " ^ id in
+      let reply = read w ~token conversation_route [ c id ] in
+      status what 200 reply;
+      Check.equal what conversation (Option.get reply.json))
+    [ "given"; "turns"; "runs" ];
   let missing what name route fill ~asks =
     let asked = Dynarray.length w.archivist.calls in
     let reply = read w ~token route fill in

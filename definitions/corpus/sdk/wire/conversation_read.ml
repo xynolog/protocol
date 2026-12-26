@@ -37,7 +37,7 @@ let run =
 let conversation =
   `Assoc
     [
-      ("conversationId", var "c1");
+      ("conversationId", var "talk1");
       ("title", `String "Where does it begin?");
       ( "turns",
         `List
@@ -56,7 +56,7 @@ let conversation =
 let detail =
   `Assoc
     [
-      ("conversationId", var "c1");
+      ("conversationId", var "talk1");
       ("run", run);
       ( "steps",
         `List
@@ -90,6 +90,8 @@ let detail =
           ] );
     ]
 
+let not_found = `Assoc [ ("code", `String "not-found"); ("status", `Int 404) ]
+
 let v =
   Author.case Places.Wire "conversation-read"
     {
@@ -109,7 +111,7 @@ let v =
             {
               backend = Conversation;
               with_ =
-                Some [ ("conversation", var "c1"); ("answer", conversation) ];
+                Some [ ("conversation", var "talk1"); ("answer", conversation) ];
               turned_away = None;
             };
           Backend
@@ -118,7 +120,7 @@ let v =
               with_ =
                 Some
                   [
-                    ("conversation", var "c1");
+                    ("conversation", var "talk1");
                     ("run", `String "run-1");
                     ("answer", detail);
                   ];
@@ -166,7 +168,7 @@ let v =
           Driver
             {
               driver = "conversation";
-              with_ = Some [ ("conversation", var "c1") ];
+              with_ = Some [ ("conversation", var "talk1") ];
               returns = Some conversation;
               fails = None;
               as_ = None;
@@ -176,7 +178,7 @@ let v =
               wire = "GET /conversations/{conversationId}";
               at = None;
               status = Some 200;
-              params = Some (`Assoc [ ("conversationId", var "c1") ]);
+              params = Some (`Assoc [ ("conversationId", var "talk1") ]);
               body = None;
               token = Some (var "token");
               headers = None;
@@ -189,7 +191,7 @@ let v =
             {
               driver = "conversation-run";
               with_ =
-                Some [ ("conversation", var "c1"); ("run", `String "run-1") ];
+                Some [ ("conversation", var "talk1"); ("run", `String "run-1") ];
               returns = Some detail;
               fails = None;
               as_ = None;
@@ -203,7 +205,8 @@ let v =
                 Some
                   (`Assoc
                      [
-                       ("conversationId", var "c1"); ("runId", `String "run-1");
+                       ("conversationId", var "talk1");
+                       ("runId", `String "run-1");
                      ]);
               body = None;
               token = Some (var "token");
@@ -216,12 +219,9 @@ let v =
           Driver
             {
               driver = "conversation";
-              with_ = Some [ ("conversation", var "c2") ];
+              with_ = Some [ ("conversation", var "talk2") ];
               returns = None;
-              fails =
-                Some
-                  (`Assoc
-                     [ ("code", `String "not-found"); ("status", `Int 404) ]);
+              fails = Some not_found;
               as_ = None;
             };
           Wire
@@ -229,7 +229,7 @@ let v =
               wire = "GET /conversations/{conversationId}";
               at = None;
               status = Some 404;
-              params = Some (`Assoc [ ("conversationId", var "c2") ]);
+              params = Some (`Assoc [ ("conversationId", var "talk2") ]);
               body = None;
               token = Some (var "token");
               headers = None;
@@ -238,16 +238,14 @@ let v =
               follows = None;
               waited = None;
             };
+          Error { error = not_found };
           Driver
             {
               driver = "conversation-run";
               with_ =
-                Some [ ("conversation", var "c1"); ("run", `String "run-2") ];
+                Some [ ("conversation", var "talk1"); ("run", `String "run-2") ];
               returns = None;
-              fails =
-                Some
-                  (`Assoc
-                     [ ("code", `String "not-found"); ("status", `Int 404) ]);
+              fails = Some not_found;
               as_ = None;
             };
           Wire
@@ -259,7 +257,8 @@ let v =
                 Some
                   (`Assoc
                      [
-                       ("conversationId", var "c1"); ("runId", `String "run-2");
+                       ("conversationId", var "talk1");
+                       ("runId", `String "run-2");
                      ]);
               body = None;
               token = Some (var "token");
@@ -269,5 +268,6 @@ let v =
               follows = None;
               waited = None;
             };
+          Error { error = not_found };
         ];
     }

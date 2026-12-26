@@ -28,7 +28,7 @@ not an oversight.
 | path | what | why not the bus |
 |---|---|---|
 | `POST /resources` and `POST /resources/:id/representations` (on the Archivist) | an upload: the bytes, and the resource, or the representation of one, they are recorded as | Bytes ride HTTP, never the bus. Streaming an arbitrarily large body as a frame is the wrong shape; and the Archivist, which writes the tree, records them in the same call, so the gateway makes no request of its own. |
-| `PUT /conversations/:conversationId/turns/:turnId` and `POST /conversations/given` (on the Archivist) | an upload of a conversation's: a message with the turn it is, and a text a model is given | Same: bytes, and what they are recorded as, in one call. A turn whose message is a resource already there is a command, `yield:add-turn`. |
+| `PUT /conversations/:conversationId/turns/:turnId` and `POST /given-texts` (on the Archivist) | an upload of a conversation's: a message with the turn it is, and a text a model is given | Same: bytes, and what they are recorded as, in one call. A turn whose message is a resource already there is a command, `yield:add-turn`. |
 | `GET /resources/:id/content` | byte reads from the Archivist, of a resource's display or of the representation a `checksum` names | Same. |
 | `GET /resources/:id/jsonld` | a resource's linked-data description, for an HTTP client following a content response's `Link: rel="describedby"` | A client dereferencing a link speaks HTTP. `browse:resource-requested` remains the bus-side read for everyone else. |
 | `GET /resources/:id/annotations` | a resource's annotations | They grow without a bound, as the document they are on does. `browse:annotation-requested` remains the bus-side read of one. |

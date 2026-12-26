@@ -6,9 +6,9 @@ let v =
        ~description:
          "The multipart upload of a text a model is given beside a \
           conversation: its instructions, or the definitions of its tools. A \
-          client sends it to the gateway's `POST /conversations/given`, which \
-          forwards it untouched to the Archivist's route of the same path. The \
-          same text is one resource, whoever sends it and for whichever \
+          client sends it to the gateway's `POST /given-texts`, which forwards \
+          it untouched to the Archivist's route of the same path. The same \
+          text is one resource, whoever sends it and for whichever \
           conversation, so an upload says nothing else of it."
        ~type_:[ Object ]
        ~properties:

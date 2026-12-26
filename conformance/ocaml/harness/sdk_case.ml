@@ -2312,6 +2312,61 @@ let traces run (otlp : Otlp.t option) =
   | _ -> ());
   Dynarray.to_list against
 
+(* What a case can name before its first step (conformance/sdk/README.md,
+   "Values"). *)
+module Start = struct
+  type t = {
+    world : World.t;
+    layer : Places.layer;
+    subject : string;
+    participant_did : string;
+    participant_roles : string list;
+  }
+
+  let person { world; subject; _ } =
+    `String
+      (World.person world ~claims:[ ("jti", `String (Fresh.uuid ())) ] subject)
+
+  (* A worker signs in as an agent whose token carries the worker role; every
+     other client is a person. *)
+  let token start =
+    match start.layer with
+    | Places.Worker ->
+        `String
+          (fst
+             (World.worker start.world ("conformance-worker-" ^ Fresh.uuid ())))
+    | Wire | Live -> person start
+
+  let texts of_ = `List (List.map (fun text -> `String text) of_)
+
+  (* [count] ids that begin [kind], named [name] and their place, no other
+     case's. They are made in name order, so a case can write a subscription's
+     scopes in the order the suite reads them. *)
+  let ids name kind count =
+    List.init count (fun at ->
+        ( Printf.sprintf "%s%d" name (at + 1),
+          fun (_ : t) ->
+            `String (Printf.sprintf "%s-%d-%s" kind (at + 1) (Fresh.uuid ())) ))
+
+  (* Each name, with its value. A case that took one for a value of its own
+     could never begin. *)
+  let given : (string * (t -> Yojson.Safe.t)) list =
+    [
+      ("token", token);
+      ("token2", person);
+      ( "client",
+        fun start -> `String (World.person_did start.world start.subject) );
+      ("participant", fun start -> `String start.participant_did);
+      ("participantRoles", fun start -> texts start.participant_roles);
+      ( "resourceScopedChannels",
+        fun _ ->
+          texts
+            (List.sort compare (Protocol.tables ()).bus_registry.audience.scoped)
+      );
+    ]
+    @ ids "r" "res" 3 @ ids "a" "ann" 2 @ ids "talk" "conv" 2
+end
+
 (* Run [case] against the driver [command] starts, on [world]'s gateway.
    Fails on the first thing a conforming client would not have done. *)
 let run_case world command (case : Corpus.case) =
@@ -2373,41 +2428,12 @@ let run_case world command (case : Corpus.case) =
       emitting = None;
     }
   in
-  let bind name value = Bindings.bind run.bindings name value in
-  let person () =
-    `String
-      (World.person world ~claims:[ ("jti", `String (Fresh.uuid ())) ] subject)
+  let start : Start.t =
+    { world; layer; subject; participant_did; participant_roles }
   in
-  (* A worker signs in as an agent whose token carries the worker role; every
-     other client is a person. *)
-  bind "token"
-    (match layer with
-    | Worker ->
-        `String
-          (fst (World.worker world ("conformance-worker-" ^ Fresh.uuid ())))
-    | Wire | Live -> person ());
-  bind "token2" (person ());
-  bind "client" (`String run.client);
-  bind "participant" (`String participant_did);
-  bind "participantRoles"
-    (`List (List.map (fun role -> `String role) participant_roles));
-  (* In name order, so a case can write a subscription's scopes in the order
-     the suite reads them. *)
-  List.iteri
-    (fun index resource ->
-      bind (Printf.sprintf "r%d" (index + 1)) (`String resource))
-    (List.sort compare (List.init 3 (fun _ -> "res-" ^ Fresh.uuid ())));
   List.iter
-    (fun name -> bind name (`String ("ann-" ^ Fresh.uuid ())))
-    [ "a1"; "a2" ];
-  List.iter
-    (fun name -> bind name (`String ("conv-" ^ Fresh.uuid ())))
-    [ "c1"; "c2" ];
-  bind "resourceScopedChannels"
-    (`List
-       (List.map
-          (fun channel -> `String channel)
-          (List.sort compare (Protocol.tables ()).bus_registry.audience.scoped)));
+    (fun (name, value) -> Bindings.bind run.bindings name (value start))
+    Start.given;
   let steps = case.case.steps in
   let step_json at =
     match member "steps" case.json with

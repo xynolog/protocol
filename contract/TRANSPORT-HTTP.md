@@ -82,7 +82,7 @@ for a representation other than its display, and with a `Range` for
 its description (`GET /resources/{id}/jsonld`) and of its annotations
 (`GET /resources/{id}/annotations`). A conversation's are the uploads of a
 message with its turn (`PUT /conversations/{conversationId}/turns/{turnId}`)
-and of a text a model is given (`POST /conversations/given`), and the reads of
+and of a text a model is given (`POST /given-texts`), and the reads of
 a conversation (`GET /conversations/{conversationId}`) and of a run of one
 (`GET /conversations/{conversationId}/runs/{runId}`).
 

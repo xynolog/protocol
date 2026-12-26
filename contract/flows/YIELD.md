@@ -19,7 +19,7 @@ A message is a resource too. Yield brings one in with the turn of the [conversat
 | `yield.createFromToken` | the id of the new copy | `POST /resources`, an upload carrying the token | the archivist, through the gateway |
 | `yield.message` | an upload: its progress, then the id of the resource the message is | `PUT /conversations/{conversationId}/turns/{turnId}`, a multipart upload | the archivist, through the gateway |
 | `yield.turn` | nothing | `yield:add-turn` | the archivist |
-| `yield.givenText` | an upload: its progress, then the id of the resource the text is | `POST /conversations/given`, a multipart upload | the archivist, through the gateway |
+| `yield.givenText` | an upload: its progress, then the id of the resource the text is | `POST /given-texts`, a multipart upload | the archivist, through the gateway |
 
 The return shapes are the SDK's, the same in every language: see [the reactive model](https://github.com/xynolog/docs/blob/main/builder/REACTIVE-MODEL.md).
 
@@ -102,7 +102,7 @@ When a model is given a conversation to answer, the application running it recor
 
 | SDK method | Records | On the wire |
 |---|---|---|
-| `yield.givenText` | a text the model is given beside the conversation: its instructions, or its tool definitions. The same text is one resource, however often it is given | `POST /conversations/given` |
+| `yield.givenText` | a text the model is given beside the conversation: its instructions, or its tool definitions. The same text is one resource, however often it is given | `POST /given-texts` |
 | `conversation.startRun` | that a run began: the turn it answers, the texts it is given, and how far back it is shown the conversation | `conversation:start-run` |
 | `conversation.callTools` | the tools the model called at once, and what it said beside them | `conversation:call-tools` |
 | `conversation.returnTool` | what became of one call, and what the model is told of it | `conversation:return-tool` |

@@ -12,7 +12,7 @@ let sent ?as_ () =
       status = Some 202;
       params =
         Some
-          (`Assoc [ ("conversationId", var "c1"); ("turnId", `String "t-1") ]);
+          (`Assoc [ ("conversationId", var "talk1"); ("turnId", `String "t-1") ]);
       body = None;
       token = Some (var "token");
       headers = None;
@@ -97,7 +97,7 @@ let v =
               with_ =
                 Some
                   [
-                    ("conversation", var "c1");
+                    ("conversation", var "talk1");
                     ("turn", `String "t-1");
                     ("name", `String "Said once");
                     ("format", `String "text/plain");

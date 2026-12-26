@@ -2,6 +2,7 @@
    (conformance/sdk/README.md, "Values"). *)
 
 open Xynolog_conformance
+open Xynolog_protocol
 open Expect
 
 let origin =
@@ -133,8 +134,44 @@ let expected_of_an_upload () =
   check "an upload that says nothing of what it was made with"
     (held (stated @ [ origin "given" ]) <> None)
 
+(* The names a case takes for values of its own, wherever in it they stand: a
+   [let]'s, the one a bus request's correlation id takes, and each $fresh. *)
+let rec taken : Yojson.Safe.t -> string list = function
+  | `Assoc [ ("$fresh", `String name) ] -> [ name ]
+  | `Assoc members ->
+      (match List.assoc_opt "let" members with
+        | Some (`Assoc values) -> List.map fst values
+        | _ -> [])
+      @ (match
+           (List.assoc_opt "fetch" members, List.assoc_opt "as" members)
+         with
+        | Some _, Some (`String name) -> [ name ]
+        | _ -> [])
+      @ List.concat_map (fun (_, value) -> taken value) members
+  | `List items -> List.concat_map taken items
+  | _ -> []
+
+let names_of_its_own () =
+  let cases = List.concat_map Sdk_case.corpus [ Wire; Live; Worker ] in
+  let named = List.concat_map (fun (c : Corpus.case) -> taken c.json) cases in
+  List.iter
+    (fun name -> check ("a case takes " ^ name) (List.mem name named))
+    [ "c1"; "key"; "firstKey" ];
+  List.iter
+    (fun (c : Corpus.case) ->
+      List.iter
+        (fun name ->
+          check
+            (Printf.sprintf "%s takes the name %s, which the suite gives" c.name
+               name)
+            (not (List.mem_assoc name Sdk_case.Start.given)))
+        (taken c.json))
+    cases
+
 let tests =
   [
+    Testo.create ~category:[ "values" ]
+      "finds no case that takes a name the suite gives" names_of_its_own;
     Testo.create ~category:[ "values" ]
       "takes JSON text of the value, however it is spaced, ordered or escaped"
       however_written;
