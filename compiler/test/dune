@@ -98,7 +98,7 @@
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
  (libraries definitions xynolog_protocol)
  (deps
-  (source_tree %{project_root}/definitions/tables/smelter/fixtures))
+  (source_tree %{project_root}/definitions/tables/worker/fixtures))
  (action
   (run %{test} %{project_root})))
 

@@ -1,16 +1,16 @@
 open Xynolog_protocol_schema
-open Xynolog_protocol.Tables.Smelter_extraction_cases
+open Xynolog_protocol.Tables.Worker_extraction_cases
 
 let v =
-  Author.table "smelter" "extraction-cases" ~stamp
+  Author.table "worker" "extraction-cases" ~stamp
     {
       comment =
         "What deriving a PDF's text comes to, document by document, as every \
-         implementation of the Smelter must find it: the class a document is \
+         implementation of the Worker must find it: the class a document is \
          sorted into, how its text was got, the pages left unread, how many \
          pages have a run of the text placed on them, words the text has and \
          strings it has not; or the name the document is declined by. Every \
-         Smelter runs every case with its own reader and its own OCR engine, \
+         Worker runs every case with its own reader and its own OCR engine, \
          and with no stand-in for either, in whatever language it is written. \
          THE RULE. A document is sorted into one class and read that class's \
          way. A: its pages have text of their own, which is read (`method` \
@@ -33,13 +33,12 @@ let v =
          is encrypted, so no case is declined as encrypted: this table holds \
          neither. READING A CASE. `fixture` names a file in the directory \
          `fixtures`, given from the root of the repository. The files are kept \
-         in the repository: \
-         smelter/tools/fixtures/scripts/make-pdf-fixtures.py writes them, the \
-         same bytes on every run, and says what is drawn on each page of each. \
-         Every one of them has a case but two, which `heldBeside` names by \
-         what each is: `encrypted` asks for a password, and `legibleScan` is a \
-         scan whose pixels are words \
-         (smelter/tools/fixtures/scripts/make-legible-scan.py). Whoever runs \
+         in the repository: worker/tools/fixtures/scripts/make-pdf-fixtures.py \
+         writes them, the same bytes on every run, and says what is drawn on \
+         each page of each. Every one of them has a case but two, which \
+         `heldBeside` names by what each is: `encrypted` asks for a password, \
+         and `legibleScan` is a scan whose pixels are words \
+         (worker/tools/fixtures/scripts/make-legible-scan.py). Whoever runs \
          the table holds a case of each beside it. A case with `bytes` in \
          place of `fixture` is of a document that is no file: `utf8` is a text \
          whose UTF-8 bytes are the document, and `length` is a document of \
@@ -64,7 +63,7 @@ let v =
          two line breaks (U+000A), or between a line break and an end of the \
          text. How a row is written on its line is not stated. Add a case here \
          before changing an implementation.";
-      fixtures = "definitions/tables/smelter/fixtures";
+      fixtures = "definitions/tables/worker/fixtures";
       held_beside =
         { encrypted = "encrypted.pdf"; legible_scan = "legible-scan.pdf" };
       largest_pdf_bytes = 209715200;

@@ -1315,8 +1315,8 @@ error's under `errors`, and a logged one's under `logged`.
   *Held by `worker-service/yield_pdf`, but for which of the two PDFs is uploaded.*
 - **Y14.** A document of more than 209715200 bytes, a PDF's or a text's, is
   not uploaded: the job fails, `output-too-large`, with no class. It is the
-  most the Smelter reads of a PDF (`largestPdfBytes` in
-  [`definitions/tables/smelter/extraction_cases.ml`](../definitions/tables/smelter/extraction_cases.ml)).
+  most that is read of a PDF (`largestPdfBytes` in
+  [`definitions/tables/worker/extraction_cases.ml`](../definitions/tables/worker/extraction_cases.ml)).
   *Held by no case.*
 - **Y15.** Once the PDF is uploaded, and its link of [Y6](#generation)
   committed, a job with a citation to make reads the PDF's anchored text, as

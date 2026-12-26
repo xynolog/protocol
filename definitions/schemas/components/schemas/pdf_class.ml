@@ -5,8 +5,8 @@ let v =
     (Author.schema
        ~description:
          "The class a PDF is sorted into, which decides how its text is read. \
-          definitions/tables/smelter/extraction_cases.ml states what each \
-          class is."
+          definitions/tables/worker/extraction_cases.ml states what each class \
+          is."
        ~type_:[ String ]
        ~enum:
          [

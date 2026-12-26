@@ -1,11 +1,11 @@
 open Xynolog_protocol_schema
 
 let v =
-  Author.table_schema "smelter" "extraction-cases"
+  Author.table_schema "worker" "extraction-cases"
     (Author.schema
        ~description:
-         "definitions/tables/smelter/extraction_cases.ml: what deriving a \
-          PDF's text comes to, document by document."
+         "definitions/tables/worker/extraction_cases.ml: what deriving a PDF's \
+          text comes to, document by document."
        ~type_:[ Object ]
        ~properties:
          [
