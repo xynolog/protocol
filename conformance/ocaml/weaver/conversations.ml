@@ -33,7 +33,7 @@ let as_its_log_says (w : W.t) id =
         | _ -> None)
   with
   | () -> ()
-  | exception Failure _ ->
+  | exception Run.Timed_out _ ->
       Check.equal
         ("the conversation " ^ id ^ " in the graph")
         intended

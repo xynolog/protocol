@@ -981,7 +981,7 @@ let refers_in_time (w : W.t) what resource_id entries =
         if Check.canonical !last = Check.canonical (first_page entries) then
           Some ()
         else None)
-  with Failure _ -> Check.equal what (first_page entries) !last
+  with Run.Timed_out _ -> Check.equal what (first_page entries) !last
 
 let conversations_refer (w : W.t) =
   let id = Fresh.uuid () in
