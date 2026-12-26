@@ -11,14 +11,16 @@ let v =
          JSON Web Token with `header`, signed by HS256 with the first key of \
          the gateway's `JWT_SECRET` ring, which signs nothing else; it is \
          accepted under any key of the ring. Its claims are `claims`, with \
-         `{domain}` the domain the gateway's document names and `{resourceId}` \
-         the resource it was asked for, and `iat`, the second it was minted, \
-         and `exp`, `lifetimeSeconds` later. The gateway accepts one with no \
-         leeway on `exp`, whose `purpose`, `iss` and `sub` are these, and \
-         `sub` the resource the path names; anything else is refused \
+         `{domain}` the domain the gateway's document names, `{resourceId}` \
+         the resource it was asked for and `{checksum}` the checksum of the \
+         one file of it that it was asked for, and `iat`, the second it was \
+         minted, and `exp`, `lifetimeSeconds` later. The gateway accepts one \
+         with no leeway on `exp`, whose `purpose`, `iss`, `sub` and `checksum` \
+         are these, `sub` the resource the path names and `checksum` the one \
+         the query names; anything else is refused \
          (definitions/tables/gateway/messages.ml, `refused-media-token`), and \
          anywhere else a media token is no credential.";
       header = ();
       claims = ();
-      lifetime_seconds = 300;
+      lifetime_seconds = 3600;
     }

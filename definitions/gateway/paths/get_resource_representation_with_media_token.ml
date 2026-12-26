@@ -16,7 +16,9 @@ let v =
                read. Exists only as the auth affordance for `<img>`, media \
                players, PDF.js and download links, which are given an address \
                and nothing else: the `?token=` media token rides along \
-               automatically.";
+               automatically. A read with a media token names the token's own \
+               `checksum`, and is refused 401 when it names another or none, \
+               whatever bearer token comes beside it.";
             tags = Some [ "Resources" ];
             security = [ [ ("bearerAuth", []) ]; [ ("mediaToken", []) ] ];
             parameters =
@@ -43,7 +45,8 @@ let v =
                           "Which of the resource's representations to answer, \
                            by the `checksum` its description gives it. Absent, \
                            the display. One that is no representation's, or no \
-                           checksum, names none.";
+                           checksum, names none. With a media token, the \
+                           `checksum` the token was asked for.";
                       schema = Author.schema ~type_:[ String ] ();
                     };
                   Ref (Author.file_ref Traceparent.v);

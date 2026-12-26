@@ -56,23 +56,41 @@ let who_am_i ?token ?(headers = []) ?(query = "") (w : World.t) =
 
 let did_of (reply : Call.reply) = text_member "did" reply
 
-(* The media route of [id], with [query]. *)
+(* The media route of [id], asked [query]. *)
 let media_path id query =
-  Protocol.path_of Gateway "GET" media_route [ ("id", id) ] ^ query
+  Protocol.path_of Gateway "GET" media_route [ ("id", id) ]
+  ^ "?"
+  ^ Uri.encoded_of_query
+      (List.map (fun (name, value) -> (name, [ value ])) query)
+
+(* A read of [id] by [media], alone or beside [bearer], naming the file
+   [checksum] when given. *)
+let read_by ?bearer ?checksum (w : World.t) media id =
+  Call.call ?token:bearer (World.origin w) "GET"
+    (media_path id
+       (("token", media)
+       ::
+       (match checksum with
+       | Some checksum -> [ ("checksum", checksum) ]
+       | None -> [])))
+
+(* The stand-in Archivist holds [bytes] as the display of [id]. *)
+let holds (w : World.t) id bytes =
+  Hashtbl.replace w.archivist.resources id
+    (Archivist_standin.display ("file://" ^ id) "text/plain");
+  Hashtbl.replace w.archivist.content ("file://" ^ id) bytes
 
 let mint (w : World.t) token json =
   Call.call ~token ~json (World.origin w) "POST"
     (Protocol.path Gateway "POST" mint_route)
 
-let minted (w : World.t) token id =
-  text_member "token" (mint w token (`Assoc [ ("resourceId", `String id) ]))
+let of_file id checksum : Yojson.Safe.t =
+  `Assoc [ ("resourceId", `String id); ("checksum", `String checksum) ]
 
-(* A token for the media route, signed with the gateway's own key, or with
-   [key]: [claims] alone. *)
-let media_claims ?iss ~purpose ~sub ~iat ~exp () =
-  [ ("purpose", `String purpose) ]
-  @ (match iss with Some iss -> [ ("iss", `String iss) ] | None -> [])
-  @ [ ("sub", `String sub); ("iat", `Int iat); ("exp", `Int exp) ]
+let minted (w : World.t) token id checksum =
+  text_member "token" (mint w token (of_file id checksum))
+
+let lifetime () = (Protocol.tables ()).gateway_media_token.lifetime_seconds
 
 let names_a_person (w : World.t) =
   let token =
@@ -296,67 +314,77 @@ let self_signed_is_no_bearer (w : World.t) =
       ("naming the trusted issuer", World.signed w (forged w.issuer.origin));
     ]
 
+(* The claims of a media token for the file [checksum] of [id], as the gateway
+   mints it, that ends [left] seconds from now. *)
+let media_claims (w : World.t) id checksum ~left =
+  let exp = now () + left in
+  [
+    ("purpose", `String Tables.Gateway_media_token.claims_purpose);
+    ( "iss",
+      `String
+        (Protocol.fill_template Tables.Gateway_media_token.claims_iss
+           [ ("domain", w.kb.domain) ]) );
+    ( "sub",
+      `String
+        (Protocol.fill_template Tables.Gateway_media_token.claims_sub
+           [ ("resourceId", id) ]) );
+    ( "checksum",
+      `String
+        (Protocol.fill_template Tables.Gateway_media_token.claims_checksum
+           [ ("checksum", checksum) ]) );
+    ("iat", `Int (exp - lifetime ()));
+    ("exp", `Int exp);
+  ]
+
+let with_claim name value claims =
+  List.map
+    (fun (n, v) -> if n = name then (n, `String value) else (n, v))
+    claims
+
+let refused_media why (reply : Call.reply) =
+  status why 401 reply;
+  conforms "GET" media_route reply;
+  Check.equal why
+    (`String (Protocol.message_text "refused-media-token"))
+    (`String (text_member "error" reply))
+
+(* Each token refused is the one that opens but for what its row says, and is
+   read with as that one is. *)
 let media_refusals (w : World.t) =
   let id = "res-media-edges" in
-  Hashtbl.replace w.archivist.resources id
-    (Archivist_standin.display ("file://" ^ id) "text/plain");
-  Hashtbl.replace w.archivist.content ("file://" ^ id) "media bytes";
-  let person = World.person w "viewer" in
-  let media = minted w person id in
-  let opened =
-    Call.call (World.origin w) "GET" (media_path id ("?token=" ^ media))
+  holds w id "media bytes";
+  let file = Archivist_standin.sha256 "media bytes" in
+  let opens why media =
+    let reply = read_by w media id ~checksum:file in
+    status why 200 reply;
+    Check.equal (why ^ ": the bytes") (`String "media bytes")
+      (`String reply.text)
   in
-  status "the media route" 200 opened;
-  Check.equal "the bytes" (`String "media bytes") (`String opened.text);
-  let iss =
-    Protocol.fill_template Tables.Gateway_media_token.claims_iss
-      [ ("domain", w.kb.domain) ]
-  in
-  let purpose = Tables.Gateway_media_token.claims_purpose in
-  let refused =
+  let media = minted w (World.person w "viewer") id file in
+  opens "a token the gateway minted" media;
+  let whole = media_claims w id file ~left:(lifetime ()) in
+  opens "a token as the gateway mints it" (World.signed w whole);
+  List.iter
+    (fun (why, token) -> refused_media why (read_by w token id ~checksum:file))
     [
       ("garbage", "garbage");
-      ( "expired",
-        World.signed w
-          (media_claims ~iss ~purpose ~sub:id
-             ~iat:(now () - 600)
-             ~exp:(now () - 300)
-             ()) );
-      ( "another key",
-        World.signed ~key:(Fresh.hex 32) w
-          (media_claims ~iss ~purpose ~sub:id ~iat:(now ())
-             ~exp:(now () + 300)
-             ()) );
+      ( "ended two seconds ago",
+        World.signed w (media_claims w id file ~left:(-2)) );
+      ("another key", World.signed ~key:(Fresh.hex 32) w whole);
       ( "not a media token",
-        World.signed w
-          (media_claims ~iss ~purpose:"download" ~sub:id ~iat:(now ())
-             ~exp:(now () + 300)
-             ()) );
+        World.signed w (with_claim "purpose" "download" whole) );
       ( "another knowledge base, on the same key ring",
-        World.signed w
-          (media_claims ~iss:("another." ^ iss) ~purpose ~sub:id ~iat:(now ())
-             ~exp:(now () + 300)
-             ()) );
-      ( "no knowledge base",
-        World.signed w
-          (media_claims ~purpose ~sub:id ~iat:(now ()) ~exp:(now () + 300) ())
-      );
-    ]
-  in
-  List.iter
-    (fun (why, token) ->
-      let reply =
-        Call.call (World.origin w) "GET" (media_path id ("?token=" ^ token))
-      in
-      status why 401 reply;
-      conforms "GET" media_route reply)
-    refused;
+        World.signed w (with_claim "iss" ("another." ^ w.kb.domain) whole) );
+      ("no knowledge base", World.signed w (List.remove_assoc "iss" whole));
+      ("no file", World.signed w (List.remove_assoc "checksum" whole));
+    ];
+  refused_media "no file, on a read that names none"
+    (read_by w (World.signed w (List.remove_assoc "checksum" whole)) id);
   (* Anywhere but that GET, a media token is no credential at all. *)
+  let query = [ ("token", media); ("checksum", file) ] in
   List.iter
     (fun meth ->
-      let reply =
-        Call.call (World.origin w) meth (media_path id ("?token=" ^ media))
-      in
+      let reply = Call.call (World.origin w) meth (media_path id query) in
       status meth 401 reply;
       Check.that
         (meth ^ ": its challenge names no error")
@@ -431,39 +459,49 @@ let agent_other_signature (w : World.t) =
 
 let media_token_shape (w : World.t) =
   let token = World.person w "viewer" in
-  let reply = mint w token (`Assoc [ ("resourceId", `String "res-media-1") ]) in
+  let id = "res-media-1" and file = Archivist_standin.sha256 "a file" in
+  let asked = now () in
+  let reply = mint w token (of_file id file) in
+  let answered = now () in
   status "the mint" 200 reply;
   conforms "POST" mint_route reply;
   let header, payload = decode (text_member "token" reply) in
-  let table = (Protocol.tables ()).gateway_media_token in
   Check.equal "its alg" (`String Tables.Gateway_media_token.header_alg)
     (Check.at header [ "alg" ]);
+  let timed = [ "iat"; "exp" ] in
   Check.matching "its claims"
-    [
-      ("purpose", `String Tables.Gateway_media_token.claims_purpose);
-      ( "iss",
-        `String
-          (Protocol.fill_template Tables.Gateway_media_token.claims_iss
-             [ ("domain", w.kb.domain) ]) );
-      ( "sub",
-        `String
-          (Protocol.fill_template Tables.Gateway_media_token.claims_sub
-             [ ("resourceId", "res-media-1") ]) );
-    ]
+    (List.filter
+       (fun (name, _) -> not (List.mem name timed))
+       (media_claims w id file ~left:0))
     payload;
-  let seconds name =
-    match Check.at payload [ name ] with
+  let seconds value name =
+    match Check.at value [ name ] with
     | `Int n -> n
     | other -> failwith (name ^ " is " ^ Yojson.Safe.to_string other)
   in
-  Check.that "it lives its lifetime"
-    (seconds "exp" - seconds "iat" = table.lifetime_seconds);
-  let missing = mint w token (`Assoc []) in
-  status "a mint naming nothing" 400 missing;
-  conforms "POST" mint_route missing
+  let iat = seconds payload "iat" in
+  Check.that "it was minted when it was asked for"
+    (asked - 1 <= iat && iat <= answered + 1);
+  Check.equal "it lives its lifetime"
+    (`Int (lifetime ()))
+    (`Int (seconds payload "exp" - iat));
+  Check.equal "the answer says how long it lives"
+    (`Int (lifetime ()))
+    (`Int (seconds (Option.get reply.json) "expiresInSeconds"));
+  List.iter
+    (fun (why, json) ->
+      let reply = mint w token json in
+      status why 400 reply;
+      conforms "POST" mint_route reply)
+    [
+      ("a mint naming nothing", `Assoc []);
+      ("a mint naming no file", `Assoc [ ("resourceId", `String id) ]);
+      ("a mint naming no resource", `Assoc [ ("checksum", `String file) ]);
+    ]
 
 let media_not_for_non_ids (w : World.t) =
   let token = World.person w "viewer" in
+  let file = Archivist_standin.sha256 "a file" in
   let kind =
     List.find
       (fun (k : Tables.Identifiers_kinds.kinds_item) -> k.schema = "ResourceId")
@@ -471,26 +509,115 @@ let media_not_for_non_ids (w : World.t) =
   in
   List.iter
     (fun ({ id; why } : Tables.Identifiers_kinds.accepts_item) ->
-      let reply = mint w token (`Assoc [ ("resourceId", `String id) ]) in
+      let reply = mint w token (of_file id file) in
       status (Printf.sprintf "%S: %s" id why) 400 reply;
       conforms "POST" mint_route reply)
     kind.refuses
 
-let media_opens_one (w : World.t) =
-  let person = World.person w "viewer" in
-  let media = minted w person "res-media-2" in
-  let other =
-    Call.call (World.origin w) "GET"
-      (media_path "res-media-3" ("?token=" ^ media))
+let media_not_for_non_checksums (w : World.t) =
+  let token = World.person w "viewer" in
+  let file = Archivist_standin.sha256 "a file" in
+  let asked why expected checksum =
+    let reply = mint w token (of_file "res-media-1" checksum) in
+    status (Printf.sprintf "%S: %s" checksum why) expected reply;
+    conforms "POST" mint_route reply
   in
-  status "another resource" 401 other;
-  conforms "GET" media_route other;
+  asked "a checksum" 200 file;
+  List.iter
+    (fun (why, checksum) -> asked why 400 checksum)
+    [
+      ("empty", "");
+      ("a digit short", String.sub file 0 63);
+      ("a digit over", file ^ "0");
+      ("its algorithm before it", "sha256:" ^ file);
+      ("in upper case", String.make 64 'A');
+      ("a letter that is no digit", String.make 63 '0' ^ "g");
+      ("a line break after it", file ^ "\n");
+    ]
+
+(* Two resources that hold the same bytes, so one checksum names a file of
+   each. *)
+let media_opens_one (w : World.t) =
+  let bytes = "the same bytes" in
+  let file = Archivist_standin.sha256 bytes in
+  holds w "res-media-2" bytes;
+  holds w "res-media-3" bytes;
+  let media = minted w (World.person w "viewer") "res-media-2" file in
+  status "its resource" 200 (read_by w media "res-media-2" ~checksum:file);
+  refused_media "another resource"
+    (read_by w media "res-media-3" ~checksum:file);
   status "the bearer route" 401
     (Call.call (World.origin w) "GET"
        (Protocol.path_of Gateway "GET" "/resources/{id}"
           [ ("id", "res-media-2") ]
-       ^ "?token=" ^ media));
+       ^ "?token=" ^ media ^ "&checksum=" ^ file));
   status "as a bearer" 401 (who_am_i ~token:media w)
+
+(* A resource with two files, and a token for each: it opens the one, and
+   neither the other nor a read that names none, though its own file be the
+   display such a read by bearer is of, and though a bearer come beside it. *)
+let media_opens_one_file (w : World.t) =
+  let id = "res-media-files" in
+  let display = "the picture" and source = "the strokes it was drawn as" in
+  holds w id display;
+  Archivist_standin.hold_beside w.archivist id
+    (Archivist_standin.file_as ~rel:"source" ("file://beside-" ^ id)
+       "text/plain")
+    source;
+  let person = World.person w "viewer" in
+  List.iter
+    (fun (what, bytes, other) ->
+      let file = Archivist_standin.sha256 bytes in
+      let media = minted w person id file in
+      let reply = read_by w media id ~checksum:file in
+      status what 200 reply;
+      Check.equal (what ^ ": its bytes") (`String bytes) (`String reply.text);
+      let asked = Dynarray.length w.archivist.calls in
+      refused_media
+        (what ^ "'s token, for the other file")
+        (read_by w media id ~checksum:(Archivist_standin.sha256 other));
+      refused_media (what ^ "'s token, for no file") (read_by w media id);
+      refused_media
+        (what ^ "'s token beside a bearer, for the other file")
+        (read_by w media id ~bearer:person
+           ~checksum:(Archivist_standin.sha256 other));
+      refused_media
+        (what ^ "'s token beside a bearer, for no file")
+        (read_by w media id ~bearer:person);
+      Check.equal "the Archivist's calls" (`Int asked)
+        (`Int (Dynarray.length w.archivist.calls));
+      (* Whichever of two checksums a gateway goes by, it checks and reads by
+         the same one. *)
+      List.iter
+        (fun named ->
+          let reply =
+            Call.call (World.origin w) "GET"
+              (media_path id
+                 (("token", media)
+                 :: List.map
+                      (fun bytes ->
+                        ("checksum", Archivist_standin.sha256 bytes))
+                      named))
+          in
+          Check.that
+            (what ^ "'s token, for both files: not the other's bytes")
+            (reply.text <> other))
+        [ [ bytes; other ]; [ other; bytes ] ])
+    [ ("the display", display, source); ("the source", source, display) ]
+
+(* The token ends while its read is being answered: the bytes come in three
+   parts, the second of them as it ends. *)
+let media_ends_between_reads (w : World.t) =
+  let id = "res-media-ends" and bytes = "read past the end" in
+  let file = Archivist_standin.sha256 bytes in
+  holds w id bytes;
+  let left = 3 in
+  let token = World.signed w (media_claims w id file ~left) in
+  Hashtbl.replace w.archivist.mode.answered_slowly id (float_of_int left);
+  let begun = read_by w token id ~checksum:file in
+  status "the read begun before the end" 200 begun;
+  Check.equal "its bytes" (`String bytes) (`String begun.text);
+  refused_media "the next read" (read_by w token id ~checksum:file)
 
 let other_subject_claim (w : World.t) =
   let named =
@@ -577,9 +704,9 @@ let tests implementations =
            are"
           self_signed_is_no_bearer;
         case
-          "a media token is refused when it is not one, has expired, was \
-           signed with a key the gateway does not hold, or names another \
-           knowledge base or none; and it never opens a write"
+          "a media token is refused when it is not one, has ended, was signed \
+           with a key the gateway does not hold, names another knowledge base \
+           or none, or names no file; and it never opens a write"
           media_refusals;
         case
           "a person is named by their subject: a changed address keeps the \
@@ -588,17 +715,28 @@ let tests implementations =
         case "an agent's token signed with another key is refused"
           agent_other_signature;
         case
-          "a media token names its knowledge base and one resource, for five \
-           minutes"
+          "a media token names its knowledge base, one resource and one file \
+           of it, for as long as its answer says \
+           (definitions/tables/gateway/media_token.ml)"
           media_token_shape;
         case
           "a media token is not minted for what is not a resource's id \
            (definitions/tables/identifiers/kinds.ml)"
           media_not_for_non_ids;
+        case "a media token is not minted for what is not a checksum"
+          media_not_for_non_checksums;
         case
-          "a media token opens only the resource it names, and only on the \
-           media route"
+          "a media token opens only the resource it names, though another \
+           holds the same bytes, and only on the media route"
           media_opens_one;
+        case
+          "a media token opens the one file its checksum names: a read that \
+           names another file of the resource, or none, is refused"
+          media_opens_one_file;
+        case
+          "a read begun before its media token ends is answered whole, and the \
+           next is refused"
+          media_ends_between_reads;
       ]
   in
   World.each_plane ~make ~world:Fun.id ~close:World.close "credentials"

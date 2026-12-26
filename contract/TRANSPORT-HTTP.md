@@ -159,6 +159,43 @@ says its answer:
 *Held by `gateway/content`, `gateway/archivist_waits`, `archivist/resources`,
 `archivist/representations`.*
 
+## An address that opens one file
+
+An `<img>`, a media player, PDF.js and a download link are given an address
+and nothing else, so none of them can send a bearer token. A client asks
+`POST /api/tokens/media` for a media token, naming a resource and the
+`checksum` of one of its files, and gives them the address
+
+```
+/api/resources/{id}?checksum=<checksum>&token=<token>
+```
+
+under its own base URL.
+[`definitions/tables/gateway/media_token.ml`](../definitions/tables/gateway/media_token.ml)
+states what the token is and how long it lives (`lifetimeSeconds`).
+
+- It opens the one file, whole or by range, and nothing else. A read that
+  names another `checksum` than the token's, or none, is a 401
+  (`refused-media-token`), even where a bearer token comes beside it, and
+  the Archivist is not asked. A read of another resource is a 401 too, though
+  it holds the same bytes.
+- The gateway asks the Archivist nothing to mint one, so there is a token for
+  a file the resource does not have. What it opens is a 404, as it is once
+  the file is replaced or removed.
+- The answer says how long the token lives (`expiresInSeconds`), and not when
+  it ends, so that a client whose clock is wrong asks for the next in time. A
+  read begun before it ends is answered whole. The next is a 401, and not
+  every player reports one, so a client gives its player a new address before
+  the old one ends.
+- Whoever holds the address can read the file until then: nobody is asked who
+  they are. Signing out does not end it, and neither does losing access.
+  Taking its key out of the gateway's `JWT_SECRET` ring does, with every other
+  token that key signed.
+
+*Held by `gateway/tokens`, `gateway/content` and `gateway/boot`, and by
+`sdk/wire/media-url` for the address a client makes. That a client gives its
+player a new one in time is held by no case.*
+
 ## Limits
 
 The numbers live in the spec, not here:
@@ -509,6 +546,10 @@ client delivers a frame only if its id is not among the last
   *Held by `sdk/wire/overlap-dedup`.*
 - A passing frame (`e-<publishId>`) is delivered once.
   *Held by `sdk/wire/passing-across-handoff`.*
+- A frame the client refuses is told of once, by the same rule: to its
+  readers, or on the error stream when it names none
+  ([TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md)).
+  *Held by `sdk/wire/refused-across-handoff`, for one that names no reader.*
 
 ### Requests
 

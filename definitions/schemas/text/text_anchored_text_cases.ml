@@ -37,8 +37,9 @@ let v =
                                 Author.schema
                                   ~description:
                                     "The checksum its bytes are read by."
-                                  ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" ()
-                              );
+                                  ~type_:[ String ]
+                                  ~pattern:("^" ^ Representation.checksum ^ "$")
+                                  () );
                             ]
                           ~required:[ "why"; "resource"; "taken" ]
                           ~additional_properties:(Boolean_schema false) ();
