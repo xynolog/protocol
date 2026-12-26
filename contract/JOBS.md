@@ -217,7 +217,7 @@ makes is in its params, as `yields`.
 |---|---|---|
 | `mark` | the command's `resourceId` | [`MarkJobParams`](../definitions/schemas/components/schemas/mark_job_params.ml): one of five schemas, told apart by `motivation` (`highlighting`, `commenting`, `assessing`, `linking`, `tagging`). Each motivation takes its own params and no others; [Mark](flows/MARK.md#delegation) lists them |
 | `yield`, whose `yields` is `resource` | none of its own: the one its context focuses on | [`GenerationJobParams`](../definitions/schemas/components/schemas/generation_job_params.ml): what to make, and the gathered `context` to make it from. `title`, `storageUri` and `context` are required |
-| `yield`, whose `yields` is `anchored-text` | the command's `resourceId`: the one whose text it is | [`AnchoredTextJobParams`](../definitions/schemas/components/schemas/anchored_text_job_params.ml): `mediaType` and `contentChecksum`, the type and the checksum of the resource's display, which are required, and `replaces`, the checksum of the anchored text this one is to take the place of |
+| `yield`, whose `yields` is `anchored-text` | the command's `resourceId`: the one whose text it is | [`AnchoredTextJobParams`](../definitions/schemas/components/schemas/anchored_text_job_params.ml): `mediaType` and `contentChecksum`, the type of the resource's display, without its parameters and in lower case, and its checksum, which are required, and `replaces`, the checksum of the anchored text this one is to take the place of |
 
 **A job for a text names the file it is for:** its type, so that it goes to a worker that reads that type,
 and the checksum of its bytes, since a text belongs to the bytes it was read from. Whoever asks for the job

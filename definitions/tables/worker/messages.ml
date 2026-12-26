@@ -261,6 +261,18 @@ let v =
                be started: {why}";
           };
           {
+            name = "reader-ended-again";
+            situation =
+              "A job for a resource's anchored text, where a program that \
+               reads the file ended before its answer was whole, or was ended, \
+               and so did the one started after it (WORKER-SERVICE.md W6): \
+               `{resourceId}` is the resource, `{program}` the program's name, \
+               and `{why}` how the second ended, which varies.";
+            error =
+              "Cannot run {job} on resource {resourceId}: {program} ended \
+               twice before its answer was whole: {why}";
+          };
+          {
             name = "not-served";
             situation =
               "A job the filters of the engine that took it do not take.";

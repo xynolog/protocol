@@ -22,15 +22,15 @@ let v =
          (table). E: a filled form, whose fields' values are part of the text \
          (form). A document that cannot be parsed is declined as corrupt, an \
          encrypted one as encrypted, and one of more than `largestPdfBytes` \
-         bytes as too-large, by its size and before any byte of it is read. A \
-         scanned document nothing is read from is declined as no-text-layer. \
-         WHAT IS NOT STATED. A case states what any reader of its document \
-         finds. It does not state the text whole, an offset, a place on a \
-         page, how many items there are, the order two columns are read in, or \
-         how sure the OCR engine was: readers differ in where a space falls \
-         and in how a line is cut into runs. No case's fixture has a character \
-         in its pixels, so no case has text read by OCR, and no case's fixture \
-         is encrypted, so no case is declined as encrypted: this table holds \
+         bytes as too-large, by its size and with none of it parsed. A scanned \
+         document nothing is read from is declined as no-text-layer. WHAT IS \
+         NOT STATED. A case states what any reader of its document finds. It \
+         does not state the text whole, an offset, a place on a page, how many \
+         items there are, the order two columns are read in, or how sure the \
+         OCR engine was: readers differ in where a space falls and in how a \
+         line is cut into runs. No case's fixture has a character in its \
+         pixels, so no case has text read by OCR, and no case's fixture is \
+         encrypted, so no case is declined as encrypted: this table holds \
          neither. READING A CASE. `fixture` names a file in the directory \
          `fixtures`, given from the root of the repository. The files are kept \
          in the repository: worker/tools/fixtures/scripts/make-pdf-fixtures.py \

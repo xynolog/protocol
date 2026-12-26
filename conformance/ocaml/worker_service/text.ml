@@ -30,9 +30,9 @@ let held_beside (which : Extraction.held_beside -> string) =
     In_channel.input_all
 
 (* A PDF of [bytes], with no text, and a job for its text, queued. *)
-let job_on ?metadata (w : W.t) name bytes =
+let job_on ?metadata ?media_type (w : W.t) name bytes =
   let id = "res-ws-text-" ^ name in
-  W.pdf ~bytes w.own id;
+  W.pdf ?media_type ~bytes w.own id;
   text_job ?metadata w.own id bytes
 
 let start (w : W.t) = W.start ~engines:[ W.reader [ "application/pdf" ] ] w
@@ -193,6 +193,27 @@ let another_media_type (w : W.t) =
   expect_progress served job [];
   nothing_added w "other-media-type" job completion
 
+let no_display (w : W.t) =
+  let job = job_on w "no-display" birds in
+  let id = job.resource_id in
+  Hashtbl.replace w.own.descriptors id
+    (`Assoc
+       (("representations", `List [])
+       :: List.remove_assoc "representations"
+            (Yojson.Safe.Util.to_assoc (Hashtbl.find w.own.descriptors id))));
+  let served = start w in
+  let completion = settled_text served job in
+  expect_sequence served (asked []);
+  nothing_added w "other-media-type" job completion
+
+let with_parameters (w : W.t) =
+  let job = job_on w "parameters" birds ~media_type:stated_pdf in
+  let served = start w in
+  let completion = settled_text served job in
+  expect_sequence served (asked [ bytes_of job; added_to job.resource_id ]);
+  ignore (expect_added ~read:birds job (addition_of w) : int);
+  ends_with "added" job completion
+
 (* The text a person read on a page, and typed out. *)
 let typed_out words = Yojson.Safe.from_string (Page_anchored_text.saying words)
 let typed = typed_out "What a person typed out."
@@ -243,9 +264,9 @@ let replaced_before_it_began (w : W.t) =
   nothing_added w "other-content" job completion
 
 (* The file holds other bytes than the record says of it, and no event has
-   told of them: somebody edited it by hand. *)
-let edited_by_hand (w : W.t) =
-  let job = job_on w "by-hand" birds in
+   told of them: new content was saved there, and is not recorded yet. *)
+let not_yet_recorded (w : W.t) =
+  let job = job_on w "not-recorded" birds in
   Hashtbl.replace w.own.world.archivist.content
     (W.storage_uri job.resource_id)
     new_content;
@@ -372,6 +393,11 @@ let tests implementations =
     @ [
         case "reads nothing of a resource of another media type than the job's"
           another_media_type;
+        case "reads nothing of a resource that has no display" no_display;
+        case
+          "reads a PDF whose media type is recorded with a parameter, and in \
+           capitals"
+          with_parameters;
         case "reads nothing of a resource that has a text" has_a_text;
         case
           "reads nothing where the text it was to replace has been replaced \
@@ -385,7 +411,7 @@ let tests implementations =
         case
           "adds nothing where the file holds bytes the record does not say it \
            has"
-          edited_by_hand;
+          not_yet_recorded;
         case
           "adds the text of what it read, whatever content the resource has by \
            then"

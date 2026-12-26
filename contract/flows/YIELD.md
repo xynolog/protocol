@@ -80,7 +80,7 @@ See [What it was done with](../ARCHIVIST.md#what-it-was-done-with).
 
 **An anchored text is added by whoever has one.** It is the text of a PDF, or of another file whose text is not its bytes, with the place of each word, and it is a representation of its resource. `yield.anchoredText` adds one. Its caller says the checksum of the bytes it was read from, and, where those have an anchored text, the checksum of the one this is in place of. Each content the display has had has at most one, and the resource shows its present content's. So a text that took so long to read that the resource has new content by now is kept, as the earlier content's, and is shown if that comes back. One that was read from bytes the display never had, or that is in place of another than its content has, is refused. See [`AnchoredTextFields`](../../definitions/schemas/components/schemas/anchored_text_fields.ml).
 
-**A worker can be asked to read one.** `yield.delegateAnchoredText` is given a resource, and the media type and the checksum of its display, and a worker that reads files of that type adds the text of those bytes, or a decline that says why there is none. It is a `yield` job, as a generation is: its params say that it `yields` an `anchored-text`, and its completion says what became of it. Where those bytes have a text already, the job leaves it, unless `replaces` names that text by its checksum. Where the resource has other content by the time the worker begins, the job adds nothing. Who asked is on the job, and the event that adds the text names the job. See [Giving a resource its text](../WORKER-SERVICE.md#giving-a-resource-its-text).
+**A worker can be asked to read one.** `yield.delegateAnchoredText` is given a resource, the media type of its display, without its parameters and in lower case, and the display's checksum, and a worker that reads files of that type adds the text of those bytes, or a decline that says why there is none. It is a `yield` job, as a generation is: its params say that it `yields` an `anchored-text`, and its completion says what became of it. Where those bytes have a text already, the job leaves it, unless `replaces` names that text by its checksum. Where the resource has other content by the time the worker begins, the job adds nothing. Who asked is on the job, and the event that adds the text names the job. See [Giving a resource its text](../WORKER-SERVICE.md#giving-a-resource-its-text).
 
 **Nobody has to ask for a first one.** The dispatcher asks for the text of every resource that lacks one, however it came to be there, and once for the same bytes unless that failed for a passing reason. Such a job is for whoever is behind the resource, and says by its `rule` that they did not ask. A person asks for a text to have another in place of the one that is there, or where the dispatcher has given up. See [What the dispatcher asks for itself](../JOBS.md#what-the-dispatcher-asks-for-itself).
 
@@ -160,13 +160,14 @@ if (done.result && 'resourceId' in done.result) {
 }
 
 // Have a worker read the text of a PDF's present bytes
-const { representations } = await xynolog.browse.resource(pdfId).fresh();
-const pdf = representations.find(({ rel }) => rel === 'display');
-await xynolog.yield.delegateAnchoredText(pdfId, {
-  yields: 'anchored-text',
-  mediaType: 'application/pdf',
-  contentChecksum: pdf.checksum,
-});
+const pdf = getPrimaryRepresentation(await xynolog.browse.resource(pdfId).fresh());
+if (pdf?.checksum) {
+  await xynolog.yield.delegateAnchoredText(pdfId, {
+    yields: 'anchored-text',
+    mediaType: 'application/pdf',
+    contentChecksum: pdf.checksum,
+  });
+}
 ```
 
 A question, and a model's answer to it:

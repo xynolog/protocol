@@ -15,14 +15,15 @@ let v =
                ~description:
                  "What became of the text. `added`: the bytes the job is for \
                   have it. The rest say why nothing was added. \
-                  `other-media-type`: the display is not of the job's \
-                  `mediaType`. `other-content`: the display had other bytes \
-                  than the job's when a worker began, as when the resource was \
-                  given new content before that. `already-there`: the bytes \
-                  have an anchored text, and the job does not name it as the \
-                  one to replace. `content-unrecorded`: the display's file \
-                  holds bytes the record does not say it has, as when it was \
-                  edited by hand."
+                  `other-media-type`: the resource has no display, or one that \
+                  is not of the job's `mediaType`. `other-content`: the \
+                  display had other bytes than the job's when a worker began, \
+                  as when the resource was given new content before that. \
+                  `already-there`: the bytes have an anchored text, and the \
+                  job does not name it as the one to replace. \
+                  `content-unrecorded`: the display's file holds bytes the \
+                  record does not say it has, as when new content was saved \
+                  there and is not recorded yet."
                ~type_:[ String ]
                ~enum:
                  [
