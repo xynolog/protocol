@@ -228,9 +228,9 @@ let () =
    ^ ": /steps/0/turnedAway: marks a payload turned away on a directive that \
       is no emit: only an emit hands a client a payload");
   refused ~why:"overrides a timing a worker does not read" Worker
-    {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "jobSilenceMs": 50}}}]}|}
+    {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "jobAskAgainMs": 50}}}]}|}
     (at Worker
-   ^ ": /steps/0/with/timing/jobSilenceMs: overrides jobSilenceMs, which \
+   ^ ": /steps/0/with/timing/jobAskAgainMs: overrides jobAskAgainMs, which \
       client/timing.json does not let a worker case override: only a row of \
       the transport's record or a member of ClaimOptions");
   accepted ~why:"overrides a timing a worker reads" Worker

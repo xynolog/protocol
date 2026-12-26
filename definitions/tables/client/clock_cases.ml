@@ -68,13 +68,8 @@ let v =
          `mark:added` frame of that resource, which refetches the key; it \
          counts `browse:events-requested` requests sent. `saveDebounce`: a \
          cache that keeps its values, through a storage that records each \
-         save; `act` sets a value; it counts saves. `jobFollower`: a client's \
-         `mark.delegate`, whose follower keeps no stall deadline, over a \
-         transport that answers `job:create` with a job and every \
-         `job:status-requested` with that job `running`; the job says nothing \
-         but what `act` delivers from the wire, a progress report of that job; \
-         it counts `job:status-requested` requests sent. `unansweredRequest`: \
-         the gateway's health check (`healthCheck`), over a network that never \
+         save; `act` sets a value; it counts saves. `unansweredRequest`: the \
+         gateway's health check (`healthCheck`), over a network that never \
          answers it; it counts the times it has failed as unanswered. \
          `unansweredEmit`: one emit, over a network that never answers `POST \
          /bus/emit`; it counts the emit's attempts. `refusedBusRequest`: one \
@@ -84,45 +79,40 @@ let v =
          holds open and refuses every `POST /bus/emit` with 503, with a \
          `Retry-After` of `given.retryAfterSeconds`; it counts the emit's \
          attempts. `timedOutBusRequest`: as `refusedBusRequest`; it counts the \
-         times the request has failed as timed out. `jobPoll`: a client's \
-         `job.pollUntilComplete` of one job, naming no interval and no limit \
-         of its own, over a transport that answers every \
-         `job:status-requested` with that job `running`; it counts \
-         `job:status-requested` requests sent. `jobPollTimeout`: as `jobPoll`; \
-         it counts the times the poll has failed as timed out. \
-         `refusedAgentSignIn`: an agent's sign-in (contract/TRANSPORT-HTTP.md \
-         § An agent's sign-in), whose issuer grants a token that lives an hour \
-         each time it is asked, and whose gateway answers every `GET \
-         /api/users/me` with `given.status`; it counts the requests the \
-         sign-in has sent, to the issuer and to the gateway. \
-         `unreachableAgentSignIn`: as `refusedAgentSignIn`, over a network \
-         whose every connection to the gateway fails as it is made; it counts \
-         the requests the sign-in has sent, to the issuer and to the gateway, \
-         a connection it tried among them. `refusedAgentGrant`: an agent's \
-         sign-in whose issuer answers every ask of its token endpoint with \
+         times the request has failed as timed out. `refusedAgentSignIn`: an \
+         agent's sign-in (contract/TRANSPORT-HTTP.md § An agent's sign-in), \
+         whose issuer grants a token that lives an hour each time it is asked, \
+         and whose gateway answers every `GET /api/users/me` with \
          `given.status`; it counts the requests the sign-in has sent, to the \
-         issuer and to the gateway. `sharedAccountToken`: an agent and a \
-         second client of its account, made with one `serviceToken` \
-         (contract/TRANSPORT-HTTP.md § An agent's sign-in), whose issuer \
-         grants another token each time it is asked, each issued now, by the \
-         wall clock, and living an hour, and whose gateway names the agent; \
-         the agent is signed in as the case begins; `act`: the second client \
-         asks the `serviceToken` for its token, as it does for each of its \
-         requests; it counts grants. `refusedAccountToken`: as \
-         `sharedAccountToken`, the second client having asked for its token as \
-         the case begins; `act`: both are refused the token they hold and name \
-         it to have it renewed, at once, and when both are answered the second \
-         client names that refused token again; it counts grants. The subject \
-         is built, and set going, as the case begins. `steps` run in order: \
-         `\"settle\"` lets what is ready run, and what that makes ready, until \
-         nothing more is, and moves no time; `pass` settles, then moves the \
-         clock, letting what falls due run as it does; `\"act\"` does the \
-         subject's action, then settles; `counted` states how many times what \
-         the subject counts has happened since the case began, once what is \
-         ready has run. A duration is milliseconds, or `{\"timing\": <a name \
-         of definitions/tables/client/timing.ml>}` with `times` and `plusMs` \
-         to scale and move it, the name of a retry budget followed by `.` and \
-         one of its members (`emitRetry.initialDelayMs`). A case states each \
+         issuer and to the gateway. `unreachableAgentSignIn`: as \
+         `refusedAgentSignIn`, over a network whose every connection to the \
+         gateway fails as it is made; it counts the requests the sign-in has \
+         sent, to the issuer and to the gateway, a connection it tried among \
+         them. `refusedAgentGrant`: an agent's sign-in whose issuer answers \
+         every ask of its token endpoint with `given.status`; it counts the \
+         requests the sign-in has sent, to the issuer and to the gateway. \
+         `sharedAccountToken`: an agent and a second client of its account, \
+         made with one `serviceToken` (contract/TRANSPORT-HTTP.md § An agent's \
+         sign-in), whose issuer grants another token each time it is asked, \
+         each issued now, by the wall clock, and living an hour, and whose \
+         gateway names the agent; the agent is signed in as the case begins; \
+         `act`: the second client asks the `serviceToken` for its token, as it \
+         does for each of its requests; it counts grants. \
+         `refusedAccountToken`: as `sharedAccountToken`, the second client \
+         having asked for its token as the case begins; `act`: both are \
+         refused the token they hold and name it to have it renewed, at once, \
+         and when both are answered the second client names that refused token \
+         again; it counts grants. The subject is built, and set going, as the \
+         case begins. `steps` run in order: `\"settle\"` lets what is ready \
+         run, and what that makes ready, until nothing more is, and moves no \
+         time; `pass` settles, then moves the clock, letting what falls due \
+         run as it does; `\"act\"` does the subject's action, then settles; \
+         `counted` states how many times what the subject counts has happened \
+         since the case began, once what is ready has run. A duration is \
+         milliseconds, or `{\"timing\": <a name of \
+         definitions/tables/client/timing.ml>}` with `times` and `plusMs` to \
+         scale and move it, the name of a retry budget followed by `.` and one \
+         of its members (`emitRetry.initialDelayMs`). A case states each \
          wait's end as a pair: nothing at a millisecond before it, and the \
          thing counted at it.";
       cases =
@@ -884,58 +874,6 @@ let v =
             given = None;
           };
           {
-            subject = Job_follower;
-            case =
-              "a followed job silent for jobSilenceMs is asked for its status, \
-               then every jobStatusPollMs, and a frame of it starts the \
-               silence again";
-            steps =
-              [
-                Counted { counted = 0 };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "jobSilenceMs";
-                          times = None;
-                          plus_ms = Some (-1);
-                        };
-                  };
-                Counted { counted = 0 };
-                Pass { pass = Integer 1 };
-                Counted { counted = 1 };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "jobStatusPollMs";
-                          times = None;
-                          plus_ms = Some (-1);
-                        };
-                  };
-                Counted { counted = 1 };
-                Pass { pass = Integer 1 };
-                Counted { counted = 2 };
-                String Act;
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "jobSilenceMs";
-                          times = None;
-                          plus_ms = Some (-1);
-                        };
-                  };
-                Counted { counted = 2 };
-                Pass { pass = Integer 1 };
-                Counted { counted = 3 };
-              ];
-            given = None;
-          };
-          {
             subject = Unanswered_request;
             case =
               "a request the gateway never answers fails at \
@@ -1093,68 +1031,6 @@ let v =
                   answers = None;
                   status = None;
                 };
-          };
-          {
-            subject = Job_poll;
-            case =
-              "a job's pollUntilComplete that names no interval asks for the \
-               job's status at once, then every jobPollMs";
-            steps =
-              [
-                Counted { counted = 1 };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "jobPollMs";
-                          times = None;
-                          plus_ms = Some (-1);
-                        };
-                  };
-                Counted { counted = 1 };
-                Pass { pass = Integer 1 };
-                Counted { counted = 2 };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "jobPollMs";
-                          times = None;
-                          plus_ms = Some (-1);
-                        };
-                  };
-                Counted { counted = 2 };
-                Pass { pass = Integer 1 };
-                Counted { counted = 3 };
-              ];
-            given = None;
-          };
-          {
-            subject = Job_poll_timeout;
-            case =
-              "a job's pollUntilComplete that names no limit fails as timed \
-               out at jobPollTimeoutMs from its first ask, not at an ask after \
-               it";
-            steps =
-              [
-                Counted { counted = 0 };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "jobPollTimeoutMs";
-                          times = None;
-                          plus_ms = Some (-1);
-                        };
-                  };
-                Counted { counted = 0 };
-                Pass { pass = Integer 1 };
-                Counted { counted = 1 };
-              ];
-            given = None;
           };
           {
             subject = Refused_agent_sign_in;

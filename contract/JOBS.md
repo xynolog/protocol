@@ -499,57 +499,83 @@ how the follower's caller names the job from then on: to `job:cancel-requested` 
 `job:status-requested`.
 *Held by `sdk/live/job-created`.*
 
-`job:report-progress`, `job:complete`, `job:fail` and `job:conclude` reach the client that created
-the job as passing frames: a stream that is down when one is published does not carry it later, and
-nothing redelivers it ([TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md#delivery)).
-`job:status-requested` is how a follower learns what it was not sent. A client that has heard nothing
-of a job it follows for `jobSilenceMs` asks for the job's status, and asks again every
-`jobStatusPollMs` until the job says something or its status is an end; a status of `complete` or
-`failed` is that end, reported as the frame would have been
-([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)). So is a status of
-`cancelled`, for a follower that did not hear the `job:conclude` that said it.
-*Held by `sdk/live/job-across-drop`, `sdk/live/job-failed-unheard`, `sdk/live/job-cancelled-unheard`.*
+**A follower is told how its job goes, and never asks because time has passed.** It reads five
+channels: `job:report-progress`, `job:complete`, `job:fail` and `job:conclude`, which say what happens
+to the job as it happens, and [`job:announce`](#jobannounce), which gives the job as the queue holds it
+after each change. It reads an announcement as it reads a status. `complete`, `failed` or `cancelled`
+is the job's end, reported as the frame would have been, so a follower learns the end though the frame
+that said it never came. `pending` and `running` are not reported: progress and setbacks are the
+frames' to say. Of two copies of the job, announced or asked for, the later is the one with the higher
+`metadata.revision`. One that is no later than what the follower was told changes nothing.
+*Held by `sdk/live/job-announced`, `definitions/tables/client/state_units.ml`.*
 
-An ask for the job's status that fails is asked again at the next `jobStatusPollMs` when its code
+All five are passing frames: a stream that is down when one is published does not carry it later, and
+nothing redelivers it ([TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md#delivery)). So a follower asks
+for the job's status (`job:status-requested`) when it may have missed something, and at no other time:
+
+- its stream opened again after a drop;
+- it refused a frame on one of the five channels, which may have been this job's;
+- its reader fell behind and lost frames, in an SDK whose readers can;
+- the queue let go of its job, which an announcement with no `job` says. The status says so too, and
+  ends the follower.
+
+A follower that begins while its stream is not open asks nothing when it opens: `job:create` waits for
+that opening ([TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md#requests)), so nothing was said of the job
+before it.
+
+It has one ask unanswered at a time. Whatever has it ask meanwhile has it ask once more when that one is
+answered or has failed, and what has it ask before the job has its id has it ask once the job does.
+*Held by `sdk/live/job-across-drop`, `sdk/live/job-failed-unheard`, `sdk/live/job-cancelled-unheard`,
+`definitions/tables/client/state_units.ml`. That a reader that fell behind has its follower ask is held by
+no case.*
+
+An ask for the job's status that fails is made again after `jobAskAgainMs`
+([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)) when its code
 is one the `follow` rule names ([`definitions/tables/retry/rules.ml`](../definitions/tables/retry/rules.ml)): a
 reply that did not come in time, an answering service not yet connected, a limit, a gateway that
-could not be reached. Any other failure ends the follower with its code, a
+could not be reached. When something else has the follower ask before then, it asks at once, and not
+again after the wait. Any other failure ends the follower with its code, a
 [`DelegationFailureCode`](../definitions/schemas/client/types/delegation_failure_code.ml): asking again
 cannot mend it, and a follower that asked forever would never say so. A record deleted by
 retention is such a failure. The job is not cancelled: the follower is what ends.
-*Held by `definitions/tables/retry/cases.ml`.*
+*Held by `definitions/tables/retry/cases.ml`, `definitions/tables/client/state_units.ml`.*
 
 A follower reads its job's completion as its verb's, whichever way it learns of it: a
-`job:complete` frame states its `jobType`, and a status its `metadata.type`, with a `result` that must be
-that verb's. A completion that is another verb's is not this job's. The follower ends with an
-error, and does not report the job as failed.
+`job:complete` frame states its `jobType`, and the job as the queue holds it its `metadata.type`, with a
+`result` that must be that verb's. A completion that is another verb's is not this job's. The follower
+ends with an error, and does not report the job as failed.
 
 A follower reports how its job ended under the codes every SDK shares
-([`definitions/tables/errors/codes.ml`](../definitions/tables/errors/codes.ml), `job`). A `job:fail` whose
-`willRetry` is `true` is not an end, of a `mark` job or of a `yield` job: the follower reports the
-setback and keeps following, and does not ask for the status of the attempt that died. Any other
-`job:fail`, and a status of `failed`, end it as `job.failed`, with the worker's message; a status of
-`cancelled` ends it as `job.cancelled`. A `job:conclude` is read as the end it names: one whose
-`outcome` is `cancelled` ends it as `job.cancelled`, and one whose `outcome` is `failed` is read as
-the `job:fail` it stands for, which its payload also is: a setback while `willRetry` is `true`,
-reported as that `job:fail`, without what a `job:fail` does not name, and otherwise an end as
-`job.failed`, with its `failureClass`
-([`compiler/lib/jobs_rules.ml`](../compiler/lib/jobs_rules.ml) holds that it is one). A follower of a job that yields a resource and has heard nothing for its
-stall deadline asks for that job to be cancelled and ends as `job.stalled`. The deadline is
-`generationStallFloorMs`, or `generationStallPerTokenMs` for each token asked for when that is
-longer, unless its caller states one. Each frame of the job starts the deadline again, a setback
-among them: the attempt that follows one has the whole deadline to say something.
-*Held by `sdk/live/job-failed`, `sdk/live/job-failed-unheard`, `sdk/live/job-cancelled`, `sdk/live/job-cancelled-unheard`, `sdk/live/job-swept`, `sdk/live/job-stalled`, `sdk/live/generation-retried`.*
+([`definitions/tables/errors/codes.ml`](../definitions/tables/errors/codes.ml), `job`). A `job:fail`
+whose `willRetry` is `true` is not an end, of a `mark` job or of a `yield` job: the follower reports the
+setback, asks for nothing, and keeps following. Any other `job:fail`, and a job that the queue holds as
+`failed`, end it as `job.failed`, with the worker's message; one it holds as `cancelled` ends it as
+`job.cancelled`. A `job:conclude` is read as the end it names: one whose `outcome` is `cancelled` ends
+it as `job.cancelled`, and one whose `outcome` is `failed` is read as the `job:fail` it stands for,
+which its payload also is: a setback while `willRetry` is `true`, reported as that `job:fail`, without
+what a `job:fail` does not name, and otherwise an end as `job.failed`, with its `failureClass`
+([`compiler/lib/jobs_rules.ml`](../compiler/lib/jobs_rules.ml) holds that it is one).
+*Held by `sdk/live/job-failed`, `sdk/live/job-failed-unheard`, `sdk/live/job-cancelled`, `sdk/live/job-cancelled-unheard`, `sdk/live/job-swept`.*
 
-A `job:report-progress`, `job:complete`, `job:fail` or `job:conclude` that the follower's reading
-refuses, its
-transport refusing the frame or its payload not being its channel's
+A follower of a job that yields a resource gives up on one that runs and says nothing for its stall
+deadline: it asks for that job to be cancelled and ends as `job.stalled`. The deadline is
+`generationStallFloorMs`, or `generationStallPerTokenMs` for each token asked for when that is
+longer, unless its caller states one. **It runs only while the job does:** from a later copy of the job
+that says `running` until a setback, or a later copy that says `pending`. While it runs, each later copy
+and each report of progress starts it over. A report does not start it when it is stopped: channels
+have no order between them, so a report may be of an attempt that is over. A job that waits for a worker,
+the first time or to be tried again, is not given up on however long it waits: it is the queue's, and
+its place there is not the follower's to take.
+*Held by `sdk/live/job-stalled`, `sdk/live/generation-retried`, `definitions/tables/client/state_units.ml`.*
+
+A frame on one of the five channels that the follower's reading refuses, its transport refusing the
+frame or its payload not being its channel's
 ([`definitions/tables/bus/frame_cases.ml`](../definitions/tables/bus/frame_cases.ml)), names no job: it may be this job's or
 another's. The follower reports it as `refused`, naming the frame's channel and the member and
 reason of its fault, and goes on following. It reports none before it has said what the queue
 answered: one that reached the client first is held, as the job's own frames are, and reported then,
-in the order it came. It is no word of the job: it starts neither the silence nor the stall deadline
-again, so a follower whose job's end was refused learns the end from the job's status.
+in the order it came. It is no word of the job, and does not start the stall deadline. The follower asks
+for the job's status, and learns from it an end whose frame was refused.
 *Held by `sdk/live/job-refused-progress`, `sdk/live/job-refused-completion`.*
 
 #### Following every job
@@ -580,7 +606,7 @@ worker says, since what the queue takes of that is announced.
 - **A listing that fails is told, as the state's `failure`,** and the jobs stay as they were last known.
   When its code is one the `follow` rule names
   ([`definitions/tables/retry/rules.ml`](../definitions/tables/retry/rules.ml)) the client lists again
-  after `jobStatusPollMs`. Any other failure is one that asking again would not mend: the client lists
+  after `jobAskAgainMs`. Any other failure is one that asking again would not mend: the client lists
   when its stream next opens, or at the next announcement it cannot read. The `failure` goes once a
   listing is whole.
 
@@ -732,7 +758,7 @@ letting go is sent again at the next retention pass. A job too large for
 its letting go is.
 
 A client whose stream is down when a job is announced is not told later. How it learns what it missed
-is in [Following every job](#following-every-job).
+is in [Following a job](#following-a-job) and [Following every job](#following-every-job).
 *Held by `dispatcher/announce`, `dispatcher/clocks`, `dispatcher/restart`.*
 
 ## What the dispatcher asks for itself
@@ -1146,7 +1172,8 @@ protocol.
   may grow so as it runs, or by its end. It is in no page and its changes are not announced. A client that
   follows every job does not hold such a job, or holds it as it was last announced, `running` though it
   has ended, until its next listing. Then it lets go of it, as it does of one whose record stops decoding,
-  though the queue has it still.
+  though the queue has it still. A client that follows one such job is told of it by the job's own frames
+alone: it is never told that the job is `running`, so it does not give up on one that says nothing.
 - **Nothing enforces one dispatcher.** A second dispatcher on the same knowledge base admits every
   `job:create` a second time and answers every `job:claim`, claiming two jobs for one request. Only
   the deployment prevents it.

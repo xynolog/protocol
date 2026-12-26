@@ -10,7 +10,6 @@ let v =
          without asking for the job's status";
       source =
         "contract/JOBS.md § Following a job, § job:conclude; \
-         definitions/tables/client/timing.ml jobSilenceMs; \
          definitions/tables/errors/codes.ml job";
       planes = None;
       tier = Some Parity;
@@ -44,8 +43,6 @@ let v =
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
                           ("lingerMs", `Int 50);
-                          ("jobSilenceMs", `Int 1000);
-                          ("jobStatusPollMs", `Int 60000);
                         ] );
                   ];
               returns = None;
@@ -126,6 +123,6 @@ let v =
                     ("error", `Assoc [ ("code", `String "job.cancelled") ]);
                   ];
             };
-          Quiet { quiet = 2000 };
+          Quiet { quiet = 300 };
         ];
     }

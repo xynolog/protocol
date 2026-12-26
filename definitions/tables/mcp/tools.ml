@@ -1115,9 +1115,6 @@ let v =
           ( "job.announce",
             "Each change of every job, as it happens: a tool answers once." );
           ("job.list", "Not yet asked for.");
-          ( "job.pollUntilComplete",
-            "A delegating tool follows its job, and job_status reads one once."
-          );
           ( "job.claim",
             "A worker's: a claim hands out a held job, whose lease assumes a \
              process that keeps reporting in, not a conversation. A worker \

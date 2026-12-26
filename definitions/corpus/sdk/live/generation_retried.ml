@@ -6,13 +6,10 @@ let v =
     {
       about =
         "a generation's setback is not its end: a job:fail the queue will try \
-         again is reported and followed past, as a mark job's is; the follower \
-         does not ask for the status of the attempt that died, the setback \
-         starts its stall deadline again, and the next attempt's frames are \
-         the job's to their completion";
-      source =
-        "contract/JOBS.md § Following a job; \
-         definitions/tables/client/timing.ml jobSilenceMs";
+         again is reported and followed past, as a mark job's is, asking for \
+         nothing, and the frames of the attempt that follows are the job's to \
+         their completion";
+      source = "contract/JOBS.md § Following a job";
       planes = None;
       tier = Some Parity;
       telemetry = None;
@@ -84,8 +81,6 @@ let v =
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
                           ("lingerMs", `Int 50);
-                          ("jobSilenceMs", `Int 1500);
-                          ("jobStatusPollMs", `Int 60000);
                         ] );
                   ];
               returns = None;
@@ -101,7 +96,7 @@ let v =
                   [
                     ("observer", `String "job");
                     ("params", `Assoc [ ("$var", `String "params") ]);
-                    ("stallDeadlineMs", `Int 2000);
+                    ("stallDeadlineMs", `Int 60000);
                   ];
               returns = None;
               fails = None;
@@ -134,7 +129,47 @@ let v =
                   ];
               turned_away = None;
             };
-          Quiet { quiet = 1200 };
+          Backend
+            {
+              backend = Emit;
+              with_ =
+                Some
+                  [
+                    ("channel", `String "job:announce");
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("jobId", `String "job-1");
+                          ( "job",
+                            `Assoc
+                              [
+                                ("status", `String "running");
+                                ( "metadata",
+                                  `Assoc
+                                    [
+                                      ("id", `String "job-1");
+                                      ("type", `String "yield");
+                                      ( "userId",
+                                        `Assoc [ ("$var", `String "client") ] );
+                                      ( "created",
+                                        `String "2026-01-01T00:00:00.000Z" );
+                                      ("revision", `Int 2);
+                                      ("retryCount", `Int 0);
+                                      ("maxRetries", `Int 1);
+                                    ] );
+                                ( "params",
+                                  `Assoc
+                                    [
+                                      ("resourceId", `String "res-one");
+                                      ("title", `String "A summary");
+                                    ] );
+                                ("startedAt", `String "2026-01-01T00:00:01.000Z");
+                                ("progress", `Assoc []);
+                              ] );
+                        ] );
+                  ];
+              turned_away = None;
+            };
           Backend
             {
               backend = Emit;
@@ -180,7 +215,86 @@ let v =
                         ] );
                   ];
             };
-          Quiet { quiet = 1200 };
+          Backend
+            {
+              backend = Emit;
+              with_ =
+                Some
+                  [
+                    ("channel", `String "job:announce");
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("jobId", `String "job-1");
+                          ( "job",
+                            `Assoc
+                              [
+                                ("status", `String "pending");
+                                ( "metadata",
+                                  `Assoc
+                                    [
+                                      ("id", `String "job-1");
+                                      ("type", `String "yield");
+                                      ( "userId",
+                                        `Assoc [ ("$var", `String "client") ] );
+                                      ( "created",
+                                        `String "2026-01-01T00:00:00.000Z" );
+                                      ("revision", `Int 3);
+                                      ("retryCount", `Int 1);
+                                      ("maxRetries", `Int 1);
+                                    ] );
+                                ( "params",
+                                  `Assoc
+                                    [
+                                      ("resourceId", `String "res-one");
+                                      ("title", `String "A summary");
+                                    ] );
+                              ] );
+                        ] );
+                  ];
+              turned_away = None;
+            };
+          Backend
+            {
+              backend = Emit;
+              with_ =
+                Some
+                  [
+                    ("channel", `String "job:announce");
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("jobId", `String "job-1");
+                          ( "job",
+                            `Assoc
+                              [
+                                ("status", `String "running");
+                                ( "metadata",
+                                  `Assoc
+                                    [
+                                      ("id", `String "job-1");
+                                      ("type", `String "yield");
+                                      ( "userId",
+                                        `Assoc [ ("$var", `String "client") ] );
+                                      ( "created",
+                                        `String "2026-01-01T00:00:00.000Z" );
+                                      ("revision", `Int 4);
+                                      ("retryCount", `Int 1);
+                                      ("maxRetries", `Int 1);
+                                    ] );
+                                ( "params",
+                                  `Assoc
+                                    [
+                                      ("resourceId", `String "res-one");
+                                      ("title", `String "A summary");
+                                    ] );
+                                ("startedAt", `String "2026-01-01T00:00:01.000Z");
+                                ("progress", `Assoc []);
+                              ] );
+                        ] );
+                  ];
+              turned_away = None;
+            };
           Backend
             {
               backend = Emit;

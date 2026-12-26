@@ -945,8 +945,8 @@ takes `multipart/form-data` with a `file` part and the fields of a
 
    When it is an empty file that is there, and no resource holds the place, the message is
    `An empty file is at this storage URI: <uri>`. Whoever made it may be about to fill it, or an
-   Archivist that ended as it stored a file there [left it](#known-defects): nothing tells which, so it
-   is for a person to take away.
+   Archivist that failed or ended as it stored a file there [left it](#known-defects): nothing tells
+   which, so it is for a person to take away.
 
    Nor is what comes to be there while the file is being stored replaced: the upload is refused, `409`,
    unless that is a file of these bytes. A file of these bytes at a place with no entry by whatever name
@@ -988,7 +988,7 @@ one, and a worker adds one for a job. After steps 1 to 3 above, whose schema ref
    has no display: `400` `{"error":"This resource's text is not derived: <the display's media type, or no display>"}`.
 4. `contentChecksum` names no content the display has had: it is neither the display's checksum nor one
    that a `yield:created`, `yield:cloned`, `yield:updated` or added display of the resource's stream
-   gave it: `409` `{"error":"This text was read from content the resource never had"}`. A text that was read
+   gave it: `400` `{"error":"This text was read from content the resource never had"}`. A text that was read
    while the resource was given new content is taken, as that of the content it was read from.
 5. **It is the one that content has:** the same bytes and `language`, from the same principal with
    [the same `instrument`](#what-it-was-done-with). Its file is put right if it is not those
@@ -998,7 +998,8 @@ one, and a worker adds one for a job. After steps 1 to 3 above, whose schema ref
    content has, or is there where it has none, or is not there where it has one: `409`
    `{"error":"This content has another anchored text: <its checksum, or none>"}`. So a text that took long
    to read does not write over one that was added meanwhile. Nothing is stored. The text of another
-   content is never in the way, and never written over.
+   content is never in the way, and never written over. No other refusal of an anchored text is a `409`,
+   so its sender knows this one by its status.
 7. The file is stored at [its place](#the-working-tree) and staged, and `yield:representation-added` is
    recorded, with the principal as its sender, the upload's `instrument`, and the `jobId` it cites, when it
    cites one. Its `representation` is
@@ -1218,6 +1219,9 @@ implementation need not reproduce any of it.
 - An Archivist that ends, by a power cut or otherwise, as it stores a file may leave the temporary file,
   under its hidden name, which nothing takes away. When it ends just before the renaming, it leaves the
   empty file too, where one was made, which bars its place until somebody takes it away.
+- When the renaming fails and the Archivist cannot take its empty file away either, the file stays,
+  though the Archivist runs on. The upload it was made for is answered `500`, and any that brings bytes
+  to that place later `409`, until somebody takes the file away.
 - A name that some system keeps for itself, as Windows does `con` and `aux`, is refused neither in a
   storage URI nor as a conversation's id. A knowledge base that holds one cannot be checked out there.
 - A refused upload leaves the directories it made for its files.

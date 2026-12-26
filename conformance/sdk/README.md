@@ -235,9 +235,9 @@ at that moment. So a driver that answered `observe` and wrote the first
 state from another task, in no order, would now and then be read before it
 had said anything.
 
-Its `timing` overrides `busRequestTimeoutMs`, `invalidationWindowMs`,
-`jobSilenceMs` and `jobStatusPollMs` beside the transport's `reconnectMs`,
-`lazyRemoveMs` and `lingerMs`.
+Its `timing` overrides `busRequestTimeoutMs`, `invalidationWindowMs` and
+`jobAskAgainMs` beside the transport's `reconnectMs`, `lazyRemoveMs` and
+`lingerMs`.
 
 `open`'s `timing` overrides entries of
 [`definitions/tables/client/timing.ml`](../../definitions/tables/client/timing.ml) by

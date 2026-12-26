@@ -1,8 +1,9 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Client_state_units
 
-(* What the jobs unit's cases are written with: a mark job as the queue has
-   it, the frames that say one, and what the unit asks for and holds. *)
+(* What the cases of the jobs unit, and of a delegation's follower, are
+   written with: a job as the queue has it, the frames that say one, and what
+   is asked for and held. *)
 
 let moment seconds =
   `String (Printf.sprintf "2026-10-01T00:00:%02d.000Z" seconds)
@@ -10,10 +11,23 @@ let moment seconds =
 let alice = `String "did:web:kb.example.org:users:alice"
 let numbered n = Printf.sprintf "job-%d" n
 
-(* Job [n], created [n] seconds in and written [revision] times. [state] is
-   what its status adds. *)
-let job ?id ?(resource = "res-1") ?(retries = 0) status n ~revision state =
+type verb = Mark | Yield
+
+(* Job [n], a mark job unless it says otherwise, created [n] seconds in and
+   written [revision] times. [state] is what its status adds. *)
+let job ?(verb = Mark) ?id ?(resource = "res-1") ?(retries = 0) status n
+    ~revision state =
   let id = Option.value id ~default:(numbered n) in
+  let type_, asked =
+    match verb with
+    | Mark -> ("mark", [ ("motivation", `String "highlighting") ])
+    | Yield ->
+        ( "yield",
+          [
+            ("yields", `String "resource");
+            ("title", `String "A generated resource");
+          ] )
+  in
   ( id,
     `Assoc
       ([
@@ -22,27 +36,22 @@ let job ?id ?(resource = "res-1") ?(retries = 0) status n ~revision state =
            `Assoc
              [
                ("id", `String id);
-               ("type", `String "mark");
+               ("type", `String type_);
                ("userId", alice);
                ("created", moment n);
                ("revision", `Int revision);
                ("retryCount", `Int retries);
                ("maxRetries", `Int 1);
              ] );
-         ( "params",
-           `Assoc
-             [
-               ("resourceId", `String resource);
-               ("motivation", `String "highlighting");
-             ] );
+         ("params", `Assoc (("resourceId", `String resource) :: asked));
        ]
       @ state) )
 
-let pending ?id ?resource ?retries n ~revision =
-  job ?id ?resource ?retries "pending" n ~revision []
+let pending ?verb ?id ?resource ?retries n ~revision =
+  job ?verb ?id ?resource ?retries "pending" n ~revision []
 
-let running ?retries ?percentage ?(stop_asked = false) n ~revision =
-  job ?retries "running" n ~revision
+let running ?verb ?retries ?percentage ?(stop_asked = false) n ~revision =
+  job ?verb ?retries "running" n ~revision
     ([
        ("startedAt", moment 30);
        ( "progress",
@@ -70,8 +79,8 @@ let failed n ~revision =
       ("failureClass", `String "deterministic");
     ]
 
-let cancelled n ~revision =
-  job "cancelled" n ~revision
+let cancelled ?verb n ~revision =
+  job ?verb "cancelled" n ~revision
     [ ("completedAt", moment 40); ("cancelledBy", alice) ]
 
 let announcement id stands =
@@ -505,19 +514,19 @@ let jobs_cases =
         String;
         holds ~is_listed:true [ pending 1 ~revision:1 ];
         passes "busRequestTimeoutMs" ~plus_ms:1000;
-        passes "jobStatusPollMs" ~plus_ms:1000;
+        passes "jobAskAgainMs" ~plus_ms:1000;
         holds ~is_listed:true [ pending 1 ~revision:1 ];
         pages_asked [ First; First ];
       ];
     jobs_case
       "says why a listing failed that may yet succeed, lists again after \
-       jobStatusPollMs, and says no more of it once one is whole"
+       jobAskAgainMs, and says no more of it once one is whole"
       [
         String;
         passes "busRequestTimeoutMs" ~plus_ms:1000;
         holds ~is_listed:false ~failure:[ ("code", `String "bus.timeout") ] [];
         pages_asked [ First ];
-        passes "jobStatusPollMs" ~plus_ms:(-2000);
+        passes "jobAskAgainMs" ~plus_ms:(-2000);
         pages_asked [ First ];
         Pass { pass = Integer 3000 };
         pages_asked [ First; First ];
@@ -525,7 +534,7 @@ let jobs_cases =
         unanswered 1;
         String;
         holds ~is_listed:false ~failure:was_unanswered [];
-        passes "jobStatusPollMs" ~plus_ms:1000;
+        passes "jobAskAgainMs" ~plus_ms:1000;
         pages_asked [ First; First; First ];
         page 2 ~next:1 ~total:2 [ pending 1 ~revision:1 ];
         String;
@@ -550,7 +559,7 @@ let jobs_cases =
         String;
         holds ~is_listed:true ~failure:was_unanswered
           [ pending 1 ~revision:1; pending 2 ~revision:1 ];
-        passes "jobStatusPollMs" ~plus_ms:1000;
+        passes "jobAskAgainMs" ~plus_ms:1000;
         pages_asked [ First; First; After 1; First ];
       ];
     jobs_case
@@ -566,7 +575,7 @@ let jobs_cases =
         page 1 ~total:1 [ pending 1 ~revision:1 ];
         String;
         holds ~is_listed:true [ pending 1 ~revision:1 ];
-        passes "jobStatusPollMs" ~plus_ms:1000;
+        passes "jobAskAgainMs" ~plus_ms:1000;
         pages_asked [ First; First ];
       ];
     jobs_case
@@ -583,7 +592,7 @@ let jobs_cases =
               ("message", `String "the store is damaged");
             ]
           [];
-        passes "jobStatusPollMs" ~times:3.;
+        passes "jobAskAgainMs" ~times:3.;
         pages_asked [ First ];
         Reopen;
         String;
@@ -617,7 +626,7 @@ let jobs_cases =
         unanswered 0;
         String;
         Dispose { dispose = "unit" };
-        passes "jobStatusPollMs" ~times:2.;
+        passes "jobAskAgainMs" ~times:2.;
         pages_asked [ First ];
       ];
     jobs_case "disposed, is inert, and leaves the client's bus alone"
@@ -635,12 +644,447 @@ let jobs_cases =
         announced_unreadably;
         String;
         Reopen;
-        passes "jobStatusPollMs" ~times:2.;
+        passes "jobAskAgainMs" ~times:2.;
         Ended { ended = [ ("unit", [ "state" ]) ] };
         holds ~is_listed:true [ running 1 ~revision:2; complete 2 ~revision:3 ];
         pages_asked [ First; First ];
         Bus_destroyed { bus_destroyed = false };
       ];
+  ]
+
+(* A unit's delegation, whose job the queue answers with job-1, and its
+   follower. Nothing else is answered but by a step. *)
+
+let followed_case unit case steps =
+  {
+    unit;
+    case;
+    transport = { answers = Never; replies = None; delay_ms = None };
+    made =
+      [
+        ( "unit",
+          {
+            resource_id = (if unit = "mark" then Some "res-1" else None);
+            locale = (if unit = "yield" then Some "en" else None);
+            delay_ms = None;
+            debounce_ms = None;
+            initial_query = None;
+          } );
+      ];
+    listen = None;
+    steps;
+  }
+
+let marks_asked =
+  Invoke
+    {
+      invoke = "requestDelegate";
+      of_ = "unit";
+      args = [ ("params", `Assoc [ ("motivation", `String "highlighting") ]) ];
+    }
+
+(* A generation that may say nothing for five seconds. *)
+let generation_asked =
+  Invoke
+    {
+      invoke = "generate";
+      of_ = "unit";
+      args =
+        [
+          ("params", `Assoc [ ("$fixture", `String "generation") ]);
+          ("stallDeadlineMs", `Int 5000);
+        ];
+    }
+
+let named =
+  Answer
+    {
+      answer = "job:create";
+      nth = 0;
+      reply = "job:created";
+      payload =
+        `Assoc [ ("response", `Assoc [ ("jobId", `String (numbered 1)) ]) ];
+    }
+
+let marks_followed = [ marks_asked; String; named; String ]
+let generation_followed = [ generation_asked; String; named; String ]
+
+let follows =
+  Expect { expect = [ ("unit", [ ("jobId", `String (numbered 1)) ]) ] }
+
+let ended ?code () =
+  let failure =
+    match code with
+    | Some code -> `Assoc [ ("code", `String code) ]
+    | None -> `Null
+  in
+  Expect { expect = [ ("unit", [ ("jobId", `Null); ("failure", failure) ]) ] }
+
+let status_asked count = Sent_count { sent = "job:status-requested"; count }
+
+let status nth (_, job) =
+  Answer
+    {
+      answer = "job:status-requested";
+      nth;
+      reply = "job:status-result";
+      payload = `Assoc [ ("response", job) ];
+    }
+
+let status_refused nth ~code message =
+  Answer
+    {
+      answer = "job:status-requested";
+      nth;
+      reply = "job:status-failed";
+      payload = `Assoc [ ("message", `String message); ("code", `String code) ];
+    }
+
+let status_unanswered nth =
+  status_refused nth ~code:"peer-unavailable"
+    "nothing answers job:status-requested"
+
+let not_found nth = status_refused nth ~code:"not-found" "Job not found"
+
+(* A progress report that names no job, which no client can read. *)
+let reported_unreadably =
+  Deliver
+    {
+      deliver = "job:report-progress";
+      correlation_id = None;
+      payload =
+        `Assoc
+          [
+            ("resourceId", `String "res-1");
+            ("jobType", `String "mark");
+            ("percentage", `Int 40);
+          ];
+    }
+
+let generation_reports percentage =
+  Deliver
+    {
+      deliver = "job:report-progress";
+      correlation_id = None;
+      payload =
+        `Assoc
+          [
+            ("resourceId", `String "res-1");
+            ("jobId", `String (numbered 1));
+            ("jobType", `String "yield");
+            ("percentage", `Int percentage);
+            ("progress", `Assoc [ ("percentage", `Int percentage) ]);
+          ];
+    }
+
+let generation_set_back =
+  Deliver
+    {
+      deliver = "job:fail";
+      correlation_id = None;
+      payload =
+        `Assoc
+          [
+            ("resourceId", `String "res-1");
+            ("jobId", `String (numbered 1));
+            ("jobType", `String "yield");
+            ("error", `String "busy");
+            ("willRetry", `Bool true);
+          ];
+    }
+
+let not_given_up = Sent_count { sent = "job:cancel-requested"; count = 0 }
+
+let given_up =
+  Sent_payloads
+    {
+      sent = "job:cancel-requested";
+      payloads = [ `Assoc [ ("jobId", `String (numbered 1)) ] ];
+    }
+
+let after ms = Pass { pass = Integer ms }
+
+let followed_cases =
+  [
+    followed_case "mark"
+      "asks for nothing, however long its job waits, runs and says nothing"
+      (marks_followed
+      @ [
+          after 600000;
+          announced (running 1 ~revision:2);
+          after 600000;
+          follows;
+          status_asked 0;
+        ]);
+    followed_case "mark"
+      "ends with its job's completion as it is announced, though its worker's \
+       word of it never came, and asks for nothing"
+      (marks_followed
+      @ [
+          announced (running 1 ~revision:2);
+          announced (complete 2 ~revision:3);
+          String;
+          follows;
+          announced (complete 1 ~revision:3);
+          String;
+          ended ();
+          status_asked 0;
+        ]);
+    followed_case "mark"
+      "ends with its job's failure as it is announced, though its worker's \
+       word of it never came"
+      (marks_followed
+      @ [
+          announced (failed 1 ~revision:3);
+          String;
+          ended ~code:"job.failed" ();
+          status_asked 0;
+        ]);
+    followed_case "mark"
+      "asks for its job's status once each time its stream opens again, and \
+       ends as that says"
+      (marks_followed
+      @ [
+          Reopen;
+          String;
+          status_asked 1;
+          status 0 (running 1 ~revision:2);
+          after 600000;
+          follows;
+          status_asked 1;
+          Reopen;
+          String;
+          status_asked 2;
+          status 1 (complete 1 ~revision:3);
+          String;
+          ended ();
+          status_asked 2;
+        ]);
+    followed_case "mark"
+      "asks once for a report it cannot read, which may be of its job, and \
+       once for such an announcement"
+      (marks_followed
+      @ [
+          reported_unreadably;
+          String;
+          status_asked 1;
+          status 0 (running 1 ~revision:2);
+          after 600000;
+          status_asked 1;
+          announced_unreadably;
+          String;
+          status_asked 2;
+          status 1 (cancelled 1 ~revision:3);
+          String;
+          ended ~code:"job.cancelled" ();
+          status_asked 2;
+        ]);
+    followed_case "mark"
+      "asks once more, when an ask is answered, for all that had it ask \
+       meanwhile"
+      (marks_followed
+      @ [
+          Reopen;
+          String;
+          reported_unreadably;
+          announced_unreadably;
+          reported_unreadably;
+          String;
+          status_asked 1;
+          status 0 (running 1 ~revision:2);
+          String;
+          status_asked 2;
+          status 1 (running 1 ~revision:2);
+          after 600000;
+          follows;
+          status_asked 2;
+        ]);
+    followed_case "mark"
+      "asks, once its job has an id, for what it could not read before"
+      [
+        marks_asked;
+        String;
+        announced_unreadably;
+        reported_unreadably;
+        String;
+        status_asked 0;
+        named;
+        String;
+        status_asked 1;
+      ];
+    followed_case "mark"
+      "asks again jobAskAgainMs after an ask that failed and may yet be \
+       answered, and ends when the queue has no such job"
+      (marks_followed
+      @ [
+          Reopen;
+          String;
+          status_unanswered 0;
+          passes "jobAskAgainMs" ~plus_ms:(-1);
+          follows;
+          status_asked 1;
+          after 1;
+          status_asked 2;
+          not_found 1;
+          String;
+          ended ~code:"bus.not-found" ();
+          passes "jobAskAgainMs" ~times:2.;
+          status_asked 2;
+        ]);
+    followed_case "mark"
+      "asks at once for what comes up while it waits to ask again, and asks no \
+       second time"
+      (marks_followed
+      @ [
+          Reopen;
+          String;
+          status_unanswered 0;
+          String;
+          Reopen;
+          String;
+          status_asked 2;
+          status 1 (running 1 ~revision:2);
+          passes "jobAskAgainMs" ~times:2.;
+          follows;
+          status_asked 2;
+        ]);
+    followed_case "mark"
+      "asks at once, when an ask fails, for what had it ask meanwhile, and \
+       waits before it asks again for that"
+      (marks_followed
+      @ [
+          Reopen;
+          String;
+          reported_unreadably;
+          String;
+          status_unanswered 0;
+          String;
+          status_asked 2;
+          status_unanswered 1;
+          passes "jobAskAgainMs" ~plus_ms:(-1);
+          status_asked 2;
+          after 1;
+          follows;
+          status_asked 3;
+        ]);
+    followed_case "mark"
+      "asks for its job's status when the queue says it has let go of the job, \
+       and of no other"
+      (marks_followed
+      @ [
+          let_go 2;
+          String;
+          status_asked 0;
+          let_go 1;
+          String;
+          status_asked 1;
+          not_found 0;
+          String;
+          ended ~code:"bus.not-found" ();
+        ]);
+    followed_case "mark"
+      "disposed while its follower waits to ask again, asks no more"
+      (marks_followed
+      @ [
+          Reopen;
+          String;
+          status_unanswered 0;
+          String;
+          Dispose { dispose = "unit" };
+          passes "jobAskAgainMs" ~times:2.;
+          Reopen;
+          String;
+          status_asked 1;
+        ]);
+    followed_case "yield"
+      "gives up on no generation that waits its turn, and lets one that runs \
+       say nothing for the whole of its deadline, from when it is announced to \
+       run and from each later word of it"
+      (generation_followed
+      @ [
+          after 60000;
+          announced (pending 1 ~verb:Yield ~revision:1);
+          generation_reports 10;
+          after 60000;
+          follows;
+          not_given_up;
+          announced (running 1 ~verb:Yield ~revision:2);
+          after 4999;
+          generation_reports 40;
+          after 4999;
+          announced (running 1 ~verb:Yield ~revision:3 ~percentage:40);
+          after 4999;
+          follows;
+          not_given_up;
+          after 1;
+          ended ~code:"job.stalled" ();
+          given_up;
+          status_asked 0;
+        ]);
+    followed_case "yield"
+      "gives up on no generation that waits to be tried again, and gives the \
+       attempt that follows the whole deadline"
+      (generation_followed
+      @ [
+          announced (running 1 ~verb:Yield ~revision:2);
+          after 4000;
+          generation_set_back;
+          generation_reports 40;
+          after 60000;
+          announced (pending 1 ~verb:Yield ~revision:3 ~retries:1);
+          after 60000;
+          follows;
+          not_given_up;
+          announced (running 1 ~verb:Yield ~revision:4 ~retries:1);
+          after 4999;
+          not_given_up;
+          after 1;
+          ended ~code:"job.stalled" ();
+          given_up;
+        ]);
+    followed_case "yield"
+      "takes no announcement for news that is no later than what it was told"
+      (generation_followed
+      @ [
+          announced (pending 1 ~verb:Yield ~revision:4 ~retries:1);
+          announced (running 1 ~verb:Yield ~revision:3);
+          after 60000;
+          follows;
+          not_given_up;
+          announced (running 1 ~verb:Yield ~revision:5 ~retries:1);
+          after 4000;
+          announced (running 1 ~verb:Yield ~revision:5 ~retries:1);
+          announced (pending 1 ~verb:Yield ~revision:4 ~retries:1);
+          after 999;
+          not_given_up;
+          after 1;
+          ended ~code:"job.stalled" ();
+          given_up;
+        ]);
+    followed_case "yield"
+      "counts its deadline while a status says that its generation runs, and \
+       not while one says that it waits, where no announcement did"
+      (generation_followed
+      @ [
+          Reopen;
+          String;
+          status 0 (running 1 ~verb:Yield ~revision:2);
+          after 4000;
+          Reopen;
+          String;
+          status 1 (pending 1 ~verb:Yield ~revision:3 ~retries:1);
+          after 60000;
+          follows;
+          not_given_up;
+          Reopen;
+          String;
+          status 2 (running 1 ~verb:Yield ~revision:4 ~retries:1);
+          after 4999;
+          not_given_up;
+          after 1;
+          ended ~code:"job.stalled" ();
+          given_up;
+        ]);
   ]
 
 let v =
@@ -678,13 +1122,12 @@ let v =
          job event is; `deliver` gives the client a frame from the wire, as \
          another participant's is; `answer` replies to the `nth` request sent \
          on a channel, on `reply`, under that request's correlation id; \
-         `queueReply` queues the next response to an operation; `invoke` calls \
-         a method of the unit `of` names, with `args` by the method's \
-         parameter names; `\"settle\"` lets what is ready run, and what that \
-         makes ready, until nothing more is, and moves no time; `pass` \
-         settles, then moves the clock, letting what falls due run to its end \
-         as it does; `reopen` drops the client's stream and lets it open \
-         again, moving the clock by however long that client waits first, \
+         `invoke` calls a method of the unit `of` names, with `args` by the \
+         method's parameter names; `\"settle\"` lets what is ready run, and \
+         what that makes ready, until nothing more is, and moves no time; \
+         `pass` settles, then moves the clock, letting what falls due run to \
+         its end as it does; `reopen` drops the client's stream and lets it \
+         open again, moving the clock by however long that client waits first, \
          which over a transport of the test's own may be no time, so no case \
          has anything fall due meanwhile; `dispose` disposes the named unit; \
          `answerSearch` gives the `nth` query the case's search was asked an \
@@ -723,11 +1166,11 @@ let v =
          where each SDK declares them. The compiler holds each `expect` to \
          definitions/tables/client/surface.ml: each value a unit's member \
          holds is what the member's `gives` says, and null only where the \
-         member may hold nothing. It holds each `queueReply` and `answer` to \
-         the bus registry: what they answer is an operation's request, and \
-         what they give is what the reply's channel carries. That any other \
-         channel a case names is the bus registry's, and each `timing` a name \
-         of the timing table, no check reads yet.";
+         member may hold nothing. It holds each `answer` to the bus registry: \
+         what they answer is an operation's request, and what they give is \
+         what the reply's channel carries. That any other channel a case names \
+         is the bus registry's, and each `timing` a name of the timing table, \
+         no check reads yet.";
       fixtures =
         {
           context =
@@ -3721,47 +4164,8 @@ let v =
                         ];
                   };
                 String;
-                Queue_reply
-                  {
-                    queue_reply = "job:status-requested";
-                    response =
-                      `Assoc
-                        [
-                          ("status", `String "cancelled");
-                          ( "metadata",
-                            `Assoc
-                              [
-                                ("id", `String "job-1");
-                                ("type", `String "yield");
-                                ( "userId",
-                                  `String "did:web:example.org:users:alice" );
-                                ("created", `String "2026-10-01T00:00:00.000Z");
-                                ("revision", `Int 3);
-                                ("retryCount", `Int 0);
-                                ("maxRetries", `Int 0);
-                              ] );
-                          ( "params",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("yields", `String "resource");
-                                ("title", `String "A generated resource");
-                              ] );
-                          ("completedAt", `String "2026-10-01T00:00:05.000Z");
-                          ( "cancelledBy",
-                            `String "did:web:example.org:users:alice" );
-                        ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "jobSilenceMs";
-                          times = Some 2.;
-                          plus_ms = None;
-                        };
-                  };
+                announced (cancelled ~verb:Yield 1 ~revision:3);
+                String;
                 Expect
                   {
                     expect =
@@ -3844,47 +4248,8 @@ let v =
                         ];
                   };
                 String;
-                Queue_reply
-                  {
-                    queue_reply = "job:status-requested";
-                    response =
-                      `Assoc
-                        [
-                          ("status", `String "cancelled");
-                          ( "metadata",
-                            `Assoc
-                              [
-                                ("id", `String "job-1");
-                                ("type", `String "yield");
-                                ( "userId",
-                                  `String "did:web:example.org:users:alice" );
-                                ("created", `String "2026-10-01T00:00:00.000Z");
-                                ("revision", `Int 3);
-                                ("retryCount", `Int 0);
-                                ("maxRetries", `Int 0);
-                              ] );
-                          ( "params",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("yields", `String "resource");
-                                ("title", `String "A generated resource");
-                              ] );
-                          ("completedAt", `String "2026-10-01T00:00:05.000Z");
-                          ( "cancelledBy",
-                            `String "did:web:example.org:users:alice" );
-                        ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "jobSilenceMs";
-                          times = Some 2.;
-                          plus_ms = None;
-                        };
-                  };
+                announced (cancelled ~verb:Yield 1 ~revision:3);
+                String;
                 Expect
                   {
                     expect =
@@ -4021,6 +4386,7 @@ let v =
                         ("stallDeadlineMs", `Int 5000);
                       ];
                   };
+                announced (running ~verb:Yield 1 ~revision:2);
                 String;
                 Say
                   {
@@ -5421,45 +5787,8 @@ let v =
                         ];
                   };
                 String;
-                Queue_reply
-                  {
-                    queue_reply = "job:status-requested";
-                    response =
-                      `Assoc
-                        [
-                          ("status", `String "cancelled");
-                          ( "metadata",
-                            `Assoc
-                              [
-                                ("id", `String "job-1");
-                                ("type", `String "mark");
-                                ( "userId",
-                                  `String "did:web:example.org:users:alice" );
-                                ("created", `String "2026-10-01T00:00:00.000Z");
-                                ("revision", `Int 3);
-                                ("retryCount", `Int 0);
-                                ("maxRetries", `Int 1);
-                              ] );
-                          ( "params",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("motivation", `String "highlighting");
-                              ] );
-                          ("startedAt", `String "2026-10-01T00:00:01.000Z");
-                          ("completedAt", `String "2026-10-01T00:00:05.000Z");
-                        ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "jobSilenceMs";
-                          times = Some 2.;
-                          plus_ms = None;
-                        };
-                  };
+                announced (cancelled 1 ~revision:3);
+                String;
                 Expect
                   {
                     expect =
@@ -7427,5 +7756,5 @@ let v =
               ];
           };
         ]
-        @ jobs_cases;
+        @ jobs_cases @ followed_cases;
     }

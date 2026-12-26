@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 435
+let classified_on_the_model = 433
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -2797,25 +2797,6 @@ let () =
          }))
     "/cases/34/steps/1/args/params/context: names the fixture generation, \
      which names itself";
-  refuses ~why:"queues a reply its operation does not answer"
-    "client/state-units.json"
-    (state_units_step 40 4 (function
-      | Queue_reply q ->
-          Queue_reply
-            {
-              q with
-              response =
-                update [ "status" ] (fun _ -> `String "gone") q.response;
-            }
-      | _ -> failwith "no queued reply"))
-    "/cases/40/steps/4/response: is none of the oneOf";
-  refuses ~why:"queues a reply to what is no operation's request"
-    "client/state-units.json"
-    (state_units_step 40 4 (function
-      | Queue_reply q -> Queue_reply { q with queue_reply = "job:queued" }
-      | _ -> failwith "no queued reply"))
-    "/cases/40/steps/4/queueReply: names job:queued, which is no operation's \
-     request";
   refuses ~why:"answers a request with what its reply does not carry"
     "client/state-units.json"
     (state_units_step 77 3 (function
@@ -2908,14 +2889,25 @@ let () =
     "/namespaces/5/methods/0/cases/0/args/context: names the fixture nowhere, \
      which the table has not";
   refuses ~why:"gives a callback as an argument" "client/surface.json"
-    (method_case 8 7 0 (fun c ->
+    (method_ 8 6 (fun (m : Surface.methods_item) ->
          {
-           c with
-           args =
-             members (fun args -> args @ [ ("onStatus", `Assoc []) ]) c.args;
+           m with
+           parameters =
+             (match m.parameters with
+             | [ Value { schema = Some calls; _ } ] ->
+                 [
+                   Callback
+                     {
+                       parameter = "jobId";
+                       calls;
+                       required = true;
+                       returns = None;
+                     };
+                 ]
+             | _ -> failwith "job.status takes one parameter");
          }))
-    "/namespaces/8/methods/7/cases/0/args/onStatus: is a callback, which a \
-     case cannot give";
+    "/namespaces/8/methods/6/cases/0/args/jobId: is a callback, which a case \
+     cannot give";
   refuses ~why:"has a method take a parameter twice" "client/surface.json"
     (method_ 8 6 (fun (m : Surface.methods_item) ->
          {
@@ -5333,17 +5325,18 @@ let () =
      own or a body and declares no 4xx";
   refuses ~why:"lets a client type's member be overridden that it lacks"
     "client/timing.json"
-    (timing_row 25 (fun r -> { r with member = Some "JobPollOptions.nowhere" }))
-    "/timing/25/member: nowhere is no member of the client type JobPollOptions";
+    (timing_row 28 (fun r -> { r with member = Some "ClaimOptions.nowhere" }))
+    "/timing/28/member: nowhere is no member of the client type ClaimOptions";
   refuses ~why:"lets an owner be overridden that surface.json lacks"
     "client/timing.json"
     (timing_row 37 (fun r -> { r with member = Some "nowhereUnit.delay" }))
     "/timing/37/member: names nowhereUnit, which is no client type, state unit \
      or function of client/surface.json";
   refuses ~why:"lets two rows be overridden at one place" "client/timing.json"
-    (timing_row 26 (fun r -> { r with member = Some "JobPollOptions.everyMs" }))
-    "/timing/26/member: jobPollTimeoutMs is overridden where jobPollMs is: \
-     JobPollOptions.everyMs";
+    (timing_row 29 (fun r ->
+         { r with member = Some "ClaimOptions.jobClaimTimeoutMs" }))
+    "/timing/29/member: heldJobStallMs is overridden where jobClaimTimeoutMs \
+     is: ClaimOptions.jobClaimTimeoutMs";
   (* The streams of the record: what the registry says of an event's, the
      layout of each kind, and everything that names one. *)
   let place event =

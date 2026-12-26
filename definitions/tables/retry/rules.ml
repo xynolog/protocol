@@ -21,12 +21,12 @@ let v =
          one of `statuses`, one at or above `statusFrom`, and, as `noResponse` \
          says, an exchange the issuer did not answer. `follow` is asked only \
          about the code a request failed with, by whoever sends that request \
-         again itself. A job's follower asks for the job's status again at its \
-         next poll when the code is one of `codes`. A jobs unit lists the jobs \
-         again after `jobStatusPollMs`. A held job sends a batch of \
-         annotations again (contract/WORKER-CONTRACT.md A5, which also sends \
-         one again, once, after `error`). No rule retries 401: a refused \
-         credential is renewed before any rule is asked.";
+         again itself. When the code is one of `codes`, a job's follower asks \
+         for the job's status again, and a jobs unit lists the jobs again, \
+         after `jobAskAgainMs`. A held job sends a batch of annotations again \
+         (contract/WORKER-CONTRACT.md A5, which also sends one again, once, \
+         after `error`). No rule retries 401: a refused credential is renewed \
+         before any rule is asked.";
       boot = { statuses = [ 429; 503; 504 ] };
       job = { statuses = [ 408; 409; 429 ]; status_from = 500 };
       transport =

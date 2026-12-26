@@ -6,12 +6,10 @@ let v =
     {
       about =
         "a job's completion that the follower's reading refuses is reported as \
-         a refusal and is not taken for the end, nor for word of the job: the \
-         follower, having heard nothing of the job for jobSilenceMs, asks for \
-         its status and reports the end the status states";
+         a refusal and is not taken for the end: the follower asks for the \
+         job's status, once, and reports the end the status states";
       source =
         "contract/JOBS.md § Following a job; \
-         definitions/tables/client/timing.ml jobSilenceMs, jobStatusPollMs; \
          definitions/tables/bus/frame_cases.ml";
       planes = None;
       tier = Some Parity;
@@ -45,8 +43,6 @@ let v =
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
                           ("lingerMs", `Int 50);
-                          ("jobSilenceMs", `Int 1500);
-                          ("jobStatusPollMs", `Int 60000);
                         ] );
                   ];
               returns = None;
