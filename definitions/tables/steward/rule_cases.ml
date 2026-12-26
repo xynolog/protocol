@@ -46,9 +46,9 @@ let v =
          here, and fails on a difference. The rules here are of the same words \
          and are nobody's: they hold a Steward to carrying out what a rule \
          says, and not the one it was built with. The one here is about what \
-         that one leaves out. Its parts are in another order, and its \
-         variables have other names, which both say nothing. Whether what is \
-         lacking is asked for, or waited for, is \
+         that one leaves out, and has other numbers. Its parts are in another \
+         order, and its variables have other names, which both say nothing. \
+         Whether what is lacking is asked for, or waited for, is \
          definitions/tables/steward/look_cases.ml's.";
       rules =
         [
@@ -69,7 +69,7 @@ let v =
                 of_ = [ "x"; "b" ];
               };
             for_ = { of_ = [ "x" ] };
-            retry = { count = 1; every_ms = 3600000 };
+            retry = { count = 2; every_ms = 3600000 };
           };
         ];
       cases =

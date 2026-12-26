@@ -13,7 +13,9 @@
      its own rules, and of steward/rules.json's, asks in one;
    - steward/look-cases.json has every textSource of
      media-types/registry.json, and a last failure of every FailureClass and of
-     none.
+     none, and looks by each of the rules of both tables;
+   - each case of steward/pause-cases.json says of each of those rules, once, how
+     much it asks for, and the cases have each rule ask for each amount.
 
    And contract/STEWARD.md, outside the model, shows each rule as [print] has
    it, and nothing else in that form. *)
@@ -22,11 +24,13 @@ module Rules = Tables.Steward_rules
 module Words = Tables.Steward_words
 module Cases = Tables.Steward_rule_cases
 module Looks = Tables.Steward_look_cases
+module Pauses = Tables.Steward_pause_cases
 
 let words_file = "steward/words.json"
 let rules_file = "steward/rules.json"
 let cases_file = "steward/rule-cases.json"
 let looks_file = "steward/look-cases.json"
+let pauses_file = "steward/pause-cases.json"
 let protocol = "contract/STEWARD.md"
 
 (* A rule as it is printed: its name; the implication, in signs; and what
@@ -202,7 +206,7 @@ let rule_refusals (words : Words.t) file pointer (rule : Rules.rules_item) =
   List.rev !found
 
 let refusals ~(read_json : string -> Yojson.Safe.t option) (words : Words.t)
-    (rules : Rules.t) (cases : Cases.t) =
+    (rules : Rules.t) (cases : Cases.t) (pauses : Pauses.t) =
   let at pointer json = Option.bind json (Decode.at_pointer pointer) in
   let text = function Some (`String s) -> Some s | _ -> None in
   let texts = function
@@ -295,6 +299,43 @@ let refusals ~(read_json : string -> Yojson.Safe.t option) (words : Words.t)
       "the cases have a last failure of the class %s, and one is of %s"
       (shown classes)
       (shown (List.sort compare class_words));
+  let looked_by =
+    List.sort_uniq compare
+      (List.filter_map (fun case -> text (at "/rule" (Some case))) looks)
+  in
+  if not (same looked_by all) then
+    refuse looks_file "/cases" "the looks are by %s, and the rules are %s"
+      (shown looked_by)
+      (shown (List.sort compare all));
+  List.iteri
+    (fun i (case : Pauses.cases_item) ->
+      let said =
+        List.map (fun (rule : Pauses.rules_item) -> rule.rule) case.rules
+      in
+      if not (same said all) then
+        refuse pauses_file
+          (Printf.sprintf "/cases/%d/rules" i)
+          "says how much %s ask for, and the rules are %s" (shown said)
+          (shown (List.sort compare all)))
+    pauses.cases;
+  List.iter
+    (fun name ->
+      List.iter
+        (fun amount ->
+          if
+            not
+              (List.exists
+                 (fun (case : Pauses.cases_item) ->
+                   List.exists
+                     (fun (rule : Pauses.rules_item) ->
+                       rule.rule = name && rule.asks_for = amount)
+                     case.rules)
+                 pauses.cases)
+          then
+            refuse pauses_file "/cases" "%s asks for %s in none" name
+              (Pauses.asks_for_value amount))
+        Pauses.asks_for_all)
+    all;
   List.rev !found @ of_rules
 
 (* contract/STEWARD.md, under the repository's [root], shows each of [rules]

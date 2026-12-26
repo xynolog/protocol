@@ -97,25 +97,32 @@ let until_it_is_asked_to_stop w =
     (D.cancelled (D.cancel_request (D.person w "other") (named text)));
   let_go w job_id
 
-let for_each_of_two w =
+(* A resource with two texts in a worker's hands, a rule's and then one of other
+   bytes that somebody asked for, and a mark job on it that waits: what ends the
+   first, what ends the last, and the mark job. *)
+let waiting_beside_two w =
   let resource_id = D.resource_id () in
-  let owner = D.person w "owner" in
-  let earlier = asked_by_a_rule w ~resource_id in
-  let of_other_bytes =
-    D.created ~resource_id owner "yield"
-      (D.text_of_a_pdf ~checksum:(String.make 64 'd') ())
+  let first = taken w (asked_by_a_rule w ~resource_id) in
+  let last =
+    taken w
+      (D.created ~resource_id (D.person w "owner") "yield"
+         (D.text_of_a_pdf ~checksum:(String.make 64 'd') ()))
   in
   let _, job_id = on w resource_id in
-  let worker = D.worker w "reader" in
-  let take () = D.ref_of (D.claimed worker [ texts ]) in
-  let first = take () in
-  let second = take () in
-  Check.equal "the texts' jobs"
-    (sorted (units [ earlier; of_other_bytes ]))
-    (sorted (units [ first.job_id; second.job_id ]));
-  D.complete worker first ~result:added;
   kept_back w job_id;
-  D.complete worker second ~result:added;
+  let completes (worker, ref) () = D.complete worker ref ~result:added in
+  (completes first, completes last, job_id)
+
+let for_the_last_of_two w =
+  let first_ends, last_ends, job_id = waiting_beside_two w in
+  first_ends ();
+  kept_back w job_id;
+  last_ends ();
+  let_go w job_id
+
+let not_for_the_first_of_two w =
+  let _, last_ends, job_id = waiting_beside_two w in
+  last_ends ();
   let_go w job_id
 
 (* ── What it waits for, and what not ───────────────────────────────── *)
@@ -146,17 +153,14 @@ let others_do_not w =
   let resource_id = D.resource_id () in
   ignore (asked_by_a_rule w : string);
   ignore
-    (D.created (D.person w "owner") "yield" (D.generation resource_id)
-      : string);
+    (D.created (D.person w "owner") "yield" (D.generation resource_id) : string);
   let _, job_id = on w resource_id in
   let_go w job_id
 
 let generations_do_not_wait w =
   let resource_id = D.resource_id () in
   ignore (asked_by_a_rule w ~resource_id : string);
-  let id =
-    D.created (D.person w "owner") "yield" (D.generation resource_id)
-  in
+  let id = D.created (D.person w "owner") "yield" (D.generation resource_id) in
   ignore (D.woken w id : Bus_stream.frame);
   Check.equal "the job claimed" (str id)
     (str (D.id_of (D.claimed (D.worker w "generator") [ D.yields ])))
@@ -205,10 +209,10 @@ let tests implementations =
       case "lets it go when the text's job is cancelled" until_it_is_cancelled;
       case "lets it go when the text's worker is asked to stop"
         until_it_is_asked_to_stop;
-      case
-        "passes over it until each of two texts is made, of whichever bytes \
-         they are"
-        for_each_of_two;
+      case "passes over it until the last asked for of two texts is made"
+        for_the_last_of_two;
+      case "lets it go then, though a worker has the first still"
+        not_for_the_first_of_two;
       case
         "passes over it for a text that somebody asks for after it, and wakes \
          a worker for it again"

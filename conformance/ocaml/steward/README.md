@@ -25,10 +25,11 @@ away.
 Cases play people and workers. After every case the world empties the record and
 cancels what is still pending.
 
-What a rule lacks in a record, what is done about it, and the id of a job are
-tables, which every Steward runs through its own code
+What a rule lacks in a record, what is done about it, when a rule pauses, and the
+id of a job are tables, which every Steward runs through its own code
 ([`rule_cases.ml`](../../../definitions/tables/steward/rule_cases.ml),
 [`look_cases.ml`](../../../definitions/tables/steward/look_cases.ml),
+[`pause_cases.ml`](../../../definitions/tables/steward/pause_cases.ml),
 [`id_cases.ml`](../../../definitions/tables/steward/id_cases.ml)). The suite has
 those of them that say something of the whole.
 
@@ -37,7 +38,8 @@ those of them that say something of the whole.
 - **What it asks for** ([`texts.ml`](texts.ml)): the text of an upload, a copy, a
   file back from the archive and new bytes, for whom, under which id and in the
   rule's name; what it asks nothing for; which job it waits for instead, and that
-  it waits for none for bytes the resource had before; and that somebody's `mark`
+  it waits for none for bytes the resource had before, nor for one that was
+  asked to stop; and that somebody's `mark`
   job then waits for the text and is handed out after it, though nobody asks
   again.
 - **What becomes of it** ([`again.ml`](again.ml)): how a job ended that has the

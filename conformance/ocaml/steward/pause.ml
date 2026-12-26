@@ -96,7 +96,9 @@ let a_cancelled_one_says_nothing w =
   only w (D.recorded w owner) []
 
 let tests implementations =
-  let alone ?timing title c = with_steward implementations ?timing title [ c ] in
+  let alone ?timing title c =
+    with_steward implementations ?timing title [ c ]
+  in
   alone "a rule that pauses"
     (case "asks for nothing it is told of" asks_for_nothing)
   @ alone "a rule that pauses, and a mark job"
@@ -118,7 +120,6 @@ let tests implementations =
       (case "goes on with everything as soon as one of its jobs ends well"
          goes_on)
   @ alone "a rule's count of failures"
-      (case "begins again when one of its jobs ends well"
-         begins_the_count_again)
+      (case "begins again when one of its jobs ends well" begins_the_count_again)
   @ alone "a rule's count, and a cancelled job"
       (case "passes over a job that was cancelled" a_cancelled_one_says_nothing)

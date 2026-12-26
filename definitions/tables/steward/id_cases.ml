@@ -66,5 +66,16 @@ let v =
             number = 1;
             id = "job-7b795df0f875205747dc089a7518b3bc";
           };
+          {
+            why =
+              "the same thing asked for by another rule, the one of \
+               definitions/tables/steward/rule_cases.ml";
+            rule = "archived-text";
+            resource_id = "res-1";
+            checksum =
+              "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+            number = 1;
+            id = "job-dafa84d0ba72132c2dddf347b43921ea";
+          };
         ];
     }

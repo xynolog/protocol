@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 439
+let classified_on_the_model = 442
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3570,6 +3570,40 @@ let () =
     "/cases: the cases have a last failure of the class \
      [deterministic,none,transient], and one is of \
      [deterministic,none,transient,withheld]";
+  refuses ~why:"has no look by the rule that is nobody's"
+    "steward/look-cases.json"
+    (looking (fun (case : Tables.Steward_look_cases.cases_item) ->
+         case.rule <> "archived-text"))
+    "/cases: the looks are by [resource-text], and the rules are \
+     [archived-text,resource-text]";
+  let pausing change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          steward_pause_cases =
+            {
+              t.steward_pause_cases with
+              cases = change t.steward_pause_cases.cases;
+            };
+        })
+  in
+  refuses ~why:"does not say of a rule how much it asks for"
+    "steward/pause-cases.json"
+    (pausing
+       (nth 0 (fun (case : Tables.Steward_pause_cases.cases_item) ->
+            { case with rules = List.tl case.rules })))
+    "/cases/0/rules: says how much [archived-text] ask for, and the rules are \
+     [archived-text,resource-text]";
+  refuses ~why:"has no case in which a rule pauses and waits for its own job"
+    "steward/pause-cases.json"
+    (pausing
+       (List.filter (fun (case : Tables.Steward_pause_cases.cases_item) ->
+            not
+              (List.exists
+                 (fun (rule : Tables.Steward_pause_cases.rules_item) ->
+                   rule.rule = "archived-text" && rule.asks_for = Nothing)
+                 case.rules))))
+    "/cases: archived-text asks for nothing in none";
   refuses ~why:"has the dispatcher refuse an operation it does not answer"
     "dispatcher/messages.json"
     (tables (fun (t : Tables.t) ->

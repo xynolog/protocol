@@ -40,13 +40,14 @@ let v =
          first, as every queue must answer it (JOBS.md § In what order, § What \
          a claim passes over). A claim is given the first of these that it \
          matches. The queue works it out from its own records alone, at each \
-         claim, and keeps nothing of it. A `mark` job is passed over while a \
-         job that makes a text of the same resource is open, `pending` or \
-         `running`, unless that one states a `replaces`, or was asked to stop. \
-         What people asked for comes first, the oldest first; then what rules \
-         asked for, the newest first; and a job that another waits for stands \
-         where the first that waits for it does, where that is before its own \
-         place. A dispatcher runs every case, and fails on a difference.";
+         claim, and writes nothing of it. A `mark` job is passed over while \
+         the job for its resource's text that was asked for last is `pending` \
+         or `running`, and was not asked to stop. One that states a `replaces` \
+         is no such job. What people asked for comes first, the oldest first; \
+         then what rules asked for, the newest first; and a job that another \
+         waits for stands where the first that waits for it does, where that \
+         is before its own place. A dispatcher runs every case, and fails on a \
+         difference.";
       cases =
         [
           { why = "a queue with no job"; queue = []; turns = [] };
@@ -182,9 +183,8 @@ let v =
           };
           {
             why =
-              "one waits for two texts of its resource, of bytes it had before \
-               and of those it has: both stand in its place, in their own \
-               order";
+              "of two texts of its resource it waits for the one asked for \
+               last, which stands in its place, and the other in its own";
             queue =
               [
                 text "res-1" 5 "job-e" ~rule:true;
@@ -192,11 +192,71 @@ let v =
                 mark "res-1" 2 "job-b";
                 generation "res-9" 3 "job-c";
               ];
-            turns = [ "job-f"; "job-e"; "job-c" ];
+            turns = [ "job-f"; "job-c"; "job-e" ];
           };
           {
             why =
-              "and for the second alone, once the first has ended: it goes on \
+              "it is given out once that one has ended, though the one before \
+               it waits still";
+            queue =
+              [
+                text "res-1" 5 "job-e" ~rule:true;
+                text "res-1" 6 "job-f" ~rule:true ~status:Complete;
+                mark "res-1" 2 "job-b";
+              ];
+            turns = [ "job-b"; "job-e" ];
+          };
+          {
+            why = "and though a worker has it";
+            queue =
+              [
+                text "res-1" 5 "job-e" ~rule:true ~status:Running;
+                text "res-1" 6 "job-f" ~status:Failed;
+                mark "res-1" 2 "job-b";
+              ];
+            turns = [ "job-b" ];
+          };
+          {
+            why = "and once that one was asked to stop, or was cancelled";
+            queue =
+              [
+                text "res-1" 5 "job-e" ~status:Running;
+                text "res-1" 6 "job-f" ~status:Running ~stop_asked:true;
+                mark "res-1" 1 "job-a";
+                text "res-2" 5 "job-g" ~status:Running;
+                text "res-2" 6 "job-h" ~status:Cancelled;
+                mark "res-2" 2 "job-b";
+              ];
+            turns = [ "job-a"; "job-b" ];
+          };
+          {
+            why = "of two asked for at one instant, the last is so by its id";
+            queue =
+              [
+                text "res-1" 5 "job-f" ~status:Complete;
+                text "res-1" 5 "job-e" ~status:Running;
+                mark "res-1" 1 "job-a";
+                text "res-2" 5 "job-h" ~status:Running;
+                text "res-2" 5 "job-g" ~status:Complete;
+                mark "res-2" 2 "job-b";
+              ];
+            turns = [ "job-a" ];
+          };
+          {
+            why =
+              "a job that is to replace a text is not the last asked for one: \
+               it is none of them";
+            queue =
+              [
+                text "res-1" 5 "job-e" ~rule:true ~status:Running;
+                text "res-1" 6 "job-f" ~replaces:true ~status:Complete;
+                mark "res-1" 2 "job-b";
+              ];
+            turns = [];
+          };
+          {
+            why =
+              "the first of two has ended and the last has not: it goes on \
                waiting";
             queue =
               [

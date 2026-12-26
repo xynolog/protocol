@@ -36,8 +36,7 @@ let oldest_asked_first w =
   let worker = D.worker w "reader" in
   Check.equal "the texts, by how new their resources are"
     (units (List.map (fun nth -> D.rules_job (List.nth pdfs nth)) [ 2; 0; 1 ]))
-    (units
-       (List.map (fun _ -> D.id_of (D.claimed worker [ texts ])) pdfs))
+    (units (List.map (fun _ -> D.id_of (D.claimed worker [ texts ])) pdfs))
 
 (* The queue has a person's job for the text before the Steward is there. *)
 let what_the_queue_had w =

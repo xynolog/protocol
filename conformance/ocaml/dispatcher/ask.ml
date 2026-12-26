@@ -41,8 +41,7 @@ let as_it_says w =
        [
          ("yields", str "anchored-text");
          ("mediaType", str "application/pdf");
-         ( "contentChecksum",
-           Check.at (D.text_of_a_pdf ()) [ "contentChecksum" ] );
+         ("contentChecksum", Check.at (D.text_of_a_pdf ()) [ "contentChecksum" ]);
          ("resourceId", str resource_id);
        ])
     (Check.at held [ "params" ]);
@@ -59,7 +58,8 @@ let as_it_says w =
 let the_same w resource_id id job =
   let woken = List.length (D.wake_ups w id) in
   Check.equal "the job it answers with" (str id)
-    (str (asked_by_a_rule w ~resource_id ~requester:"did:web:elsewhere.example"));
+    (str
+       (asked_by_a_rule w ~resource_id ~requester:"did:web:elsewhere.example"));
   D.settle ();
   let reader = D.person w "reader" in
   Check.equal "the job, which was asked for again" job (D.status_of reader id);
@@ -110,8 +110,7 @@ let only_a_service w =
     (fun (who, c) ->
       Check.equal
         ("the gateway's answer to " ^ who)
-        (`Int 403)
-        (`Int (D.offered c "job:ask" payload).status))
+        (`Int 403) (`Int (D.offered c "job:ask" payload).status))
     [ ("a person", D.person w "creator"); ("a worker", D.worker w "reader") ];
   nothing_queued w
 

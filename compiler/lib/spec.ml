@@ -1066,7 +1066,7 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   let jobs_rules = Jobs_rules.refusals ~ids ~read_json in
   let steward_rules =
     Steward_rules.refusals ~read_json tables.steward_words tables.steward_rules
-      tables.steward_rule_cases
+      tables.steward_rule_cases tables.steward_pause_cases
   in
   let archivist_rules = Archivist_rules.refusals ~ids ~read_json in
   let smelter_rules = Smelter_rules.refusals ~read_json in

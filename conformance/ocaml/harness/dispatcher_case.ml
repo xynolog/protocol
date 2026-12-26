@@ -16,10 +16,11 @@ let ended w body =
 
 (* [cases] against one dispatcher world, under [title]. The world's options
    are [D.start]'s. [suite] is whose cases they are. *)
-let with_dispatcher ~suite (implementations : Implementations.t) ?timing ?vocabulary
-    ?credentials ?env ?proxied title cases =
+let with_dispatcher ~suite (implementations : Implementations.t) ?timing
+    ?vocabulary ?credentials ?env ?proxied title cases =
   let made =
-    Suite.world (suite ^ "/" ^ title)
+    Suite.world
+      (suite ^ "/" ^ title)
       ~make:(fun () ->
         D.start ~gateway:implementations.gateway
           ~command:implementations.dispatcher ?timing ?vocabulary ?credentials

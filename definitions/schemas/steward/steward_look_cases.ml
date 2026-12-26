@@ -4,11 +4,12 @@ let job =
   Author.schema
     ~description:
       "A job, by whose it is, for a text of the display's present bytes. \
-       `rule-1` is the first the rule asked for, `rule-2` the second, and so \
-       on: its id is derived as definitions/tables/steward/id_cases.ml has it. \
-       `person` is one somebody asked for, and `maker` the job the resource's \
-       `yield:created` cites. With `earlier-` before it, it is for bytes the \
-       display had before: of `maker`, those the resource was made with."
+       `rule-1` is the first the case's rule asked for, `rule-2` the second, \
+       and so on: its id is derived as definitions/tables/steward/id_cases.ml \
+       has it. `person` is one somebody asked for, and `maker` the job the \
+       resource's `yield:created` cites. With `earlier-` before it, it is for \
+       bytes the display had before: of `maker`, those the resource was made \
+       with."
     ~type_:[ String ] ~pattern:"^(earlier-)?(rule-[1-9]|person|maker)$" ()
 
 let instant description =
@@ -57,17 +58,11 @@ let queued =
   closed ~description:"A job the queue has."
     [
       ("job", job);
-      ( "status",
-        Author.schema ~type_:[ String ]
-          ~enum:
-            [
-              String_literal "pending";
-              String_literal "running";
-              String_literal "complete";
-              String_literal "failed";
-              String_literal "cancelled";
-            ]
-          () );
+      ("status", Job.status);
+      ( "stopAsked",
+        Author.schema
+          ~description:"Stated where it holds a `cancelRequestedBy`."
+          ~type_:[ Boolean ] ~enum:[ Bool_literal true ] () );
       ("completedAt", instant "When it ended. Absent where it has not.");
       ("failureClass", Author.schema ~ref_:(Author.ref Failure_class.v) ());
       ("anchoredText", came_to);
@@ -128,6 +123,13 @@ let v =
                             (Author.ref_at Case_table.v
                                "/properties/cases/items/properties/why")
                           () );
+                      ( "rule",
+                        Author.schema
+                          ~description:
+                            "The name of the rule: one of \
+                             definitions/tables/steward/rules.ml, or of \
+                             definitions/tables/steward/rule_cases.ml."
+                          ~type_:[ String ] () );
                       ("resource", resource);
                       ("queue", Author.schema ~type_:[ Array ] ~items:queued ());
                       ( "log",
@@ -156,7 +158,7 @@ let v =
                             ]
                           () );
                     ]
-                    [ "why"; "queue"; "log"; "does" ])
+                    [ "why"; "rule"; "queue"; "log"; "does" ])
                () );
          ]
        ~required:[ "now"; "cases" ]

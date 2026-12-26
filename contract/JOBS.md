@@ -360,23 +360,29 @@ claim carries the checkpoint its earlier attempts left, which is how a retry res
 
 #### What a claim passes over
 
-**A `mark` job waits while its resource's text is being made.** The queue passes it over while it has an open
-job, `pending` or `running`, that yields an `anchored-text` of the same `resourceId`. That is all it knows of
-what one kind of job is to another: a text comes before the annotations that are anchored in it. Whoever asks
-for the annotations asks once, and whoever asked for the text may be anyone.
+**A `mark` job waits while its resource's text is being made.** The queue passes it over while the job for that
+text that was asked for last is open: `pending` or `running`, and not asked to stop. A job for a resource's
+text is one that yields an `anchored-text` of the same `resourceId`. That is all the queue knows of what one
+kind of job is to another: a text comes before the annotations that are anchored in it. Whoever asks for the
+annotations asks once, and whoever asked for the text may be anyone.
 
-- **It goes by its own records,** at each claim. It reads nothing of the resource, keeps nothing of the wait,
+- **It goes by its own records,** at each claim. It reads nothing of the resource, writes nothing of the wait,
   and is the same after a restart. Whether the resource has a text is not its to know: a `mark` job that
   waits for no job is given out, and a worker that finds no text says so
   ([WORKER-SERVICE.md](WORKER-SERVICE.md#declines)).
-- **It does not matter which of the resource's bytes the text is of.** Two may be open, for the bytes it had
-  before and for those it has, and the `mark` job waits for both.
-- **A job that states a `replaces` holds nothing back:** the resource has a text while the next is made.
-- **Nor does one that was asked to stop,** whose record holds a `cancelRequestedBy`.
+- **Of several, only the one asked for last counts,** the last by `metadata.created`, and by id among equals.
+  An earlier one can be for bytes the resource no longer has, or be held by a worker that is gone. The queue
+  knows neither, but it knows which was asked for last. So where the resource has new bytes, or somebody asks
+  again, what waits goes on as soon as that text is made. For this the queue
+  [keeps](#periodic-work) that job once it has ended, for as long as an earlier one is `pending` or `running`.
+- **A job that states a `replaces` is none of them,** and holds nothing back: the resource has a text while the
+  next is made.
+- **One that was asked to stop holds nothing back,** the record of which has a `cancelRequestedBy`: whoever
+  has it may never end it.
 
 **The job waits as any pending job does.** It is announced, listed and cancelled as one, and no worker is
 [woken for it](#jobqueued) meanwhile. When the job it waits for ends, however it ended, or is asked to stop,
-and no other keeps it back, workers are woken for it at once.
+workers are woken for it at once.
 
 #### In what order
 
@@ -804,7 +810,7 @@ The intervals below are the document's `timing`; the values shown are the ones t
 |---|---|---|
 | Wake-up tick | 30 s | emits `job:queued` for one job of [each kind](#jobqueued) that waits |
 | Dead-worker sweep | the same tick, after the wake-ups | concludes each `running` job whose liveness time is 30 minutes or more in the past |
-| Retention | 1 h | lets go of each job whose `completedAt` is more than 24 hours in the past, and of each record that does not decode whose last write is: announces it, then deletes the record |
+| Retention | 1 h | lets go of each job whose `completedAt` is more than 24 hours in the past, but for [some for a text](#periodic-work), and of each record that does not decode whose last write is: announces it, then deletes the record |
 
 A tick that is still running when the next one is due is skipped.
 
@@ -829,6 +835,10 @@ has taken the announcement. So a dispatcher that stops between the two announces
 who hears it can list the job afterwards. A pass sends one announcement at a time, and ends at the first
 the gateway does not take: what is left is the next pass's. A terminal record whose `completedAt` does
 not parse as a time is one the queue keeps no longer.
+
+**A job for a text is kept past the day while one for the same resource that was asked for before it is
+`pending` or `running`,** and is listed as ever. By it the queue knows that the earlier one is
+[waited for by none](#what-a-claim-passes-over).
 
 **A record that does not decode** ([Storage](#storage)) says neither what state its job is in nor
 when that began, so retention goes by when the broker holds the record was last written, and lets go of

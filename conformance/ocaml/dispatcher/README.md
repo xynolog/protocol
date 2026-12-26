@@ -91,7 +91,8 @@ job type's retry budget from
   description, one for texts by the media type they are read from, and is atomic under simultaneous claims; the record a claim
   hands out; `job:assign`.
 - **What a claim passes over** ([`waits.ml`](waits.ml)): a `mark` job while its
-  resource's text waits to be made or is being made, whoever asked for it; how
+  resource's text waits to be made or is being made, whoever asked for it, and of
+  two such jobs only for the one asked for last; how
   each end of that lets it go, and wakes a worker at once; what it does not wait
   for; and that it is a pending job like any other meanwhile, after a restart as
   well.
@@ -111,7 +112,7 @@ job type's retry budget from
   announcement, how often progress is written, and retention: a finished job,
   and a record the dispatcher cannot read, let go of and said to be, last of
   all that is said of it, and no longer listed or known from the end of its
-  window.
+  window; and one for a text kept past it, while an earlier one is open.
 - **Restarts, the broker and the gateway** ([`restart.ml`](restart.ml)): the
   queue outlives its dispatcher, the next one announces how each job stands,
   and the dispatcher rides out its broker restarting, but not a change of

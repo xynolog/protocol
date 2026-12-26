@@ -168,6 +168,19 @@ let waits_for_a_persons w =
     ~extra:[ ("failureClass", str "deterministic") ];
   ignore (asked w pdf : Yojson.Safe.t)
 
+(* The worker that has it may never end it, so nothing waits for it from the
+   moment a stop is asked for, and no event of the record tells of that. *)
+let not_for_one_asked_to_stop w =
+  let pdf, id = a_persons w in
+  D.tell w (Record_standin.unarchived pdf);
+  let held = D.claimed (D.worker w "reader") [ texts ] in
+  Check.equal "the job claimed" (str id) (str (D.id_of held));
+  only w pdf [ id ];
+  Check.that "the request to stop is accepted"
+    (D.cancelled (D.cancel_request (D.person w "other") (named id)));
+  ignore (asked w pdf : Yojson.Safe.t);
+  only w pdf [ id; D.rules_job pdf ]
+
 (* It is given new bytes, and that job is for those it had. *)
 let not_for_earlier_bytes w =
   let pdf, id = a_persons w in
@@ -239,6 +252,10 @@ let tests implementations =
           "waits for a job for the text that somebody asked for, and asks once \
            that has left none"
           waits_for_a_persons;
+        case
+          "asks as soon as a worker is asked to stop the job for the text that \
+           somebody asked for"
+          not_for_one_asked_to_stop;
         case
           "asks for the text of new bytes while somebody's job for the text of \
            those before is open"

@@ -140,16 +140,14 @@ let ends_as_a_job_does w =
   let pdf = D.recorded w (D.person w "owner") in
   let id = D.rules_job pdf in
   let worker, ref = taken w pdf in
-  D.fail worker ref "the engine is busy"
-    ~extra:transient;
+  D.fail worker ref "the engine is busy" ~extra:transient;
   ignore
     (D.until_status worker id "the job to be put back" "pending"
       : Yojson.Safe.t);
   (* Its own retry, and not another ask. *)
   let again = D.claimed worker [ texts ] in
   Check.equal "the job claimed again" (str id) (str (D.id_of again));
-  D.fail worker (D.ref_of again) "the engine is busy"
-    ~extra:transient;
+  D.fail worker (D.ref_of again) "the engine is busy" ~extra:transient;
   ignore
     (D.until_status (D.person w "reader") id "the job to have failed" "failed"
       : Yojson.Safe.t);
@@ -169,7 +167,8 @@ let cancelled w =
 
 let tests implementations =
   with_steward implementations "what became of a rule's job"
-    (List.map not_again given_up @ List.map again asked_again
+    (List.map not_again given_up
+    @ List.map again asked_again
     @ [
         case
           "has its job retried as any job, and does not ask again within the \

@@ -16,17 +16,7 @@ let job =
         ( "resourceId",
           Author.schema ~ref_:(Author.ref Resource_id.v)
             ~description:"The `resourceId` of its params." () );
-        ( "status",
-          Author.schema ~type_:[ String ]
-            ~enum:
-              [
-                String_literal "pending";
-                String_literal "running";
-                String_literal "complete";
-                String_literal "failed";
-                String_literal "cancelled";
-              ]
-            () );
+        ("status", Job.status);
         ( "created",
           Author.schema
             ~description:"Its `metadata.created`, an ISO 8601 instant."

@@ -75,13 +75,11 @@ let tests implementations =
       ~close
   in
   [
-    Case.test
-      ~category:[ "what the Steward counts" ]
+    Case.test ~category:[ "what the Steward counts" ]
       (Case.case
          "xynolog.steward.resources says of a rule how many resources it waits \
           for, asks for later, and has given up on, and 0 where there is none"
-         by_outcome)
-      (fun () ->
+         by_outcome) (fun () ->
         let shared = made () in
         ended shared.w (fun () -> by_outcome shared));
   ]
