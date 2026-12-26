@@ -13,20 +13,24 @@ let v =
            ( "anchoredText",
              Author.schema
                ~description:
-                 "What became of the text. `added`: the resource has it. The \
-                  rest say why nothing was added. `already-there`: the \
-                  resource has an anchored text of its display's bytes, and \
-                  the job does not name it as the one to replace. \
-                  `content-changed`: the display has other bytes than the text \
-                  was read from. `other-media-type`: the display is not of the \
-                  job's `mediaType`."
+                 "What became of the text. `added`: the bytes the job is for \
+                  have it. The rest say why nothing was added. \
+                  `other-media-type`: the display is not of the job's \
+                  `mediaType`. `other-content`: the display had other bytes \
+                  than the job's when a worker began, as when the resource was \
+                  given new content before that. `already-there`: the bytes \
+                  have an anchored text, and the job does not name it as the \
+                  one to replace. `content-unrecorded`: the display's file \
+                  holds bytes the record does not say it has, as when it was \
+                  edited by hand."
                ~type_:[ String ]
                ~enum:
                  [
                    String_literal "added";
-                   String_literal "already-there";
-                   String_literal "content-changed";
                    String_literal "other-media-type";
+                   String_literal "other-content";
+                   String_literal "already-there";
+                   String_literal "content-unrecorded";
                  ]
                () );
          ]

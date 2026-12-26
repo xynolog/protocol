@@ -187,6 +187,12 @@ let text_broken =
     ( "of a file whose text is its own bytes",
       true,
       Edit.set_at [ "mediaType" ] (str "text/markdown") );
+    ( "with no word of the bytes whose text is wanted",
+      true,
+      Edit.remove_at [ "contentChecksum" ] );
+    ( "of what is no checksum",
+      true,
+      Edit.set_at [ "contentChecksum" ] (str "the last one") );
     ( "to replace what is no checksum",
       true,
       Edit.set_at [ "replaces" ] (str "the last one") );

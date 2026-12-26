@@ -1140,8 +1140,8 @@ let v =
                its citations is made (Y15): `{jobId}` is the job, \
                `{resourceId}` the PDF's resource, and `{citations}` how many \
                there were, in decimal digits. `reason` says why: the \
-               decline's, or `content-changed`, or the failure's words where \
-               the text could not be made, added or read.";
+               decline's, or `other-content`, or the failure's words where the \
+               text could not be made, added or read.";
             message =
               "PDF citations dropped — the generated artifact's text is not to \
                be had";

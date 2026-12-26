@@ -491,13 +491,14 @@ let generation ?(extra = []) resource_id =
   in
   `Assoc (List.filter (fun (k, _) -> not (List.mem_assoc k extra)) given @ extra)
 
-(* The params of a yield job that yields the anchored text of a PDF, with
-   [extra] over them. *)
-let text_of_a_pdf ?(extra = []) () =
+(* The params of a yield job that yields the anchored text of a PDF whose bytes
+   have [checksum], with [extra] over them. *)
+let text_of_a_pdf ?(checksum = String.make 64 'c') ?(extra = []) () =
   let given =
     [
       ("yields", `String "anchored-text");
       ("mediaType", `String "application/pdf");
+      ("contentChecksum", `String checksum);
     ]
   in
   `Assoc (List.filter (fun (k, _) -> not (List.mem_assoc k extra)) given @ extra)

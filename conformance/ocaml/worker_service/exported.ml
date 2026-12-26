@@ -180,8 +180,9 @@ let traffic otlp (w : W.t) =
       counting 1;
     ];
   let unread = "res-ws-telemetry-unread" in
-  W.pdf ~bytes:(Pdf.of_pages [ [ "A page to read" ] ]) w.own unread;
-  let read = text_job w.own unread in
+  let page = Pdf.of_pages [ [ "A page to read" ] ] in
+  W.pdf ~bytes:page w.own unread;
+  let read = text_job w.own unread page in
   let served =
     W.start
       ~engines:(W.everything w @ [ W.reader [ "application/pdf" ] ])

@@ -23,15 +23,21 @@ let v =
                   is read from, which a worker says it reads. Where the \
                   display is of another type, nothing is added."
                () );
+           ( "contentChecksum",
+             Author.schema
+               ~description:
+                 "The checksum of the bytes whose text is wanted: the \
+                  display's, when the job is asked for. Where the display has \
+                  other bytes once a worker begins, nothing is added: their \
+                  text is another job's."
+               ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" () );
            ( "replaces",
              Author.schema
                ~description:
                  "The checksum of the anchored text this one is to take the \
-                  place of. A text that was read from the display's bytes is \
-                  replaced only where it is named here: otherwise nothing is \
-                  added. One that was read from bytes the display had before \
-                  is replaced without being named."
+                  place of, which was read from the same bytes. Where those \
+                  have a text that is not named here, nothing is added."
                ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" () );
          ]
-       ~required:[ "yields"; "mediaType" ]
+       ~required:[ "yields"; "mediaType"; "contentChecksum" ]
        ~additional_properties:(Boolean_schema false) ())

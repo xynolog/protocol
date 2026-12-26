@@ -4304,6 +4304,8 @@ let v =
                                   [
                                     ("yields", `String "anchored-text");
                                     ("mediaType", `String "application/pdf");
+                                    ( "contentChecksum",
+                                      `String (String.make 64 'c') );
                                   ] );
                             ];
                         sends =
@@ -4316,6 +4318,8 @@ let v =
                                   [
                                     ("yields", `String "anchored-text");
                                     ("mediaType", `String "application/pdf");
+                                    ( "contentChecksum",
+                                      `String (String.make 64 'c') );
                                   ] );
                             ];
                         answers = None;
@@ -4336,6 +4340,8 @@ let v =
                                   [
                                     ("yields", `String "anchored-text");
                                     ("mediaType", `String "application/pdf");
+                                    ( "contentChecksum",
+                                      `String (String.make 64 'c') );
                                     ( "replaces",
                                       `String
                                         "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
@@ -4352,6 +4358,8 @@ let v =
                                   [
                                     ("yields", `String "anchored-text");
                                     ("mediaType", `String "application/pdf");
+                                    ( "contentChecksum",
+                                      `String (String.make 64 'c') );
                                     ( "replaces",
                                       `String
                                         "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
