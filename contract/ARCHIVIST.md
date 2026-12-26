@@ -937,8 +937,8 @@ takes `multipart/form-data` with a `file` part and the fields of a
 
    When it is an empty file that is there, and no resource holds the place, the message is
    `An empty file is at this storage URI: <uri>`. Whoever made it may be about to fill it, or an
-   Archivist that ended as it stored a file there [left it](#known-defects): nothing tells which, so it
-   is for a person to take away.
+   Archivist that failed or ended as it stored a file there [left it](#known-defects): nothing tells
+   which, so it is for a person to take away.
 
    Nor is what comes to be there while the file is being stored replaced: the upload is refused, `409`,
    unless that is a file of these bytes. A file of these bytes at a place with no entry by whatever name
@@ -1200,6 +1200,9 @@ implementation need not reproduce any of it.
 - An Archivist that ends, by a power cut or otherwise, as it stores a file may leave the temporary file,
   under its hidden name, which nothing takes away. When it ends just before the renaming, it leaves the
   empty file too, where one was made, which bars its place until somebody takes it away.
+- When the renaming fails and the Archivist cannot take its empty file away either, the file stays,
+  though the Archivist runs on. The upload it was made for is answered `500`, and any that brings bytes
+  to that place later `409`, until somebody takes the file away.
 - A name that some system keeps for itself, as Windows does `con` and `aux`, is refused neither in a
   storage URI nor as a conversation's id. A knowledge base that holds one cannot be checked out there.
 - A refused upload leaves the directories it made for its files.

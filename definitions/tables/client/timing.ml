@@ -349,49 +349,17 @@ let v =
                until it ends.";
           };
           {
-            name = "jobSilenceMs";
-            value = Integer 10000;
-            record = Some Client;
-            member = None;
-            docs =
-              "How long a job a client is following may say nothing before the \
-               client asks for its status. A job's progress and its end reach \
-               the client as passing frames, which a dropped stream loses and \
-               nothing redelivers; `job:status-requested` is how a follower \
-               learns what it missed. Every frame of the job starts the wait \
-               again.";
-          };
-          {
-            name = "jobStatusPollMs";
+            name = "jobAskAgainMs";
             value = Integer 5000;
             record = Some Client;
             member = None;
             docs =
-              "How often a client asks for the status of a job that has been \
-               silent for `jobSilenceMs`, until the job says something or its \
-               status is an end; and how long one that follows every job waits \
-               to list them again, when a listing failed that may yet succeed.";
-          };
-          {
-            name = "jobPollMs";
-            value = Integer 1000;
-            record = None;
-            member = Some "JobPollOptions.everyMs";
-            docs =
-              "How often a job's `pollUntilComplete` asks for its status \
-               (`job:status-requested`) until the status is an end, when its \
-               caller names no interval of its own.";
-          };
-          {
-            name = "jobPollTimeoutMs";
-            value = Integer 60000;
-            record = None;
-            member = Some "JobPollOptions.withinMs";
-            docs =
-              "How long a job's `pollUntilComplete` goes on asking for its \
-               status before it fails as timed out, when its caller names no \
-               limit of its own: from its first ask, its asks and the waits \
-               between them included.";
+              "How long a client waits before it asks again about its jobs, \
+               after an ask that failed and may yet be answered (`follow` in \
+               definitions/tables/retry/rules.ml): a job's follower for the \
+               job's status, and one that follows every job for the list of \
+               them. A client is told of every change of a job, and asks on no \
+               other clock (contract/JOBS.md § Following a job).";
           };
           {
             name = "generationStallFloorMs";
@@ -400,9 +368,10 @@ let v =
             member = None;
             docs =
               "The shortest a client waits, with a generation it follows \
-               saying nothing, before it asks for the job to be cancelled and \
-               gives up on it. A floor, so a job that never says anything at \
-               all is caught whatever its size.";
+               running and saying nothing, before it asks for the job to be \
+               cancelled and gives up on it. The time a job waits for a worker \
+               is not counted. A floor, so a job that says nothing at all once \
+               it runs is caught whatever its size.";
           };
           {
             name = "generationStallPerTokenMs";
@@ -410,11 +379,11 @@ let v =
             record = None;
             member = None;
             docs =
-              "How long a followed generation may be silent for each token it \
-               was asked for. A generation says nothing while its model \
-               writes, so the wait grows with the length of what was asked: \
-               four thousand tokens allow five minutes. The floor applies \
-               below it.";
+              "How long a followed generation that runs may be silent for each \
+               token it was asked for. A generation says nothing while its \
+               model writes, so the wait grows with the length of what was \
+               asked: four thousand tokens allow five minutes. The floor \
+               applies below it.";
           };
           {
             name = "generationStallAssumedTokensCount";

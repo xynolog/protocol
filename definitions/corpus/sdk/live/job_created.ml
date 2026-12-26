@@ -34,8 +34,6 @@ let v =
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
                           ("lingerMs", `Int 50);
-                          ("jobSilenceMs", `Int 60000);
-                          ("jobStatusPollMs", `Int 60000);
                         ] );
                   ];
               returns = None;

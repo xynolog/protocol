@@ -4130,10 +4130,10 @@ let v =
                                    format = None;
                                    description =
                                      "How long the followed generation may say \
-                                      nothing, in milliseconds, before it is \
-                                      given up on. The follower's own, never \
-                                      sent: left out, it grows with the \
-                                      generation's `maxTokens` as \
+                                      nothing while it runs, in milliseconds, \
+                                      before it is given up on. The follower's \
+                                      own, never sent: left out, it grows with \
+                                      the generation's `maxTokens` as \
                                       definitions/tables/client/timing.ml's \
                                       generationStall timings say.";
                                  });
@@ -5202,74 +5202,6 @@ let v =
                           required = true;
                           absent = None;
                           refused = None;
-                        };
-                    ];
-                  returns =
-                    Some
-                      (Reference
-                         {
-                           ref = Author.ref Definitions_schemas.Job.v;
-                           type_arguments = None;
-                         });
-                  cases =
-                    [
-                      {
-                        why = None;
-                        args = `Assoc [ ("jobId", `String "job-1") ];
-                        sends = `Assoc [ ("jobId", `String "job-1") ];
-                        answers = None;
-                        then_ = None;
-                        correlation_id = None;
-                      };
-                    ];
-                };
-                {
-                  method_ = "pollUntilComplete";
-                  shape = Promise;
-                  via = Request { request = "job:status-requested" };
-                  parameters =
-                    [
-                      Value
-                        {
-                          parameter = "jobId";
-                          schema =
-                            Some
-                              (Reference
-                                 {
-                                   ref = Author.ref Definitions_schemas.Job_id.v;
-                                   type_arguments = None;
-                                 });
-                          required = true;
-                          absent = None;
-                          refused = None;
-                        };
-                      Value
-                        {
-                          parameter = "options";
-                          schema =
-                            Some
-                              (Reference
-                                 {
-                                   ref =
-                                     Author.ref
-                                       Definitions_schemas.Job_poll_options.v;
-                                   type_arguments = None;
-                                 });
-                          required = false;
-                          absent = None;
-                          refused = None;
-                        };
-                      Callback
-                        {
-                          parameter = "onStatus";
-                          calls =
-                            Reference
-                              {
-                                ref = Author.ref Definitions_schemas.Job.v;
-                                type_arguments = None;
-                              };
-                          required = false;
-                          returns = None;
                         };
                     ];
                   returns =
@@ -6784,11 +6716,12 @@ let v =
                                                format = None;
                                                description =
                                                  "How long the followed \
-                                                  generation may say nothing, \
-                                                  in milliseconds, before it \
-                                                  is given up on. The \
-                                                  follower's own, never sent: \
-                                                  left out, it grows with the \
+                                                  generation may say nothing \
+                                                  while it runs, in \
+                                                  milliseconds, before it is \
+                                                  given up on. The follower's \
+                                                  own, never sent: left out, \
+                                                  it grows with the \
                                                   generation's `maxTokens` as \
                                                   definitions/tables/client/timing.ml's \
                                                   generationStall timings say.";
@@ -9796,7 +9729,6 @@ let v =
                     ("newServiceTokenKey", [ "IssuerOptions" ]);
                     ("signInAgent", [ "HttpOptions" ]);
                     ("fromKeptSession", [ "HttpOptions" ]);
-                    ("pollUntilComplete", [ "JobNamespace" ]);
                     ("httpDiscovery", [ "RetryOptions" ]);
                     ("newSignInStore", [ "SignInStoreOptions" ]);
                     ("SignInStoreOptions", [ "RetryOptions" ]);
