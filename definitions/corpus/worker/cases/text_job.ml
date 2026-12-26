@@ -29,6 +29,8 @@ let v =
                                 [
                                   ("yields", `String "anchored-text");
                                   ("mediaType", `String "application/pdf");
+                                  ( "contentChecksum",
+                                    `String (String.make 64 'c') );
                                 ] );
                           ];
                       ] );
@@ -44,6 +46,7 @@ let v =
                         ("resourceId", `Assoc [ ("$var", `String "r1") ]);
                         ("yields", `String "anchored-text");
                         ("mediaType", `String "application/pdf");
+                        ("contentChecksum", `String (String.make 64 'c'));
                       ] );
                 ];
             };
@@ -190,6 +193,7 @@ let v =
                         [
                           ("yields", `String "anchored-text");
                           ("mediaType", `String "application/pdf");
+                          ("contentChecksum", `String (String.make 64 'c'));
                         ] );
                   ];
             };

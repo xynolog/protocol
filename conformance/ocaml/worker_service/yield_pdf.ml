@@ -483,12 +483,17 @@ let cites_nothing (w : W.t) =
         (Printf.sprintf "it uploaded %d resources and added %d texts"
            (List.length uploads) (List.length additions))
 
+let given_new_content (w : W.t) id =
+  W.pdf ~bytes:(Pdf.of_pages [ [ "Another page" ] ]) w.own id
+
 (* The job reads what it made, adds that as the PDF's text, and cites by it:
    each claim that is on the page, on its page, by the page's own words. Where
-   a word's edges fall is the reader's to say. *)
-let by_its_own_text (w : W.t) =
+   a word's edges fall is the reader's to say. [meanwhile] is what happens to
+   the PDF once it is made. *)
+let by_its_own_text ?(meanwhile = fun _ _ -> ()) (w : W.t) =
   let job = pdf_job w in
   Ollama.script w.ollama [ answer written ];
+  once_made w (meanwhile w);
   let served = W.start w in
   let completion = settled served job in
   let upload = upload_of w in
@@ -769,19 +774,19 @@ let declined (w : W.t) =
     (str (without_citations w served job completion));
   expect_progress served job (reports job)
 
-(* The PDF is given other content, an image, as soon as it is made. *)
+(* The PDF is given other content as soon as it is made, and somebody else's
+   text of what it was is there: the job's own is refused, and the one that is
+   there is no longer the resource's. *)
 let replaced (w : W.t) =
   let job = pdf_job w in
   Ollama.script w.ollama [ answer written ];
   once_made w (fun id ->
-      W.resource ~media_type:"image/png" w.own id "an image";
-      W.describe
-        ~checksum:(Archivist_standin.sha256 "an image")
-        w.own id "image/png");
+      ignore (W.give_text w.own id (read_of_the_page ()) : Yojson.Safe.t);
+      given_new_content w id);
   let served = W.start w in
   let completion = settled served job in
   expect_looked served (asked ~cites:false (upload_of w) [ look ]);
-  Check.equal "why its log says there is no text" (str "content-changed")
+  Check.equal "why its log says there is no text" (str "other-content")
     (str (without_citations w served job completion));
   expect_progress served job (reports job)
 
@@ -901,6 +906,10 @@ let tests implementations =
           job, and cites each claim by it"
          by_its_own_text;
        case
+         "does the same for a PDF that is given other content as soon as it is \
+          made: the text is that of what it made"
+         (by_its_own_text ~meanwhile:given_new_content);
+       case
          "makes one PDF of one source, to the last byte, and gives a PDF that \
           cites nothing its text too"
          cites_nothing;
@@ -954,8 +963,8 @@ let tests implementations =
            said has no text, and why"
           declined;
         case
-          "completes without its citations a job whose PDF is replaced with an \
-           image as soon as it is made"
+          "completes without its citations a job whose PDF somebody else gave \
+           a text, and then other content"
           replaced;
         case
           "completes without its citations a job whose PDF's text cannot be \

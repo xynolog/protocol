@@ -1345,12 +1345,14 @@ error's under `errors`, and a logged one's under `logged`.
   text](#giving-a-resource-its-text)), whether or not it has a citation to make.
   It has the PDF's bytes, and reads none. The text cites the job, as whatever the
   job makes does. The citations are then placed by that text, or, where somebody
-  else had added one, by the one that is there, read as [J2](#what-a-job-reads)
-  reads one. The job says its last report again every `inferenceHeartbeatMs`
+  else had added one ([W9](#giving-a-resource-its-text)), by the one that is
+  there, read as [J2](#what-a-job-reads) reads one, if the display still has the
+  bytes the job uploaded. The job says its last report again every `inferenceHeartbeatMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
-  meanwhile. Where that leaves the PDF without a text, as when it is declined, its
-  content was changed, or the text could not be made or added, a job with a
-  citation to make makes none, and logs it, `pdf-text-absent`. The resource exists
+  meanwhile. Where that leaves the job without a text of its PDF, as when it is
+  declined, or could not be made or added, or when somebody else's is no longer to
+  be had since the PDF was given other content, a job with a citation to make makes
+  none, and logs it, `pdf-text-absent`. The resource exists
   by then, and is whole without its citations and its text: the job completes.
   *Held by `worker-service/yield_pdf`.*
 - **Y16.** A claim is looked for in that text by the words the compiler
@@ -1409,17 +1411,21 @@ alone.
   ([W10](#giving-a-resource-its-text)).
 - **W2.** A job for a text reads the resource's description, after its
   `job:start`, as [J1](#what-a-job-reads) has a `mark` job read one. Where that
-  leaves nothing to do, no bytes are read and the job completes:
-  `other-media-type`, where the display is of another type than the job's
-  `mediaType`; and `already-there`, where the resource has an anchored text of the
-  display's bytes (its `contentChecksum` is the display's `checksum`) that is not
-  the one the job's `replaces` names. A text of bytes the display had before is no
-  text of the resource, and the new one takes its place without being told to.
+  leaves nothing to do, no bytes are read and the job completes, with the first of
+  these that holds: `other-media-type`, where the display is of another type than
+  the job's `mediaType`; `other-content`, where its `checksum` is not the job's
+  `contentChecksum`, since the text of what it has now is another job's; and
+  `already-there`, where the resource has an anchored text of those bytes (its
+  `contentChecksum` is theirs) that is not the one the job's `replaces` names.
   *Held by `worker-service/text`.*
 - **W3.** It then reads the display's bytes from the gateway (`GET
-  /resources/{id}`, under the agent's token). Bytes whose checksum is not the
-  description's are content that was replaced meanwhile: the job completes,
-  `content-changed`. A display of more than `largestPdfBytes` bytes
+  /resources/{id}`, under the agent's token). Where their checksum is not the
+  job's `contentChecksum`, it reads the description again, once, and completes:
+  `other-content`, where the display's `checksum` is not that one by now; and
+  `content-unrecorded`, where it still is, so that the file holds bytes the record
+  says of no content, as one edited by hand does. A job that has its bytes goes on
+  to its end, whatever content the resource is given meanwhile: the text is that
+  of the bytes it was read from. A display of more than `largestPdfBytes` bytes
   ([`definitions/tables/worker/extraction_cases.ml`](../definitions/tables/worker/extraction_cases.ml))
   is declined as `too-large`, by the length the answer states and with none of
   it read.
@@ -1465,7 +1471,7 @@ alone.
   /resources/{id}/representations`, under the agent's token
   ([ARCHIVIST.md](./ARCHIVIST.md#the-http-surface)). The upload's `jobId` is the
   job's. Its `contentChecksum` is that of the bytes that were read, or, of a
-  display that is too large, the one its description states. Its `replaces` is
+  display that is too large, the job's own. Its `replaces` is
   the checksum of the anchored text the resource had by the description, where
   it had one; a PDF the job has just made has none. Its `instrument` is what the
   text was read with: the program that opened the PDF, and the OCR engine where
@@ -1474,15 +1480,14 @@ alone.
   and on the `job:complete` or `job:fail` that ends it. A job that made the PDF
   states its own instrument there, as [G6](#the-agent) says.
   *Held by `worker-service/text`, `worker-service/yield_pdf`.*
-- **W9.** An addition can come too late: the content was replaced, or somebody
-  else added a text, while this one was being read. So after one refused with
-  `400` or `409` the service reads the description again, and adds nothing more.
-  Where the display's `checksum` is not the one of the bytes that were read, that
-  is `content-changed`; a new content's text is another job's. Where it is, and
-  the resource has an anchored text of those bytes, that is `already-there`: the
-  text that is there stands, whoever added it, and the job goes on with it. An
-  addition refused for anything else, or not answered, fails a job for a text
-  with no class, with the gateway's words as its error.
+- **W9.** An addition can come too late: somebody else added a text of the same
+  bytes while this one was being read. That one is refused with `409`, and the
+  text that is there stands, whoever added it: the service adds nothing more, and
+  a job for a text completes, `already-there`. An addition does not come too late
+  for the resource's content: a text of bytes the display had before is taken, as
+  theirs ([ARCHIVIST.md](./ARCHIVIST.md#the-http-surface)), and the job says
+  `added`. An addition refused with another status, or not answered, fails a job
+  for a text with no class, with the gateway's words as its error.
   *Held by `worker-service/text`, `worker-service/yield_pdf`.*
 - **W10.** The result of a job for a text is an
   [`AnchoredTextJobDone`](../definitions/schemas/components/schemas/anchored_text_job_done.ml):
