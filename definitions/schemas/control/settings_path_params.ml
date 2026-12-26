@@ -14,12 +14,11 @@ let v =
            ( "document",
              Author.schema
                ~description:
-                 "Whose document: the Browser's, the worker's, the issuer's or \
-                  the vector store's."
+                 "Whose document: the worker's, the issuer's or the vector \
+                  store's."
                ~type_:[ String ]
                ~enum:
                  [
-                   String_literal "browser";
                    String_literal "worker";
                    String_literal "issuer";
                    String_literal "vectors";

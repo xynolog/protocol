@@ -976,12 +976,12 @@ let v =
             name = "beckon_attention";
             title = "Draw a person's attention";
             description =
-              "Draw the attention of whoever is watching the knowledge base in \
-               a Browser to a resource, or to one annotation on it. A beckon \
-               at an annotation scrolls to it, and a Browser showing another \
-               resource ignores it. A beckon at a resource alone brings that \
-               resource forward, opened if it is not open, at its top. Answers \
-               how many Browsers it reached, when the gateway counted them.";
+              "Draw the attention of whoever is watching the knowledge base to \
+               a resource, or to one annotation on it. A beckon at an \
+               annotation scrolls to it, and a viewer showing another resource \
+               ignores it. A beckon at a resource alone brings that resource \
+               forward, opened if it is not open, at its top. Answers how many \
+               clients it reached, when the gateway counted them.";
             calls = [ "beckon.attention" ];
             read_only = None;
             destructive = None;
@@ -1013,7 +1013,7 @@ let v =
                                own =
                                  Author.schema
                                    ~description:
-                                     "How many Browsers the beckon reached; \
+                                     "How many clients the beckon reached; \
                                       absent when the gateway kept no count."
                                    ~type_:[ Integer ] ~minimum:0.
                                    ~maximum:9007199254740991. ();
@@ -1085,15 +1085,15 @@ let v =
           ( "yield.givenText",
             "The application a conversation is held in records it, not the \
              model it asks." );
-          ("yield.cloneToken", "The Browser's clone flow.");
-          ("yield.fromToken", "The Browser's clone flow.");
-          ("yield.createFromToken", "The Browser's clone flow.");
+          ("yield.cloneToken", "A viewer's clone flow.");
+          ("yield.fromToken", "A viewer's clone flow.");
+          ("yield.createFromToken", "A viewer's clone flow.");
           ( "yield.clone",
             "A signal: published on the client's own bus and nowhere else, an \
              application's own state." );
-          ("beckon.click", "Drives a person's Browser.");
-          ("beckon.openResource", "Drives a person's Browser.");
-          ("beckon.sparkleAll", "Drives a person's Browser.");
+          ("beckon.click", "Drives a person's viewer.");
+          ("beckon.openResource", "Drives a person's viewer.");
+          ("beckon.sparkleAll", "Drives a person's viewer.");
           ( "beckon.hover",
             "A signal: published on the client's own bus and nowhere else, an \
              application's own state." );

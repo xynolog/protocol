@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 420
+let classified_on_the_model = 417
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -1523,11 +1523,11 @@ let () =
            s with
            enum =
              some "enum"
-               (nth 0 (fun _ -> Schema.String_literal "browser"))
+               (nth 0 (fun _ -> Schema.String_literal "collector"))
                s.enum;
          }))
     "/enum: names \
-     [browser,dispatcher,gateway,librarian,smelter,weaver,worker], where \
+     [collector,dispatcher,gateway,librarian,smelter,weaver,worker], where \
      service-telemetry/ServiceTelemetryTelemetry.json names \
      [archivist,dispatcher,gateway,librarian,smelter,weaver,worker]";
   refuses ~why:"states one service group twice" "control/service-groups.json"
@@ -1561,9 +1561,9 @@ let () =
                t.groups;
          }))
     "/groups: names the roles \
-     [worker,archivist,dispatcher,messaging,librarian,smelter,weaver,graph,vectors,identity,identity-store,browser,worker,inference,embedding,collector,traces,metrics], \
+     [worker,archivist,dispatcher,messaging,librarian,smelter,weaver,graph,vectors,identity,identity-store,worker,inference,embedding,collector,traces,metrics], \
      where ServiceRole names \
-     [gateway,archivist,dispatcher,messaging,librarian,smelter,weaver,graph,vectors,identity,identity-store,browser,worker,inference,embedding,collector,traces,metrics]";
+     [gateway,archivist,dispatcher,messaging,librarian,smelter,weaver,graph,vectors,identity,identity-store,worker,inference,embedding,collector,traces,metrics]";
   refuses ~why:"has a run run a service that is no role"
     "control/RunService.json"
     (schema "control/RunService.json" (fun s ->
@@ -1577,7 +1577,7 @@ let () =
     "/enum: names \
      [forward,dispatcher,gateway,librarian,smelter,weaver,worker], which are \
      not some of control/ServiceRole.json's \
-     [gateway,archivist,dispatcher,messaging,librarian,smelter,weaver,graph,vectors,identity,identity-store,browser,worker,inference,embedding,collector,traces,metrics]";
+     [gateway,archivist,dispatcher,messaging,librarian,smelter,weaver,graph,vectors,identity,identity-store,worker,inference,embedding,collector,traces,metrics]";
   refuses ~why:"has a local stack generated for a provider none names"
     "control/RootsInitParams.json"
     (schema "control/RootsInitParams.json"
@@ -2325,8 +2325,8 @@ let () =
            ]))
     "/components/schemas/WorkerConfig/$ref: lists \
      https://xynolog.org/protocol/WorkerConfig.json, worker/WorkerConfig.json, \
-     which is neither a component schema nor discovery's: the gateway's \
-     document lists the public schemas alone";
+     which is no component schema: the gateway's document lists the public \
+     schemas alone";
   refuses ~why:"has a gateway route that uses a service's schema"
     "paths/get-health.json"
     (path_item "paths/get-health.json" (fun item ->
@@ -4446,30 +4446,6 @@ let () =
      [\"unique-match\",\"context-recovered\",\"first-of-many\"], not \
      AnchorMethod's \
      [\"unique-match\",\"context-recovered\",\"first-of-many\",\"fuzzy-match\"]";
-  refuses ~why:"bounds a discovered port otherwise than an endpoint's"
-    "discovery/DiscoveredKB.json"
-    (schema "discovery/DiscoveredKB.json"
-       (property "port" (fun p -> { p with maximum = Some 65536. })))
-    "/properties/port/maximum: is 65536, where \
-     components/schemas/HttpEndpoint.json states 65535";
-  refuses ~why:"has a discovery schema that refers outside discovery/"
-    "discovery/DiscoveredKB.json"
-    (schema "discovery/DiscoveredKB.json"
-       (property "host" (fun h ->
-            {
-              h with
-              ref_ =
-                Some
-                  {
-                    Decode.target = id "HttpEndpoint.json";
-                    file = "discovery/DiscoveredKB.json";
-                    pointer = "/properties/host/$ref";
-                  };
-            })))
-    "/properties/host/$ref: names \
-     https://xynolog.org/protocol/HttpEndpoint.json, \
-     components/schemas/HttpEndpoint.json, outside discovery/: a discovery \
-     schema refers to discovery's schemas and the kinds of id alone";
   refuses ~why:"names a vocabulary errors/codes.json does not state"
     "control/ErrorData.json"
     (schema "control/ErrorData.json"
@@ -4596,24 +4572,6 @@ let () =
      [\"unique-match\",\"context-recovered\",\"first-of-many\",\"fuzzy\"], \
      not, one branch each and in order, AnchorMethod's \
      [\"unique-match\",\"context-recovered\",\"first-of-many\",\"fuzzy-match\"]";
-  refuses ~why:"states the absent reasons out of their order"
-    "client/discovery-absent.json"
-    (tables (fun (t : Tables.t) ->
-         {
-           t with
-           client_discovery_absent =
-             {
-               t.client_discovery_absent with
-               reasons =
-                 (match t.client_discovery_absent.reasons with
-                 | a :: b :: rest -> b :: a :: rest
-                 | _ -> failwith "no two reasons");
-             };
-         }))
-    "/reasons: states \
-     [\"not-json\",\"not-found\",\"invalid\",\"unsupported-version\",\"unreadable\"], \
-     not, each once and in order, DiscoveryAbsentReason's \
-     [\"not-found\",\"not-json\",\"invalid\",\"unsupported-version\",\"unreadable\"]";
   refuses ~why:"opens a client type" "client/types/SearchState.json"
     (schema "client/types/SearchState.json" (fun s ->
          { s with additional_properties = None }))
@@ -5443,30 +5401,30 @@ let () =
      misnamed, a service's area with none of its schemas, a missing path item, \
      a schema without its table, a value its schema refuses, a component the \
      gateway does not list, a service's schema it lists, a gateway route or a \
-     component that refers into a service's area, a discovery schema that \
-     refers outside discovery/, Archivist's own schema among the components, a \
-     client surface case whose arguments are not its method's parameters, a \
-     method that cannot say what its request may, a reply's list neither \
-     bounded nor named, an offset whose unit is unsaid, a job protocol that \
-     disagrees with itself, an Archivist stated short, a graph schema that \
-     names what neither it nor the codec holds, an id nothing checks, a client \
-     type that disagrees with what restates it, a control schema named by \
-     other than its $id, a retry row its rule's sets disagree with, a base64 \
-     case RFC 4648 disagrees with, a media type worded in no vocabulary or \
-     annotated in no viewer, an SVG sized otherwise than CSS sizes it, a \
-     channel a service follows or applies that the registry lacks or records \
-     otherwise than its table says, an event given a Weaver that no record \
-     holds, a service's own row of a message every service logs, a fact logged \
-     by a name the logger writes itself, an inference provider whose key is \
-     unsaid, two inference providers called one name, a driver case whose \
-     provider, model, failure or log row nothing states, that says twice or \
-     not at all what came of it, whose askings its waits do not part, that \
-     states a date and not which, whose most wait is less than its least, or \
-     that is counted as no generation is, a span of a recording read or \
-     written otherwise than its rule, a shape case its schema disagrees with, \
-     a server URL its variables disagree with, a malformed or ambiguous path, \
-     a path parameter undeclared or unnamed, a parameter or an operationId \
-     twice, a response keyed by no status, an operation without the 2xx or the \
-     4xx it owes, a timing overridden where nothing is or where another is, an \
-     integer with no maximum or one past 2^53 - 1, or a protocol fact left to \
-     the code; and it reads each value as the type its schema states"
+     component that refers into a service's area, Archivist's own schema among \
+     the components, a client surface case whose arguments are not its \
+     method's parameters, a method that cannot say what its request may, a \
+     reply's list neither bounded nor named, an offset whose unit is unsaid, a \
+     job protocol that disagrees with itself, an Archivist stated short, a \
+     graph schema that names what neither it nor the codec holds, an id \
+     nothing checks, a client type that disagrees with what restates it, a \
+     control schema named by other than its $id, a retry row its rule's sets \
+     disagree with, a base64 case RFC 4648 disagrees with, a media type worded \
+     in no vocabulary or annotated in no viewer, an SVG sized otherwise than \
+     CSS sizes it, a channel a service follows or applies that the registry \
+     lacks or records otherwise than its table says, an event given a Weaver \
+     that no record holds, a service's own row of a message every service \
+     logs, a fact logged by a name the logger writes itself, an inference \
+     provider whose key is unsaid, two inference providers called one name, a \
+     driver case whose provider, model, failure or log row nothing states, \
+     that says twice or not at all what came of it, whose askings its waits do \
+     not part, that states a date and not which, whose most wait is less than \
+     its least, or that is counted as no generation is, a span of a recording \
+     read or written otherwise than its rule, a shape case its schema \
+     disagrees with, a server URL its variables disagree with, a malformed or \
+     ambiguous path, a path parameter undeclared or unnamed, a parameter or an \
+     operationId twice, a response keyed by no status, an operation without \
+     the 2xx or the 4xx it owes, a timing overridden where nothing is or where \
+     another is, an integer with no maximum or one past 2^53 - 1, or a \
+     protocol fact left to the code; and it reads each value as the type its \
+     schema states"

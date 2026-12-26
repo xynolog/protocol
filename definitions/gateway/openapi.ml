@@ -355,10 +355,6 @@ let v =
               ("DirEntry", Author.ref Definitions_schemas.Dir_entry.v);
               ( "DirectoryEntry",
                 Author.ref Definitions_schemas.Directory_entry.v );
-              ("DiscoveredKB", Author.ref Definitions_schemas.Discovered_kb.v);
-              ( "DiscoveryDocument",
-                Author.ref Definitions_schemas.Discovery_document.v );
-              ("KbPlacement", Author.ref Definitions_schemas.Kb_placement.v);
               ( "EnrichedResourceEvent",
                 Author.ref Definitions_schemas.Enriched_resource_event.v );
               ( "EntityTagChangedPayload",

@@ -8,22 +8,22 @@ let v =
         "What the launcher's documents are held to: a knowledge base's, the \
          stack's kinds (KnowledgeBase, KnowledgeIndex, Inference) and the \
          project file `.xynolog/config.yaml` (ProjectConfig, in \
-         ../kb-identity); and the shared ones, the Browser's (Browser), the \
-         worker's (WorkerPool), the issuer's (Issuer) and the vector store's \
-         (VectorStore), which belong to no knowledge base. Each case names the \
-         schema it is read against and gives the document: `document`, YAML \
-         text, where YAML's own reading is the point or no fixture holds the \
-         kind; or `base`, a file of the launcher's fixtures (its fixture \
-         knowledge base, and the state home's documents beside it), with \
-         `patch`, a JSON merge patch (RFC 7396) applied to it. `verdict` is \
-         `accepted`, or `refused` with `at`, the JSON pointer of the value \
-         refused, and `reason`: `unknown-field`, a field the schema does not \
-         name; `missing-required`; `wrong-type`; `not-allowed`, a value of the \
-         right type the schema refuses (a constant, a list, a pattern, a \
-         bound); or `exactly-one`, one of the ways to say a thing given more \
-         than one or none. A runner reads each case against the schema it \
-         names, and fails on a verdict, `at` or `reason` other than the \
-         case's. A schema with no refused case is held to nothing.";
+         ../kb-identity); and the shared ones, the worker's (WorkerPool), the \
+         issuer's (Issuer) and the vector store's (VectorStore), which belong \
+         to no knowledge base. Each case names the schema it is read against \
+         and gives the document: `document`, YAML text, where YAML's own \
+         reading is the point or no fixture holds the kind; or `base`, a file \
+         of the launcher's fixtures (its fixture knowledge base, and the state \
+         home's documents beside it), with `patch`, a JSON merge patch (RFC \
+         7396) applied to it. `verdict` is `accepted`, or `refused` with `at`, \
+         the JSON pointer of the value refused, and `reason`: `unknown-field`, \
+         a field the schema does not name; `missing-required`; `wrong-type`; \
+         `not-allowed`, a value of the right type the schema refuses (a \
+         constant, a list, a pattern, a bound); or `exactly-one`, one of the \
+         ways to say a thing given more than one or none. A runner reads each \
+         case against the schema it names, and fails on a verdict, `at` or \
+         `reason` other than the case's. A schema with no refused case is held \
+         to nothing.";
       cases =
         [
           Patch_accepted
@@ -779,6 +779,27 @@ let v =
             };
           Patch_refused
             {
+              why = "a VectorStore on a port no machine has";
+              schema = Vector_store;
+              base = "cli/internal/launcher/testdata/vectors.yaml";
+              patch = `Assoc [ ("spec", `Assoc [ ("port", `Int 70000) ]) ];
+              at = "/spec/port";
+              reason = Not_allowed;
+            };
+          Patch_refused
+            {
+              why =
+                "a VectorStore placed on an address: whoever runs the stack \
+                 places what its documents describe";
+              schema = Vector_store;
+              base = "cli/internal/launcher/testdata/vectors.yaml";
+              patch =
+                `Assoc [ ("spec", `Assoc [ ("host", `String "0.0.0.0") ]) ];
+              at = "/spec/host";
+              reason = Unknown_field;
+            };
+          Patch_refused
+            {
               why =
                 "a VectorStore somebody else runs, which a knowledge base \
                  names at its own `external`";
@@ -1233,79 +1254,6 @@ let v =
                 \  siteName: Test Knowledge Base\n";
               at = "/git/sync";
               reason = Wrong_type;
-            };
-          Document_accepted
-            {
-              why = "the Browser's document, as the launcher writes it";
-              schema = Browser;
-              document =
-                "apiVersion: xynolog.org/v1alpha1\n\
-                 kind: Browser\n\
-                 metadata:\n\
-                \  name: browser\n\
-                 spec:\n\
-                \  image: ghcr.io/xynolog/xynolog-browser:latest\n\
-                \  resources:\n\
-                \    limits:\n\
-                \      memory: 1G\n\
-                \  port: 3000\n";
-            };
-          Document_refused
-            {
-              why =
-                "a Browser with no image: the document names the image it runs";
-              schema = Browser;
-              document =
-                "apiVersion: xynolog.org/v1alpha1\n\
-                 kind: Browser\n\
-                 metadata:\n\
-                \  name: browser\n\
-                 spec:\n\
-                \  resources:\n\
-                \    limits:\n\
-                \      memory: 1G\n\
-                \  port: 3000\n";
-              at = "/spec/image";
-              reason = Missing_required;
-            };
-          Document_refused
-            {
-              why =
-                "a Browser placed on an address: it is published on this \
-                 machine's loopback alone";
-              schema = Browser;
-              document =
-                "apiVersion: xynolog.org/v1alpha1\n\
-                 kind: Browser\n\
-                 metadata:\n\
-                \  name: browser\n\
-                 spec:\n\
-                \  image: ghcr.io/xynolog/xynolog-browser:latest\n\
-                \  resources:\n\
-                \    limits:\n\
-                \      memory: 1G\n\
-                \  host: 0.0.0.0\n\
-                \  port: 3000\n";
-              at = "/spec/host";
-              reason = Unknown_field;
-            };
-          Document_refused
-            {
-              why = "a Browser on a port no machine has";
-              schema = Browser;
-              document =
-                "apiVersion: xynolog.org/v1alpha1\n\
-                 kind: Browser\n\
-                 metadata:\n\
-                \  name: browser\n\
-                 spec:\n\
-                \  image: ghcr.io/xynolog/xynolog-browser:latest\n\
-                \  resources:\n\
-                \    limits:\n\
-                \      memory: 1G\n\
-                \  port: 70000\n";
-              at = "/spec/port";
-              reason = Not_allowed;
             };
           Document_accepted
             {
