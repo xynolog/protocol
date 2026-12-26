@@ -951,10 +951,10 @@ themselves.
    looked at.
 7. **Every file is stored before anything is recorded,** each at its place. One that cannot be stored,
    as one whose name is too long, refuses the whole upload, `500`, and so does one whose place has been
-   taken since step 6, `409`. When an upload that brings further files is refused here, or in step 8
-   before its resource is recorded, the files it stored, its display among them, are taken out of the
-   working tree again, though not the directories made for them ([Known defects](#known-defects)). A
-   place that has other bytes by then has somebody's own file, which stays.
+   taken since step 6, `409`. When an upload that brings further files or makes a copy is refused here,
+   or in step 8 before its resource is recorded, the files it stored, its display among them, are taken
+   out of the working tree again, though not the directories made for them ([Known defects](#known-defects)).
+   A place that has other bytes by then has somebody's own file, which stays.
 8. With a `cloneToken`, the copy is recorded as `yield:clone-create` does. Otherwise the resource is
    recorded as `yield:create` does, with the principal as the sender. Either is recorded under the
    key's id; on the bus, each mints a fresh one.
@@ -1057,12 +1057,13 @@ and no `Idempotency-Key`: the text is the upload's name.
 5. `200` `{"resourceId":"<id>"}`, or `500` as above.
 
 **A refused upload never takes out a file that another resource holds,** whatever name of its place
-each was sent to. So while an upload that brings further files is at work, nothing else that takes a
-file into the record is: no other upload, on any route, and no `yield:create`, `yield:update`,
+each was sent to. So while an upload that brings further files or makes a copy is at work, nothing else
+that takes a file into the record is: no other upload, on any route, and no `yield:create`, `yield:update`,
 `yield:clone-persist` or `yield:clone-create`. It is at work from before step 6 of `POST /resources`
-until its resource is recorded; one sent again, until its further files are stored; and one that is
-refused, until they are taken out. It waits for all that are taking a file into the record then, an
-upload that is still recording its further files among them, and those that come after it wait for it.
+until step 8 is done; one sent again, until its further files, if it brings any, are stored; and one that
+is refused, until the files it stored are taken out. It waits for all that are taking a file into the
+record then, an upload that is still recording its further files among them, and those that come after it
+wait for it.
 With no such upload at work or waiting, none of them waits on this account.
 
 An upload whose whole body has arrived, on any route, is seen to its end though its caller goes
@@ -1183,8 +1184,8 @@ implementation need not reproduce any of it.
   names, the upload or the command is refused. Sent again, it may be recorded though the disk does not
   have the file: the system may say of the second flush that all is well, and the Archivist does not
   write anew a file that it did not store.
-- A file that is sent alone, as a new resource's display or added with `POST
-  /resources/{id}/representations`, stays in the working tree when it is stored and its record then
+- A file that is sent alone, added with `POST /resources/{id}/representations` or as the display of a
+  new resource that is no copy, stays in the working tree when it is stored and its record then
   fails, as when the disk fills. So do all the files of an upload that a crash cuts short before its
   resource is recorded. The same upload sent again records them, unless a place is taken by then, or it
   makes a copy, whose token is forgotten when the Archivist starts again ([Clone
@@ -1200,7 +1201,10 @@ implementation need not reproduce any of it.
 - What somebody saves at a place just as a file is stored there is lost, when it comes between the
   Archivist's look at its own empty file and the renaming onto it, which follows at once. So is what a
   program writes to that empty file later, when it had opened it before the renaming. And so is what is
-  saved at the place of a refused upload's file between the look at that file and its removal.
+  saved at the place of a refused upload's file between the look at that file and its removal. When the
+  renaming fails, the Archivist looks at its empty file again and, where that is still there, and empty,
+  takes it away if it can: what is saved there between that look and the removal is lost too, and so is
+  what a program that had opened the file writes to it later.
 - An Archivist that ends, by a power cut or otherwise, as it stores a file may leave the temporary file,
   under its hidden name, which nothing takes away. When it ends just before the renaming, it leaves the
   empty file too, where one was made, which bars its place until somebody takes it away.
@@ -1214,7 +1218,8 @@ implementation need not reproduce any of it.
   long as the caller takes.
 - The upload is held in memory whole before it is written. No size is refused, nor any number of files,
   and telling the places of an upload's files apart takes some 300 bytes for each directory on the way
-  to one. What waits for an upload that brings further files waits for as long as storing them takes.
+  to one. What waits for an upload that brings further files or makes a copy waits for as long as
+  that upload takes to store its files.
 - Asking git whether the tree is a checkout, and which branch it is on, does not wait for the git
   command in progress.
 - A batch that failed on a locked index and was queued again after the driver was told to stop is
