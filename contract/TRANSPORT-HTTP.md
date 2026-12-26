@@ -510,6 +510,10 @@ client delivers a frame only if its id is not among the last
   *Held by `sdk/wire/overlap-dedup`.*
 - A passing frame (`e-<publishId>`) is delivered once.
   *Held by `sdk/wire/passing-across-handoff`.*
+- A frame the client refuses is told of once, by the same rule: to its
+  readers, or on the error stream when it names none
+  ([TRANSPORT-CONTRACT.md](./TRANSPORT-CONTRACT.md)).
+  *Held by `sdk/wire/refused-across-handoff`, for one that names no reader.*
 
 ### Requests
 

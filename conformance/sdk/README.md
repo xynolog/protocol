@@ -403,7 +403,7 @@ no other.
 | `hold` | `wire` | the proxy keeps such requests waiting |
 | `release` | | held requests go through |
 | `rechunk` | `bytes` | streams reach the client this many bytes at a time |
-| `carry` | `frame` | the proxy writes a `bus-event` whose data is `frame` onto the stream the client opened last, between two of the gateway's events and with no `id`, and records it among the events that stream carried: a frame the gateway never sends, such as one BusFrame refuses or one whose payload is not its channel's, or one the gateway sends only when it exports, whose payload's trace field carries the trace it was sent in. No wire case carries a frame a client refuses, since a wire driver has no line for a refusal |
+| `carry` | `frame`, `id` | the proxy writes a `bus-event` whose data is `frame` between two of the gateway's events, and records it among the events each stream it is written onto carried: a frame the gateway never sends, such as one BusFrame refuses or one whose payload is not its channel's, or one the gateway sends only when it exports, whose payload's trace field carries the trace it was sent in. With an `id` it goes under it onto every stream the client has open, as the gateway sends an event on both streams of a handoff; without one, onto the stream the client opened last. A wire case carries a frame a client refuses only when that names no reader, which a driver reports as a failure on the error stream: a wire driver has no line for a refusal its channel's readers are told of |
 | `cut` | | every connection the client has ends |
 | `down`, `up` | | the gateway is unreachable; it is back |
 
